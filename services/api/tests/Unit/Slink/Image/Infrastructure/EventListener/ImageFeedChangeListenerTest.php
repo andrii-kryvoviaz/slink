@@ -127,6 +127,7 @@ final class ImageFeedChangeListenerTest extends TestCase {
   public static function relevantChangeProvider(): array {
     return [
       'description' => ['attributes.description'],
+      'alt' => ['attributes.alt'],
       'file name' => ['attributes.fileName'],
       'bookmark count' => ['bookmarkCount'],
     ];
