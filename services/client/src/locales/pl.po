@@ -5326,3 +5326,15 @@ msgstr "Zezwalaj na logowanie za pomocą adresu e-mail i hasła. Po wyłączeniu
 #: src/routes/profile/(auth)/login/+page.svelte
 msgid "No sign-in method is configured."
 msgstr "Nie skonfigurowano żadnej metody logowania."
+
+#: src/feature/Image/AltText/ImageAltText.svelte
+msgid "Add alt text..."
+msgstr ""
+
+#: src/feature/Image/AltText/ImageAltText.svelte
+msgid "Click to add alt text..."
+msgstr ""
+
+#: src/feature/Image/AltText/ImageAltText.svelte
+msgid "Alt text"
+msgstr ""

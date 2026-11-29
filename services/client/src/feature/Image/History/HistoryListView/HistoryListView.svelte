@@ -70,7 +70,7 @@
                 crop: true,
                 format: 'webp',
               })}
-              alt={item.attributes.description || item.attributes.fileName}
+              alt={item.attributes.alt}
               metadata={item.metadata}
               uniqueId={item.id}
               showOpenInNewTab={false}

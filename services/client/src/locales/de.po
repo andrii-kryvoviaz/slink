@@ -5268,3 +5268,15 @@ msgstr "Anmeldung mit E-Mail und Passwort erlauben. Wenn deaktiviert, ist die An
 #: src/routes/profile/(auth)/login/+page.svelte
 msgid "No sign-in method is configured."
 msgstr "Es ist keine Anmeldemethode konfiguriert."
+
+#: src/feature/Image/AltText/ImageAltText.svelte
+msgid "Add alt text..."
+msgstr "Alt-Text hinzufügen..."
+
+#: src/feature/Image/AltText/ImageAltText.svelte
+msgid "Click to add alt text..."
+msgstr "Klicken, um Alt-Text hinzuzufügen..."
+
+#: src/feature/Image/AltText/ImageAltText.svelte
+msgid "Alt text"
+msgstr "Alt-Text"

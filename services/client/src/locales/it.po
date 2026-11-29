@@ -5275,3 +5275,15 @@ msgstr "Consenti l'accesso con email e password. Se disattivata, l'accesso è ri
 #: src/routes/profile/(auth)/login/+page.svelte
 msgid "No sign-in method is configured."
 msgstr "Nessun metodo di accesso è configurato."
+
+#: src/feature/Image/AltText/ImageAltText.svelte
+msgid "Add alt text..."
+msgstr ""
+
+#: src/feature/Image/AltText/ImageAltText.svelte
+msgid "Click to add alt text..."
+msgstr ""
+
+#: src/feature/Image/AltText/ImageAltText.svelte
+msgid "Alt text"
+msgstr ""

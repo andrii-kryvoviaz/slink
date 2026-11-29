@@ -22,6 +22,7 @@ export type ImageListingItem = {
   attributes: {
     fileName: string;
     description: string;
+    alt: string;
     isPublic: boolean;
     createdAt: {
       formattedDate: string;

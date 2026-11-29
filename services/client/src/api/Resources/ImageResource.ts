@@ -136,6 +136,7 @@ export class ImageResource extends AbstractResource {
     id: string,
     details: {
       description?: string;
+      alt?: string;
       isPublic?: boolean;
       license?: string;
     },
