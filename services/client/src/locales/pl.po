@@ -5329,12 +5329,25 @@ msgstr "Nie skonfigurowano żadnej metody logowania."
 
 #: src/feature/Image/AltText/ImageAltText.svelte
 msgid "Add alt text..."
-msgstr ""
+msgstr "Dodaj tekst alternatywny..."
 
 #: src/feature/Image/AltText/ImageAltText.svelte
 msgid "Click to add alt text..."
-msgstr ""
+msgstr "Kliknij, aby dodać tekst alternatywny..."
 
 #: src/feature/Image/AltText/ImageAltText.svelte
 msgid "Alt text"
-msgstr ""
+msgstr "Tekst alternatywny"
+
+#: src/feature/Image/AltText/ImageAltText.svelte
+#: src/feature/Image/AltText/ImageAltText.svelte
+msgid "What is alt text?"
+msgstr "Czym jest tekst alternatywny?"
+
+#: src/feature/Image/AltText/ImageAltText.svelte
+msgid "Alt text is a short written description of an image. Screen readers read it aloud to people who can't see the image, and browsers show it when the image fails to load."
+msgstr "Tekst alternatywny to krótki opis obrazu. Czytniki ekranu odczytują go na głos osobom, które nie widzą obrazu, a przeglądarki wyświetlają go, gdy obraz się nie załaduje."
+
+#: src/feature/Image/AltText/ImageAltText.svelte
+msgid "For good alt text: describe what the image shows in a sentence or two, starting with the most important detail. Include any important text that appears in the image, and skip “image of” or “picture of”, because screen readers already announce that it's an image."
+msgstr "Dobry tekst alternatywny: opisz w jednym lub dwóch zdaniach, co przedstawia obraz, zaczynając od najważniejszego szczegółu. Uwzględnij ważny tekst widoczny na obrazie i pomiń „obraz przedstawiający” lub „zdjęcie”, ponieważ czytniki ekranu już informują, że to obraz."
