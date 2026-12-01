@@ -54,6 +54,14 @@ interface StorageInterface {
   public function readStream(string $fileName): FileStream;
 
   /**
+   * Size in bytes of a stored file; throws NotFoundException, like readStream, when it is missing.
+   *
+   * @param string $fileName
+   * @return int
+   */
+  public function fileSize(string $fileName): int;
+
+  /**
    * @param string $fileName
    * @return FileSource
    */

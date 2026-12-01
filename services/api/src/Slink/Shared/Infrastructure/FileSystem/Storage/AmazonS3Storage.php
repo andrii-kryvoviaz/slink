@@ -117,6 +117,25 @@ final class AmazonS3Storage extends AbstractStorage implements ObjectStorageInte
     return new FileStream($resource);
   }
 
+  public function fileSize(string $fileName): int {
+    try {
+      $result = $this->client->headObject([
+        'Bucket' => $this->settings->getBucket(),
+        'Key' => $fileName
+      ]);
+    } catch (\Exception $e) {
+      throw new NotFoundException();
+    }
+
+    $size = $result['ContentLength'] ?? null;
+
+    if (!is_numeric($size)) {
+      throw new NotFoundException();
+    }
+
+    return (int) $size;
+  }
+
   public function clearCache(): int {
     return $this->deleteObjectsByPrefix($this->cacheDir . '/');
   }

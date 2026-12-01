@@ -82,6 +82,10 @@ final class StorageProxy implements StorageInterface, StorageCacheInterface {
     return $this->storageProvider->readStream($fileName);
   }
 
+  public function fileSize(string $fileName): int {
+    return $this->storageProvider->fileSize($fileName);
+  }
+
   public function readSource(string $fileName): FileSource {
     return $this->storageProvider->readSource($fileName);
   }
