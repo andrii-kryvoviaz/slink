@@ -61,6 +61,12 @@ export class ImageInfoPageState {
     ),
   );
 
+  private _alt = bindRequestState(
+    ReactiveState((imageId: string, alt: string) =>
+      ApiClient.image.updateDetails(imageId, { alt }),
+    ),
+  );
+
   readonly maxWidthClass: string = $derived.by(() => {
     const aspectRatio = this._image.width / this._image.height;
 
@@ -128,6 +134,7 @@ export class ImageInfoPageState {
     $effect(() => {
       return () => {
         this._description.dispose();
+        this._alt.dispose();
       };
     });
   }
@@ -180,6 +187,10 @@ export class ImageInfoPageState {
     return this._description.isLoading;
   }
 
+  get altIsLoading(): boolean {
+    return this._alt.isLoading;
+  }
+
   handleTagChange = (_imageId: string, tags: Tag[]): void => {
     this._imageTags = tags;
   };
@@ -208,6 +219,17 @@ export class ImageInfoPageState {
     }
 
     this._image = { ...this._image, description };
+  };
+
+  handleSaveAlt = async (alt: string): Promise<void> => {
+    await this._alt.run(this._image.id, alt);
+
+    if (this._alt.error) {
+      printErrorsAsToastMessage(this._alt.error);
+      return;
+    }
+
+    this._image = { ...this._image, alt };
   };
 
   handleLicenseSaved = (license: string): void => {

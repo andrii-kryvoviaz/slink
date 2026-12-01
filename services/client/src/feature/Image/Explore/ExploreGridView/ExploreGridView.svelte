@@ -49,6 +49,7 @@
           <ImagePlaceholder
             uniqueId={image.id}
             src={image.url}
+            alt={image.attributes.alt}
             metadata={image.metadata}
             showMetadata={false}
             showOpenInNewTab={false}

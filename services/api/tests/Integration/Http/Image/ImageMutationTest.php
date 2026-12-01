@@ -39,7 +39,7 @@ final class ImageMutationTest extends HttpTestCase {
       \sprintf('/api/image/%s', $imageId),
       $this->ownerToken,
       ['CONTENT_TYPE' => 'application/json'],
-      \json_encode(['description' => 'updated caption', 'isPublic' => true], JSON_THROW_ON_ERROR),
+      \json_encode(['description' => 'updated caption', 'isPublic' => true, 'alt' => 'A red bicycle'], JSON_THROW_ON_ERROR),
     );
 
     self::assertContains($status, [200, 204], 'Update failed: ' . (string) $this->client->getResponse()->getContent());
@@ -48,6 +48,73 @@ final class ImageMutationTest extends HttpTestCase {
 
     self::assertTrue($detail['isPublic'] ?? null);
     self::assertSame('updated caption', $detail['description'] ?? null);
+    self::assertSame('A red bicycle', $detail['alt'] ?? null);
+  }
+
+  #[Test]
+  public function partialUpdatePreservesUntouchedFields(): void {
+    $this->bootOwner();
+
+    $imageId = $this->uploadImage($this->ownerToken, false);
+
+    $status = $this->apiRequest(
+      'PATCH',
+      \sprintf('/api/image/%s', $imageId),
+      $this->ownerToken,
+      ['CONTENT_TYPE' => 'application/json'],
+      \json_encode(['alt' => 'A red bicycle'], JSON_THROW_ON_ERROR),
+    );
+    self::assertContains($status, [200, 204], 'Alt-only update failed: ' . (string) $this->client->getResponse()->getContent());
+
+    $detail = $this->getImageDetail($this->ownerToken, $imageId);
+
+    self::assertSame('A red bicycle', $detail['alt'] ?? null);
+    self::assertSame('', $detail['description'] ?? null);
+    self::assertFalse($detail['isPublic'] ?? null);
+
+    $status = $this->apiRequest(
+      'PATCH',
+      \sprintf('/api/image/%s', $imageId),
+      $this->ownerToken,
+      ['CONTENT_TYPE' => 'application/json'],
+      \json_encode(['description' => 'updated caption', 'isPublic' => true], JSON_THROW_ON_ERROR),
+    );
+    self::assertContains($status, [200, 204], 'Update failed: ' . (string) $this->client->getResponse()->getContent());
+
+    $detail = $this->getImageDetail($this->ownerToken, $imageId);
+
+    self::assertSame('A red bicycle', $detail['alt'] ?? null);
+    self::assertSame('updated caption', $detail['description'] ?? null);
+    self::assertTrue($detail['isPublic'] ?? null);
+  }
+
+  #[Test]
+  public function emptyStringClearsAlt(): void {
+    $this->bootOwner();
+
+    $imageId = $this->uploadImage($this->ownerToken, true);
+
+    $status = $this->apiRequest(
+      'PATCH',
+      \sprintf('/api/image/%s', $imageId),
+      $this->ownerToken,
+      ['CONTENT_TYPE' => 'application/json'],
+      \json_encode(['alt' => 'A red bicycle'], JSON_THROW_ON_ERROR),
+    );
+    self::assertContains($status, [200, 204], 'Alt update failed: ' . (string) $this->client->getResponse()->getContent());
+
+    $status = $this->apiRequest(
+      'PATCH',
+      \sprintf('/api/image/%s', $imageId),
+      $this->ownerToken,
+      ['CONTENT_TYPE' => 'application/json'],
+      \json_encode(['alt' => ''], JSON_THROW_ON_ERROR),
+    );
+    self::assertContains($status, [200, 204], 'Alt clear failed: ' . (string) $this->client->getResponse()->getContent());
+
+    $detail = $this->getImageDetail($this->ownerToken, $imageId);
+
+    self::assertSame('', $detail['alt'] ?? null);
   }
 
   #[Test]

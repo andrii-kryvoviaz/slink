@@ -5268,3 +5268,28 @@ msgstr "Allow sign-in with email and password. Turning it off leaves sign-in to 
 #: src/routes/profile/(auth)/login/+page.svelte
 msgid "No sign-in method is configured."
 msgstr "No sign-in method is configured."
+
+#: src/feature/Image/AltText/ImageAltText.svelte
+msgid "Add alt text..."
+msgstr "Add alt text..."
+
+#: src/feature/Image/AltText/ImageAltText.svelte
+msgid "Click to add alt text..."
+msgstr "Click to add alt text..."
+
+#: src/feature/Image/AltText/ImageAltText.svelte
+msgid "Alt text"
+msgstr "Alt text"
+
+#: src/feature/Image/AltText/ImageAltText.svelte
+#: src/feature/Image/AltText/ImageAltText.svelte
+msgid "What is alt text?"
+msgstr "What is alt text?"
+
+#: src/feature/Image/AltText/ImageAltText.svelte
+msgid "Alt text is a short written description of an image. Screen readers read it aloud to people who can't see the image, and browsers show it when the image fails to load."
+msgstr "Alt text is a short written description of an image. Screen readers read it aloud to people who can't see the image, and browsers show it when the image fails to load."
+
+#: src/feature/Image/AltText/ImageAltText.svelte
+msgid "For good alt text: describe what the image shows in a sentence or two, starting with the most important detail. Include any important text that appears in the image, and skip “image of” or “picture of”, because screen readers already announce that it's an image."
+msgstr "For good alt text: describe what the image shows in a sentence or two, starting with the most important detail. Include any important text that appears in the image, and skip “image of” or “picture of”, because screen readers already announce that it's an image."

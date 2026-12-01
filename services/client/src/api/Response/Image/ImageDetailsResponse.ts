@@ -4,6 +4,7 @@ export type ImageDetailsResponse = {
   id: string;
   fileName: string;
   description: string;
+  alt: string;
   isPublic: boolean;
   createdAt: string;
   updatedAt: string;

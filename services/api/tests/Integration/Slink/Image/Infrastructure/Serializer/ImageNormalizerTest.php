@@ -28,6 +28,7 @@ final class ImageNormalizerTest extends KernelTestCase {
       'attributes' => [
         'fileName' => 'photo.png',
         'description' => 'Public caption',
+        'alt' => 'A scenic view',
         'isPublic' => true,
         'createdAt' => ['formattedDate' => '2026-01-15 12:00:00', 'timestamp' => 1768478400],
         'views' => 4,
@@ -106,6 +107,7 @@ final class ImageNormalizerTest extends KernelTestCase {
         DateTime::fromString('2026-01-15T12:00:00+00:00'),
         DateTime::fromString('2026-01-16T12:00:00+00:00'),
         4,
+        'A scenic view',
       ),
       $metadata,
       3,

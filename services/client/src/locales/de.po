@@ -5268,3 +5268,28 @@ msgstr "Anmeldung mit E-Mail und Passwort erlauben. Wenn deaktiviert, ist die An
 #: src/routes/profile/(auth)/login/+page.svelte
 msgid "No sign-in method is configured."
 msgstr "Es ist keine Anmeldemethode konfiguriert."
+
+#: src/feature/Image/AltText/ImageAltText.svelte
+msgid "Add alt text..."
+msgstr "Alt-Text hinzufügen..."
+
+#: src/feature/Image/AltText/ImageAltText.svelte
+msgid "Click to add alt text..."
+msgstr "Klicken, um Alt-Text hinzuzufügen..."
+
+#: src/feature/Image/AltText/ImageAltText.svelte
+msgid "Alt text"
+msgstr "Alt-Text"
+
+#: src/feature/Image/AltText/ImageAltText.svelte
+#: src/feature/Image/AltText/ImageAltText.svelte
+msgid "What is alt text?"
+msgstr "Was ist Alt-Text?"
+
+#: src/feature/Image/AltText/ImageAltText.svelte
+msgid "Alt text is a short written description of an image. Screen readers read it aloud to people who can't see the image, and browsers show it when the image fails to load."
+msgstr "Alt-Text ist eine kurze schriftliche Beschreibung eines Bildes. Screenreader lesen ihn Menschen vor, die das Bild nicht sehen können, und Browser zeigen ihn an, wenn das Bild nicht geladen werden kann."
+
+#: src/feature/Image/AltText/ImageAltText.svelte
+msgid "For good alt text: describe what the image shows in a sentence or two, starting with the most important detail. Include any important text that appears in the image, and skip “image of” or “picture of”, because screen readers already announce that it's an image."
+msgstr "Für guten Alt-Text: Beschreiben Sie in ein bis zwei Sätzen, was das Bild zeigt, und beginnen Sie mit dem wichtigsten Detail. Geben Sie wichtigen Text wieder, der im Bild zu sehen ist, und lassen Sie „Bild von“ oder „Foto von“ weg, da Screenreader bereits ansagen, dass es sich um ein Bild handelt."

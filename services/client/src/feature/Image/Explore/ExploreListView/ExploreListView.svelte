@@ -50,7 +50,7 @@
             <div class={theme.frame()}>
               <ImagePlaceholder
                 src={image.url}
-                alt={image.attributes.description || image.attributes.fileName}
+                alt={image.attributes.alt}
                 metadata={image.metadata}
                 uniqueId={image.id}
                 showOpenInNewTab={false}

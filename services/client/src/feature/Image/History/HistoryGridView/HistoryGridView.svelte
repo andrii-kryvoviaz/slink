@@ -71,7 +71,7 @@
               width: 400,
               format: 'webp',
             })}
-            alt={item.attributes.description || item.attributes.fileName}
+            alt={item.attributes.alt}
             metadata={item.metadata}
             showMetadata={false}
             showOpenInNewTab={false}
