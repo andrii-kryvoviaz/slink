@@ -2,6 +2,7 @@
   import { ApiClient } from '@slink/api';
   import { LoadMoreButton } from '@slink/feature/Action';
   import {
+    CollectionDownloadButton,
     CollectionItemDropdown,
     CollectionViewPreferences,
   } from '@slink/feature/Collection';
@@ -81,6 +82,9 @@
     data.user !== null &&
       itemsFeed.collection !== null &&
       itemsFeed.collection.userId === data.user?.id,
+  );
+  const hasMedia = $derived(
+    data.hasAny || (itemsFeed.collection?.itemCount ?? 0) > 0,
   );
 
   $effect(() => {
@@ -307,6 +311,9 @@
                   {/snippet}
                 </Share.Popover>
               </Share.Provider>
+            {/if}
+            {#if hasMedia}
+              <CollectionDownloadButton collectionId={data.collectionId} />
             {/if}
             <CollectionViewPreferences
               value={settings.collections}

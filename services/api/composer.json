@@ -19,6 +19,7 @@
         "jcupitt/vips": "^2.6",
         "league/oauth2-client": "^2.9",
         "lexik/jwt-authentication-bundle": "^3.2.0",
+        "maennchen/zipstream-php": "^3.2",
         "nelmio/cors-bundle": "^2.5",
         "predis/predis": "^3.7",
         "ramsey/uuid": "^4.7",

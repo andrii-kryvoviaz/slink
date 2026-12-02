@@ -76,6 +76,7 @@ final class CollectionShareAccessTest extends HttpTestCase {
     $collection = $this->sharedCollection();
 
     self::assertSame(401, $this->apiRequest('GET', $this->url($collection)));
+    self::assertSame(401, $this->apiRequest('GET', $this->url($collection) . '/download'));
   }
 
   #[Test]
@@ -91,6 +92,7 @@ final class CollectionShareAccessTest extends HttpTestCase {
     $this->publishShare($this->ownerToken, $share);
 
     self::assertSame(423, $this->apiRequest('GET', $this->url($collection)));
+    self::assertSame(423, $this->apiRequest('GET', $this->url($collection) . '/download'));
   }
 
   #[Test]
@@ -108,6 +110,7 @@ final class CollectionShareAccessTest extends HttpTestCase {
     [, $cookies] = $this->unlockShare($share, self::SHARE_PASSWORD);
 
     self::assertSame(200, $this->requestWithCookies('GET', $this->url($collection), $cookies));
+    self::assertSame(200, $this->requestWithCookies('GET', $this->url($collection) . '/download', $cookies));
   }
 
   #[Test]
@@ -126,6 +129,7 @@ final class CollectionShareAccessTest extends HttpTestCase {
     $clock->sleep(2);
 
     self::assertSame(410, $this->apiRequest('GET', $this->url($collection)));
+    self::assertSame(410, $this->apiRequest('GET', $this->url($collection) . '/download'));
   }
 
   #[Test]
@@ -140,6 +144,18 @@ final class CollectionShareAccessTest extends HttpTestCase {
     $this->unpublishShare($this->ownerToken, $share);
 
     self::assertSame(404, $this->apiRequest('GET', $this->url($collection)));
+    self::assertSame(404, $this->apiRequest('GET', $this->url($collection) . '/download'));
+  }
+
+  #[Test]
+  public function nonOwnerCannotDownloadPrivateCollection(): void {
+    $this->setAccessSettings(['requireAuthForCollectionShares' => false]);
+    $this->bootActors();
+    $collection = $this->createCollection($this->ownerToken);
+    $image = $this->uploadImage($this->ownerToken, false);
+    $this->addImageToCollection($this->ownerToken, $collection, $image);
+
+    self::assertSame(404, $this->apiRequest('GET', $this->url($collection) . '/download', $this->otherToken));
   }
 
   #[Test]

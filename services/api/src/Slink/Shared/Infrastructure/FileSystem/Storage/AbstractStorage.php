@@ -8,6 +8,7 @@ use Slink\Shared\Domain\FileSystem\Storage\DirectoryStorageInterface;
 use Slink\Shared\Domain\FileSystem\Storage\ObjectStorageInterface;
 use Slink\Shared\Domain\FileSystem\Storage\StorageCacheInterface;
 use Slink\Shared\Domain\FileSystem\Storage\StorageInterface;
+use Slink\Shared\Infrastructure\Exception\NotFoundException;
 use Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag;
 use Symfony\Contracts\Service\ResetInterface;
 
@@ -150,6 +151,18 @@ abstract class AbstractStorage implements StorageInterface, StorageCacheInterfac
 
   public function readSource(string $fileName): FileSource {
     return FileSource::fromStream($this->readStream($fileName));
+  }
+
+  public function fileSizes(array $fileNames): array {
+    $sizes = [];
+    foreach ($fileNames as $fileName) {
+      try {
+        $sizes[$fileName] = $this->fileSize($fileName);
+      } catch (NotFoundException) {
+        continue;
+      }
+    }
+    return $sizes;
   }
 
   abstract public function clearCache(): int;

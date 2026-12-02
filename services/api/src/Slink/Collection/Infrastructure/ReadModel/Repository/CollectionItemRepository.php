@@ -6,7 +6,9 @@ namespace Slink\Collection\Infrastructure\ReadModel\Repository;
 
 use Doctrine\ORM\Tools\Pagination\Paginator;
 use Slink\Collection\Domain\Repository\CollectionItemRepositoryInterface;
+use Slink\Collection\Domain\Enum\ItemType;
 use Slink\Collection\Infrastructure\ReadModel\View\CollectionItemView;
+use Slink\Image\Infrastructure\ReadModel\View\ImageView;
 use Slink\Shared\Infrastructure\Pagination\CursorPaginationTrait;
 use Slink\Shared\Infrastructure\Persistence\ReadModel\AbstractRepository;
 
@@ -100,20 +102,24 @@ final class CollectionItemRepository extends AbstractRepository implements Colle
   }
 
   /**
-   * @return array<CollectionItemView>
+   * @return iterable<string>
    */
-  public function getByCollectionIdPaginated(string $collectionId, int $page, int $limit): array {
-    $offset = ($page - 1) * $limit;
-
-    return $this->createQueryBuilder('ci')
+  public function getOwnedImageFileNames(string $collectionId): iterable {
+    $rows = $this->createQueryBuilder('ci')
+      ->select('i.attributes.fileName AS fileName')
       ->join('ci.collection', 'c')
+      ->join(ImageView::class, 'i', 'WITH', 'i.uuid = ci.itemId AND i.user = c.user')
       ->where('c.uuid = :collectionId')
+      ->andWhere('ci.itemType = :type')
       ->setParameter('collectionId', $collectionId)
+      ->setParameter('type', ItemType::Image)
       ->orderBy('ci.position', 'ASC')
-      ->setFirstResult($offset)
-      ->setMaxResults($limit)
       ->getQuery()
-      ->getResult();
+      ->toIterable();
+
+    foreach ($rows as $row) {
+      yield $row['fileName'];
+    }
   }
 
   public function countByCollectionId(string $collectionId): int {

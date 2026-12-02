@@ -1,6 +1,7 @@
 export { default as CollectionActionsDropdown } from './CollectionActionsDropdown/CollectionActionsDropdown.svelte';
 export { default as CollectionBadge } from './CollectionBadge/CollectionBadge.svelte';
 export { default as CollectionDeletePopover } from './CollectionDeletePopover/CollectionDeletePopover.svelte';
+export { default as CollectionDownloadButton } from './CollectionDownloadButton/CollectionDownloadButton.svelte';
 export { default as CollectionItemDropdown } from './CollectionItemDropdown/CollectionItemDropdown.svelte';
 export { default as CollectionPickerList } from './CollectionList/CollectionPickerList.svelte';
 export { default as CollectionPicker } from './CollectionPicker/CollectionPicker.svelte';

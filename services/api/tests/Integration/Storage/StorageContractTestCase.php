@@ -8,6 +8,7 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Slink\Settings\Domain\Provider\ConfigurationProviderInterface;
 use Slink\Shared\Domain\ValueObject\BaseFileName;
+use Slink\Shared\Infrastructure\Exception\NotFoundException;
 use Slink\Shared\Infrastructure\FileSystem\Storage\AbstractStorage;
 use Slink\Shared\Domain\FileSystem\Storage\DirectoryStorageInterface;
 use Slink\Shared\Domain\FileSystem\Storage\ObjectStorageInterface;
@@ -186,6 +187,35 @@ abstract class StorageContractTestCase extends TestCase {
       stream_get_contents($stream->resource()),
       $this->describe('readStream must yield the exact bytes uploaded as ' . $fileName),
     );
+  }
+
+  #[Test]
+  public function itReportsTheSizeOfStoredFilesAndRejectsMissingOnes(): void {
+    $fileName = $this->uniqueFileName('size', 'jpg');
+
+    $this->uploadFixture($fileName);
+
+    self::assertSame(
+      \strlen(self::fixtureBytes()),
+      $this->storage()->fileSize($fileName),
+      $this->describe('fileSize must return the byte length of ' . $fileName),
+    );
+
+    $this->expectException(NotFoundException::class);
+    $this->storage()->fileSize($this->uniqueFileName('missing', 'jpg'));
+  }
+
+  #[Test]
+  public function itReportsBulkSizesAndOmitsMissingFiles(): void {
+    $fileName = $this->uniqueFileName('bulk-size', 'jpg');
+    $missing = $this->uniqueFileName('missing', 'jpg');
+    $this->uploadFixture($fileName);
+
+    self::assertSame(
+      [$fileName => strlen(self::fixtureBytes())],
+      $this->storage()->fileSizes([$missing, $fileName]),
+    );
+    self::assertSame([], $this->storage()->fileSizes([]));
   }
 
   #[Test]

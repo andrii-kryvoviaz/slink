@@ -84,6 +84,26 @@ final class LocalStorage extends AbstractStorage implements DirectoryStorageInte
     return new FileStream($resource);
   }
 
+  /**
+   * @throws NotFoundException
+   */
+  public function fileSize(string $fileName): int {
+    $path = $this->getPath($fileName);
+
+    if (!$path || !is_file($path)) {
+      throw new NotFoundException();
+    }
+
+    clearstatcache(true, $path);
+    $size = filesize($path);
+
+    if ($size === false) {
+      throw new NotFoundException();
+    }
+
+    return $size;
+  }
+
   #[\Override]
   public function readSource(string $fileName): FileSource {
     $path = $this->getPath($fileName);

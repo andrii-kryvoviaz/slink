@@ -6,6 +6,7 @@ namespace Slink\Shared\Domain\FileSystem\Storage;
 
 use Slink\Shared\Domain\FileSystem\FileSource;
 use Slink\Shared\Domain\FileSystem\FileStream;
+use Slink\Shared\Infrastructure\Exception\NotFoundException;
 use Symfony\Component\HttpFoundation\File\File;
 
 interface StorageInterface {
@@ -52,6 +53,19 @@ interface StorageInterface {
    * @return FileStream
    */
   public function readStream(string $fileName): FileStream;
+
+  /**
+   * @param string $fileName
+   * @return int
+   * @throws NotFoundException
+   */
+  public function fileSize(string $fileName): int;
+
+  /**
+   * @param list<string> $fileNames
+   * @return array<string, int>
+   */
+  public function fileSizes(array $fileNames): array;
 
   /**
    * @param string $fileName

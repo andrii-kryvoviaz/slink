@@ -103,6 +103,7 @@ msgstr "暂无数据"
 msgid "Users"
 msgstr "用户"
 
+#: src/feature/Notification/NotificationThread/NotificationThread.svelte
 #: src/feature/Text/EditableText/EditableText.svelte
 #: src/ui/components/picker/picker-create-row.svelte
 msgid "Enter"
@@ -246,7 +247,7 @@ msgstr "保存更改"
 msgid "Create Collection"
 msgstr "新建合集"
 
-#: src/feature/Notification/NotificationListItem.svelte
+#: src/feature/Notification/NotificationEntry/NotificationEntry.svelte
 msgid "Mark as read"
 msgstr "标记为已读"
 
@@ -291,6 +292,7 @@ msgstr "搜索选项"
 
 #: src/feature/Comment/CommentList.svelte
 #: src/feature/Image/PostViewer/CommentsSkeleton.svelte
+#: src/lib/utils/notification/NotificationFilters.language.ts
 msgid "Comments"
 msgstr "评论"
 
@@ -398,6 +400,7 @@ msgid "Bookmarks | Slink"
 msgstr "书签 | Slink"
 
 #: src/feature/Navigation/Sidebar/config.ts
+#: src/lib/utils/notification/NotificationFilters.language.ts
 #: src/routes/bookmarks/+page.svelte
 msgid "Bookmarks"
 msgstr "书签"
@@ -846,15 +849,6 @@ msgstr "登录后可将图片添加到合集"
 msgid "You can only add your own images to collections"
 msgstr "你只能将自己的图片添加到合集"
 
-#: src/feature/Collection/AddToCollectionButton/AddToCollectionButton.svelte
-msgid "Sign in to add to collection"
-msgstr "登录后可添加到合集"
-
-#: src/feature/Collection/AddToCollectionButton/AddToCollectionButton.svelte
-msgid "Only own images can be added"
-msgstr "只能添加自己的图片"
-
-#: src/feature/Collection/AddToCollectionButton/AddToCollectionButton.svelte
 #: src/feature/Image/Actions/ImageCollectionAction/ImageCollectionAction.svelte
 #: src/feature/Image/Actions/ImageCollectionAction/ImageCollectionAction.svelte
 #: src/feature/Image/History/HistoryActionsMenu.svelte
@@ -1000,6 +994,7 @@ msgid "Save"
 msgstr "保存"
 
 #: src/feature/Image/BookmarkersPanel/BookmarkersPanel.svelte
+#: src/feature/Notification/NotificationActorCard/NotificationActorCard.svelte
 msgid "Bookmarked"
 msgstr "已收藏"
 
@@ -4075,6 +4070,7 @@ msgstr "在任何图片（公开或私密）之上生成的独立、可控链接
 
 #: src/feature/Analytics/analytics.language.ts
 #: src/feature/Share/Chips/ShareAttributeChips.svelte
+#: src/routes/notifications/+page.svelte
 msgid "Today"
 msgstr "今天"
 
@@ -5149,7 +5145,7 @@ msgid "Open post"
 msgstr "打开帖子"
 
 #. 0: group.actorTotal
-#: src/feature/Notification/NotificationEntry/NotificationEntry.svelte
+#: src/feature/Notification/NotificationActorCard/NotificationActorCard.svelte
 msgid "See all {0}"
 msgstr "显示全部 {0} 个"
 
@@ -5186,6 +5182,7 @@ msgstr "你的评论："
 msgid "No notifications match this filter."
 msgstr "没有符合此筛选条件的通知。"
 
+#: src/feature/Notification/NotificationActorCard/NotificationActorCard.svelte
 #: src/feature/Notification/NotificationEntry/NotificationEntry.svelte
 msgid "and a visitor"
 msgid_plural "and # visitors"
@@ -5239,6 +5236,14 @@ msgstr "允许使用电子邮件和密码登录。关闭后，仅可通过 SSO �
 #: src/routes/profile/(auth)/login/+page.svelte
 msgid "No sign-in method is configured."
 msgstr "尚未配置任何登录方式。"
+
+#: src/feature/Collection/CollectionDownloadButton/CollectionDownloadButton.svelte
+msgid "Download all as an archive"
+msgstr "将全部内容下载为归档文件"
+
+#: src/feature/Collection/CollectionDownloadButton/CollectionDownloadButton.svelte
+msgid "Download all"
+msgstr "全部下载"
 
 #: src/feature/Image/AltText/ImageAltText.svelte
 msgid "Add alt text..."
