@@ -24,6 +24,7 @@
       crop: true,
       format: 'webp',
     })}
+    alt={item.attributes.alt}
     metadata={item.metadata}
     uniqueId={item.id}
     showOpenInNewTab={false}

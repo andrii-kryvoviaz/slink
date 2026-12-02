@@ -21,6 +21,9 @@ final readonly class UpdateImageCommand implements CommandInterface {
     private ?bool $isPublic,
     
     private ?string $license = null,
+
+    #[Assert\Length(max: 255)]
+    private ?string $alt = null,
   ) {
   }
   
@@ -30,6 +33,10 @@ final readonly class UpdateImageCommand implements CommandInterface {
   
   public function getIsPublic(): ?bool {
     return $this->isPublic;
+  }
+
+  public function getAlt(): ?string {
+    return $this->alt;
   }
 
   public function hasLicense(): bool {

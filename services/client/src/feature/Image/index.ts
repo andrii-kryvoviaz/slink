@@ -15,6 +15,7 @@ export { default as BookmarkersPanel } from './BookmarkersPanel/BookmarkersPanel
 export * from './BookmarkersPanel/BookmarkersPanel.theme';
 export { default as CardActionsOverlay } from './CardActionsOverlay/CardActionsOverlay.svelte';
 export { default as ImageDescription } from './Description/ImageDescription.svelte';
+export { default as ImageAltText } from './AltText/ImageAltText.svelte';
 export { default as DimensionsBadge } from './DimensionsBadge/DimensionsBadge.svelte';
 export { default as DownloadButton } from './DownloadButton/DownloadButton.svelte';
 export * from './Explore';

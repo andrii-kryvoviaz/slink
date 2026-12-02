@@ -5280,3 +5280,28 @@ msgstr "Descargar todo como archivo"
 #: src/feature/Collection/CollectionDownloadButton/CollectionDownloadButton.svelte
 msgid "Download all"
 msgstr "Descargar todo"
+
+#: src/feature/Image/AltText/ImageAltText.svelte
+msgid "Add alt text..."
+msgstr "Añadir texto alternativo..."
+
+#: src/feature/Image/AltText/ImageAltText.svelte
+msgid "Click to add alt text..."
+msgstr "Haz clic para añadir texto alternativo..."
+
+#: src/feature/Image/AltText/ImageAltText.svelte
+msgid "Alt text"
+msgstr "Texto alternativo"
+
+#: src/feature/Image/AltText/ImageAltText.svelte
+#: src/feature/Image/AltText/ImageAltText.svelte
+msgid "What is alt text?"
+msgstr "¿Qué es el texto alternativo?"
+
+#: src/feature/Image/AltText/ImageAltText.svelte
+msgid "Alt text is a short written description of an image. Screen readers read it aloud to people who can't see the image, and browsers show it when the image fails to load."
+msgstr "El texto alternativo es una breve descripción escrita de una imagen. Los lectores de pantalla lo leen en voz alta a las personas que no pueden ver la imagen, y los navegadores lo muestran cuando la imagen no se carga."
+
+#: src/feature/Image/AltText/ImageAltText.svelte
+msgid "For good alt text: describe what the image shows in a sentence or two, starting with the most important detail. Include any important text that appears in the image, and skip “image of” or “picture of”, because screen readers already announce that it's an image."
+msgstr "Para un buen texto alternativo: describe lo que muestra la imagen en una o dos frases, empezando por el detalle más importante. Incluye cualquier texto importante que aparezca en la imagen y omite «imagen de» o «foto de», porque los lectores de pantalla ya anuncian que es una imagen."

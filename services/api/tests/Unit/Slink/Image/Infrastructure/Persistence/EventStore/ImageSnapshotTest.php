@@ -69,6 +69,7 @@ final class ImageSnapshotTest extends TestCase {
     $this->assertEquals($userId, $image->getUserId());
     $this->assertEquals('test.jpg', $image->getAttributes()->getFileName());
     $this->assertEquals('Test description', $image->getAttributes()->getDescription());
+    $this->assertSame('', $image->getAttributes()->getAlt());
     $this->assertTrue($image->getAttributes()->isPublic());
     $this->assertEquals(1024, $image->getMetadata()->getSize());
     $this->assertEquals('image/jpeg', $image->getMetadata()->getMimeType());
@@ -81,7 +82,7 @@ final class ImageSnapshotTest extends TestCase {
   public function itMaintainsDataIntegrityThroughSnapshotCycle(): void {
     $imageId = ID::generate();
     $userId = ID::generate();
-    $attributes = ImageAttributes::create('original.png', 'Original description', false);
+    $attributes = ImageAttributes::create('original.png', 'Original description', false, alt: "Bird's & nest");
     $metadata = new ImageMetadata(2048, 'image/png', 1920, 1080);
 
     $originalImage = Image::create($imageId, $userId, $attributes, $metadata);
@@ -99,6 +100,8 @@ final class ImageSnapshotTest extends TestCase {
     $this->assertEquals($originalImage->getUserId(), $restoredImage->getUserId());
     $this->assertEquals($originalImage->getAttributes()->getFilename(), $restoredImage->getAttributes()->getFilename());
     $this->assertEquals($originalImage->getAttributes()->getDescription(), $restoredImage->getAttributes()->getDescription());
+    $this->assertEquals("Bird's & nest", $originalImage->getAttributes()->getAlt());
+    $this->assertEquals($originalImage->getAttributes()->getAlt(), $restoredImage->getAttributes()->getAlt());
     $this->assertEquals($originalImage->getAttributes()->isPublic(), $restoredImage->getAttributes()->isPublic());
     $this->assertEquals($originalImage->getMetadata()->getSize(), $restoredImage->getMetadata()->getSize());
     $this->assertEquals($originalImage->getMetadata()->getMimeType(), $restoredImage->getMetadata()->getMimeType());

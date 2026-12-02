@@ -4,6 +4,7 @@
     BookmarkersPanel,
     DownloadZoneAction,
     ImageActions,
+    ImageAltText,
     ImageCollectionAction,
     ImageDeleteAction,
     ImageDescription,
@@ -85,7 +86,7 @@
       >
         <ImagePlaceholder
           src={state.displayPreview}
-          alt={state.image.description || 'Image preview'}
+          alt={state.image.alt || 'Image preview'}
           fetchpriority="high"
           metadata={state.image}
           showOpenInNewTab={false}
@@ -157,6 +158,12 @@
         description={state.image.description ?? ''}
         isLoading={state.descriptionIsLoading}
         on={{ change: state.handleSaveDescription }}
+      />
+
+      <ImageAltText
+        alt={state.image.alt ?? ''}
+        isLoading={state.altIsLoading}
+        on={{ change: state.handleSaveAlt }}
       />
 
       <LicenseCard

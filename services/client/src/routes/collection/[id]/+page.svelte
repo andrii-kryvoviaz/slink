@@ -386,6 +386,7 @@
                       width: 400,
                       format: 'webp',
                     })}
+                  alt={image.attributes.alt}
                   metadata={image.metadata}
                   showMetadata={false}
                   showOpenInNewTab={false}

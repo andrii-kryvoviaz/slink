@@ -5309,3 +5309,28 @@ msgstr "Завантажити все як архів"
 #: src/feature/Collection/CollectionDownloadButton/CollectionDownloadButton.svelte
 msgid "Download all"
 msgstr "Завантажити все"
+
+#: src/feature/Image/AltText/ImageAltText.svelte
+msgid "Add alt text..."
+msgstr "Додати альтернативний текст..."
+
+#: src/feature/Image/AltText/ImageAltText.svelte
+msgid "Click to add alt text..."
+msgstr "Натисніть, щоб додати альтернативний текст..."
+
+#: src/feature/Image/AltText/ImageAltText.svelte
+msgid "Alt text"
+msgstr "Альтернативний текст"
+
+#: src/feature/Image/AltText/ImageAltText.svelte
+#: src/feature/Image/AltText/ImageAltText.svelte
+msgid "What is alt text?"
+msgstr "Що таке альтернативний текст?"
+
+#: src/feature/Image/AltText/ImageAltText.svelte
+msgid "Alt text is a short written description of an image. Screen readers read it aloud to people who can't see the image, and browsers show it when the image fails to load."
+msgstr "Альтернативний текст — це короткий письмовий опис зображення. Програми зчитування з екрана озвучують його людям, які не можуть бачити зображення, а браузери показують його, коли зображення не завантажилося."
+
+#: src/feature/Image/AltText/ImageAltText.svelte
+msgid "For good alt text: describe what the image shows in a sentence or two, starting with the most important detail. Include any important text that appears in the image, and skip “image of” or “picture of”, because screen readers already announce that it's an image."
+msgstr "Для гарного альтернативного тексту: опишіть одним-двома реченнями, що зображено, починаючи з найважливішої деталі. Додайте важливий текст, який є на зображенні, і не пишіть «зображення…» чи «фото…», адже програми зчитування з екрана вже повідомляють, що це зображення."
