@@ -6,11 +6,11 @@ namespace Slink\Collection\Domain\ValueObject;
 
 final readonly class CollectionArchive {
   /**
-   * @param list<CollectionArchiveEntry> $entries
+   * @param list<string> $files
    */
   public function __construct(
     private string $name,
-    private array $entries,
+    private array $files,
   ) {
   }
 
@@ -22,10 +22,11 @@ final readonly class CollectionArchive {
    * @return list<CollectionArchiveEntry>
    */
   public function getEntries(): array {
-    return $this->entries;
-  }
-
-  public function isEmpty(): bool {
-    return $this->entries === [];
+    $width = strlen((string) count($this->files));
+    $entries = [];
+    foreach ($this->files as $index => $file) {
+      $entries[] = new CollectionArchiveEntry($file, sprintf('%0*d-%s', $width, $index + 1, $file));
+    }
+    return $entries;
   }
 }

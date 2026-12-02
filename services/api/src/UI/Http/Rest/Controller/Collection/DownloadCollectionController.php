@@ -38,7 +38,7 @@ final readonly class DownloadCollectionController {
 
     $prepared = $this->archiveWriter->prepare($archive);
 
-    if ($prepared->isEmpty()) {
+    if ($prepared->getEntries() === []) {
       return ApiResponse::empty(Response::HTTP_NOT_FOUND);
     }
 

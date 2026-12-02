@@ -4,13 +4,11 @@ declare(strict_types=1);
 
 namespace Slink\Collection\Domain\ValueObject;
 
-/**
- * A collection archive whose entries exist in storage and whose byte length is known
- * before anything is sent.
- */
+use Slink\Shared\Domain\Archive\ArchiveFile;
+
 final readonly class PreparedCollectionArchive {
   /**
-   * @param list<PreparedCollectionArchiveEntry> $entries
+   * @param array<string, ArchiveFile> $entries
    */
   public function __construct(
     private string $name,
@@ -24,7 +22,7 @@ final readonly class PreparedCollectionArchive {
   }
 
   /**
-   * @return list<PreparedCollectionArchiveEntry>
+   * @return array<string, ArchiveFile>
    */
   public function getEntries(): array {
     return $this->entries;
@@ -34,7 +32,4 @@ final readonly class PreparedCollectionArchive {
     return $this->size;
   }
 
-  public function isEmpty(): bool {
-    return $this->entries === [];
-  }
 }

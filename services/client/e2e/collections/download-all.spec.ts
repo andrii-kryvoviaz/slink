@@ -66,7 +66,7 @@ test.describe('Collection download as a guest', { tag: '@anonymous' }, () => {
     await api.shares.unpublishShare(share.shareId);
 
     const response = await page.request.get(
-      `/collection/${collectionId}/download`,
+      `/api/collection/${collectionId}/download`,
     );
     expect(response.status()).toBe(404);
   });
@@ -83,7 +83,7 @@ test.describe('Collection download as a guest', { tag: '@anonymous' }, () => {
     await api.shares.publishShare(share.shareId);
 
     const locked = await page.request.get(
-      `/collection/${collectionId}/download`,
+      `/api/collection/${collectionId}/download`,
     );
     expect(locked.status()).toBe(423);
     await page.goto(`/collection/${collectionId}`);

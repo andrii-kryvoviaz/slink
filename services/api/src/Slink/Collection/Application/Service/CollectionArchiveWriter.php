@@ -7,12 +7,10 @@ namespace Slink\Collection\Application\Service;
 use Slink\Collection\Domain\Service\CollectionArchiveWriterInterface;
 use Slink\Collection\Domain\ValueObject\CollectionArchive;
 use Slink\Collection\Domain\ValueObject\PreparedCollectionArchive;
-use Slink\Collection\Domain\ValueObject\PreparedCollectionArchiveEntry;
 use Slink\Shared\Domain\Archive\ArchiveFile;
 use Slink\Shared\Domain\Archive\ArchiveFormat;
 use Slink\Shared\Domain\Archive\ArchivePackerInterface;
 use Slink\Shared\Domain\FileSystem\Storage\StorageInterface;
-use Slink\Shared\Infrastructure\Exception\NotFoundException;
 use Symfony\Component\DependencyInjection\Attribute\AsAlias;
 
 #[AsAlias(CollectionArchiveWriterInterface::class)]
@@ -29,34 +27,25 @@ final readonly class CollectionArchiveWriter implements CollectionArchiveWriterI
 
   public function prepare(CollectionArchive $archive): PreparedCollectionArchive {
     $entries = [];
-
+    $names = array_map(static fn ($entry): string => $entry->getStorageFileName(), $archive->getEntries());
+    $sizes = $this->storage->fileSizes($names);
     foreach ($archive->getEntries() as $entry) {
-      try {
-        $size = $this->storage->fileSize($entry->getStorageFileName());
-      } catch (NotFoundException) {
+      $name = $entry->getStorageFileName();
+      if (!array_key_exists($name, $sizes)) {
         continue;
       }
-
-      $entries[] = new PreparedCollectionArchiveEntry(
-        $entry->getStorageFileName(),
-        new ArchiveFile($entry->getArchiveFileName(), $size),
-      );
+      $entries[$name] = new ArchiveFile($entry->getArchiveFileName(), $sizes[$name]);
     }
 
-    $files = array_map(
-      static fn (PreparedCollectionArchiveEntry $entry): ArchiveFile => $entry->getFile(),
-      $entries,
-    );
-
-    return new PreparedCollectionArchive($archive->getName(), $entries, $this->packer->size($files));
+    return new PreparedCollectionArchive($archive->getName(), $entries, $this->packer->size(array_values($entries)));
   }
 
   public function write(PreparedCollectionArchive $archive, mixed $outputStream): void {
     $package = $this->packer->open($outputStream);
 
-    foreach ($archive->getEntries() as $entry) {
-      $file = $this->storage->readStream($entry->getStorageFileName());
-      $package->add($entry->getFile(), $file->resource());
+    foreach ($archive->getEntries() as $name => $entry) {
+      $file = $this->storage->readStream($name);
+      $package->add($entry, $file->resource());
       unset($file);
     }
 

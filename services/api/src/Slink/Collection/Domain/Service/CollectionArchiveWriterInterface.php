@@ -11,9 +11,6 @@ use Slink\Shared\Domain\Archive\ArchiveFormat;
 interface CollectionArchiveWriterInterface {
   public function format(): ArchiveFormat;
 
-  /**
-   * Drops entries missing from storage and measures the archive, so its length can be sent up front.
-   */
   public function prepare(CollectionArchive $archive): PreparedCollectionArchive;
 
   /**

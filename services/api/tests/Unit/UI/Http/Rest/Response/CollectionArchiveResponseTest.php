@@ -11,7 +11,6 @@ use Psr\Log\NullLogger;
 use RuntimeException;
 use Slink\Collection\Domain\Service\CollectionArchiveWriterInterface;
 use Slink\Collection\Domain\ValueObject\PreparedCollectionArchive;
-use Slink\Collection\Domain\ValueObject\PreparedCollectionArchiveEntry;
 use Slink\Shared\Domain\Archive\ArchiveFile;
 use Slink\Shared\Domain\Archive\ArchiveFormat;
 use Symfony\Component\HttpFoundation\Response;
@@ -47,6 +46,12 @@ final class CollectionArchiveResponseTest extends TestCase {
   }
 
   #[Test]
+  public function itSanitizesTransliteratedFractionsInTheFallback(): void {
+    $response = CollectionArchiveResponse::forArchive($this->archive('Plan ½'), $this->writer(), new NullLogger());
+    $this->assertStringContainsString('filename="Plan 1 2.zip"', (string) $response->headers->get('Content-Disposition'));
+  }
+
+  #[Test]
   public function itStopsWritingAndLogsWhenTheArchiveFailsMidStream(): void {
     $writer = $this->writer();
     $writer->method('write')->willReturnCallback(static function (): void {
@@ -71,7 +76,7 @@ final class CollectionArchiveResponseTest extends TestCase {
 
   private function archive(string $name): PreparedCollectionArchive {
     return new PreparedCollectionArchive($name, [
-      new PreparedCollectionArchiveEntry('image-1.jpg', new ArchiveFile('0001-image-1.jpg', 14)),
+      'image-1.jpg' => new ArchiveFile('0001-image-1.jpg', 14),
     ], 150);
   }
 

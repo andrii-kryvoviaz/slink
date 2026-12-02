@@ -8,8 +8,6 @@ interface ArchivePackerInterface {
   public function format(): ArchiveFormat;
 
   /**
-   * Exact byte length of the archive these files produce, computed without reading them.
-   *
    * @param list<ArchiveFile> $files
    */
   public function size(array $files): int;

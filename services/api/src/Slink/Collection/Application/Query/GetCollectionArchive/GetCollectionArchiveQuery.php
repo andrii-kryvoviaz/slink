@@ -15,10 +15,6 @@ final readonly class GetCollectionArchiveQuery implements QueryInterface {
   ) {
   }
 
-  public function getCollectionId(): string {
-    return $this->collectionId;
-  }
-
   public function getId(): string {
     return $this->collectionId;
   }

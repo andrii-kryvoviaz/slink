@@ -6,6 +6,9 @@ namespace Slink\Shared\Infrastructure\FileSystem\Storage;
 
 use Aws\S3\BatchDelete;
 use Aws\S3\S3Client;
+use Aws\CommandPool;
+use Aws\Exception\AwsException;
+use Aws\ResultInterface;
 use GuzzleHttp\Psr7\StreamWrapper;
 use Slink\Settings\Domain\Provider\ConfigurationProviderInterface;
 use Slink\Settings\Domain\ValueObject\Storage\AmazonS3StorageSettings;
@@ -18,6 +21,7 @@ use Slink\Shared\Domain\FileSystem\Storage\ObjectStorageInterface;
 use Symfony\Component\HttpFoundation\File\File;
 
 final class AmazonS3Storage extends AbstractStorage implements ObjectStorageInterface {
+  private const int SIZE_LOOKUP_CONCURRENCY = 16;
   private S3Client $client;
   private AmazonS3StorageSettings $settings;
   
@@ -134,6 +138,43 @@ final class AmazonS3Storage extends AbstractStorage implements ObjectStorageInte
     }
 
     return (int) $size;
+  }
+
+  public function fileSizes(array $fileNames): array {
+    $sizes = [];
+    $failure = null;
+    $commands = function () use ($fileNames): \Generator {
+      foreach (array_unique($fileNames) as $fileName) {
+        yield $fileName => $this->client->getCommand('HeadObject', [
+          'Bucket' => $this->settings->getBucket(),
+          'Key' => $fileName,
+        ]);
+      }
+    };
+
+    $pool = new CommandPool($this->client, $commands(), [
+      'concurrency' => self::SIZE_LOOKUP_CONCURRENCY,
+      'preserve_iterator_keys' => true,
+      'fulfilled' => static function (ResultInterface $result, string|int $fileName) use (&$sizes, &$failure): void {
+        $size = $result['ContentLength'] ?? null;
+        if (!is_numeric($size)) {
+          $failure ??= new AmazonS3Exception('Missing ContentLength in S3 response');
+          return;
+        }
+        $sizes[$fileName] = (int) $size;
+      },
+      'rejected' => static function ($reason) use (&$failure): void {
+        if ($reason instanceof AwsException && $reason->getStatusCode() === 404) {
+          return;
+        }
+        $failure ??= new AmazonS3Exception($reason instanceof \Throwable ? $reason->getMessage() : 'S3 size lookup failed');
+      },
+    ]);
+    $pool->promise()->wait();
+    if ($failure !== null) {
+      throw $failure;
+    }
+    return $sizes;
   }
 
   public function clearCache(): int {

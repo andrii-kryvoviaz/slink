@@ -206,6 +206,19 @@ abstract class StorageContractTestCase extends TestCase {
   }
 
   #[Test]
+  public function itReportsBulkSizesAndOmitsMissingFiles(): void {
+    $fileName = $this->uniqueFileName('bulk-size', 'jpg');
+    $missing = $this->uniqueFileName('missing', 'jpg');
+    $this->uploadFixture($fileName);
+
+    self::assertSame(
+      [$fileName => strlen(self::fixtureBytes())],
+      $this->storage()->fileSizes([$missing, $fileName]),
+    );
+    self::assertSame([], $this->storage()->fileSizes([]));
+  }
+
+  #[Test]
   public function itHandlesFileNamesWithSpacesAndUnicode(): void {
     $fileName = self::$runPrefix . '-üñíçødé image å.jpg';
 

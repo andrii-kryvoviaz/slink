@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Integration\Slink\Shared\Infrastructure\Archive\ZipStream;
 
+use GuzzleHttp\Psr7\NoSeekStream;
+use GuzzleHttp\Psr7\StreamWrapper;
+use GuzzleHttp\Psr7\Utils;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Slink\Shared\Domain\Archive\ArchiveFile;
@@ -80,14 +83,7 @@ final class ZipStreamPackerTest extends TestCase {
 
   /** @return resource */
   private function nonSeekableStream(string $contents): mixed {
-    $sockets = stream_socket_pair(STREAM_PF_UNIX, STREAM_SOCK_STREAM, STREAM_IPPROTO_IP);
-    self::assertIsArray($sockets);
-    // The whole payload is written before reading; it fits in a Unix socket buffer.
-    fwrite($sockets[0], $contents);
-    fclose($sockets[0]);
-    self::assertFalse(stream_get_meta_data($sockets[1])['seekable']);
-
-    return $sockets[1];
+    return StreamWrapper::getResource(new NoSeekStream(Utils::streamFor($contents)));
   }
 
   private function entryCount(string $archive): int {
