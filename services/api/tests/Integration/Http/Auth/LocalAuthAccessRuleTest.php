@@ -15,7 +15,7 @@ use Tests\Integration\Http\HttpTestCase;
 #[Group('sc-1186')]
 final class LocalAuthAccessRuleTest extends HttpTestCase {
   private const string REFUSAL_MESSAGE = 'Local authentication is disabled';
-  private const string REFUSAL_TITLE = 'Symfony.Component.HttpKernel.Exception.HttpException';
+  private const string REFUSAL_TITLE = 'Symfony.Component.HttpKernel.Exception.AccessDeniedHttpException';
   private const string REMOVED_GUARD = 'Slink\User\Application\Service\LocalAuthGuard';
   private const string REMOVED_EXCEPTION = 'Slink\User\Domain\Exception\LocalAuthDisabledException';
 

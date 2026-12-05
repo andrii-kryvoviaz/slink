@@ -42,6 +42,7 @@ public/bundles/
 docker-compose.prod.yaml
 docker/demo/pictures/
 services/api/config/reference.php
+services/api/config/schema.json
 public/images/
 public/slink/
 
