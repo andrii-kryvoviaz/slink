@@ -130,6 +130,7 @@ ARG USER_ID
 ARG GROUP_ID
 
 ENV API_URL=http://localhost:8080 \
+    APP_SECRET_FILE=/app/var/data/keys/app_secret \
     ORIGIN=http://localhost:3000 \
     SESSION_TTL_SECONDS=2592000 \
     TZ=UTC \

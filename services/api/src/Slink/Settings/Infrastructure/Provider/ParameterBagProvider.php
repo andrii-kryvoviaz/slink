@@ -63,10 +63,15 @@ final readonly class ParameterBagProvider implements ConfigurationProviderInterf
    * @return array<string, mixed>
    */
   public function all(): array {
-    return array_filter($this->parameterBag->all(),
-      fn($key) => in_array($key, SettingCategory::values()),
-      ARRAY_FILTER_USE_KEY
-    );
+    $settings = [];
+
+    foreach (SettingCategory::values() as $category) {
+      if ($this->parameterBag->has($category)) {
+        $settings[$category] = $this->parameterBag->get($category);
+      }
+    }
+
+    return $settings;
   }
   
   /**
