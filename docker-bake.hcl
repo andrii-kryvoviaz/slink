@@ -1,4 +1,4 @@
-variable "NODE_VERSION"                  { default = "26.13.0" }
+variable "NODE_VERSION"                  { default = "26.14.0" }
 variable "PHP_VERSION"                   { default = "8.6" }
 variable "FRANKENPHP_VERSION"            { default = "1.14.1" }
 variable "ALPINE_VERSION"                { default = "3.24" }

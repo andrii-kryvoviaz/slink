@@ -1,4 +1,8 @@
 engineStrict: true
+minimumReleaseAgeExclude:
+  - '@iconify/svelte@5.2.5'
+  - '@lucide/svelte@1.88.0'
+  - bits-ui@2.24.0
 overrides:
   picomatch: '>=4.0.4'
   minimatch: '>=11.0.1'
