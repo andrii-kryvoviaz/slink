@@ -6,7 +6,6 @@
         "php": ">=8.5",
         "ext-ffi": "*",
         "ext-gd": "*",
-        "ext-vips": "*",
         "aws/aws-sdk-php": "^3.374",
         "doctrine/doctrine-bundle": "^3.2",
         "doctrine/doctrine-migrations-bundle": "^4.0",
@@ -59,8 +58,7 @@
     "config": {
         "platform": {
             "php": "8.5",
-            "ext-ffi": "8.5.0",
-            "ext-vips": "1.0.13"
+            "ext-ffi": "8.5.0"
         },
         "allow-plugins": {
             "php-http/discovery": true,
