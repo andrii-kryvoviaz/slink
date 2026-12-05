@@ -119,15 +119,15 @@ final class ReassignTagsOperationTest extends TestCase {
       }
     );
 
-    $ownedTagHash = spl_object_hash($ownedTag);
+    $ownedTagId = spl_object_id($ownedTag);
     $access = $this->createStub(AuthorizationCheckerInterface::class);
     $access->method('isGranted')->willReturnCallback(
-      function (mixed $attribute, mixed $subject) use ($ownedTagHash): bool {
+      function (mixed $attribute, mixed $subject) use ($ownedTagId): bool {
         if (!is_object($subject)) {
           return false;
         }
 
-        return spl_object_hash($subject) === $ownedTagHash;
+        return spl_object_id($subject) === $ownedTagId;
       },
     );
 

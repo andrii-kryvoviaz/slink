@@ -3,7 +3,7 @@
     "minimum-stability": "stable",
     "prefer-stable": true,
     "require": {
-        "php": ">=8.5",
+        "php": ">=8.6",
         "ext-ffi": "*",
         "ext-gd": "*",
         "aws/aws-sdk-php": "^3.374",
@@ -57,8 +57,8 @@
     },
     "config": {
         "platform": {
-            "php": "8.5",
-            "ext-ffi": "8.5.0"
+            "php": "8.6",
+            "ext-ffi": "8.6.0"
         },
         "allow-plugins": {
             "php-http/discovery": true,
@@ -106,7 +106,8 @@
         "symfony/polyfill-php82": "*",
         "symfony/polyfill-php83": "*",
         "symfony/polyfill-php84": "*",
-        "symfony/polyfill-php85": "*"
+        "symfony/polyfill-php85": "*",
+        "symfony/polyfill-php86": "*"
     },
     "scripts": {
         "auto-scripts": {

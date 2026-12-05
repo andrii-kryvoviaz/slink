@@ -21,8 +21,8 @@ final class CommentNormalizer implements NormalizerInterface, NormalizerAwareInt
    * @return array<string, mixed>
    */
   public function normalize(mixed $data, ?string $format = null, array $context = []): array {
-    $objectHash = spl_object_hash($data);
-    $context[self::ALREADY_CALLED_KEY][$objectHash] = true;
+    $objectId = spl_object_id($data);
+    $context[self::ALREADY_CALLED_KEY][$objectId] = true;
 
     /** @var array<string, mixed> $normalized */
     $normalized = $this->normalizer->normalize($data, $format, $context);
@@ -41,8 +41,8 @@ final class CommentNormalizer implements NormalizerInterface, NormalizerAwareInt
       return false;
     }
 
-    $objectHash = spl_object_hash($data);
-    return !isset($context[self::ALREADY_CALLED_KEY][$objectHash]);
+    $objectId = spl_object_id($data);
+    return !isset($context[self::ALREADY_CALLED_KEY][$objectId]);
   }
 
   /**
