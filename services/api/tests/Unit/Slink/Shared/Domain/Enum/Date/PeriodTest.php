@@ -8,6 +8,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Slink\Shared\Domain\Enum\Date\Period;
+use Slink\Shared\Domain\Enum\Date\DateStep;
 use Slink\Shared\Domain\Exception\Date\DateTimeException;
 use Slink\Shared\Domain\ValueObject\Date\DateTime;
 
@@ -17,7 +18,7 @@ final class PeriodTest extends TestCase {
    */
   public static function boundsProvider(): array {
     return [
-      'today on a sunday' => [Period::TODAY, '2026-12-06 15:30:00', '2026-12-06 00:00:00', '2026-12-06 16:30:00'],
+      'today on a sunday' => [Period::TODAY, '2026-12-06 15:30:00', '2026-12-06 00:00:00', '2026-12-06 23:59:59'],
       'current week on a sunday' => [Period::CURRENT_WEEK, '2026-12-06 15:30:00', '2026-11-30 00:00:00', '2026-12-06 23:59:59'],
       'last week on a sunday' => [Period::LAST_WEEK, '2026-12-06 15:30:00', '2026-11-23 00:00:00', '2026-11-29 23:59:59'],
       'current week on a monday' => [Period::CURRENT_WEEK, '2026-12-07 09:00:00', '2026-12-07 00:00:00', '2026-12-13 23:59:59'],
@@ -27,7 +28,7 @@ final class PeriodTest extends TestCase {
       'current year on dec 31' => [Period::CURRENT_YEAR, '2026-12-31 22:15:00', '2026-01-01 00:00:00', '2026-12-31 22:15:00'],
       'last 7 days on dec 31' => [Period::LAST_7_DAYS, '2026-12-31 22:15:00', '2026-12-24 00:00:00', '2026-12-31 22:15:00'],
       'current week on dec 31' => [Period::CURRENT_WEEK, '2026-12-31 22:15:00', '2026-12-28 00:00:00', '2027-01-03 23:59:59'],
-      'today on jan 1' => [Period::TODAY, '2027-01-01 08:00:00', '2027-01-01 00:00:00', '2027-01-01 09:00:00'],
+      'today on jan 1' => [Period::TODAY, '2027-01-01 08:00:00', '2027-01-01 00:00:00', '2027-01-01 23:59:59'],
       'last week on jan 1' => [Period::LAST_WEEK, '2027-01-01 08:00:00', '2026-12-21 00:00:00', '2026-12-27 23:59:59'],
       'last month on jan 1' => [Period::LAST_MONTH, '2027-01-01 08:00:00', '2026-12-01 00:00:00', '2026-12-31 08:00:00'],
       'current month on jan 1' => [Period::CURRENT_MONTH, '2027-01-01 08:00:00', '2027-01-01 00:00:00', '2027-01-31 08:00:00'],
@@ -49,6 +50,20 @@ final class PeriodTest extends TestCase {
 
     $this->assertSame($start, $range->getStart()->format('Y-m-d H:i:s'));
     $this->assertSame($end, $range->getEnd()->format('Y-m-d H:i:s'));
+  }
+
+  /**
+   * @throws DateTimeException
+   */
+  #[Test]
+  public function itKeepsTodayWithinTheSameDayAndHourlyLateInTheEvening(): void {
+    $now = DateTime::fromString('2026-12-06 23:30:00+00:00');
+
+    $range = Period::TODAY->range($now->modify('-1 minute'), $now);
+
+    $this->assertSame('2026-12-06 00:00:00', $range->getStart()->format('Y-m-d H:i:s'));
+    $this->assertSame('2026-12-06 23:59:59', $range->getEnd()->format('Y-m-d H:i:s'));
+    $this->assertSame(DateStep::HOUR, $range->getStep());
   }
 
   /**

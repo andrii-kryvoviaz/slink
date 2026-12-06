@@ -55,7 +55,7 @@ enum Period: string {
     $day = $now->setTime(0, 0, 0);
 
     return match ($this) {
-      self::TODAY => DateRange::create($day, $now->modify('next hour')),
+      self::TODAY => DateRange::create($day, $now->setTime(23, 59, 59)),
       self::CURRENT_WEEK => DateRange::create($day->modify('this week'), $now->modify('sunday')->setTime(23, 59, 59)),
       self::LAST_WEEK => DateRange::create($day->modify('last week'), $now->modify('last week')->modify('sunday')->setTime(23, 59, 59)),
       self::LAST_7_DAYS => DateRange::create($day->modify('-7 days'), $now),
