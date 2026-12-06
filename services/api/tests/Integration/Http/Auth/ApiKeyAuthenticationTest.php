@@ -66,6 +66,25 @@ final class ApiKeyAuthenticationTest extends HttpTestCase {
     self::assertSame(401, $this->externalUpload($apiKey['key']));
   }
 
+  #[Test]
+  public function nonOwnerCannotRevokeApiKey(): void {
+    $this->createUser('apikey-key-owner@local.test', 'apikeykeyowner', self::PASSWORD);
+    $ownerToken = $this->login('apikeykeyowner', self::PASSWORD);
+
+    $this->createUser('apikey-non-owner@local.test', 'apikeynonowner', self::PASSWORD);
+    $nonOwnerToken = $this->login('apikeynonowner', self::PASSWORD);
+
+    $apiKey = $this->createApiKey($ownerToken);
+
+    self::assertSame(
+      404,
+      $this->apiRequest('DELETE', \sprintf('/api/user/api-keys/%s', $apiKey['keyId']), $nonOwnerToken),
+    );
+
+    self::assertSame($apiKey['keyId'], $this->storedKeyId($ownerToken));
+    self::assertSame(201, $this->externalUpload($apiKey['key']));
+  }
+
   private function suspendUser(string $adminToken, string $userId): void {
     $status = $this->apiRequest(
       'PATCH',
