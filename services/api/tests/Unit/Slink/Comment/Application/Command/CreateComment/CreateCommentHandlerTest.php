@@ -10,6 +10,7 @@ use Slink\Comment\Application\Command\CreateComment\CreateCommentCommand;
 use Slink\Comment\Application\Command\CreateComment\CreateCommentHandler;
 use Slink\Comment\Domain\Comment;
 use Slink\Comment\Domain\Repository\CommentStoreRepositoryInterface;
+use Slink\Comment\Domain\ValueObject\CommentContent;
 use Slink\Shared\Domain\ValueObject\ID;
 use Slink\Shared\Infrastructure\Exception\NotFoundException;
 use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
@@ -20,6 +21,16 @@ final class CreateCommentHandlerTest extends TestCase {
     $access->method('isGranted')->willReturn($granted);
 
     return $access;
+  }
+
+  private function commentOn(string $imageId): Comment {
+    return Comment::create(
+      ID::generate(),
+      ID::fromString($imageId),
+      ID::generate(),
+      null,
+      CommentContent::fromString('Referenced comment'),
+    );
   }
 
   private function createHandler(CommentStoreRepositoryInterface $commentStore, bool $granted = true): CreateCommentHandler {
@@ -72,10 +83,12 @@ final class CreateCommentHandlerTest extends TestCase {
         return $comment->getReferencedCommentId() !== null;
       }));
 
+    $referenced = $this->commentOn('image-123');
+    $commentStore->method('referenced')->willReturn($referenced);
+
     $handler = $this->createHandler($commentStore);
 
-    $referencedCommentId = ID::generate()->toString();
-    $command = new CreateCommentCommand('This is a reply', $referencedCommentId);
+    $command = new CreateCommentCommand('This is a reply', $referenced->aggregateRootId()->toString());
     $imageId = 'image-123';
     $userId = 'user-456';
 
