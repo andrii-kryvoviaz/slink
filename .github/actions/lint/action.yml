@@ -1,5 +1,5 @@
 name: 'Lint'
-description: 'Run ESLint on the client'
+description: 'Run oxlint, Prettier and svelte-check on the client'
 
 runs:
   using: 'composite'
@@ -20,6 +20,10 @@ runs:
       shell: bash
       run: pnpm install --frozen-lockfile --dir ./services/client
 
-    - name: Run ESLint
+    - name: Run oxlint and Prettier
       shell: bash
       run: pnpm --dir ./services/client run lint
+
+    - name: Run svelte-check
+      shell: bash
+      run: pnpm --dir ./services/client run check

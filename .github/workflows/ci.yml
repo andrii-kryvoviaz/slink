@@ -107,9 +107,9 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
-      - name: ESLint
+      - name: Lint
         if: matrix.task == 'lint' && needs.build.outputs.frontend == 'true'
-        uses: ./.github/actions/eslint
+        uses: ./.github/actions/lint
 
       - name: E2E Tests
         if: matrix.task == 'e2e'
