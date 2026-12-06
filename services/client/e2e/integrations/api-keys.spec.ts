@@ -92,6 +92,27 @@ test.describe('API key management', () => {
     await expect(integrationsPage.card(keyName)).toBeVisible();
   });
 
+  test('shows an inline error for a blank key name', async ({ page }) => {
+    const integrationsPage = new IntegrationsPage(page);
+
+    await integrationsPage.goto();
+    await integrationsPage.openCreateDialog();
+
+    const created = page.waitForResponse(
+      (response) =>
+        response.url().includes('/api/user/api-keys') &&
+        response.request().method() === 'POST',
+    );
+    await integrationsPage.submitButton.click();
+    await created;
+
+    await expect(integrationsPage.nameError()).toHaveText(
+      'This value should not be blank.',
+    );
+    await expect(integrationsPage.createdKeyHeading).toHaveCount(0);
+    await expect(integrationsPage.toastMessages()).toHaveCount(0);
+  });
+
   test('revokes a key and rejects it immediately at the backend', async ({
     page,
   }) => {

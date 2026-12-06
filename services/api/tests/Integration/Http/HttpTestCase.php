@@ -410,6 +410,16 @@ abstract class HttpTestCase extends WebTestCase {
     return $payload;
   }
 
+  /**
+   * @return list<mixed>
+   */
+  protected function violatedProperties(): array {
+    $error = $this->responsePayload()['error'] ?? [];
+    $violations = \is_array($error) ? ($error['violations'] ?? []) : [];
+
+    return \array_column(\is_array($violations) ? $violations : [], 'property');
+  }
+
   protected function postComment(string $token, string $imageId, string $content, ?string $referencedCommentId = null): string {
     $body = ['content' => $content];
 

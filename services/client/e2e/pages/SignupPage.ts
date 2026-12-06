@@ -41,6 +41,6 @@ export class SignupPage extends BasePage {
     await this.emailInput.fill(data.email);
     await this.fillField(this.passwordInput, data.password);
     await this.fillField(this.confirmPasswordInput, data.confirm);
-    await this.submitButton.click();
+    return await this.submit(this.submitButton);
   }
 }

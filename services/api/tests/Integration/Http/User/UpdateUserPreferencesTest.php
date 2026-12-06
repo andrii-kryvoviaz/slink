@@ -113,6 +113,17 @@ final class UpdateUserPreferencesTest extends HttpTestCase {
   }
 
   #[Test]
+  public function aStringFalseSyncTriggerSkipsTheSync(): void {
+    $this->saveSettings('image', ['maxSize' => '5M', 'enableLicensing' => true]);
+    $imageId = $this->uploadImage($this->ownerToken, false);
+
+    $this->patch(['license.default' => 'cc-by', 'license.syncToImages' => 'false']);
+
+    $detail = $this->read(\sprintf('/api/image/%s/detail', $imageId));
+    self::assertNotSame('cc-by', $detail['license'] ?? null);
+  }
+
+  #[Test]
   #[TestWith(['display.theme', 'nord', 'solarized'])]
   #[TestWith(['license.default', 'cc-by', 'none'])]
   public function anInvalidValueIsRejectedAndNothingChanges(string $key, string $stored, string $invalid): void {

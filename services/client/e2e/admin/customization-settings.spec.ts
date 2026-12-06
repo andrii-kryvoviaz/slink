@@ -128,6 +128,35 @@ test.describe('Admin customization settings', { tag: '@serial' }, () => {
     expect(violation).toBeTruthy();
   });
 
+  test('shows an inline error for an invalid logo url and keeps the stored one', async ({
+    page,
+    adminSettingsPage,
+  }) => {
+    await gotoCustomization(page);
+
+    await expect(async () => {
+      await logoUrlInput(page).fill('not a url');
+      const saved = page.waitForResponse(
+        (response) =>
+          response.url().endsWith('/api/settings') &&
+          response.request().method() === 'POST',
+        { timeout: 2000 },
+      );
+      await customizationForm(page)
+        .getByRole('button', { name: 'Save Changes' })
+        .click();
+      await saved;
+    }).toPass({ timeout: 15000 });
+
+    await expect(adminSettingsPage.fieldError(logoUrlInput(page))).toHaveText(
+      'Invalid logo URL',
+    );
+    await expect(adminSettingsPage.toastMessages()).toHaveCount(0);
+
+    await page.reload();
+    await expect(logoUrlInput(page)).toHaveValue(DEFAULT_CUSTOMIZATION.logoUrl);
+  });
+
   test('uploads a logo file and serves it from the branding endpoint', async ({
     page,
   }) => {

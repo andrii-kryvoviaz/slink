@@ -112,6 +112,34 @@ final class CrossUserWriteTest extends HttpTestCase {
     ));
   }
 
+  private function maxSize(): mixed {
+    $status = $this->apiRequest('GET', '/api/settings', $this->adminToken);
+    self::assertSame(200, $status, 'Read settings failed: ' . (string) $this->client->getResponse()->getContent());
+
+    /** @var array{image?: array<string, mixed>} $payload */
+    $payload = $this->responsePayload();
+
+    return $payload['image']['maxSize'] ?? null;
+  }
+
+  #[Test]
+  public function nonAdminCannotSaveSettings(): void {
+    $this->bootActors();
+    $before = $this->maxSize();
+    self::assertIsString($before);
+    self::assertNotSame('7M', $before);
+
+    self::assertSame(403, $this->apiRequest(
+      'POST',
+      '/api/settings',
+      $this->otherToken,
+      ['CONTENT_TYPE' => 'application/json'],
+      \json_encode(['category' => 'image', 'settings' => ['maxSize' => '7M']], JSON_THROW_ON_ERROR),
+    ), (string) $this->client->getResponse()->getContent());
+
+    self::assertSame($before, $this->maxSize());
+  }
+
   #[Test]
   public function adminCanDeleteAnyImageViaAdminRoute(): void {
     $this->bootActors();

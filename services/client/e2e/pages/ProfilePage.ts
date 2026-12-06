@@ -9,6 +9,10 @@ export class ProfilePage extends BasePage {
   readonly newPasswordInput = this.page.getByPlaceholder('New password');
   readonly confirmPasswordInput =
     this.page.getByPlaceholder('Confirm password');
+  readonly displayNameInput = this.page.locator('input[name="display_name"]');
+  readonly saveProfileButton = this.page.getByRole('button', {
+    name: 'Save Changes',
+  });
   readonly updatePasswordButton = this.page.getByRole('button', {
     name: 'Update Password',
   });
@@ -23,9 +27,16 @@ export class ProfilePage extends BasePage {
   }
 
   oldPasswordError(): Locator {
-    return this.oldPasswordInput
-      .locator('xpath=ancestor::div[1]/following-sibling::div')
-      .first();
+    return this.fieldError(this.oldPasswordInput);
+  }
+
+  displayNameError(): Locator {
+    return this.fieldError(this.displayNameInput);
+  }
+
+  async saveDisplayName(value: string) {
+    await this.displayNameInput.fill(value);
+    await this.saveProfileButton.click();
   }
 
   async changePassword(oldPassword: string, newPassword: string) {

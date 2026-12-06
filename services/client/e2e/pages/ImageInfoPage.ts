@@ -37,26 +37,45 @@ export class ImageInfoPage extends BasePage {
     exact: true,
   });
 
+  readonly licenseTrigger = this.page.locator(
+    'xpath=//h2[normalize-space()="License"]/ancestor::div[.//*[@data-slot="select-trigger"]][1]//*[@data-slot="select-trigger"]',
+  );
+
   constructor(page: Page) {
     super(page);
+  }
+
+  async selectLicense(label: string) {
+    const option = this.page.getByRole('option', { name: label, exact: true });
+
+    await this.clickUntil(this.licenseTrigger, option);
+    await option.click();
+    await expect(this.page.getByRole('option')).toHaveCount(0);
   }
 
   async goto(imageId: string) {
     await this.page.goto(`/info/${imageId}`);
   }
 
-  async toggleVisibility() {
+  async toggleVisibility(imageId: string) {
     await this.visibilityButton.waitFor({ state: 'visible' });
     const before = await this.visibilityButton.getAttribute('aria-pressed');
 
     await expect(async () => {
-      await this.visibilityButton.click();
-      await expect(this.visibilityButton).not.toHaveAttribute(
-        'aria-pressed',
-        before ?? '',
+      const patched = this.page.waitForRequest(
+        (request) =>
+          request.method() === 'PATCH' &&
+          new URL(request.url()).pathname === `/api/image/${imageId}`,
         { timeout: 1000 },
       );
+      await this.visibilityButton.click();
+      await patched;
     }).toPass({ timeout: 15000 });
+
+    await expect(this.visibilityButton).not.toHaveAttribute(
+      'aria-pressed',
+      before ?? '',
+    );
   }
 
   async saveDescription(text: string) {
