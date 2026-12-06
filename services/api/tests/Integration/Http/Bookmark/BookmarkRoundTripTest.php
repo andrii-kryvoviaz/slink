@@ -292,6 +292,42 @@ final class BookmarkRoundTripTest extends HttpTestCase {
   }
 
   #[Test]
+  public function bookmarkStatusIsNotFoundOnceImageTurnsPrivateForNonOwner(): void {
+    $this->createUser('bookmark-status-owner@local.test', 'bookmarkstatusowner', self::PASSWORD);
+    $this->createUser('bookmark-status-reader@local.test', 'bookmarkstatusreader', self::PASSWORD);
+    $ownerToken = $this->login('bookmarkstatusowner', self::PASSWORD);
+    $nonOwnerToken = $this->login('bookmarkstatusreader', self::PASSWORD);
+    $imageId = $this->uploadImage($ownerToken, true);
+
+    $this->addBookmark($nonOwnerToken, $imageId);
+    self::assertTrue($this->bookmarkStatus($nonOwnerToken, $imageId));
+
+    $this->setImagePublic($ownerToken, $imageId, false);
+
+    self::assertSame(
+      404,
+      $this->apiRequest('GET', \sprintf('/api/image/%s/bookmark/status', $imageId), $nonOwnerToken),
+    );
+    self::assertFalse($this->bookmarkStatus($ownerToken, $imageId));
+  }
+
+  #[Test]
+  public function nonOwnerRemovesBookmarkOfImageThatTurnedPrivateWithoutSeeingItsStatus(): void {
+    $this->createUser('bookmark-hidden-owner@local.test', 'bookmarkhiddenowner', self::PASSWORD);
+    $this->createUser('bookmark-hidden-reader@local.test', 'bookmarkhiddenreader', self::PASSWORD);
+    $ownerToken = $this->login('bookmarkhiddenowner', self::PASSWORD);
+    $nonOwnerToken = $this->login('bookmarkhiddenreader', self::PASSWORD);
+    $imageId = $this->uploadImage($ownerToken, true);
+
+    $this->addBookmark($nonOwnerToken, $imageId);
+    $this->setImagePublic($ownerToken, $imageId, false);
+
+    self::assertSame(204, $this->removeBookmark($nonOwnerToken, $imageId));
+    self::assertSame('', (string) $this->client->getResponse()->getContent());
+    self::assertSame([], $this->listBookmarks($nonOwnerToken));
+  }
+
+  #[Test]
   public function anonymousCannotAccessBookmarks(): void {
     self::assertSame(401, $this->apiRequest('GET', '/api/bookmarks', null));
   }
