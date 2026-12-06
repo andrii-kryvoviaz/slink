@@ -59,6 +59,19 @@ export class SseRecorder {
     );
   }
 
+  async status(topic: string): Promise<number> {
+    return this._page.evaluate(async (topic) => {
+      const url = new URL('/sse', window.location.origin);
+      url.searchParams.append('topic', topic);
+
+      const controller = new AbortController();
+      const response = await fetch(url, { signal: controller.signal });
+      controller.abort();
+
+      return response.status;
+    }, topic);
+  }
+
   async events<T = SseEvent>(topic: string): Promise<T[]> {
     return this._page.evaluate(
       (topic) => (window as RecordingWindow).__sseRecordings?.[topic] ?? [],

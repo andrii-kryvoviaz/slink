@@ -1,8 +1,10 @@
 import { MERCURE_HUB_URL } from '$app/env/private';
 
+import { HttpException } from '@slink/api/Exceptions';
+
 import type { RequestHandler } from './$types';
 
-export const GET: RequestHandler = async ({ url, cookies }) => {
+export const GET: RequestHandler = async ({ url, locals }) => {
   const mercureUrl =
     MERCURE_HUB_URL || 'http://localhost:3333/.well-known/mercure';
 
@@ -12,7 +14,17 @@ export const GET: RequestHandler = async ({ url, cookies }) => {
     return new Response('Missing topic parameter', { status: 400 });
   }
 
-  const jwt = cookies.get('mercure_access_token');
+  let token: string;
+
+  try {
+    ({ token } = await locals.api.sse.token(topic));
+  } catch (e: unknown) {
+    if (e instanceof HttpException) {
+      return new Response(null, { status: e.status });
+    }
+
+    throw e;
+  }
 
   const targetUrl = new URL(mercureUrl);
   targetUrl.searchParams.append('match', topic);
@@ -20,7 +32,7 @@ export const GET: RequestHandler = async ({ url, cookies }) => {
   const response = await fetch(targetUrl.toString(), {
     headers: {
       Accept: 'text/event-stream',
-      ...(jwt ? { Authorization: `Bearer ${jwt}` } : {}),
+      Authorization: `Bearer ${token}`,
     },
   });
 

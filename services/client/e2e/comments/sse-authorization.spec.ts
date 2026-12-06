@@ -20,14 +20,8 @@ interface CommentEvent {
 
 const topicFor = (imageId: string) => `comments/image/${imageId}`;
 
-async function grantAndSubscribe(
-  page: Page,
-  imageId: string,
-): Promise<SseRecorder> {
+async function subscribe(page: Page, imageId: string): Promise<SseRecorder> {
   await page.goto('/explore');
-
-  const grant = await page.request.get(`/api/image/${imageId}/comments`);
-  expect(grant.ok()).toBeTruthy();
 
   const sse = new SseRecorder(page);
   await sse.subscribe(topicFor(imageId));
@@ -48,37 +42,23 @@ async function signInNewUser(
 
 test.describe('Comment SSE authorization', () => {
   test(
-    'anonymous viewer without a grant gets 404 on comments and no SSE events',
+    'anonymous viewer without access gets 404 on comments and is refused the stream',
     { tag: ['@anonymous', '@sc-893'] },
-    async ({ page, browser }) => {
-      const { api: owner, context } = await signInNewUser(browser, 'owner');
+    async ({ page, actor }) => {
+      const owner = await actor('owner');
+      const imageId = await owner.content.uploadImage({ isPublic: false });
 
-      try {
-        const imageId = await owner.content.uploadImage({ isPublic: false });
-        const controlPage = await context.newPage();
+      await page.goto('/explore');
 
-        await page.goto('/explore');
+      const commentsResponse = await page.request.get(
+        `/api/image/${imageId}/comments`,
+      );
+      expect(commentsResponse.status()).toBe(404);
 
-        const commentsResponse = await page.request.get(
-          `/api/image/${imageId}/comments`,
-        );
-        expect(commentsResponse.status()).toBe(404);
-
-        const anonymous = new SseRecorder(page);
-        await anonymous.subscribe(topicFor(imageId));
-        const control = await grantAndSubscribe(controlPage, imageId);
-
-        const content = `Private note ${Date.now()}`;
-        await owner.content.createComment(imageId, content);
-
-        await control.waitForEvent<CommentEvent>(
-          topicFor(imageId),
-          (event) => event.event === 'comment_created',
-        );
-        expect(await anonymous.events(topicFor(imageId))).toEqual([]);
-      } finally {
-        await context.close();
-      }
+      const anonymous = new SseRecorder(page);
+      expect(await anonymous.status(topicFor(imageId))).toBeGreaterThanOrEqual(
+        400,
+      );
     },
   );
 
@@ -87,7 +67,7 @@ test.describe('Comment SSE authorization', () => {
     { tag: '@sc-893' },
     async ({ page, api }) => {
       const imageId = await api.content.uploadImage({ isPublic: false });
-      const sse = await grantAndSubscribe(page, imageId);
+      const sse = await subscribe(page, imageId);
 
       const content = `Owner comment ${Date.now()}`;
       await api.content.createComment(imageId, content);
@@ -154,7 +134,7 @@ test.describe('Comment SSE authorization', () => {
         imageId,
         `Before edit ${Date.now()}`,
       );
-      const sse = await grantAndSubscribe(page, imageId);
+      const sse = await subscribe(page, imageId);
 
       const edited = `After edit ${Date.now()}`;
       await api.content.editComment(commentId, edited);
@@ -178,7 +158,7 @@ test.describe('Comment SSE authorization', () => {
         imageId,
         `To delete ${Date.now()}`,
       );
-      const sse = await grantAndSubscribe(page, imageId);
+      const sse = await subscribe(page, imageId);
 
       await api.content.deleteComment(commentId);
 
@@ -193,9 +173,9 @@ test.describe('Comment SSE authorization', () => {
   );
 
   test(
-    'logged-in nonOwner gets 404 on comments and receives no SSE events',
+    'logged-in nonOwner gets 404 on comments and is refused the stream',
     { tag: '@sc-893' },
-    async ({ page, api, browser }) => {
+    async ({ api, browser }) => {
       const { context: nonOwnerContext } = await signInNewUser(
         browser,
         'nonowner',
@@ -212,24 +192,9 @@ test.describe('Comment SSE authorization', () => {
         expect(denied.status()).toBe(404);
 
         const nonOwner = new SseRecorder(nonOwnerPage);
-        await nonOwner.subscribe(topicFor(imageId));
-        const control = await grantAndSubscribe(page, imageId);
-
-        const commentId = await api.content.createComment(
-          imageId,
-          `Hidden ${Date.now()}`,
+        expect(await nonOwner.status(topicFor(imageId))).toBeGreaterThanOrEqual(
+          400,
         );
-        await api.content.editComment(commentId, `Hidden edit ${Date.now()}`);
-
-        await control.waitForEvent<CommentEvent>(
-          topicFor(imageId),
-          (event) => event.event === 'comment_created',
-        );
-        await control.waitForEvent<CommentEvent>(
-          topicFor(imageId),
-          (event) => event.event === 'comment_edited',
-        );
-        expect(await nonOwner.events(topicFor(imageId))).toEqual([]);
       } finally {
         await nonOwnerContext.close();
       }

@@ -11,6 +11,7 @@ use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Slink\Image\Domain\ValueObject\ImageAttributes;
 use Slink\Image\Infrastructure\ReadModel\View\ImageView;
+use Slink\Shared\Domain\Contract\TopicInterface;
 use Slink\Shared\Domain\Service\ServerSentEventPublisherInterface;
 use Slink\Shared\Infrastructure\Service\MercureServerSentEventPublisher;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
@@ -688,7 +689,7 @@ final class ImageFeedDeliveryTest extends HttpTestCase {
     $message = array_last($this->publisher->messages);
     self::assertNotNull($message);
     self::assertSame('public-feed', $message['topic']);
-    self::assertFalse($message['private']);
+    self::assertTrue($message['private']);
     self::assertSame($event, $message['data']['event']);
     if ($event === 'image_removed') {
       self::assertSame($imageId, $message['data']['imageId']);
@@ -708,11 +709,11 @@ final class RecordingFeedPublisher implements ServerSentEventPublisherInterface 
   public bool $killAfterPublish = false;
   public ?string $journal = null;
 
-  public function publish(string $topic, array $data, bool $private = false): void {
+  public function publish(TopicInterface $topic, array $data, bool $private = false): void {
     if ($this->fail) {
       throw new \RuntimeException('Mercure unavailable');
     }
-    $message = ['topic' => $topic, 'data' => $data, 'private' => $private];
+    $message = ['topic' => (string) $topic, 'data' => $data, 'private' => $private];
     $this->messages[] = $message;
     if ($this->journal !== null) {
       file_put_contents($this->journal, json_encode($message, JSON_THROW_ON_ERROR));

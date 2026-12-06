@@ -1,0 +1,230 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Integration\Http\Sse;
+
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Test;
+use Tests\Integration\Http\HttpTestCase;
+
+final class TokenTest extends HttpTestCase {
+  private function requestToken(string $topic, ?string $token = null): int {
+    return $this->apiRequest('GET', '/api/sse/token?' . \http_build_query(['topic' => $topic]), $token);
+  }
+
+  private function commentTopic(string $imageId): string {
+    return \sprintf('comments/image/%s', $imageId);
+  }
+
+  /**
+   * @return array<string, mixed>
+   */
+  private function claims(): array {
+    $token = $this->responsePayload()['token'] ?? null;
+    self::assertIsString($token);
+
+    /** @var array<string, mixed> $claims */
+    $claims = \json_decode(
+      (string) \base64_decode(\strtr(\explode('.', $token)[1] ?? '', '-_', '+/')),
+      true,
+      512,
+      JSON_THROW_ON_ERROR,
+    );
+
+    return $claims;
+  }
+
+  /**
+   * @return list<string>
+   */
+  private function subscribedTopics(): array {
+    /** @var list<array{actions: list<string>, topics: list<array{match: string}>}> $details */
+    $details = $this->claims()['authorization_details'] ?? [];
+
+    $topics = [];
+    foreach ($details as $detail) {
+      if (!\in_array('subscribe', $detail['actions'], true)) {
+        continue;
+      }
+      foreach ($detail['topics'] as $topic) {
+        $topics[] = $topic['match'];
+      }
+    }
+
+    return $topics;
+  }
+
+  private function signIn(string $username): string {
+    $this->createUser(\sprintf('%s@local.test', $username), $username, self::PASSWORD);
+
+    return $this->login($username, self::PASSWORD);
+  }
+
+  /**
+   * @return array{0: string, 1: string}
+   */
+  private function privateImageInPublishedCollection(string $ownerToken): array {
+    $imageId = $this->uploadImage($ownerToken, false);
+    $collectionId = $this->createCollection($ownerToken);
+    $this->addImageToCollection($ownerToken, $collectionId, $imageId);
+    $shareId = $this->createCollectionShare($ownerToken, $collectionId);
+    $this->publishShare($ownerToken, $shareId);
+
+    return [$imageId, $shareId];
+  }
+
+  #[Test]
+  public function signedInViewerGetsFeedTokenWhenGuestsAreDisabled(): void {
+    $this->setAccessSettings(['allowUnauthenticatedAccess' => false]);
+    $token = $this->signIn('feedviewer');
+
+    self::assertSame(200, $this->requestToken('public-feed', $token));
+    self::assertSame(['public-feed'], $this->subscribedTopics());
+  }
+
+  #[Test]
+  public function anonymousViewerGetsFeedTokenWhenGuestsAreAllowed(): void {
+    $this->setAccessSettings(['allowUnauthenticatedAccess' => true]);
+
+    self::assertSame(200, $this->requestToken('public-feed'));
+    self::assertSame(['public-feed'], $this->subscribedTopics());
+  }
+
+  #[Test]
+  public function anonymousViewerIsDeniedFeedTokenWhenGuestsAreDisabled(): void {
+    $this->setAccessSettings(['allowUnauthenticatedAccess' => false]);
+
+    self::assertSame(401, $this->requestToken('public-feed'));
+  }
+
+  #[Test]
+  public function ownerGetsCommentTokenOnOwnPrivateImage(): void {
+    $this->setAccessSettings([]);
+    $ownerToken = $this->signIn('owneruser');
+    $imageId = $this->uploadImage($ownerToken, false);
+
+    self::assertSame(200, $this->requestToken($this->commentTopic($imageId), $ownerToken));
+    self::assertSame([$this->commentTopic($imageId)], $this->subscribedTopics());
+  }
+
+  #[Test]
+  public function anonymousGetsCommentTokenOnPublicImageWhenGuestsAreAllowed(): void {
+    $this->setAccessSettings(['allowUnauthenticatedAccess' => true]);
+    $ownerToken = $this->signIn('owneruser');
+    $imageId = $this->uploadImage($ownerToken, true);
+
+    self::assertSame(200, $this->requestToken($this->commentTopic($imageId)));
+    self::assertSame([$this->commentTopic($imageId)], $this->subscribedTopics());
+  }
+
+  #[Test]
+  public function anonymousIsDeniedCommentTokenOnPublicImageWhenGuestsAreDisabled(): void {
+    $this->setAccessSettings(['allowUnauthenticatedAccess' => false]);
+    $ownerToken = $this->signIn('owneruser');
+    $imageId = $this->uploadImage($ownerToken, true);
+
+    self::assertSame(401, $this->requestToken($this->commentTopic($imageId)));
+  }
+
+  #[Test]
+  public function nonOwnerGetsCommentTokenOnPublicImage(): void {
+    $this->setAccessSettings([]);
+    $ownerToken = $this->signIn('owneruser');
+    $nonOwnerToken = $this->signIn('nonowneruser');
+    $imageId = $this->uploadImage($ownerToken, true);
+
+    self::assertSame(200, $this->requestToken($this->commentTopic($imageId), $nonOwnerToken));
+  }
+
+  #[Test]
+  public function nonOwnerGetsCommentTokenOnPrivateImageInPublishedCollection(): void {
+    $this->setAccessSettings([]);
+    $ownerToken = $this->signIn('owneruser');
+    $nonOwnerToken = $this->signIn('nonowneruser');
+    [$imageId] = $this->privateImageInPublishedCollection($ownerToken);
+
+    self::assertSame(200, $this->requestToken($this->commentTopic($imageId), $nonOwnerToken));
+    self::assertSame([$this->commentTopic($imageId)], $this->subscribedTopics());
+  }
+
+  #[Test]
+  public function anonymousGetsCommentTokenOnSharedCollectionWhenAuthIsNotRequired(): void {
+    $this->setAccessSettings(['requireAuthForCollectionShares' => false]);
+    $ownerToken = $this->signIn('owneruser');
+    [$imageId] = $this->privateImageInPublishedCollection($ownerToken);
+
+    self::assertSame(200, $this->requestToken($this->commentTopic($imageId)));
+  }
+
+  #[Test]
+  public function anonymousIsDeniedCommentTokenOnSharedCollectionWhenAuthIsRequired(): void {
+    $this->setAccessSettings(['requireAuthForCollectionShares' => true]);
+    $ownerToken = $this->signIn('owneruser');
+    [$imageId] = $this->privateImageInPublishedCollection($ownerToken);
+
+    self::assertSame(401, $this->requestToken($this->commentTopic($imageId)));
+  }
+
+  #[Test]
+  public function nonOwnerIsDeniedCommentTokenWhenCollectionShareIsUnpublished(): void {
+    $this->setAccessSettings([]);
+    $ownerToken = $this->signIn('owneruser');
+    $nonOwnerToken = $this->signIn('nonowneruser');
+    [$imageId, $shareId] = $this->privateImageInPublishedCollection($ownerToken);
+    $this->unpublishShare($ownerToken, $shareId);
+
+    self::assertSame(403, $this->requestToken($this->commentTopic($imageId), $nonOwnerToken));
+  }
+
+  #[Test]
+  public function nonOwnerIsDeniedCommentTokenOnPrivateImage(): void {
+    $this->setAccessSettings([]);
+    $ownerToken = $this->signIn('owneruser');
+    $nonOwnerToken = $this->signIn('nonowneruser');
+    $imageId = $this->uploadImage($ownerToken, false);
+
+    self::assertSame(403, $this->requestToken($this->commentTopic($imageId), $nonOwnerToken));
+  }
+
+  /**
+   * @return iterable<string, array{string}>
+   */
+  public static function unknownTopics(): iterable {
+    yield 'wildcard' => ['*'];
+    yield 'foreign topic' => ['notifications/user/0b6e4f0a-1a6f-4f3c-9d5e-2f4f1c9c1e11'];
+    yield 'comment topic without image id' => ['comments/image/'];
+    yield 'comment topic with malformed image id' => ['comments/image/not-an-id'];
+    yield 'feed topic with suffix' => ['public-feed/extra'];
+  }
+
+  #[Test]
+  #[DataProvider('unknownTopics')]
+  public function signedInViewerIsDeniedUnknownTopic(string $topic): void {
+    $this->setAccessSettings([]);
+    $token = $this->signIn('viewer');
+
+    self::assertSame(403, $this->requestToken($topic, $token));
+  }
+
+  #[Test]
+  public function tokenGrantsSubscribeToExactlyTheRequestedTopicForTheHub(): void {
+    $this->setAccessSettings([]);
+    $ownerToken = $this->signIn('owneruser');
+    $imageId = $this->uploadImage($ownerToken, false);
+    self::assertSame(200, $this->requestToken($this->commentTopic($imageId), $ownerToken));
+
+    $claims = $this->claims();
+    self::assertSame(['https://mercure.slink.example'], (array) ($claims['aud'] ?? []));
+    self::assertSame('slink', $claims['iss'] ?? null);
+    self::assertSame('slink', $claims['sub'] ?? null);
+    self::assertSame('slink', $claims['client_id'] ?? null);
+    self::assertIsNumeric($claims['exp'] ?? null);
+    self::assertGreaterThan(\time(), (int) $claims['exp']);
+    self::assertSame([[
+      'type' => 'https://mercure.rocks/authorization-detail',
+      'actions' => ['subscribe'],
+      'topics' => [['match' => $this->commentTopic($imageId)]],
+    ]], $claims['authorization_details'] ?? null);
+  }
+}

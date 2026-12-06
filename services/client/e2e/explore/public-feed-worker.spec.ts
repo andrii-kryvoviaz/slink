@@ -23,9 +23,10 @@ test.describe('Bundled public feed worker', { tag: '@serial' }, () => {
   test('automatically restarts after an abrupt exit and delivers public uploads', async ({
     page,
     actor,
+    explorePage,
   }) => {
     const owner = await actor('worker-crash');
-    await page.goto('/explore');
+    await explorePage.open();
     const sse = new SseRecorder(page);
     await sse.subscribe(TOPIC);
 
@@ -50,9 +51,10 @@ test.describe('Bundled public feed worker', { tag: '@serial' }, () => {
   test('recovers committed changes after downtime without publishing private or deleted metadata', async ({
     page,
     actor,
+    explorePage,
   }) => {
     const owner = await actor('worker-backlog');
-    await page.goto('/explore');
+    await explorePage.open();
     const sse = new SseRecorder(page);
     await sse.subscribe(TOPIC);
     inContainer('s6-svc', '-d', WORKER);
