@@ -23,6 +23,16 @@ RUN rm -rf /usr/src/php* \
         /usr/local/bin/php-cgi \
         /tmp/* /var/cache/apk/*
 
+FROM dunglas/frankenphp:${FRANKENPHP_VERSION}-builder-php${PHP_VERSION}-alpine AS frankenphp-build
+ARG FRANKENPHP_VERSION
+ARG GO_OVERRIDES
+WORKDIR /go/src/app/caddy
+RUN for override in ${GO_OVERRIDES}; do go mod edit -replace "${override}"; done
+WORKDIR /go/src/app/caddy/frankenphp
+RUN GOBIN=/usr/local/bin GOFLAGS=-mod=mod \
+        ../../go.sh install -ldflags "-w -s -extldflags '-Wl,-z,stack-size=0x80000' -X 'github.com/caddyserver/caddy/v2.CustomVersion=FrankenPHP v${FRANKENPHP_VERSION} PHP ${PHP_VERSION} Caddy' -X 'github.com/caddyserver/caddy/v2.CustomBinaryName=frankenphp' -X 'github.com/caddyserver/caddy/v2/modules/caddyhttp.ServerHeader=FrankenPHP Caddy'" -buildvcs=true && \
+    setcap cap_net_bind_service=+ep /usr/local/bin/frankenphp
+
 FROM frankenphp-upstream AS php-extensions
 COPY --from=mlocati/php-extension-installer /usr/bin/install-php-extensions /usr/local/bin/
 RUN install-php-extensions \
@@ -97,7 +107,8 @@ USER root
 COPY --from=php-extensions /usr/local/lib/php/extensions/ /usr/local/lib/php/extensions/
 COPY --from=php-extensions /usr/local/etc/php/conf.d/ /usr/local/etc/php/conf.d/
 
-COPY --link --from=frankenphp /usr/local/bin/frankenphp /usr/local/bin/php /usr/local/bin/
+COPY --link --from=frankenphp-build /usr/local/bin/frankenphp /usr/local/bin/frankenphp
+COPY --link --from=frankenphp /usr/local/bin/php /usr/local/bin/php
 COPY --link --from=frankenphp /usr/local/lib/ /usr/local/lib/
 
 ARG MEMORY_LIMIT

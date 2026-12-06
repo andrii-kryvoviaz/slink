@@ -1,6 +1,12 @@
 variable "NODE_VERSION"                  { default = "26.14.0" }
 variable "PHP_VERSION"                   { default = "8.6" }
 variable "FRANKENPHP_VERSION"            { default = "1.14.1" }
+variable "GO_OVERRIDES" {
+  default = [
+    "go.step.sm/crypto=go.step.sm/crypto@v0.92.1",
+    "github.com/smallstep/certificates=github.com/smallstep/certificates@v0.30.3-0.20261105213751-6d5a251fbe01",
+  ]
+}
 variable "ALPINE_VERSION"                { default = "3.24" }
 variable "COMPOSER_VERSION"              { default = "2" }
 variable "VERSION"                       { default = "dev" }
@@ -18,6 +24,7 @@ target "_base" {
     NODE_VERSION                 = NODE_VERSION
     PHP_VERSION                  = PHP_VERSION
     FRANKENPHP_VERSION           = FRANKENPHP_VERSION
+    GO_OVERRIDES                 = join(" ", GO_OVERRIDES)
     ALPINE_VERSION               = ALPINE_VERSION
     MEMORY_LIMIT                 = MEMORY_LIMIT
     UPLOAD_MAX_FILESIZE_IN_BYTES = UPLOAD_MAX_FILESIZE_IN_BYTES
