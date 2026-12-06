@@ -24,6 +24,10 @@ runs:
       shell: bash
       run: pnpm --dir ./services/client run lint
 
+    - name: Generate locale files
+      shell: bash
+      run: pnpm --dir ./services/client run i18n:compile
+
     - name: Run svelte-check
       shell: bash
       run: pnpm --dir ./services/client run check
