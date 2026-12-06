@@ -163,9 +163,9 @@
       <div class="flex items-center gap-2 text-sm text-foreground-muted">
         <Icon icon="lucide:rotate-ccw" class="w-4 h-4 text-foreground-subtle" />
         <span>
-          Reset to <span class="font-medium text-foreground"
-            >{displayValue}</span
-          >
+          Reset to <span class="font-medium text-foreground">
+            {displayValue}
+          </span>
         </span>
       </div>
       <div class="flex items-center gap-2">

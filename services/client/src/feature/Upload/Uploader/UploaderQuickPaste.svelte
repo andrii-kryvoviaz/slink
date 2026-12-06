@@ -8,8 +8,9 @@
   >
     <span
       class="text-[10.5px] font-semibold uppercase tracking-[0.18em] text-foreground-muted dark:text-foreground-subtle"
-      >Quick paste</span
     >
+      Quick paste
+    </span>
     <span class="w-px h-[18px] bg-border-bold/20" aria-hidden="true"></span>
     <Shortcut
       control={true}

@@ -44,9 +44,9 @@
               class="grid flex-1 text-left text-sm leading-tight group-data-[collapsible=icon]:hidden"
             >
               <span class="truncate font-semibold">{user.displayName}</span>
-              <span class="truncate text-xs text-foreground-muted"
-                >{user.email}</span
-              >
+              <span class="truncate text-xs text-foreground-muted">
+                {user.email}
+              </span>
             </div>
             <ChevronsUpDownIcon
               class="ml-auto size-4 text-foreground-muted group-hover:text-on-sidebar-hover transition-colors duration-200 group-data-[collapsible=icon]:hidden"
@@ -64,12 +64,12 @@
           <div class="flex items-center gap-3 px-3 py-3 text-left">
             <UserAvatar {user} size="lg" />
             <div class="grid flex-1 text-left leading-tight">
-              <span class="truncate font-semibold text-sm"
-                >{user.displayName}</span
-              >
-              <span class="truncate text-xs text-foreground-muted"
-                >{user.email}</span
-              >
+              <span class="truncate font-semibold text-sm">
+                {user.displayName}
+              </span>
+              <span class="truncate text-xs text-foreground-muted">
+                {user.email}
+              </span>
             </div>
           </div>
         </DropdownMenu.Label>

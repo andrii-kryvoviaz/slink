@@ -200,8 +200,9 @@
             <div class="flex-grow border-t border-border/60"></div>
             <span
               class="mx-4 shrink-0 text-xs text-ring uppercase tracking-wide"
-              >or continue with</span
             >
+              or continue with
+            </span>
             <div class="flex-grow border-t border-border/60"></div>
           </div>
         {/if}

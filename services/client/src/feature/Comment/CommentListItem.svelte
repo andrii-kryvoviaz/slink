@@ -122,8 +122,9 @@
         <FormattedDate date={comment.createdAt.timestamp} />
       </span>
       {#if comment.isEdited}
-        <span class="text-xs text-on-surface-inverse/30 shrink-0">(edited)</span
-        >
+        <span class="text-xs text-on-surface-inverse/30 shrink-0">
+          (edited)
+        </span>
       {/if}
 
       <div class="ml-auto shrink-0 flex items-center gap-1">

@@ -224,9 +224,9 @@
                 icon="heroicons:document"
                 class="w-3 h-3 text-on-surface-inverse/70 shrink-0"
               />
-              <span class="uppercase font-medium"
-                >{metadata.mimeType.split('/')[1] || metadata.mimeType}</span
-              >
+              <span class="uppercase font-medium">
+                {metadata.mimeType.split('/')[1] || metadata.mimeType}
+              </span>
             </div>
           {/if}
         </div>

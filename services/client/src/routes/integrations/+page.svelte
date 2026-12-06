@@ -83,9 +83,9 @@
       <div class="flex items-center justify-between w-full">
         <div class="flex-1 min-w-0">
           <Title>Integrations</Title>
-          <Subtitle
-            >Connect Slink with ShareX and other tools via API keys</Subtitle
-          >
+          <Subtitle>
+            Connect Slink with ShareX and other tools via API keys
+          </Subtitle>
         </div>
         <SplitButton onclick={handleCreateClick}>
           Create

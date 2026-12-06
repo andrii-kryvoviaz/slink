@@ -80,15 +80,16 @@
       </span>
     {:else}
       {#each shown as actor, index (actor.id)}
-        {#if index > 0 && remaining === 0}{' '}<span>and</span
-          >{' '}{:else if index > 0}{', '}{/if}<span class={theme.name()}
-          >{actor.displayName}</span
-        >
-      {/each}{#if remainingAreVisitors}{' '}<span
-          >{plural(remaining, ['and a visitor', 'and # visitors'])}</span
-        >{:else if remaining > 0}{' '}<span
-          >{plural(remaining, ['and # other', 'and # others'])}</span
-        >{/if}
+        {#if index > 0 && remaining === 0}{' '}<span>
+            and
+          </span>{' '}{:else if index > 0}{', '}{/if}<span class={theme.name()}>
+          {actor.displayName}
+        </span>
+      {/each}{#if remainingAreVisitors}{' '}<span>
+          {plural(remaining, ['and a visitor', 'and # visitors'])}
+        </span>{:else if remaining > 0}{' '}<span>
+          {plural(remaining, ['and # other', 'and # others'])}
+        </span>{/if}
     {/if}
     {#if group.type === 'comment'}
       <span class={theme.verb()}>

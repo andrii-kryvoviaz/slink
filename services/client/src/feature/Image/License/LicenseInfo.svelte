@@ -74,9 +74,9 @@
         icon="ph:copyright"
         class={licenseInfoIconTheme({ variant, size })}
       />
-      <span class={licenseInfoLabelTheme({ variant, size })}
-        >{labels.title}</span
-      >
+      <span class={licenseInfoLabelTheme({ variant, size })}>
+        {labels.title}
+      </span>
     </span>
   {/if}
 {/snippet}

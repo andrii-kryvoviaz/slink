@@ -144,9 +144,9 @@
               ? 'Oldest first'
               : 'Newest first'}
           </Tooltip>
-          <span class="text-xs text-on-surface-inverse/40 leading-6"
-            >{count}</span
-          >
+          <span class="text-xs text-on-surface-inverse/40 leading-6">
+            {count}
+          </span>
         {/if}
       </div>
     </div>

@@ -263,8 +263,9 @@
                   <span class="text-xs sm:text-sm text-border-strong">/</span>
                   <span
                     class="text-xs sm:text-sm text-foreground-muted tabular-nums w-8 text-center"
-                    >{totalPages}</span
                   >
+                    {totalPages}
+                  </span>
                 {/if}
               </form>
             {:else}
@@ -282,8 +283,9 @@
                 <span class="text-xs sm:text-sm text-border-strong">/</span>
                 <span
                   class="text-xs sm:text-sm text-foreground-muted tabular-nums w-8 text-center"
-                  >{totalPages}</span
                 >
+                  {totalPages}
+                </span>
               {/if}
             {/if}
           </div>

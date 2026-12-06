@@ -64,8 +64,9 @@
       <a
         href="/"
         class="relative font-semibold text-on-sidebar/90 tracking-tight group-data-[collapsible=icon]:hidden hover:text-on-sidebar transition-colors"
-        >{customization.siteName}</a
       >
+        {customization.siteName}
+      </a>
     </div>
   </Sidebar.Header>
   <Sidebar.Content>
