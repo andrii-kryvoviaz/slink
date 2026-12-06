@@ -63,7 +63,7 @@
   },
   "lint-staged": {
     "*.{js,ts,svelte}": [
-      "oxlint --fix",
+      "oxlint --fix --no-error-on-unmatched-pattern",
       "svelte-kit sync",
       "svelte-check --tsconfig ./tsconfig.json",
       "prettier --write"
