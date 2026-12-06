@@ -69,6 +69,20 @@ export class ContentApi {
     return this.http.requestRaw('GET', `/api/image/${imageId}/detail`);
   }
 
+  async getImageContent(
+    imageId: string,
+    format: string,
+    params: Record<string, string>,
+  ): Promise<number> {
+    const query = new URLSearchParams(params);
+    const { status } = await this.http.requestRaw(
+      'GET',
+      `/api/image/${imageId}.${format}?${query}`,
+    );
+
+    return status;
+  }
+
   async getImageDetail(imageId: string): Promise<ImageDetail> {
     const data = await this.http.request('GET', `/api/image/${imageId}/detail`);
     const payload = data?.data ?? data;
