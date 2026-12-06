@@ -8,7 +8,7 @@ use Doctrine\DBAL\Exception;
 use Doctrine\ORM\NonUniqueResultException;
 use Slink\Image\Domain\Repository\ImageAnalyticsRepositoryInterface;
 use Slink\Image\Infrastructure\ReadModel\View\ImageView;
-use Slink\Shared\Domain\Exception\Date\DateTimeException;
+use Slink\Shared\Domain\ValueObject\Date\DateTime;
 use Slink\Shared\Domain\ValueObject\Date\DateRange;
 use Slink\Shared\Infrastructure\Persistence\Doctrine\Mapping\AnalyticsCountable;
 use Slink\Shared\Infrastructure\Persistence\ReadModel\AbstractRepository;
@@ -23,29 +23,34 @@ final class ImageAnalyticsRepository extends AbstractRepository implements Image
   }
   
   /**
-   * @inheritDoc
    * @throws NonUniqueResultException
-   * @throws Exception
-   * @throws DateTimeException
    */
-  public function getAnalytics(DateRange $dateRange): array {
-    $firstEntry = $this->getFirstImage();
-
-    if ($firstEntry === null) {
-      return [];
+  public function origin(): ?DateTime {
+    $image = $this->createQueryBuilder('i')
+      ->orderBy('i.attributes.createdAt', 'ASC')
+      ->setMaxResults(1)
+      ->getQuery()
+      ->getOneOrNullResult();
+    
+    if (!$image instanceof ImageView) {
+      return null;
     }
-
-    if($firstEntry->getAttributes()->getCreatedAt()->isAfter($dateRange->getStart())) {
-      $dateRange = DateRange::create($firstEntry->getAttributes()->getCreatedAt(), $dateRange->getEnd());
-    }
-
-    $step = $dateRange->getStep();
+    
+    return $image->getAttributes()->getCreatedAt();
+  }
+  
+  /**
+   * @inheritDoc
+   * @throws Exception
+   */
+  public function getAnalytics(DateRange $range): array {
+    $step = $range->getStep();
     $interval = $step->toInterval();
     $format = $step->toFormat();
     
     $timezone = new \DateTimeZone('UTC');
-    $dateStart = $dateRange->getStart()->setTimezone($timezone);
-    $dateEnd = $dateRange->getEnd()->setTimezone($timezone);
+    $dateStart = $range->getStart()->setTimezone($timezone);
+    $dateEnd = $range->getEnd()->setTimezone($timezone);
     
     $sql = <<<SQL
       WITH RECURSIVE all_intervals AS (
@@ -95,16 +100,5 @@ final class ImageAnalyticsRepository extends AbstractRepository implements Image
         'count' => $analytics->getCount(),
       ];
     }, $result);
-  }
-  
-  /**
-   * @throws NonUniqueResultException
-   */
-  public function getFirstImage(): ?ImageView {
-    return $this->createQueryBuilder('i')
-      ->orderBy('i.attributes.createdAt', 'ASC')
-      ->setMaxResults(1)
-      ->getQuery()
-      ->getOneOrNullResult();
   }
 }

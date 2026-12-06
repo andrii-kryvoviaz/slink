@@ -4,30 +4,45 @@ declare(strict_types=1);
 
 namespace Slink\Image\Application\Query\GetImageAnalytics;
 
+use Psr\Clock\ClockInterface;
 use Slink\Image\Domain\Repository\ImageAnalyticsRepositoryInterface;
 use Slink\Shared\Application\Query\QueryHandlerInterface;
-use Slink\Shared\Domain\Enum\Date\DateInterval;
-use Slink\Shared\Domain\Exception\Date\DateTimeException;
+use Slink\Shared\Domain\Enum\Date\Period;
+use Slink\Shared\Domain\ValueObject\Date\DateTime;
 
 final readonly class GetImageAnalyticsQueryHandler implements QueryHandlerInterface {
   
   public function __construct(
-    private ImageAnalyticsRepositoryInterface $repository
+    private ImageAnalyticsRepositoryInterface $repository,
+    private ClockInterface $clock,
   ) {
   }
   
   /**
    * @param GetImageAnalyticsQuery $query
    * @return array<string, mixed>
-   * @throws DateTimeException
    */
   public function __invoke(GetImageAnalyticsQuery $query): array {
-    $data = $this->repository->getAnalytics($query->getDateRange());
-    $availableIntervals = DateInterval::all();
+    $origin = $this->repository->origin();
     
+    if ($origin === null) {
+      return $this->result([]);
+    }
+    
+    $now = DateTime::createFromInterface($this->clock->now());
+    $range = $query->getPeriod()->range($origin, $now);
+    
+    return $this->result($this->repository->getAnalytics($range));
+  }
+  
+  /**
+   * @param array<int, mixed> $data
+   * @return array<string, mixed>
+   */
+  private function result(array $data): array {
     return [
       'data' => $data,
-      'availableIntervals' => $availableIntervals,
+      'availableIntervals' => Period::all(),
     ];
   }
 }
