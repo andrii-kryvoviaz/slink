@@ -4,7 +4,13 @@ declare(strict_types=1);
 
 namespace Tests\Integration\Http\Bookmark;
 
+use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\Test;
+use Slink\Bookmark\Infrastructure\ReadModel\View\BookmarkView;
+use Slink\Image\Infrastructure\ReadModel\View\ImageView;
+use Slink\Shared\Domain\ValueObject\Date\DateTime;
+use Slink\Shared\Domain\ValueObject\ID;
+use Slink\User\Infrastructure\ReadModel\View\UserView;
 use Tests\Integration\Http\HttpTestCase;
 
 final class BookmarkRoundTripTest extends HttpTestCase {
@@ -85,6 +91,80 @@ final class BookmarkRoundTripTest extends HttpTestCase {
     );
 
     self::assertContains($status, [200, 204], 'Update image failed: ' . (string) $this->client->getResponse()->getContent());
+  }
+
+  private function tagImage(string $token, string $imageId, string $name): string {
+    $status = $this->apiRequest(
+      'POST',
+      '/api/tags',
+      $token,
+      ['CONTENT_TYPE' => 'application/json'],
+      \json_encode(['name' => $name], JSON_THROW_ON_ERROR),
+    );
+    self::assertSame(201, $status, 'Create tag failed: ' . (string) $this->client->getResponse()->getContent());
+
+    $tagId = $this->extractId((string) $this->client->getResponse()->getContent());
+
+    $status = $this->apiRequest('POST', \sprintf('/api/images/%s/tags/%s', $imageId, $tagId), $token);
+    self::assertContains($status, [200, 201, 204], 'Tag image failed: ' . (string) $this->client->getResponse()->getContent());
+
+    return $tagId;
+  }
+
+  private function seedBookmark(string $userId, string $imageId): void {
+    /** @var EntityManagerInterface $entityManager */
+    $entityManager = static::getContainer()->get(EntityManagerInterface::class);
+
+    $user = $entityManager->find(UserView::class, $userId);
+    $image = $entityManager->find(ImageView::class, $imageId);
+    self::assertNotNull($user);
+    self::assertNotNull($image);
+
+    $entityManager->persist(new BookmarkView(ID::generate()->toString(), $user, $image, DateTime::now()));
+    $entityManager->flush();
+    $entityManager->clear();
+  }
+
+  /**
+   * @return array<int, string>
+   */
+  private function bookmarkedTagIds(string $token, string $imageId): array {
+    foreach ($this->listBookmarks($token) as $bookmark) {
+      /** @var array{id?: string, tags?: array<int, array{id: string}>} $image */
+      $image = $bookmark['image'];
+
+      if (($image['id'] ?? null) === $imageId) {
+        return \array_column($image['tags'] ?? [], 'id');
+      }
+    }
+
+    self::fail('Bookmarked image missing from /api/bookmarks.');
+  }
+
+  #[Test]
+  public function bookmarkListingLeavesOutTagsOfImagesOwnedByOthers(): void {
+    $this->createUser('bookmark-tag-owner@local.test', 'bookmarktagowner', self::PASSWORD);
+    $this->createUser('bookmark-tag-reader@local.test', 'bookmarktagreader', self::PASSWORD);
+    $ownerToken = $this->login('bookmarktagowner', self::PASSWORD);
+    $nonOwnerToken = $this->login('bookmarktagreader', self::PASSWORD);
+    $imageId = $this->uploadImage($ownerToken, true);
+    $this->tagImage($ownerToken, $imageId, 'ownertag');
+
+    $this->addBookmark($nonOwnerToken, $imageId);
+
+    self::assertSame([], $this->bookmarkedTagIds($nonOwnerToken, $imageId));
+  }
+
+  #[Test]
+  public function bookmarkListingKeepsTagsOfOwnImages(): void {
+    $ownerId = $this->createUser('bookmark-own-tag@local.test', 'bookmarkowntag', self::PASSWORD);
+    $ownerToken = $this->login('bookmarkowntag', self::PASSWORD);
+    $imageId = $this->uploadImage($ownerToken, true);
+    $tagId = $this->tagImage($ownerToken, $imageId, 'owntag');
+
+    $this->seedBookmark($ownerId, $imageId);
+
+    self::assertSame([$tagId], $this->bookmarkedTagIds($ownerToken, $imageId));
   }
 
   #[Test]
