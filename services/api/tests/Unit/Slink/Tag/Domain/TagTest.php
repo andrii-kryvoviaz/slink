@@ -11,11 +11,12 @@ use Slink\Shared\Domain\ValueObject\ID;
 use Slink\Tag\Domain\Event\TagWasCreated;
 use Slink\Tag\Domain\Event\TagWasDeleted;
 use Slink\Tag\Domain\Event\TagWasMoved;
+use Slink\Tag\Domain\Exception\InvalidTagMoveException;
+use Slink\Tag\Domain\Exception\TagAccessDeniedException;
 use Slink\Tag\Domain\Tag;
 use Slink\Tag\Domain\ValueObject\TagName;
+use Slink\Tag\Domain\ValueObject\TagParent;
 use Slink\Tag\Domain\ValueObject\TagPath;
-
-
 
 final class TagTest extends TestCase {
 
@@ -43,22 +44,26 @@ final class TagTest extends TestCase {
   public function itCreatesChildTag(): void {
     $tagId = ID::generate();
     $userId = ID::generate();
-    $parentId = ID::generate();
-    $tagName = TagName::fromString('child-tag');
-    $parentPath = TagPath::fromString('parent/path');
+    $parent = new TagParent(ID::generate(), $userId, TagPath::fromString('#parent'));
 
-    $tag = Tag::create($tagId, $userId, $tagName, $parentId, $parentPath);
+    $tag = Tag::create($tagId, $userId, TagName::fromString('child-tag'), $parent);
 
     $events = $tag->releaseEvents();
     $this->assertCount(1, $events);
 
     $event = $events[0];
     $this->assertInstanceOf(TagWasCreated::class, $event);
-    $this->assertEquals($tagId, $event->id);
-    $this->assertEquals($userId, $event->userId);
-    $this->assertEquals($tagName, $event->name);
-    $this->assertEquals($parentId, $event->parentId);
-    $this->assertInstanceOf(TagPath::class, $event->path);
+    $this->assertEquals($parent->id, $event->parentId);
+    $this->assertEquals('#parent/child-tag', $event->path->getValue());
+  }
+
+  #[Test]
+  public function itRejectsCreationUnderForeignParent(): void {
+    $parent = new TagParent(ID::generate(), ID::generate(), TagPath::fromString('#parent'));
+
+    $this->expectException(TagAccessDeniedException::class);
+
+    Tag::create(ID::generate(), ID::generate(), TagName::fromString('stray'), $parent);
   }
 
   #[Test]
@@ -157,37 +162,28 @@ final class TagTest extends TestCase {
 
   #[Test]
   public function itMovesTag(): void {
-    $tagId = ID::generate();
     $userId = ID::generate();
-    $tagName = TagName::fromString('movable-tag');
-    $newParentId = ID::generate();
-    $newPath = TagPath::fromString('#new-parent/movable-tag');
+    $parent = new TagParent(ID::generate(), $userId, TagPath::fromString('#new-parent'));
 
-    $tag = Tag::create($tagId, $userId, $tagName);
-    $tag->move($newParentId, $newPath);
+    $tag = Tag::create(ID::generate(), $userId, TagName::fromString('movable-tag'));
+    $tag->move($parent);
 
     $events = $tag->releaseEvents();
     $this->assertCount(2, $events);
 
-    $this->assertInstanceOf(TagWasCreated::class, $events[0]);
-
     $moveEvent = $events[1];
     $this->assertInstanceOf(TagWasMoved::class, $moveEvent);
-    $this->assertEquals($newParentId, $moveEvent->newParentId);
-    $this->assertEquals($newPath, $moveEvent->newPath);
+    $this->assertEquals($parent->id, $moveEvent->newParentId);
+    $this->assertEquals('#new-parent/movable-tag', $moveEvent->newPath?->getValue());
   }
 
   #[Test]
   public function itMovesToRoot(): void {
-    $tagId = ID::generate();
     $userId = ID::generate();
-    $parentId = ID::generate();
-    $tagName = TagName::fromString('child-tag');
-    $parentPath = TagPath::fromString('#parent');
-    $newPath = TagPath::fromString('#child-tag');
+    $parent = new TagParent(ID::generate(), $userId, TagPath::fromString('#parent'));
 
-    $tag = Tag::create($tagId, $userId, $tagName, $parentId, $parentPath);
-    $tag->move(null, $newPath);
+    $tag = Tag::create(ID::generate(), $userId, TagName::fromString('child-tag'), $parent);
+    $tag->move(null);
 
     $events = $tag->releaseEvents();
     $this->assertCount(2, $events);
@@ -195,6 +191,65 @@ final class TagTest extends TestCase {
     $moveEvent = $events[1];
     $this->assertInstanceOf(TagWasMoved::class, $moveEvent);
     $this->assertNull($moveEvent->newParentId);
-    $this->assertEquals($newPath, $moveEvent->newPath);
+    $this->assertEquals('#child-tag', $moveEvent->newPath?->getValue());
+  }
+
+  #[Test]
+  public function itRejectsMoveUnderForeignParent(): void {
+    $tag = Tag::create(ID::generate(), ID::generate(), TagName::fromString('stray'));
+    $parent = new TagParent(ID::generate(), ID::generate(), TagPath::fromString('#parent'));
+
+    $this->expectException(TagAccessDeniedException::class);
+
+    $tag->move($parent);
+  }
+
+  #[Test]
+  public function itRejectsMoveUnderItself(): void {
+    $tagId = ID::generate();
+    $userId = ID::generate();
+    $tag = Tag::create($tagId, $userId, TagName::fromString('solo'));
+
+    $this->expectException(InvalidTagMoveException::class);
+    $this->expectExceptionMessage('Cannot move a tag to itself');
+
+    $tag->move(new TagParent($tagId, $userId, TagPath::fromString('#solo')));
+  }
+
+  #[Test]
+  public function itRejectsMoveUnderDescendant(): void {
+    $tagId = ID::generate();
+    $userId = ID::generate();
+    $tag = Tag::create($tagId, $userId, TagName::fromString('middle'));
+    $leaf = new TagParent(ID::generate(), $userId, TagPath::fromString('#outer/middle/leaf'), [ID::generate(), $tagId]);
+
+    $this->expectException(InvalidTagMoveException::class);
+    $this->expectExceptionMessage('Cannot move a tag to one of its descendants');
+
+    $tag->move($leaf);
+  }
+
+  #[Test]
+  public function itMovesUnderTagAtItsFormerPath(): void {
+    $userId = ID::generate();
+    $outer = new TagParent(ID::generate(), $userId, TagPath::fromString('#outer'));
+    $tag = Tag::create(ID::generate(), $userId, TagName::fromString('middle'), $outer);
+    $twin = new TagParent(ID::generate(), $userId, TagPath::fromString('#outer/middle'), [ID::generate()]);
+
+    $tag->move($twin);
+
+    $events = $tag->releaseEvents();
+    $moveEvent = $events[1];
+    $this->assertInstanceOf(TagWasMoved::class, $moveEvent);
+    $this->assertEquals('#outer/middle/middle', $moveEvent->newPath?->getValue());
+  }
+
+  #[Test]
+  public function itIsOwnedByItsCreator(): void {
+    $userId = ID::generate();
+    $tag = Tag::create(ID::generate(), $userId, TagName::fromString('owned'));
+
+    $this->assertTrue($tag->isOwnedBy($userId));
+    $this->assertFalse($tag->isOwnedBy(ID::generate()));
   }
 }

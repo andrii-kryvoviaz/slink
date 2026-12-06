@@ -7,6 +7,13 @@ export interface ImageDetail {
   mimeType: string;
 }
 
+export interface TagNode {
+  id: string;
+  name: string;
+  path: string;
+  children?: TagNode[];
+}
+
 export interface CollectionSummary {
   id: string;
 }
@@ -186,6 +193,35 @@ export class ContentApi {
     const data = await this.http.request('POST', '/api/tags', { name });
 
     return data?.id ?? data?.data?.id ?? data;
+  }
+
+  async postTag(body: {
+    name: string;
+    parentId?: string;
+  }): Promise<{ status: number; data: unknown }> {
+    return this.http.requestRaw('POST', '/api/tags', body);
+  }
+
+  async moveTag(
+    id: string,
+    newParentId: string | null,
+  ): Promise<{ status: number; data: unknown }> {
+    return this.http.requestRaw('PATCH', '/api/tags/move', { id, newParentId });
+  }
+
+  async getTagTree(): Promise<TagNode[]> {
+    const data = await this.http.request(
+      'GET',
+      '/api/tags?rootOnly=1&includeChildren=1&limit=100',
+    );
+
+    return (data?.data ?? data ?? []) as TagNode[];
+  }
+
+  async getTag(id: string): Promise<TagNode> {
+    const data = await this.http.request('GET', `/api/tags/${id}`);
+
+    return (data?.data ?? data) as TagNode;
   }
 
   async tagImage(imageId: string, tagId: string): Promise<void> {
