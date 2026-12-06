@@ -9,22 +9,25 @@
   import { enhance } from '$app/forms';
   import { fade } from 'svelte/transition';
 
+  import type { ErrorList } from '@slink/api/Exceptions';
+
   import { messages } from '@slink/lib/utils/i18n/messages/toast.language';
 
   import { withLoadingState } from '@slink/utils/form/withLoadingState';
   import { useWritable } from '@slink/utils/store/contextAwareStore';
   import { toast } from '@slink/utils/ui/toast-sonner.svelte';
 
-  import type { PageServerData } from './$types';
+  import type { ActionData, PageServerData } from './$types';
 
   interface Props {
     data: PageServerData;
-    form: any;
+    form: ActionData;
   }
 
   let { data, form }: Props = $props();
 
   let user = $derived(data.user);
+  let errors = $derived<ErrorList | undefined>(form?.errors);
   let localAuthEnabled = $derived(
     data.globalSettings?.user?.localAuthEnabled !== false,
   );
@@ -125,7 +128,7 @@
             {/snippet}
             <Input
               name="display_name"
-              error={form?.errors?.display_name}
+              error={errors?.display_name}
               value={form?.displayName ?? user.displayName}
               class="w-full max-w-md"
             />
@@ -197,7 +200,7 @@
                 name="old_password"
                 type="password"
                 placeholder="Current password"
-                error={form?.errors?.old_password}
+                error={errors?.old_password}
                 class="w-full max-w-md"
               />
             </SettingItem>
@@ -213,7 +216,7 @@
                 name="password"
                 type="password"
                 placeholder="New password"
-                error={form?.errors?.password}
+                error={errors?.password}
                 class="w-full max-w-md"
               />
             </SettingItem>
@@ -229,7 +232,7 @@
                 name="confirm"
                 type="password"
                 placeholder="Confirm password"
-                error={form?.errors?.confirm}
+                error={errors?.confirm}
                 class="w-full max-w-md"
               />
             </SettingItem>

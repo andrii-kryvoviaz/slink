@@ -31,7 +31,7 @@
   }: Props = $props();
 
   const variant = $derived(variantProp ?? getModalVariant());
-  const submitVariant = $derived(buttonVariantMap[variant] as any);
+  const submitVariant = $derived(buttonVariantMap[variant]);
 </script>
 
 <Dialog.Footer

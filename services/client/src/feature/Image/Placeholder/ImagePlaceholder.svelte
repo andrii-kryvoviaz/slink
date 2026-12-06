@@ -25,7 +25,7 @@
     class?: string;
     showMetadata?: boolean;
     showOpenInNewTab?: boolean;
-    uniqueId?: any;
+    uniqueId?: string;
     rounded?: boolean;
     keepAspectRatio?: boolean;
     objectFit?: 'contain' | 'fill' | 'cover' | 'none';

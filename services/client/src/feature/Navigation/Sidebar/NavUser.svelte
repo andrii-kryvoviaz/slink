@@ -15,7 +15,7 @@
     user,
     onNavigate,
   }: {
-    user: { displayName: string; email: string; avatar: string };
+    user: { displayName: string; email: string; avatar?: string };
     onNavigate?: () => void;
   } = $props();
   const sidebar = useSidebar();

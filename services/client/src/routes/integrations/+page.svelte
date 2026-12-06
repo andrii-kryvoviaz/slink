@@ -16,6 +16,7 @@
   import Icon from '@iconify/svelte';
   import { fade } from 'svelte/transition';
 
+  import { HttpException } from '@slink/api/Exceptions';
   import type { ApiKeyResponse } from '@slink/api/Resources/ApiKeyResource';
 
   interface PageData {
@@ -56,9 +57,9 @@
       state.formData = { name: '', expiresAt: null };
       state.createModalOpen = false;
       state.createdKeyModalOpen = true;
-    } catch (error: any) {
-      if (error?.errors) {
-        state.errors = error.errors;
+    } catch (error) {
+      if (error instanceof HttpException) {
+        state.errors = error.errors as Record<string, string>;
       }
     }
   }

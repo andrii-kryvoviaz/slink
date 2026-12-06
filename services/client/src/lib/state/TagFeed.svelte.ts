@@ -169,12 +169,8 @@ class TagFeed extends AbstractPaginatedFeed<Tag> {
           includeChildren: false,
         });
         this._childrenCache.set(id, response.data);
-      } catch (error: any) {
-        const message = extractErrorMessage(
-          error,
-          'Failed to load child tags. Please try again.',
-        );
-        toast.error(message);
+      } catch (error) {
+        this._notify(error, 'Failed to load child tags. Please try again.');
         this._loadingNodes.delete(id);
         return;
       }
@@ -208,12 +204,8 @@ class TagFeed extends AbstractPaginatedFeed<Tag> {
       toast.success(messages.tag.created(data.name));
       await this.refetch();
       return response.id;
-    } catch (error: any) {
-      const message = extractErrorMessage(
-        error,
-        'Failed to create tag. Please try again.',
-      );
-      toast.error(message);
+    } catch (error) {
+      this._notify(error, 'Failed to create tag. Please try again.');
       throw error;
     }
   }
@@ -226,12 +218,8 @@ class TagFeed extends AbstractPaginatedFeed<Tag> {
       await ApiClient.tag.moveTag({ id, newParentId });
       toast.success(messages.tag.moved(tagName));
       await this.refetch();
-    } catch (error: any) {
-      const message = extractErrorMessage(
-        error,
-        'Failed to move tag. Please try again.',
-      );
-      toast.error(message);
+    } catch (error) {
+      this._notify(error, 'Failed to move tag. Please try again.');
       throw error;
     }
   }
@@ -244,12 +232,8 @@ class TagFeed extends AbstractPaginatedFeed<Tag> {
       await ApiClient.tag.deleteTag(id);
       toast.success(messages.tag.deleted(tagName));
       await this.refetch();
-    } catch (error: any) {
-      const message = extractErrorMessage(
-        error,
-        'Failed to delete tag. Please try again.',
-      );
-      toast.error(message);
+    } catch (error) {
+      this._notify(error, 'Failed to delete tag. Please try again.');
       throw error;
     }
   }
@@ -257,6 +241,15 @@ class TagFeed extends AbstractPaginatedFeed<Tag> {
   async refetch(): Promise<void> {
     this._clearExpansion();
     await this.load({ page: this._meta.page || 1 });
+  }
+
+  private _notify(error: unknown, fallback: string): void {
+    if (error instanceof Error) {
+      toast.error(extractErrorMessage(error, fallback));
+      return;
+    }
+
+    toast.error(fallback);
   }
 
   private _findTag(id: string): Tag | undefined {

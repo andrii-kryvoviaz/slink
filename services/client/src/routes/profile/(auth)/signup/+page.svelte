@@ -21,10 +21,10 @@
   import { useWritable } from '@slink/utils/store/contextAwareStore';
   import { toast } from '@slink/utils/ui/toast-sonner.svelte';
 
-  import type { PageData } from './$types';
+  import type { ActionData, PageData } from './$types';
 
   interface Props {
-    form: any;
+    form: ActionData;
     data: PageData;
   }
 

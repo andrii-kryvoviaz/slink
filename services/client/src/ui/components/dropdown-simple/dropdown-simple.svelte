@@ -26,7 +26,7 @@
       triggerClass?: string;
       animationDuration?: number;
       child?: Snippet;
-      trigger?: Snippet<[triggerProps: Record<string, any>]>;
+      trigger?: Snippet<[triggerProps: Record<string, unknown>]>;
       buttonText?: Snippet;
       buttonIcon?: Snippet<[open: boolean]>;
     };

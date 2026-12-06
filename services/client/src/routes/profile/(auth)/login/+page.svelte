@@ -79,7 +79,7 @@
   $effect(() => {
     if (!form?.errors) return;
 
-    const errors = form.errors as Record<string, any>;
+    const errors = form.errors as Record<string, unknown>;
     if (errors.credentials && typeof errors.credentials === 'string') {
       toast.error(errors.credentials);
     }

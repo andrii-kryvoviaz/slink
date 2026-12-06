@@ -23,8 +23,9 @@ interface ComponentToastOptions {
 }
 
 function showToast(
+  // oxlint-disable-next-line typescript/no-explicit-any
   component: Component<any>,
-  props: Record<string, any>,
+  props: Record<string, unknown>,
   options?: Omit<ComponentToastOptions, 'id'>,
 ) {
   let toastId: string | number;
@@ -49,6 +50,7 @@ export const toast = {
 
   info: (message: string) => showToast(InfoToast, { message }),
 
+  // oxlint-disable-next-line typescript/no-explicit-any
   component: <Props extends Record<string, any> = {}>(
     component: Component<Props>,
     options: ComponentToastOptions & { props?: Props } = {},

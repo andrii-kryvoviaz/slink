@@ -3,7 +3,9 @@
 
   import { useSettingsPage } from '@slink/lib/state/SettingsPage.svelte';
 
-  let { data, children }: { data: any; children: Snippet } = $props();
+  import type { LayoutData } from './$types';
+
+  let { data, children }: { data: LayoutData; children: Snippet } = $props();
 
   useSettingsPage(data.adminSettings);
 </script>

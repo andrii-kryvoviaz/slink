@@ -1,3 +1,4 @@
+import type { ButtonVariant } from '@slink/ui/components/button';
 import { cva } from 'class-variance-authority';
 import type { VariantProps } from 'class-variance-authority';
 
@@ -146,7 +147,7 @@ export const modalFooterSubmitVariants = cva(['flex-1'], {
   },
 });
 
-export const buttonVariantMap: Record<ModalVariant, string> = {
+export const buttonVariantMap: Record<ModalVariant, ButtonVariant> = {
   blue: 'outline-blue',
   green: 'outline-green',
   purple: 'outline-accent',

@@ -16,7 +16,10 @@
 
   import { ReactiveState } from '@slink/api/ReactiveState';
   import type { UserListFilter } from '@slink/api/Request/UserRequest';
-  import type { UserListingResponse } from '@slink/api/Response';
+  import type {
+    UserListingItem,
+    UserListingResponse,
+  } from '@slink/api/Response';
 
   const {
     run: fetchUsers,
@@ -68,7 +71,7 @@
   );
   let searchValue = $state('');
 
-  let users = $state<any[]>([]);
+  let users = $state<UserListingItem[]>([]);
 
   $effect(() => {
     if ($response?.data) {
@@ -76,7 +79,7 @@
     }
   });
 
-  const handleUserUpdate = (updatedUser: any) => {
+  const handleUserUpdate = (updatedUser: UserListingItem) => {
     users = users.map((u) => (u.id === updatedUser.id ? updatedUser : u));
   };
 

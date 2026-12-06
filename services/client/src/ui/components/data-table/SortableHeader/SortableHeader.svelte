@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { DataTableFeatures } from '@slink/ui/components/data-table';
-  import type { Column } from '@tanstack/table-core';
+  import type { Column, RowData } from '@tanstack/table-core';
 
   import Icon from '@iconify/svelte';
 
@@ -9,7 +9,7 @@
   interface Props {
     label: string;
     column: Pick<
-      Column<DataTableFeatures, any, any>,
+      Column<DataTableFeatures, RowData, unknown>,
       'getIsSorted' | 'getToggleSortingHandler'
     >;
   }

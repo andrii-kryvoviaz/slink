@@ -11,6 +11,8 @@
 
   import SidebarStorageUsage from './SidebarStorageUsage.svelte';
 
+  type Profile = Partial<User> & { name?: string; avatar?: string };
+
   interface ExtendedSidebarConfig extends SidebarConfig {
     user?: Partial<User>;
     groups?: AppSidebarGroup[];
@@ -27,7 +29,7 @@
     ...restProps
   }: Props = $props();
 
-  const createUser = (userConfig?: any) => ({
+  const createUser = (userConfig?: Profile) => ({
     displayName: userConfig?.displayName || userConfig?.name || 'User',
     email: userConfig?.email || '',
     avatar: userConfig?.avatar,

@@ -289,7 +289,9 @@
     }),
   );
 
-  const handleClick = (e: any) => {
+  const handleClick = (
+    e: MouseEvent & { currentTarget: EventTarget & HTMLButtonElement },
+  ) => {
     if (isButtonDisabled) {
       return;
     }

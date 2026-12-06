@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Button } from '@slink/ui/components/button';
+  import { Button, type ButtonProps } from '@slink/ui/components/button';
   import { Tooltip, TooltipProvider } from '@slink/ui/components/tooltip';
   import { cva } from 'class-variance-authority';
   import type { Snippet } from 'svelte';
@@ -24,12 +24,11 @@
     },
   );
 
-  interface Props {
+  type Props = ButtonProps & {
     loading?: boolean;
     children?: Snippet;
     size?: 'xs' | 'sm' | 'md' | 'lg' | 'default';
-    [key: string]: any;
-  }
+  };
 
   let { loading = false, children, ...props }: Props = $props();
 </script>
