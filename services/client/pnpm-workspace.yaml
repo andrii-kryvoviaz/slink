@@ -4,6 +4,6 @@ minimumReleaseAgeExclude:
   - '@lucide/svelte@1.88.0'
   - bits-ui@2.24.0
 overrides:
-  picomatch: '>=4.0.4'
-  minimatch: '>=11.0.1'
+  minimatch: '>=11.0.8'
+  cross-spawn: '^7.1.1'
   '@trivago/prettier-plugin-sort-imports>prettier-plugin-svelte:peer': '3.x || 4'
