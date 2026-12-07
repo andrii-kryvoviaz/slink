@@ -8,6 +8,7 @@ use Slink\Bookmark\Application\Command\RemoveBookmark\RemoveBookmarkCommand;
 use Slink\Bookmark\Application\Query\GetBookmarkStatus\GetBookmarkStatusQuery;
 use Slink\Shared\Application\Command\CommandTrait;
 use Slink\Shared\Application\Query\QueryTrait;
+use Slink\Shared\Infrastructure\Exception\NotFoundException;
 use Slink\User\Infrastructure\Auth\JwtUser;
 use Symfony\Component\HttpKernel\Attribute\AsController;
 use Symfony\Component\Routing\Attribute\Route;
@@ -30,7 +31,12 @@ final readonly class RemoveBookmarkController {
     $this->handleSync($command->withContext(['userId' => $user->getIdentifier()]));
 
     $query = new GetBookmarkStatusQuery($imageId);
-    $status = $this->ask($query->withContext(['userId' => $user->getIdentifier()]));
+
+    try {
+      $status = $this->ask($query->withContext(['userId' => $user->getIdentifier()]));
+    } catch (NotFoundException) {
+      return ApiResponse::empty();
+    }
 
     return ApiResponse::fromPayload($status);
   }

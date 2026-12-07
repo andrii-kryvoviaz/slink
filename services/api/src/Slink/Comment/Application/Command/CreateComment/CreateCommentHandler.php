@@ -27,17 +27,14 @@ final readonly class CreateCommentHandler implements CommandHandlerInterface {
 
     $commentId = ID::generate();
     $authorId = ID::fromString($userId);
-    $referencedCommentId = $command->getReferencedCommentId()
-      ? ID::fromString($command->getReferencedCommentId())
-      : null;
-
+    $referenced = $this->commentStore->referenced(ID::fromUnknown($command->getReferencedCommentId()));
     $content = CommentContent::fromString($command->getContent());
 
     $comment = Comment::create(
       $commentId,
       ID::fromString($imageId),
       $authorId,
-      $referencedCommentId,
+      $referenced,
       $content,
     );
 

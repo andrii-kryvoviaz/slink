@@ -1,5 +1,5 @@
 <script lang="ts" module>
-  import { tv } from 'tailwind-variants';
+  import { type VariantProps, tv } from 'tailwind-variants';
 
   export const ssoButtonVariants = tv({
     base: 'relative w-full inline-flex items-center justify-center select-none cursor-pointer rounded-xl transition-colors duration-200 bg-surface-inverse hover:bg-surface-inverse/90',
@@ -51,18 +51,17 @@
     class?: string;
   }
 
+  type Brand = VariantProps<typeof ssoButtonVariants>['provider'];
+
   let { provider, icon, label, onclick, class: customClass }: Props = $props();
 
+  let brand = $derived(provider.slug as Brand);
+
   let outerClasses = $derived(
-    className(
-      ssoButtonVariants({ provider: provider.slug as any }),
-      customClass,
-    ),
+    className(ssoButtonVariants({ provider: brand }), customClass),
   );
 
-  let innerClasses = $derived(
-    ssoButtonInnerVariants({ provider: provider.slug as any }),
-  );
+  let innerClasses = $derived(ssoButtonInnerVariants({ provider: brand }));
 </script>
 
 <a

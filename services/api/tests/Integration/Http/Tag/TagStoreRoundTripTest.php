@@ -15,10 +15,11 @@ use Slink\Shared\Infrastructure\MessageBus\Event\EventDispatcher;
 use Slink\Tag\Application\Command\CreateTag\CreateTagCommand;
 use Slink\Tag\Domain\Event\TagWasCreated;
 use Slink\Tag\Domain\Event\TagWasDeleted;
+use Slink\Tag\Domain\Repository\TagRepositoryInterface;
 use Slink\Tag\Domain\Repository\TagStoreRepositoryInterface;
 use Slink\Tag\Domain\Tag;
 use Slink\Tag\Domain\ValueObject\TagName;
-use Slink\Tag\Domain\ValueObject\TagPath;
+use Slink\Tag\Domain\ValueObject\TagParent;
 use Slink\Tag\Infrastructure\EventConsumer\TagCascadeDeleteConsumer;
 use Slink\User\Domain\Repository\UserStoreRepositoryInterface;
 use Symfony\Component\DependencyInjection\ContainerInterface;
@@ -259,13 +260,17 @@ final class TagStoreRoundTripTest extends ViewBackedStoreRoundTripTestCase {
     $firstLoad = $this->tagStoreOf($firstContainer)->get($tagId);
     $secondLoad = $this->tagStoreOf($secondContainer)->get($tagId);
 
-    $this->moveAndStore($firstContainer, $firstLoad, '#first-writer');
+    $this->moveAndStore($firstContainer, $firstLoad, null);
 
     self::assertCausedBy(OptimisticLockException::class, $this->failureOf(
-      fn () => $this->moveAndStore($secondContainer, $secondLoad, '#second-writer'),
+      fn () => $this->moveAndStore(
+        $secondContainer,
+        $secondLoad,
+        $this->tagRepositoryOf($secondContainer)->parent($secondLoad->getParentId()),
+      ),
     ));
-    self::assertSame('#first-writer', $this->pathOf($tagId->toString()));
-    self::assertSame('#first-writer', $this->reload($tagId)->getPath()->getValue());
+    self::assertSame('#round-trip-child', $this->pathOf($tagId->toString()));
+    self::assertSame('#round-trip-child', $this->reload($tagId)->getPath()->getValue());
   }
 
   #[Test]
@@ -320,8 +325,8 @@ final class TagStoreRoundTripTest extends ViewBackedStoreRoundTripTestCase {
     return $this->apiRequest('DELETE', \sprintf('/api/tags/%s', $tagId), $this->ownerToken);
   }
 
-  private function moveAndStore(ContainerInterface $container, Tag $tag, string $path): void {
-    $tag->move(null, TagPath::fromString($path));
+  private function moveAndStore(ContainerInterface $container, Tag $tag, ?TagParent $parent): void {
+    $tag->move($parent);
     $this->tagStoreOf($container)->store($tag);
 
     /** @var EntityManagerInterface $entityManager */
@@ -331,6 +336,13 @@ final class TagStoreRoundTripTest extends ViewBackedStoreRoundTripTestCase {
 
   private function tagStore(): TagStoreRepositoryInterface {
     return $this->tagStoreOf(static::getContainer());
+  }
+
+  private function tagRepositoryOf(ContainerInterface $container): TagRepositoryInterface {
+    /** @var TagRepositoryInterface $repository */
+    $repository = $container->get(TagRepositoryInterface::class);
+
+    return $repository;
   }
 
   private function tagStoreOf(ContainerInterface $container): TagStoreRepositoryInterface {

@@ -166,10 +166,7 @@
     options: ChartOptions,
     mode: 'dark' | 'light',
   ) => {
-    let chartOptions = deepMerge(
-      defaultOptions as any,
-      options as any,
-    ) as ChartOptions;
+    let chartOptions = deepMerge(defaultOptions, options);
 
     if (chartOptions.chart?.type) {
       const chartType = chartOptions.chart.type;

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Integration\Http\Double;
 
+use Slink\Shared\Domain\Contract\TopicInterface;
 use Slink\Shared\Domain\Service\ServerSentEventPublisherInterface;
 
 final class RecordingFeedPublisher implements ServerSentEventPublisherInterface {
@@ -13,11 +14,11 @@ final class RecordingFeedPublisher implements ServerSentEventPublisherInterface 
   public bool $killAfterPublish = false;
   public ?string $journal = null;
 
-  public function publish(string $topic, array $data, bool $private = false): void {
+  public function publish(TopicInterface $topic, array $data, bool $private = false): void {
     if ($this->fail) {
       throw new \RuntimeException('Mercure unavailable');
     }
-    $message = ['topic' => $topic, 'data' => $data, 'private' => $private];
+    $message = ['topic' => (string) $topic, 'data' => $data, 'private' => $private];
     $this->messages[] = $message;
     if ($this->journal !== null) {
       file_put_contents($this->journal, json_encode($message, JSON_THROW_ON_ERROR));

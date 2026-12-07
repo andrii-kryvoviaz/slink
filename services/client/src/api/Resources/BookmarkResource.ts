@@ -17,7 +17,7 @@ export class BookmarkResource extends AbstractResource {
 
   public async removeBookmark(
     imageId: string,
-  ): Promise<BookmarkToggleResponse> {
+  ): Promise<BookmarkToggleResponse | undefined> {
     return this.delete(`/image/${imageId}/bookmark`);
   }
 

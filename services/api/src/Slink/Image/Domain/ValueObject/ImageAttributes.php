@@ -26,6 +26,7 @@ final readonly class ImageAttributes extends AbstractCompoundValueObject impleme
    * @param DateTime $createdAt
    * @param DateTime|null $updatedAt
    * @param int|null $views
+   * @param string $alt
    */
   private function __construct(
     #[ORM\Column(type: 'string')]
@@ -55,6 +56,11 @@ final readonly class ImageAttributes extends AbstractCompoundValueObject impleme
     #[ORM\Column(type: 'integer')]
     #[Groups(['public'])]
     private ?int $views = 0,
+    
+    #[ORM\Column(type: 'string', options: ['default' => ''])]
+    #[Groups(['public'])]
+    #[Sanitize]
+    private string $alt = '',
   ) {
   }
   
@@ -65,6 +71,7 @@ final readonly class ImageAttributes extends AbstractCompoundValueObject impleme
    * @param DateTime|null $createdAt
    * @param DateTime|null $updatedAt
    * @param int|null $views
+   * @param string $alt
    * @return self
    * @throws DateTimeException
    */
@@ -75,8 +82,9 @@ final readonly class ImageAttributes extends AbstractCompoundValueObject impleme
     ?DateTime $createdAt = null,
     ?DateTime $updatedAt = null,
     ?int $views = 0,
+    string $alt = '',
   ): self {
-    return new self($fileName, $description, $isPublic, $createdAt ?? DateTime::now(), $updatedAt, $views);
+    return new self($fileName, $description, $isPublic, $createdAt ?? DateTime::now(), $updatedAt, $views, $alt);
   }
   
   /**
@@ -91,6 +99,13 @@ final readonly class ImageAttributes extends AbstractCompoundValueObject impleme
    */
   public function getDescription(): string {
     return $this->description;
+  }
+  
+  /**
+   * @return string
+   */
+  public function getAlt(): string {
+    return $this->alt;
   }
   
   /**
@@ -127,6 +142,7 @@ final readonly class ImageAttributes extends AbstractCompoundValueObject impleme
       $this->createdAt,
       $this->updatedAt,
       $this->views,
+      EscapedString::fromString($this->alt)->getValue(),
     );
   }
 
@@ -134,6 +150,7 @@ final readonly class ImageAttributes extends AbstractCompoundValueObject impleme
     return [
       'fileName' => $this->fileName,
       'description' => $this->description,
+      'alt' => $this->alt,
       'isPublic' => $this->isPublic,
       'createdAt' => $this->createdAt->toString(),
       'updatedAt' => $this->updatedAt?->toString(),
@@ -152,11 +169,16 @@ final readonly class ImageAttributes extends AbstractCompoundValueObject impleme
       DateTime::fromString($payload['createdAt']),
       isset($payload['updatedAt']) ? DateTime::fromString($payload['updatedAt']) : null,
       $payload['views'],
+      (string) ($payload['alt'] ?? ''),
     );
   }
   
   public function withDescription(?string $description): self {
     return $this->markForUpdate('description', $description);
+  }
+
+  public function withAlt(?string $alt): self {
+    return $this->markForUpdate('alt', $alt);
   }
 
   public function withIsPublic(?bool $isPublic): self {

@@ -97,9 +97,9 @@
           >
             Parent Tag
           </label>
-          <span class="text-xs font-normal text-foreground-subtle"
-            >Optional</span
-          >
+          <span class="text-xs font-normal text-foreground-subtle">
+            Optional
+          </span>
         </div>
         <Combobox
           items={tagItems}

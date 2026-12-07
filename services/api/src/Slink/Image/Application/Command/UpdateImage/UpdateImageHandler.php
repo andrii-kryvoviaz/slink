@@ -49,6 +49,7 @@ final readonly class UpdateImageHandler implements CommandHandlerInterface {
 
     $attributes = clone $image->getAttributes()
       ->withDescription($command->getDescription())
+      ->withAlt($command->getAlt())
       ->withIsPublic($isPublic);
 
     $image->updateAttributes($attributes);

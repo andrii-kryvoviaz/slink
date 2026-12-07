@@ -68,7 +68,7 @@ export function useDataTable<TData extends RowData>(
       return options.data();
     },
     columns: options.columns,
-    getRowId: options.getRowId ?? ((row: any) => row.id),
+    getRowId: options.getRowId ?? ((row: TData) => (row as { id: string }).id),
     state: {
       get pagination() {
         return pagination;

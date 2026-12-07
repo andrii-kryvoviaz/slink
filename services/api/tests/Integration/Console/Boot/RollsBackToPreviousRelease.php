@@ -32,9 +32,13 @@ trait RollsBackToPreviousRelease {
     $this->connection()->executeStatement(
       <<<'SQL'
         DELETE FROM doctrine_migration_versions
-        WHERE version > ?
+        WHERE version IN (?, ?, ?)
         SQL,
-      ['Slink\\Shared\\Infrastructure\\Persistence\\Doctrine\\Migrations\\Version20260725154530'],
+      [
+        'Slink\\Shared\\Infrastructure\\Persistence\\Doctrine\\Migrations\\Version20261031113024',
+        'Slink\\Shared\\Infrastructure\\Persistence\\Doctrine\\Migrations\\Version20261031161157',
+        'Slink\\Shared\\Infrastructure\\Persistence\\Doctrine\\Migrations\\Version20261031202314',
+      ],
     );
   }
 

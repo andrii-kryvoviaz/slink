@@ -21,7 +21,7 @@
     user: User;
     loggedInUser?: User | null;
     onDelete?: (id: string) => void;
-    onUserUpdate?: (user: User) => void;
+    onUserUpdate?: (user: SingleUserResponse) => void;
   }
 
   let { user, loggedInUser, onDelete, onUserUpdate }: Props = $props();

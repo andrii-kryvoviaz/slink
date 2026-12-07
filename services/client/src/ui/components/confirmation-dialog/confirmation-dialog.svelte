@@ -46,9 +46,7 @@
   };
 
   const displayIcon = $derived(icon || iconMap[variant]);
-  const submitVariant = $derived(
-    buttonVariantMap[variant as ModalVariant] as any,
-  );
+  const submitVariant = $derived(buttonVariantMap[variant as ModalVariant]);
 </script>
 
 <div

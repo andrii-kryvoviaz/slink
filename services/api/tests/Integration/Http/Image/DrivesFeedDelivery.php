@@ -59,7 +59,7 @@ trait DrivesFeedDelivery {
     $message = array_last($this->publisher->messages);
     self::assertNotNull($message);
     self::assertSame('public-feed', $message['topic']);
-    self::assertFalse($message['private']);
+    self::assertTrue($message['private']);
     self::assertSame($event, $message['data']['event']);
     if ($event === 'image_removed') {
       self::assertSame($imageId, $message['data']['imageId']);

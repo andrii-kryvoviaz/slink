@@ -56,8 +56,8 @@
         <span
           class="font-semibold text-foreground tracking-tight text-lg hidden sm:inline-block"
         >
-          {customization.siteName}</span
-        >
+          {customization.siteName}
+        </span>
       </a>
     {/if}
   </div>

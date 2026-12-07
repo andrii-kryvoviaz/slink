@@ -101,11 +101,11 @@
       </button>
     {/snippet}
     {#if isClickable}
-      <span
-        >Click to view {UpdateCheckState.hasUpdate
+      <span>
+        Click to view {UpdateCheckState.hasUpdate
           ? 'update details'
-          : 'release notes'}</span
-      >
+          : 'release notes'}
+      </span>
     {:else}
       <span>Version {versionInfo ? formatVersion(versionInfo) : ''}</span>
     {/if}

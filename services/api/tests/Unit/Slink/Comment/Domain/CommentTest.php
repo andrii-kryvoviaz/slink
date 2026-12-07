@@ -11,6 +11,7 @@ use Slink\Comment\Domain\Comment;
 use Slink\Comment\Domain\Event\CommentWasDeleted;
 use Slink\Comment\Domain\Event\CommentWasEdited;
 use Slink\Comment\Domain\Exception\CommentEditWindowExpiredException;
+use Slink\Comment\Domain\Exception\InvalidReferenceException;
 use Slink\Comment\Domain\ValueObject\CommentContent;
 use Slink\Comment\Infrastructure\ReadModel\View\CommentView;
 use Slink\Image\Infrastructure\ReadModel\View\ImageView;
@@ -47,12 +48,39 @@ final class CommentTest extends TestCase {
     $id = ID::generate();
     $imageId = ID::generate();
     $userId = ID::generate();
-    $referencedCommentId = ID::generate();
+    $referenced = Comment::create(ID::generate(), $imageId, ID::generate(), null, CommentContent::fromString('Original'));
     $content = CommentContent::fromString('Reply comment');
 
-    $comment = Comment::create($id, $imageId, $userId, $referencedCommentId, $content);
+    $comment = Comment::create($id, $imageId, $userId, $referenced, $content);
 
-    $this->assertEquals($referencedCommentId, $comment->getReferencedCommentId());
+    $this->assertEquals($referenced->aggregateRootId(), $comment->getReferencedCommentId());
+  }
+
+  #[Test]
+  public function itRejectsReplyToCommentOnAnotherImage(): void {
+    $referenced = $this->createComment();
+
+    $this->expectException(InvalidReferenceException::class);
+
+    Comment::create(ID::generate(), ID::generate(), ID::generate(), $referenced, CommentContent::fromString('Reply'));
+  }
+
+  #[Test]
+  public function itAcceptsReplyToAHydratedCommentOnTheSameImage(): void {
+    $referenced = Comment::fromView($this->createView('stored words'));
+
+    $comment = Comment::create(ID::generate(), $referenced->getImageId(), ID::generate(), $referenced, CommentContent::fromString('Reply'));
+
+    $this->assertTrue($referenced->aggregateRootId()->equals($comment->getReferencedCommentId()));
+  }
+
+  #[Test]
+  public function itRejectsReplyToAHydratedCommentOnAnotherImage(): void {
+    $referenced = Comment::fromView($this->createView('stored words'));
+
+    $this->expectException(InvalidReferenceException::class);
+
+    Comment::create(ID::generate(), ID::generate(), ID::generate(), $referenced, CommentContent::fromString('Reply'));
   }
 
   #[Test]

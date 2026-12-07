@@ -98,9 +98,9 @@
     in:fade={{ duration: 400 }}
   >
     <div class="text-center mb-12">
-      <Title size="xl" weight="bold" class="mb-4"
-        >Frequently Asked Questions</Title
-      >
+      <Title size="xl" weight="bold" class="mb-4">
+        Frequently Asked Questions
+      </Title>
       <Subtitle size="lg" class="max-w-2xl mx-auto">
         Find answers to common questions about using Slink for image sharing and
         management
@@ -126,9 +126,9 @@
                 </div>
                 <div class="flex-1 min-w-0">
                   <div class="flex items-center gap-2 mb-1">
-                    <span class="text-sm font-semibold text-foreground"
-                      >Public</span
-                    >
+                    <span class="text-sm font-semibold text-foreground">
+                      Public
+                    </span>
                   </div>
                   <p class="text-sm text-foreground-muted">
                     Shown on the
@@ -152,9 +152,9 @@
                 </div>
                 <div class="flex-1 min-w-0">
                   <div class="flex items-center gap-2 mb-1">
-                    <span class="text-sm font-semibold text-foreground"
-                      >Private</span
-                    >
+                    <span class="text-sm font-semibold text-foreground">
+                      Private
+                    </span>
                     <span
                       class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-surface-raised text-foreground-soft"
                     >
@@ -215,20 +215,20 @@
                   icon="lucide:globe"
                   class="w-4 h-4 text-foreground-subtle flex-shrink-0 mt-0.5"
                 />
-                <span
-                  >Optionally list the share on the explore page so others can
-                  discover it</span
-                >
+                <span>
+                  Optionally list the share on the explore page so others can
+                  discover it
+                </span>
               </li>
               <li class="flex items-start gap-2">
                 <Icon
                   icon="ph:eye-slash"
                   class="w-4 h-4 text-foreground-subtle flex-shrink-0 mt-0.5"
                 />
-                <span
-                  >Unpublish at any time to revoke access, without changing the
-                  original image</span
-                >
+                <span>
+                  Unpublish at any time to revoke access, without changing the
+                  original image
+                </span>
               </li>
             </ul>
           </InfoCard>
@@ -274,9 +274,9 @@
                 </div>
                 <div class="flex-1 min-w-0">
                   <div class="flex items-center gap-2 mb-1">
-                    <span class="text-sm font-semibold text-foreground"
-                      >Public image</span
-                    >
+                    <span class="text-sm font-semibold text-foreground">
+                      Public image
+                    </span>
                   </div>
                   <p class="text-sm text-foreground-muted">
                     Open access on the image itself. It appears on the explore
@@ -295,9 +295,9 @@
                 </div>
                 <div class="flex-1 min-w-0">
                   <div class="flex items-center gap-2 mb-1">
-                    <span class="text-sm font-semibold text-foreground"
-                      >Shared link</span
-                    >
+                    <span class="text-sm font-semibold text-foreground">
+                      Shared link
+                    </span>
                   </div>
                   <p class="text-sm text-foreground-muted">
                     A separate, controlled link generated on top of any image,
@@ -357,10 +357,10 @@
                   icon="ph:info"
                   class="w-4 h-4 text-foreground-subtle flex-shrink-0 mt-0.5"
                 />
-                <span
-                  >Gather relevant details (browser, steps to reproduce,
-                  screenshots)</span
-                >
+                <span>
+                  Gather relevant details (browser, steps to reproduce,
+                  screenshots)
+                </span>
               </li>
             </ul>
           </InfoCard>

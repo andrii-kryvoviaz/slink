@@ -8,6 +8,7 @@ use Slink\Comment\Domain\Event\CommentWasCreated;
 use Slink\Comment\Domain\Event\CommentWasDeleted;
 use Slink\Comment\Domain\Event\CommentWasEdited;
 use Slink\Comment\Domain\Exception\CommentEditWindowExpiredException;
+use Slink\Comment\Domain\Exception\InvalidReferenceException;
 use Slink\Comment\Domain\Service\CommentEditPolicy;
 use Slink\Comment\Domain\ValueObject\CommentContent;
 use Slink\Comment\Infrastructure\ReadModel\View\CommentView;
@@ -28,9 +29,13 @@ final class Comment extends AbstractAggregateRoot {
     ID $id,
     ID $imageId,
     ID $userId,
-    ?ID $referencedCommentId,
+    ?Comment $referenced,
     CommentContent $content,
   ): self {
+    if ($referenced !== null && !$referenced->belongsTo($imageId)) {
+      throw new InvalidReferenceException();
+    }
+
     $comment = new self($id);
     $now = DateTime::now();
 
@@ -38,7 +43,7 @@ final class Comment extends AbstractAggregateRoot {
       $id,
       $imageId,
       $userId,
-      $referencedCommentId,
+      $referenced?->aggregateRootId(),
       $content,
       $now,
     ));
@@ -137,5 +142,9 @@ final class Comment extends AbstractAggregateRoot {
 
   public function isOwnedBy(ID $userId): bool {
     return $this->userId->equals($userId);
+  }
+
+  public function belongsTo(ID $imageId): bool {
+    return $this->imageId->equals($imageId);
   }
 }

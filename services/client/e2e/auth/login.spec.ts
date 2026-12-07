@@ -24,14 +24,24 @@ test.describe('Login', { tag: '@anonymous' }, () => {
   });
 
   test('rejects login for invalid credentials', async ({ loginPage }) => {
-    await loginPage.login('wrong@user.com', 'wrongpassword');
-    await loginPage.expectRejected();
+    const response = await loginPage.login('wrong@user.com', 'wrongpassword');
+    await loginPage.expectRejected(response);
+    await expect(loginPage.toastMessages()).toHaveText([
+      'Invalid credentials. Please check your username/email and password and try again.',
+    ]);
   });
 
   test('shows validation errors for empty fields', async ({ loginPage }) => {
     await loginPage.goto();
+    await loginPage.heading.waitFor({ state: 'visible' });
     await loginPage.submitButton.click();
     await expect(loginPage.page).toHaveURL(/\/profile\/login/);
+    await expect(loginPage.fieldError(loginPage.usernameInput)).toHaveText(
+      'This value should not be blank.',
+    );
+    await expect(loginPage.fieldError(loginPage.passwordInput)).toHaveText(
+      'This value should not be blank.',
+    );
   });
 
   test('rejects login for inactive user', async ({ loginPage }) => {
@@ -41,8 +51,8 @@ test.describe('Login', { tag: '@anonymous' }, () => {
       password: 'Test123!',
     });
 
-    await loginPage.login('inactive-login', 'Test123!');
-    await loginPage.expectRejected();
+    const response = await loginPage.login('inactive-login', 'Test123!');
+    await loginPage.expectRejected(response);
   });
 
   test('rejects login for suspended user', async ({ loginPage, api }) => {
@@ -56,8 +66,8 @@ test.describe('Login', { tag: '@anonymous' }, () => {
     const user = await api.users.findUserByEmail('suspended@test.local');
     await api.users.changeUserStatus(user.id, 'suspended');
 
-    await loginPage.login('suspended-login', 'Test123!');
-    await loginPage.expectRejected();
+    const response = await loginPage.login('suspended-login', 'Test123!');
+    await loginPage.expectRejected(response);
   });
 
   test('navigates to signup page from login page', async ({ page }) => {

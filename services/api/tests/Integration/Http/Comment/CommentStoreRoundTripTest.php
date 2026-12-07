@@ -286,6 +286,21 @@ final class CommentStoreRoundTripTest extends ViewBackedStoreRoundTripTestCase {
   }
 
   #[Test]
+  public function replyingToAnUnknownCommentAnswersBadRequest(): void {
+    $this->bootParties();
+
+    $status = $this->apiRequest(
+      'POST',
+      \sprintf('/api/image/%s/comments', $this->imageId),
+      $this->authorToken,
+      ['CONTENT_TYPE' => 'application/json'],
+      \json_encode(['content' => 'reply', 'referencedCommentId' => self::UNKNOWN_COMMENT_ID], JSON_THROW_ON_ERROR),
+    );
+
+    self::assertSame(400, $status, (string) $this->client->getResponse()->getContent());
+  }
+
+  #[Test]
   public function deletingAnUnknownCommentAnswersNotFound(): void {
     $this->bootParties();
 

@@ -9,8 +9,10 @@ use Doctrine\ORM\Event\PostPersistEventArgs;
 use Doctrine\ORM\Event\PostUpdateEventArgs;
 use Doctrine\ORM\Events;
 use Slink\Comment\Domain\Enum\CommentEventType;
+use Slink\Comment\Domain\ValueObject\CommentTopic;
 use Slink\Comment\Infrastructure\ReadModel\View\CommentView;
 use Slink\Shared\Domain\Service\ServerSentEventPublisherInterface;
+use Slink\Shared\Domain\ValueObject\ID;
 use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
 
 #[AsEntityListener(event: Events::postPersist, method: 'postPersist', entity: CommentView::class, entityManager: 'read_model')]
@@ -39,7 +41,7 @@ final class CommentChangeListener {
   }
 
   private function publish(CommentView $comment, CommentEventType $eventType): void {
-    $topic = "comments/image/{$comment->getImageId()}";
+    $topic = CommentTopic::fromImageId(ID::fromString($comment->getImageId()));
 
     if ($eventType === CommentEventType::Deleted) {
       $this->publisher->publish($topic, [

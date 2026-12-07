@@ -38,7 +38,7 @@
     table: TanstackTable<DataTableFeatures, TData>;
     isLoading?: boolean;
     emptyState?: Snippet;
-    onRowClick?: (row: any) => void;
+    onRowClick?: (row: NoInfer<TData>) => void;
     rowClass?: (row: NoInfer<TData>) => string;
   }
 

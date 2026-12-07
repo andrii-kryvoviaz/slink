@@ -1,4 +1,92 @@
+import type { APIRequestContext } from '@playwright/test';
+
 import { expect, test } from '../fixtures/auth.fixture';
+
+const API_URL = process.env.E2E_API_URL ?? 'http://localhost:8180';
+
+const timing = { expiry: 3_000, settle: 15_000 } as const;
+
+const resolve = async (
+  request: APIRequestContext,
+  prefix: 'i' | 'c',
+  code: string | null,
+) => {
+  expect(code).not.toBeNull();
+
+  const response = await request.get(`${API_URL}/${prefix}/${code}`, {
+    maxRedirects: 0,
+  });
+
+  return response.status();
+};
+
+test.describe('Short code availability', { tag: '@anonymous' }, () => {
+  test('redirects a published image short code', async ({ api, request }) => {
+    const imageId = await api.content.uploadImage({ isPublic: false });
+    const share = await api.shares.publishImageShare(imageId);
+
+    expect(await resolve(request, 'i', api.shares.getShortCode(share))).toBe(
+      302,
+    );
+  });
+
+  test('returns 404 for an unpublished image short code', async ({
+    api,
+    request,
+  }) => {
+    const imageId = await api.content.uploadImage({ isPublic: false });
+    const share = await api.shares.publishImageShare(imageId);
+    await api.shares.unpublishShare(share.shareId);
+
+    expect(await resolve(request, 'i', api.shares.getShortCode(share))).toBe(
+      404,
+    );
+  });
+
+  test('returns 404 for an expired image short code', async ({
+    api,
+    request,
+  }) => {
+    const imageId = await api.content.uploadImage({ isPublic: false });
+    const share = await api.shares.publishImageShare(imageId);
+    const code = api.shares.getShortCode(share);
+
+    const expiresAt = new Date((await api.serverTime()) + timing.expiry);
+    await api.shares.setShareExpiration(share.shareId, expiresAt.toISOString());
+
+    await expect
+      .poll(() => resolve(request, 'i', code), { timeout: timing.settle })
+      .toBe(404);
+  });
+
+  test('returns 404 for an unpublished collection short code', async ({
+    api,
+    request,
+  }) => {
+    const collectionId = await api.content.createCollection({
+      name: `Unpublished Collection ${Date.now()}`,
+    });
+    const share = await api.shares.publishCollectionShare(collectionId);
+    await api.shares.unpublishShare(share.shareId);
+
+    expect(await resolve(request, 'c', api.shares.getShortCode(share))).toBe(
+      404,
+    );
+  });
+
+  test('redirects a published password-protected image short code', async ({
+    api,
+    request,
+  }) => {
+    const imageId = await api.content.uploadImage({ isPublic: false });
+    const share = await api.shares.publishImageShare(imageId);
+    await api.shares.setSharePassword(share.shareId, 'short-code-secret');
+
+    expect(await resolve(request, 'i', api.shares.getShortCode(share))).toBe(
+      302,
+    );
+  });
+});
 
 test.describe('Short code resolution', { tag: '@anonymous' }, () => {
   test('resolves a published image short code to the image content', async ({

@@ -6,14 +6,16 @@ namespace Slink\Shared\Infrastructure\Encryption;
 
 use SensitiveParameter;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Component\DependencyInjection\Attribute\Lazy;
 
+#[Lazy]
 final readonly class EncryptionService {
   private const string ENCRYPTION_PREFIX = 'enc:v1:';
   
   private string $encryptionKey;
   
   public function __construct(
-    #[Autowire('%env(APP_SECRET)%')]
+    #[Autowire('%kernel.secret%')]
     #[SensitiveParameter]
     string $appSecret
   ) {

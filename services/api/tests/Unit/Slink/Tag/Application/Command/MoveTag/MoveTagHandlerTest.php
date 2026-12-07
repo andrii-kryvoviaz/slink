@@ -9,160 +9,75 @@ use PHPUnit\Framework\TestCase;
 use Slink\Shared\Domain\ValueObject\ID;
 use Slink\Tag\Application\Command\MoveTag\MoveTagCommand;
 use Slink\Tag\Application\Command\MoveTag\MoveTagHandler;
-use Slink\Tag\Domain\Exception\InvalidTagMoveException;
 use Slink\Tag\Domain\Exception\TagAccessDeniedException;
 use Slink\Tag\Domain\Repository\TagRepositoryInterface;
 use Slink\Tag\Domain\Repository\TagStoreRepositoryInterface;
-use Slink\Tag\Domain\Specification\TagCircularMoveSpecificationInterface;
 use Slink\Tag\Domain\Specification\TagDuplicateSpecificationInterface;
 use Slink\Tag\Domain\Tag;
 use Slink\Tag\Domain\ValueObject\TagName;
+use Slink\Tag\Domain\ValueObject\TagParent;
 use Slink\Tag\Domain\ValueObject\TagPath;
-use Slink\Tag\Infrastructure\ReadModel\View\TagView;
 use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 
 final class MoveTagHandlerTest extends TestCase {
 
   #[Test]
   public function itMovesTagToNewParent(): void {
-    $tagStore = $this->createMock(TagStoreRepositoryInterface::class);
-    $tagRepository = $this->createMock(TagRepositoryInterface::class);
-    $duplicateSpec = $this->createStub(TagDuplicateSpecificationInterface::class);
-    $circularMoveSpec = $this->createStub(TagCircularMoveSpecificationInterface::class);
-    $access = $this->createStub(AuthorizationCheckerInterface::class);
-    $tag = $this->createMock(Tag::class);
-    $parentTag = $this->createStub(TagView::class);
     $userId = ID::generate();
-    $tagId = ID::generate();
-    $newParentId = ID::generate();
+    $tag = Tag::create(ID::generate(), $userId, TagName::fromString('tag'));
+    $parent = new TagParent(ID::generate(), $userId, TagPath::fromString('#1/2'));
+    $tagRepository = $this->createStub(TagRepositoryInterface::class);
+    $tagRepository->method('parent')->willReturn($parent);
 
-    $tag->method('getUserId')->willReturn($userId);
-    $tag->method('getName')->willReturn(TagName::fromString('tag'));
-    $parentTag->method('getPath')->willReturn('#1/2');
-    $access->method('isGranted')->willReturn(true);
+    $stored = $this->move($tag, $tagRepository, true, $parent->id);
 
-    $tagStore->method('get')->willReturn($tag);
-    $tagRepository->expects($this->once())
-      ->method('oneById')
-      ->with($newParentId)
-      ->willReturn($parentTag);
-
-    $tag->expects($this->once())
-      ->method('move')
-      ->with(
-        $newParentId,
-        $this->callback(fn(TagPath $path) => $path->getValue() === '#1/2/tag')
-      );
-    $tagStore->expects($this->once())->method('store')->with($tag);
-
-    $handler = new MoveTagHandler($tagStore, $duplicateSpec, $circularMoveSpec, $tagRepository, $access);
-    $command = new MoveTagCommand($tagId->toString(), $newParentId->toString());
-    $handler($command, $userId->toString());
+    $this->assertEquals($parent->id, $stored->getParentId());
+    $this->assertEquals('#1/2/tag', $stored->getPath()->getValue());
   }
 
   #[Test]
   public function itMovesTagToRoot(): void {
-    $tagStore = $this->createMock(TagStoreRepositoryInterface::class);
-    $tagRepository = $this->createMock(TagRepositoryInterface::class);
-    $duplicateSpec = $this->createStub(TagDuplicateSpecificationInterface::class);
-    $circularMoveSpec = $this->createStub(TagCircularMoveSpecificationInterface::class);
-    $access = $this->createStub(AuthorizationCheckerInterface::class);
-    $tag = $this->createMock(Tag::class);
     $userId = ID::generate();
-    $tagId = ID::generate();
+    $parent = new TagParent(ID::generate(), $userId, TagPath::fromString('#parent'));
+    $tag = Tag::create(ID::generate(), $userId, TagName::fromString('tag'), $parent);
 
-    $tag->method('getUserId')->willReturn($userId);
-    $tag->method('getName')->willReturn(TagName::fromString('tag'));
-    $access->method('isGranted')->willReturn(true);
+    $stored = $this->move($tag, $this->createStub(TagRepositoryInterface::class), true, null);
 
-    $tagStore->method('get')->willReturn($tag);
-    $tagRepository->expects($this->never())->method('oneById');
-
-    $tag->expects($this->once())
-      ->method('move')
-      ->with(
-        $this->isNull(),
-        $this->callback(fn(TagPath $path) => $path->getValue() === '#tag')
-      );
-    $tagStore->expects($this->once())->method('store')->with($tag);
-
-    $handler = new MoveTagHandler($tagStore, $duplicateSpec, $circularMoveSpec, $tagRepository, $access);
-    $command = new MoveTagCommand($tagId->toString(), null);
-    $handler($command, $userId->toString());
+    $this->assertNull($stored->getParentId());
+    $this->assertEquals('#tag', $stored->getPath()->getValue());
   }
 
   #[Test]
-  public function itThrowsWhenUserDoesNotOwnTag(): void {
-    $tagStore = $this->createStub(TagStoreRepositoryInterface::class);
-    $tagRepository = $this->createStub(TagRepositoryInterface::class);
-    $duplicateSpec = $this->createStub(TagDuplicateSpecificationInterface::class);
-    $circularMoveSpec = $this->createStub(TagCircularMoveSpecificationInterface::class);
-    $access = $this->createStub(AuthorizationCheckerInterface::class);
-    $tag = $this->createStub(Tag::class);
-    $tagOwnerId = ID::generate();
-    $differentUserId = ID::generate();
-    $tagId = ID::generate();
-    $newParentId = ID::generate();
-
-    $tag->method('getUserId')->willReturn($tagOwnerId);
-    $tagStore->method('get')->willReturn($tag);
-    $access->method('isGranted')->willReturn(false);
+  public function itThrowsWhenUserMayNotEditTag(): void {
+    $tag = Tag::create(ID::generate(), ID::generate(), TagName::fromString('tag'));
 
     $this->expectException(TagAccessDeniedException::class);
 
-    $handler = new MoveTagHandler($tagStore, $duplicateSpec, $circularMoveSpec, $tagRepository, $access);
-    $command = new MoveTagCommand($tagId->toString(), $newParentId->toString());
-    $handler($command, $differentUserId->toString());
+    $this->move($tag, $this->createStub(TagRepositoryInterface::class), false, ID::generate());
   }
 
-  #[Test]
-  public function itThrowsWhenMovingTagToItself(): void {
+  private function move(Tag $tag, TagRepositoryInterface $tagRepository, bool $granted, ?ID $parentId): Tag {
     $tagStore = $this->createStub(TagStoreRepositoryInterface::class);
-    $tagRepository = $this->createStub(TagRepositoryInterface::class);
-    $duplicateSpec = $this->createStub(TagDuplicateSpecificationInterface::class);
-    $circularMoveSpec = $this->createStub(TagCircularMoveSpecificationInterface::class);
     $access = $this->createStub(AuthorizationCheckerInterface::class);
-    $tag = $this->createStub(Tag::class);
-    $userId = ID::generate();
-    $tagId = ID::generate();
+    $stored = null;
 
-    $tag->method('getUserId')->willReturn($userId);
     $tagStore->method('get')->willReturn($tag);
-    $access->method('isGranted')->willReturn(true);
+    $tagStore->method('store')->willReturnCallback(function (Tag $tag) use (&$stored): void {
+      $stored = $tag;
+    });
+    $access->method('isGranted')->willReturn($granted);
 
-    $this->expectException(InvalidTagMoveException::class);
-    $this->expectExceptionMessage('Cannot move a tag to itself');
+    $handler = new MoveTagHandler(
+      $tagStore,
+      $this->createStub(TagDuplicateSpecificationInterface::class),
+      $tagRepository,
+      $access,
+    );
 
-    $handler = new MoveTagHandler($tagStore, $duplicateSpec, $circularMoveSpec, $tagRepository, $access);
-    $command = new MoveTagCommand($tagId->toString(), $tagId->toString());
-    $handler($command, $userId->toString());
-  }
+    $handler(new MoveTagCommand($tag->aggregateRootId()->toString(), $parentId?->toString()), $tag->getUserId()->toString());
 
-  #[Test]
-  public function itThrowsWhenMovingToDescendant(): void {
-    $tagStore = $this->createStub(TagStoreRepositoryInterface::class);
-    $tagRepository = $this->createStub(TagRepositoryInterface::class);
-    $duplicateSpec = $this->createStub(TagDuplicateSpecificationInterface::class);
-    $circularMoveSpec = $this->createMock(TagCircularMoveSpecificationInterface::class);
-    $access = $this->createStub(AuthorizationCheckerInterface::class);
-    $tag = $this->createStub(Tag::class);
-    $userId = ID::generate();
-    $tagId = ID::generate();
-    $newParentId = ID::generate();
+    $this->assertInstanceOf(Tag::class, $stored);
 
-    $tag->method('getUserId')->willReturn($userId);
-    $tagStore->method('get')->willReturn($tag);
-    $access->method('isGranted')->willReturn(true);
-
-    $circularMoveSpec->expects($this->once())
-      ->method('validate')
-      ->willThrowException(new InvalidTagMoveException('Cannot move a tag to one of its descendants'));
-
-    $this->expectException(InvalidTagMoveException::class);
-    $this->expectExceptionMessage('Cannot move a tag to one of its descendants');
-
-    $handler = new MoveTagHandler($tagStore, $duplicateSpec, $circularMoveSpec, $tagRepository, $access);
-    $command = new MoveTagCommand($tagId->toString(), $newParentId->toString());
-    $handler($command, $userId->toString());
+    return $stored;
   }
 }

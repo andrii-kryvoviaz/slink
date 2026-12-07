@@ -69,6 +69,18 @@ final readonly class AccessControl extends AbstractValueObject {
     return HashedSharePassword::fromNullableHash($this->passwordHash);
   }
 
+  public function isAvailable(): bool {
+    if (!$this->isPublished) {
+      return false;
+    }
+
+    if ($this->expiresAt === null) {
+      return true;
+    }
+
+    return $this->expiresAt->isAfter(DateTime::now());
+  }
+
   public function matchesPassword(#[\SensitiveParameter] ?string $plaintext): bool {
     if ($plaintext === null) {
       return $this->passwordHash === null;

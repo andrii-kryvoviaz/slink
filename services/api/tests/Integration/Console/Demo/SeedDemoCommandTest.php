@@ -125,11 +125,9 @@ final class SeedDemoCommandTest extends HttpTestCase {
 
   private string $alicePicture;
 
-  private mixed $previousDemoMode = null;
-
   protected function setUp(): void {
-    $this->previousDemoMode = $_ENV['DEMO_MODE_ENABLED'] ?? null;
-    $this->setDemoMode('true');
+    $_ENV['DEMO_MODE_ENABLED'] = 'true';
+    $_SERVER['DEMO_MODE_ENABLED'] = 'true';
 
     parent::setUp();
 
@@ -154,8 +152,6 @@ final class SeedDemoCommandTest extends HttpTestCase {
     @\rmdir($this->picturesPath);
 
     parent::tearDown();
-
-    $this->setDemoMode($this->previousDemoMode);
   }
 
   #[Test]
@@ -446,17 +442,6 @@ final class SeedDemoCommandTest extends HttpTestCase {
     \ksort($counts);
 
     return $counts;
-  }
-
-  private function setDemoMode(mixed $value): void {
-    if ($value === null) {
-      unset($_ENV['DEMO_MODE_ENABLED'], $_SERVER['DEMO_MODE_ENABLED']);
-
-      return;
-    }
-
-    $_ENV['DEMO_MODE_ENABLED'] = $value;
-    $_SERVER['DEMO_MODE_ENABLED'] = $value;
   }
 
   private function runSeed(): CommandTester {

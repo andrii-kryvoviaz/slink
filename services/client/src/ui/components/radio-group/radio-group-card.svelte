@@ -49,9 +49,9 @@
     <span class={RadioGroupCardBodyTheme()}>
       <span class={RadioGroupCardTitleTheme({ tone })}>{@render title()}</span>
       {#if description}
-        <span class={RadioGroupCardDescriptionTheme()}
-          >{@render description()}</span
-        >
+        <span class={RadioGroupCardDescriptionTheme()}>
+          {@render description()}
+        </span>
       {/if}
     </span>
   {/snippet}

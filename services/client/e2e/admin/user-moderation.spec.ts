@@ -87,8 +87,11 @@ test.describe('Admin user moderation', () => {
 
     const context = await browser.newContext({ storageState: undefined });
     const loginPage = new LoginPage(await context.newPage());
-    await loginPage.login(targetUser.username, targetUser.password);
-    await loginPage.expectRejected();
+    const response = await loginPage.login(
+      targetUser.username,
+      targetUser.password,
+    );
+    await loginPage.expectRejected(response);
     await context.close();
   });
 

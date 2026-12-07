@@ -11,6 +11,16 @@ export class BasePage {
     return this.page.locator('[data-sonner-toast]').first();
   }
 
+  toastMessages() {
+    return this.page.locator('[data-sonner-toast] p');
+  }
+
+  fieldError(input: Locator) {
+    return input
+      .locator('xpath=ancestor::div[1]/following-sibling::div')
+      .first();
+  }
+
   async waitForToast() {
     const toast = this.page.locator('[data-sonner-toast]').first();
     await toast.waitFor({ state: 'attached', timeout: 15000 });
@@ -19,6 +29,18 @@ export class BasePage {
 
   async waitForUrl(url: string) {
     await this.page.waitForURL(url);
+  }
+
+  protected async submit(button: Locator) {
+    const path = new URL(this.page.url()).pathname;
+    const sent = this.page.waitForResponse(
+      (response) =>
+        response.request().method() === 'POST' &&
+        new URL(response.url()).pathname === path,
+    );
+
+    await button.click();
+    return await sent;
   }
 
   protected async fillField(locator: Locator, value: string) {

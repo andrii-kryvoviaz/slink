@@ -108,6 +108,10 @@ class ShareView extends AbstractView implements PublicationAware, ExpirationAwar
     return $this->accessControl->expiresAt;
   }
 
+  public function isAvailable(): bool {
+    return $this->accessControl->isAvailable();
+  }
+
   public function getPassword(): ?HashedSharePassword {
     return $this->accessControl->getPassword();
   }

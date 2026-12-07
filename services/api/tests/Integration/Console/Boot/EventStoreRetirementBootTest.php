@@ -130,7 +130,9 @@ final class EventStoreRetirementBootTest extends HttpTestCase {
   private function startFreshInstall(): void {
     $this->freshInstallDirectory = \sys_get_temp_dir() . '/slink-fresh-install-' . \bin2hex(\random_bytes(6));
     \mkdir($this->freshInstallDirectory);
-    $this->useEnv(['DATABASE_URL' => 'sqlite:///' . $this->freshInstallDirectory . '/slink.db']);
+    $databaseUrl = 'sqlite:///' . $this->freshInstallDirectory . '/slink.db';
+    \putenv('DATABASE_URL=' . $databaseUrl);
+    $this->useEnv(['DATABASE_URL' => $databaseUrl]);
   }
 
   /**

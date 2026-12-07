@@ -11,5 +11,3 @@ mercure:
           sub: slink
           client_id: slink
           aud: https://mercure.slink.example
-      cookie_name: mercure_access_token
-  default_cookie_lifetime: 1800

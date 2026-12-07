@@ -33,7 +33,7 @@ test-storage:
 	docker compose -p slink-storage-test -f docker/docker-compose.storage-test.yaml up -d --wait
 	cd services/api && vendor/bin/phpunit --group storage-integration --no-coverage; \
 	rc=$$?; \
-	cd ../.. && docker run --rm --network slink-storage-test_default -v $(PWD)/services/api:/app -w /app -e STORAGE_TEST_SMB_HOST=samba php:8.5-cli-alpine sh -lc 'apk add -q samba-client && php vendor/bin/phpunit --group storage-integration --filter SmbStorageContractTest --no-coverage'; \
+	cd ../.. && docker run --rm --network slink-storage-test_default -v $(PWD)/services/api:/app -w /app -e STORAGE_TEST_SMB_HOST=samba php:8.6-cli-alpine sh -lc 'apk add -q samba-client && php vendor/bin/phpunit --group storage-integration --filter SmbStorageContractTest --no-coverage'; \
 	rc2=$$?; \
 	docker compose -p slink-storage-test -f docker/docker-compose.storage-test.yaml down --volumes; \
 	exit $$((rc | rc2))

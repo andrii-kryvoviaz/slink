@@ -6,6 +6,7 @@
   import * as DropdownMenu from '@slink/ui/components/dropdown-menu/index.js';
   import { useSidebar } from '@slink/ui/components/sidebar/context.svelte.js';
   import * as Sidebar from '@slink/ui/components/sidebar/index.js';
+  import type { Component } from 'svelte';
 
   type Props = Record<string, unknown>;
 
@@ -16,7 +17,7 @@
       name: string;
       url: string;
 
-      icon: any;
+      icon: Component;
     }[];
   } = $props();
 

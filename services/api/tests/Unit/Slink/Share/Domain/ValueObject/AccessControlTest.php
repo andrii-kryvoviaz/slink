@@ -237,4 +237,38 @@ final class AccessControlTest extends TestCase {
 
     $this->assertFalse($accessControl->matchesPassword('different'));
   }
+
+  #[Test]
+  public function itIsAvailableWhenPublishedWithoutExpiration(): void {
+    $this->assertTrue(AccessControl::initial(true)->isAvailable());
+  }
+
+  #[Test]
+  public function itIsAvailableWhenPublishedBeforeExpiration(): void {
+    $accessControl = AccessControl::initial(true)
+      ->expireAt(DateTime::fromString('2099-12-31T23:59:59+00:00'));
+
+    $this->assertTrue($accessControl->isAvailable());
+  }
+
+  #[Test]
+  public function itIsUnavailableWhenUnpublished(): void {
+    $this->assertFalse(AccessControl::initial(false)->isAvailable());
+  }
+
+  #[Test]
+  public function itIsUnavailableWhenExpired(): void {
+    $accessControl = AccessControl::initial(true)
+      ->expireAt(DateTime::fromString('2000-01-01T00:00:00+00:00'));
+
+    $this->assertFalse($accessControl->isAvailable());
+  }
+
+  #[Test]
+  public function itStaysAvailableWhenPasswordProtected(): void {
+    $accessControl = AccessControl::initial(true)
+      ->withPassword(HashedSharePassword::encode('hunter2'));
+
+    $this->assertTrue($accessControl->isAvailable());
+  }
 }

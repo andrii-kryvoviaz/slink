@@ -31,6 +31,16 @@ export class ExplorePage extends MediaFeedPage {
     await this.page.goto(ExplorePage.URL);
   }
 
+  async open() {
+    const listing = this.page.waitForResponse(
+      (response) =>
+        response.request().method() === 'GET' &&
+        new URL(response.url()).pathname === '/api/images',
+    );
+    await this.goto();
+    await listing;
+  }
+
   async search(term: string) {
     const input = this.searchInput.first();
     await input.waitFor({ state: 'visible' });

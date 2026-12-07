@@ -39,9 +39,9 @@
         <div class={labelRow()}>
           <span class={label()}>Supported formats</span>
           {#if maxSizeLabel}
-            <span class={inlineSize()}
-              >up to <span class={sizeValue()}>{maxSizeLabel}</span></span
-            >
+            <span class={inlineSize()}>
+              up to <span class={sizeValue()}>{maxSizeLabel}</span>
+            </span>
           {/if}
         </div>
         <p class={formatsClass()}>
@@ -50,8 +50,9 @@
               class={toggle()}
               aria-expanded={formats.expanded}
               onclick={onToggleFormats}
-              >{#if formats.expanded}Show less{:else}+{formats.hiddenCount} more{/if}</button
-            >{/if}
+            >
+              {#if formats.expanded}Show less{:else}+{formats.hiddenCount} more{/if}
+            </button>{/if}
         </p>
       </div>
     {/if}

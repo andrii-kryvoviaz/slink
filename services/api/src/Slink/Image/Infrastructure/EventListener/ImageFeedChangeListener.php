@@ -114,7 +114,7 @@ final readonly class ImageFeedChangeListener {
    * @param array<string, array{0: mixed, 1: mixed}> $changeSet
    */
   private function hasRelevantChanges(array $changeSet): bool {
-    $relevantKeys = ['attributes.description', 'attributes.fileName'];
+    $relevantKeys = ['attributes.description', 'attributes.alt', 'attributes.fileName'];
 
     foreach ($relevantKeys as $key) {
       if (isset($changeSet[$key])) {

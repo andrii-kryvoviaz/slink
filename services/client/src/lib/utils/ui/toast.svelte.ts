@@ -14,8 +14,9 @@ interface ToastOptions {
   icon?: string;
   duration?: number;
   id?: string;
+  // oxlint-disable-next-line typescript/no-explicit-any
   component?: Component<any, any>;
-  props?: Record<string, any>;
+  props?: Record<string, unknown>;
 }
 
 interface ToastTheme {
@@ -111,7 +112,9 @@ class ToastManager extends AbstractState {
   }
 
   public component<
+    // oxlint-disable-next-line typescript/no-explicit-any
     Props extends Record<string, any> = {},
+    // oxlint-disable-next-line typescript/no-explicit-any
     Events extends Record<string, any> = {},
   >(
     component: Component<Props, Events>,

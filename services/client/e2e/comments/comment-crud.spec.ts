@@ -160,4 +160,53 @@ test.describe('Comment CRUD', () => {
     await expect(comments.row(nonOwnerComment)).toBeVisible();
     await expect(comments.actionsTrigger(nonOwnerComment)).toBeVisible();
   });
+  test('rejects an over-long comment with a toast and keeps the draft', async ({
+    api,
+    explorePage,
+  }) => {
+    const imageId = await api.content.uploadImage({ isPublic: true });
+    const content = 'x'.repeat(2001);
+
+    await explorePage.page.goto(`/explore?post=${imageId}`);
+    await expect(explorePage.viewer).toBeVisible();
+
+    const comments = new CommentSection(explorePage.page, imageId);
+    await comments.waitForLoaded();
+
+    const created = await comments.post(content);
+    expect(created.ok()).toBe(false);
+
+    await expect(comments.toastMessages()).toHaveText([
+      'This value is too long. It should have 2000 characters or less.',
+    ]);
+    await expect(comments.input).toHaveValue(content);
+  });
+
+  test('rejects an over-long edit with a toast and keeps the original', async ({
+    api,
+    explorePage,
+  }) => {
+    const imageId = await api.content.uploadImage({ isPublic: true });
+    const original = `Short comment ${Date.now()}`;
+
+    await api.content.createComment(imageId, original);
+
+    await explorePage.page.goto(`/explore?post=${imageId}`);
+    await expect(explorePage.viewer).toBeVisible();
+
+    const comments = new CommentSection(explorePage.page, imageId);
+    await comments.waitForLoaded();
+    await expect(comments.row(original)).toBeVisible();
+
+    const saved = await comments.edit(original, 'y'.repeat(2001));
+    expect(saved.ok()).toBe(false);
+
+    await expect(comments.toastMessages()).toHaveText([
+      'This value is too long. It should have 2000 characters or less.',
+    ]);
+
+    await explorePage.page.goto(`/explore?post=${imageId}`);
+    await comments.waitForLoaded();
+    await expect(comments.row(original)).toBeVisible();
+  });
 });

@@ -10,7 +10,10 @@ use Slink\Shared\Domain\ValueObject\ID;
 use Slink\Tag\Domain\Event\TagWasCreated;
 use Slink\Tag\Domain\Event\TagWasDeleted;
 use Slink\Tag\Domain\Event\TagWasMoved;
+use Slink\Tag\Domain\Exception\InvalidTagMoveException;
+use Slink\Tag\Domain\Exception\TagAccessDeniedException;
 use Slink\Tag\Domain\ValueObject\TagName;
+use Slink\Tag\Domain\ValueObject\TagParent;
 use Slink\Tag\Domain\ValueObject\TagPath;
 use Slink\Tag\Infrastructure\ReadModel\View\TagView;
 
@@ -23,19 +26,20 @@ final class Tag extends AbstractAggregateRoot {
   private ?DateTime $updatedAt = null;
 
   public static function create(
-    ID       $id,
-    ID       $userId,
-    TagName  $name,
-    ?ID      $parentId = null,
-    ?TagPath $parentPath = null
+    ID         $id,
+    ID         $userId,
+    TagName    $name,
+    ?TagParent $parent = null,
   ): self {
-    $path = $parentPath
-      ? TagPath::createChild($parentPath, $name)
-      : TagPath::createRoot($name);
+    if ($parent !== null && !$parent->userId->equals($userId)) {
+      throw new TagAccessDeniedException();
+    }
+
+    $path = TagPath::under($parent, $name);
 
     $now = DateTime::now();
     $tag = new self($id);
-    $tag->recordThat(new TagWasCreated($id, $userId, $name, $path, $parentId, $now));
+    $tag->recordThat(new TagWasCreated($id, $userId, $name, $path, $parent?->id, $now));
 
     return $tag;
   }
@@ -52,14 +56,32 @@ final class Tag extends AbstractAggregateRoot {
     return $tag;
   }
 
-  public function move(?ID $newParentId, TagPath $newPath): void {
+  public function move(?TagParent $parent): void {
+    if ($parent !== null) {
+      $this->guard($parent);
+    }
+
     $now = DateTime::now();
     $this->recordThat(new TagWasMoved(
       $this->aggregateRootId(),
-      $newParentId,
-      $newPath,
+      $parent?->id,
+      TagPath::under($parent, $this->name),
       $now,
     ));
+  }
+
+  private function guard(TagParent $parent): void {
+    if (!$this->isOwnedBy($parent->userId)) {
+      throw new TagAccessDeniedException();
+    }
+
+    if ($parent->id->equals($this->aggregateRootId())) {
+      throw new InvalidTagMoveException('Cannot move a tag to itself');
+    }
+
+    if ($parent->descends($this->aggregateRootId())) {
+      throw new InvalidTagMoveException('Cannot move a tag to one of its descendants');
+    }
   }
 
   /**
@@ -98,6 +120,10 @@ final class Tag extends AbstractAggregateRoot {
 
   public function getParentId(): ?ID {
     return $this->parentId;
+  }
+
+  public function isOwnedBy(ID $userId): bool {
+    return $this->userId->equals($userId);
   }
 
   public function hasParent(): bool {

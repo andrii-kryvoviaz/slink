@@ -7,6 +7,7 @@ namespace Slink\Comment\Infrastructure\Repository;
 use EventSauce\EventSourcing\MessageDispatcher;
 use Slink\Comment\Domain\Comment;
 use Slink\Comment\Domain\Exception\CommentNotFoundException;
+use Slink\Comment\Domain\Exception\InvalidReferenceException;
 use Slink\Comment\Domain\Repository\CommentRepositoryInterface;
 use Slink\Comment\Domain\Repository\CommentStoreRepositoryInterface;
 use Slink\Comment\Infrastructure\ReadModel\View\CommentView;
@@ -47,5 +48,17 @@ final class CommentStoreRepository extends AbstractViewBackedStore implements Co
 
   public function get(ID $id): Comment {
     return $this->retrieve($id);
+  }
+
+  public function referenced(?ID $id): ?Comment {
+    if ($id === null) {
+      return null;
+    }
+
+    try {
+      return $this->get($id);
+    } catch (NotFoundException) {
+      throw new InvalidReferenceException();
+    }
   }
 }

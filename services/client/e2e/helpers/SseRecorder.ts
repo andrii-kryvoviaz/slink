@@ -5,7 +5,15 @@ const EVENT_TIMEOUT = 10000;
 
 export type SseEvent = Record<string, any>;
 
-type RecordingWindow = Window & { __sseRecordings?: Record<string, unknown[]> };
+export interface SseConnection {
+  state: number;
+  errors: number;
+}
+
+type RecordingWindow = Window & {
+  __sseRecordings?: Record<string, unknown[]>;
+  __sseConnections?: Record<string, { source: EventSource; errors: number }>;
+};
 
 export class SseRecorder {
   constructor(private readonly _page: Page) {}
@@ -57,6 +65,49 @@ export class SseRecorder {
       },
       { topic, openTimeout: OPEN_TIMEOUT },
     );
+  }
+
+  async connect(topic: string): Promise<void> {
+    await this._page.evaluate((topic) => {
+      const w = window as RecordingWindow;
+      w.__sseConnections ??= {};
+
+      const url = new URL('/sse', window.location.origin);
+      url.searchParams.append('topic', topic);
+
+      const connection = {
+        source: new EventSource(url.toString(), { withCredentials: true }),
+        errors: 0,
+      };
+      connection.source.onerror = () => {
+        connection.errors += 1;
+      };
+      w.__sseConnections[topic] = connection;
+    }, topic);
+  }
+
+  async connection(topic: string): Promise<SseConnection> {
+    return this._page.evaluate((topic) => {
+      const connection = (window as RecordingWindow).__sseConnections?.[topic];
+
+      return {
+        state: connection?.source.readyState ?? EventSource.CLOSED,
+        errors: connection?.errors ?? 0,
+      };
+    }, topic);
+  }
+
+  async status(topic: string): Promise<number> {
+    return this._page.evaluate(async (topic) => {
+      const url = new URL('/sse', window.location.origin);
+      url.searchParams.append('topic', topic);
+
+      const controller = new AbortController();
+      const response = await fetch(url, { signal: controller.signal });
+      controller.abort();
+
+      return response.status;
+    }, topic);
   }
 
   async events<T = SseEvent>(topic: string): Promise<T[]> {

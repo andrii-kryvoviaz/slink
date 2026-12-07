@@ -6,7 +6,9 @@ namespace Tests\Unit\Slink\Tag\Domain\ValueObject;
 
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+use Slink\Shared\Domain\ValueObject\ID;
 use Slink\Tag\Domain\ValueObject\TagName;
+use Slink\Tag\Domain\ValueObject\TagParent;
 use Slink\Tag\Domain\ValueObject\TagPath;
 
 final class TagPathTest extends TestCase {
@@ -202,5 +204,21 @@ final class TagPathTest extends TestCase {
   public function itIdentifiesRootPaths(): void {
     $this->assertTrue(TagPath::fromString('#root')->isRoot());
     $this->assertFalse(TagPath::fromString('#parent/child')->isRoot());
+  }
+
+  #[Test]
+  public function itPlacesPathAtRootWithoutParent(): void {
+    $path = TagPath::under(null, TagName::fromString('solo'));
+
+    $this->assertEquals('#solo', $path->getValue());
+  }
+
+  #[Test]
+  public function itPlacesPathUnderParent(): void {
+    $parent = new TagParent(ID::generate(), ID::generate(), TagPath::fromString('#outer/inner'));
+
+    $path = TagPath::under($parent, TagName::fromString('leaf'));
+
+    $this->assertEquals('#outer/inner/leaf', $path->getValue());
   }
 }

@@ -57,7 +57,7 @@ class ApiKeyStore extends AbstractHttpState<ApiKeyResponse[]> {
   public async load(options: RequestStateOptions = {}): Promise<void> {
     await this.fetch(
       () => ApiClient.apiKey.getApiKeys(),
-      (response: any) => {
+      (response: ApiKeyResponse[] | { data?: ApiKeyResponse[] }) => {
         const data = Array.isArray(response) ? response : response.data || [];
         this._apiKeys = data;
         this.markDirty(false);

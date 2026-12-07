@@ -87,9 +87,9 @@
       <div>
         <div class="flex items-baseline justify-between mb-3">
           <Label>Description</Label>
-          <span class="text-xs font-normal text-foreground-subtle"
-            >Optional</span
-          >
+          <span class="text-xs font-normal text-foreground-subtle">
+            Optional
+          </span>
         </div>
         <textarea
           bind:value={formData.description}

@@ -8,7 +8,10 @@ use Slink\Image\Infrastructure\ReadModel\View\ImageView;
 use Slink\Shared\Application\Http\Item;
 use Slink\Shared\Application\Resource\ResourceContextInterface;
 use Slink\Shared\Application\Resource\ResourceDataProviderInterface;
+use Slink\Shared\Application\Resource\ResourceInterface;
+use Slink\Shared\Application\Security\Viewer;
 use Slink\Shared\Domain\Enum\ResourceProviderTag;
+use Slink\Shared\Domain\ValueObject\ResourceData;
 use Slink\Shared\Infrastructure\Resource\AbstractResourceProcessor;
 use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
 
@@ -34,6 +37,14 @@ final readonly class ImageResourceProcessor extends AbstractResourceProcessor {
    */
   protected function getDataProviders(): iterable {
     return $this->providers;
+  }
+
+  protected function resource(object $entity, ResourceData $data, ResourceContextInterface $context): ResourceInterface {
+    if (!$entity instanceof ImageView || !$context instanceof ImageResourceContext) {
+      return parent::resource($entity, $data, $context);
+    }
+
+    return new ImageResource($entity, $data, Viewer::fromIdentifier($context->viewerUserId));
   }
 
   /**

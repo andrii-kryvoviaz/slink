@@ -169,8 +169,9 @@
   >
     <div class="mb-8">
       {#if isOwner}
-        <BackLink href="/collections" class="mb-4">Back to Collections</BackLink
-        >
+        <BackLink href="/collections" class="mb-4">
+          Back to Collections
+        </BackLink>
       {/if}
 
       {#if itemsFeed.collection}
@@ -207,9 +208,9 @@
                 <div
                   class="flex items-center gap-2 text-sm text-foreground-muted"
                 >
-                  <span
-                    >{itemsFeed.collection.itemCount ?? itemsFeed.items.length} items</span
-                  >
+                  <span>
+                    {itemsFeed.collection.itemCount ?? itemsFeed.items.length} items
+                  </span>
                   <span class="text-border-strong">·</span>
                   <FormattedDate
                     date={itemsFeed.collection.createdAt.timestamp}
@@ -379,6 +380,7 @@
                       width: 400,
                       format: 'webp',
                     })}
+                  alt={image.attributes.alt}
                   metadata={image.metadata}
                   showMetadata={false}
                   showOpenInNewTab={false}
