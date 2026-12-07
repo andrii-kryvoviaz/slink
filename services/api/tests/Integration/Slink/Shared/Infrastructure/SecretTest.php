@@ -16,17 +16,13 @@ final class SecretTest extends KernelTestCase {
   private string $_file;
 
   /**
-   * @var array<string, array{env: mixed, server: mixed, getenv: string|false}>
+   * @var array<string, string|false>
    */
   private array $_previous = [];
 
   protected function setUp(): void {
     foreach ([self::SECRET, self::FILE] as $name) {
-      $this->_previous[$name] = [
-        'env' => $_ENV[$name] ?? null,
-        'server' => $_SERVER[$name] ?? null,
-        'getenv' => \getenv($name),
-      ];
+      $this->_previous[$name] = \getenv($name);
     }
 
     $this->_file = \sys_get_temp_dir() . '/slink_app_secret_' . \bin2hex(\random_bytes(6));
@@ -36,8 +32,10 @@ final class SecretTest extends KernelTestCase {
   protected function tearDown(): void {
     parent::tearDown();
 
-    foreach ($this->_previous as $name => $previous) {
-      $this->restore($name, $previous);
+    foreach ($this->_previous as $name => $value) {
+      if ($value !== false) {
+        \putenv($name . '=' . $value);
+      }
     }
 
     @\unlink($this->_file);
@@ -104,30 +102,10 @@ final class SecretTest extends KernelTestCase {
   private function set(string $name, string $value): void {
     $_ENV[$name] = $value;
     $_SERVER[$name] = $value;
-    \putenv($name . '=' . $value);
   }
 
   private function unset(string $name): void {
     unset($_ENV[$name], $_SERVER[$name]);
     \putenv($name);
-  }
-
-  /**
-   * @param array{env: mixed, server: mixed, getenv: string|false} $previous
-   */
-  private function restore(string $name, array $previous): void {
-    $this->unset($name);
-
-    if ($previous['env'] !== null) {
-      $_ENV[$name] = $previous['env'];
-    }
-
-    if ($previous['server'] !== null) {
-      $_SERVER[$name] = $previous['server'];
-    }
-
-    if ($previous['getenv'] !== false) {
-      \putenv($name . '=' . $previous['getenv']);
-    }
   }
 }
