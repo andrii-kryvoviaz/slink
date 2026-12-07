@@ -1,8 +1,10 @@
 import { MERCURE_HUB_URL } from '$app/env/private';
 
-import { HttpException } from '@slink/api/Exceptions';
+import { HttpException, ServerException } from '@slink/api/Exceptions';
 
 import type { RequestHandler } from './$types';
+
+const timing = { retry: 5000 } as const;
 
 export const GET: RequestHandler = async ({ url, locals }) => {
   const mercureUrl =
@@ -21,6 +23,15 @@ export const GET: RequestHandler = async ({ url, locals }) => {
   } catch (e: unknown) {
     if (e instanceof HttpException) {
       return new Response(null, { status: e.status });
+    }
+
+    if (e instanceof ServerException || e instanceof TypeError) {
+      return new Response(`retry: ${timing.retry}\n\n`, {
+        headers: {
+          'Content-Type': 'text/event-stream',
+          'Cache-Control': 'no-cache',
+        },
+      });
     }
 
     throw e;
