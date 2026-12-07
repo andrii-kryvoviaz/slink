@@ -130,7 +130,7 @@ export class ContentApi {
 
   async updateImage(
     imageId: string,
-    changes: { description?: string },
+    changes: { description?: string; alt?: string },
   ): Promise<void> {
     await this.http.request('PATCH', `/api/image/${imageId}`, changes);
   }

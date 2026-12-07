@@ -23,6 +23,10 @@ export class ImageInfoPage extends BasePage {
   readonly descriptionTextarea = this.page.getByPlaceholder(
     'Add a description...',
   );
+  readonly altEditTrigger = this.page.getByRole('button', {
+    name: 'Click to add alt text...',
+  });
+  readonly altInput = this.page.getByPlaceholder('Add alt text...');
   readonly descriptionSaveButton = this.page.getByRole('button', {
     name: 'Save',
     exact: true,
@@ -85,6 +89,12 @@ export class ImageInfoPage extends BasePage {
     );
     await this.descriptionTextarea.fill(text);
     await this.descriptionSaveButton.click();
+  }
+
+  async saveAlt(text: string) {
+    await this.clickUntil(this.altEditTrigger, this.altInput);
+    await this.altInput.fill(text);
+    await this.altInput.press('Enter');
   }
 
   async deleteImage() {

@@ -53,6 +53,10 @@ export class HistoryPage extends BasePage {
     await this.useView('grid');
   }
 
+  async useListView() {
+    await this.useView('list');
+  }
+
   async useTableView() {
     await this.useView('table');
   }
