@@ -18,8 +18,8 @@
   type Props = {
     open?: boolean;
     trigger?: Snippet;
-    triggerProps?: Record<string, any>;
-    contentProps?: Record<string, any>;
+    triggerProps?: PopoverPrimitive.TriggerProps;
+    contentProps?: PopoverPrimitive.ContentProps;
     withArrow?: boolean;
     responsive?: boolean;
     class?: string;

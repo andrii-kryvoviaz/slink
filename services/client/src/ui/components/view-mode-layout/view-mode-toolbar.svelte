@@ -1,4 +1,7 @@
-<script lang="ts">
+<script
+  lang="ts"
+  generics="TData extends import('@tanstack/table-core').RowData"
+>
   import {
     ColumnToggle,
     type DataTableFeatures,
@@ -18,7 +21,7 @@
     pageSize: number;
     pageSizeOptions: number[];
     showPageSize: boolean;
-    activeTable?: TanstackTable<DataTableFeatures, any>;
+    activeTable?: TanstackTable<DataTableFeatures, TData>;
     toolbarContext: ToolbarContext;
     toolbar?: Snippet<[ToolbarContext]>;
     onPageSizeChange: (size: number) => void | Promise<void>;

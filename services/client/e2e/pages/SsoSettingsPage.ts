@@ -130,6 +130,22 @@ export class SsoSettingsPage extends BasePage {
     return this.page.getByPlaceholder('e.g. My SSO Provider');
   }
 
+  get slugInput(): Locator {
+    return this.page.getByPlaceholder('e.g. my-provider');
+  }
+
+  get discoveryUrlInput(): Locator {
+    return this.page.getByPlaceholder('https://idp.example.com');
+  }
+
+  get clientIdInput(): Locator {
+    return this.page.getByPlaceholder('OAuth Client ID');
+  }
+
+  get clientSecretInput(): Locator {
+    return this.page.getByPlaceholder('OAuth Client Secret');
+  }
+
   get addProviderButton(): Locator {
     return this.page.getByRole('button', { name: 'Add Provider' });
   }
@@ -184,14 +200,22 @@ export class SsoSettingsPage extends BasePage {
     clientSecret: string;
   }) {
     await this.customProviderNameInput.fill(fields.name);
-    await this.page.getByPlaceholder('e.g. my-provider').fill(fields.slug);
-    await this.page
-      .getByPlaceholder('https://idp.example.com')
-      .fill(fields.discoveryUrl);
-    await this.page.getByPlaceholder('OAuth Client ID').fill(fields.clientId);
-    await this.page
-      .getByPlaceholder('OAuth Client Secret')
-      .fill(fields.clientSecret);
+    await this.slugInput.fill(fields.slug);
+    await this.discoveryUrlInput.fill(fields.discoveryUrl);
+    await this.clientIdInput.fill(fields.clientId);
+    await this.clientSecretInput.fill(fields.clientSecret);
+  }
+
+  async submitProvider(button: Locator) {
+    const sent = this.page.waitForResponse(
+      (response) =>
+        new URL(response.url()).pathname.includes(
+          '/api/admin/oauth/providers',
+        ) && ['POST', 'PUT'].includes(response.request().method()),
+    );
+
+    await button.click();
+    await sent;
   }
 
   private get providerTileGrid(): Locator {

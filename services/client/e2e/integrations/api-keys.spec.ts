@@ -92,6 +92,27 @@ test.describe('API key management', () => {
     await expect(integrationsPage.card(keyName)).toBeVisible();
   });
 
+  test('shows an inline error for a blank key name', async ({ page }) => {
+    const integrationsPage = new IntegrationsPage(page);
+
+    await integrationsPage.goto();
+    await integrationsPage.openCreateDialog();
+
+    const created = page.waitForResponse(
+      (response) =>
+        response.url().includes('/api/user/api-keys') &&
+        response.request().method() === 'POST',
+    );
+    await integrationsPage.submitButton.click();
+    await created;
+
+    await expect(integrationsPage.nameError()).toHaveText(
+      'This value should not be blank.',
+    );
+    await expect(integrationsPage.createdKeyHeading).toHaveCount(0);
+    await expect(integrationsPage.toastMessages()).toHaveCount(0);
+  });
+
   test('revokes a key and rejects it immediately at the backend', async ({
     page,
   }) => {
@@ -113,5 +134,37 @@ test.describe('API key management', () => {
     await expect
       .poll(async () => externalUpload(rawKey), { timeout: 10000 })
       .toBe(401);
+  });
+
+  test("rejects revoking another user's key and keeps it working", async ({
+    page,
+    api: owner,
+    actor,
+  }) => {
+    const integrationsPage = new IntegrationsPage(page);
+    const keyName = `e2e-cross-revoke-${Date.now()}`;
+
+    await integrationsPage.goto();
+
+    const rawKey = await integrationsPage.createApiKey(keyName);
+    await integrationsPage.closeCreatedKeyDialog();
+
+    const key = (await owner.users.apiKeys()).find(
+      (record) => record.name === keyName,
+    );
+    expect(key).toBeDefined();
+
+    const nonOwner = await actor('nonOwner');
+    const revoked = await nonOwner.users.revokeApiKey(key!.id);
+    expect(revoked.status).toBe(404);
+
+    expect(await owner.users.apiKeys()).toContainEqual(
+      expect.objectContaining({ id: key!.id, name: keyName }),
+    );
+
+    await integrationsPage.goto();
+    await expect(integrationsPage.card(keyName)).toBeVisible();
+
+    expect(await externalUpload(rawKey)).toBe(201);
   });
 });

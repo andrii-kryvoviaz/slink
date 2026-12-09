@@ -34,6 +34,10 @@ final readonly class ShortUrlController {
 
     $share = $shortUrl->getShare();
 
+    if (!$share->isAvailable()) {
+      throw new NotFoundException();
+    }
+
     $targetPath = $share->getTargetPath();
 
     if (str_starts_with($targetPath, '/')) {

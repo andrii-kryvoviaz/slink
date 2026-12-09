@@ -1,0 +1,150 @@
+import type { Page } from '@playwright/test';
+
+import { expect, test } from '../fixtures/auth.fixture';
+import type { ApiClient } from '../helpers/api';
+import type { HistoryPage } from '../pages/HistoryPage';
+
+type InjectedWindow = Window & { __altInjected?: boolean };
+
+interface Seed {
+  ids: { plain: string; described: string; captioned: string };
+  alt: string;
+}
+
+const historyViews = {
+  grid: (history: HistoryPage) => history.useGridView(),
+  list: (history: HistoryPage) => history.useListView(),
+  table: (history: HistoryPage) => history.useTableView(),
+} as const;
+
+const stamp = () => `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+
+async function seed(api: ApiClient, isPublic: boolean): Promise<Seed> {
+  const suffix = stamp();
+  const [plain, described, captioned] = await Promise.all([
+    api.content.uploadImage({ isPublic }),
+    api.content.uploadImage({ isPublic }),
+    api.content.uploadImage({ isPublic }),
+  ]);
+  const alt = `Fishing boats moored at a pier ${suffix}`;
+
+  await api.content.updateImage(described, {
+    description: `Harbour at dusk ${suffix}`,
+  });
+  await api.content.updateImage(captioned, {
+    description: `Overridden description ${suffix}`,
+    alt,
+  });
+
+  return { ids: { plain, described, captioned }, alt };
+}
+
+async function expectAlt(page: Page, imageId: string, alt: string) {
+  const images = page.locator(`main img[src*="${imageId}"]`);
+
+  await expect(images.first()).toBeAttached();
+
+  for (const image of await images.all()) {
+    await expect(image).toHaveAttribute('alt', alt);
+  }
+}
+
+async function expectRawAlt(page: Page, seeded: Seed) {
+  await expectAlt(page, seeded.ids.captioned, seeded.alt);
+  await expectAlt(page, seeded.ids.described, '');
+  await expectAlt(page, seeded.ids.plain, '');
+}
+
+async function expectInert(page: Page, payload: string) {
+  await expect(page.getByText(payload, { exact: true })).toBeVisible();
+  await expect(
+    page.getByRole('img', { name: 'injected', exact: true }),
+  ).toHaveCount(0);
+  expect(
+    await page.evaluate(() => (window as InjectedWindow).__altInjected),
+  ).toBeUndefined();
+}
+
+test.describe('Image alt text', () => {
+  for (const view of ['grid', 'list'] as const) {
+    test(`explore ${view} renders the stored alt`, async ({
+      page,
+      actor,
+      layoutControls,
+    }) => {
+      const owner = await actor('alt');
+      const seeded = await seed(owner, true);
+      const { displayName } = (await owner.users.getMe()).data;
+
+      await layoutControls.setSettingCookie(
+        'explore',
+        JSON.stringify({ viewMode: view }),
+      );
+      await page.goto(`/explore?search=${displayName}&searchBy=user`);
+
+      await expectRawAlt(page, seeded);
+    });
+  }
+
+  for (const [view, use] of Object.entries(historyViews)) {
+    test(`history ${view} renders the stored alt`, async ({
+      api,
+      historyPage,
+    }) => {
+      const seeded = await seed(api, false);
+
+      await use(historyPage);
+      await historyPage.goto();
+
+      await expectRawAlt(historyPage.page, seeded);
+    });
+  }
+
+  test('info preview shows saved alt text without a reload', async ({
+    api,
+    page,
+    imageInfoPage,
+  }) => {
+    const imageId = await api.content.uploadImage();
+    const suffix = stamp();
+    const description = `Lighthouse on a cliff ${suffix}`;
+    const alt = `White lighthouse above the sea ${suffix}`;
+    const preview = (name: string) =>
+      page.getByRole('img', { name, exact: true });
+
+    await imageInfoPage.goto(imageId);
+    await imageInfoPage.saveDescription(description);
+    await expect(
+      page.getByText(description, { exact: true }).first(),
+    ).toBeVisible();
+    await expect(preview(description)).toHaveCount(0);
+
+    await imageInfoPage.saveAlt(alt);
+    await expect(preview(alt)).toBeVisible();
+  });
+
+  test('markup saved as alt text is shown as text and never rendered', async ({
+    api,
+    page,
+    imageInfoPage,
+  }) => {
+    const imageId = await api.content.uploadImage();
+    const payload =
+      '<img src="x" alt="injected" onerror="window.__altInjected = true">';
+
+    await imageInfoPage.goto(imageId);
+
+    const patched = page.waitForResponse(
+      (response) =>
+        new URL(response.url()).pathname === `/api/image/${imageId}` &&
+        response.request().method() === 'PATCH',
+    );
+    await imageInfoPage.saveAlt(payload);
+    expect((await patched).ok()).toBe(true);
+
+    await expectInert(page, payload);
+
+    await page.reload();
+    await expectInert(page, payload);
+  });
+});

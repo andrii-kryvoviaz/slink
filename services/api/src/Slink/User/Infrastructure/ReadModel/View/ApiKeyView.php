@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace Slink\User\Infrastructure\ReadModel\View;
 
 use Doctrine\ORM\Mapping as ORM;
+use Slink\Shared\Domain\Contract\OwnerAwareInterface;
 use Slink\Shared\Domain\ValueObject\Date\DateTime;
+use Slink\Shared\Domain\ValueObject\ID;
 use Slink\Shared\Infrastructure\Persistence\ReadModel\AbstractView;
 use Slink\User\Infrastructure\ReadModel\Repository\ApiKeyRepository;
 use Symfony\Component\Serializer\Attribute\Groups;
@@ -16,7 +18,7 @@ use Symfony\Component\Serializer\Attribute\SerializedName;
 #[ORM\Index(columns: ['key_hash'], name: 'idx_api_key_hash')]
 #[ORM\Index(columns: ['user_id'], name: 'idx_api_key_user')]
 #[ORM\Index(columns: ['created_at'], name: 'idx_api_key_created_at')]
-class ApiKeyView extends AbstractView {
+class ApiKeyView extends AbstractView implements OwnerAwareInterface {
   public function __construct(
     #[ORM\Id]
     #[ORM\Column(type: 'string', length: 36)]
@@ -77,6 +79,10 @@ class ApiKeyView extends AbstractView {
 
   public function getUserId(): string {
     return $this->userId;
+  }
+
+  public function isOwnedBy(?ID $userId): bool {
+    return ID::fromString($this->userId)->equals($userId);
   }
 
   public function getName(): string {

@@ -7,6 +7,7 @@ namespace Slink\Image\Infrastructure\Resource;
 use Slink\Image\Domain\Enum\License;
 use Slink\Image\Infrastructure\ReadModel\View\ImageView;
 use Slink\Shared\Application\Resource\ResourceInterface;
+use Slink\Shared\Application\Security\Viewer;
 use Slink\Shared\Domain\ValueObject\Date\DateTime;
 use Slink\Shared\Domain\ValueObject\ResourceData;
 use Slink\User\Domain\ValueObject\GuestUser;
@@ -17,6 +18,7 @@ final class ImageResource implements ResourceInterface {
   public function __construct(
     private readonly ImageView    $image,
     private readonly ResourceData $data = new ResourceData(),
+    private readonly Viewer       $viewer = new Viewer(),
   ) {
   }
 
@@ -115,6 +117,12 @@ final class ImageResource implements ResourceInterface {
   /** @var array<string> */
   #[Groups(['tag'])]
   public array $tags {
-    get => $this->image->getTags()->toArray();
+    get {
+      if (!$this->viewer->owns($this->image)) {
+        return [];
+      }
+
+      return $this->image->getTags()->toArray();
+    }
   }
 }

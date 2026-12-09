@@ -15,6 +15,8 @@ use Slink\Shared\Infrastructure\Pagination\CursorPaginationTrait;
 use Slink\Shared\Infrastructure\Persistence\ReadModel\AbstractRepository;
 use Slink\Tag\Domain\Filter\TagListFilter;
 use Slink\Tag\Domain\Repository\TagRepositoryInterface;
+use Slink\Tag\Domain\ValueObject\TagParent;
+use Slink\Tag\Domain\ValueObject\TagPath;
 use Slink\Tag\Infrastructure\ReadModel\View\TagView;
 
 final class TagRepository extends AbstractRepository implements TagRepositoryInterface {
@@ -58,6 +60,40 @@ final class TagRepository extends AbstractRepository implements TagRepositoryInt
     }
 
     return $tag;
+  }
+
+  /**
+   * @throws NotFoundException
+   * @throws NonUniqueResultException
+   */
+  public function parent(?ID $id): ?TagParent {
+    if ($id === null) {
+      return null;
+    }
+
+    $view = $this->oneById($id);
+
+    return new TagParent(
+      ID::fromString($view->getUuid()),
+      ID::fromString($view->getUserId()),
+      TagPath::fromString($view->getPath()),
+      $this->ancestors($view),
+    );
+  }
+
+  /**
+   * @return list<ID>
+   */
+  private function ancestors(TagView $view): array {
+    $ancestors = [];
+    $node = $view->getParent();
+
+    while ($node !== null && !array_key_exists($node->getUuid(), $ancestors)) {
+      $ancestors[$node->getUuid()] = ID::fromString($node->getUuid());
+      $node = $node->getParent();
+    }
+
+    return array_values($ancestors);
   }
 
   /**

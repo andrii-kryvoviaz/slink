@@ -6,7 +6,6 @@ namespace Tests\Integration\Http\Comment;
 
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
-use Symfony\Component\HttpFoundation\Cookie;
 use Tests\Integration\Http\HttpTestCase;
 
 final class CommentAccessTest extends HttpTestCase {
@@ -55,24 +54,6 @@ final class CommentAccessTest extends HttpTestCase {
     return [$imageId, $shareId];
   }
 
-  private function mercureCookie(): ?Cookie {
-    foreach ($this->client->getResponse()->headers->getCookies() as $cookie) {
-      if ($cookie->getName() === 'mercure_access_token') {
-        return $cookie;
-      }
-    }
-
-    return null;
-  }
-
-  private function assertMercureCookiePresent(): void {
-    $cookie = $this->mercureCookie();
-
-    self::assertNotNull($cookie, 'Expected a mercure_access_token cookie on granted comment reads.');
-    self::assertSame('/sse', $cookie->getPath());
-    self::assertNotEmpty((string) $cookie->getValue());
-  }
-
   #[Test]
   #[Group('sc-878')]
   public function ownerViewsCommentsOnOwnPrivateImage(): void {
@@ -81,7 +62,6 @@ final class CommentAccessTest extends HttpTestCase {
     $imageId = $this->uploadImage($this->ownerToken, false);
 
     self::assertSame(200, $this->getComments($imageId, $this->ownerToken));
-    $this->assertMercureCookiePresent();
   }
 
   #[Test]
@@ -101,7 +81,6 @@ final class CommentAccessTest extends HttpTestCase {
     $imageId = $this->uploadImage($this->ownerToken, true);
 
     self::assertSame(404, $this->getComments($imageId));
-    self::assertNull($this->mercureCookie());
   }
 
   #[Test]
@@ -112,7 +91,6 @@ final class CommentAccessTest extends HttpTestCase {
     $imageId = $this->uploadImage($this->ownerToken, false);
 
     self::assertSame(404, $this->getComments($imageId, $this->nonOwnerToken));
-    self::assertNull($this->mercureCookie());
   }
 
   #[Test]
@@ -128,48 +106,12 @@ final class CommentAccessTest extends HttpTestCase {
 
   #[Test]
   #[Group('sc-878')]
-  public function grantedCommentReadMintsAccessTokenForTheHubResource(): void {
-    $this->setAccessSettings([]);
-    $this->bootActors();
-    $imageId = $this->uploadImage($this->ownerToken, false);
-
-    self::assertSame(200, $this->getComments($imageId, $this->ownerToken));
-
-    $cookie = $this->mercureCookie();
-    self::assertNotNull($cookie, 'Expected a mercure_access_token cookie on granted comment reads.');
-
-    /** @var array<string, mixed> $payload */
-    $payload = \json_decode(
-      (string) \base64_decode(\strtr(\explode('.', (string) $cookie->getValue())[1], '-_', '+/')),
-      true,
-      512,
-      JSON_THROW_ON_ERROR,
-    );
-
-    self::assertSame(['https://mercure.slink.example'], (array) ($payload['aud'] ?? []));
-    self::assertIsString($payload['iss'] ?? null);
-    self::assertNotSame('', $payload['iss']);
-    self::assertIsString($payload['sub'] ?? null);
-    self::assertNotSame('', $payload['sub']);
-    self::assertIsString($payload['client_id'] ?? null);
-    self::assertNotSame('', $payload['client_id']);
-    self::assertIsNumeric($payload['exp'] ?? null);
-    self::assertSame([[
-      'type' => 'https://mercure.rocks/authorization-detail',
-      'actions' => ['subscribe'],
-      'topics' => [['match' => \sprintf('comments/image/%s', $imageId)]],
-    ]], $payload['authorization_details'] ?? null);
-  }
-
-  #[Test]
-  #[Group('sc-878')]
   public function nonOwnerViewsCommentsOnPrivateImageInPublishedCollection(): void {
     $this->setAccessSettings([]);
     $this->bootActors();
     [$imageId] = $this->privateImageInPublishedCollection();
 
     self::assertSame(200, $this->getComments($imageId, $this->nonOwnerToken));
-    $this->assertMercureCookiePresent();
   }
 
   #[Test]
@@ -180,7 +122,6 @@ final class CommentAccessTest extends HttpTestCase {
     [$imageId] = $this->privateImageInPublishedCollection();
 
     self::assertSame(200, $this->getComments($imageId));
-    $this->assertMercureCookiePresent();
   }
 
   #[Test]
@@ -191,7 +132,6 @@ final class CommentAccessTest extends HttpTestCase {
     [$imageId] = $this->privateImageInPublishedCollection();
 
     self::assertSame(404, $this->getComments($imageId));
-    self::assertNull($this->mercureCookie());
   }
 
   #[Test]
@@ -203,7 +143,6 @@ final class CommentAccessTest extends HttpTestCase {
     $this->unpublishShare($this->ownerToken, $shareId);
 
     self::assertSame(404, $this->getComments($imageId, $this->nonOwnerToken));
-    self::assertNull($this->mercureCookie());
   }
 
   #[Test]
@@ -249,39 +188,5 @@ final class CommentAccessTest extends HttpTestCase {
     [$imageId] = $this->privateImageInPublishedCollection();
 
     self::assertSame(201, $this->attemptPostComment($imageId, $this->shareViewerToken));
-  }
-
-  #[Test]
-  #[Group('sc-878')]
-  public function logoutExpiresMercureCookie(): void {
-    $this->setAccessSettings([]);
-    $this->createUser('logout@local.test', 'logoutuser', self::PASSWORD);
-
-    $this->client->request(
-      'POST',
-      '/api/auth/login',
-      [],
-      [],
-      ['CONTENT_TYPE' => 'application/json'],
-      \json_encode(['username' => 'logoutuser', 'password' => self::PASSWORD], JSON_THROW_ON_ERROR),
-    );
-
-    /** @var array{access_token: string, refresh_token: string} $tokens */
-    $tokens = \json_decode((string) $this->client->getResponse()->getContent(), true, 512, JSON_THROW_ON_ERROR);
-
-    $status = $this->apiRequest(
-      'POST',
-      '/api/auth/logout',
-      $tokens['access_token'],
-      ['CONTENT_TYPE' => 'application/json'],
-      \json_encode(['refresh_token' => $tokens['refresh_token']], JSON_THROW_ON_ERROR),
-    );
-
-    self::assertContains($status, [200, 204]);
-
-    $cookie = $this->mercureCookie();
-    self::assertNotNull($cookie, 'Logout must send an expiring mercure_access_token cookie.');
-    self::assertSame('/sse', $cookie->getPath());
-    self::assertLessThanOrEqual(\time(), $cookie->getExpiresTime());
   }
 }

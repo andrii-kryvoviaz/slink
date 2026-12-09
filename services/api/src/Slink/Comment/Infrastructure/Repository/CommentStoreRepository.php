@@ -34,4 +34,12 @@ final class CommentStoreRepository extends AbstractStoreRepository implements Co
     /** @var Comment */
     return $this->retrieve($id);
   }
+
+  public function referenced(?ID $id): ?Comment {
+    if ($id === null) {
+      return null;
+    }
+
+    return $this->get($id);
+  }
 }

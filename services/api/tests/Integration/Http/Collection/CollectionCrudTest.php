@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Integration\Http\Collection;
 
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\TestWith;
 use Tests\Integration\Http\HttpTestCase;
 
 final class CollectionCrudTest extends HttpTestCase {
@@ -75,6 +76,26 @@ final class CollectionCrudTest extends HttpTestCase {
       ['CONTENT_TYPE' => 'application/json'],
       \json_encode(['id' => $collectionId], JSON_THROW_ON_ERROR),
     );
+  }
+
+  private function createWithBody(string $body): int {
+    return $this->apiRequest(
+      'POST',
+      '/api/collection',
+      $this->ownerToken,
+      ['CONTENT_TYPE' => 'application/json'],
+      $body,
+    );
+  }
+
+  #[Test]
+  #[TestWith(['{}'])]
+  #[TestWith(['{"name":""}'])]
+  public function createWithoutNameIsRejectedOnName(string $body): void {
+    $this->bootOwner();
+
+    self::assertSame(422, $this->createWithBody($body), (string) $this->client->getResponse()->getContent());
+    self::assertContains('name', $this->violatedProperties());
   }
 
   #[Test]

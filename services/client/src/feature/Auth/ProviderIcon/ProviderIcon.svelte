@@ -1,4 +1,6 @@
 <script lang="ts">
+  import type { VariantProps } from 'class-variance-authority';
+
   import Icon from '@iconify/svelte';
 
   import { type OAuthProvider } from '@slink/lib/auth/oauth';
@@ -6,6 +8,8 @@
   import { className } from '@slink/utils/ui/className';
 
   import { providerIconVariants } from './ProviderIcon.theme';
+
+  type Brand = VariantProps<typeof providerIconVariants>['provider'];
 
   interface Props {
     provider: OAuthProvider;
@@ -17,7 +21,7 @@
 
   let colorClass = $derived.by(() => {
     if (!branded) return '';
-    return providerIconVariants({ provider: provider.slug as any });
+    return providerIconVariants({ provider: provider.slug as Brand });
   });
 
   let classes = $derived(className(colorClass, customClass));

@@ -86,9 +86,9 @@
                         {#if item.icon}
                           <Icon icon={item.icon} class="w-4 h-4" />
                         {/if}
-                        <span class="group-data-[collapsible=icon]:hidden"
-                          >{item.title}</span
-                        >
+                        <span class="group-data-[collapsible=icon]:hidden">
+                          {item.title}
+                        </span>
                       </span>
                     {/snippet}
                   </Sidebar.MenuButton>
@@ -129,9 +129,9 @@
                       {#if subItem.icon}
                         <Icon icon={subItem.icon} class="w-4 h-4" />
                       {/if}
-                      <span class:font-medium={isSubItemActive}
-                        >{subItem.title}</span
-                      >
+                      <span class:font-medium={isSubItemActive}>
+                        {subItem.title}
+                      </span>
                     </a>
                   {/snippet}
                 </DropdownMenu.Item>
@@ -238,9 +238,9 @@
                 {#if item.icon}
                   <Icon icon={item.icon} class="w-4 h-4" />
                 {/if}
-                <span class="group-data-[collapsible=icon]:hidden"
-                  >{item.title}</span
-                >
+                <span class="group-data-[collapsible=icon]:hidden">
+                  {item.title}
+                </span>
                 {#if isExternalLink}
                   <Icon
                     icon="ph:arrow-square-out"

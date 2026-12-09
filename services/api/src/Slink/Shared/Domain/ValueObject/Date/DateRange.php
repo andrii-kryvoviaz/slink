@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace Slink\Shared\Domain\ValueObject\Date;
 
-use DateMalformedStringException;
-use Slink\Shared\Domain\Enum\Date\DateInterval;
 use Slink\Shared\Domain\Enum\Date\DateStep;
 use Slink\Shared\Domain\Exception\Date\DateIntervalException;
 use Slink\Shared\Domain\Exception\Date\DateTimeException;
@@ -37,55 +35,6 @@ final readonly class DateRange extends AbstractValueObject {
    */
   public static function fromString(string $start, string $end): self {
     return new self(DateTime::fromString($start), DateTime::fromString($end));
-  }
-  
-  /**
-   * @param DateInterval $dateInterval
-   * @return DateRange
-   * @throws DateTimeException
-   * @throws DateMalformedStringException
-   */
-  public static function fromDateInterval(DateInterval $dateInterval): self {
-    $start = DateTime::now()->setTime(0, 0, 0);
-    $end = DateTime::now();
-    
-    switch($dateInterval) {
-      case DateInterval::TODAY:
-        $start = $start->modify('today');
-        $end = $end->modify('next hour');
-        break;
-      case DateInterval::CURRENT_WEEK:
-        $start = $start->modify('this week');
-        $end = $end->modify('sunday');
-        break;
-      case DateInterval::LAST_WEEK:
-        $start = $start->modify('last week');
-        $end = $end->modify('last week')->modify('sunday');
-        break;
-      case DateInterval::LAST_7_DAYS:
-        $start = $start->modify('-7 days');
-        break;
-      case DateInterval::CURRENT_MONTH:
-        $start = $start->modify('first day of this month');
-        $end = $end->modify('last day of this month');
-        break;
-      case DateInterval::LAST_MONTH:
-        $start = $start->modify('first day of last month');
-        $end = $end->modify('last day of last month');
-        break;
-      case DateInterval::LAST_30_DAYS:
-        $start = $start->modify('-30 days');
-        break;
-      case DateInterval::CURRENT_YEAR:
-        $start = $start->modify('first day of january this year');
-        $end = $end->modify('last day of december this year');
-        break;
-      case DateInterval::ALL_TIME:
-        $start = DateTime::fromTimeStamp(0);
-        break;
-    }
-    
-    return new self($start, $end);
   }
   
   /**

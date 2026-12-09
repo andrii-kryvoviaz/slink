@@ -1,4 +1,4 @@
-import { type Page, expect } from '@playwright/test';
+import { type Locator, type Page, expect } from '@playwright/test';
 
 import { BasePage } from './BasePage';
 
@@ -26,6 +26,38 @@ export class CollectionsPage extends BasePage {
 
   get heading() {
     return this.page.getByRole('heading', { name: 'Collections', exact: true });
+  }
+
+  get editMenuItem() {
+    return this.page.getByRole('menuitem', { name: 'Edit', exact: true });
+  }
+
+  get editNameInput() {
+    return this.page
+      .getByRole('dialog')
+      .getByPlaceholder('e.g., Summer Vacation, Portfolio');
+  }
+
+  async openCreateDialog() {
+    await this.clickUntil(this.createButton, this.createDialog);
+  }
+
+  async openEditDialog(collectionId: string) {
+    await this.clickUntil(this.actionsTrigger(collectionId), this.editMenuItem);
+    await this.editMenuItem.click();
+    await expect(this.editNameInput).toBeVisible();
+  }
+
+  async submitName(input: Locator, name: string, method: 'POST' | 'PATCH') {
+    const sent = this.page.waitForResponse(
+      (response) =>
+        response.request().method() === method &&
+        response.url().includes('/api/collection'),
+    );
+
+    await input.fill(name);
+    await input.press('Enter');
+    await sent;
   }
 
   get deleteMenuItem() {
@@ -86,7 +118,7 @@ export class CollectionsPage extends BasePage {
   }
 
   async createCollection(name: string, description?: string) {
-    await this.clickUntil(this.createButton, this.createDialog);
+    await this.openCreateDialog();
     await this.nameInput.fill(name);
     if (description) {
       await this.page

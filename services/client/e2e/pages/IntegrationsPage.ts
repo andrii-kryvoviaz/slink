@@ -34,8 +34,16 @@ export class IntegrationsPage extends BasePage {
     await this.page.goto(IntegrationsPage.URL);
   }
 
-  async createApiKey(name: string): Promise<string> {
+  nameError(): Locator {
+    return this.fieldError(this.nameInput);
+  }
+
+  async openCreateDialog() {
     await this.clickUntil(this.createButton, this.nameInput);
+  }
+
+  async createApiKey(name: string): Promise<string> {
+    await this.openCreateDialog();
     await this.nameInput.fill(name);
     await this.submitButton.click();
 

@@ -59,9 +59,9 @@
 <div class="flex flex-col w-full px-6 py-6" in:fade={{ duration: 300 }}>
   <div class="mb-8">
     <Title>Settings</Title>
-    <Subtitle
-      >Configure your application preferences and manage system behavior</Subtitle
-    >
+    <Subtitle>
+      Configure your application preferences and manage system behavior
+    </Subtitle>
   </div>
 
   <div class="grid grid-cols-[repeat(auto-fill,minmax(16rem,1fr))] gap-4">

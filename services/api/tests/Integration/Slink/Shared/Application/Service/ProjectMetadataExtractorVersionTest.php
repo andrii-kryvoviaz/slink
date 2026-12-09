@@ -15,17 +15,10 @@ final class ProjectMetadataExtractorVersionTest extends KernelTestCase {
 
   private string $_scratch;
 
-  /**
-   * @var array{env: mixed, server: mixed, getenv: string|false}
-   */
-  private array $_previous;
+  private string|false $_previous;
 
   protected function setUp(): void {
-    $this->_previous = [
-      'env' => $_ENV[self::VARIABLE] ?? null,
-      'server' => $_SERVER[self::VARIABLE] ?? null,
-      'getenv' => \getenv(self::VARIABLE),
-    ];
+    $this->_previous = \getenv(self::VARIABLE);
 
     $this->_scratch = \sys_get_temp_dir() . '/slink_project_metadata_' . \bin2hex(\random_bytes(6));
     \mkdir($this->_scratch . '/api', 0777, true);
@@ -87,22 +80,11 @@ final class ProjectMetadataExtractorVersionTest extends KernelTestCase {
   private function setVariable(string $value): void {
     $_ENV[self::VARIABLE] = $value;
     $_SERVER[self::VARIABLE] = $value;
-    \putenv(self::VARIABLE . '=' . $value);
   }
 
   private function restoreVariable(): void {
-    $this->unsetVariable();
-
-    if ($this->_previous['env'] !== null) {
-      $_ENV[self::VARIABLE] = $this->_previous['env'];
-    }
-
-    if ($this->_previous['server'] !== null) {
-      $_SERVER[self::VARIABLE] = $this->_previous['server'];
-    }
-
-    if ($this->_previous['getenv'] !== false) {
-      \putenv(self::VARIABLE . '=' . $this->_previous['getenv']);
+    if ($this->_previous !== false) {
+      \putenv(self::VARIABLE . '=' . $this->_previous);
     }
   }
 }

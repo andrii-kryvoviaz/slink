@@ -87,9 +87,9 @@
         <span
           class="flex items-center gap-1.5 pl-3 border-l border-accent-border dark:border-accent"
         >
-          <span class="text-[10px] uppercase tracking-wide opacity-60"
-            >Quick</span
-          >
+          <span class="text-[10px] uppercase tracking-wide opacity-60">
+            Quick
+          </span>
           <Shortcut control key="C" size="xs" />
         </span>
       </span>

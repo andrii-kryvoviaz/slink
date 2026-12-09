@@ -14,6 +14,7 @@ use PHPUnit\Framework\TestCase;
 use Slink\Comment\Domain\Enum\CommentEventType;
 use Slink\Comment\Infrastructure\EventListener\CommentChangeListener;
 use Slink\Comment\Infrastructure\ReadModel\View\CommentView;
+use Slink\Shared\Domain\Contract\TopicInterface;
 use Slink\Shared\Domain\Service\ServerSentEventPublisherInterface;
 use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
 
@@ -29,7 +30,7 @@ final class CommentChangeListenerTest extends TestCase {
     $publisher->expects($this->once())
       ->method('publish')
       ->with(
-        'comments/image/image-123',
+        $this->callback(fn(TopicInterface $topic) => (string) $topic === 'comments/image/image-123'),
         [
           'event' => CommentEventType::Created->value,
           'comment' => self::NORMALIZED_COMMENT,
@@ -50,7 +51,7 @@ final class CommentChangeListenerTest extends TestCase {
     $publisher->expects($this->once())
       ->method('publish')
       ->with(
-        'comments/image/image-123',
+        $this->callback(fn(TopicInterface $topic) => (string) $topic === 'comments/image/image-123'),
         [
           'event' => CommentEventType::Edited->value,
           'comment' => self::NORMALIZED_COMMENT,
@@ -71,7 +72,7 @@ final class CommentChangeListenerTest extends TestCase {
     $publisher->expects($this->once())
       ->method('publish')
       ->with(
-        'comments/image/image-123',
+        $this->callback(fn(TopicInterface $topic) => (string) $topic === 'comments/image/image-123'),
         [
           'event' => CommentEventType::Deleted->value,
           'commentId' => 'comment-1',

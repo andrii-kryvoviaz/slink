@@ -11,4 +11,6 @@ interface CommentStoreRepositoryInterface {
   public function store(Comment $comment): void;
 
   public function get(ID $id): Comment;
+
+  public function referenced(?ID $id): ?Comment;
 }

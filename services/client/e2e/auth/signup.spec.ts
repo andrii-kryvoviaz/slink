@@ -33,21 +33,44 @@ test.describe('Signup', { tag: '@anonymous' }, () => {
     ).toBeVisible();
   });
 
+  test('shows an inline error under every field of a blank form', async ({
+    signupPage,
+  }) => {
+    await signupPage.goto();
+    await signupPage.heading.waitFor({ state: 'visible' });
+    await signupPage.submitButton.click();
+
+    await expect(signupPage.fieldError(signupPage.usernameInput)).toHaveText(
+      'This value should not be blank.',
+    );
+    await expect(signupPage.fieldError(signupPage.emailInput)).toHaveText(
+      'This value should not be blank.',
+    );
+    await expect(signupPage.fieldError(signupPage.passwordInput)).toHaveText(
+      'Password must be at least 8 characters long.',
+    );
+    await expect(
+      signupPage.fieldError(signupPage.confirmPasswordInput),
+    ).toHaveText('This value should not be blank.');
+    await expect(signupPage.toastMessages()).toHaveCount(0);
+  });
+
   test('rejects signup with duplicate username', async ({
     signupPage,
     testUser,
   }) => {
-    await signupPage.signup({
+    const response = await signupPage.signup({
       username: testUser.username,
       email: `unique${Date.now()}@example.com`,
       password: 'TestPass123!',
       confirm: 'TestPass123!',
     });
 
-    await expect(signupPage.page).toHaveURL(/\/profile\/signup/, {
-      timeout: 15000,
-    });
-    await expect(signupPage.page).not.toHaveURL(/\/profile\/awaiting-approval/);
+    expect(response.status()).toBe(422);
+    await expect(signupPage.fieldError(signupPage.usernameInput)).toHaveText(
+      'Username already exist.',
+    );
+    await expect(signupPage.page).toHaveURL(/\/profile\/signup/);
   });
 
   test('shows link to login page', async ({ page }) => {

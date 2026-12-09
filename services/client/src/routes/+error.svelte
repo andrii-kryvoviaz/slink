@@ -20,6 +20,7 @@
     rounded="lg"
     target="_self"
     href={page.error?.button?.href || '/'}
-    >{page.error?.button?.text || 'Take me Home'}</Button
   >
+    {page.error?.button?.text || 'Take me Home'}
+  </Button>
 </div>

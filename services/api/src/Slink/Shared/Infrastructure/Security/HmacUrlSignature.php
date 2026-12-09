@@ -11,7 +11,7 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
 #[AsAlias(UrlSignatureInterface::class)]
 final readonly class HmacUrlSignature implements UrlSignatureInterface {
   public function __construct(
-    #[Autowire('%env(APP_SECRET)%')]
+    #[Autowire('%kernel.secret%')]
     private string $secret
   ) {
   }

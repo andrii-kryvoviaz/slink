@@ -8,6 +8,7 @@ use Doctrine\Persistence\ManagerRegistry;
 use Slink\Image\Domain\Enum\ImageFeedEventType;
 use Slink\Image\Domain\Filter\ImageListFilter;
 use Slink\Image\Domain\Repository\ImageRepositoryInterface;
+use Slink\Image\Domain\ValueObject\ImageTopic;
 use Slink\Image\Infrastructure\Message\ImageFeedChanged;
 use Slink\Shared\Domain\Service\ServerSentEventPublisherInterface;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
@@ -37,16 +38,16 @@ final readonly class ImageFeedChangedHandler {
         $eventType = ImageFeedEventType::Updated;
       }
 
-      $this->publisher->publish('public-feed', [
+      $this->publisher->publish(ImageTopic::feed(), [
         'event' => $eventType->value,
         'image' => $this->serializer->normalize($image, context: ['groups' => ['public']]),
-      ]);
+      ], private: true);
       return;
     }
 
-    $this->publisher->publish('public-feed', [
+    $this->publisher->publish(ImageTopic::feed(), [
       'event' => ImageFeedEventType::Removed->value,
       'imageId' => $message->imageId,
-    ]);
+    ], private: true);
   }
 }

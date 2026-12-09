@@ -16,7 +16,10 @@
 
   import { ReactiveState } from '@slink/api/ReactiveState';
   import type { UserListFilter } from '@slink/api/Request/UserRequest';
-  import type { UserListingResponse } from '@slink/api/Response';
+  import type {
+    UserListingItem,
+    UserListingResponse,
+  } from '@slink/api/Response';
 
   const {
     run: fetchUsers,
@@ -68,7 +71,7 @@
   );
   let searchValue = $state('');
 
-  let users = $state<any[]>([]);
+  let users = $state<UserListingItem[]>([]);
 
   $effect(() => {
     if ($response?.data) {
@@ -76,7 +79,7 @@
     }
   });
 
-  const handleUserUpdate = (updatedUser: any) => {
+  const handleUserUpdate = (updatedUser: UserListingItem) => {
     users = users.map((u) => (u.id === updatedUser.id ? updatedUser : u));
   };
 
@@ -209,9 +212,9 @@
                 <div class="flex items-center gap-1.5 mt-1">
                   <UserRoleBadge roles={user.roles} size="xs" />
                   <UserStatusBadge status={user.status} size="xs" />
-                  <span class="text-border-strong dark:text-foreground-subtle"
-                    >·</span
-                  >
+                  <span class="text-border-strong dark:text-foreground-subtle">
+                    ·
+                  </span>
                   <span class="text-xs text-foreground-subtle truncate">
                     {formatDate(user.createdAt.formattedDate)}
                   </span>
@@ -229,9 +232,9 @@
             >
               <span class="font-medium">View all users</span>
               <div class="flex items-center gap-2">
-                <span class="text-foreground-subtle"
-                  >{$response.meta.total} total</span
-                >
+                <span class="text-foreground-subtle">
+                  {$response.meta.total} total
+                </span>
                 <Icon
                   icon="heroicons:arrow-right"
                   class="w-4 h-4 transition-transform duration-200 group-hover/link:translate-x-0.5"

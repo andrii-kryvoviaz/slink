@@ -4,6 +4,7 @@ imports:
 
 parameters:
   env(SLINK_VERSION): 'dev'
+  secret_file: '%env(trim:file:APP_SECRET_FILE)%'
   slink.runtime_dir: '/app/etc/runtime'
   slink.message_queue_transport: feed
   image.public_max_width: 1920

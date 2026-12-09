@@ -248,8 +248,9 @@
       <SettingItem>
         {#snippet label()}
           <span class="inline-flex items-center gap-1.5">
-            <span class:opacity-50={!effectiveRegistration}>Admin Approval</span
-            >
+            <span class:opacity-50={!effectiveRegistration}>
+              Admin Approval
+            </span>
             <PolicyInfo
               title="Admin Approval"
               value={formState.fields.approvalPolicy}
@@ -312,9 +313,9 @@
         </div>
       {/if}
 
-      <Button variant="glass" rounded="full" size="sm" onclick={onCancel}
-        >Cancel</Button
-      >
+      <Button variant="glass" rounded="full" size="sm" onclick={onCancel}>
+        Cancel
+      </Button>
       <Button
         type="submit"
         variant="soft-blue"

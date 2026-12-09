@@ -10,6 +10,7 @@
 		protocols h1 h2c
 	}
 	frankenphp {
+		php_ini opcache.preload /services/api/config/preload/vips.php
 		worker {
 			file /services/api/public/index.php
 		}

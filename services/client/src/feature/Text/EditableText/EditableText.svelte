@@ -177,7 +177,7 @@
           {#if type === 'textarea'}
             <HashtagText text={value} />
           {:else}
-            {@html value}
+            {decodedValue}
           {/if}
         </span>
       {:else}

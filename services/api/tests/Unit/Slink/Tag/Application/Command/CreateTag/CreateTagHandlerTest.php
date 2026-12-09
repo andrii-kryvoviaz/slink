@@ -10,10 +10,12 @@ use Slink\Shared\Domain\ValueObject\ID;
 use Slink\Tag\Application\Command\CreateTag\CreateTagCommand;
 use Slink\Tag\Application\Command\CreateTag\CreateTagHandler;
 use Slink\Tag\Domain\Exception\DuplicateTagException;
+use Slink\Tag\Domain\Repository\TagRepositoryInterface;
 use Slink\Tag\Domain\Repository\TagStoreRepositoryInterface;
 use Slink\Tag\Domain\Specification\TagDuplicateSpecificationInterface;
 use Slink\Tag\Domain\Tag;
 use Slink\Tag\Domain\ValueObject\TagName;
+use Slink\Tag\Domain\ValueObject\TagParent;
 use Slink\Tag\Domain\ValueObject\TagPath;
 
 final class CreateTagHandlerTest extends TestCase {
@@ -35,7 +37,7 @@ final class CreateTagHandlerTest extends TestCase {
       ->method('store')
       ->with($this->isInstanceOf(Tag::class));
 
-    $handler = new CreateTagHandler($tagStore, $duplicateSpec);
+    $handler = $this->handler($tagStore, $duplicateSpec);
     $command = new CreateTagCommand('test-tag');
 
     $tagId = $handler($command, 'user-123');
@@ -47,25 +49,19 @@ final class CreateTagHandlerTest extends TestCase {
   public function itCreatesChildTagSuccessfully(): void {
     $tagStore = $this->createMock(TagStoreRepositoryInterface::class);
     $duplicateSpec = $this->createMock(TagDuplicateSpecificationInterface::class);
-    $parentTag = $this->createStub(Tag::class);
+    $tagRepository = $this->createStub(TagRepositoryInterface::class);
+    $userId = ID::generate();
+    $parent = new TagParent(ID::generate(), $userId, TagPath::fromString('#1/2'));
 
-    $parentId = ID::generate();
-
-    $parentTag->method('getPath')
-      ->willReturn(TagPath::fromString('#1/2'));
+    $tagRepository->method('parent')->willReturn($parent);
 
     $duplicateSpec->expects($this->once())
       ->method('ensureUnique')
       ->with(
         $this->callback(fn($name) => $name->getValue() === 'child-tag'),
         $this->isInstanceOf(ID::class),
-        $this->equalTo($parentId)
+        $this->equalTo($parent->id)
       );
-
-    $tagStore->expects($this->once())
-      ->method('get')
-      ->with($parentId)
-      ->willReturn($parentTag);
 
     $tagStore->expects($this->once())
       ->method('store')
@@ -73,10 +69,10 @@ final class CreateTagHandlerTest extends TestCase {
         return $tag->getPath()->getValue() === '#1/2/child-tag';
       }));
 
-    $handler = new CreateTagHandler($tagStore, $duplicateSpec);
-    $command = new CreateTagCommand('child-tag', $parentId->toString());
+    $handler = $this->handler($tagStore, $duplicateSpec, $tagRepository);
+    $command = new CreateTagCommand('child-tag', $parent->id->toString());
 
-    $tagId = $handler($command, 'user-456');
+    $tagId = $handler($command, $userId->toString());
 
     $this->assertInstanceOf(ID::class, $tagId);
   }
@@ -90,7 +86,7 @@ final class CreateTagHandlerTest extends TestCase {
       ->method('ensureUnique')
       ->willThrowException(new DuplicateTagException('Tag already exists'));
 
-    $handler = new CreateTagHandler($tagStore, $duplicateSpec);
+    $handler = $this->handler($tagStore, $duplicateSpec);
     $command = new CreateTagCommand('duplicate-tag');
 
     $this->expectException(DuplicateTagException::class);
@@ -116,7 +112,7 @@ final class CreateTagHandlerTest extends TestCase {
 
     $tagStore->method('store');
 
-    $handler = new CreateTagHandler($tagStore, $duplicateSpec);
+    $handler = $this->handler($tagStore, $duplicateSpec);
     $command = new CreateTagCommand('special-chars_123');
 
     $tagId = $handler($command, 'user-special');
@@ -143,7 +139,7 @@ final class CreateTagHandlerTest extends TestCase {
 
     $tagStore->method('store');
 
-    $handler = new CreateTagHandler($tagStore, $duplicateSpec);
+    $handler = $this->handler($tagStore, $duplicateSpec);
     $command = new CreateTagCommand('user-test');
 
     $tagId = $handler($command, $userIdString);
@@ -159,7 +155,7 @@ final class CreateTagHandlerTest extends TestCase {
     $duplicateSpec->method('ensureUnique');
     $tagStore->method('store');
 
-    $handler = new CreateTagHandler($tagStore, $duplicateSpec);
+    $handler = $this->handler($tagStore, $duplicateSpec);
     $command = new CreateTagCommand('id-test');
 
     $tagId1 = $handler($command, 'user-1');
@@ -168,5 +164,17 @@ final class CreateTagHandlerTest extends TestCase {
     $this->assertInstanceOf(ID::class, $tagId1);
     $this->assertInstanceOf(ID::class, $tagId2);
     $this->assertNotEquals($tagId1->toString(), $tagId2->toString());
+  }
+
+  private function handler(
+    TagStoreRepositoryInterface        $tagStore,
+    TagDuplicateSpecificationInterface $duplicateSpec,
+    ?TagRepositoryInterface            $tagRepository = null,
+  ): CreateTagHandler {
+    return new CreateTagHandler(
+      $tagStore,
+      $duplicateSpec,
+      $tagRepository ?? $this->createStub(TagRepositoryInterface::class),
+    );
   }
 }

@@ -25,6 +25,7 @@ import {
   NotificationResource,
   SettingResource,
   ShareResource,
+  SseResource,
   TagResource,
 } from '@slink/api/Resources';
 import { ApiKeyResource } from '@slink/api/Resources/ApiKeyResource';
@@ -61,6 +62,7 @@ const RESOURCES = {
   share: ShareResource,
   sso: SsoResource,
   oauth: OAuthResource,
+  sse: SseResource,
 };
 
 type ResourceType = keyof typeof RESOURCES;

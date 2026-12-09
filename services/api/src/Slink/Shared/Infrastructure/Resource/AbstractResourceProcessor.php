@@ -37,6 +37,13 @@ abstract readonly class AbstractResourceProcessor implements ResourceProcessorIn
     return $data;
   }
 
+  protected function resource(object $entity, ResourceData $data, ResourceContextInterface $context): ResourceInterface {
+    $className = $this->resourceName();
+
+    /** @var ResourceInterface */
+    return new $className($entity, $data);
+  }
+
   /**
    * @param iterable<object> $entities
    * @param ResourceContextInterface $context
@@ -44,12 +51,9 @@ abstract readonly class AbstractResourceProcessor implements ResourceProcessorIn
    */
   public function many(iterable $entities, ResourceContextInterface $context): iterable {
     $data = $this->aggregate($context);
-    $className = $this->resourceName();
 
     foreach ($entities as $entity) {
-      /** @var ResourceInterface $resource */
-      $resource = new $className($entity, $data);
-      yield Item::fromResource($resource, $context);
+      yield Item::fromResource($this->resource($entity, $data, $context), $context);
     }
   }
 

@@ -86,7 +86,7 @@
       >
         <ImagePlaceholder
           src={state.displayPreview}
-          alt={state.image.alt || 'Image preview'}
+          alt={state.image.alt}
           fetchpriority="high"
           metadata={state.image}
           showOpenInNewTab={false}

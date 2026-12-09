@@ -4,6 +4,8 @@
     "sourceMap": true,
     "types": ["node", "$app/types"],
     "strict": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
     "target": "ES2022",
     "module": "ESNext"
   },

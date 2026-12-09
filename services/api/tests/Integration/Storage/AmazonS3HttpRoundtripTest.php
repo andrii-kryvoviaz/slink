@@ -10,22 +10,26 @@ use Tests\Integration\Http\HttpTestCase;
 
 #[Group('storage-integration')]
 final class AmazonS3HttpRoundtripTest extends HttpTestCase {
-  /**
-   * @var array<string, string|null>
-   */
-  private static array $previousEnv = [];
-
   public static function setUpBeforeClass(): void {
     self::ensureSeaweedFsReachable();
-    self::applyStorageEnv();
 
     parent::setUpBeforeClass();
   }
 
-  public static function tearDownAfterClass(): void {
-    self::restoreStorageEnv();
+  protected function setUp(): void {
+    parent::setUp();
 
-    parent::tearDownAfterClass();
+    $this->useEnv([
+      'STORAGE_PROVIDER' => 's3',
+      'AMAZON_S3_REGION' => 'us-east-1',
+      'AMAZON_S3_BUCKET' => StorageTestEnvironment::s3Bucket(),
+      'AMAZON_S3_ACCESS_KEY_ID' => StorageTestEnvironment::s3Key(),
+      'AMAZON_S3_SECRET_ACCESS_KEY' => StorageTestEnvironment::s3Secret(),
+      'AMAZON_S3_ENDPOINT' => StorageTestEnvironment::s3Endpoint(),
+      'AMAZON_S3_USE_CUSTOM_PROVIDER' => 'true',
+      'AMAZON_S3_FORCE_PATH_STYLE' => 'true',
+      'AMAZON_S3_USE_IAM_ROLE' => 'false',
+    ]);
   }
 
   #[Test]
@@ -70,44 +74,5 @@ final class AmazonS3HttpRoundtripTest extends HttpTestCase {
     }
 
     StorageTestEnvironment::abortBackendNotReachable('S3');
-  }
-
-  private static function applyStorageEnv(): void {
-    $overrides = [
-      'STORAGE_PROVIDER' => 's3',
-      'AMAZON_S3_REGION' => 'us-east-1',
-      'AMAZON_S3_BUCKET' => StorageTestEnvironment::s3Bucket(),
-      'AMAZON_S3_ACCESS_KEY_ID' => StorageTestEnvironment::s3Key(),
-      'AMAZON_S3_SECRET_ACCESS_KEY' => StorageTestEnvironment::s3Secret(),
-      'AMAZON_S3_ENDPOINT' => StorageTestEnvironment::s3Endpoint(),
-      'AMAZON_S3_USE_CUSTOM_PROVIDER' => 'true',
-      'AMAZON_S3_FORCE_PATH_STYLE' => 'true',
-      'AMAZON_S3_USE_IAM_ROLE' => 'false',
-    ];
-
-    foreach ($overrides as $name => $value) {
-      self::$previousEnv[$name] = isset($_ENV[$name]) && \is_string($_ENV[$name]) ? $_ENV[$name] : null;
-
-      $_ENV[$name] = $value;
-      $_SERVER[$name] = $value;
-      \putenv($name . '=' . $value);
-    }
-  }
-
-  private static function restoreStorageEnv(): void {
-    foreach (self::$previousEnv as $name => $value) {
-      if ($value === null) {
-        unset($_ENV[$name], $_SERVER[$name]);
-        \putenv($name);
-
-        continue;
-      }
-
-      $_ENV[$name] = $value;
-      $_SERVER[$name] = $value;
-      \putenv($name . '=' . $value);
-    }
-
-    self::$previousEnv = [];
   }
 }

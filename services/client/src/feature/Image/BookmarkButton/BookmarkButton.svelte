@@ -80,8 +80,11 @@
         ? await ApiClient.bookmark.removeBookmark(imageId)
         : await ApiClient.bookmark.addBookmark(imageId);
 
-      isBookmarked = response.isBookmarked;
-      bookmarkCount = response.bookmarkCount;
+      if (response) {
+        isBookmarked = response.isBookmarked;
+        bookmarkCount = response.bookmarkCount;
+      }
+
       onBookmarkChange?.(isBookmarked, bookmarkCount);
 
       if (isBookmarked) {

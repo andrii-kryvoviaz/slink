@@ -16,10 +16,10 @@ export interface ImageActionTarget {
   tags?: Tag[];
 }
 
-export interface ImageActionsOverlayProps {
+export type ImageActionsOverlayProps = {
   align: 'end';
   customAnchor?: HTMLElement;
-}
+};
 
 export interface ImageActionsContext {
   readonly actions: ImageActionsState;

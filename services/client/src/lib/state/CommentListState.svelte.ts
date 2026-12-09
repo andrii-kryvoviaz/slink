@@ -42,7 +42,6 @@ export class CommentListState extends AbstractHttpState<CommentListingResponse> 
 
   private constructor(
     private readonly imageId: string,
-    private readonly imageOwnerId: string,
     private readonly currentUser: AuthenticatedUser | null,
     getSortOrder: () => SortOrder,
   ) {
@@ -54,7 +53,6 @@ export class CommentListState extends AbstractHttpState<CommentListingResponse> 
     if (!browser) return null;
     return new CommentListState(
       params.imageId,
-      params.imageOwnerId,
       params.currentUser,
       params.getSortOrder,
     );

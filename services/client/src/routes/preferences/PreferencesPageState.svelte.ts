@@ -9,6 +9,17 @@ import {
 } from '@slink/lib/settings/Settings.enums';
 
 type ChangeHandler = (value: unknown) => void | Promise<void>;
+type Snapshot = Pick<
+  PreferencesPageState,
+  | 'locale'
+  | 'theme'
+  | 'landingPage'
+  | 'visibility'
+  | 'exifPreference'
+  | 'externalUploadAutoPublish'
+  | 'license'
+>;
+type Field = keyof Snapshot;
 
 export class PreferencesPageState {
   locale = $state(Locale.EN);
@@ -20,9 +31,8 @@ export class PreferencesPageState {
   license = $state<LicenseId>('all-rights-reserved');
   syncToImages = $state(false);
 
-  private _snapshot: Record<string, unknown> = {};
-  private _changeHandlers: Array<{ field: string; handler: ChangeHandler }> =
-    [];
+  private _snapshot: Partial<Snapshot> = {};
+  private _changeHandlers: Array<{ field: Field; handler: ChangeHandler }> = [];
 
   constructor(preferences: UserPreferencesResponse | null) {
     this.locale = (preferences?.['display.language'] as Locale) ?? Locale.EN;
@@ -39,7 +49,7 @@ export class PreferencesPageState {
     this._takeSnapshot();
   }
 
-  onChanged(field: string, handler: ChangeHandler) {
+  onChanged(field: Field, handler: ChangeHandler) {
     this._changeHandlers.push({ field, handler });
   }
 
@@ -47,7 +57,7 @@ export class PreferencesPageState {
     this.syncToImages = false;
 
     for (const { field, handler } of this._changeHandlers) {
-      const current = (this as any)[field];
+      const current = this[field];
       if (current !== this._snapshot[field]) {
         await handler(current);
       }
@@ -65,6 +75,6 @@ export class PreferencesPageState {
       exifPreference: this.exifPreference,
       externalUploadAutoPublish: this.externalUploadAutoPublish,
       license: this.license,
-    };
+    } satisfies Snapshot;
   }
 }

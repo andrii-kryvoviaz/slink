@@ -8,6 +8,7 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Slink\Comment\Domain\Comment;
 use Slink\Comment\Domain\Exception\CommentEditWindowExpiredException;
+use Slink\Comment\Domain\Exception\InvalidReferenceException;
 use Slink\Comment\Domain\ValueObject\CommentContent;
 use Slink\Shared\Domain\ValueObject\Date\DateTime;
 use Slink\Shared\Domain\ValueObject\ID;
@@ -36,12 +37,30 @@ final class CommentTest extends TestCase {
     $id = ID::generate();
     $imageId = ID::generate();
     $userId = ID::generate();
-    $referencedCommentId = ID::generate();
+    $referenced = Comment::create(ID::generate(), $imageId, ID::generate(), null, CommentContent::fromString('Original'));
     $content = CommentContent::fromString('Reply comment');
 
-    $comment = Comment::create($id, $imageId, $userId, $referencedCommentId, $content);
+    $comment = Comment::create($id, $imageId, $userId, $referenced, $content);
 
-    $this->assertEquals($referencedCommentId, $comment->getReferencedCommentId());
+    $this->assertEquals($referenced->aggregateRootId(), $comment->getReferencedCommentId());
+  }
+
+  #[Test]
+  public function itRejectsReplyToCommentOnAnotherImage(): void {
+    $referenced = $this->createComment();
+
+    $this->expectException(InvalidReferenceException::class);
+
+    Comment::create(ID::generate(), ID::generate(), ID::generate(), $referenced, CommentContent::fromString('Reply'));
+  }
+
+  #[Test]
+  public function itRejectsReplyToUnknownComment(): void {
+    $referenced = Comment::reconstituteFromEvents(ID::generate(), $this->noEvents());
+
+    $this->expectException(InvalidReferenceException::class);
+
+    Comment::create(ID::generate(), ID::generate(), ID::generate(), $referenced, CommentContent::fromString('Reply'));
   }
 
   #[Test]
@@ -120,6 +139,15 @@ final class CommentTest extends TestCase {
 
     $this->assertNotEquals($originalContent, $comment->getContent()->toString());
     $this->assertEquals('New content', $comment->getContent()->toString());
+  }
+
+  /**
+   * @return \Generator<int, object, void, int>
+   */
+  private function noEvents(): \Generator {
+    yield from [];
+
+    return 0;
   }
 
   private function createComment(): Comment {

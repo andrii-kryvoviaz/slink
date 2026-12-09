@@ -11,6 +11,8 @@
 
   import SidebarStorageUsage from './SidebarStorageUsage.svelte';
 
+  type Profile = Partial<User> & { name?: string; avatar?: string };
+
   interface ExtendedSidebarConfig extends SidebarConfig {
     user?: Partial<User>;
     groups?: AppSidebarGroup[];
@@ -27,7 +29,7 @@
     ...restProps
   }: Props = $props();
 
-  const createUser = (userConfig?: any) => ({
+  const createUser = (userConfig?: Profile) => ({
     displayName: userConfig?.displayName || userConfig?.name || 'User',
     email: userConfig?.email || '',
     avatar: userConfig?.avatar,
@@ -64,8 +66,9 @@
       <a
         href="/"
         class="relative font-semibold text-on-sidebar/90 tracking-tight group-data-[collapsible=icon]:hidden hover:text-on-sidebar transition-colors"
-        >{customization.siteName}</a
       >
+        {customization.siteName}
+      </a>
     </div>
   </Sidebar.Header>
   <Sidebar.Content>

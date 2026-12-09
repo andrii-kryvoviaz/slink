@@ -1,4 +1,4 @@
-<script lang="ts">
+<script lang="ts" generics="T">
   import { Button } from '@slink/ui/components/button';
   import { Tooltip } from '@slink/ui/components/tooltip';
   import type { Snippet } from 'svelte';
@@ -36,10 +36,10 @@
   });
 
   interface Props extends VariantProps<typeof settingItem> {
-    defaultValue?: any;
+    defaultValue?: T | null;
     defaultLabel?: string;
-    currentValue?: any;
-    reset?: (value: any) => void;
+    currentValue?: T | null;
+    reset?: (value: T) => void;
     label?: Snippet;
     hint?: Snippet;
     header?: Snippet;
@@ -65,7 +65,7 @@
   let triggerRef: HTMLButtonElement | undefined = $state();
   let showConfirm = $state(false);
 
-  const formatValue = (value: any) => {
+  const formatValue = (value: T | null) => {
     if (typeof value === 'boolean') {
       return value ? 'Enabled' : 'Disabled';
     }
@@ -79,7 +79,7 @@
 
   const confirmReset = () => {
     showConfirm = false;
-    reset(defaultValue);
+    reset(defaultValue as T);
     triggerRef?.click();
   };
 
@@ -163,9 +163,9 @@
       <div class="flex items-center gap-2 text-sm text-foreground-muted">
         <Icon icon="lucide:rotate-ccw" class="w-4 h-4 text-foreground-subtle" />
         <span>
-          Reset to <span class="font-medium text-foreground"
-            >{displayValue}</span
-          >
+          Reset to <span class="font-medium text-foreground">
+            {displayValue}
+          </span>
         </span>
       </div>
       <div class="flex items-center gap-2">

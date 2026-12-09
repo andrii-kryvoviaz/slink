@@ -1,4 +1,4 @@
-import { type Page, expect } from '@playwright/test';
+import { type Page, type Response, expect } from '@playwright/test';
 
 import { BasePage } from './BasePage';
 
@@ -35,10 +35,14 @@ export class LoginPage extends BasePage {
     await this.heading.waitFor({ state: 'visible' });
     await this.usernameInput.fill(username);
     await this.fillField(this.passwordInput, password);
-    await this.submitButton.click();
+    return await this.submit(this.submitButton);
   }
 
-  async expectRejected() {
+  async expectRejected(response: Response) {
+    expect(response.status()).toBe(422);
+    await expect(this.toastMessages()).toHaveText([
+      'Invalid credentials. Please check your username/email and password and try again.',
+    ]);
     await expect(this.page).toHaveURL(/\/profile\/login/);
     await expect(this.heading).toBeVisible();
     await expect(this.submitButton).toBeVisible();

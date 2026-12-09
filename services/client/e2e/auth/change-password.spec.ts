@@ -72,8 +72,8 @@ test.describe('Change password', { tag: '@anonymous' }, () => {
 
     const staleContext = await browser.newContext({ storageState: undefined });
     const staleLogin = new LoginPage(await staleContext.newPage());
-    await staleLogin.login(user.username, user.password);
-    await staleLogin.expectRejected();
+    const response = await staleLogin.login(user.username, user.password);
+    await staleLogin.expectRejected(response);
     await staleContext.close();
   });
 });

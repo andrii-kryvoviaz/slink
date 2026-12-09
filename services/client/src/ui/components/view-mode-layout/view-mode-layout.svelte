@@ -21,7 +21,7 @@
   import ViewModeToolbar from './view-mode-toolbar.svelte';
 
   interface Props {
-    feed: AbstractPaginatedFeed<any>;
+    feed: AbstractPaginatedFeed<object>;
     mode: ViewMode;
     config?: Partial<Record<ViewMode, ModeConfig>>;
     spacing?: ViewModeLayoutVariants['spacing'];
@@ -67,6 +67,7 @@
 
   const tableInstances = new Map<
     ViewMode,
+    // oxlint-disable-next-line typescript/no-explicit-any
     ReturnType<typeof useDataTable<any>>
   >();
 

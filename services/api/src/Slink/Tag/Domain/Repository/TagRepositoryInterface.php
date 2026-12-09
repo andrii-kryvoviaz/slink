@@ -11,6 +11,7 @@ use Slink\Shared\Domain\ValueObject\Date\DateTime;
 use Slink\Shared\Domain\ValueObject\ID;
 use Slink\Shared\Infrastructure\Exception\NotFoundException;
 use Slink\Tag\Domain\Filter\TagListFilter;
+use Slink\Tag\Domain\ValueObject\TagParent;
 use Slink\Tag\Infrastructure\ReadModel\View\TagView;
 
 interface TagRepositoryInterface extends ServiceEntityRepositoryInterface {
@@ -27,6 +28,12 @@ interface TagRepositoryInterface extends ServiceEntityRepositoryInterface {
    * @throws NonUniqueResultException
    */
   public function oneById(ID $id): TagView;
+
+  /**
+   * @throws NotFoundException
+   * @throws NonUniqueResultException
+   */
+  public function parent(?ID $id): ?TagParent;
 
   /**
    * @param string $name

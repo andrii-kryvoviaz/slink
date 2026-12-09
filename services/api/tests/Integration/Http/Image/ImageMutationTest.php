@@ -88,6 +88,67 @@ final class ImageMutationTest extends HttpTestCase {
     self::assertTrue($detail['isPublic'] ?? null);
   }
 
+  /**
+   * @param array<string, mixed> $body
+   */
+  private function patchImage(string $path, string $token, array $body): void {
+    $status = $this->apiRequest(
+      'PATCH',
+      $path,
+      $token,
+      ['CONTENT_TYPE' => 'application/json'],
+      \json_encode($body, JSON_THROW_ON_ERROR),
+    );
+
+    self::assertContains($status, [200, 204], 'Update failed: ' . (string) $this->client->getResponse()->getContent());
+  }
+
+  #[Test]
+  public function descriptionOnlyUpdateKeepsVisibility(): void {
+    $this->bootOwner();
+
+    $imageId = $this->uploadImage($this->ownerToken, true);
+
+    $this->patchImage(\sprintf('/api/image/%s', $imageId), $this->ownerToken, ['description' => 'x']);
+
+    $detail = $this->getImageDetail($this->ownerToken, $imageId);
+
+    self::assertSame('x', $detail['description'] ?? null);
+    self::assertTrue($detail['isPublic'] ?? null);
+  }
+
+  #[Test]
+  public function visibilityOnlyUpdateKeepsDescription(): void {
+    $this->bootOwner();
+
+    $imageId = $this->uploadImage($this->ownerToken, false);
+    $path = \sprintf('/api/image/%s', $imageId);
+
+    $this->patchImage($path, $this->ownerToken, ['description' => 'kept caption']);
+    $this->patchImage($path, $this->ownerToken, ['isPublic' => true]);
+
+    $detail = $this->getImageDetail($this->ownerToken, $imageId);
+
+    self::assertTrue($detail['isPublic'] ?? null);
+    self::assertSame('kept caption', $detail['description'] ?? null);
+  }
+
+  #[Test]
+  public function adminVisibilityOnlyUpdateKeepsDescription(): void {
+    $this->bootOwner();
+    $adminToken = $this->bootAdmin();
+
+    $imageId = $this->uploadImage($this->ownerToken, false);
+
+    $this->patchImage(\sprintf('/api/image/%s', $imageId), $this->ownerToken, ['description' => 'kept caption']);
+    $this->patchImage(\sprintf('/api/admin/image/%s', $imageId), $adminToken, ['isPublic' => true]);
+
+    $detail = $this->getImageDetail($this->ownerToken, $imageId);
+
+    self::assertTrue($detail['isPublic'] ?? null);
+    self::assertSame('kept caption', $detail['description'] ?? null);
+  }
+
   #[Test]
   public function emptyStringClearsAlt(): void {
     $this->bootOwner();

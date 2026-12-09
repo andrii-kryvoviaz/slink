@@ -22,6 +22,7 @@ use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\Console\Input\ArrayInput;
 use Symfony\Component\Console\Output\BufferedOutput;
 use Symfony\Component\Filesystem\Filesystem;
+use Symfony\Component\HttpFoundation\Cookie;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 
 abstract class HttpTestCase extends WebTestCase {
@@ -32,9 +33,6 @@ abstract class HttpTestCase extends WebTestCase {
   private static bool $schemaProvisioned = false;
 
   protected KernelBrowser $client;
-
-  /** @var array<string, string|null> */
-  private array $originalEnv = [];
 
   #[\Override]
   protected static function getKernelClass(): string {
@@ -71,12 +69,6 @@ abstract class HttpTestCase extends WebTestCase {
   }
 
   protected function tearDown(): void {
-    foreach ($this->originalEnv as $name => $value) {
-      self::writeEnv($name, $value);
-    }
-
-    $this->originalEnv = [];
-
     parent::tearDown();
     self::ensureKernelShutdown();
   }
@@ -86,30 +78,14 @@ abstract class HttpTestCase extends WebTestCase {
    */
   protected function useEnv(array $variables): void {
     foreach ($variables as $name => $value) {
-      if (!\array_key_exists($name, $this->originalEnv)) {
-        $this->originalEnv[$name] = $_ENV[$name] ?? null;
-      }
-
-      self::writeEnv($name, $value);
+      $_ENV[$name] = $value;
+      $_SERVER[$name] = $value;
     }
 
     self::ensureKernelShutdown();
     $this->client = static::createClient();
     $this->client->disableReboot();
     $this->client->catchExceptions(true);
-  }
-
-  private static function writeEnv(string $name, ?string $value): void {
-    if ($value === null) {
-      unset($_ENV[$name], $_SERVER[$name]);
-      \putenv($name);
-
-      return;
-    }
-
-    $_ENV[$name] = $value;
-    $_SERVER[$name] = $value;
-    \putenv($name . '=' . $value);
   }
 
   private static function applyDatabaseEnv(): void {
@@ -408,6 +384,16 @@ abstract class HttpTestCase extends WebTestCase {
     ) ?: [];
 
     return $payload;
+  }
+
+  /**
+   * @return list<mixed>
+   */
+  protected function violatedProperties(): array {
+    $error = $this->responsePayload()['error'] ?? [];
+    $violations = \is_array($error) ? ($error['violations'] ?? []) : [];
+
+    return \array_column(\is_array($violations) ? $violations : [], 'property');
   }
 
   protected function postComment(string $token, string $imageId, string $content, ?string $referencedCommentId = null): string {

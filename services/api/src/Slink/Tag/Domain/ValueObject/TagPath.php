@@ -27,6 +27,14 @@ final readonly class TagPath extends AbstractValueObject {
     return new self($parentPath->getValue() . self::SEPARATOR . $childName->getValue());
   }
 
+  public static function under(?TagParent $parent, TagName $name): self {
+    if ($parent === null) {
+      return self::createRoot($name);
+    }
+
+    return self::createChild($parent->path, $name);
+  }
+
   /**
    * @param array<string, string> $payload
    */

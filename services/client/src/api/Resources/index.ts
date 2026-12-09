@@ -9,6 +9,7 @@ export * from './NotificationResource';
 export * from './OAuthResource';
 export * from './SettingResource';
 export * from './ShareResource';
+export * from './SseResource';
 export * from './SsoResource';
 export * from './StorageResource';
 export * from './TagResource';

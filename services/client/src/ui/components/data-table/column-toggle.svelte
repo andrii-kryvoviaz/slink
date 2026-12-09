@@ -1,4 +1,7 @@
-<script lang="ts">
+<script
+  lang="ts"
+  generics="TData extends import('@tanstack/table-core').RowData"
+>
   import { Button } from '@slink/ui/components/button';
   import type { DataTableFeatures } from '@slink/ui/components/data-table';
   import { Select } from '@slink/ui/components/select';
@@ -7,7 +10,7 @@
   import Icon from '@iconify/svelte';
 
   interface Props {
-    table: TanstackTable<DataTableFeatures, any>;
+    table: TanstackTable<DataTableFeatures, TData>;
   }
 
   let { table }: Props = $props();
