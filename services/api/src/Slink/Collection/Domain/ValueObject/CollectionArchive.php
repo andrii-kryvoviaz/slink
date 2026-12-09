@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace Slink\Collection\Domain\ValueObject;
 
+use Slink\Shared\Domain\Archive\ArchiveFile;
+
 final readonly class CollectionArchive {
   /**
-   * @param list<string> $files
+   * @param list<array{fileName: string, size: int}> $files
    */
   public function __construct(
     private string $name,
@@ -25,7 +27,11 @@ final readonly class CollectionArchive {
     $width = strlen((string) count($this->files));
     $entries = [];
     foreach ($this->files as $index => $file) {
-      $entries[] = new CollectionArchiveEntry($file, sprintf('%0*d-%s', $width, $index + 1, $file));
+      $name = $file['fileName'];
+      $entries[] = new CollectionArchiveEntry(
+        $name,
+        new ArchiveFile(sprintf('%0*d-%s', $width, $index + 1, $name), $file['size']),
+      );
     }
     return $entries;
   }

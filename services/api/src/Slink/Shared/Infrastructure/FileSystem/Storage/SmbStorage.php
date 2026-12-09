@@ -123,23 +123,6 @@ final class SmbStorage extends AbstractStorage implements DirectoryStorageInterf
   }
 
   /**
-   * @throws StorageNotFoundException
-   */
-  public function fileSize(string $fileName): int {
-    $path = $this->getPath($fileName);
-
-    if (!$path) {
-      throw new StorageNotFoundException();
-    }
-
-    try {
-      return $this->share->stat($path)->getSize();
-    } catch (NotFoundException) {
-      throw new StorageNotFoundException();
-    }
-  }
-
-  /**
    * @throws NotFoundException
    * @throws InvalidTypeException
    */

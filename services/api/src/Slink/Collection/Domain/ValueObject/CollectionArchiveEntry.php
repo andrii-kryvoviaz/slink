@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace Slink\Collection\Domain\ValueObject;
 
+use Slink\Shared\Domain\Archive\ArchiveFile;
+
 final readonly class CollectionArchiveEntry {
   public function __construct(
     private string $storageFileName,
-    private string $archiveFileName,
+    private ArchiveFile $file,
   ) {
   }
 
@@ -15,7 +17,7 @@ final readonly class CollectionArchiveEntry {
     return $this->storageFileName;
   }
 
-  public function getArchiveFileName(): string {
-    return $this->archiveFileName;
+  public function getFile(): ArchiveFile {
+    return $this->file;
   }
 }

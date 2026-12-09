@@ -4,16 +4,18 @@ declare(strict_types=1);
 
 namespace Slink\Collection\Domain\ValueObject;
 
-use Slink\Shared\Domain\Archive\ArchiveFile;
+use Closure;
+use Slink\Shared\Domain\Archive\ArchiveFormat;
 
 final readonly class PreparedCollectionArchive {
   /**
-   * @param array<string, ArchiveFile> $entries
+   * @param Closure(resource): void $write
    */
   public function __construct(
     private string $name,
-    private array $entries,
+    private ArchiveFormat $format,
     private int $size,
+    private Closure $write,
   ) {
   }
 
@@ -21,15 +23,18 @@ final readonly class PreparedCollectionArchive {
     return $this->name;
   }
 
-  /**
-   * @return array<string, ArchiveFile>
-   */
-  public function getEntries(): array {
-    return $this->entries;
+  public function getFormat(): ArchiveFormat {
+    return $this->format;
   }
 
   public function getSize(): int {
     return $this->size;
   }
 
+  /**
+   * @param resource $outputStream
+   */
+  public function writeTo(mixed $outputStream): void {
+    ($this->write)($outputStream);
+  }
 }

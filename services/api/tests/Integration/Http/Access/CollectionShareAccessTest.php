@@ -111,6 +111,11 @@ final class CollectionShareAccessTest extends HttpTestCase {
 
     self::assertSame(200, $this->requestWithCookies('GET', $this->url($collection), $cookies));
     self::assertSame(200, $this->requestWithCookies('GET', $this->url($collection) . '/download', $cookies));
+
+    $download = $this->client->getInternalResponse();
+    $body = $download->getContent();
+    self::assertStringStartsWith("PK\x03\x04", $body);
+    self::assertSame((string) \strlen($body), $download->getHeader('Content-Length'));
   }
 
   #[Test]

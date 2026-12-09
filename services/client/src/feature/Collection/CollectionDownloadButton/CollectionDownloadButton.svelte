@@ -17,6 +17,7 @@
   size="sm"
   rounded="full"
   href={routes.collection.download(collectionId)}
+  download
   title="Download all as an archive"
   aria-label="Download all"
 >

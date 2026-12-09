@@ -7,7 +7,9 @@ namespace Slink\Collection\Application\Query\GetCollectionArchive;
 use Slink\Collection\Domain\Enum\CollectionAccess;
 use Slink\Collection\Domain\Repository\CollectionItemRepositoryInterface;
 use Slink\Collection\Domain\Repository\CollectionRepositoryInterface;
+use Slink\Collection\Domain\Service\CollectionArchiveWriterInterface;
 use Slink\Collection\Domain\ValueObject\CollectionArchive;
+use Slink\Collection\Domain\ValueObject\PreparedCollectionArchive;
 use Slink\Shared\Application\Query\QueryHandlerInterface;
 use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 
@@ -16,10 +18,11 @@ final readonly class GetCollectionArchiveHandler implements QueryHandlerInterfac
     private CollectionRepositoryInterface $collectionRepository,
     private CollectionItemRepositoryInterface $collectionItemRepository,
     private AuthorizationCheckerInterface $access,
+    private CollectionArchiveWriterInterface $archiveWriter,
   ) {
   }
 
-  public function __invoke(GetCollectionArchiveQuery $query): ?CollectionArchive {
+  public function __invoke(GetCollectionArchiveQuery $query): ?PreparedCollectionArchive {
     $collection = $this->collectionRepository->findById($query->getId());
 
     if ($collection === null) {
@@ -30,14 +33,11 @@ final readonly class GetCollectionArchiveHandler implements QueryHandlerInterfac
       return null;
     }
 
-    $files = [];
-    foreach ($this->collectionItemRepository->getOwnedImageFileNames($query->getId()) as $file) {
-      $files[] = $file;
-    }
+    $files = iterator_to_array($this->collectionItemRepository->getOwnedImageFiles($query->getId()), false);
     if ($files === []) {
       return null;
     }
 
-    return new CollectionArchive($collection->getName(), $files);
+    return $this->archiveWriter->prepare(new CollectionArchive($collection->getName(), $files));
   }
 }

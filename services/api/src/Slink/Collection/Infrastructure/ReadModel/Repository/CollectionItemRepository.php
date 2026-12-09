@@ -102,11 +102,11 @@ final class CollectionItemRepository extends AbstractRepository implements Colle
   }
 
   /**
-   * @return iterable<string>
+   * @return iterable<array{fileName: string, size: int}>
    */
-  public function getOwnedImageFileNames(string $collectionId): iterable {
+  public function getOwnedImageFiles(string $collectionId): iterable {
     $rows = $this->createQueryBuilder('ci')
-      ->select('i.attributes.fileName AS fileName')
+      ->select('i.attributes.fileName AS fileName', 'i.metadata.size AS size')
       ->join('ci.collection', 'c')
       ->join(ImageView::class, 'i', 'WITH', 'i.uuid = ci.itemId AND i.user = c.user')
       ->where('c.uuid = :collectionId')
@@ -118,7 +118,7 @@ final class CollectionItemRepository extends AbstractRepository implements Colle
       ->toIterable();
 
     foreach ($rows as $row) {
-      yield $row['fileName'];
+      yield $row;
     }
   }
 
