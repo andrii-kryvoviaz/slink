@@ -174,6 +174,24 @@ final class SmbStoreTest extends TestCase {
   }
 
   #[Test]
+  public function itReturnsNullWithoutReadingWhenStatReportsMissing(): void {
+    $this->share->method('stat')->willThrowException(new NotFoundException());
+    $this->share->expects($this->never())->method('read');
+
+    $this->assertNull($this->cache->read(Key::parse('missing.jpg')));
+  }
+
+  #[Test]
+  public function itThrowsWithoutReadingWhenStatReportsMissingOnStream(): void {
+    $this->share->method('stat')->willThrowException(new NotFoundException());
+    $this->share->expects($this->never())->method('read');
+
+    $this->expectException(StorageNotFoundException::class);
+
+    $this->images->stream(Key::parse('missing.jpg'));
+  }
+
+  #[Test]
   public function itReturnsContentWhenReadStreamYieldsString(): void {
     $this->share->expects($this->once())
       ->method('read')

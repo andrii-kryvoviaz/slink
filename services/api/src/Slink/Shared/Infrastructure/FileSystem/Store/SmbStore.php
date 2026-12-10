@@ -39,8 +39,14 @@ final class SmbStore extends AbstractStore {
   }
 
   public function read(Key $key): ?string {
+    $path = $this->resolve($key);
+
+    if (!$this->exists($path)) {
+      return null;
+    }
+
     try {
-      $content = stream_get_contents($this->share->read($this->resolve($key)));
+      $content = stream_get_contents($this->share->read($path));
     } catch (NotFoundException) {
       return null;
     }
@@ -53,8 +59,14 @@ final class SmbStore extends AbstractStore {
   }
 
   public function stream(Key $key): FileStream {
+    $path = $this->resolve($key);
+
+    if (!$this->exists($path)) {
+      throw new StorageNotFoundException();
+    }
+
     try {
-      return new FileStream($this->share->read($this->resolve($key)));
+      return new FileStream($this->share->read($path));
     } catch (NotFoundException) {
       throw new StorageNotFoundException();
     }
