@@ -6,6 +6,7 @@ namespace Slink\Settings\Application\Command\UploadBrandingLogo;
 
 use Slink\Image\Domain\Enum\ImageFormat;
 use Slink\Image\Domain\Service\ImageFileTransformerInterface;
+use Slink\Image\Domain\Service\ImageSanitizerInterface;
 use Slink\Image\Domain\ValueObject\ImageConversionOptions;
 use Slink\Settings\Domain\Enum\BrandingLogoFormat;
 use Slink\Shared\Application\Command\CommandHandlerInterface;
@@ -16,6 +17,7 @@ final readonly class UploadBrandingLogoHandler implements CommandHandlerInterfac
   public function __construct(
     private StorageInterface $storage,
     private ImageFileTransformerInterface $imageTransformer,
+    private ImageSanitizerInterface $sanitizer,
   ) {
   }
 
@@ -33,6 +35,10 @@ final readonly class UploadBrandingLogoHandler implements CommandHandlerInterfac
       );
     }
 
+    if ($format === BrandingLogoFormat::Svg) {
+      $file = $this->sanitizer->sanitizeFile($file);
+    }
+
     $digest = hash_file('sha256', $file->getPathname());
 
     if ($digest === false) {
@@ -40,10 +46,10 @@ final readonly class UploadBrandingLogoHandler implements CommandHandlerInterfac
     }
 
     foreach (BrandingLogoFormat::cases() as $existing) {
-      $this->storage->delete($existing->fileName());
+      $this->storage->images()->delete($existing->key());
     }
 
-    $this->storage->upload($file, $format->fileName());
+    $this->storage->images()->put($format->key(), $file);
 
     return ['url' => sprintf('/api/branding/logo?v=%s', substr($digest, 0, 8))];
   }

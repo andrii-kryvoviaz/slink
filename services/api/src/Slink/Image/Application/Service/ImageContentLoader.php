@@ -10,7 +10,7 @@ use Slink\Image\Domain\Service\ImageRetrievalInterface;
 use Slink\Image\Domain\Service\ImageSanitizerInterface;
 use Slink\Image\Domain\ValueObject\ImageContent;
 use Slink\Image\Infrastructure\ReadModel\View\ImageView;
-use Slink\Shared\Domain\ValueObject\ImageOptions;
+use Slink\Image\Domain\ValueObject\ImageOptions;
 use Slink\Shared\Infrastructure\Exception\NotFoundException;
 
 readonly class ImageContentLoader {

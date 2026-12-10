@@ -20,7 +20,7 @@ use Slink\Image\Domain\ValueObject\Operation\Cover;
 use Slink\Image\Domain\ValueObject\Operation\Filter;
 use Slink\Image\Domain\ValueObject\Operation\Fit;
 use Slink\Settings\Application\Service\SettingsService;
-use Slink\Shared\Domain\ValueObject\ImageOptions;
+use Slink\Image\Domain\ValueObject\ImageOptions;
 use Slink\Shared\Domain\FileSystem\FileSource;
 use Slink\Shared\Domain\FileSystem\FileStream;
 use SplFileInfo;

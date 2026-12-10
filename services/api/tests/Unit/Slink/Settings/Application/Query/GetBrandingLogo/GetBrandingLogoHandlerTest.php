@@ -11,18 +11,21 @@ use Slink\Settings\Application\Query\GetBrandingLogo\GetBrandingLogoQuery;
 use Slink\Settings\Domain\Enum\BrandingLogoFormat;
 use Slink\Shared\Application\Http\CachePolicy;
 use Slink\Shared\Domain\Exception\NotFoundException as DomainNotFoundException;
+use Slink\Shared\Domain\FileSystem\Storage\Key;
 use Slink\Shared\Domain\FileSystem\Storage\StorageInterface;
+use Slink\Shared\Domain\FileSystem\Storage\StoreInterface;
 use Slink\Shared\Infrastructure\Exception\NotFoundException;
 
 final class GetBrandingLogoHandlerTest extends TestCase {
   #[Test]
   public function itServesSvgWithoutProbingPng(): void {
-    $storage = $this->createMock(StorageInterface::class);
-    $storage
+    $images = $this->createMock(StoreInterface::class);
+    $images
       ->expects($this->once())
-      ->method('readImage')
-      ->with(BrandingLogoFormat::Svg->fileName())
+      ->method('read')
+      ->with(BrandingLogoFormat::Svg->key())
       ->willReturn('<svg/>');
+    $storage = $this->storage($images);
 
     $item = new GetBrandingLogoHandler($storage)(new GetBrandingLogoQuery());
 
@@ -32,13 +35,11 @@ final class GetBrandingLogoHandlerTest extends TestCase {
 
   #[Test]
   public function itFallsBackToPngWhenSvgIsMissing(): void {
-    $storage = $this->createStub(StorageInterface::class);
-    $storage
-      ->method('readImage')
-      ->willReturnMap([
-        [BrandingLogoFormat::Svg->fileName(), null],
-        [BrandingLogoFormat::Png->fileName(), 'png-bytes'],
-      ]);
+    $images = $this->createStub(StoreInterface::class);
+    $images
+      ->method('read')
+      ->willReturnCallback(fn (Key $key): ?string => $key == BrandingLogoFormat::Png->key() ? 'png-bytes' : null);
+    $storage = $this->storage($images);
 
     $item = new GetBrandingLogoHandler($storage)(new GetBrandingLogoQuery());
 
@@ -48,16 +49,17 @@ final class GetBrandingLogoHandlerTest extends TestCase {
 
   #[Test]
   public function itFallsBackToPngWhenSvgReadFails(): void {
-    $storage = $this->createStub(StorageInterface::class);
-    $storage
-      ->method('readImage')
-      ->willReturnCallback(function (string $fileName): string {
-        if ($fileName === BrandingLogoFormat::Svg->fileName()) {
+    $images = $this->createStub(StoreInterface::class);
+    $images
+      ->method('read')
+      ->willReturnCallback(function (Key $key): string {
+        if ($key == BrandingLogoFormat::Svg->key()) {
           throw new DomainNotFoundException();
         }
 
         return 'png-bytes';
       });
+    $storage = $this->storage($images);
 
     $item = new GetBrandingLogoHandler($storage)(new GetBrandingLogoQuery());
 
@@ -66,8 +68,9 @@ final class GetBrandingLogoHandlerTest extends TestCase {
 
   #[Test]
   public function itAppliesImmutableCachePolicyForVersionedRequests(): void {
-    $storage = $this->createStub(StorageInterface::class);
-    $storage->method('readImage')->willReturn('<svg/>');
+    $images = $this->createStub(StoreInterface::class);
+    $images->method('read')->willReturn('<svg/>');
+    $storage = $this->storage($images);
 
     $item = new GetBrandingLogoHandler($storage)(new GetBrandingLogoQuery(versioned: true));
 
@@ -76,8 +79,9 @@ final class GetBrandingLogoHandlerTest extends TestCase {
 
   #[Test]
   public function itAppliesRevocableCachePolicyForUnversionedRequests(): void {
-    $storage = $this->createStub(StorageInterface::class);
-    $storage->method('readImage')->willReturn('<svg/>');
+    $images = $this->createStub(StoreInterface::class);
+    $images->method('read')->willReturn('<svg/>');
+    $storage = $this->storage($images);
 
     $item = new GetBrandingLogoHandler($storage)(new GetBrandingLogoQuery(versioned: false));
 
@@ -86,14 +90,22 @@ final class GetBrandingLogoHandlerTest extends TestCase {
 
   #[Test]
   public function itThrowsNotFoundWhenNoLogoExists(): void {
-    $storage = $this->createMock(StorageInterface::class);
-    $storage
+    $images = $this->createMock(StoreInterface::class);
+    $images
       ->expects($this->exactly(2))
-      ->method('readImage')
+      ->method('read')
       ->willReturn(null);
+    $storage = $this->storage($images);
 
     $this->expectException(NotFoundException::class);
 
     (new GetBrandingLogoHandler($storage))(new GetBrandingLogoQuery());
+  }
+
+  private function storage(StoreInterface $images): StorageInterface {
+    $storage = $this->createStub(StorageInterface::class);
+    $storage->method('images')->willReturn($images);
+
+    return $storage;
   }
 }

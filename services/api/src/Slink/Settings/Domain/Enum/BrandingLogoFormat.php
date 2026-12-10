@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Slink\Settings\Domain\Enum;
 
+use Slink\Shared\Domain\FileSystem\Storage\Key;
+
 enum BrandingLogoFormat: string {
   case Svg = 'image/svg+xml';
   case Png = 'image/png';
@@ -20,10 +22,10 @@ enum BrandingLogoFormat: string {
     return self::Png;
   }
 
-  public function fileName(): string {
+  public function key(): Key {
     return match ($this) {
-      self::Svg => 'branding-logo.svg',
-      self::Png => 'branding-logo.png',
+      self::Svg => Key::of('branding-logo', 'svg'),
+      self::Png => Key::of('branding-logo', 'png'),
     };
   }
 

@@ -16,7 +16,6 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Slink\Settings\Domain\Provider\ConfigurationProviderInterface;
 use Slink\Shared\Domain\Enum\StorageProvider;
-use Slink\Shared\Infrastructure\FileSystem\Storage\SmbStorage;
 use Slink\Storage\Domain\ValueObject\StorageUsage;
 use Slink\Storage\Infrastructure\Provider\SmbStorageUsageProvider;
 
@@ -24,7 +23,7 @@ use Slink\Storage\Infrastructure\Provider\SmbStorageUsageProvider;
 final class SmbStorageUsageProviderContractTest extends TestCase {
   private const int SMB_PORT = 445;
 
-  private static SmbStorage $storage;
+  private static IShare $share;
   private static string $rootPath = '';
 
   /**
@@ -42,7 +41,7 @@ final class SmbStorageUsageProviderContractTest extends TestCase {
     self::ensureBackendReachable();
 
     self::$rootPath = 'slink-usage-' . bin2hex(random_bytes(8));
-    self::$storage = self::createStorage();
+    self::$share = self::createRawShare();
 
     self::seedNestedTree();
   }
@@ -129,8 +128,8 @@ final class SmbStorageUsageProviderContractTest extends TestCase {
     $root = self::$rootPath;
 
     foreach ([$root, "$root/images", "$root/images/nested", "$root/cache"] as $directory) {
-      if (!self::$storage->exists($directory)) {
-        self::$storage->mkdir($directory);
+      if (!self::exists($directory)) {
+        self::$share->mkdir($directory);
       }
     }
 
@@ -146,7 +145,23 @@ final class SmbStorageUsageProviderContractTest extends TestCase {
     ];
 
     foreach ([...self::$imageFiles, ...self::$cacheFiles] as $path => $content) {
-      self::$storage->write($path, $content);
+      $stream = self::$share->write($path);
+
+      try {
+        fwrite($stream, $content);
+      } finally {
+        fclose($stream);
+      }
+    }
+  }
+
+  private static function exists(string $path): bool {
+    try {
+      self::$share->stat($path);
+
+      return true;
+    } catch (NotFoundException) {
+      return false;
     }
   }
 
@@ -160,12 +175,6 @@ final class SmbStorageUsageProviderContractTest extends TestCase {
       'username' => StorageTestEnvironment::smbUsername(),
       'password' => StorageTestEnvironment::smbPassword(),
     ];
-  }
-
-  private static function createStorage(): SmbStorage {
-    return new SmbStorage(self::createConfigurationProvider([
-      'storage.adapter.smb' => self::smbConfig(),
-    ]));
   }
 
   private static function createRawShare(): IShare {

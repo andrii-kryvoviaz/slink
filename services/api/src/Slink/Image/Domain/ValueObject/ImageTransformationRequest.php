@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Slink\Image\Domain\ValueObject;
 
 use Slink\Shared\Domain\ValueObject\AbstractCompoundValueObject;
-use Slink\Shared\Domain\ValueObject\ImageOptions;
 
 final readonly class ImageTransformationRequest extends AbstractCompoundValueObject {
   public function __construct(

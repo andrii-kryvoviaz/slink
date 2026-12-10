@@ -22,7 +22,7 @@ final class BrandingLogoTest extends HttpTestCase {
     /** @var StorageInterface $storage */
     $storage = static::getContainer()->get(StorageInterface::class);
     foreach (BrandingLogoFormat::cases() as $format) {
-      $storage->delete($format->fileName());
+      $storage->images()->delete($format->key());
     }
   }
 
@@ -43,6 +43,14 @@ final class BrandingLogoTest extends HttpTestCase {
     $temp = (string) \tempnam(\sys_get_temp_dir(), 'slink_branding_') . '.svg';
 
     \file_put_contents($temp, '<?xml version="1.0" encoding="UTF-8"?><svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"></svg>');
+
+    return new UploadedFile($temp, 'logo.svg', 'image/svg+xml', null, true);
+  }
+
+  private function scriptedSvg(): UploadedFile {
+    $temp = (string) \tempnam(\sys_get_temp_dir(), 'slink_branding_') . '.svg';
+
+    \file_put_contents($temp, '<?xml version="1.0" encoding="UTF-8"?><svg xmlns="http://www.w3.org/2000/svg" width="1" height="1" onload="alert(1)"><script>alert(2)</script><rect width="1" height="1"/></svg>');
 
     return new UploadedFile($temp, 'logo.svg', 'image/svg+xml', null, true);
   }
@@ -131,5 +139,22 @@ final class BrandingLogoTest extends HttpTestCase {
     self::assertSame(200, $response->getStatusCode());
     self::assertSame('image/svg+xml', $response->headers->get('Content-Type'));
     self::assertSame("default-src 'none'; style-src 'unsafe-inline'; sandbox", $response->headers->get('Content-Security-Policy'));
+  }
+
+  #[Test]
+  public function itStripsScriptsFromSvgLogo(): void {
+    self::assertSame(200, $this->uploadLogo($this->scriptedSvg(), $this->adminToken()));
+
+    $this->client->request('GET', '/api/branding/logo');
+
+    $response = $this->client->getResponse();
+    $body = $response instanceof \Symfony\Component\HttpFoundation\BinaryFileResponse
+      ? (string) \file_get_contents($response->getFile()->getPathname())
+      : (string) $response->getContent();
+
+    self::assertSame(200, $response->getStatusCode());
+    self::assertStringContainsString('<svg', $body);
+    self::assertStringNotContainsString('<script', $body);
+    self::assertStringNotContainsString('onload', $body);
   }
 }

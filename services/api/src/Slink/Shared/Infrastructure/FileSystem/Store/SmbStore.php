@@ -1,0 +1,143 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Slink\Shared\Infrastructure\FileSystem\Store;
+
+use Icewind\SMB\Exception\NotFoundException;
+use Icewind\SMB\IFileInfo;
+use Icewind\SMB\IShare;
+use Slink\Shared\Domain\FileSystem\FileStream;
+use Slink\Shared\Domain\FileSystem\Storage\Key;
+use Slink\Shared\Infrastructure\Exception\NotFoundException as StorageNotFoundException;
+use Symfony\Component\HttpFoundation\File\File;
+
+final class SmbStore extends AbstractStore {
+  public function __construct(
+    private readonly IShare $share,
+    string $root,
+  ) {
+    parent::__construct($root);
+  }
+
+  public function put(Key $key, File $file): void {
+    $this->ensure();
+
+    $this->share->put($file->getPathname(), $this->resolve($key));
+  }
+
+  public function write(Key $key, string $content): void {
+    $this->ensure();
+
+    $stream = $this->share->write($this->resolve($key));
+
+    try {
+      fwrite($stream, $content);
+    } finally {
+      fclose($stream);
+    }
+  }
+
+  public function read(Key $key): ?string {
+    try {
+      $content = stream_get_contents($this->share->read($this->resolve($key)));
+    } catch (NotFoundException) {
+      return null;
+    }
+
+    if ($content === false) {
+      return null;
+    }
+
+    return $content;
+  }
+
+  public function stream(Key $key): FileStream {
+    try {
+      return new FileStream($this->share->read($this->resolve($key)));
+    } catch (NotFoundException) {
+      throw new StorageNotFoundException();
+    }
+  }
+
+  public function has(Key $key): bool {
+    return $this->exists($this->resolve($key));
+  }
+
+  public function delete(Key $key): void {
+    $this->remove($this->resolve($key));
+  }
+
+  public function purge(Key $key): void {
+    $prefix = $key->prefix();
+
+    foreach ($this->files() as $info) {
+      if (str_starts_with($info->getName(), $prefix)) {
+        $this->remove($info->getPath());
+      }
+    }
+  }
+
+  public function clear(): int {
+    $count = 0;
+
+    foreach ($this->files() as $info) {
+      try {
+        $this->share->del($info->getPath());
+        $count++;
+      } catch (NotFoundException) {
+      }
+    }
+
+    return $count;
+  }
+
+  /**
+   * @return list<IFileInfo>
+   */
+  private function files(): array {
+    $files = [];
+
+    try {
+      foreach ($this->share->dir($this->root) as $info) {
+        if ($info->isDirectory()) {
+          continue;
+        }
+
+        $files[] = $info;
+      }
+    } catch (NotFoundException) {
+    }
+
+    return $files;
+  }
+
+  private function remove(string $path): void {
+    try {
+      $this->share->del($path);
+    } catch (NotFoundException) {
+    }
+  }
+
+  private function exists(string $path): bool {
+    try {
+      $this->share->stat($path);
+
+      return true;
+    } catch (NotFoundException) {
+      return false;
+    }
+  }
+
+  private function ensure(): void {
+    $path = '';
+
+    foreach (explode('/', $this->root) as $segment) {
+      $path .= $segment . '/';
+
+      if (!$this->exists($path)) {
+        $this->share->mkdir($path);
+      }
+    }
+  }
+}

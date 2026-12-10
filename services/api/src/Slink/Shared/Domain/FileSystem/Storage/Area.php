@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Slink\Shared\Domain\FileSystem\Storage;
 
-interface ObjectStorageInterface {
-  
+enum Area: string {
+  case Images = 'images';
+  case Cache = 'cache';
 }

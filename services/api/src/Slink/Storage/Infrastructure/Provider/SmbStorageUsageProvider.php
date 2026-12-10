@@ -45,9 +45,9 @@ final readonly class SmbStorageUsageProvider implements StorageUsageProviderInte
       
       [$usedBytes, $fileCount] = $this->calculateDirectoryUsage($share, $slinkPath);
       
-      $cachePath = rtrim($slinkPath, '/') . '/cache';
-      [$cacheBytes, $cacheFileCount] = $this->directoryExists($share, $cachePath)
-        ? $this->calculateDirectoryUsage($share, $cachePath)
+      $cacheDir = rtrim($slinkPath, '/') . '/cache';
+      [$cacheBytes, $cacheFileCount] = $this->directoryExists($share, $cacheDir)
+        ? $this->calculateDirectoryUsage($share, $cacheDir)
         : [0, 0];
       
       return new StorageUsage(

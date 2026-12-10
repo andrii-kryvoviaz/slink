@@ -9,7 +9,7 @@ use Slink\Collection\Domain\Repository\CollectionItemRepositoryInterface;
 use Slink\Collection\Domain\Service\CollageBuilderInterface;
 use Slink\Collection\Domain\Service\CollectionCoverGeneratorInterface;
 use Slink\Image\Domain\Repository\ImageRepositoryInterface;
-use Slink\Shared\Domain\FileSystem\Storage\StorageCacheInterface;
+use Slink\Shared\Domain\FileSystem\Storage\Key;
 use Slink\Shared\Domain\FileSystem\Storage\StorageInterface;
 use Symfony\Component\DependencyInjection\Attribute\AsAlias;
 use Throwable;
@@ -21,7 +21,6 @@ final class CollectionCoverGenerator implements CollectionCoverGeneratorInterfac
 
   public function __construct(
     private readonly StorageInterface $storage,
-    private readonly StorageCacheInterface $cache,
     private readonly ImageRepositoryInterface $imageRepository,
     private readonly CollageBuilderInterface $collageBuilder,
     private readonly CollectionItemRepositoryInterface $collectionItemRepository,
@@ -62,20 +61,20 @@ final class CollectionCoverGenerator implements CollectionCoverGeneratorInterfac
       return null;
     }
 
-    $fileName = $this->getCoverFileName($collectionId);
+    $key = $this->key($collectionId);
 
-    return $this->cache->readFromCache($fileName)
-      ?? $this->generateAndCache($fileName, $imageIds);
+    return $this->storage->cache()->read($key)
+      ?? $this->generateAndCache($key, $imageIds);
   }
 
   public function invalidateCover(string $collectionId): void {
-    $this->cache->deleteFromCache($this->getCoverFileName($collectionId));
+    $this->storage->cache()->delete($this->key($collectionId));
   }
 
   /**
    * @param string[] $imageIds
    */
-  private function generateAndCache(string $fileName, array $imageIds): ?string {
+  private function generateAndCache(Key $key, array $imageIds): ?string {
     $images = $this->loadImages($imageIds);
     $content = $this->collageBuilder->build($images);
 
@@ -83,7 +82,7 @@ final class CollectionCoverGenerator implements CollectionCoverGeneratorInterfac
       return null;
     }
 
-    $this->cache->writeToCache($fileName, $content);
+    $this->storage->cache()->write($key, $content);
 
     return $content;
   }
@@ -114,7 +113,7 @@ final class CollectionCoverGenerator implements CollectionCoverGeneratorInterfac
         return null;
       }
 
-      $content = $this->storage->readImage($imageView->getFileName());
+      $content = $this->storage->images()->read($imageView->key());
 
       return $content ? VipsImage::newFromBuffer($content) : null;
     } catch (Throwable) {
@@ -122,7 +121,7 @@ final class CollectionCoverGenerator implements CollectionCoverGeneratorInterfac
     }
   }
 
-  private function getCoverFileName(string $collectionId): string {
-    return sprintf('%s.%s', $collectionId, self::COVER_FORMAT);
+  private function key(string $collectionId): Key {
+    return Key::of($collectionId, self::COVER_FORMAT);
   }
 }

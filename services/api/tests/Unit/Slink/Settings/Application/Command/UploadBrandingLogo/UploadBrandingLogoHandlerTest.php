@@ -8,11 +8,13 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Slink\Image\Domain\Enum\ImageFormat;
 use Slink\Image\Domain\Service\ImageFileTransformerInterface;
+use Slink\Image\Domain\Service\ImageSanitizerInterface;
 use Slink\Image\Domain\ValueObject\ImageConversionOptions;
 use Slink\Settings\Application\Command\UploadBrandingLogo\UploadBrandingLogoCommand;
 use Slink\Settings\Application\Command\UploadBrandingLogo\UploadBrandingLogoHandler;
 use Slink\Settings\Domain\Enum\BrandingLogoFormat;
 use Slink\Shared\Domain\FileSystem\Storage\StorageInterface;
+use Slink\Shared\Domain\FileSystem\Storage\StoreInterface;
 use Symfony\Component\HttpFoundation\File\File;
 use Symfony\Component\Validator\Validation;
 
@@ -49,14 +51,18 @@ final class UploadBrandingLogoHandlerTest extends TestCase {
       )
       ->willReturn($converted);
 
-    $storage = $this->createMock(StorageInterface::class);
-    $storage->expects($this->exactly(2))->method('delete');
-    $storage
+    $images = $this->createMock(StoreInterface::class);
+    $images->expects($this->exactly(2))->method('delete');
+    $images
       ->expects($this->once())
-      ->method('upload')
-      ->with($converted, BrandingLogoFormat::Png->fileName());
+      ->method('put')
+      ->with(BrandingLogoFormat::Png->key(), $converted);
+    $storage = $this->storage($images);
 
-    $handler = new UploadBrandingLogoHandler($storage, $transformer);
+    $sanitizer = $this->createMock(ImageSanitizerInterface::class);
+    $sanitizer->expects($this->never())->method('sanitizeFile');
+
+    $handler = new UploadBrandingLogoHandler($storage, $transformer, $sanitizer);
     $result = $handler(new UploadBrandingLogoCommand($original));
 
     $expectedHash = \substr(\hash('sha256', $this->pngContent()), 0, 8);
@@ -64,19 +70,27 @@ final class UploadBrandingLogoHandlerTest extends TestCase {
   }
 
   #[Test]
-  public function itStoresSvgLogoWithoutConversion(): void {
+  public function itSanitizesAndStoresSvgLogoWithoutConversion(): void {
     $svg = $this->tempFile('logo.svg', self::SVG_CONTENT);
 
     $transformer = $this->createMock(ImageFileTransformerInterface::class);
     $transformer->expects($this->never())->method('convertToFormat');
 
-    $storage = $this->createMock(StorageInterface::class);
-    $storage
+    $images = $this->createMock(StoreInterface::class);
+    $images
       ->expects($this->once())
-      ->method('upload')
-      ->with($svg, BrandingLogoFormat::Svg->fileName());
+      ->method('put')
+      ->with(BrandingLogoFormat::Svg->key(), $svg);
+    $storage = $this->storage($images);
 
-    $handler = new UploadBrandingLogoHandler($storage, $transformer);
+    $sanitizer = $this->createMock(ImageSanitizerInterface::class);
+    $sanitizer
+      ->expects($this->once())
+      ->method('sanitizeFile')
+      ->with($svg)
+      ->willReturnArgument(0);
+
+    $handler = new UploadBrandingLogoHandler($storage, $transformer, $sanitizer);
     $result = $handler(new UploadBrandingLogoCommand($svg));
 
     $expectedHash = \substr(\hash('sha256', self::SVG_CONTENT), 0, 8);
@@ -101,6 +115,13 @@ final class UploadBrandingLogoHandlerTest extends TestCase {
 
     $this->assertGreaterThan(0, \count($violations));
     $this->assertSame('file', $violations->get(0)->getPropertyPath());
+  }
+
+  private function storage(StoreInterface $images): StorageInterface {
+    $storage = $this->createStub(StorageInterface::class);
+    $storage->method('images')->willReturn($images);
+
+    return $storage;
   }
 
   private function validate(UploadBrandingLogoCommand $command): \Symfony\Component\Validator\ConstraintViolationListInterface {

@@ -10,6 +10,7 @@ use Slink\Image\Domain\ValueObject\ImageAttributes;
 use Slink\Image\Domain\ValueObject\ImageFile;
 use Slink\Image\Domain\ValueObject\ImageMetadata;
 use Slink\Shared\Domain\Exception\Date\DateTimeException;
+use Slink\Shared\Domain\FileSystem\Storage\Key;
 use Slink\Shared\Domain\ValueObject\ID;
 use Slink\User\Domain\ValueObject\UserPreferences;
 use Symfony\Component\HttpFoundation\File\File;
@@ -17,7 +18,7 @@ use Symfony\Component\HttpFoundation\File\File;
 final class UploadContext {
   private ?UserPreferences $preferences = null;
 
-  private ?string $fileName = null;
+  private ?Key $key = null;
 
   private ?ImageFile $mediaFile = null;
 
@@ -70,9 +71,9 @@ final class UploadContext {
     return $clone;
   }
 
-  public function withDescribed(string $fileName, ImageFile $mediaFile, ImageMetadata $metadata): self {
+  public function withDescribed(Key $key, ImageFile $mediaFile, ImageMetadata $metadata): self {
     $clone = clone $this;
-    $clone->fileName = $fileName;
+    $clone->key = $key;
     $clone->mediaFile = $mediaFile;
     $clone->metadata = $metadata;
 
@@ -138,8 +139,8 @@ final class UploadContext {
     return $this->preferences ?? throw new \LogicException('preferences not loaded');
   }
 
-  public function fileName(): string {
-    return $this->fileName ?? throw new \LogicException('fileName not resolved');
+  public function key(): Key {
+    return $this->key ?? throw new \LogicException('key not resolved');
   }
 
   public function mediaFile(): ImageFile {
@@ -166,6 +167,6 @@ final class UploadContext {
    * @throws DateTimeException
    */
   public function attributes(): ImageAttributes {
-    return ImageAttributes::create($this->fileName(), $this->description ?? '', $this->isPublic);
+    return ImageAttributes::create($this->key()->toString(), $this->description ?? '', $this->isPublic);
   }
 }

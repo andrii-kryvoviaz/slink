@@ -44,7 +44,7 @@ final readonly class GetImageByIdHandler implements QueryHandlerInterface {
     }
 
     $mimeType = $imageView->getMimeType();
-    $isAnimated = $this->checkIsAnimated($imageView->getFileName(), $mimeType);
+    $isAnimated = $this->checkIsAnimated($imageView, $mimeType);
     $supportsResize = $this->imageAnalyzer->supportsResize($mimeType);
 
     $imageId = (string) $imageView->getUuid();
@@ -62,12 +62,12 @@ final readonly class GetImageByIdHandler implements QueryHandlerInterface {
     ]);
   }
 
-  private function checkIsAnimated(string $fileName, string $mimeType): bool {
+  private function checkIsAnimated(ImageView $imageView, string $mimeType): bool {
     if (!$this->imageAnalyzer->supportsAnimation($mimeType)) {
       return false;
     }
 
-    $content = $this->storage->readImage($fileName);
+    $content = $this->storage->images()->read($imageView->key());
     if (!$content) {
       return false;
     }

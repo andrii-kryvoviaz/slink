@@ -13,27 +13,27 @@ use Slink\Collection\Domain\Service\CollageBuilderInterface;
 use Slink\Collection\Infrastructure\Service\CollectionCoverGenerator;
 use Slink\Image\Domain\Repository\ImageRepositoryInterface;
 use Slink\Image\Infrastructure\ReadModel\View\ImageView;
-use Slink\Shared\Domain\FileSystem\Storage\StorageCacheInterface;
+use Slink\Shared\Domain\FileSystem\Storage\Key;
 use Slink\Shared\Domain\FileSystem\Storage\StorageInterface;
+use Slink\Shared\Domain\FileSystem\Storage\StoreInterface;
 
 final class CollectionCoverGeneratorTest extends TestCase {
-  private StorageInterface $storage;
-  private StorageCacheInterface $cache;
+  private StoreInterface $images;
+  private StoreInterface $cache;
   private ImageRepositoryInterface $imageRepository;
   private CollageBuilderInterface $collageBuilder;
   private CollectionItemRepositoryInterface $collectionItemRepository;
   private CollectionCoverGenerator $generator;
 
   protected function setUp(): void {
-    $this->storage = $this->createStub(StorageInterface::class);
-    $this->cache = $this->createStub(StorageCacheInterface::class);
+    $this->images = $this->createStub(StoreInterface::class);
+    $this->cache = $this->createStub(StoreInterface::class);
     $this->imageRepository = $this->createStub(ImageRepositoryInterface::class);
     $this->collageBuilder = $this->createStub(CollageBuilderInterface::class);
     $this->collectionItemRepository = $this->createStub(CollectionItemRepositoryInterface::class);
 
     $this->generator = new CollectionCoverGenerator(
-      $this->storage,
-      $this->cache,
+      $this->storage($this->images, $this->cache),
       $this->imageRepository,
       $this->collageBuilder,
       $this->collectionItemRepository,
@@ -75,8 +75,7 @@ final class CollectionCoverGeneratorTest extends TestCase {
       ]);
 
     $generator = new CollectionCoverGenerator(
-      $this->storage,
-      $this->cache,
+      $this->storage($this->images, $this->cache),
       $this->imageRepository,
       $this->collageBuilder,
       $collectionItemRepository,
@@ -105,10 +104,8 @@ final class CollectionCoverGeneratorTest extends TestCase {
     $cachedContent = 'cached-binary-content';
 
     $this->cache
-      ->method('readFromCache')
-      ->willReturnMap([
-        ['collection-id.avif', $cachedContent],
-      ]);
+      ->method('read')
+      ->willReturnCallback(fn (Key $key): ?string => $key == Key::of('collection-id', 'avif') ? $cachedContent : null);
 
     $result = $this->generator->getCoverContent($collectionId, $imageIds);
 
@@ -122,17 +119,17 @@ final class CollectionCoverGeneratorTest extends TestCase {
     $imageContent = 'raw-image-bytes';
     $generatedContent = 'generated-binary-content';
 
-    $storage = $this->createStub(StorageInterface::class);
-    $cache = $this->createMock(StorageCacheInterface::class);
+    $images = $this->createStub(StoreInterface::class);
+    $cache = $this->createMock(StoreInterface::class);
     $imageRepository = $this->createStub(ImageRepositoryInterface::class);
     $collageBuilder = $this->createMock(CollageBuilderInterface::class);
 
     $cache
-      ->method('readFromCache')
+      ->method('read')
       ->willReturn(null);
 
     $imageView = $this->createStub(ImageView::class);
-    $imageView->method('getFileName')->willReturn('image-1.jpg');
+    $imageView->method('key')->willReturn(Key::parse('image-1.jpg'));
     $imageView->method('getMimeType')->willReturn('image/jpeg');
 
     $imageRepository
@@ -141,8 +138,8 @@ final class CollectionCoverGeneratorTest extends TestCase {
         ['image-1', $imageView],
       ]);
 
-    $storage
-      ->method('readImage')
+    $images
+      ->method('read')
       ->willReturn($imageContent);
 
     $collageBuilder
@@ -152,10 +149,10 @@ final class CollectionCoverGeneratorTest extends TestCase {
 
     $cache
       ->expects($this->once())
-      ->method('writeToCache')
-      ->with('collection-id.avif', $generatedContent);
+      ->method('write')
+      ->with(Key::of('collection-id', 'avif'), $generatedContent);
 
-    $generator = new CollectionCoverGenerator($storage, $cache, $imageRepository, $collageBuilder, $this->createStub(CollectionItemRepositoryInterface::class));
+    $generator = new CollectionCoverGenerator($this->storage($images, $cache), $imageRepository, $collageBuilder, $this->createStub(CollectionItemRepositoryInterface::class));
     $result = $generator->getCoverContent($collectionId, $imageIds);
 
     $this->assertEquals($generatedContent, $result);
@@ -166,13 +163,13 @@ final class CollectionCoverGeneratorTest extends TestCase {
     $collectionId = 'collection-id';
     $imageIds = ['svg-image'];
 
-    $storage = $this->createStub(StorageInterface::class);
-    $cache = $this->createMock(StorageCacheInterface::class);
+    $images = $this->createStub(StoreInterface::class);
+    $cache = $this->createMock(StoreInterface::class);
     $imageRepository = $this->createStub(ImageRepositoryInterface::class);
     $collageBuilder = $this->createMock(CollageBuilderInterface::class);
 
     $cache
-      ->method('readFromCache')
+      ->method('read')
       ->willReturn(null);
 
     $svgView = $this->createStub(ImageView::class);
@@ -190,9 +187,9 @@ final class CollectionCoverGeneratorTest extends TestCase {
 
     $cache
       ->expects($this->never())
-      ->method('writeToCache');
+      ->method('write');
 
-    $generator = new CollectionCoverGenerator($storage, $cache, $imageRepository, $collageBuilder, $this->createStub(CollectionItemRepositoryInterface::class));
+    $generator = new CollectionCoverGenerator($this->storage($images, $cache), $imageRepository, $collageBuilder, $this->createStub(CollectionItemRepositoryInterface::class));
     $result = $generator->getCoverContent($collectionId, $imageIds);
 
     $this->assertNull($result);
@@ -202,17 +199,17 @@ final class CollectionCoverGeneratorTest extends TestCase {
   public function itDeletesCacheOnInvalidate(): void {
     $collectionId = 'collection-id';
 
-    $storage = $this->createStub(StorageInterface::class);
-    $cache = $this->createMock(StorageCacheInterface::class);
+    $images = $this->createStub(StoreInterface::class);
+    $cache = $this->createMock(StoreInterface::class);
     $imageRepository = $this->createStub(ImageRepositoryInterface::class);
     $collageBuilder = $this->createStub(CollageBuilderInterface::class);
 
     $cache
       ->expects($this->once())
-      ->method('deleteFromCache')
-      ->with('collection-id.avif');
+      ->method('delete')
+      ->with(Key::of('collection-id', 'avif'));
 
-    $generator = new CollectionCoverGenerator($storage, $cache, $imageRepository, $collageBuilder, $this->createStub(CollectionItemRepositoryInterface::class));
+    $generator = new CollectionCoverGenerator($this->storage($images, $cache), $imageRepository, $collageBuilder, $this->createStub(CollectionItemRepositoryInterface::class));
     $generator->invalidateCover($collectionId);
   }
 
@@ -221,25 +218,26 @@ final class CollectionCoverGeneratorTest extends TestCase {
     $collectionId = 'collection-id';
     $imageIds = ['img-1', 'img-2', 'img-3', 'img-4', 'img-5', 'img-6', 'img-7'];
 
-    $storage = $this->createStub(StorageInterface::class);
-    $cache = $this->createMock(StorageCacheInterface::class);
+    $images = $this->createStub(StoreInterface::class);
+    $cache = $this->createMock(StoreInterface::class);
     $imageRepository = $this->createMock(ImageRepositoryInterface::class);
     $collageBuilder = $this->createMock(CollageBuilderInterface::class);
 
     $cache
-      ->method('readFromCache')
+      ->method('read')
       ->willReturn(null);
 
     $imageView = $this->createStub(ImageView::class);
     $imageView->method('getMimeType')->willReturn('image/jpeg');
+    $imageView->method('key')->willReturn(Key::parse('image.jpg'));
 
     $imageRepository
       ->expects($this->exactly(5))
       ->method('oneById')
       ->willReturn($imageView);
 
-    $storage
-      ->method('readImage')
+    $images
+      ->method('read')
       ->willReturn(null);
 
     $collageBuilder
@@ -249,11 +247,19 @@ final class CollectionCoverGeneratorTest extends TestCase {
 
     $cache
       ->expects($this->never())
-      ->method('writeToCache');
+      ->method('write');
 
-    $generator = new CollectionCoverGenerator($storage, $cache, $imageRepository, $collageBuilder, $this->createStub(CollectionItemRepositoryInterface::class));
+    $generator = new CollectionCoverGenerator($this->storage($images, $cache), $imageRepository, $collageBuilder, $this->createStub(CollectionItemRepositoryInterface::class));
     $result = $generator->getCoverContent($collectionId, $imageIds);
 
     $this->assertNull($result);
+  }
+
+  private function storage(StoreInterface $images, StoreInterface $cache): StorageInterface {
+    $storage = $this->createStub(StorageInterface::class);
+    $storage->method('images')->willReturn($images);
+    $storage->method('cache')->willReturn($cache);
+
+    return $storage;
   }
 }

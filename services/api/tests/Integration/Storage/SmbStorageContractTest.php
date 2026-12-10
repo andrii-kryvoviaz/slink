@@ -4,12 +4,18 @@ declare(strict_types=1);
 
 namespace Tests\Integration\Storage;
 
+use Icewind\SMB\BasicAuth;
+use Icewind\SMB\Exception\NotFoundException;
+use Icewind\SMB\IShare;
 use Icewind\SMB\Native\NativeServer;
+use Icewind\SMB\ServerFactory;
 use Icewind\SMB\System;
 use Icewind\SMB\Wrapped\Server;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Slink\Settings\Domain\Provider\ConfigurationProviderInterface;
+use Slink\Shared\Domain\FileSystem\Storage\Area;
+use Slink\Shared\Domain\FileSystem\Storage\Key;
 use Slink\Shared\Infrastructure\FileSystem\Storage\AbstractStorage;
 use Slink\Shared\Infrastructure\FileSystem\Storage\SmbStorage;
 use Symfony\Component\HttpFoundation\File\File;
@@ -44,37 +50,69 @@ final class SmbStorageContractTest extends StorageContractTestCase {
     return new SmbStorage(self::smbConfigurationProvider());
   }
 
+  #[\Override]
+  protected static function imageRoot(): string {
+    return 'slink/images';
+  }
+
+  #[\Override]
+  protected static function cacheRoot(): string {
+    return 'slink/cache';
+  }
+
+  #[\Override]
+  protected static function present(string $path): bool {
+    try {
+      self::share()->stat($path);
+
+      return true;
+    } catch (NotFoundException) {
+      return false;
+    }
+  }
+
   #[Test]
-  public function itUploadsToAFreshUnpreparedNestedPrefix(): void {
+  public function itPutsIntoAFreshUnpreparedNestedPrefix(): void {
     $freshImageDir = 'images-fresh-' . bin2hex(random_bytes(6));
     $storage = self::createStorageWithImageDir($freshImageDir);
+    $images = $storage->store(Area::Images);
 
     self::assertFalse(
-      $storage->exists('slink/' . $freshImageDir),
-      'precondition: the fresh nested prefix slink/' . $freshImageDir . ' must not exist before upload',
+      self::present('slink/' . $freshImageDir),
+      'precondition: the fresh nested prefix slink/' . $freshImageDir . ' must not exist before put',
     );
 
-    $fileName = 'fresh-prefix-' . bin2hex(random_bytes(4)) . '.jpg';
-    $imagePath = 'slink/' . $freshImageDir . '/' . $fileName;
+    $key = Key::of('fresh-prefix-' . bin2hex(random_bytes(4)), 'jpg');
+    $imagePath = 'slink/' . $freshImageDir . '/' . $key->toString();
 
     try {
-      $storage->upload(new File(self::sampleFixturePath()), $fileName);
+      $images->put($key, new File(self::sampleFixturePath()));
 
       self::assertTrue(
-        $storage->exists($imagePath),
-        'upload() must create the fresh nested prefix and store the file at ' . $imagePath,
+        self::present($imagePath),
+        'put() must create the fresh nested prefix and store the file at ' . $imagePath,
       );
       self::assertSame(
         (string) file_get_contents(self::sampleFixturePath()),
-        $storage->readImage($fileName),
-        'readImage() must return the exact fixture bytes stored under the fresh prefix',
+        $images->read($key),
+        'read() must return the exact fixture bytes stored under the fresh prefix',
       );
     } finally {
       try {
-        $storage->delete($fileName);
+        $images->delete($key);
       } catch (\Throwable) {
       }
     }
+  }
+
+  private static function share(): IShare {
+    $basicAuth = new BasicAuth(
+      username: StorageTestEnvironment::smbUsername(),
+      workgroup: StorageTestEnvironment::smbWorkgroup(),
+      password: StorageTestEnvironment::smbPassword(),
+    );
+
+    return new ServerFactory()->createServer(StorageTestEnvironment::smbHost(), $basicAuth)->getShare(StorageTestEnvironment::smbShare());
   }
 
   private static function smbConfigurationProvider(): ConfigurationProviderInterface {

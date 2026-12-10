@@ -22,12 +22,12 @@ final readonly class CalculateImageHashHandler implements CommandHandlerInterfac
   public function __invoke(CalculateImageHashCommand $command): void {
     $imageView = $this->imageRepository->oneById($command->getImageId()->toString());
 
-    $fileName = $imageView->getFileName();
+    $key = $imageView->key();
 
-    $imageContent = $this->storage->readImage($fileName);
+    $imageContent = $this->storage->images()->read($key);
 
     if ($imageContent === null) {
-      throw new \RuntimeException(sprintf('Could not read image content for %s', $fileName));
+      throw new \RuntimeException(sprintf('Could not read image content for %s', $key->toString()));
     }
 
     $sha1Hash = $this->hashCalculator->calculateFromContent($imageContent);

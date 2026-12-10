@@ -7,29 +7,32 @@ namespace Tests\Integration\Storage;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Slink\Settings\Domain\Provider\ConfigurationProviderInterface;
-use Slink\Shared\Domain\ValueObject\BaseFileName;
+use Slink\Shared\Domain\FileSystem\Storage\Area;
+use Slink\Shared\Domain\FileSystem\Storage\Key;
+use Slink\Shared\Domain\FileSystem\Storage\StoreInterface;
 use Slink\Shared\Infrastructure\FileSystem\Storage\AbstractStorage;
-use Slink\Shared\Domain\FileSystem\Storage\DirectoryStorageInterface;
-use Slink\Shared\Domain\FileSystem\Storage\ObjectStorageInterface;
 use Symfony\Component\HttpFoundation\File\File;
 
 abstract class StorageContractTestCase extends TestCase {
-  private const string IMAGE_DIRECTORY = 'slink/images';
-  private const string CACHE_DIRECTORY = 'slink/cache';
-
   private static ?AbstractStorage $storage = null;
   private static string $runPrefix = '';
 
   /**
-   * @var list<string>
+   * @var list<Key>
    */
-  private static array $uploadedFileNames = [];
+  private static array $uploadedKeys = [];
 
   abstract protected static function backendName(): string;
 
   abstract protected static function probeBackend(): bool;
 
   abstract protected static function createStorage(): AbstractStorage;
+
+  abstract protected static function imageRoot(): string;
+
+  abstract protected static function cacheRoot(): string;
+
+  abstract protected static function present(string $path): bool;
 
   protected static function ensureClientToolingAvailable(): void {
   }
@@ -39,10 +42,8 @@ abstract class StorageContractTestCase extends TestCase {
     self::ensureBackendReachable();
 
     self::$runPrefix = bin2hex(random_bytes(8));
-    self::$uploadedFileNames = [];
+    self::$uploadedKeys = [];
     self::$storage = static::createStorage();
-
-    self::prepareDirectories(self::$storage);
   }
 
   public static function tearDownAfterClass(): void {
@@ -52,16 +53,16 @@ abstract class StorageContractTestCase extends TestCase {
 
     $failures = [];
 
-    foreach (self::$uploadedFileNames as $fileName) {
+    foreach (self::$uploadedKeys as $key) {
       try {
-        self::$storage->delete($fileName);
+        self::$storage->store(Area::Images)->delete($key);
       } catch (\Throwable $failure) {
         $failures[] = $failure;
       }
     }
 
     try {
-      self::$storage->clearCache();
+      self::$storage->store(Area::Cache)->clear();
     } catch (\Throwable $failure) {
       $failures[] = $failure;
     }
@@ -74,246 +75,220 @@ abstract class StorageContractTestCase extends TestCase {
   }
 
   #[Test]
-  public function itUploadsAndReadsBackBinaryFixture(): void {
-    $fileName = $this->uniqueFileName('fixture', 'jpg');
+  public function itPutsAndReadsBackBinaryFixture(): void {
+    $key = $this->uniqueKey('fixture', 'jpg');
 
-    $this->uploadFixture($fileName);
+    $this->putFixture($key);
 
     self::assertSame(
       self::fixtureBytes(),
-      $this->storage()->readImage($fileName),
-      $this->describe('readImage must return the exact bytes uploaded as ' . $fileName),
+      $this->images()->read($key),
+      $this->describe('read must return the exact bytes put as ' . $key->toString()),
+    );
+  }
+
+  #[Test]
+  public function itKeepsImagesAndCacheAtTheirStoredLocations(): void {
+    $image = $this->uniqueKey('layout-image', 'jpg');
+    $cached = $this->uniqueKey('layout-cache', 'jpg');
+
+    $this->putFixture($image);
+    $this->cache()->write($cached, 'cached');
+
+    self::assertTrue(
+      static::present(self::join(static::imageRoot(), $image)),
+      $this->describe('an image must be stored at ' . self::join(static::imageRoot(), $image)),
+    );
+    self::assertTrue(
+      static::present(self::join(static::cacheRoot(), $cached)),
+      $this->describe('a cache entry must be stored at ' . self::join(static::cacheRoot(), $cached)),
     );
   }
 
   #[Test]
   public function itWritesAndReadsBackRawContent(): void {
-    $fileName = $this->uniqueFileName('raw', 'txt');
-    $path = $this->imagePath($fileName);
+    $key = $this->uniqueKey('raw', 'txt');
     $content = 'storage contract content for run ' . self::$runPrefix;
 
-    $this->storage()->write($path, $content);
-    self::$uploadedFileNames[] = $fileName;
+    $this->images()->write($key, $content);
+    self::$uploadedKeys[] = $key;
 
     self::assertSame(
       $content,
-      $this->storage()->read($path),
-      $this->describe('read must return the exact content written to ' . $path),
+      $this->images()->read($key),
+      $this->describe('read must return the exact content written to ' . $key->toString()),
     );
   }
 
   #[Test]
   public function itWritesAndReadsBackLargeMultiMegabyteContent(): void {
-    $fileName = $this->uniqueFileName('large', 'bin');
-    $path = $this->imagePath($fileName);
+    $key = $this->uniqueKey('large', 'bin');
     $content = $this->deterministicBytes(3 * 1024 * 1024);
 
-    $this->storage()->write($path, $content);
-    self::$uploadedFileNames[] = $fileName;
+    $this->images()->write($key, $content);
+    self::$uploadedKeys[] = $key;
 
     self::assertSame(
       $content,
-      static::createStorage()->read($path),
-      $this->describe('a second storage instance must read back the exact ' . \strlen($content) . ' bytes written to ' . $path),
+      static::createStorage()->store(Area::Images)->read($key),
+      $this->describe('a second storage instance must read back the exact ' . \strlen($content) . ' bytes written to ' . $key->toString()),
     );
   }
 
   #[Test]
-  public function itReportsExistenceOnlyForStoredFiles(): void {
-    $fileName = $this->uniqueFileName('exists', 'txt');
-    $path = $this->imagePath($fileName);
+  public function itReportsPresenceOnlyForStoredFiles(): void {
+    $key = $this->uniqueKey('exists', 'txt');
 
-    $this->storage()->write($path, 'present');
-    self::$uploadedFileNames[] = $fileName;
+    $this->images()->write($key, 'present');
+    self::$uploadedKeys[] = $key;
 
     self::assertTrue(
-      $this->storage()->exists($path),
-      $this->describe('exists must report true for stored path ' . $path),
+      $this->images()->has($key),
+      $this->describe('has must report true for stored key ' . $key->toString()),
     );
     self::assertFalse(
-      $this->storage()->exists($this->imagePath($this->uniqueFileName('never-stored', 'txt'))),
-      $this->describe('exists must report false for a path that was never stored'),
+      $this->images()->has($this->uniqueKey('never-stored', 'txt')),
+      $this->describe('has must report false for a key that was never stored'),
     );
   }
 
   #[Test]
-  public function itDeletesUploadedFile(): void {
-    $fileName = $this->uniqueFileName('delete', 'jpg');
-    $path = $this->imagePath($fileName);
+  public function itDeletesPutFile(): void {
+    $key = $this->uniqueKey('delete', 'jpg');
 
-    $this->uploadFixture($fileName);
+    $this->putFixture($key);
 
     self::assertTrue(
-      $this->storage()->exists($path),
-      $this->describe('uploaded file must exist at ' . $path . ' before deletion'),
+      $this->images()->has($key),
+      $this->describe($key->toString() . ' must exist before deletion'),
     );
 
-    $this->storage()->delete($fileName);
+    $this->images()->delete($key);
 
     self::assertFalse(
-      $this->storage()->exists($path),
-      $this->describe('deleted file must no longer exist at ' . $path),
+      $this->images()->has($key),
+      $this->describe('deleted file ' . $key->toString() . ' must no longer exist'),
     );
   }
 
   #[Test]
-  public function itOverwritesExistingPathWithNewContent(): void {
-    $fileName = $this->uniqueFileName('overwrite', 'txt');
-    $path = $this->imagePath($fileName);
+  public function itOverwritesExistingKeyWithNewContent(): void {
+    $key = $this->uniqueKey('overwrite', 'txt');
 
-    $this->storage()->write($path, 'first content version, intentionally longer');
-    self::$uploadedFileNames[] = $fileName;
+    $this->images()->write($key, 'first content version, intentionally longer');
+    self::$uploadedKeys[] = $key;
 
-    $this->storage()->write($path, 'second');
+    $this->images()->write($key, 'second');
 
     self::assertSame(
       'second',
-      $this->storage()->read($path),
-      $this->describe('overwriting ' . $path . ' must fully replace the previous content'),
+      $this->images()->read($key),
+      $this->describe('overwriting ' . $key->toString() . ' must fully replace the previous content'),
     );
   }
 
   #[Test]
-  public function itStreamsUploadedFileWithIdenticalBytes(): void {
-    $fileName = $this->uniqueFileName('stream', 'jpg');
+  public function itStreamsPutFileWithIdenticalBytes(): void {
+    $key = $this->uniqueKey('stream', 'jpg');
 
-    $this->uploadFixture($fileName);
+    $this->putFixture($key);
 
-    $stream = $this->storage()->readStream($fileName);
+    $stream = $this->images()->stream($key);
 
     self::assertSame(
       self::fixtureBytes(),
       stream_get_contents($stream->resource()),
-      $this->describe('readStream must yield the exact bytes uploaded as ' . $fileName),
-    );
-  }
-
-  #[Test]
-  public function itHandlesFileNamesWithSpacesAndUnicode(): void {
-    $fileName = self::$runPrefix . '-üñíçødé image å.jpg';
-
-    $this->uploadFixture($fileName);
-
-    self::assertSame(
-      self::fixtureBytes(),
-      $this->storage()->readImage($fileName),
-      $this->describe('readImage must roundtrip a file name with spaces and unicode: ' . $fileName),
-    );
-
-    $this->storage()->delete($fileName);
-
-    self::assertFalse(
-      $this->storage()->exists($this->imagePath($fileName)),
-      $this->describe('delete must remove a file name with spaces and unicode: ' . $fileName),
+      $this->describe('stream must yield the exact bytes put as ' . $key->toString()),
     );
   }
 
   #[Test]
   public function itWritesAndReadsCacheEntriesOnRemoteBackend(): void {
-    $fileName = $this->uniqueFileName('cached', 'txt');
+    $key = $this->uniqueKey('cached', 'txt');
     $content = 'cached content for run ' . self::$runPrefix;
 
-    $this->storage()->writeToCache($fileName, $content);
+    $this->cache()->write($key, $content);
 
     self::assertTrue(
-      $this->storage()->existsInCache($fileName),
-      $this->describe('existsInCache must report true after writeToCache for ' . $fileName),
+      $this->cache()->has($key),
+      $this->describe('has must report true after write for ' . $key->toString()),
     );
     self::assertSame(
       $content,
-      $this->storage()->readFromCache($fileName),
-      $this->describe('readFromCache must return the exact content cached as ' . $fileName),
+      $this->cache()->read($key),
+      $this->describe('read must return the exact content cached as ' . $key->toString()),
     );
     self::assertNull(
-      $this->storage()->readFromCache($this->uniqueFileName('never-cached', 'txt')),
-      $this->describe('readFromCache must return null for an entry that was never cached'),
+      $this->cache()->read($this->uniqueKey('never-cached', 'txt')),
+      $this->describe('read must return null for an entry that was never cached'),
     );
   }
 
   #[Test]
   public function itDeletesIndividualCacheEntryOnRemoteBackend(): void {
-    $deleted = $this->uniqueFileName('cache-delete', 'txt');
-    $kept = $this->uniqueFileName('cache-keep', 'txt');
+    $deleted = $this->uniqueKey('cache-delete', 'txt');
+    $kept = $this->uniqueKey('cache-keep', 'txt');
 
-    $this->storage()->writeToCache($deleted, 'cache entry to delete');
-    $this->storage()->writeToCache($kept, 'cache entry to keep');
+    $this->cache()->write($deleted, 'cache entry to delete');
+    $this->cache()->write($kept, 'cache entry to keep');
 
-    $this->storage()->deleteFromCache($deleted);
+    $this->cache()->delete($deleted);
 
     self::assertFalse(
-      $this->storage()->existsInCache($deleted),
-      $this->describe('deleteFromCache must remove cache entry ' . $deleted),
+      $this->cache()->has($deleted),
+      $this->describe('delete must remove cache entry ' . $deleted->toString()),
     );
     self::assertTrue(
-      $this->storage()->existsInCache($kept),
-      $this->describe('deleteFromCache must not remove unrelated cache entry ' . $kept),
+      $this->cache()->has($kept),
+      $this->describe('delete must not remove unrelated cache entry ' . $kept->toString()),
     );
   }
 
   #[Test]
-  public function itDeletesImageCacheVariantsButKeepsOtherImageVariantsAndCollectionCover(): void {
-    $fileName = $this->uniqueFileName('variants', 'jpg');
-    $stem = BaseFileName::fromFileName($fileName)->toString();
-    $otherStem = BaseFileName::fromFileName($this->uniqueFileName('other-variants', 'jpg'))->toString();
-    $variants = [$stem . '-w200.jpg', $stem . '-w300-h300-crop.jpg', $stem . '-w200.webp'];
-    $survivors = [$otherStem . '-w200.jpg', $stem . '.avif'];
+  public function itPurgesImageCacheVariantsButKeepsOtherImageVariantsAndCollectionCover(): void {
+    $key = $this->uniqueKey('variants', 'jpg');
+    $other = $this->uniqueKey('other-variants', 'jpg');
+    $variants = [$key->variant('w200'), $key->variant('w300-h300-crop'), $key->variant('w200', 'webp')];
+    $survivors = [$other->variant('w200'), Key::of($key->stem(), 'avif')];
 
-    $this->uploadFixture($fileName);
+    $this->putFixture($key);
     $this->writeCacheEntries([...$variants, ...$survivors]);
 
-    $this->storage()->delete($fileName);
+    $this->cache()->purge($key);
 
-    self::assertFalse(
-      $this->storage()->exists($this->imagePath($fileName)),
-      $this->describe('delete must remove the original ' . $fileName),
+    self::assertTrue(
+      $this->images()->has($key),
+      $this->describe('purge must not remove the original ' . $key->toString()),
     );
     self::assertSame(
       [],
-      array_values(array_filter($variants, $this->storage()->existsInCache(...))),
-      $this->describe('delete must remove every cache variant of ' . $fileName),
+      array_values(array_filter($variants, $this->cache()->has(...))),
+      $this->describe('purge must remove every cache variant of ' . $key->toString()),
     );
     self::assertSame(
       $survivors,
-      array_values(array_filter($survivors, $this->storage()->existsInCache(...))),
-      $this->describe('delete must keep another image\'s variants and a collection cover sharing the stem'),
+      array_values(array_filter($survivors, $this->cache()->has(...))),
+      $this->describe('purge must keep another image\'s variants and a collection cover sharing the stem'),
     );
   }
 
   #[Test]
   public function itClearsRemoteCacheEntries(): void {
-    $first = $this->uniqueFileName('clear-one', 'txt');
-    $second = $this->uniqueFileName('clear-two', 'txt');
+    $first = $this->uniqueKey('clear-one', 'txt');
+    $second = $this->uniqueKey('clear-two', 'txt');
 
-    $this->storage()->writeToCache($first, 'one');
-    $this->storage()->writeToCache($second, 'two');
+    $this->cache()->write($first, 'one');
+    $this->cache()->write($second, 'two');
 
-    $this->storage()->clearCache();
+    $this->cache()->clear();
 
     self::assertFalse(
-      $this->storage()->existsInCache($first),
-      $this->describe('clearCache must remove cache entry ' . $first),
+      $this->cache()->has($first),
+      $this->describe('clear must remove cache entry ' . $first->toString()),
     );
     self::assertFalse(
-      $this->storage()->existsInCache($second),
-      $this->describe('clearCache must remove cache entry ' . $second),
-    );
-  }
-
-  #[Test]
-  public function itCreatesDirectoriesWhenSupported(): void {
-    $storage = $this->storage();
-
-    if (!$storage instanceof DirectoryStorageInterface) {
-      self::markTestSkipped(static::backendName() . ' storage does not expose directory operations.');
-    }
-
-    $directory = 'slink/' . self::$runPrefix . '-directory';
-
-    $storage->mkdir($directory);
-
-    self::assertTrue(
-      $storage->exists($directory),
-      $this->describe('mkdir must create directory ' . $directory),
+      $this->cache()->has($second),
+      $this->describe('clear must remove cache entry ' . $second->toString()),
     );
   }
 
@@ -325,29 +300,37 @@ abstract class StorageContractTestCase extends TestCase {
     return self::$storage;
   }
 
-  protected function imagePath(string $fileName): string {
-    if ($this->storage() instanceof ObjectStorageInterface) {
-      return $fileName;
+  protected function images(): StoreInterface {
+    return $this->storage()->store(Area::Images);
+  }
+
+  protected function cache(): StoreInterface {
+    return $this->storage()->store(Area::Cache);
+  }
+
+  protected static function join(string $root, Key $key): string {
+    if ($root === '') {
+      return $key->toString();
     }
 
-    return self::IMAGE_DIRECTORY . '/' . $fileName;
+    return $root . '/' . $key->toString();
   }
 
-  protected function uniqueFileName(string $label, string $extension): string {
-    return sprintf('%s-%s.%s', self::$runPrefix, $label, $extension);
+  protected function uniqueKey(string $label, string $extension): Key {
+    return Key::of(sprintf('%s-%s', self::$runPrefix, $label), $extension);
   }
 
-  protected function uploadFixture(string $fileName): void {
-    $this->storage()->upload(new File(self::fixturePath()), $fileName);
-    self::$uploadedFileNames[] = $fileName;
+  protected function putFixture(Key $key): void {
+    $this->images()->put($key, new File(self::fixturePath()));
+    self::$uploadedKeys[] = $key;
   }
 
   /**
-   * @param list<string> $fileNames
+   * @param list<Key> $keys
    */
-  protected function writeCacheEntries(array $fileNames): void {
-    foreach ($fileNames as $fileName) {
-      $this->storage()->writeToCache($fileName, 'cached ' . $fileName);
+  protected function writeCacheEntries(array $keys): void {
+    foreach ($keys as $key) {
+      $this->cache()->write($key, 'cached ' . $key->toString());
     }
   }
 
@@ -389,18 +372,6 @@ abstract class StorageContractTestCase extends TestCase {
     }
 
     StorageTestEnvironment::abortBackendNotReachable(static::backendName());
-  }
-
-  private static function prepareDirectories(AbstractStorage $storage): void {
-    if (!$storage instanceof DirectoryStorageInterface) {
-      return;
-    }
-
-    foreach (['slink', self::IMAGE_DIRECTORY, self::CACHE_DIRECTORY] as $directory) {
-      if (!$storage->exists($directory)) {
-        $storage->mkdir($directory);
-      }
-    }
   }
 
   protected function deterministicBytes(int $length): string {
