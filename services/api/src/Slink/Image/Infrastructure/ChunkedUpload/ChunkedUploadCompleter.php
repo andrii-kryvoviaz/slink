@@ -64,7 +64,6 @@ final readonly class ChunkedUploadCompleter {
     $file = $this->chunkStorage->assemble(
       $token->getUploadId(),
       \range(0, $token->getTotalChunks() - 1),
-      $token->getFileName(),
     );
 
     try {

@@ -9,11 +9,12 @@ use Slink\Image\Infrastructure\ChunkedUpload\UploadToken;
 use Slink\Shared\Infrastructure\Security\Voter\GuestAccessVoter;
 use Symfony\Component\HttpKernel\Attribute\AsController;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Routing\Requirement\Requirement;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 use UI\Http\Rest\Response\ApiResponse;
 
 #[AsController]
-#[Route(path: '/upload/chunked/{uploadId}', name: 'chunked_upload_status', methods: ['GET'])]
+#[Route(path: '/upload/chunked/{uploadId}', name: 'chunked_upload_status', requirements: ['uploadId' => Requirement::UUID], methods: ['GET'])]
 #[IsGranted(GuestAccessVoter::GUEST_UPLOAD_ALLOWED)]
 final readonly class StatusController {
   public function __construct(
