@@ -82,6 +82,7 @@
     { value: Locale.UK, label: 'Українська' },
     { value: Locale.JA, label: '日本語' },
     { value: Locale.ZH, label: '中文' },
+    { value: Locale.AR, label: 'العربية' },
   ];
 
   let isPreferencesFormLoading = useWritable(

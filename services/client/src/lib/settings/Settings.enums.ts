@@ -27,6 +27,7 @@ export enum Locale {
   UK = 'uk',
   JA = 'ja',
   ZH = 'zh',
+  AR = 'ar',
 }
 
 export type SettingsKey =

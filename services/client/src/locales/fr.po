@@ -5300,3 +5300,7 @@ msgstr "Le texte alternatif est une courte description écrite d'une image. Les 
 #: src/feature/Image/AltText/ImageAltText.svelte
 msgid "For good alt text: describe what the image shows in a sentence or two, starting with the most important detail. Include any important text that appears in the image, and skip “image of” or “picture of”, because screen readers already announce that it's an image."
 msgstr "Pour un bon texte alternatif : décrivez ce que montre l'image en une ou deux phrases, en commençant par le détail le plus important. Incluez tout texte important visible dans l'image et évitez « image de » ou « photo de », car les lecteurs d'écran annoncent déjà qu'il s'agit d'une image."
+
+#: src/routes/preferences/+page.svelte
+msgid "العربية"
+msgstr "العربية"
