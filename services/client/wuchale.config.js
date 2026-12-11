@@ -27,7 +27,7 @@ const isRoutePath = (text) => String(text.body).startsWith('/');
 const asJsModule = (file) => file.replace(/\.svelte\.ts$/, '.svelte.js');
 
 export default defineConfig({
-  locales: ['en', 'de', 'es', 'fr', 'it', 'pl', 'uk', 'ja', 'zh'],
+  locales: ['en', 'de', 'es', 'fr', 'it', 'pl', 'uk', 'ja', 'zh', 'ar'],
   adapters: {
     main: svelte({
       loader: 'sveltekit',

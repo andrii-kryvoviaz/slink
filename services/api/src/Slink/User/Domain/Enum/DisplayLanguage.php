@@ -18,4 +18,5 @@ enum DisplayLanguage: string {
   case Uk = 'uk';
   case Ja = 'ja';
   case Zh = 'zh';
+  case Ar = 'ar';
 }
