@@ -1,10 +1,8 @@
 <script lang="ts">
   import {
+    Item,
     ShareAttributes,
     Popover as SharePopover,
-    Provider as ShareProvider,
-    createShare,
-    getShareStateRegistry,
   } from '@slink/feature/Share';
   import { FormattedDate } from '@slink/feature/Text';
   import { Button } from '@slink/ui/components/button';
@@ -21,8 +19,6 @@
   }
 
   let { share, onUnpublished }: Props = $props();
-
-  const registry = getShareStateRegistry();
 
   const dimensionsLabel = $derived.by<string | null>(() => {
     const { width, height } = share.variant;
@@ -46,93 +42,64 @@
     Math.floor(new Date(share.createdAt).getTime() / 1000),
   );
 
-  const shareState = createShare({
-    fetchShare: () => Promise.resolve(toShareResponse()),
-    initial: toShareResponse(),
-    registry,
-    onUnpublished: async (shareId) => {
-      await onUnpublished(shareId);
-      registry?.forget(shareId);
-    },
-  });
-
-  function toShareResponse() {
-    return {
-      shareId: share.shareId,
-      shareUrl: share.shareUrl,
-      type: share.type,
-      created: true,
-      expiresAt: share.expiresAt,
-      requiresPassword: share.requiresPassword,
-    };
-  }
-
-  const expiresAtIso = $derived(
-    shareState.expiration.date?.toISOString() ?? null,
-  );
-  const requiresPassword = $derived(shareState.password.isProtected);
-  const isExpired = $derived(shareState.expiration.isExpired);
-  const hasAttributes = $derived(requiresPassword || expiresAtIso !== null);
-
   const theme = publishedLinks();
 </script>
 
-<div class={theme.row()}>
-  <div class={theme.content()}>
-    {#if dimensionsLabel}
-      <span class={theme.dimensions()}>
-        {dimensionsLabel}
-      </span>
-    {/if}
+<Item {share} {onUnpublished}>
+  {#snippet children(state)}
+    <div class={theme.row()}>
+      <div class={theme.content()}>
+        {#if dimensionsLabel}
+          <span class={theme.dimensions()}>
+            {dimensionsLabel}
+          </span>
+        {/if}
 
-    {#if share.variant.filter || share.variant.format}
-      <div class={theme.modifiers()}>
-        {#if share.variant.format}
-          <span class={theme.modifierFormat()}>
-            {share.variant.format.toUpperCase()}
-          </span>
+        {#if share.variant.filter || share.variant.format}
+          <div class={theme.modifiers()}>
+            {#if share.variant.format}
+              <span class={theme.modifierFormat()}>
+                {share.variant.format.toUpperCase()}
+              </span>
+            {/if}
+            {#if share.variant.filter}
+              <span class={theme.modifierFilter()}>
+                {share.variant.filter.toUpperCase()}
+              </span>
+            {/if}
+          </div>
         {/if}
-        {#if share.variant.filter}
-          <span class={theme.modifierFilter()}>
-            {share.variant.filter.toUpperCase()}
-          </span>
-        {/if}
+
+        <ShareAttributes
+          requiresPassword={state.password.isProtected}
+          expiresAt={state.expiration.date}
+          isExpired={state.expiration.isExpired}
+        />
       </div>
-    {/if}
 
-    {#if hasAttributes}
-      <ShareAttributes
-        {requiresPassword}
-        expiresAt={expiresAtIso}
-        {isExpired}
-        emptyFallback={false}
-      />
-    {/if}
-  </div>
+      <span class={theme.date()} title={share.createdAt}>
+        <FormattedDate date={createdTimestamp} showTime={false} />
+      </span>
 
-  <span class={theme.date()} title={share.createdAt}>
-    <FormattedDate date={createdTimestamp} showTime={false} />
-  </span>
-
-  <div class={theme.actions()}>
-    <ShareProvider state={shareState}>
-      <SharePopover
-        triggerLabel="Share actions"
-        onUnpublish={shareState.unpublish}
-      >
-        {#snippet trigger()}
-          <Button
-            variant="invisible"
-            size="icon"
-            padding="none"
-            rounded="md"
-            aria-label="Share actions"
-            class={theme.actionTrigger()}
-          >
-            <Icon icon="lucide:ellipsis" class="h-4 w-4" />
-          </Button>
-        {/snippet}
-      </SharePopover>
-    </ShareProvider>
-  </div>
-</div>
+      <div class={theme.actions()}>
+        <SharePopover
+          triggerLabel="Share actions"
+          onUnpublish={state.unpublish}
+        >
+          {#snippet trigger()}
+            <Button
+              variant="invisible"
+              size="icon"
+              padding="none"
+              rounded="md"
+              aria-label="Share actions"
+              class={theme.actionTrigger()}
+            >
+              <Icon icon="lucide:ellipsis" class="h-4 w-4" />
+            </Button>
+          {/snippet}
+        </SharePopover>
+      </div>
+    </div>
+  {/snippet}
+</Item>

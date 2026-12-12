@@ -1,25 +1,26 @@
 <script lang="ts" generics="T">
-  import { type Snippet } from 'svelte';
-  import { twMerge } from 'tailwind-merge';
+  import { arrange } from '@slink/feature/Layout/Masonry/arrange';
+  import { type Snippet, onDestroy } from 'svelte';
+  import { tv } from 'tailwind-variants';
 
-  import { MediaQuery } from 'svelte/reactivity';
+  import { on } from 'svelte/events';
+  import { SvelteMap } from 'svelte/reactivity';
 
   type Breakpoint = 'xs' | 'sm' | 'md' | 'lg' | 'xl';
   type BreakpointColumns = Partial<Record<Breakpoint, number>>;
-  type BreakpointGap = Partial<Record<Breakpoint, number>>;
 
   type MasonryItem = T & { id: string };
 
   interface Props {
     items: MasonryItem[];
     columns?: BreakpointColumns;
-    gaps?: BreakpointGap;
     class?: string;
     itemTemplate: Snippet<[MasonryItem]>;
-    getItemWeight?: (item: MasonryItem) => number;
   }
 
-  const breakpoints = ['xs', 'sm', 'md', 'lg', 'xl'] as Breakpoint[];
+  const grid = tv({
+    base: 'masonry grid items-start supports-[display:grid-lanes]:[display:grid-lanes] border-box gap-5 grid-cols-[repeat(var(--columns),minmax(0,1fr))] [--columns:var(--xs)] sm:[--columns:var(--sm)] md:[--columns:var(--md)] lg:[--columns:var(--lg)] xl:[--columns:var(--xl)]',
+  });
 
   let {
     items,
@@ -28,109 +29,94 @@
       md: 2,
       xl: 3,
     },
-    gaps = {
-      xs: 5,
-    },
+    class: className,
     itemTemplate,
-    getItemWeight = () => 1,
-    ...props
   }: Props = $props();
 
-  const mediaQueries = {
-    sm: new MediaQuery('(min-width: 640px)'),
-    md: new MediaQuery('(min-width: 768px)'),
-    lg: new MediaQuery('(min-width: 1024px)'),
-    xl: new MediaQuery('(min-width: 1280px)'),
-  };
-
-  const getCurrentBreakpoint = (): Breakpoint => {
-    if (mediaQueries.xl.current) return 'xl';
-    if (mediaQueries.lg.current) return 'lg';
-    if (mediaQueries.md.current) return 'md';
-    if (mediaQueries.sm.current) return 'sm';
-    return 'xs';
-  };
-
-  let currentBreakpoint = $derived(getCurrentBreakpoint());
-
-  let currentColumnCount = $derived.by(() => {
-    let current = currentBreakpoint;
-
-    while (!columns[current] && current !== 'xs') {
-      current = breakpoints[breakpoints.indexOf(current) - 1];
-    }
-
-    return columns[current] || 1;
+  const counts = $derived.by(() => {
+    const xs = columns.xs ?? 1;
+    const sm = columns.sm ?? xs;
+    const md = columns.md ?? sm;
+    const lg = columns.lg ?? md;
+    const xl = columns.xl ?? lg;
+    return { xs, sm, md, lg, xl };
   });
 
-  let gapClasses = $derived.by(() => {
-    return breakpoints.map((breakpoint) => {
-      const gap = gaps[breakpoint];
-      const breakpointAlias = breakpoint === 'xs' ? '' : `${breakpoint}:`;
+  const heights = new SvelteMap<string, number>();
+  const pending = new Map<string, number>();
+  let frame: number | undefined;
+  let geometry = $state({ columns: 0, gap: 0 });
+  const positions = $derived.by(() => {
+    if (!geometry.columns) return [];
 
-      if (!gap) {
-        return '';
-      }
-
-      return `${breakpointAlias}gap-${gap}`;
-    });
-  });
-
-  let classes = $derived(
-    twMerge(
-      'masonry grid border-box',
-      `grid-cols-${currentColumnCount}`,
-      props.class,
-      gapClasses,
-    ),
-  );
-  let classesColumn = $derived(
-    twMerge('masonry-column h-max columns-1 flex flex-col', gapClasses),
-  );
-
-  const findMinIndex = (weights: number[]): number => {
-    let minIdx = 0;
-    for (let i = 1; i < weights.length; i++) {
-      if (weights[i] < weights[minIdx]) {
-        minIdx = i;
-      }
-    }
-    return minIdx;
-  };
-
-  const distributeItems = (
-    items: MasonryItem[],
-    columnCount: number,
-    weightFn: (item: MasonryItem) => number,
-  ): MasonryItem[][] => {
-    const columns: MasonryItem[][] = Array.from(
-      { length: columnCount },
-      () => [],
-    );
-    const columnWeights = new Array(columnCount).fill(0);
-
+    const measured = [];
     for (const item of items) {
-      const minIndex = findMinIndex(columnWeights);
-      columns[minIndex].push(item);
-      columnWeights[minIndex] += weightFn(item);
+      const height = heights.get(item.id);
+      if (height === undefined) break;
+      measured.push(height);
     }
+    return arrange(measured, geometry.columns, geometry.gap);
+  });
 
-    return columns;
-  };
+  function measure(id: string, rect: DOMRectReadOnly | null | undefined) {
+    if (!rect || !geometry.columns) return;
 
-  let sortedItems: MasonryItem[][] = $derived(
-    distributeItems(items, currentColumnCount, getItemWeight),
-  );
+    pending.set(id, rect.height);
+    frame ??= requestAnimationFrame(() => {
+      frame = undefined;
+      for (const [id, height] of pending) heights.set(id, height);
+      pending.clear();
+    });
+  }
+
+  function release(id: string) {
+    return () => () => {
+      pending.delete(id);
+      heights.delete(id);
+    };
+  }
+
+  onDestroy(() => {
+    if (frame !== undefined) cancelAnimationFrame(frame);
+  });
+
+  function layout(_counts: typeof counts) {
+    return (node: HTMLDivElement) => {
+      if (CSS.supports('display', 'grid-lanes')) return;
+
+      function measure() {
+        const style = getComputedStyle(node);
+        const columns = Number(style.getPropertyValue('--columns'));
+        if (!Number.isInteger(columns) || columns < 1) return;
+        const gap = Number.parseFloat(style.rowGap) || 0;
+        geometry = { columns, gap };
+      }
+
+      measure();
+      return on(window, 'resize', measure);
+    };
+  }
 </script>
 
-<div class={classes}>
-  {#each sortedItems as column}
-    <div class={classesColumn}>
-      {#each column as item (item.id)}
-        <div class="masonry-item">
-          {@render itemTemplate(item)}
-        </div>
-      {/each}
+<div
+  class={grid({ class: className })}
+  {@attach layout(counts)}
+  style:--xs={counts.xs}
+  style:--sm={counts.sm}
+  style:--md={counts.md}
+  style:--lg={counts.lg}
+  style:--xl={counts.xl}
+>
+  {#each items as item, index (item.id)}
+    {@const id = item.id}
+    <div
+      class="masonry-item min-w-0"
+      bind:contentRect={null, (rect) => measure(id, rect)}
+      {@attach release(id)}
+      style:grid-area={positions[index]?.area}
+      style:margin-block-start={positions[index]?.offset}
+    >
+      {@render itemTemplate(item)}
     </div>
   {/each}
 </div>

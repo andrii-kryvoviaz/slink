@@ -194,24 +194,20 @@
     {/if}
 
     {#if providers.length > 0}
-      <div class={localAuthEnabled ? 'mt-5' : ''}>
-        {#if localAuthEnabled}
-          <div class="relative flex items-center">
-            <div class="flex-grow border-t border-border/60"></div>
-            <span
-              class="mx-4 shrink-0 text-xs text-ring uppercase tracking-wide"
-            >
-              or continue with
-            </span>
-            <div class="flex-grow border-t border-border/60"></div>
-          </div>
-        {/if}
-
-        <div class={['space-y-3', localAuthEnabled && 'mt-4']}>
-          {#each providers as provider (provider.slug)}
-            <SsoProviderButton {provider} />
-          {/each}
+      {#if localAuthEnabled}
+        <div class="relative mt-5 mb-4 flex items-center">
+          <div class="flex-grow border-t border-border/60"></div>
+          <span class="mx-4 shrink-0 text-xs text-ring uppercase tracking-wide">
+            or continue with
+          </span>
+          <div class="flex-grow border-t border-border/60"></div>
         </div>
+      {/if}
+
+      <div class="space-y-3">
+        {#each providers as provider (provider.slug)}
+          <SsoProviderButton {provider} />
+        {/each}
       </div>
     {/if}
   </div>

@@ -1,10 +1,11 @@
 <script lang="ts">
-  import { LoadMoreButton } from '@slink/feature/Action';
+  import { ApiClient } from '@slink/api';
   import {
     CollectionPickerList,
     CreateCollectionDialog,
   } from '@slink/feature/Collection';
   import {
+    Batch,
     BatchPickerAction,
     DeleteAction,
     DownloadAction,
@@ -12,7 +13,6 @@
     HistoryListView,
     SelectionActionBar,
     VisibilityAction,
-    createBatchActionsState,
     createBatchCollectionPickerState,
     createBatchTagPickerState,
   } from '@slink/feature/Image';
@@ -30,403 +30,254 @@
     TagMatchModeToggle,
     TagPickerList,
   } from '@slink/feature/Tag';
+  import * as Feed from '@slink/feeds/core';
   import { Button } from '@slink/ui/components/button';
   import { DataTable } from '@slink/ui/components/data-table';
   import { FilterSummary } from '@slink/ui/components/filter';
-  import { ViewModeLayout } from '@slink/ui/components/view-mode-layout';
-  import { tick, untrack } from 'svelte';
 
   import { plural } from '#lib/utils/i18n/index.js';
-  import { page } from '$app/state';
   import Icon from '@iconify/svelte';
   import { fade } from 'svelte/transition';
 
-  import type { Tag as TagType } from '@slink/api/Resources/TagResource';
-  import type { CollectionReference } from '@slink/api/Response/Collection/CollectionResponse';
+  import type { Tag } from '@slink/api/Resources/TagResource';
 
-  import { skeleton } from '@slink/lib/actions/skeleton';
-  import { createTagFilterManager } from '@slink/lib/composables/useTagFilterUrl';
   import { supportedViewModes } from '@slink/lib/settings';
-  import { createSelectionState } from '@slink/lib/state/SelectionState.svelte';
-  import { useUploadHistoryFeed } from '@slink/lib/state/UploadHistoryFeed.svelte';
+  import { Resource } from '@slink/lib/state/core/resource.svelte';
+  import { images } from '@slink/lib/state/entity';
+  import * as listings from '@slink/lib/state/feed/listings';
 
-  import { cn } from '@slink/utils/ui';
+  import { graceful } from '@slink/utils/async/graceful';
+  import { same } from '@slink/utils/object/same';
 
-  import type { PageServerData } from './$types';
+  import type { PageProps } from './$types';
 
-  interface Props {
-    data: PageServerData;
-  }
+  let { data }: PageProps = $props();
 
-  let { data }: Props = $props();
+  const settings = $derived(data.settings);
+  const { feed, filter, selection } = listings.history.open(data);
+  const batch = new Batch(selection, images());
+  const collectionPicker = createBatchCollectionPickerState(batch);
+  const tagPicker = createBatchTagPickerState(batch);
+  const columns = createHistoryColumns(selection, () => feed.items);
 
-  const { settings } = page.data;
-
-  const historyFeedState = useUploadHistoryFeed();
-  historyFeedState.hydrate({ hasItems: data.hasAny });
-
-  if (historyFeedState.hasItems) {
-    historyFeedState.reload();
-  }
-  const tagFilterManager = $derived(
-    createTagFilterManager(new URL(page.url.href)),
-  );
-  const selectionState = createSelectionState({
-    select: 'Select image',
-    deselect: 'Deselect image',
-  });
-
-  let isWritingUrlFromState = false;
-
-  const syncStateToUrl = async (writer: () => Promise<void> | void) => {
-    isWritingUrlFromState = true;
-    try {
-      await writer();
-      await tick();
-    } finally {
-      isWritingUrlFromState = false;
-    }
-  };
-
-  $effect(() => {
-    const search = page.url.search;
-    if (isWritingUrlFromState) return;
-
-    untrack(() => {
-      const currentIds = historyFeedState.tagFilter.selectedTags
-        .map((t: TagType) => t.id)
-        .sort()
-        .join(',');
-      const urlTagParam = new URLSearchParams(search).get('tagIds');
-      const urlIds = urlTagParam
-        ? urlTagParam.split(',').filter(Boolean).sort().join(',')
-        : '';
-
-      if (currentIds === urlIds) return;
-
-      loadTagFiltersFromUrl();
-    });
-  });
-
-  const batchActions = createBatchActionsState(
-    selectionState,
-    () => historyFeedState.items,
-  );
-
-  const batchCollectionPicker = createBatchCollectionPickerState(batchActions);
-  const batchTagPicker = createBatchTagPickerState(batchActions);
-
-  const historyColumns = createHistoryColumns(
-    () => selectionState,
-    () => historyFeedState.items.map((item) => item.id),
-    {
-      onDelete: onImageDelete,
-      onCollectionChange: onCollectionChange,
-      onTagChange: onTagChange,
+  let picked = data.selectedTags;
+  const tags = new Resource(
+    () => filter.current.tagIds,
+    (_signal, ids) => {
+      const known = picked.map((tag) => tag.id);
+      if (same(ids, known)) return Promise.resolve(picked);
+      return graceful(() => ApiClient.tag.getByIds(ids), []);
     },
+    data.selectedTags,
   );
+  const active = $derived(filter.current.tagIds.length > 0);
 
-  async function onImageDelete(id: string) {
-    await historyFeedState.removeItems([id]);
+  function change(next: Tag[], requireAllTags: boolean) {
+    picked = next;
+    return filter.set({ tagIds: next.map((tag) => tag.id), requireAllTags });
   }
 
-  function onCollectionChange(
-    imageId: string,
-    collections: CollectionReference[],
-  ) {
-    historyFeedState.update(imageId, { collections });
+  function clear() {
+    return change([], false);
   }
 
-  function onTagChange(imageId: string, tags: TagType[]) {
-    historyFeedState.update(imageId, { tags });
+  function match(requireAllTags: boolean) {
+    return filter.set({ ...filter.current, requireAllTags });
   }
-
-  const loadTagFiltersFromUrl = async () => {
-    try {
-      const { tags, requireAllTags } = await tagFilterManager.loadFromUrl();
-
-      if (tags.length > 0) {
-        historyFeedState.setTagFilter(tags, requireAllTags);
-        await historyFeedState.load();
-      } else if (historyFeedState.needsLoad) {
-        historyFeedState.load();
-      }
-    } catch (error) {
-      console.error('Failed to load tag filters from URL:', error);
-      if (historyFeedState.needsLoad) {
-        historyFeedState.load();
-      }
-    }
-  };
-
-  const handleTagFilterChange = (tags: TagType[], requireAllTags: boolean) =>
-    syncStateToUrl(async () => {
-      historyFeedState.setTagFilter(tags, requireAllTags);
-      await tagFilterManager.updateUrl(tags, requireAllTags);
-      await historyFeedState.load();
-    });
-
-  const handleClearTagFilter = () =>
-    syncStateToUrl(async () => {
-      historyFeedState.clearTagFilter();
-      await tagFilterManager.clearUrl();
-      await historyFeedState.load();
-    });
-
-  const handleMatchModeChange = (requireAllTags: boolean) =>
-    syncStateToUrl(async () => {
-      const tags = historyFeedState.tagFilter.selectedTags;
-      historyFeedState.setTagFilter(tags, requireAllTags);
-      await tagFilterManager.updateUrl(tags, requireAllTags);
-      await historyFeedState.load();
-    });
-
-  const handleSelectAll = () => {
-    const allIds = historyFeedState.items.map((item) => item.id);
-    selectionState.selectAll(allIds);
-  };
-
-  const handleDeselectAll = () => {
-    selectionState.deselectAll();
-  };
 </script>
 
 <svelte:head>
   <title>Upload History | Slink</title>
 </svelte:head>
 
-<section>
-  <div
-    class={cn(
-      'flex flex-col px-4 py-6 sm:px-6 w-full',
-      selectionState.hasSelection && 'pb-24',
-    )}
-    use:skeleton={{ feed: historyFeedState }}
-  >
-    <div in:fade={{ duration: 300 }}>
-      <PageHeader size="md">
-        {#snippet title()}Upload History{/snippet}
-        {#snippet subtitle()}View and manage your uploaded images{/snippet}
-        {#snippet actions()}
-          <ViewModeToggle
-            value={settings.history.viewMode}
-            modes={supportedViewModes.history}
-            on={{
-              change: (mode) => {
-                settings.history = { viewMode: mode };
-              },
-            }}
-          />
-        {/snippet}
-        <div>
-          <TagFilter
-            selectedTags={historyFeedState.tagFilter.selectedTags}
-            requireAllTags={historyFeedState.tagFilter.requireAllTags}
-            onFilterChange={handleTagFilterChange}
-            disabled={historyFeedState.isLoading}
-            variant="neon"
-          />
-
-          <FilterSummary
-            count={historyFeedState.tagFilter.selectedTags.length}
-            countLabel={plural(historyFeedState.tagFilter.selectedTags.length, [
-              '# tag',
-              '# tags',
-            ])}
-            visible={historyFeedState.hasActiveFilter}
-            onClear={handleClearTagFilter}
-            disabled={historyFeedState.isLoading}
-            label="Filtering by"
-          >
-            {#snippet extras()}
-              {#if historyFeedState.tagFilter.selectedTags.length > 1}
-                <div class="w-px h-3.5 bg-border-strong hidden sm:block"></div>
-                <TagMatchModeToggle
-                  requireAllTags={historyFeedState.tagFilter.requireAllTags}
-                  onChange={handleMatchModeChange}
-                  disabled={historyFeedState.isLoading}
-                />
-              {/if}
-            {/snippet}
-          </FilterSummary>
-        </div>
-      </PageHeader>
-    </div>
-
-    <ViewModeLayout
-      feed={historyFeedState}
-      mode={settings.history.viewMode}
-      shouldSkipInitialLoad={() => tagFilterManager.hasFiltersInUrl()}
-      config={{
-        grid: { pageSize: false },
-        list: { pageSize: false },
-        table: {
-          columns: historyColumns,
-        },
-      }}
+<Feed.Root {feed}>
+  <section>
+    <div
+      class="flex flex-col px-4 py-6 sm:px-6 w-full"
+      class:pb-24={selection.count > 0}
     >
-      {#snippet loading(mode)}
-        <HistorySkeleton count={12} viewMode={mode} />
-      {/snippet}
-      {#snippet grid(_ctx)}
-        <HistoryGridView
-          items={historyFeedState.items}
-          {selectionState}
-          on={{
-            delete: onImageDelete,
-            collectionChange: onCollectionChange,
-            tagChange: onTagChange,
-          }}
-        />
-      {/snippet}
-      {#snippet list(_ctx)}
-        <HistoryListView
-          items={historyFeedState.items}
-          {selectionState}
-          on={{
-            delete: onImageDelete,
-            collectionChange: onCollectionChange,
-            tagChange: onTagChange,
-          }}
-        />
-      {/snippet}
-      {#snippet table({ table: historyTable, feed })}
-        <DataTable
-          table={historyTable!}
-          isLoading={feed.isLoading}
-          onRowClick={(item) => selectionState.select(item.id)}
-        />
-      {/snippet}
-      {#snippet empty()}
-        {#if historyFeedState.hasActiveFilter}
-          <EmptyState
-            kind="no-results"
-            icon="heroicons:funnel"
-            title="No images match these tags"
-            description="Try removing a tag, or clear all filters."
-          >
-            {#snippet action()}
-              <Button
-                variant="outline"
-                size="sm"
-                rounded="lg"
-                onclick={handleClearTagFilter}
-              >
-                Clear filters
-              </Button>
-            {/snippet}
-          </EmptyState>
-        {:else}
-          <EmptyState
-            kind="first-use"
-            title="No uploads yet"
-            description="Every image you upload lands here, with links ready to share and full control over visibility."
-          >
-            {#snippet preview()}
-              <GhostPreview mode={settings.history.viewMode} />
-            {/snippet}
-            {#snippet action()}
-              <Button variant="primary" size="md" rounded="lg" href="/upload">
-                <Icon icon="ph:upload-simple" class="h-4 w-4" />
-                Upload an image
-              </Button>
-            {/snippet}
-          </EmptyState>
-        {/if}
-      {/snippet}
-      {#snippet more()}
-        <LoadMoreButton
-          class="mt-8"
-          visible={historyFeedState.hasMore}
-          loading={historyFeedState.isLoading}
-          onclick={() =>
-            historyFeedState.nextPage({
-              debounce: 300,
-            })}
-          variant="modern"
-          rounded="full"
-        >
-          {#snippet text()}
-            <span>View More</span>
+      <div in:fade={{ duration: 300 }}>
+        <PageHeader size="md">
+          {#snippet title()}Upload History{/snippet}
+          {#snippet subtitle()}View and manage your uploaded images{/snippet}
+          {#snippet actions()}
+            <ViewModeToggle
+              value={settings.history.viewMode}
+              modes={supportedViewModes.history}
+              on={{
+                change: (mode) => {
+                  settings.history.viewMode = mode;
+                },
+              }}
+            />
           {/snippet}
-        </LoadMoreButton>
+          <div>
+            <TagFilter
+              selectedTags={tags.value ?? []}
+              requireAllTags={filter.current.requireAllTags}
+              onFilterChange={change}
+              disabled={feed.status.loading}
+              variant="neon"
+            />
+
+            <FilterSummary
+              count={filter.current.tagIds.length}
+              countLabel={plural(filter.current.tagIds.length, [
+                '# tag',
+                '# tags',
+              ])}
+              visible={active}
+              onClear={clear}
+              disabled={feed.status.loading}
+              label="Filtering by"
+            >
+              {#snippet extras()}
+                {#if filter.current.tagIds.length > 1}
+                  <div
+                    class="w-px h-3.5 bg-border-strong hidden sm:block"
+                  ></div>
+                  <TagMatchModeToggle
+                    requireAllTags={filter.current.requireAllTags}
+                    onChange={match}
+                    disabled={feed.status.loading}
+                  />
+                {/if}
+              {/snippet}
+            </FilterSummary>
+          </div>
+        </PageHeader>
+      </div>
+
+      <Feed.Layout mode={settings.history.viewMode}>
+        <Feed.Mode is="grid" pageSize={false}>
+          <HistoryGridView items={feed.items} {selection} />
+        </Feed.Mode>
+        <Feed.Mode is="list" pageSize={false}>
+          <HistoryListView items={feed.items} {selection} />
+        </Feed.Mode>
+        <Feed.Table is="table" {columns}>
+          {#snippet children(historyTable)}
+            <DataTable
+              table={historyTable}
+              isLoading={feed.status.loading}
+              onRowClick={(item) => selection.select(item.id)}
+            />
+          {/snippet}
+        </Feed.Table>
+        <Feed.Toolbar />
+        <Feed.Content>
+          {#snippet loading(mode)}
+            <HistorySkeleton count={12} viewMode={mode} />
+          {/snippet}
+          {#snippet empty()}
+            {#if active}
+              <EmptyState
+                kind="no-results"
+                icon="heroicons:funnel"
+                title="No images match these tags"
+                description="Try removing a tag, or clear all filters."
+              >
+                {#snippet action()}
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    rounded="lg"
+                    onclick={clear}
+                  >
+                    Clear filters
+                  </Button>
+                {/snippet}
+              </EmptyState>
+            {:else}
+              <EmptyState
+                kind="first-use"
+                title="No uploads yet"
+                description="Every image you upload lands here, with links ready to share and full control over visibility."
+              >
+                {#snippet preview()}
+                  <GhostPreview mode={settings.history.viewMode} />
+                {/snippet}
+                {#snippet action()}
+                  <Button
+                    variant="primary"
+                    size="md"
+                    rounded="lg"
+                    href="/upload"
+                  >
+                    <Icon icon="ph:upload-simple" class="h-4 w-4" />
+                    Upload an image
+                  </Button>
+                {/snippet}
+              </EmptyState>
+            {/if}
+          {/snippet}
+          {#snippet more()}
+            <Feed.More>
+              <span>View More</span>
+            </Feed.More>
+          {/snippet}
+        </Feed.Content>
+      </Feed.Layout>
+    </div>
+  </section>
+
+  {#if selection.count > 0 && !feed.replacing}
+    <SelectionActionBar
+      selectedCount={selection.count}
+      totalCount={feed.items.length}
+      onSelectAll={() => selection.all(feed.items.map((item) => item.id))}
+      onDeselectAll={() => selection.clear()}
+      onCancel={() => selection.exit()}
+    >
+      {#snippet actions()}
+        <VisibilityAction
+          selectedCount={selection.count}
+          loading={batch.isLoading}
+          onAction={batch.updateVisibility}
+        />
+        <BatchPickerAction
+          icon="lucide:folder"
+          label="Collection"
+          confirmLabel="Add to Collection"
+          selectedCount={selection.count}
+          loading={batch.isLoading}
+          state={collectionPicker}
+        >
+          {#snippet children(collections, list)}
+            <CollectionPickerList {collections} {...list} />
+          {/snippet}
+        </BatchPickerAction>
+        <BatchPickerAction
+          icon="lucide:tag"
+          label="Tag"
+          confirmLabel="Assign Tags"
+          selectedCount={selection.count}
+          loading={batch.isLoading}
+          state={tagPicker}
+        >
+          {#snippet children(tags, list)}
+            <TagPickerList {tags} {...list} />
+          {/snippet}
+        </BatchPickerAction>
+        <DownloadAction loading={batch.isLoading} onAction={batch.download} />
+        <div class="h-6 w-px bg-border"></div>
+        <DeleteAction
+          selectedCount={selection.count}
+          loading={batch.isLoading}
+          onAction={batch.delete}
+        />
       {/snippet}
-    </ViewModeLayout>
-  </div>
-</section>
+    </SelectionActionBar>
+  {/if}
 
-{#if selectionState.hasSelection}
-  <SelectionActionBar
-    selectedCount={selectionState.selectedCount}
-    totalCount={historyFeedState.items.length}
-    onSelectAll={handleSelectAll}
-    onDeselectAll={handleDeselectAll}
-    onCancel={() => selectionState.exitSelectionMode()}
-  >
-    {#snippet actions()}
-      <VisibilityAction
-        selectedCount={selectionState.selectedCount}
-        loading={batchActions.isLoading}
-        onAction={batchActions.updateVisibility}
-      />
-      <BatchPickerAction
-        icon="lucide:folder"
-        label="Collection"
-        confirmLabel="Add to Collection"
-        selectedCount={selectionState.selectedCount}
-        pendingCount={batchCollectionPicker.selection.changeCount}
-        loading={batchActions.isLoading}
-        bind:open={batchCollectionPicker.open}
-        onOpen={batchCollectionPicker.handleOpen}
-        onApply={batchCollectionPicker.apply}
-      >
-        <CollectionPickerList
-          collections={batchCollectionPicker.picker.items}
-          isLoading={batchCollectionPicker.picker.isLoading}
-          variant="popover"
-          showSearch
-          getItemState={(id) => batchCollectionPicker.selection.getState(id)}
-          onToggle={(collection) =>
-            batchCollectionPicker.selection.toggle(collection.id)}
-          create={{ detailed: batchCollectionPicker.handleCreateNew }}
-          onSearch={(term) => batchCollectionPicker.picker.search(term)}
-        />
-      </BatchPickerAction>
-      <BatchPickerAction
-        icon="lucide:tag"
-        label="Tag"
-        confirmLabel="Assign Tags"
-        selectedCount={selectionState.selectedCount}
-        pendingCount={batchTagPicker.selection.changeCount}
-        loading={batchActions.isLoading}
-        bind:open={batchTagPicker.open}
-        onOpen={batchTagPicker.handleOpen}
-        onApply={batchTagPicker.apply}
-      >
-        <TagPickerList
-          tags={batchTagPicker.picker.items}
-          isLoading={batchTagPicker.picker.isLoading}
-          variant="popover"
-          showSearch
-          getItemState={(id) => batchTagPicker.selection.getState(id)}
-          onToggle={(tag) => batchTagPicker.selection.toggle(tag.id)}
-          create={{ detailed: batchTagPicker.handleCreateNew }}
-          onSearch={(term) => batchTagPicker.picker.search(term)}
-        />
-      </BatchPickerAction>
-      <DownloadAction
-        loading={batchActions.isLoading}
-        onAction={batchActions.download}
-      />
-      <div class="h-6 w-px bg-border"></div>
-      <DeleteAction
-        selectedCount={selectionState.selectedCount}
-        loading={batchActions.isLoading}
-        onAction={batchActions.delete}
-      />
-    {/snippet}
-  </SelectionActionBar>
-{/if}
-
-<CreateCollectionDialog modalState={batchCollectionPicker.modal} />
-<CreateTagDialog modalState={batchTagPicker.modal} />
+  <CreateCollectionDialog
+    bind:open={collectionPicker.creating}
+    onCreated={(item) => collectionPicker.picker.addItem(item)}
+    onClose={collectionPicker.resume}
+  />
+  <CreateTagDialog
+    bind:open={tagPicker.creating}
+    onCreated={(item) => tagPicker.picker.addItem(item)}
+    onClose={tagPicker.resume}
+  />
+</Feed.Root>

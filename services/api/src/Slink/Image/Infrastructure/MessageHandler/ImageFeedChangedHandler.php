@@ -40,7 +40,7 @@ final readonly class ImageFeedChangedHandler {
 
       $this->publisher->publish(ImageTopic::feed(), [
         'event' => $eventType->value,
-        'image' => $this->serializer->normalize($image, context: ['groups' => ['public']]),
+        'image' => $this->serializer->normalize($image, context: ['groups' => ['public', 'feed']]),
       ], private: true);
       return;
     }

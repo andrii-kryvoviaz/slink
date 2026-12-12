@@ -2,6 +2,8 @@ import type { Reroute } from '@sveltejs/kit/hooks';
 
 import { shareRoutes } from '#lib/routes/share.js';
 
+import { locked } from '@slink/api/Response/Error/Locked';
+
 type ShareRerouteRule = {
   match: RegExp;
   probe: (url: URL, match: RegExpMatchArray) => string;
@@ -46,7 +48,7 @@ export class ShareReroute {
       const probe = await fetch(rule.probe(url, match));
 
       if (probe.status === 423) {
-        const { shareId } = (await probe.json()) as { shareId?: string };
+        const { shareId } = locked.parse(await probe.json());
         if (!shareId) {
           return shareRoutes.unavailable;
         }

@@ -21,8 +21,7 @@ export async function batchDelete(
   }
 
   if (result.deleted.length > 0) {
-    await ctx.historyFeed.removeItems(result.deleted);
-    ctx.selection.removeIds(result.deleted);
+    ctx.images.remove(result.deleted);
     toast.success(
       messages.image.deletedFromHistory(String(result.deleted.length)),
     );

@@ -16,7 +16,7 @@
 
   const { settings } = page.data;
   const themeLabel = $derived(
-    themes.find((t) => t.name === settings.theme.current)?.label ?? '',
+    themes.find((t) => t.name === settings.theme)?.label ?? '',
   );
 </script>
 

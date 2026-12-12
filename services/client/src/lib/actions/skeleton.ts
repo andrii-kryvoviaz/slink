@@ -1,32 +1,11 @@
-import type { Action } from 'svelte/action';
+import type { Attachment } from 'svelte/attachments';
 
-import type { AbstractPaginatedFeed } from '@slink/lib/state/core/AbstractPaginatedFeed.svelte';
-import type { SkeletonConfig as SkeletonTimingConfig } from '@slink/lib/state/core/SkeletonConfig.svelte';
+import type { SkeletonConfig } from '@slink/lib/state/core/SkeletonConfig.svelte';
+import type { Feed } from '@slink/lib/state/core/feed/Feed.svelte';
 
-interface SkeletonConfig extends Partial<SkeletonTimingConfig> {
-  feed: AbstractPaginatedFeed<object>;
+export function skeleton(
+  feed: Pick<Feed<object>, 'skeleton'>,
+  config: Partial<SkeletonConfig>,
+): Attachment<HTMLElement> {
+  return () => feed.skeleton.configure(config);
 }
-
-export const skeleton: Action<HTMLElement, SkeletonConfig> = (
-  _node,
-  config,
-) => {
-  if (!config?.feed) {
-    console.warn('skeleton action requires feed parameter');
-    return;
-  }
-
-  const { feed, ...overrides } = config;
-  feed.configureSkeleton(overrides);
-
-  return {
-    update(newConfig: SkeletonConfig) {
-      if (!newConfig?.feed) {
-        console.warn('skeleton action requires feed parameter');
-        return;
-      }
-      const { feed, ...overrides } = newConfig;
-      feed.configureSkeleton(overrides);
-    },
-  };
-};

@@ -1,22 +1,34 @@
-<script lang="ts">
+<script lang="ts" generics="Item extends { id: string }">
   import { BatchActionConfirmation } from '@slink/feature/Image';
   import { Button } from '@slink/ui/components/button';
+  import type {
+    PickerCreate,
+    SelectionState,
+  } from '@slink/ui/components/picker';
   import { Overlay } from '@slink/ui/components/popover';
-  import { type Snippet, untrack } from 'svelte';
+  import type { Snippet } from 'svelte';
 
   import Icon from '@iconify/svelte';
+
+  import type { BatchPickerState } from '../BatchPickerState.svelte';
+
+  interface List {
+    isLoading: boolean;
+    showSearch: boolean;
+    getItemState: (id: string) => SelectionState;
+    onToggle: (item: Item) => void;
+    create: PickerCreate;
+    onSearch: (term: string) => void;
+  }
 
   interface Props {
     icon: string;
     label: string;
     confirmLabel: string;
     selectedCount: number;
-    pendingCount: number;
     loading?: boolean;
-    open?: boolean;
-    onOpen?: () => void;
-    onApply: () => void;
-    children?: Snippet;
+    state: BatchPickerState<Item>;
+    children: Snippet<[Item[], List]>;
   }
 
   let {
@@ -24,26 +36,29 @@
     label,
     confirmLabel,
     selectedCount,
-    pendingCount,
     loading = false,
-    open = $bindable(false),
-    onOpen,
-    onApply,
+    state,
     children,
   }: Props = $props();
 
-  $effect(() => {
-    if (open) untrack(() => onOpen?.());
+  const list = $derived<List>({
+    isLoading: state.picker.isLoading,
+    showSearch: true,
+    getItemState: (id) => state.selection.getState(id),
+    onToggle: (item) => state.selection.toggle(item.id),
+    create: { detailed: state.create },
+    onSearch: (term) => state.picker.search(term),
   });
 
-  const handleApply = () => {
-    onApply();
-    open = false;
+  const close = () => (state.open = false);
+  const apply = () => {
+    void state.apply();
+    close();
   };
 </script>
 
 <Overlay
-  bind:open
+  bind:open={() => state.open, state.change}
   variant="floating"
   rounded="xl"
   contentProps={{ align: 'center', side: 'top', sideOffset: 8 }}
@@ -64,21 +79,19 @@
     count={selectedCount}
     {icon}
     {loading}
-    onCancel={() => (open = false)}
+    onCancel={close}
   >
     {#snippet title()}{confirmLabel}{/snippet}
     {#snippet description()}Select items to apply{/snippet}
-    {#if children}
-      <div class="[&>*]:w-full">
-        {@render children()}
-      </div>
-    {/if}
+    <div class="[&>*]:w-full">
+      {@render children(state.picker.items, list)}
+    </div>
     {#snippet actions()}
       <Button
         variant="glass"
         rounded="full"
         size="sm"
-        onclick={() => (open = false)}
+        onclick={close}
         class="flex-1"
         disabled={loading}
       >
@@ -88,9 +101,9 @@
         variant="default"
         rounded="full"
         size="sm"
-        onclick={handleApply}
+        onclick={apply}
         class="flex-1 gap-1.5 font-medium shadow-lg hover:shadow-xl transition-all duration-200"
-        disabled={pendingCount === 0 || loading}
+        disabled={!state.selection.hasChanges || loading}
       >
         <Icon icon="lucide:check" class="h-4 w-4" />
         Apply

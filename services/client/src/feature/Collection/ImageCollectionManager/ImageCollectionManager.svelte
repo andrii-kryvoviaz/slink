@@ -4,7 +4,6 @@
     CreateCollectionDialog,
   } from '@slink/feature/Collection';
 
-  import { createCreateCollectionModalState } from '@slink/lib/state/CreateCollectionModalState.svelte';
   import { createCollectionPickerState } from '@slink/lib/state/ImagePickerState.svelte';
 
   interface Props {
@@ -14,7 +13,7 @@
   let { imageId }: Props = $props();
 
   const pickerState = createCollectionPickerState();
-  const createModalState = createCreateCollectionModalState();
+  let creating = $state(false);
 
   $effect(() => {
     pickerState.setImage(imageId);
@@ -22,5 +21,12 @@
   });
 </script>
 
-<CollectionPicker {pickerState} {createModalState} variant="panel" />
-<CreateCollectionDialog modalState={createModalState} />
+<CollectionPicker
+  {pickerState}
+  onCreate={() => (creating = true)}
+  variant="panel"
+/>
+<CreateCollectionDialog
+  bind:open={creating}
+  onCreated={(item) => pickerState.addItem(item)}
+/>

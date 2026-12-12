@@ -9,6 +9,6 @@ import { runtimeTranslator } from '@slink/lib/utils/i18n';
 export async function applyLocale(locale: Locale, settings: UserSettings) {
   await loadLocale(locale);
   runtimeTranslator.locale = locale;
-  settings.locale.current = locale;
+  settings.locale = locale;
   await refreshAll();
 }

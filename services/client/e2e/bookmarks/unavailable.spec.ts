@@ -1,8 +1,17 @@
 import { type Locator } from '@playwright/test';
 
 import { expect, test } from '../fixtures/auth.fixture';
+import { unique } from '../helpers/accounts';
+import { captureListingRequests } from '../helpers/listingRequests';
+import { provisionUser } from '../helpers/provisioning';
+import { signInContext } from '../helpers/session';
+import { beforeMount, inert, initial, live } from '../helpers/ssr';
+import { tick } from '../helpers/time';
+import { BookmarksPage } from '../pages/BookmarksPage';
+import { openers } from '../pages/MediaFeedPage';
 
 const BOOKMARKS_ENDPOINT = '/api/bookmarks';
+const limits = { page: 12 } as const;
 
 const SAVED_AT = {
   formattedDate: '2021-06-15 10:00:00',
@@ -18,43 +27,45 @@ const UPLOADED_YEAR = '2013';
 const savedBadge = (scope: Locator) =>
   scope.getByRole('img', { name: /^Saved on / });
 
-const settle = () => new Promise((resolve) => setTimeout(resolve, 1100));
-
 test.describe('Bookmarks saved date', () => {
-  test.afterEach(async ({ page }) => {
-    await page.unrouteAll({ behavior: 'wait' });
-  });
-
-  test('shows the bookmark date in the badge while the card body keeps the image date', async ({
-    page,
-    bookmarksPage,
-    api,
+  test('keeps the bookmark date and image date on page two without reloading', async ({
+    browser,
     actor,
   }) => {
+    const viewer = unique('saved');
+    const api = await provisionUser(viewer);
     const owner = await actor('owner');
     const imageId = await owner.content.uploadImage({ isPublic: true });
     await api.content.bookmarkImage(imageId);
+    await tick(api);
+    for (let i = 0; i < limits.page; i++) {
+      await api.content.bookmarkImage(
+        await owner.content.uploadImage({ isPublic: true }),
+      );
+    }
+
+    await using context = await signInContext(browser, viewer);
+    const page = await context.newPage();
+    const bookmarksPage = new BookmarksPage(page);
+    await initial(page, '/bookmarks');
+    await expect(bookmarksPage.feedItems).toHaveCount(limits.page);
+    await expect(savedBadge(bookmarksPage.feedItems)).toHaveCount(limits.page);
+    await expect(bookmarksPage.cardFor(imageId)).toHaveCount(0);
 
     await page.route(
-      (url) => new URL(url).pathname === BOOKMARKS_ENDPOINT,
+      (url) =>
+        url.pathname === BOOKMARKS_ENDPOINT && url.searchParams.has('cursor'),
       async (route) => {
         const response = await route.fetch();
         const body = await response.json();
-        const items = body.data ?? body;
-
-        for (const item of items) {
-          if (item.image?.id !== imageId) continue;
-          item.createdAt = { ...SAVED_AT };
-          if (item.image.attributes) {
-            item.image.attributes.createdAt = { ...UPLOADED_AT };
-          }
-        }
-
+        const [item] = body.data;
+        item.createdAt = SAVED_AT;
+        item.image.attributes.createdAt = UPLOADED_AT;
         await route.fulfill({ response, json: body });
       },
     );
 
-    await bookmarksPage.goto();
+    await page.getByRole('button', { name: 'Load More' }).click();
 
     const card = bookmarksPage.cardFor(imageId);
     await expect(card).toBeVisible();
@@ -70,6 +81,7 @@ test.describe('Bookmarks saved date', () => {
     await expect(cardBadge).toContainText(SAVED_YEAR);
     await expect(cardBadge).not.toContainText(UPLOADED_YEAR);
 
+    const requests = captureListingRequests(page, BOOKMARKS_ENDPOINT);
     await bookmarksPage.switchViewMode('List');
 
     const row = bookmarksPage.rowFor(imageId);
@@ -82,6 +94,10 @@ test.describe('Bookmarks saved date', () => {
       new RegExp(`^Saved on .*${SAVED_YEAR}`),
     );
     await expect(rowBadge).toContainText(SAVED_YEAR);
+    await bookmarksPage.switchViewMode('Grid');
+    await expect(bookmarksPage.listRows).toHaveCount(0);
+    await expect(card).toBeVisible();
+    expect(requests).toEqual([]);
   });
 });
 
@@ -102,7 +118,10 @@ test.describe('Bookmarks unavailable placeholder', () => {
     const pageErrors: string[] = [];
     page.on('pageerror', (error) => pageErrors.push(error.message));
 
-    await bookmarksPage.goto();
+    await beforeMount(page, '/bookmarks', async () => {
+      await inert(page, bookmarksPage.removeUnavailableButton());
+    });
+    await live(page, bookmarksPage.removeUnavailableButton());
     await expect(bookmarksPage.cardFor(availableId)).toBeVisible();
 
     await expect(bookmarksPage.unavailableItem()).toHaveCount(1);
@@ -154,7 +173,7 @@ test.describe('Bookmarks unavailable placeholder', () => {
       JSON.stringify({ viewMode: 'list' }),
     );
 
-    await bookmarksPage.goto();
+    await initial(page, '/bookmarks');
     await expect(bookmarksPage.rowFor(availableId)).toHaveCount(1);
 
     await expect(bookmarksPage.unavailableItem()).toHaveCount(1);
@@ -183,6 +202,41 @@ test.describe('Bookmarks unavailable placeholder', () => {
     expect(navigations).toBe(0);
   });
 
+  test('the viewer skips a full page of unavailable bookmarks', async ({
+    browser,
+    actor,
+  }) => {
+    const owner = await actor('owner');
+    const account = unique('private-page');
+    const reader = await provisionUser(account);
+    const bookmark = async () => {
+      const id = await owner.content.uploadImage({ isPublic: true });
+      await reader.content.bookmarkImage(id);
+      return id;
+    };
+    const last = await bookmark();
+    await tick(reader);
+    const hidden = [];
+    for (let i = 0; i < limits.page; i++) hidden.push(await bookmark());
+    await owner.content.setMediaVisibility(hidden, false);
+    await tick(reader);
+    for (let i = 0; i < limits.page; i++) await bookmark();
+
+    await using context = await signInContext(browser, account);
+    const page = await context.newPage();
+    const feed = new BookmarksPage(page);
+    await initial(page, '/bookmarks');
+    await expect(feed.feedItems).toHaveCount(limits.page);
+    await openers(page).last().click();
+    await expect(feed.viewer).toBeVisible();
+    await expect(
+      page.getByText(feed.unavailableText, { exact: true }),
+    ).toHaveCount(limits.page);
+    await expect(feed.viewerNext).toBeEnabled();
+    await feed.viewerNext.click();
+    await expect.poll(() => feed.currentPost()).toBe(last);
+  });
+
   test('opens the viewer on the clicked item when an unavailable bookmark sits above it', async ({
     bookmarksPage,
     layoutControls,
@@ -194,11 +248,10 @@ test.describe('Bookmarks unavailable placeholder', () => {
     const secondId = await owner.content.uploadImage({ isPublic: true });
     const unavailableId = await owner.content.uploadImage({ isPublic: true });
 
-    await api.content.bookmarkImage(firstId);
-    await settle();
-    await api.content.bookmarkImage(secondId);
-    await settle();
-    await api.content.bookmarkImage(unavailableId);
+    for (const id of [firstId, secondId, unavailableId]) {
+      await tick(api);
+      await api.content.bookmarkImage(id);
+    }
     await owner.content.setMediaVisibility([unavailableId], false);
 
     await layoutControls.setSettingCookie(
@@ -211,6 +264,12 @@ test.describe('Bookmarks unavailable placeholder', () => {
     await expect(bookmarksPage.listRows.first()).toContainText(
       bookmarksPage.unavailableText,
     );
+    await expect(
+      bookmarksPage.listRows.nth(1).locator(`img[src*="${secondId}"]`),
+    ).toBeVisible();
+    await expect(
+      bookmarksPage.listRows.nth(2).locator(`img[src*="${firstId}"]`),
+    ).toBeVisible();
 
     await bookmarksPage.clickUntil(
       bookmarksPage.rowFor(secondId),

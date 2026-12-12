@@ -6,14 +6,10 @@
     ViewCountBadge,
     VisibilityBadge,
   } from '@slink/feature/Image';
-  import { calculateHistoryCardWeight } from '@slink/feature/Image/utils/calculateHistoryCardWeight';
   import { Masonry } from '@slink/feature/Layout';
   import { SelectableCard } from '@slink/ui/components/card';
   import { SelectionCheckbox } from '@slink/ui/components/checkbox';
   import { Link } from '@slink/ui/components/link';
-
-  import type { Tag } from '@slink/api/Resources/TagResource';
-  import type { CollectionReference } from '@slink/api/Response/Collection/CollectionResponse';
 
   import { PreviewUrl } from '@slink/utils/url';
 
@@ -26,21 +22,13 @@
   } from '../HistoryView.theme';
   import type { HistoryViewProps } from '../HistoryView.types';
 
-  let { items = [], selectionState, on }: HistoryViewProps = $props();
+  let { items = [], selection }: HistoryViewProps = $props();
 
-  const isSelectionMode = $derived(selectionState?.isSelectionMode ?? false);
-
-  const actionHandlers = {
-    imageDelete: (id: string) => on.delete(id),
-    collectionChange: (imageId: string, collections: CollectionReference[]) =>
-      on.collectionChange(imageId, collections),
-    tagChange: (imageId: string, tags: Tag[]) => on.tagChange?.(imageId, tags),
-  };
+  const isSelectionMode = $derived(selection?.selecting ?? false);
 </script>
 
 <Masonry
   {items}
-  class="gap-4"
   columns={{
     xs: 1,
     sm: 2,
@@ -48,25 +36,22 @@
     lg: 3,
     xl: 4,
   }}
-  getItemWeight={calculateHistoryCardWeight}
 >
   {#snippet itemTemplate(item)}
     <SelectableCard
-      id={item.id}
-      {selectionState}
-      onSelectionChange={on.selectionChange}
+      {item}
+      {selection}
       flyDelay={Math.random() * 100}
       cardClass={(selected) => imageCardVariants({ selected })}
     >
       <div class="relative @container">
         <SelectionCheckbox
-          id={item.id}
-          {selectionState}
-          onSelectionChange={on.selectionChange}
+          {item}
+          {selection}
+          labels={{ select: 'Select image', deselect: 'Deselect image' }}
         />
         <div class="block overflow-hidden">
           <ImagePlaceholder
-            uniqueId={item.id}
             src={PreviewUrl.image(item.attributes.fileName, {
               width: 400,
               format: 'webp',
@@ -95,10 +80,7 @@
               selectionMode: isSelectionMode,
             })}
           >
-            <HistoryActionsToolbar
-              image={createActionBarImage(item)}
-              on={actionHandlers}
-            />
+            <HistoryActionsToolbar image={createActionBarImage(item)} />
           </div>
         </StopPropagation>
       </div>

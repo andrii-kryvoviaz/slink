@@ -98,7 +98,7 @@ test.describe('Comment CRUD', () => {
       (event) => event.event === 'image_added' && event.image?.id === addedId,
       FEED_DELIVERY_TIMEOUT,
     );
-    await expect(page.locator(`[data-post-id="${addedId}"]`)).toBeAttached();
+    await expect(explorePage.cardFor(addedId)).toBeAttached();
 
     await expect(comments.editInput).toHaveValue(draft);
     await expect(comments.root).toBeInViewport();

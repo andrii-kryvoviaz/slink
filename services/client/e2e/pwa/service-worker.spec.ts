@@ -84,18 +84,28 @@ test.describe('Service worker', { tag: '@anonymous' }, () => {
 });
 
 test.describe('Service worker for signed-in users', () => {
-  test('never serves or caches API responses', async ({ page, api }) => {
+  test('never serves or caches API responses', async ({
+    page,
+    api,
+    explorePage,
+  }) => {
     const probe = new ServiceWorkerProbe(page);
     await api.content.uploadImage({ isPublic: true });
     await page.goto('/explore');
     await probe.waitUntilControlling();
-    const listing = page.waitForResponse(
-      (response) =>
-        response.request().method() === 'GET' &&
-        new URL(response.url()).pathname === '/api/images',
-    );
     await page.reload();
+    const term = 'service-worker-search';
+    const listing = page.waitForResponse((response) => {
+      const url = new URL(response.url());
+      return (
+        response.request().method() === 'GET' &&
+        url.pathname === '/api/images' &&
+        url.searchParams.get('searchTerm') === term
+      );
+    });
+    await explorePage.search(term);
     const response = await listing;
+    expect(response.ok()).toBe(true);
     expect(response.fromServiceWorker()).toBe(false);
     expect(
       (await probe.cachedUrls()).filter((url) => url.includes('/api/')),

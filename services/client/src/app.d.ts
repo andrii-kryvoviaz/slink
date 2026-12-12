@@ -8,7 +8,7 @@ import type { UserPreferencesResponse } from '@slink/api/Response/User/UserPrefe
 import type { CookieManager } from '@slink/lib/auth/CookieManager';
 import type { Gateway } from '@slink/lib/auth/Gateway';
 import type { User } from '@slink/lib/auth/Type/User';
-import type { GlobalSettings } from '@slink/lib/settings/Type/GlobalSettings';
+import type { PublicSettings } from '@slink/lib/settings/Type/GlobalSettings';
 import type { UploadPolicy } from '@slink/lib/settings/UploadPolicy';
 import type { UserSettings } from '@slink/lib/settings/UserSettings.svelte';
 
@@ -25,7 +25,7 @@ declare global {
     interface Locals {
       api: ApiClientType;
       settings: UserSettings;
-      globalSettings: GlobalSettings | null;
+      globalSettings: PublicSettings | null;
       user: User | null;
       userPreferences: UserPreferencesResponse | null;
       uploadPolicy: UploadPolicy;

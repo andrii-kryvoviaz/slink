@@ -3,8 +3,6 @@
 
   import type { Tag } from '@slink/api/Resources/TagResource';
 
-  import { useTagFilterState } from '@slink/lib/state/TagFilterState.svelte';
-
   interface Props {
     selectedTags?: Tag[];
     requireAllTags?: boolean;
@@ -20,25 +18,11 @@
     disabled = false,
     variant = 'neon',
   }: Props = $props();
-
-  const tagFilterState = useTagFilterState();
-
-  $effect(() => {
-    tagFilterState.syncFromExternal(selectedTags, requireAllTags);
-  });
-
-  const handleTagsChange = (tags: Tag[]) => {
-    tagFilterState.setSelectedTags(tags);
-    onFilterChange?.(
-      [...tagFilterState.selectedTags],
-      tagFilterState.requireAllTags,
-    );
-  };
 </script>
 
 <TagSelector
-  selectedTags={tagFilterState.selectedTags}
-  onTagsChange={handleTagsChange}
+  {selectedTags}
+  onTagsChange={(tags) => onFilterChange?.(tags, requireAllTags)}
   placeholder="Search and select tags"
   {variant}
   {disabled}

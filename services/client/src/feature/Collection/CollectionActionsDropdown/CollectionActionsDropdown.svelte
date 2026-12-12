@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { ApiClient } from '@slink/api';
   import {
     CollectionDeletePopover,
     CreateCollectionForm,
@@ -13,12 +14,16 @@
   import { toast } from '#lib/utils/ui/toast-sonner.svelte.js';
   import Icon from '@iconify/svelte';
 
-  import { ValidationException } from '@slink/api/Exceptions';
   import { ReactiveState } from '@slink/api/ReactiveState';
   import type { CollectionResponse } from '@slink/api/Response';
 
-  import { useCollectionListFeed } from '@slink/lib/state/CollectionListFeed.svelte';
+  import { Submission } from '@slink/lib/state/core/Submission.svelte';
+  import { collections } from '@slink/lib/state/entity';
   import { messages } from '@slink/lib/utils/i18n/messages/toast.language';
+
+  const timing = { removal: 300 } as const;
+
+  type Fields = { name: string; description?: string };
 
   interface Props {
     collection: CollectionResponse;
@@ -26,23 +31,23 @@
 
   let { collection }: Props = $props();
 
-  const collectionsFeed = useCollectionListFeed();
+  const store = collections();
 
   let deleteConfirmOpen = $state(false);
   let deleteImages = $state(false);
   let editModalOpen = $state(false);
-  let editFormErrors = $state<Record<string, string>>({});
-  let isEditing = $state(false);
+  const edit = new Submission();
 
   const {
     isLoading: deleteIsLoading,
     error: deleteError,
     run: deleteCollection,
   } = ReactiveState(
-    (collectionId: string, deleteImages: boolean) => {
-      return collectionsFeed.deleteCollection(collectionId, deleteImages);
+    async () => {
+      await ApiClient.collection.remove(collection.id, deleteImages);
+      store.remove([collection.id]);
     },
-    { minExecutionTime: 300 },
+    { minExecutionTime: timing.removal },
   );
 
   const handleDeleteClick = () => {
@@ -50,7 +55,7 @@
   };
 
   const confirmDelete = async () => {
-    await deleteCollection(collection.id, deleteImages);
+    await deleteCollection();
 
     if ($deleteError) {
       toast.error(messages.collection.failedToDelete);
@@ -66,50 +71,33 @@
     deleteImages = false;
   };
 
-  const handleEditClick = () => {
-    editModalOpen = true;
-    editFormErrors = {};
-  };
-
-  const handleEditSubmit = async (data: {
-    name: string;
-    description?: string;
-  }) => {
-    try {
-      isEditing = true;
-      editFormErrors = {};
-
-      await collectionsFeed.updateCollection(collection.id, data);
-      editModalOpen = false;
-      toast.success(messages.collection.updated);
-    } catch (error) {
-      if (error instanceof ValidationException && error.violations) {
-        editFormErrors = error.violations.reduce<Record<string, string>>(
-          (acc, violation) => {
-            acc[violation.property] = violation.message;
-            return acc;
-          },
-          {},
-        );
-      } else {
-        toast.error(messages.collection.failedToUpdate);
-      }
-    } finally {
-      isEditing = false;
-    }
-  };
-
-  const handleCloseEditModal = () => {
+  function close() {
+    edit.reset();
     editModalOpen = false;
-    editFormErrors = {};
-  };
+  }
+
+  async function update(fields: Fields) {
+    const updated = await ApiClient.collection.update(collection.id, fields);
+    store.patch(collection.id, updated);
+  }
+
+  function save(fields: Fields) {
+    return edit.run(
+      () => update(fields),
+      () => {
+        close();
+        toast.success(messages.collection.updated);
+      },
+      () => toast.error(messages.collection.failedToUpdate),
+    );
+  }
 </script>
 
 <div class="relative">
   <ActionsMenu tone="surface" label="Collection actions">
     <DropdownSimpleGroup>
       {#if !deleteConfirmOpen}
-        <DropdownSimpleItem on={{ click: handleEditClick }}>
+        <DropdownSimpleItem on={{ click: () => (editModalOpen = true) }}>
           {#snippet icon()}
             <Icon icon="ph:note-pencil" class="h-4 w-4" />
           {/snippet}
@@ -139,7 +127,13 @@
   </ActionsMenu>
 </div>
 
-<Dialog bind:open={editModalOpen} size="md">
+<Dialog
+  open={editModalOpen}
+  onOpenChange={(open) => {
+    if (!open) close();
+  }}
+  size="md"
+>
   {#snippet children()}
     <CreateCollectionForm
       mode="edit"
@@ -147,10 +141,10 @@
         name: collection.name,
         description: collection.description ?? '',
       }}
-      isSubmitting={isEditing}
-      errors={editFormErrors}
-      onSubmit={handleEditSubmit}
-      onCancel={handleCloseEditModal}
+      isSubmitting={edit.pending}
+      errors={edit.errors}
+      onSubmit={save}
+      onCancel={close}
     />
   {/snippet}
 </Dialog>

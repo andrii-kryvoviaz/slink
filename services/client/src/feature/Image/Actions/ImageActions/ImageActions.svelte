@@ -4,41 +4,32 @@
   import { TooltipProvider } from '@slink/ui/components/tooltip';
   import type { Snippet } from 'svelte';
 
-  import type { Tag } from '@slink/api/Resources/TagResource';
-  import type { CollectionReference } from '@slink/api/Response/Collection/CollectionResponse';
+  import { images } from '@slink/lib/state/entity';
 
-  import { createImageActionsState } from '../ImageActionsState.svelte';
+  import {
+    type ImageActionsState,
+    createImageActionsState,
+  } from '../ImageActionsState.svelte';
   import { type ImageActionTarget, setImageActionsContext } from '../context';
 
   interface Props {
     image: ImageActionTarget;
     layout?: 'default' | 'hero' | 'compact';
     compactAnchor?: HTMLElement;
-    on?: {
-      imageDelete?: (imageId: string) => void;
-      collectionChange?: (
-        imageId: string,
-        collections: CollectionReference[],
-      ) => void;
-      tagChange?: (imageId: string, tags: Tag[]) => void;
-    };
-    children: Snippet;
+    children: Snippet<[ImageActionsState]>;
   }
 
   let {
     image = $bindable(),
     layout = 'default',
     compactAnchor,
-    on,
     children,
   }: Props = $props();
 
   const actions = createImageActionsState({
     getImage: () => image,
     onImageUpdate: (updated) => (image = updated),
-    onImageDelete: (id) => on?.imageDelete?.(id),
-    onCollectionChange: (id, ids) => on?.collectionChange?.(id, ids),
-    onTagChange: (id, tags) => on?.tagChange?.(id, tags),
+    images: images(),
   });
 
   setImageActionsContext({
@@ -62,8 +53,16 @@
 </script>
 
 <TooltipProvider delayDuration={300}>
-  {@render children()}
+  {@render children(actions)}
 </TooltipProvider>
 
-<CreateCollectionDialog modalState={actions.createCollectionModalState} />
-<CreateTagDialog modalState={actions.createTagModalState} />
+<CreateCollectionDialog
+  bind:open={actions.creating.collection}
+  onCreated={(item) => actions.collectionPickerState.addItem(item)}
+  onClose={actions.overlays.restore}
+/>
+<CreateTagDialog
+  bind:open={actions.creating.tag}
+  onCreated={(item) => actions.tagPickerState.addItem(item)}
+  onClose={actions.overlays.restore}
+/>

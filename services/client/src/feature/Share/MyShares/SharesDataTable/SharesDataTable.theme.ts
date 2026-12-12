@@ -40,12 +40,12 @@ export const expiresCell = tv({
   },
   variants: {
     tone: {
-      default: { label: 'text-foreground-soft' },
+      info: { label: 'text-foreground-soft' },
       warning: { label: 'text-warning-text' },
-      danger: { label: 'text-danger-text font-medium' },
+      destructive: { label: 'text-danger-text font-medium' },
     },
   },
   defaultVariants: {
-    tone: 'default',
+    tone: 'info',
   },
 });

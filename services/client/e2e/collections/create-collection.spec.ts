@@ -19,6 +19,44 @@ test.describe('Create collection', () => {
 });
 
 test.describe('Collection name validation', () => {
+  test('shows the name error despite a malformed violation and clears the draft on cancel', async ({
+    page,
+    collectionsPage,
+  }) => {
+    const message = 'This name is reserved.';
+    await collectionsPage.goto();
+    await collectionsPage.openCreateDialog();
+    await page.route(
+      (url) => url.pathname === '/api/collection',
+      (route) =>
+        route.fulfill({
+          status: 422,
+          json: {
+            error: { violations: [null, { property: 'name', message }] },
+          },
+        }),
+      { times: 1 },
+    );
+
+    await collectionsPage.description.fill('Draft description');
+    await collectionsPage.submitName(collectionsPage.nameInput, 'Test', 'POST');
+
+    await expect(
+      collectionsPage.fieldError(collectionsPage.nameInput),
+    ).toHaveText(message);
+    await expect(collectionsPage.createDialog).toBeVisible();
+    await collectionsPage.createDialog
+      .getByRole('button', { name: 'Cancel' })
+      .click();
+    await expect(collectionsPage.createDialog).toBeHidden();
+    await collectionsPage.openCreateDialog();
+    await expect(collectionsPage.nameInput).toHaveValue('');
+    await expect(collectionsPage.description).toHaveValue('');
+    await expect(
+      collectionsPage.fieldError(collectionsPage.nameInput),
+    ).toBeHidden();
+  });
+
   test('shows an inline error when a blank name is submitted with Enter', async ({
     collectionsPage,
   }) => {

@@ -91,4 +91,6 @@ export class UrlParamManager {
 export const urlParamUtils = {
   create: (url: string | URL) => new UrlParamManager(url),
   fromPage: (pageUrl: URL) => UrlParamManager.fromPageUrl(pageUrl),
+  term: (url: string | URL) =>
+    new UrlParamManager(url).searchFilter().searchTerm ?? '',
 };

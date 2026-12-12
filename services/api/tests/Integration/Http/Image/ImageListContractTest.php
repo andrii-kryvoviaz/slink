@@ -13,6 +13,7 @@ final class ImageListContractTest extends HttpTestCase {
    */
   private const array EXPECTED_ROW_KEYS = [
     'id',
+    'position',
     'owner',
     'url',
     'attributes',
@@ -37,9 +38,13 @@ final class ImageListContractTest extends HttpTestCase {
 
   #[Test]
   public function imageListResponseContractIsStable(): void {
+    $clock = self::mockTime();
     $tokens = [];
     $uploadedIds = [];
     for ($i = 1; $i <= 3; $i++) {
+      if ($i === 3) {
+        $clock->sleep(1);
+      }
       $slug = "imglist-lock-owner{$i}";
       $this->createUser("{$slug}@local.test", $slug, self::PASSWORD);
       $token = $this->login($slug, self::PASSWORD);
@@ -66,8 +71,10 @@ final class ImageListContractTest extends HttpTestCase {
       self::assertSame(
         self::EXPECTED_ROW_KEYS,
         \array_keys($row),
-        'Each row must expose exactly the public/bookmark/license field set.',
+        'Each row must expose exactly the public feed fields.',
       );
+      self::assertIsString($row['position']);
+      self::assertNotSame('', $row['position']);
     }
 
     $returnedIds = \array_map(static fn(array $row): mixed => $row['id'], $rows);
@@ -83,12 +90,17 @@ final class ImageListContractTest extends HttpTestCase {
     );
 
     $this->assertOrderedByCreatedAtThenUuidDesc($rows);
+    $positions = array_column($rows, 'position');
+    self::assertSame($rows[1]['attributes']['createdAt'], $rows[2]['attributes']['createdAt']);
+    self::assertGreaterThan(0, strcmp($positions[0], $positions[1]));
+    self::assertGreaterThan(0, strcmp($positions[1], $positions[2]));
 
     [, $repeatPayload] = $this->getImageList($tokens[0], 50);
     /** @var array<int, array<string, mixed>> $repeatRows */
     $repeatRows = $repeatPayload['data'];
     $repeatIds = \array_map(static fn(array $row): mixed => $row['id'], $repeatRows);
     self::assertSame($returnedIds, $repeatIds, 'Row ordering must be stable across identical requests.');
+    self::assertSame($positions, array_column($repeatRows, 'position'));
   }
 
   /**

@@ -18,7 +18,7 @@ async function mockInitSuccess(
       contentType: 'application/json',
       body: JSON.stringify({
         data: {
-          uploadId: 'e2e-upload',
+          uploadId: crypto.randomUUID(),
           token: 'e2e-token',
           chunkSize: 50_000_000,
         },
@@ -28,6 +28,23 @@ async function mockInitSuccess(
 }
 
 test.describe('Upload failure feedback', () => {
+  test('explains a malformed upload session even when the server returns 201', async ({
+    uploadPage,
+    page,
+  }) => {
+    await page.route(INIT_URL, (route) =>
+      route.fulfill({ status: 201, json: { data: {} } }),
+    );
+
+    await uploadPage.goto();
+    await uploadPage.uploadSingleImage();
+
+    const toast = await uploadPage.waitForToast();
+    await expect(toast).toContainText('Invalid upload session');
+    await expect(uploadPage.successHeading).toBeHidden();
+    await expect(uploadPage.fileInput).toBeAttached();
+  });
+
   test('shows an error toast when the backend rejects a single upload', async ({
     uploadPage,
     page,
@@ -174,6 +191,52 @@ test.describe('Upload failure feedback', () => {
 
     await expect(uploadPage.successHeading).toBeHidden();
     await expect(uploadPage.heading).toBeVisible();
+  });
+
+  test('requires an image ID before accepting upload completion', async ({
+    uploadPage,
+    page,
+  }) => {
+    const files = [createUniquePng(), createUniquePng()];
+    let session = '';
+    await page.route(
+      CHUNK_URL,
+      async (route) => {
+        expect(route.request().headers()['x-upload-complete']).toBe('true');
+        const { pathname } = new URL(route.request().url());
+        session = pathname.slice(0, pathname.lastIndexOf('/'));
+        const response = await route.fetch();
+        expect(response.ok()).toBe(true);
+        await route.fulfill({ response, json: { data: { index: 0 } } });
+      },
+      { times: 1 },
+    );
+
+    await uploadPage.goto();
+    await uploadPage.uploadFilesExpectingRequest(
+      files.map(({ name, buffer }) => ({
+        name,
+        buffer,
+        mimeType: 'image/png',
+      })),
+    );
+    const failed = page.getByText('1 failed', { exact: false });
+    await expect(failed).toBeVisible();
+    await expect(uploadPage.retryFailedButton).toBeVisible();
+    const requests: { method: string; path: string }[] = [];
+    page.on('request', (request) => {
+      const { pathname } = new URL(request.url());
+      if (pathname.startsWith('/api/upload/chunked')) {
+        requests.push({ method: request.method(), path: pathname });
+      }
+    });
+    await uploadPage.retryFailedButton.click();
+    await expect(uploadPage.retryFailedButton).toBeHidden();
+    await expect(
+      page.getByRole('button', { name: 'Upload more' }),
+    ).toBeVisible();
+    await expect(failed).toBeHidden();
+    expect(requests).toEqual([{ method: 'GET', path: session }]);
   });
 
   test('batch upload recovers after retrying a failed file', async ({

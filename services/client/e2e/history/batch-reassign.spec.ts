@@ -272,3 +272,77 @@ test.describe('History batch reassign in accumulating grid view', () => {
     }
   });
 });
+
+test.describe('History batch picker drafts', () => {
+  for (const kind of ['tag', 'collection'] as const) {
+    test(`keeps a pending ${kind} and the selected image after cancelling Create`, async ({
+      api,
+      page,
+      historyPage,
+    }) => {
+      const name = `Pending${Date.now()}`;
+      const image = await api.content.uploadImage();
+      const picker = {
+        tag: historyPage.tagPicker,
+        collection: historyPage.collectionPicker,
+      }[kind];
+      const title = {
+        tag: 'Create Tag',
+        collection: 'Create Collection',
+      }[kind];
+      const open = async () => {
+        if (kind === 'tag') {
+          await historyPage.searchTagPicker('');
+        } else {
+          await historyPage.openCollectionPicker();
+        }
+      };
+      let id: string;
+      if (kind === 'tag') {
+        id = await api.content.createTag(name);
+      } else {
+        id = await api.content.createCollection({ name });
+      }
+
+      await historyPage.useGridView();
+      await historyPage.goto();
+      const card = historyPage.cardFor(image);
+      await page.locator('#svelte-announcer').waitFor({ state: 'attached' });
+      await card
+        .getByRole('button', { name: 'Select image', exact: true })
+        .click();
+      const selected = card.getByRole('button', { name: 'Deselect image' });
+      await expect(selected).toBeVisible();
+      await open();
+      const option = {
+        tag: historyPage.tagPickerItem(name),
+        collection: historyPage.collectionPickerItem(name),
+      }[kind];
+      await expect(option).toHaveAttribute('aria-pressed', 'false');
+      await option.click();
+      await expect(option).toHaveAttribute('aria-pressed', 'true');
+
+      await picker
+        .getByRole('button', { name: new RegExp(`^${title}$`, 'i') })
+        .click();
+      const create = page.getByRole('dialog', { name: title });
+      await expect(create).toBeVisible();
+      await expect(picker).toBeHidden();
+      await create.getByRole('button', { name: 'Cancel' }).click();
+      await expect(create).toBeHidden();
+      await expect(selected).toBeVisible();
+      await open();
+      await expect(option).toHaveAttribute('aria-pressed', 'true');
+
+      const response = waitForReassign(page);
+      await picker.getByRole('button', { name: 'Apply' }).click();
+      expect((await response).ok()).toBe(true);
+      if (kind === 'tag') {
+        expect(await api.content.getImageTagIds(image)).toContain(id);
+      } else {
+        const items = await api.content.getCollectionItems(id);
+        expect(items.map((item) => item.itemId)).toContain(image);
+      }
+    });
+  }
+});

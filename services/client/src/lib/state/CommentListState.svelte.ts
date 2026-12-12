@@ -1,31 +1,14 @@
 import { ApiClient } from '@slink/api';
+import type { z } from 'zod';
 
-import { browser } from '$app/env';
-
-import type {
-  AuthenticatedUser,
-  CommentItem,
-  CommentListingResponse,
-} from '@slink/api/Response';
+import type { CommentItem, CommentListingResponse } from '@slink/api/Response';
+import { change } from '@slink/api/Response/Comment/CommentResponse';
 
 import { CommentEventType } from '@slink/lib/enum/CommentEventType';
 import { SortOrder } from '@slink/lib/enum/SortOrder';
-import { MercureService } from '@slink/lib/services/mercure.service';
+import { subscribe } from '@slink/lib/services/mercure.service';
 import { AbstractHttpState } from '@slink/lib/state/core/AbstractHttpState.svelte';
 import { IndexedList } from '@slink/lib/state/core/IndexedList.svelte';
-
-interface CommentEvent {
-  event: CommentEventType;
-  comment?: CommentItem;
-  commentId?: string;
-}
-
-interface CommentListParams {
-  imageId: string;
-  imageOwnerId: string;
-  currentUser: AuthenticatedUser | null;
-  getSortOrder: () => SortOrder;
-}
 
 export class CommentListState extends AbstractHttpState<CommentListingResponse> {
   private _list = new IndexedList<CommentItem>({
@@ -36,26 +19,12 @@ export class CommentListState extends AbstractHttpState<CommentListingResponse> 
   private _hasLoaded = $state(false);
   private _total = $state(0);
   private _loadedPages = 0;
-  private _isLoadingMore = $state(false);
-  private readonly _getSortOrder: () => SortOrder;
-  private _unsubscribe: (() => void) | null = null;
 
-  private constructor(
+  constructor(
     private readonly imageId: string,
-    private readonly currentUser: AuthenticatedUser | null,
-    getSortOrder: () => SortOrder,
+    private readonly order: () => SortOrder,
   ) {
     super();
-    this._getSortOrder = getSortOrder;
-  }
-
-  static create(params: CommentListParams): CommentListState | null {
-    if (!browser) return null;
-    return new CommentListState(
-      params.imageId,
-      params.currentUser,
-      params.getSortOrder,
-    );
   }
 
   async load(): Promise<void> {
@@ -68,36 +37,23 @@ export class CommentListState extends AbstractHttpState<CommentListingResponse> 
         this._hasLoaded = true;
       },
     );
-
-    if (browser && !this._unsubscribe) {
-      this.subscribeToUpdates();
-    }
   }
 
   async loadMore(): Promise<void> {
-    if (this._isLoadingMore || !this.hasMore) return;
+    if (this.isLoading || !this.hasMore) return;
 
-    this._isLoadingMore = true;
-    try {
-      const response = await ApiClient.comment.getComments(
-        this.imageId,
-        this._loadedPages + 1,
-      );
-      response.data.forEach((comment) => this._list.insert(comment));
-      this._total = response.meta.total;
-      this._loadedPages += 1;
-    } finally {
-      this._isLoadingMore = false;
-    }
-  }
-
-  destroy(): void {
-    this._unsubscribe?.();
-    this._unsubscribe = null;
+    await this.fetch(
+      () => ApiClient.comment.getComments(this.imageId, this._loadedPages + 1),
+      (response) => {
+        response.data.forEach((comment) => this._list.insert(comment));
+        this._total = response.meta.total;
+        this._loadedPages += 1;
+      },
+    );
   }
 
   get comments(): CommentItem[] {
-    return this._getSortOrder() === SortOrder.Asc
+    return this.order() === SortOrder.Asc
       ? this._list.items
       : [...this._list.items].reverse();
   }
@@ -131,11 +87,7 @@ export class CommentListState extends AbstractHttpState<CommentListingResponse> 
   }
 
   get isLoadingMore(): boolean {
-    return this._isLoadingMore;
-  }
-
-  get hasCurrentUser(): boolean {
-    return this.currentUser !== null;
+    return this.hasLoaded && this.isLoading;
   }
 
   async createComment(content: string): Promise<void> {
@@ -189,37 +141,23 @@ export class CommentListState extends AbstractHttpState<CommentListingResponse> 
     this._editingComment = null;
   }
 
-  private async subscribeToUpdates(): Promise<void> {
-    this._unsubscribe = await MercureService.getInstance().subscribe(
-      `comments/image/${this.imageId}`,
-      (data) => this.handleSSEEvent(data as CommentEvent),
+  listen() {
+    return subscribe(`comments/image/${this.imageId}`, change, (data) =>
+      this.receive(data),
     );
   }
 
-  private handleSSEEvent(event: CommentEvent): void {
+  private receive(event: z.output<typeof change>): void {
     switch (event.event) {
       case CommentEventType.Created:
-        this.handleCommentCreated(event.comment);
+        this._list.insert(event.comment);
         break;
       case CommentEventType.Edited:
-        this.handleCommentEdited(event.comment);
+        this._list.update(event.comment.id, () => event.comment);
         break;
       case CommentEventType.Deleted:
-        this.handleCommentDeleted(event.commentId);
+        this._list.patch(event.commentId, { isDeleted: true });
         break;
     }
-  }
-
-  private handleCommentCreated(comment?: CommentItem): void {
-    if (comment) this._list.insert(comment);
-  }
-
-  private handleCommentEdited(comment?: CommentItem): void {
-    if (comment) this._list.update(comment.id, () => comment);
-  }
-
-  private handleCommentDeleted(commentId?: string): void {
-    if (commentId)
-      this._list.patch(commentId, { isDeleted: true } as Partial<CommentItem>);
   }
 }

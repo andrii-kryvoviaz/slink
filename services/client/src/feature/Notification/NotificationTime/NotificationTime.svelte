@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { Time } from '@slink/ui/components/time';
+
   import {
     formatDateTime,
     formatRecentTime,
@@ -15,12 +17,13 @@
   let { timestamp, class: className }: Props = $props();
 
   const createdAt = $derived(new Date(timestamp * 1000));
+
+  const format = (date: Date) => formatRecentTime(date, minuteClock.now);
 </script>
 
-<time
-  datetime={createdAt.toISOString()}
+<Time
+  date={createdAt}
+  {format}
   title={formatDateTime(createdAt)}
   class={notificationTime({ class: className })}
->
-  {formatRecentTime(createdAt, minuteClock.now)}
-</time>
+/>

@@ -1,25 +1,27 @@
 <script lang="ts">
   import { ImagePlaceholder } from '@slink/feature/Image';
 
-  import type { AuthenticatedUser } from '@slink/api/Response';
+  import type { Attachment } from 'svelte/attachments';
 
-  import type { MediaItem } from '@slink/lib/state/MediaFeedAdapter';
+  import type { MediaItem } from '@slink/lib/state/PostViewerState.svelte';
 
   import PostViewerSidebar from './PostViewerSidebar.svelte';
 
   interface Props {
     image: MediaItem;
-    currentUser: AuthenticatedUser | null;
-    isActive?: boolean;
-    onClose?: () => void;
+    isActive: boolean;
+    activate: Attachment<HTMLElement>;
   }
 
-  let { image, currentUser, isActive = false, onClose }: Props = $props();
+  let { image, isActive, activate }: Props = $props();
 </script>
 
 <div
-  class="h-dvh w-full shrink-0 overflow-hidden snap-start snap-always"
+  {@attach isActive ? activate : undefined}
+  class="peer absolute inset-0 invisible h-dvh w-full -translate-y-full overflow-hidden aria-current:visible aria-current:translate-y-0 peer-aria-current:translate-y-full motion-safe:transition-[translate,visibility] motion-safe:duration-500 motion-safe:ease-out"
+  aria-current={isActive}
   data-post-id={image.id}
+  inert={!isActive}
 >
   <div class="h-full w-full flex items-center justify-center p-4 lg:p-8">
     <div
@@ -42,7 +44,7 @@
       </div>
 
       <div class="flex-1 lg:w-96 lg:flex-none min-h-0 overflow-hidden">
-        <PostViewerSidebar {image} {currentUser} {onClose} {isActive} />
+        <PostViewerSidebar {image} {isActive} />
       </div>
     </div>
   </div>

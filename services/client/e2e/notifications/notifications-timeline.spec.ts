@@ -6,6 +6,7 @@ import { type Account, unique } from '../helpers/accounts';
 import { ApiClient } from '../helpers/api';
 import { provisionUser } from '../helpers/provisioning';
 import { signInContext } from '../helpers/session';
+import { beforeMount, inert, live } from '../helpers/ssr';
 import { ExplorePage } from '../pages/ExplorePage';
 import { NotificationsPage } from '../pages/NotificationsPage';
 
@@ -75,6 +76,7 @@ async function withTimelinePage(
   browser: Browser,
   owner: Account,
   run: (notificationsPage: NotificationsPage, page: Page) => Promise<void>,
+  pending?: (timeline: NotificationsPage) => Promise<void>,
 ) {
   let context: BrowserContext | undefined;
 
@@ -82,7 +84,13 @@ async function withTimelinePage(
     context = await signInContext(browser, owner);
     const page = await context.newPage();
     const notificationsPage = new NotificationsPage(page);
-    await notificationsPage.goto();
+    if (pending) {
+      await beforeMount(page, NotificationsPage.URL, () =>
+        pending(notificationsPage),
+      );
+    } else {
+      await notificationsPage.goto();
+    }
     await run(notificationsPage, page);
   } finally {
     await context?.close();
@@ -238,28 +246,57 @@ test.describe('Notifications timeline', () => {
     browser,
   }) => {
     const { owner } = shared;
+    const trigger = (timeline: NotificationsPage) =>
+      timeline.seeAllButton(timeline.entryByText(/bookmarked/));
+    const bookmarkTime = (timeline: NotificationsPage) =>
+      timeline
+        .entryByText(/bookmarked/)
+        .locator('time')
+        .filter({ hasText: /\S/ });
 
-    await withTimelinePage(browser, owner, async (notificationsPage, page) => {
-      const bookmarkEntry = notificationsPage.entryByText(/bookmarked/);
-      const seeAll = notificationsPage.seeAllButton(bookmarkEntry);
-      const card = notificationsPage.actorCard;
+    await withTimelinePage(
+      browser,
+      owner,
+      async (notificationsPage, page) => {
+        const seeAll = trigger(notificationsPage);
+        const card = notificationsPage.actorCard;
 
-      await seeAll.focus();
-      await page.keyboard.press('Enter');
-      await expect(card).toBeVisible();
-      await expect(seeAll).toHaveAttribute('aria-expanded', 'true');
+        await expect(
+          page.getByText(/^(Today|Yesterday)$/).first(),
+        ).toBeVisible();
+        await expect(bookmarkTime(notificationsPage)).toBeVisible();
+        await live(page, seeAll);
+        await seeAll.focus();
+        await page.keyboard.press('Enter');
+        await expect(card).toBeVisible();
+        await expect(seeAll).toHaveAttribute('aria-expanded', 'true');
 
-      await page.keyboard.press('Escape');
-      await expect(card).toBeHidden();
-      await expect(seeAll).toBeFocused();
+        await page.keyboard.press('Escape');
+        await expect(card).toBeHidden();
+        await expect(seeAll).toBeFocused();
 
-      await seeAll.hover();
-      await expect(card).toBeVisible();
-      await expect(notificationsPage.actorCardRows).toHaveCount(3);
+        await seeAll.hover();
+        await expect(card).toBeVisible();
+        await expect(notificationsPage.actorCardRows).toHaveCount(3);
 
-      await page.mouse.move(0, 0);
-      await expect(card).toBeHidden();
-    });
+        await page.mouse.move(0, 0);
+        await expect(card).toBeHidden();
+      },
+      async (timeline) => {
+        const entry = timeline.entryByText(/bookmarked/);
+        await expect(
+          timeline.page.getByText(/^(Today|Yesterday)$/),
+        ).toHaveCount(0);
+        await expect(bookmarkTime(timeline)).toHaveCount(0);
+        await inert(
+          timeline.page,
+          trigger(timeline),
+          timeline.markReadButton(entry),
+          timeline.openPostButton(entry),
+          timeline.filterChip('Replies'),
+        );
+      },
+    );
   });
 
   test('shows no actor toggle for a single bookmarker', async ({ browser }) => {
@@ -285,24 +322,33 @@ test.describe('Notifications timeline', () => {
     browser,
   }) => {
     const { owner } = shared;
+    const entry = (timeline: NotificationsPage) =>
+      timeline.entryByText('replied to your comment');
+    await withTimelinePage(
+      browser,
+      owner,
+      async (timeline) => {
+        const toggle = timeline.threadToggle(entry(timeline));
 
-    await withTimelinePage(browser, owner, async (notificationsPage) => {
-      const replyEntry = notificationsPage.entryByText(
-        'replied to your comment',
-      );
-      const toggle = notificationsPage.threadToggle(replyEntry);
+        await live(timeline.page, toggle);
+        await toggle.focus();
+        await toggle.press('Enter');
+        await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+        await expect(toggle).toHaveText('Hide earlier reply');
+        await expect(toggle).toBeFocused();
 
-      await toggle.focus();
-      await toggle.press('Enter');
-      await expect(toggle).toHaveAttribute('aria-expanded', 'true');
-      await expect(toggle).toHaveText('Hide earlier reply');
-      await expect(toggle).toBeFocused();
-
-      await toggle.press('Space');
-      await expect(toggle).toHaveAttribute('aria-expanded', 'false');
-      await expect(toggle).toHaveText('1 earlier reply');
-      await expect(toggle).toBeFocused();
-    });
+        await toggle.press('Space');
+        await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+        await expect(toggle).toHaveText('1 earlier reply');
+        await expect(toggle).toBeFocused();
+      },
+      async (timeline) => {
+        const reply = entry(timeline);
+        const row = reply.locator('button[aria-describedby]:visible').first();
+        await expect(row).toBeVisible();
+        await inert(timeline.page, timeline.threadToggle(reply), row);
+      },
+    );
   });
 
   test('shows each comment time once across the entry and its thread rows', async ({
@@ -430,6 +476,7 @@ test.describe('Notifications timeline', () => {
       expect(nameBox).not.toBeNull();
       expect(nameBox!.width).toBeLessThanOrEqual(1);
 
+      await expect(notificationsPage.unreadSubtitle).toBeVisible();
       const textBox = await latestText.boundingBox();
       expect(textBox).not.toBeNull();
       await page.mouse.click(textBox!.x + 4, textBox!.y + textBox!.height / 2);
@@ -477,6 +524,7 @@ test.describe('Notifications timeline', () => {
       const bookmarkEntry = notificationsPage.entryByText(/bookmarked/);
       const markRead = notificationsPage.markReadButton(bookmarkEntry);
 
+      await expect(markRead).toBeEnabled();
       await markRead.focus();
       await markRead.press('Enter');
 
@@ -486,6 +534,53 @@ test.describe('Notifications timeline', () => {
         notificationsPage.openPostButton(bookmarkEntry),
       ).toBeFocused();
     });
+  });
+
+  test('keeps the unread count accurate when it arrives between grouped reads', async ({
+    browser,
+  }) => {
+    const { owner } = await seedTimeline();
+    await using context = await signInContext(browser, owner);
+    const page = await context.newPage();
+    const timeline = new NotificationsPage(page);
+    const count = '**/api/notifications/unread-count';
+    const read = '**/api/notifications/*/read';
+    const first = Promise.withResolvers<void>();
+    const remaining = Promise.withResolvers<void>();
+    const mark = timeline.markReadButton(timeline.entryByText(/bookmarked/));
+
+    await page.route(
+      count,
+      async (route) => {
+        await first.promise;
+        await route.continue();
+      },
+      { times: 1 },
+    );
+    await page.route(read, async (route) => {
+      await remaining.promise;
+      await route.continue();
+    });
+    await page.route(read, (route) => route.continue(), { times: 1 });
+
+    try {
+      await Promise.all([page.waitForRequest(count), timeline.goto()]);
+      await expect(mark).toBeEnabled();
+      const [written] = await Promise.all([
+        page.waitForResponse(read),
+        mark.press('Enter'),
+      ]);
+      expect(written.ok()).toBe(true);
+      const partial = page.waitForResponse(count);
+      first.resolve();
+      expect(await (await partial).json()).toMatchObject({ count: 5 });
+    } finally {
+      first.resolve();
+      remaining.resolve();
+    }
+
+    await expect(mark).toHaveCount(0);
+    await expect(timeline.unreadSubtitle).toHaveText('3 unread');
   });
 
   test('marks every entry read at once', async ({ browser }) => {
@@ -547,6 +642,7 @@ test.describe('Notifications timeline', () => {
       });
 
       await expect(latestReplyRow).toHaveAccessibleDescription(latestReply);
+      await expect(latestReplyRow).toBeEnabled();
       await latestReplyRow.click();
 
       await expect(page).toHaveURL(
@@ -587,6 +683,7 @@ test.describe('Notifications timeline', () => {
       });
 
       await expect(hashtagChip).toBeVisible();
+      await expect(notificationsPage.unreadSubtitle).toBeVisible();
       const textBox = await plainText.boundingBox();
       expect(textBox).not.toBeNull();
       await page.mouse.click(textBox!.x + 4, textBox!.y + textBox!.height / 2);
@@ -770,6 +867,29 @@ test.describe('Notifications relative times', () => {
       for (const time of await times.all()) {
         await expect(time).toHaveAttribute('title', FULL_DATE_TIME);
       }
+    });
+  });
+
+  test('moves today’s group to yesterday at local midnight without a reload', async ({
+    browser,
+  }) => {
+    await withTimelinePage(browser, shared.owner, async (timeline, page) => {
+      await pinClock(timeline, page, (created) => {
+        const hour = new Date(created);
+        hour.setUTCMinutes(0, 0, 0);
+        const midnight =
+          hour.getTime() + DAY_MS - MORNING_HOUR * 60 * MINUTE_MS;
+        return new Date(midnight - MINUTE_MS);
+      });
+      const day = (label: string) =>
+        page.getByRole('main').getByText(label, { exact: true });
+      const time = timeline.visibleTimes(timeline.entryByText(/\bcommented\b/));
+      await expect(day('Today')).toBeVisible();
+      await expect(time).toHaveText(HOURS);
+      await page.clock.runFor(2 * MINUTE_MS);
+      await expect(time).toHaveText(CLOCK);
+      await expect(day('Yesterday')).toBeVisible();
+      await expect(day('Today')).toBeHidden();
     });
   });
 

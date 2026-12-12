@@ -88,7 +88,7 @@ async function reassign<
   if (!ctx.notifyBatchResult(result)) return;
 
   for (const id of result.processed) {
-    ctx.historyFeed.update(id, {
+    ctx.images.patch(id, {
       [field.key]: plan.nextByImage.get(id),
     } as Partial<ImageListingItem>);
   }

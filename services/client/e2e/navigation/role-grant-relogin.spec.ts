@@ -18,6 +18,7 @@ test.describe(
       const context = await browser.newContext({ storageState: undefined });
       const page = await context.newPage();
       const loginPage = new LoginPage(page);
+      const history = page.getByRole('link', { name: 'History', exact: true });
 
       await loginPage.login(user.username, user.password);
       await page.waitForURL(
@@ -25,8 +26,7 @@ test.describe(
         { timeout: 30000 },
       );
 
-      await page.goto('/');
-      await expect(page.getByRole('link', { name: 'Explore' })).toBeVisible();
+      await expect(history).toBeVisible();
       await expect(page.getByRole('link', { name: 'Dashboard' })).toHaveCount(
         0,
       );
@@ -34,7 +34,8 @@ test.describe(
 
       grantRole(user.email, 'ROLE_ADMIN');
 
-      await page.reload();
+      await page.reload({ waitUntil: 'domcontentloaded' });
+      await expect(history).toBeVisible();
       await expect(page.getByRole('link', { name: 'Dashboard' })).toHaveCount(
         0,
       );
@@ -55,7 +56,6 @@ test.describe(
         { timeout: 30000 },
       );
 
-      await page.goto('/');
       await expect(page.getByRole('link', { name: 'Dashboard' })).toBeVisible();
       await expect(page.getByRole('link', { name: 'Users' })).toBeVisible();
 

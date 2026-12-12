@@ -13,15 +13,15 @@ import type { ColumnDef } from '@tanstack/table-core';
 
 import type { User } from '#lib/auth/Type/User.js';
 
+import type { UserListingItem } from '@slink/api/Response';
+
 interface UserColumnCallbacks {
   getLoggedInUser: () => User | null | undefined;
-  onDelete?: (id: string) => void;
-  onUserUpdate: (user: User) => void;
 }
 
 export function createUserColumns(
   callbacks: UserColumnCallbacks,
-): ColumnDef<DataTableFeatures, User>[] {
+): ColumnDef<DataTableFeatures, UserListingItem>[] {
   return [
     {
       accessorKey: 'displayName',
@@ -74,8 +74,6 @@ export function createUserColumns(
         return renderComponent(UserActions, {
           user,
           loggedInUser: callbacks.getLoggedInUser(),
-          onDelete: callbacks.onDelete,
-          onUserUpdate: callbacks.onUserUpdate,
         });
       },
     },

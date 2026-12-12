@@ -8,6 +8,7 @@
   import { page } from '$app/state';
   import Icon from '@iconify/svelte';
 
+  import { images } from '@slink/lib/state/entity';
   import { messages } from '@slink/lib/utils/i18n/messages/toast.language';
 
   import {
@@ -28,7 +29,6 @@
     variant?: BookmarkButtonVariant;
     showCount?: boolean;
     tooltipVariant?: TooltipVariant;
-    onBookmarkChange?: (isBookmarked: boolean, newCount: number) => void;
   }
 
   let {
@@ -40,8 +40,9 @@
     variant = 'default',
     showCount = true,
     tooltipVariant = 'subtle',
-    onBookmarkChange,
   }: Props = $props();
+
+  const store = images();
 
   const currentUser = $derived(page.data.user ?? null);
   const isOwnImage = $derived(currentUser?.id === imageOwnerId);
@@ -85,7 +86,7 @@
         bookmarkCount = response.bookmarkCount;
       }
 
-      onBookmarkChange?.(isBookmarked, bookmarkCount);
+      store.patch(imageId, { isBookmarked, bookmarkCount });
 
       if (isBookmarked) {
         toast.success(messages.bookmark.added);

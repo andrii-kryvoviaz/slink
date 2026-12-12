@@ -1,52 +1,45 @@
-import type { ListingMetadata } from '@slink/api/Response/Common/ListingMetadata';
-import type { ImageListingItem } from '@slink/api/Response/Image/ImageListingResponse';
-import type { ShareResponse } from '@slink/api/Response/Share/ShareResponse';
+import { z } from 'zod';
 
-export type ItemType = 'image' | 'video';
+import { date, id, reference } from '@slink/api/Response/Common/Fields';
+import { feed } from '@slink/api/Response/Common/ListingMetadata';
+import {
+  embedded,
+  image,
+} from '@slink/api/Response/Image/ImageListingResponse';
+import { share } from '@slink/api/Response/Share/ShareResponse';
 
-export interface CollectionItem {
-  id: string;
-  itemId: string;
-  itemType: ItemType;
-  position: number;
-  addedAt: {
-    formattedDate: string;
-    timestamp: number;
-  };
-  url?: string | null;
-  item?: ImageListingItem;
-}
+const entry = z.object({
+  id,
+  itemId: id,
+  itemType: z.enum(['image', 'video']),
+  position: z.number(),
+  addedAt: date,
+  url: z.string().nullish(),
+});
 
-export interface CollectionResponse {
-  id: string;
-  uuid: string;
-  userId: string;
-  name: string;
-  description: string | null;
-  itemCount?: number;
-  coverImage?: string | null;
-  sharing?: ShareResponse;
-  createdAt: {
-    formattedDate: string;
-    timestamp: number;
-  };
-  updatedAt: {
-    formattedDate: string;
-    timestamp: number;
-  } | null;
-}
+const item = z.union([
+  entry.extend({ item: embedded, url: image.shape.url }).transform((row) => ({
+    ...row,
+    item: { ...row.item, url: row.url },
+  })),
+  entry.extend({ item: image.nullish() }),
+]);
 
-export interface CollectionListingResponse {
-  data: CollectionResponse[];
-  meta: ListingMetadata;
-}
+export const collection = reference.extend({
+  userId: id,
+  description: z.string().nullable(),
+  itemCount: z.number().optional(),
+  coverImage: z.string().nullish(),
+  sharing: share.optional(),
+  createdAt: date,
+  updatedAt: date.nullable(),
+});
 
-export interface CollectionItemsResponse {
-  data: CollectionItem[];
-  meta: ListingMetadata;
-}
-
-export type CollectionReference = {
-  id: string;
-  name: string;
-};
+export const collections = feed(collection);
+export const items = feed(item);
+export type CollectionItem = z.infer<typeof item>;
+export type ItemType = CollectionItem['itemType'];
+export type CollectionResponse = z.infer<typeof collection>;
+export type CollectionListingResponse = z.infer<typeof collections>;
+export type CollectionItemsResponse = z.infer<typeof items>;
+export type CollectionReference = z.infer<typeof reference>;

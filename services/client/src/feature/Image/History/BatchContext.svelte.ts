@@ -1,10 +1,10 @@
-import { useUploadHistoryFeed } from '#lib/state/UploadHistoryFeed.svelte.js';
 import { plural } from '#lib/utils/i18n/index.js';
 import { toast } from '#lib/utils/ui/toast-sonner.svelte.js';
 
 import type { ImageListingItem } from '@slink/api/Response';
 
-import type { SelectionState } from '@slink/lib/state/SelectionState.svelte';
+import type { Selection } from '@slink/lib/state/core/selection.svelte';
+import type { Store } from '@slink/lib/state/entity';
 
 export type BatchResult = {
   processed: string[];
@@ -25,16 +25,9 @@ function countAssignments<T>(
 }
 
 export class BatchContext {
-  private _selection!: SelectionState;
-  private _getItems!: () => ImageListingItem[];
-  private _historyFeed = useUploadHistoryFeed();
   _isLoading: boolean = $state(false);
 
-  private readonly _selectedItems = $derived(
-    this._getItems().filter((item) =>
-      this._selection.selectedIds.includes(item.id),
-    ),
-  );
+  private readonly _selectedItems = $derived.by(() => this._selection.items);
 
   readonly tagAssignmentCounts = $derived.by(() =>
     countAssignments(this._selectedItems, (item) =>
@@ -55,22 +48,19 @@ export class BatchContext {
     return this._isLoading;
   }
   get selectedIds() {
-    return this._selection.selectedIds;
+    return this._selection.keys;
   }
   get selectedItems() {
     return this._selectedItems;
-  }
-  get historyFeed() {
-    return this._historyFeed;
   }
   get selection() {
     return this._selection;
   }
 
-  constructor(selection: SelectionState, getItems: () => ImageListingItem[]) {
-    this._selection = selection;
-    this._getItems = getItems;
-  }
+  constructor(
+    private readonly _selection: Selection<ImageListingItem>,
+    readonly images: Store<ImageListingItem>,
+  ) {}
 
   async execute<T>(fn: () => Promise<T>): Promise<T | null> {
     this._isLoading = true;
@@ -110,6 +100,6 @@ export class BatchContext {
   }
 
   exitSelection() {
-    this._selection.exitSelectionMode();
+    this._selection.exit();
   }
 }

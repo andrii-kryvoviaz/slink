@@ -9,7 +9,6 @@
     ImageDeleteAction,
     ImageDescription,
     ImagePlaceholder,
-    ImageSharesPanel,
     ImageSizePicker,
     ImageTagAction,
     ImageVisibilityAction,
@@ -19,49 +18,37 @@
   } from '@slink/feature/Image';
   import { getCssFilter } from '@slink/feature/Image';
   import { LicenseCard } from '@slink/feature/Image';
-  import { Card as ShareCard } from '@slink/feature/Image';
   import {
     ShareStateRegistry,
     provideShareStateRegistry,
   } from '@slink/feature/Share';
   import { ImageTagList } from '@slink/feature/Tag';
-  import { onMount } from 'svelte';
+  import { watch } from 'runed';
 
+  import { goto } from '$app/navigation';
   import { fly } from 'svelte/transition';
-
-  import { SharesFeed } from '@slink/lib/state/SharesFeed.svelte';
 
   import { cn } from '@slink/utils/ui';
 
-  import type { PageData } from './$types';
+  import type { PageProps } from './$types';
   import { createImageInfoPageState } from './ImageInfoPageState.svelte';
+  import Links from './Links.svelte';
 
-  interface Props {
-    data: PageData;
-  }
-
-  let { data }: Props = $props();
+  let { data }: PageProps = $props();
 
   const state = createImageInfoPageState({
     getData: () => data,
   });
 
-  const sharesFeed = new SharesFeed();
-
   provideShareStateRegistry(new ShareStateRegistry());
 
-  sharesFeed.setScope({
-    shareableId: state.image.id,
-    shareableType: 'image',
-  });
-
-  onMount(() => {
-    void sharesFeed.load({ limit: 100 });
-  });
-
-  const handleSharePublished = async (): Promise<void> => {
-    await sharesFeed.reload({ limit: 100 });
-  };
+  watch(
+    () => state.removed,
+    (removed) => {
+      if (removed) void goto('/history');
+    },
+    { lazy: true },
+  );
 </script>
 
 <svelte:head>
@@ -99,14 +86,7 @@
         </div>
       </div>
       <div class="mt-4">
-        <ImageActions
-          bind:image={state.actionBarImage}
-          layout="hero"
-          on={{
-            tagChange: state.handleTagChange,
-            collectionChange: state.handleCollectionChange,
-          }}
-        >
+        <ImageActions bind:image={state.actionBarImage} layout="hero">
           <div
             class="flex items-center gap-3"
             role="toolbar"
@@ -149,10 +129,14 @@
     </div>
 
     <div class="grow lg:basis-md lg:shrink-0 max-w-md min-w-0 space-y-8">
-      <BookmarkersPanel
-        imageId={state.image.id}
-        count={state.image.bookmarkCount}
-      />
+      {#if state.image.bookmarkCount > 0}
+        {#key state.image.id}
+          <BookmarkersPanel
+            imageId={state.image.id}
+            count={state.image.bookmarkCount}
+          />
+        {/key}
+      {/if}
 
       <ImageDescription
         description={state.image.description ?? ''}
@@ -190,18 +174,9 @@
         </div>
       {/if}
 
-      <ShareCard
-        image={state.image}
-        filter={state.selectedFilter}
-        previewUrl={state.thumbnailPreview}
-        onFilterChange={state.image.supportsResize
-          ? state.handleFilterChange
-          : undefined}
-        resizeParams={state.unsignedParams}
-        onPublished={handleSharePublished}
-      />
-
-      <ImageSharesPanel feed={sharesFeed} />
+      {#key state.image.id}
+        <Links {state} />
+      {/key}
     </div>
   </div>
 </main>

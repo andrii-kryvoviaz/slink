@@ -1,20 +1,28 @@
-import { AbstractResource } from '@slink/api/AbstractResource';
-import type {
-  ImageDetailsResponse,
-  ImageListingItem,
-  ImageListingResponse,
-  ImagePlainListingResponse,
-  UploadChunkResponse,
-  UploadCompleteResponse,
-  UploadInitResponse,
-  UploadStatusResponse,
-} from '@slink/api/Response';
-import type { ShareResponse } from '@slink/api/Response/Share/ShareResponse';
+import { z } from 'zod';
 
-import type { License } from '@slink/lib/enum/License';
+import { AbstractResource } from '@slink/api/AbstractResource';
+import { id } from '@slink/api/Response/Common/Fields';
+import { details } from '@slink/api/Response/Image/ImageDetailsResponse';
+import {
+  gallery,
+  history,
+  image,
+  plain,
+} from '@slink/api/Response/Image/ImageListingResponse';
+import * as upload from '@slink/api/Response/Image/UploadResponse';
+import { share } from '@slink/api/Response/Share/ShareResponse';
+
+import { license } from '@slink/lib/enum/License';
+
+import type { SearchFilter } from '@slink/utils/url';
+
+const failed = z.array(z.object({ id, reason: z.string() }));
+const deleted = z.object({ deleted: z.array(id), failed });
+const processed = z.object({ processed: z.array(id), failed });
+const licenses = z.object({ licenses: z.array(license) });
 
 export class ImageResource extends AbstractResource {
-  public async initUpload(
+  public initUpload(
     params: {
       fileName: string;
       totalSize: number;
@@ -25,27 +33,23 @@ export class ImageResource extends AbstractResource {
       collectionIds?: string[];
     },
     signal?: AbortSignal,
-  ): Promise<UploadInitResponse> {
+  ) {
     return this.post('/upload/chunked', {
-      json: {
-        isPublic: false,
-        description: '',
-        tagIds: [],
-        collectionIds: [],
-        ...params,
-      },
+      json: params,
       signal,
+      response: upload.init,
+      invalid: 'Invalid upload session',
     });
   }
 
-  public async putChunk(
+  public putChunk(
     uploadId: string,
     index: number,
     chunk: Blob,
     token: string,
     options: { complete?: boolean } = {},
     signal?: AbortSignal,
-  ): Promise<UploadChunkResponse | UploadCompleteResponse> {
+  ) {
     const headers: Record<string, string> = {
       'X-Upload-Token': token,
       'Content-Type': 'application/octet-stream',
@@ -59,22 +63,26 @@ export class ImageResource extends AbstractResource {
       body: chunk,
       headers,
       signal,
+      response: options.complete ? upload.complete : upload.chunk,
+      invalid: 'Invalid upload response',
     });
   }
 
-  public async getUploadStatus(
+  public getUploadStatus(
     uploadId: string,
     token: string,
     signal?: AbortSignal,
-  ): Promise<UploadStatusResponse> {
+  ) {
     return this.get(`/upload/chunked/${uploadId}`, {
       headers: { 'X-Upload-Token': token },
       signal,
+      response: upload.status,
+      invalid: 'Invalid upload status',
     });
   }
 
   public async abortUpload(uploadId: string, token: string): Promise<void> {
-    return this.delete(`/upload/chunked/${uploadId}`, {
+    await this.delete(`/upload/chunked/${uploadId}`, {
       headers: { 'X-Upload-Token': token },
     });
   }
@@ -83,53 +91,44 @@ export class ImageResource extends AbstractResource {
     id: string,
     preserveOnDisk: boolean = false,
   ): Promise<void> {
-    return this.delete(`/image/${id}`, {
+    await this.delete(`/image/${id}`, {
       json: { preserveOnDisk },
     });
   }
 
-  public async batchRemove(
-    imageIds: string[],
-    preserveOnDisk: boolean = false,
-  ): Promise<{
-    deleted: string[];
-    failed: Array<{ id: string; reason: string }>;
-  }> {
+  public batchRemove(imageIds: string[], preserveOnDisk: boolean = false) {
     return this.delete('/images/batch-delete', {
+      response: deleted,
       json: { imageIds, preserveOnDisk },
     });
   }
 
-  public async batchReassign(
+  public batchReassign(
     assignments: Record<
       string,
       { tagIds?: string[]; collectionIds?: string[] }
     >,
-  ): Promise<{
-    processed: string[];
-    failed: Array<{ id: string; reason: string }>;
-  }> {
+  ) {
     return this.put('/images/batch', {
+      response: processed,
       json: { assignments },
     });
   }
 
-  public async batch(
+  public batch(
     imageIds: string[],
     data: {
       isPublic?: boolean;
     },
-  ): Promise<{
-    processed: string[];
-    failed: Array<{ id: string; reason: string }>;
-  }> {
+  ) {
     return this.patch('/images/batch', {
+      response: processed,
       json: { imageIds, ...data },
     });
   }
 
-  public async getDetails(id: string): Promise<ImageDetailsResponse> {
-    return this.get(`/image/${id}/detail`);
+  public getDetails(id: string) {
+    return this.get(`/image/${id}/detail`, { response: details });
   }
 
   public async updateDetails(
@@ -140,82 +139,51 @@ export class ImageResource extends AbstractResource {
       isPublic?: boolean;
       license?: string;
     },
-  ): Promise<ImageDetailsResponse> {
-    return this.patch(`/image/${id}`, {
+  ): Promise<void> {
+    await this.patch(`/image/${id}`, {
       json: details,
     });
   }
 
-  public async getPublicImageById(id: string): Promise<ImageListingItem> {
-    return this.get(`/image/${id}/public`);
+  public getPublicImageById(id: string) {
+    return this.get(`/image/${id}/public`, { response: image });
   }
 
-  public async getPublicImages(
-    limit: number = 10,
-    orderBy: string = 'attributes.updatedAt',
-    searchTerm?: string,
-    searchBy?: string,
-    cursor?: string,
-  ): Promise<ImageListingResponse> {
+  public getPublicImages(
+    options: SearchFilter & { limit: number; cursor?: string },
+  ) {
     return this.get('/images', {
-      query: { limit, orderBy, searchTerm, searchBy, cursor },
+      response: gallery,
+      query: { ...options, orderBy: 'attributes.createdAt' },
     });
   }
 
-  public async existsPublicImages(
-    filters: {
-      searchTerm?: string;
-      searchBy?: string;
-      tagIds?: string[];
-      requireAllTags?: boolean;
-    } = {},
-  ): Promise<boolean> {
-    const response = await this.get<{ exists: boolean }>('/images/exists', {
-      query: filters as Record<string, unknown>,
-    });
-    return response.exists;
-  }
-
-  public async getHistory(
-    limit: number = 10,
-    cursor?: string,
-    includeTags: boolean = false,
-    tagIds?: string[],
-    requireAllTags: boolean = false,
-  ): Promise<ImageListingResponse> {
+  public getHistory({
+    limit,
+    cursor,
+    tagIds,
+    requireAllTags,
+  }: {
+    limit: number;
+    cursor?: string;
+    tagIds: string[];
+    requireAllTags: boolean;
+  }) {
     return this.get('/images/history', {
+      response: history,
       query: {
         limit,
         cursor,
-        includeTags: includeTags || undefined,
+        includeTags: true,
         tagIds,
         requireAllTags: requireAllTags || undefined,
       },
     });
   }
 
-  public async existsHistory(
-    filters: {
-      searchTerm?: string;
-      searchBy?: string;
-      tagIds?: string[];
-      requireAllTags?: boolean;
-    } = {},
-  ): Promise<boolean> {
-    const response = await this.get<{ exists: boolean }>(
-      '/images/history/exists',
-      {
-        query: filters as Record<string, unknown>,
-      },
-    );
-    return response.exists;
-  }
-
-  public async getImagesByIds(
-    uuids: string[],
-    includeTags: boolean = false,
-  ): Promise<ImagePlainListingResponse> {
+  public getImagesByIds(uuids: string[], includeTags: boolean = false) {
     return this.get('/images/by-id', {
+      response: plain,
       query: {
         uuid: uuids,
         includeTags: includeTags || undefined,
@@ -231,7 +199,7 @@ export class ImageResource extends AbstractResource {
       license?: string;
     },
   ): Promise<void> {
-    return this.patch(`/admin/image/${id}`, {
+    await this.patch(`/admin/image/${id}`, {
       json: details,
     });
   }
@@ -240,12 +208,12 @@ export class ImageResource extends AbstractResource {
     id: string,
     preserveOnDisk: boolean = false,
   ): Promise<void> {
-    return this.delete(`/admin/image/${id}`, {
+    await this.delete(`/admin/image/${id}`, {
       json: { preserveOnDisk },
     });
   }
 
-  public async shareImage(
+  public shareImage(
     id: string,
     params: {
       width?: number;
@@ -254,17 +222,18 @@ export class ImageResource extends AbstractResource {
       format?: string;
       filter?: string;
     },
-  ): Promise<ShareResponse> {
+  ) {
     return this.post(`/image/${id}/share`, {
+      response: share,
       query: params as Record<string, unknown>,
     });
   }
 
   public async publishShare(shareId: string): Promise<void> {
-    return this.put(`/share/${shareId}/publish`);
+    await this.put(`/share/${shareId}/publish`);
   }
 
-  public async getLicenses(): Promise<{ licenses: License[] }> {
-    return this.get('/licenses');
+  public getLicenses() {
+    return this.get('/licenses', { response: licenses });
   }
 }

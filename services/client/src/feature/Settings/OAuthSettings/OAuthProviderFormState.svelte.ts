@@ -5,6 +5,7 @@ import { ReactiveState } from '@slink/api/ReactiveState';
 import type {
   OAuthProviderDetails,
   OAuthProviderFormData,
+  ProviderUpdate,
 } from '@slink/api/Resources/OAuthResource';
 
 import { type OAuthProvider, OAuthProviderConfig } from '@slink/lib/auth/oauth';
@@ -12,34 +13,33 @@ import { AbstractFormState } from '@slink/lib/state/core/AbstractFormState.svelt
 
 import { toast } from '@slink/utils/ui/toast-sonner.svelte';
 
-export class OAuthProviderFormState extends AbstractFormState<void> {
-  private static readonly DEFAULTS: OAuthProviderFormData = {
-    name: '',
-    slug: '',
+function initial(provider?: OAuthProviderDetails): OAuthProviderFormData {
+  return {
+    name: provider?.name ?? '',
+    slug: provider?.slug ?? '',
     type: 'oidc',
-    clientId: '',
+    clientId: provider?.clientId ?? '',
     clientSecret: '',
-    discoveryUrl: '',
+    discoveryUrl: provider?.discoveryUrl ?? '',
     scopes: '',
-    enabled: true,
-    registrationPolicy: 'inherit',
-    approvalPolicy: 'inherit',
+    enabled: provider?.enabled ?? true,
+    registrationPolicy: provider?.registrationPolicy ?? 'inherit',
+    approvalPolicy: provider?.approvalPolicy ?? 'inherit',
   };
+}
 
+export class OAuthProviderFormState extends AbstractFormState<void> {
   private _editingProvider: OAuthProviderDetails | null = $state(null);
   private _preset: OAuthProvider = $state(
     OAuthProviderConfig.resolve('custom'),
   );
-  fields: OAuthProviderFormData = $state({
-    ...OAuthProviderFormState.DEFAULTS,
-  });
+  fields = $state(initial());
 
   private _create = ReactiveState<void>((data: OAuthProviderFormData) =>
     ApiClient.oauth.create(data),
   );
-  private _update = ReactiveState<void>(
-    (id: string, data: Partial<OAuthProviderFormData>) =>
-      ApiClient.oauth.update(id, data),
+  private _update = ReactiveState<void>((id: string, data: ProviderUpdate) =>
+    ApiClient.oauth.update(id, data),
   );
 
   readonly isEditMode: boolean = $derived(this._editingProvider !== null);
@@ -56,47 +56,28 @@ export class OAuthProviderFormState extends AbstractFormState<void> {
   }
 
   initialize(provider?: OAuthProviderDetails) {
-    if (provider) {
-      const presetSlug = OAuthProviderConfig.hasPreset(provider.slug)
-        ? provider.slug
-        : 'custom';
-      this._editingProvider = provider;
-      this._preset = OAuthProviderConfig.resolve(presetSlug);
-      this.fields = {
-        ...OAuthProviderFormState.DEFAULTS,
-        name: provider.name,
-        slug: provider.slug ?? '',
-        discoveryUrl: provider.discoveryUrl ?? '',
-        clientId: provider.clientId ?? '',
-        enabled: provider.enabled,
-        registrationPolicy: provider.registrationPolicy ?? 'inherit',
-        approvalPolicy: provider.approvalPolicy ?? 'inherit',
-      };
-    } else {
-      this._editingProvider = null;
-      this._preset = OAuthProviderConfig.resolve('custom');
-      this.fields = { ...OAuthProviderFormState.DEFAULTS };
-    }
+    this._editingProvider = provider ?? null;
+    const slug = provider?.slug ?? 'custom';
+    this._preset = OAuthProviderConfig.resolve(
+      OAuthProviderConfig.hasPreset(slug) ? slug : 'custom',
+    );
+    this.fields = initial(provider);
     this.setErrors({});
   }
 
   selectProvider(slug: string) {
     this._preset = OAuthProviderConfig.resolve(slug);
-    this.fields = {
-      ...OAuthProviderFormState.DEFAULTS,
-      ...(this._preset.isCustom
-        ? {}
-        : {
-            name: this._preset.name,
-            discoveryUrl: this._preset.discoveryUrl,
-          }),
-    };
+    this.fields = initial();
+    if (!this._preset.isCustom) {
+      this.fields.name = this._preset.name;
+      this.fields.discoveryUrl = this._preset.discoveryUrl;
+    }
   }
 
   protected override handleValidationError(error: ValidationException) {
     super.handleValidationError(error);
     const hasInlineErrors = error.violations.some((v) =>
-      this._preset.fields.includes(v.property as keyof OAuthProviderFormData),
+      this._preset.fields.some((field) => field === v.property),
     );
     if (!hasInlineErrors) {
       error.violations.forEach((v) => toast.error(v.message));
@@ -110,18 +91,12 @@ export class OAuthProviderFormState extends AbstractFormState<void> {
     const name = this._preset.isCustom ? this.fields.name : this._preset.name;
 
     const data: OAuthProviderFormData = {
+      ...this.fields,
       name,
       slug,
-      type: 'oidc',
-      clientId: this.fields.clientId,
       discoveryUrl: this.fields.discoveryUrl || this._preset.discoveryUrl || '',
       scopes: this._preset.scopes,
-      enabled: this.fields.enabled,
-      registrationPolicy: this.fields.registrationPolicy,
-      approvalPolicy: this.fields.approvalPolicy,
     };
-
-    if (this.fields.clientSecret) data.clientSecret = this.fields.clientSecret;
 
     const isEditing = !!this._editingProvider;
 

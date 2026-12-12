@@ -259,8 +259,16 @@ export class HistoryPage extends BasePage {
   }
 
   async goToNextTablePage() {
+    await this.turnTablePage(this.nextTablePageButton);
+  }
+
+  async goToPrevTablePage() {
+    await this.turnTablePage(this.prevTablePageButton);
+  }
+
+  private async turnTablePage(button: Locator) {
     const [firstBefore] = await this.visibleTableImageIds();
-    await this.nextTablePageButton.click();
+    await button.click();
     await expect
       .poll(async () => (await this.visibleTableImageIds())[0], {
         timeout: 15000,

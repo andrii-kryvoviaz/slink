@@ -1,4 +1,5 @@
 export { customization } from './Customization.svelte';
+export { type SettingsKey, defaultSettings, settingsKeys } from './Schema';
 export * from './Settings.enums';
 export * from './SettingsPolicy';
 export { themes, type ThemeDescriptor } from './themes.svelte';

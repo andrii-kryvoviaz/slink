@@ -13,15 +13,10 @@
 
   interface Props {
     pickerState: ImagePickerState<TItem>;
-    createModalState: {
-      open(onSuccess?: (item: TItem) => void, onClose?: () => void): void;
-    };
     variant?: PickerVariant;
     title?: Snippet;
     onClose?: () => void;
     onToggle?: (result: { added: boolean; itemId: string }) => void;
-    onBeforeCreate?: () => void;
-    onAfterClose?: () => void;
     listView: Snippet<
       [
         {
@@ -31,7 +26,6 @@
           togglingId: string | null;
           variant: PickerVariant;
           onToggle: (item: TItem) => void;
-          onCreateNew: () => void;
           onSearch: (term: string) => void;
         },
       ]
@@ -40,13 +34,10 @@
 
   let {
     pickerState,
-    createModalState,
     variant = 'popover',
     title,
     onClose,
     onToggle,
-    onBeforeCreate,
-    onAfterClose,
     listView,
   }: Props = $props();
 
@@ -61,13 +52,6 @@
     if (result && onToggle) {
       onToggle(result);
     }
-  };
-
-  const handleCreateNew = () => {
-    onBeforeCreate?.();
-    createModalState.open((item) => {
-      pickerState.addItem(item);
-    }, onAfterClose);
   };
 </script>
 
@@ -96,6 +80,5 @@
   togglingId: pickerState.actionLoadingId,
   variant,
   onToggle: handleToggle,
-  onCreateNew: handleCreateNew,
   onSearch: (term) => pickerState.search(term),
 })}

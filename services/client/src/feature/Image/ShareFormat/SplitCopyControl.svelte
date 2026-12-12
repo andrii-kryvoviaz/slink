@@ -35,7 +35,7 @@
   const selectedFormat = $derived(settings.share.format);
 
   const select = (format: ShareFormat) => {
-    settings.share = { format };
+    settings.share.format = format;
     onCopy(format);
   };
 </script>

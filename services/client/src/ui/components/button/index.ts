@@ -23,7 +23,6 @@ export {
   buttonVariants,
   buttonInnerVariants,
   type ButtonProps,
-  type ButtonProps as ButtonAttributes,
   type ButtonSize,
   type ButtonSpacing,
   type ButtonVariant,
@@ -33,3 +32,5 @@ export {
   type ButtonPadding,
   type ButtonStatus,
 };
+
+export type ButtonAttributes = Extract<ButtonProps, { href?: never }>;

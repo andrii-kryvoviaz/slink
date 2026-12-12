@@ -3,9 +3,6 @@
   import * as DropdownMenu from '@slink/ui/components/dropdown-menu/index.js';
   import * as Toolbar from '@slink/ui/components/toolbar';
 
-  import type { Tag } from '@slink/api/Resources/TagResource';
-  import type { CollectionReference } from '@slink/api/Response/Collection/CollectionResponse';
-
   import CopyZoneAction from '../CopyZoneAction/CopyZoneAction.svelte';
   import DownloadZoneAction from '../DownloadZoneAction/DownloadZoneAction.svelte';
   import ImageActions from '../ImageActions/ImageActions.svelte';
@@ -20,17 +17,9 @@
   interface Props {
     image: ImageActionTarget;
     responsive?: boolean;
-    on?: {
-      imageDelete?: (imageId: string) => void;
-      collectionChange?: (
-        imageId: string,
-        collections: CollectionReference[],
-      ) => void;
-      tagChange?: (imageId: string, tags: Tag[]) => void;
-    };
   }
 
-  let { image = $bindable(), responsive = true, on }: Props = $props();
+  let { image = $bindable(), responsive = true }: Props = $props();
 
   let responsiveAnchor = $state<HTMLElement>();
   let compactTierActive = $state(false);
@@ -86,7 +75,7 @@
   </ButtonGroup>
 {/snippet}
 
-<ImageActions bind:image layout="compact" {compactAnchor} {on}>
+<ImageActions bind:image layout="compact" {compactAnchor}>
   {#if responsive}
     <Toolbar.Tiers
       bind:compactActive={compactTierActive}

@@ -70,3 +70,20 @@
     @apply from-bg-start to-bg-end text-foreground-body overflow-hidden bg-linear-to-b antialiased;
   }
 }
+
+html:not([data-ready])
+  :is(
+    button,
+    [role='button'],
+    [role='radio'],
+    [role='menuitem'],
+    [role='option']
+  ):not(
+    [type='submit'],
+    [type='reset'],
+    [popovertarget],
+    [commandfor][command]:not([command^='--']),
+    :has(a[href], button)
+  ) {
+  pointer-events: none;
+}

@@ -6,7 +6,10 @@ export function throttle<T extends (...args: never[]) => unknown>(
   return function (this: ThisParameterType<T>, ...args: Parameters<T>) {
     const now = Date.now();
     if (now - lastCall < ms) return;
+    const previous = lastCall;
     lastCall = now;
-    return fn.apply(this, args);
+    const result = fn.apply(this, args);
+    if (result === false) lastCall = previous;
+    return result;
   };
 }

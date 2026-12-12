@@ -12,44 +12,39 @@
   import { page } from '$app/state';
   import Icon from '@iconify/svelte';
 
-  import type { AuthenticatedUser } from '@slink/api/Response';
+  import {
+    type MediaItem,
+    getViewer,
+  } from '@slink/lib/state/PostViewerState.svelte';
 
-  import type { MediaItem } from '@slink/lib/state/MediaFeedAdapter';
-  import { usePostViewerState } from '@slink/lib/state/PostViewerState.svelte';
-
+  import CommentsSkeleton from './CommentsSkeleton.svelte';
   import PostViewerDescription from './PostViewerDescription.svelte';
 
   interface Props {
     image: MediaItem;
-    currentUser: AuthenticatedUser | null;
     isActive?: boolean;
-    onClose?: () => void;
   }
 
-  let {
-    image = $bindable(),
-    currentUser,
-    isActive = false,
-    onClose,
-  }: Props = $props();
+  let { image, isActive = false }: Props = $props();
 
-  const viewerState = usePostViewerState();
+  const viewer = getViewer();
+  const currentUser = $derived(page.data.user ?? null);
   const licensingEnabled = $derived(
     page.data.globalSettings?.image?.enableLicensing ?? false,
   );
 
-  let descriptionOpen = $state(true);
-  let hasDescription = $derived(!!image.attributes.description?.trim());
+  const hasDescription = $derived(
+    Boolean(image.attributes.description?.trim()),
+  );
 
-  function handleBookmarkChange(isBookmarked: boolean, bookmarkCount: number) {
-    viewerState.updateCurrentItem({ isBookmarked, bookmarkCount });
+  function describe(open: boolean) {
+    if (open) viewer.collapsed.delete(image.id);
+    else viewer.collapsed.add(image.id);
   }
 </script>
 
 <div class="flex flex-col w-full h-full gap-4">
-  <div
-    class="shrink-0 bg-on-surface-inverse/5 backdrop-blur-sm rounded-2xl p-4"
-  >
+  <div class="shrink-0 bg-on-surface-inverse/5 rounded-2xl p-4">
     <div class="flex items-center gap-3">
       <UserAvatar size="md" class="lg:hidden" user={image.owner} />
       <UserAvatar size="lg" class="hidden lg:block" user={image.owner} />
@@ -112,7 +107,6 @@
               size="md"
               variant="toolbar"
               tooltipVariant="dark"
-              onBookmarkChange={handleBookmarkChange}
             />
           {/if}
         </Toolbar.Root>
@@ -126,16 +120,17 @@
     {/if}
 
     {#if hasDescription}
-      <Collapsible.Root bind:open={descriptionOpen} class="mt-2 lg:mt-4">
+      <Collapsible.Root
+        bind:open={() => !viewer.collapsed.has(image.id), describe}
+        class="mt-2 lg:mt-4"
+      >
         <Collapsible.Trigger
           class="flex items-center justify-between w-full py-2 text-sm text-on-surface-inverse/70 hover:text-on-surface-inverse transition-colors group"
         >
           <span class="font-medium">Description</span>
           <Icon
             icon="heroicons:chevron-down"
-            class="w-4 h-4 transition-transform duration-200 {descriptionOpen
-              ? 'rotate-180'
-              : ''}"
+            class="w-4 h-4 transition-transform duration-200 group-data-[state=open]:rotate-180"
           />
         </Collapsible.Trigger>
         <Collapsible.Content
@@ -144,7 +139,7 @@
           <div class="pt-2 pb-1">
             <PostViewerDescription
               text={image.attributes.description}
-              {onClose}
+              onClose={viewer.dismiss}
             />
           </div>
         </Collapsible.Content>
@@ -153,12 +148,15 @@
   </div>
 
   <div class="flex-1 min-h-0">
-    <CommentList
-      imageId={image.id}
-      imageOwnerId={image.owner.id}
-      {currentUser}
-      {isActive}
-      {onClose}
-    />
+    {#if isActive}
+      <CommentList
+        imageId={image.id}
+        imageOwnerId={image.owner.id}
+        {currentUser}
+        onClose={viewer.dismiss}
+      />
+    {:else}
+      <CommentsSkeleton />
+    {/if}
   </div>
 </div>

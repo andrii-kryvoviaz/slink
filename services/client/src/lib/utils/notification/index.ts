@@ -1,3 +1,3 @@
 export * from './NotificationGrouping';
-export * from './NotificationDayBuckets';
+export * from './day.language';
 export * from './NotificationFilters.language';

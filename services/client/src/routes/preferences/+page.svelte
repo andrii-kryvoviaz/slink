@@ -17,7 +17,7 @@
   import type { User } from '@slink/lib/auth/Type/User';
   import { LandingPage } from '@slink/lib/enum/LandingPage';
   import type { License } from '@slink/lib/enum/License';
-  import { Locale, resolveTheme } from '@slink/lib/settings/Settings.enums';
+  import { Locale } from '@slink/lib/settings/Settings.enums';
   import type { UploadPolicy } from '@slink/lib/settings/UploadPolicy';
   import { themes } from '@slink/lib/settings/themes.svelte';
   import { applyLocale } from '@slink/lib/utils/i18n';
@@ -45,10 +45,6 @@
 
   const { settings } = page.data;
   const formState = new PreferencesPageState(data.preferences);
-
-  formState.onChanged('locale', (locale) =>
-    applyLocale(locale as Locale, settings),
-  );
 
   let licenses = $derived(data.licenses);
 
@@ -126,8 +122,8 @@
         formError = null;
       },
       onSuccess: async () => {
-        await formState.commit();
-        settings.theme.current = resolveTheme(formState.theme);
+        await formState.commit((locale) => applyLocale(locale, settings));
+        settings.theme = formState.theme;
         toast.success(messages.preferences.updated);
       },
       onError: (data) => {

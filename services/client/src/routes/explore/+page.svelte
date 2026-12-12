@@ -1,5 +1,4 @@
 <script lang="ts">
-  import { LoadMoreButton } from '@slink/feature/Action';
   import {
     ExploreGridView,
     ExploreListView,
@@ -12,235 +11,139 @@
     ViewModeToggle,
   } from '@slink/feature/Layout';
   import { SearchBar } from '@slink/feature/Search';
+  import * as Feed from '@slink/feeds/core';
   import { Button } from '@slink/ui/components/button';
-  import { ViewModeLayout } from '@slink/ui/components/view-mode-layout';
-  import { untrack } from 'svelte';
+  import { watch } from 'runed';
 
-  import { page } from '$app/state';
   import Icon from '@iconify/svelte';
   import { fade } from 'svelte/transition';
 
-  import type { ImageListingItem } from '@slink/api/Response';
-
-  import { skeleton } from '@slink/lib/actions/skeleton';
   import { isAdmin } from '@slink/lib/auth/utils';
-  import { createSearchFilterManager } from '@slink/lib/composables/useSearchFilterUrl';
   import { supportedViewModes } from '@slink/lib/settings';
-  import { usePostViewerState } from '@slink/lib/state/PostViewerState.svelte';
-  import { usePublicImagesFeed } from '@slink/lib/state/PublicImagesFeed.svelte';
+  import * as listings from '@slink/lib/state/feed/listings';
 
-  import type { PageServerData } from './$types';
+  import type { PageProps } from './$types';
 
-  interface Props {
-    data: PageServerData;
-  }
+  let { data }: PageProps = $props();
 
-  let { data }: Props = $props();
-
-  const { settings } = page.data;
+  const settings = $derived(data.settings);
 
   const userIsAdmin = $derived(isAdmin(data.user));
   const licensingEnabled = $derived(
     data.globalSettings?.image?.enableLicensing ?? false,
   );
-  const publicFeedState = usePublicImagesFeed();
-  const postViewerState = usePostViewerState();
-  publicFeedState.reset();
-  publicFeedState.hydrate({ hasItems: data.hasAny });
-  postViewerState.setFeed(publicFeedState);
 
-  $effect(() => {
-    publicFeedState.subscribe();
-    return () => publicFeedState.unsubscribe();
-  });
+  const { feed, filter } = listings.explore.open(data);
+  const clear = () => filter.set({});
 
-  const searchFilter = $derived(
-    createSearchFilterManager(new URL(page.url.href)),
+  watch(
+    () => filter.current,
+    (next) => {
+      if (!next.searchTerm) void clear();
+    },
   );
-  const urlSearch = $derived(searchFilter.read());
-
-  $effect(() => {
-    const { searchTerm, searchBy } = urlSearch;
-    const feed = untrack(() => ({
-      term: publicFeedState.searchTerm,
-      by: publicFeedState.searchBy,
-      searching: publicFeedState.isSearching,
-    }));
-
-    if (searchTerm) {
-      if (feed.term !== searchTerm || feed.by !== searchBy) {
-        publicFeedState.search(searchTerm, searchBy);
-      }
-      return;
-    }
-
-    searchFilter.clearUrl();
-
-    if (feed.searching) {
-      publicFeedState.resetSearch();
-      publicFeedState.load();
-    }
-  });
-
-  $effect(() => {
-    if (!postViewerState.isOpen && publicFeedState.isDirty) {
-      postViewerState.openFromUrlAsync();
-    }
-  });
-
-  const openPostViewer = (image: ImageListingItem) => {
-    postViewerState.open(
-      publicFeedState.items.findIndex((i) => i.id === image.id),
-    );
-  };
-
-  const handleBookmarkChange = (
-    image: ImageListingItem,
-    isBookmarked: boolean,
-    count: number,
-  ) => {
-    publicFeedState.updateItem(image, {
-      isBookmarked,
-      bookmarkCount: count,
-    });
-  };
-
-  const handleImageUpdate = async (updatedImage: ImageListingItem) => {
-    if (updatedImage.attributes.isPublic) {
-      publicFeedState.replaceItem(updatedImage);
-      return;
-    }
-
-    await publicFeedState.removeItems([updatedImage.id]);
-  };
-
-  const handleImageDelete = async (imageId: string) => {
-    await publicFeedState.removeItems([imageId]);
-  };
-
-  const viewHandlers = {
-    open: openPostViewer,
-    bookmarkChange: handleBookmarkChange,
-    imageUpdate: handleImageUpdate,
-    imageDelete: handleImageDelete,
-  };
 </script>
 
 <svelte:head>
   <title>Explore Gallery | Slink</title>
 </svelte:head>
 
-<main in:fade={{ duration: 500 }} class="min-h-full">
-  <div
-    class="container mx-auto px-4 sm:px-6 lg:px-8 py-8"
-    use:skeleton={{ feed: publicFeedState }}
-  >
-    <div class="mb-8 flex items-center gap-3">
-      <h1 class="sr-only">Explore</h1>
-      <SearchBar
-        searchTerm={urlSearch.searchTerm}
-        searchBy={urlSearch.searchBy}
-        onsearch={({ searchTerm, searchBy }) =>
-          searchFilter.updateUrl(searchTerm, searchBy)}
-        onclear={() => searchFilter.clearUrl()}
-      />
-      <ViewModeToggle
-        value={settings.explore.viewMode}
-        modes={supportedViewModes.explore}
-        size="xl"
-        labelMode="active"
-        on={{
-          change: (mode) => {
-            settings.explore = { viewMode: mode };
-          },
-        }}
-      />
-    </div>
+<Feed.Viewer {feed} media={(image) => image}>
+  <main in:fade={{ duration: 500 }} class="min-h-full">
+    <div class="container mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <div class="mb-8 flex items-center gap-3">
+        <h1 class="sr-only">Explore</h1>
+        <SearchBar
+          searchTerm={filter.current.searchTerm}
+          searchBy={filter.current.searchBy}
+          onsearch={(next) => filter.set(next)}
+          onclear={clear}
+        />
+        <ViewModeToggle
+          value={settings.explore.viewMode}
+          modes={supportedViewModes.explore}
+          size="xl"
+          labelMode="active"
+          on={{
+            change: (mode) => {
+              settings.explore.viewMode = mode;
+            },
+          }}
+        />
+      </div>
 
-    <ViewModeLayout
-      feed={publicFeedState}
-      mode={settings.explore.viewMode}
-      shouldSkipInitialLoad={() => searchFilter.hasFilterInUrl()}
-      config={{
-        grid: { toolbar: false, appendMode: 'auto' },
-        list: { toolbar: false, appendMode: 'auto' },
-      }}
-    >
-      {#snippet loading(mode)}
-        <div in:fade={{ duration: 200 }}>
-          <ExploreSkeleton count={12} viewMode={mode} />
-        </div>
-      {/snippet}
-      {#snippet grid()}
-        <ExploreGridView
-          items={publicFeedState.items}
-          {licensingEnabled}
-          {userIsAdmin}
-          on={viewHandlers}
-        />
-      {/snippet}
-      {#snippet list()}
-        <ExploreListView
-          items={publicFeedState.items}
-          {licensingEnabled}
-          {userIsAdmin}
-          on={viewHandlers}
-        />
-      {/snippet}
-      {#snippet empty()}
-        <div in:fade={{ duration: 200 }}>
-          {#if !publicFeedState.isSearching}
-            <EmptyState
-              kind="first-use"
-              title="Nothing shared yet"
-              description="Public images from everyone on this instance show up here. Yours could be first."
-            >
-              {#snippet preview()}
-                <GhostPreview mode={settings.explore.viewMode} />
-              {/snippet}
-              {#snippet action()}
-                <Button variant="primary" size="md" rounded="lg" href="/upload">
-                  <Icon icon="ph:upload-simple" class="h-4 w-4" />
-                  Upload an image
-                </Button>
-              {/snippet}
-              {#snippet hint()}
-                Uploads are private until you make them public
-              {/snippet}
-            </EmptyState>
-          {:else}
-            <EmptyState
-              kind="no-results"
-              icon="ph:magnifying-glass"
-              title="No images found"
-              description={`Nothing matches "${publicFeedState.searchTerm}". Try a different search term.`}
-            >
-              {#snippet action()}
-                <Button
-                  variant="outline"
-                  size="sm"
-                  rounded="lg"
-                  onclick={() => searchFilter.clearUrl()}
+      <Feed.Layout mode={settings.explore.viewMode}>
+        <Feed.Mode is="grid">
+          <ExploreGridView
+            items={feed.items}
+            {licensingEnabled}
+            {userIsAdmin}
+          />
+        </Feed.Mode>
+        <Feed.Mode is="list">
+          <ExploreListView
+            items={feed.items}
+            {licensingEnabled}
+            {userIsAdmin}
+          />
+        </Feed.Mode>
+        <Feed.Content>
+          {#snippet loading(mode)}
+            <div in:fade={{ duration: 200 }}>
+              <ExploreSkeleton count={12} viewMode={mode} />
+            </div>
+          {/snippet}
+          {#snippet empty()}
+            <div in:fade={{ duration: 200 }}>
+              {#if !filter.current.searchTerm}
+                <EmptyState
+                  kind="first-use"
+                  title="Nothing shared yet"
+                  description="Public images from everyone on this instance show up here. Yours could be first."
                 >
-                  Clear search
-                </Button>
-              {/snippet}
-            </EmptyState>
-          {/if}
-        </div>
-      {/snippet}
-      {#snippet more()}
-        <LoadMoreButton
-          class="mt-8"
-          visible={publicFeedState.hasMore}
-          loading={publicFeedState.isLoading}
-          onclick={() => publicFeedState.nextPage({ debounce: 300 })}
-          variant="modern"
-          rounded="full"
-        />
-      {/snippet}
-    </ViewModeLayout>
-  </div>
-</main>
+                  {#snippet preview()}
+                    <GhostPreview mode={settings.explore.viewMode} />
+                  {/snippet}
+                  {#snippet action()}
+                    <Button
+                      variant="primary"
+                      size="md"
+                      rounded="lg"
+                      href="/upload"
+                    >
+                      <Icon icon="ph:upload-simple" class="h-4 w-4" />
+                      Upload an image
+                    </Button>
+                  {/snippet}
+                  {#snippet hint()}
+                    Uploads are private until you make them public
+                  {/snippet}
+                </EmptyState>
+              {:else}
+                <EmptyState
+                  kind="no-results"
+                  icon="ph:magnifying-glass"
+                  title="No images found"
+                  description={`Nothing matches "${filter.current.searchTerm}". Try a different search term.`}
+                >
+                  {#snippet action()}
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      rounded="lg"
+                      onclick={clear}
+                    >
+                      Clear search
+                    </Button>
+                  {/snippet}
+                </EmptyState>
+              {/if}
+            </div>
+          {/snippet}
+        </Feed.Content>
+      </Feed.Layout>
+    </div>
+  </main>
 
-<PostViewer />
+  <PostViewer />
+</Feed.Viewer>

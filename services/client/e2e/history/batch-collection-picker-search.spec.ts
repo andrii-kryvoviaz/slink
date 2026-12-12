@@ -6,6 +6,8 @@ import type { ApiClient } from '../helpers/api';
 import { FILLER_PATTERN, seedCollectionsAhead } from '../helpers/collections';
 import { provisionUser } from '../helpers/provisioning';
 import { signInContext } from '../helpers/session';
+import { beforeMount, inert, live } from '../helpers/ssr';
+import { CollectionsPage } from '../pages/CollectionsPage';
 import { HistoryPage } from '../pages/HistoryPage';
 
 const TARGET_COLLECTION = 'Harbor Archive';
@@ -59,10 +61,9 @@ test.describe('History collection picker search', { tag: '@sc-1000' }, () => {
     context = undefined;
   });
 
-  test('adds the selected image to a collection found past the first fifty', async ({
-    browser,
-  }) => {
-    const { page, historyPage, imageId } = await openScene(browser);
+  const batch = async (browser: Browser) => {
+    const scene = await openScene(browser);
+    const { historyPage, imageId } = scene;
     await historyPage.useGridView();
     await historyPage.goto();
     await expect
@@ -70,8 +71,32 @@ test.describe('History collection picker search', { tag: '@sc-1000' }, () => {
       .toBe(imageId);
     await historyPage.selectImages(1);
     await expect(historyPage.actionBar).toBeVisible();
-
     await historyPage.openCollectionPicker();
+    return scene;
+  };
+
+  test('returns to the batch picker with the new collection available to apply', async ({
+    browser,
+  }) => {
+    const { page, historyPage, imageId } = await batch(browser);
+    const name = `Batch ${Date.now()}`;
+    const id = await new CollectionsPage(page).createIn(
+      historyPage.collectionPicker,
+      name,
+    );
+    const row = historyPage.collectionPickerItem(name);
+    await expect(row).toHaveAttribute('aria-pressed', 'false');
+    await row.click();
+    const reassign = waitForReassign(page);
+    await historyPage.applyCollectionPicker();
+    expect((await reassign).ok()).toBe(true);
+    expect(await collectionItemIds(api, id)).toContain(imageId);
+  });
+
+  test('adds the selected image to a collection found past the first fifty', async ({
+    browser,
+  }) => {
+    const { page, historyPage, imageId } = await batch(browser);
     await expect(
       historyPage.collectionPicker
         .getByRole('button', { name: FILLER_PATTERN })
@@ -102,12 +127,17 @@ test.describe('History collection picker search', { tag: '@sc-1000' }, () => {
   test('lists every collection of the image in the history row after adding a searched one from the row menu', async ({
     browser,
   }) => {
-    const { historyPage, imageId } = await openScene(browser);
+    const { page, historyPage, imageId } = await openScene(browser);
     await api.content.addImageToCollection(olderId, imageId);
 
     await historyPage.useTableView();
-    await historyPage.goto();
     const tableRow = historyPage.tableRowFor(imageId);
+    const actions = tableRow.getByRole('button', { name: 'Image actions' });
+    await beforeMount(page, '/history', async () => {
+      await tableRow.hover();
+      await inert(page, actions);
+    });
+    await live(page, actions);
     await expect(
       historyPage.collectionBadgeIn(tableRow, olderId),
     ).toBeVisible();

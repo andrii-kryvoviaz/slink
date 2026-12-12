@@ -1,6 +1,6 @@
 import type { UserPreferencesResponse } from '@slink/api/Response/User/UserPreferencesResponse';
 
-import type { GlobalSettings } from '@slink/lib/settings/Type/GlobalSettings';
+import type { PublicSettings } from '@slink/lib/settings/Type/GlobalSettings';
 
 export interface UploadPolicy {
   stripExif: boolean;
@@ -12,7 +12,7 @@ export interface UploadPolicy {
 }
 
 const resolveStripExif = (
-  globalSettings: GlobalSettings | null,
+  globalSettings: PublicSettings | null,
   userPreferences: UserPreferencesResponse | null,
 ): boolean => {
   const override =
@@ -26,7 +26,7 @@ const resolveStripExif = (
 };
 
 export const resolveUploadPolicy = (
-  globalSettings: GlobalSettings | null,
+  globalSettings: PublicSettings | null,
   userPreferences: UserPreferencesResponse | null,
 ): UploadPolicy => ({
   stripExif: resolveStripExif(globalSettings, userPreferences),

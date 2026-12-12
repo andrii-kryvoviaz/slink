@@ -2,18 +2,18 @@ import { FormattedDate } from '@slink/feature/Text';
 import {
   type DataTableFeatures,
   renderComponent,
+  renderSnippet,
 } from '@slink/ui/components/data-table';
 import type { ColumnDef } from '@tanstack/table-core';
+import type { Snippet } from 'svelte';
 
 import type { CollectionResponse } from '@slink/api/Response';
 
-import CollectionActionsCell from './cells/CollectionActionsCell.svelte';
 import CollectionNameCell from './cells/CollectionNameCell.svelte';
 
-export function createCollectionColumns(): ColumnDef<
-  DataTableFeatures,
-  CollectionResponse
->[] {
+export function columns(
+  actions: Snippet<[CollectionResponse]>,
+): ColumnDef<DataTableFeatures, CollectionResponse>[] {
   return [
     {
       accessorKey: 'name',
@@ -62,11 +62,7 @@ export function createCollectionColumns(): ColumnDef<
         className: 'text-right',
       },
       enableHiding: false,
-      cell: ({ row }) => {
-        return renderComponent(CollectionActionsCell, {
-          collection: row.original,
-        });
-      },
+      cell: ({ row }) => renderSnippet(actions, row.original),
     },
   ];
 }

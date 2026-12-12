@@ -1,39 +1,42 @@
+import { z } from 'zod';
+
 import { AbstractResource } from '@slink/api/AbstractResource';
 import type { SettingRequest } from '@slink/api/Request/SettingRequest';
-import type { EmptyResponse, SettingsResponse } from '@slink/api/Response';
+import { global, partial } from '@slink/api/Response/Setting/SettingsResponse';
 
-import type {
-  SettingCategory,
-  SettingCategoryData,
+import {
+  type SettingCategory,
+  type SettingCategoryData,
+  visible,
 } from '@slink/lib/settings/Type/GlobalSettings';
 
+const logo = z.object({ url: z.string() });
+
 export class SettingResource extends AbstractResource {
-  public async getGlobalSettings(): Promise<SettingsResponse> {
-    return this.get('/settings/global');
+  public getGlobalSettings() {
+    return this.get('/settings/global', { response: global });
   }
 
-  public async getPublicSettings(): Promise<SettingsResponse> {
-    return this.get('/settings/public');
+  public getPublicSettings() {
+    return this.get('/settings/public', { response: visible });
   }
 
-  public async getSettings(
-    request: SettingRequest,
-  ): Promise<Partial<SettingsResponse>> {
-    return this.get('/settings', { query: request });
+  public getSettings(request: SettingRequest) {
+    return this.get('/settings', { response: partial, query: request });
   }
 
-  public async uploadCustomizationLogo(file: File): Promise<{ url: string }> {
+  public uploadCustomizationLogo(file: File) {
     const body = new FormData();
     body.append('file', file);
 
-    return this.post('/settings/customization/logo', { body });
+    return this.post('/settings/customization/logo', { response: logo, body });
   }
 
   public async updateSettings(
     category: SettingCategory,
     settings: Partial<SettingCategoryData>,
-  ): Promise<EmptyResponse> {
-    return this.post('/settings', {
+  ): Promise<void> {
+    await this.post('/settings', {
       json: { category, settings },
     });
   }

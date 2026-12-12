@@ -8,13 +8,16 @@
     ShareTypeFilter,
   } from '@slink/api/Response/Share/ShareListItemResponse';
 
-  import type { SharesFeed } from '@slink/lib/state/SharesFeed.svelte';
+  import type { Filters } from '@slink/lib/state/feed/shares.svelte';
 
   interface Props {
-    feed: SharesFeed;
+    filters: Filters;
+    active: number;
+    onChange: <K extends keyof Filters>(key: K, value: Filters[K]) => void;
+    onClear: () => void;
   }
 
-  let { feed }: Props = $props();
+  let { filters, active, onChange, onClear }: Props = $props();
 
   const expiryOptions: {
     value: ShareExpiryFilter;
@@ -58,8 +61,8 @@
       <Filter.Group grow>
         <Filter.Icon icon="lucide:search" variant="neon" />
         <Filter.Field
-          value={feed.filters.search.value}
-          onValueChange={(value) => feed.applyFilters({ search: value })}
+          value={filters.search}
+          onValueChange={(value) => onChange('search', value)}
           placeholder="Search shares..."
           hideIcon={true}
         />
@@ -70,30 +73,29 @@
       <Filter.Group direction="responsive" breakpoint="sm" gap="sm">
         <Select
           type="single"
-          value={feed.filters.expiry.value}
+          value={filters.expiry}
           items={expiryOptions}
           onValueChange={(value) =>
-            feed.applyFilters({ expiry: value as ShareExpiryFilter })}
+            onChange('expiry', value as ShareExpiryFilter)}
           size="sm"
           class="w-full sm:w-40"
         />
 
         <Select
           type="single"
-          value={feed.filters.protection.value}
+          value={filters.protection}
           items={protectionOptions}
           onValueChange={(value) =>
-            feed.applyFilters({ protection: value as ShareProtectionFilter })}
+            onChange('protection', value as ShareProtectionFilter)}
           size="sm"
           class="w-full sm:w-44"
         />
 
         <Select
           type="single"
-          value={feed.filters.type.value}
+          value={filters.type}
           items={typeOptions}
-          onValueChange={(value) =>
-            feed.applyFilters({ type: value as ShareTypeFilter })}
+          onValueChange={(value) => onChange('type', value as ShareTypeFilter)}
           size="sm"
           class="w-full sm:w-40"
         />
@@ -101,16 +103,12 @@
     </Filter.Group>
   </Filter.Container>
 
-  <Filter.Summary
-    count={feed.activeFilterCount}
-    visible={feed.hasActiveFilters}
-    onClear={() => feed.resetFilters()}
-  >
+  <Filter.Summary count={active} visible={active > 0} {onClear}>
     {#snippet extras()}
-      {#if feed.filters.search.value.length > 0}
+      {#if filters.search.length > 0}
         <Filter.Divider class="hidden sm:block h-3.5" />
         <Filter.Chip icon="lucide:search">
-          "{feed.filters.search.value}"
+          "{filters.search}"
         </Filter.Chip>
       {/if}
     {/snippet}

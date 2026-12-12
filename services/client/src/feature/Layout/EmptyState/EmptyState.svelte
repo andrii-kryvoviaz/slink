@@ -1,9 +1,9 @@
 <script lang="ts">
-  import { PrefersReducedMotion } from '@slink/ui/hooks/prefers-reduced-motion.svelte';
   import type { Snippet } from 'svelte';
 
   import { className as cn } from '#lib/utils/ui/className.js';
   import Icon from '@iconify/svelte';
+  import { prefersReducedMotion } from 'svelte/motion';
   import { fade } from 'svelte/transition';
 
   import {
@@ -40,15 +40,13 @@
     hint,
     class: className,
   }: Props = $props();
-
-  const reducedMotion = new PrefersReducedMotion();
 </script>
 
 {#if kind === 'first-use'}
   <div
     class={cn(containerVariants({ kind }), className)}
     role="status"
-    in:fade={{ duration: reducedMotion.current ? 0 : 200 }}
+    in:fade={{ duration: prefersReducedMotion.current ? 0 : 200 }}
   >
     {#if preview}
       <div class={previewVariants()} aria-hidden="true">

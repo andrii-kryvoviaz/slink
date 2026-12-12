@@ -16,10 +16,9 @@
 
   import { ReactiveState } from '@slink/api/ReactiveState';
   import type { UserListFilter } from '@slink/api/Request/UserRequest';
-  import type {
-    UserListingItem,
-    UserListingResponse,
-  } from '@slink/api/Response';
+  import type { UserListingResponse } from '@slink/api/Response';
+
+  import { users } from '@slink/lib/state/entity';
 
   const {
     run: fetchUsers,
@@ -71,21 +70,8 @@
   );
   let searchValue = $state('');
 
-  let users = $state<UserListingItem[]>([]);
-
-  $effect(() => {
-    if ($response?.data) {
-      users = [...$response.data];
-    }
-  });
-
-  const handleUserUpdate = (updatedUser: UserListingItem) => {
-    users = users.map((u) => (u.id === updatedUser.id ? updatedUser : u));
-  };
-
-  const handleUserDelete = (id: string) => {
-    users = users.filter((u) => u.id !== id);
-  };
+  const store = users();
+  const shown = $derived(store.apply($response?.data ?? []));
 </script>
 
 <Card variant="enhanced" rounded="xl" shadow="lg">
@@ -181,7 +167,7 @@
         </div>
       {:else if isLoaded && $response}
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          {#each users as user, index (user.id)}
+          {#each shown as user, index (user.id)}
             <div
               class="group flex items-center gap-3 p-3 rounded-lg bg-muted-soft/50 dark:bg-muted/30 hover:bg-muted/80 dark:hover:bg-muted/60 transition-all duration-200"
               in:fly={{ y: 10, duration: 200, delay: index * 30 }}
@@ -202,11 +188,7 @@
                   <div
                     class="shrink-0 opacity-0 group-hover:opacity-100 transition-opacity"
                   >
-                    <UserActions
-                      {user}
-                      onUserUpdate={handleUserUpdate}
-                      onDelete={handleUserDelete}
-                    />
+                    <UserActions {user} />
                   </div>
                 </div>
                 <div class="flex items-center gap-1.5 mt-1">

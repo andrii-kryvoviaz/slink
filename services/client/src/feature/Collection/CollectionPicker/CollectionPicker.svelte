@@ -6,42 +6,28 @@
   } from '@slink/ui/components/picker';
   import type { Snippet } from 'svelte';
 
-  import type { CreateCollectionModalState } from '@slink/lib/state/CreateCollectionModalState.svelte';
   import type { CollectionImagePickerState } from '@slink/lib/state/ImagePickerState.svelte';
 
   interface Props {
     pickerState: CollectionImagePickerState;
-    createModalState: CreateCollectionModalState;
+    onCreate: (name: string) => void;
     variant?: PickerVariant;
     title?: Snippet;
     onClose?: () => void;
     onToggle?: (result: { added: boolean; itemId: string }) => void;
-    onBeforeCreate?: () => void;
-    onAfterClose?: () => void;
   }
 
   let {
     pickerState,
-    createModalState,
+    onCreate,
     variant = 'popover',
     title,
     onClose,
     onToggle,
-    onBeforeCreate,
-    onAfterClose,
   }: Props = $props();
 </script>
 
-<ImageItemPicker
-  {pickerState}
-  {createModalState}
-  {variant}
-  {title}
-  {onClose}
-  {onToggle}
-  {onBeforeCreate}
-  {onAfterClose}
->
+<ImageItemPicker {pickerState} {variant} {title} {onClose} {onToggle}>
   {#snippet listView({
     items,
     selectedIds,
@@ -49,7 +35,6 @@
     togglingId,
     variant: v,
     onToggle: toggle,
-    onCreateNew,
     onSearch,
   })}
     <CollectionPickerList
@@ -60,7 +45,7 @@
       variant={v}
       onToggle={toggle}
       {onSearch}
-      create={{ detailed: onCreateNew }}
+      create={{ detailed: onCreate }}
     />
   {/snippet}
 </ImageItemPicker>

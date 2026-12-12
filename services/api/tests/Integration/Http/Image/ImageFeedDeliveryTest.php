@@ -115,7 +115,7 @@ final class ImageFeedDeliveryTest extends HttpTestCase {
     self::assertArrayHasKey('bookmarkCount', $image);
     self::assertArrayNotHasKey('isBookmarked', $image);
     self::assertEquals(
-      array_intersect_key($listedImage, array_flip(['id', 'owner', 'url', 'attributes', 'metadata', 'bookmarkCount'])),
+      array_intersect_key($listedImage, array_flip(['id', 'position', 'owner', 'url', 'attributes', 'metadata', 'bookmarkCount'])),
       $image,
     );
     self::assertSame(200, $this->apiRequest('GET', $image['url']));
@@ -698,6 +698,7 @@ final class ImageFeedDeliveryTest extends HttpTestCase {
     }
     self::assertSame(['event', 'image'], array_keys($message['data']));
     self::assertSame($imageId, $message['data']['image']['id']);
+    self::assertArrayHasKey('position', $message['data']['image']);
   }
 
 }

@@ -1,7 +1,7 @@
-<script lang="ts">
+<script lang="ts" generics="T extends { id: string }">
   import { cva } from 'class-variance-authority';
 
-  import type { SelectionState } from '@slink/lib/state/SelectionState.svelte';
+  import type { Selection } from '@slink/lib/state/core/selection.svelte';
 
   import { cn } from '@slink/utils/ui';
 
@@ -24,30 +24,30 @@
   );
 
   interface Props {
-    id: string;
-    selectionState?: SelectionState;
-    onSelectionChange?: (id: string) => void;
+    item: T;
+    selection?: Selection<T>;
+    labels?: { select: string; deselect: string };
     class?: string;
   }
 
   let {
-    id,
-    selectionState,
-    onSelectionChange,
+    item,
+    selection,
+    labels = { select: 'Select item', deselect: 'Deselect item' },
     class: className,
   }: Props = $props();
 
-  const isSelectionMode = $derived(selectionState?.isSelectionMode ?? false);
-  const isSelected = $derived(selectionState?.isSelected(id) ?? false);
-  const ariaLabel = $derived(selectionState?.ariaLabelFor(id) ?? 'Select item');
+  const isSelectionMode = $derived(selection?.selecting ?? false);
+  const isSelected = $derived(selection?.has(item.id) ?? false);
+  const ariaLabel = $derived.by(() => {
+    if (isSelected) return labels.deselect;
+    return labels.select;
+  });
 
   const select = (e: MouseEvent) => {
     e.stopPropagation();
     e.preventDefault();
-    if (!selectionState) return;
-
-    selectionState.select(id);
-    onSelectionChange?.(id);
+    selection?.select(item.id);
   };
 </script>
 

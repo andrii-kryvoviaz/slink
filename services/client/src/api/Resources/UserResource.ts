@@ -3,27 +3,27 @@ import type {
   UserListFilter,
   UserPreferencesPatch,
 } from '@slink/api/Request/UserRequest';
-import type { EmptyResponse, UserListingResponse } from '@slink/api/Response';
-import type { AuthenticatedUser } from '@slink/api/Response/User/AuthenticatedUser';
-import type { CheckStatusResponse } from '@slink/api/Response/User/CheckStatusResponse';
-import type { SingleUserResponse } from '@slink/api/Response/User/SingleUserResponse';
-import type { UserPreferencesResponse } from '@slink/api/Response/User/UserPreferencesResponse';
+import { current } from '@slink/api/Response/User/AuthenticatedUser';
+import { accountStatus } from '@slink/api/Response/User/CheckStatusResponse';
+import { user } from '@slink/api/Response/User/SingleUserResponse';
+import { users } from '@slink/api/Response/User/UserListingResponse';
+import { preferences } from '@slink/api/Response/User/UserPreferencesResponse';
 
 import { UserRole, UserStatus } from '@slink/lib/auth/Type/User';
 
 export class UserResource extends AbstractResource {
-  public async checkStatus(userId: string): Promise<CheckStatusResponse> {
-    return this.get(`/public/user/${userId}/status`);
+  public checkStatus(userId: string) {
+    return this.get(`/public/user/${userId}/status`, {
+      response: accountStatus,
+    });
   }
 
-  public async getCurrentUser(
-    accessToken?: string,
-  ): Promise<AuthenticatedUser> {
+  public getCurrentUser(accessToken?: string) {
     const headers = accessToken
       ? { Authorization: `Bearer ${accessToken}` }
       : ({} as Record<string, string>);
 
-    return this.get('/user', { headers });
+    return this.get('/user', { response: current, headers });
   }
 
   public async changePassword({
@@ -34,16 +34,16 @@ export class UserResource extends AbstractResource {
     old_password: string;
     password: string;
     confirm: string;
-  }): Promise<EmptyResponse> {
-    return this.post('/user/change-password', {
+  }): Promise<void> {
+    await this.post('/user/change-password', {
       json: { old_password, password, confirm },
     });
   }
 
-  public async getUsers(
+  public getUsers(
     page: number = 1,
     { limit = 10, orderBy = 'updatedAt', searchTerm = null }: UserListFilter,
-  ): Promise<UserListingResponse> {
+  ) {
     const urlParams = new URLSearchParams();
 
     urlParams.append('limit', limit.toString());
@@ -53,47 +53,40 @@ export class UserResource extends AbstractResource {
       urlParams.append('search', searchTerm);
     }
 
-    return this.get(`/users/${page}/?${urlParams.toString()}`);
+    return this.get(`/users/${page}/?${urlParams.toString()}`, {
+      response: users,
+    });
   }
 
-  public async changeUserStatus(
-    id: string,
-    status: UserStatus,
-  ): Promise<SingleUserResponse> {
-    return this.patch(`/user/status`, { json: { id, status } });
+  public changeUserStatus(id: string, status: UserStatus) {
+    return this.patch(`/user/status`, { response: user, json: { id, status } });
   }
 
-  public async purgeUser(id: string): Promise<EmptyResponse> {
-    return this.delete(`/user/${id}`);
+  public async purgeUser(id: string): Promise<void> {
+    await this.delete(`/user/${id}`);
   }
 
-  public async grantRole(
-    id: string,
-    role: UserRole,
-  ): Promise<SingleUserResponse> {
-    return this.post(`/user/role`, { json: { id, role } });
+  public grantRole(id: string, role: UserRole) {
+    return this.post(`/user/role`, { response: user, json: { id, role } });
   }
 
-  public async revokeRole(
-    id: string,
-    role: UserRole,
-  ): Promise<SingleUserResponse> {
-    return this.delete(`/user/role`, { json: { id, role } });
+  public revokeRole(id: string, role: UserRole) {
+    return this.delete(`/user/role`, { response: user, json: { id, role } });
   }
 
   public async updateProfile({ display_name }: { display_name: string }) {
-    return this.patch('/user/profile', {
+    await this.patch('/user/profile', {
       json: { display_name },
     });
   }
 
-  public async getPreferences(): Promise<UserPreferencesResponse> {
-    return this.get('/user/preferences');
+  public getPreferences() {
+    return this.get('/user/preferences', { response: preferences });
   }
 
   public async updatePreferences(
     preferences: UserPreferencesPatch,
-  ): Promise<EmptyResponse> {
-    return this.patch('/user/preferences', { json: preferences });
+  ): Promise<void> {
+    await this.patch('/user/preferences', { json: preferences });
   }
 }

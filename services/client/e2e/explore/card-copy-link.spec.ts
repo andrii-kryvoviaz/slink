@@ -75,6 +75,7 @@ test.describe('Explore card copy link', () => {
     await copyButton.click();
     await shared;
     await published;
+    await expect(explorePage.viewer).toBeHidden();
 
     await expect
       .poll(() => page.evaluate(() => navigator.clipboard.readText()))

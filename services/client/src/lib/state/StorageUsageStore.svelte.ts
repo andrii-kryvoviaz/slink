@@ -6,7 +6,9 @@ import { AbstractHttpState } from '@slink/lib/state/core/AbstractHttpState.svelt
 import type { RequestStateOptions } from '@slink/lib/state/core/AbstractHttpState.svelte';
 import { useState } from '@slink/lib/state/core/ContextAwareState';
 
-class StorageUsageStore extends AbstractHttpState<StorageUsageResponse> {
+class StorageUsageStore extends AbstractHttpState<
+  StorageUsageResponse | undefined
+> {
   private _usage: StorageUsageResponse | null = $state(null);
   private _lastUpdated: Date | null = $state(null);
   private _isDisabled: boolean = $state(false);
@@ -40,11 +42,8 @@ class StorageUsageStore extends AbstractHttpState<StorageUsageResponse> {
       () => ApiClient.storage.getUsage(),
       (data) => {
         this._isDisabled = !data;
-        if (!data) {
-          return;
-        }
-        this._usage = data;
-        this._lastUpdated = new Date();
+        this._usage = data ?? null;
+        this._lastUpdated = data ? new Date() : null;
       },
       options,
     );

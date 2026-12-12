@@ -8,13 +8,12 @@
     LicenseInfo,
     ViewCountBadge,
   } from '@slink/feature/Image';
+  import MediaTrigger from '@slink/feature/Image/Trigger.svelte';
   import { ImageTagList } from '@slink/feature/Tag';
   import { UserAvatar } from '@slink/feature/User';
 
   import Icon from '@iconify/svelte';
   import { fade, fly } from 'svelte/transition';
-
-  import { Key } from '@slink/utils/ui';
 
   import { exploreListRowTheme } from '../ExploreView.theme';
   import { hasMedia } from '../ExploreView.types';
@@ -26,7 +25,6 @@
     userIsAdmin,
     badge,
     unavailable,
-    on,
   }: ExploreViewProps = $props();
 
   const theme = exploreListRowTheme();
@@ -39,20 +37,14 @@
       out:fade={{ duration: 200 }}
     >
       {#if hasMedia(image)}
-        <div
-          class={theme.root()}
-          onclick={() => on.open(image)}
-          onkeydown={(e) => e.key === Key.Enter && on.open(image)}
-          role="button"
-          tabindex="0"
-        >
+        <div class={theme.root()} data-slot="media-card">
+          <MediaTrigger {image} />
           <div class={theme.listRail()}>
             <div class={theme.frame()}>
               <ImagePlaceholder
                 src={image.url}
                 alt={image.attributes.alt}
                 metadata={image.metadata}
-                uniqueId={image.id}
                 showOpenInNewTab={false}
                 showMetadata={false}
                 keepAspectRatio={false}
@@ -80,9 +72,6 @@
               bookmark={{
                 isBookmarked: image.isBookmarked,
                 count: image.bookmarkCount,
-                onChange: (isBookmarked, count) => {
-                  on.bookmarkChange(image, isBookmarked, count);
-                },
               }}
             />
           </div>
@@ -102,14 +91,8 @@
                 </span>
               {/if}
               {#if userIsAdmin}
-                <StopPropagation>
-                  <AdminImageDropdown
-                    {image}
-                    on={{
-                      imageUpdate: on.imageUpdate,
-                      imageDelete: on.imageDelete,
-                    }}
-                  />
+                <StopPropagation class="relative z-20">
+                  <AdminImageDropdown {image} />
                 </StopPropagation>
               {/if}
             </div>

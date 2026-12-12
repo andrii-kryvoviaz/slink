@@ -6,7 +6,10 @@ import { printErrorsAsToastMessage } from '#lib/utils/ui/printErrorsAsToastMessa
 
 import { ReactiveState } from '@slink/api/ReactiveState';
 import type { Tag } from '@slink/api/Resources/TagResource';
+import type { ImageListingItem } from '@slink/api/Response';
 import type { CollectionReference } from '@slink/api/Response/Collection/CollectionResponse';
+
+import { type Store, images } from '@slink/lib/state/entity';
 
 import { PreviewUrl } from '@slink/utils/url';
 
@@ -45,6 +48,7 @@ const buildActionBarImage = (
 export class ImageInfoPageState {
   private _config: ImageInfoPageConfig;
   private _prevImageId: string;
+  private readonly _store: Store<ImageListingItem>;
 
   private _image: ImageData = $state()!;
   private _imageTags: Tag[] = $state([]);
@@ -54,6 +58,14 @@ export class ImageInfoPageState {
   private _selectedFilter: ImageFilter = $state('none');
 
   private _actionBarImage: ActionBarImage = $state()!;
+
+  private readonly _tags = $derived.by(
+    () => this._store.edit(this._image.id)?.tags ?? this._imageTags,
+  );
+  private readonly _collections = $derived.by(
+    () =>
+      this._store.edit(this._image.id)?.collections ?? this._imageCollections,
+  );
 
   private _description = bindRequestState(
     ReactiveState((imageId: string, description: string) =>
@@ -91,6 +103,7 @@ export class ImageInfoPageState {
 
   constructor(config: ImageInfoPageConfig) {
     this._config = config;
+    this._store = images();
 
     const data = config.getData();
     this._image = data.image;
@@ -117,8 +130,8 @@ export class ImageInfoPageState {
     $effect(() => {
       this._actionBarImage = buildActionBarImage(
         this._image,
-        this._imageTags,
-        this._imageCollections,
+        this.imageTags,
+        this.imageCollections,
       );
     });
 
@@ -160,11 +173,15 @@ export class ImageInfoPageState {
   }
 
   get imageTags(): Tag[] {
-    return this._imageTags;
+    return this._tags;
   }
 
   get imageCollections(): CollectionReference[] {
-    return this._imageCollections;
+    return this._collections;
+  }
+
+  get removed(): boolean {
+    return !this._store.has(this._image.id);
   }
 
   get selectedFilter(): ImageFilter {
@@ -190,17 +207,6 @@ export class ImageInfoPageState {
   get altIsLoading(): boolean {
     return this._alt.isLoading;
   }
-
-  handleTagChange = (_imageId: string, tags: Tag[]): void => {
-    this._imageTags = tags;
-  };
-
-  handleCollectionChange = (
-    _imageId: string,
-    collections: CollectionReference[],
-  ): void => {
-    this._imageCollections = collections;
-  };
 
   handleImageSizeChange = (value?: Partial<ImageParams>): void => {
     this._unsignedParams = value ?? {};

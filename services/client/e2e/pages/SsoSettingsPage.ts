@@ -1,5 +1,6 @@
 import { type Locator, expect } from '@playwright/test';
 
+import { live } from '../helpers/ssr';
 import { BasePage } from './BasePage';
 
 export type RegistrationPolicyLabel = 'Inherit' | 'Allowed' | 'Blocked';
@@ -167,10 +168,12 @@ export class SsoSettingsPage extends BasePage {
 
   async gotoNew() {
     await this.page.goto(`${SsoSettingsPage.LIST_URL}/new`);
+    await live(this.page);
   }
 
   async gotoEdit(id: string) {
     await this.page.goto(`${SsoSettingsPage.LIST_URL}/${id}/edit`);
+    await live(this.page);
   }
 
   async waitForList() {

@@ -22,12 +22,10 @@
 >
   <CollectionPicker
     pickerState={actions.collectionPickerState}
-    createModalState={actions.createCollectionModalState}
+    onCreate={() => actions.create('collection')}
     variant="popover"
     onClose={() => (actions.overlays.collection = false)}
     onToggle={actions.handleCollectionToggle}
-    onBeforeCreate={actions.overlays.suspend}
-    onAfterClose={actions.overlays.restore}
   >
     {#snippet title()}Add to collection{/snippet}
   </CollectionPicker>

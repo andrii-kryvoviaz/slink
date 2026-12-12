@@ -1,18 +1,11 @@
-import { graceful } from '@slink/utils/async/graceful';
+import { signed } from '@slink/lib/server/auth';
+import { first } from '@slink/lib/server/listing';
+import * as listings from '@slink/lib/state/feed/listings';
 
 import type { PageServerLoad } from './$types';
 
-export const load: PageServerLoad = async ({ parent, locals }) => {
-  const { user } = await parent();
-
-  if (!user) {
-    return locals.gateway.redirect();
-  }
-
-  const hasAny = await graceful(() => locals.api.bookmark.exists(), true);
-
-  return {
-    user,
-    hasAny,
-  };
+export const load: PageServerLoad = async ({ parent }) => {
+  const user = await signed();
+  const [, listing] = await Promise.all([parent(), first(listings.bookmarks)]);
+  return { user, listing };
 };

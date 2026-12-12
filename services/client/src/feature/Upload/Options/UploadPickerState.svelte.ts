@@ -4,14 +4,6 @@ import type { Tag } from '@slink/api/Resources/TagResource';
 import type { CollectionResponse } from '@slink/api/Response';
 
 import {
-  type CreateCollectionModalState,
-  createCreateCollectionModalState,
-} from '@slink/lib/state/CreateCollectionModalState.svelte';
-import {
-  type CreateTagModalState,
-  createCreateTagModalState,
-} from '@slink/lib/state/CreateTagModalState.svelte';
-import {
   type PickerCatalog,
   createCollectionCatalog,
   createTagCatalog,
@@ -27,34 +19,15 @@ interface UploadPickerDeps<TItem extends { id: string }> {
   createFallbackMessage: string;
 }
 
-type CreatableModal<TItem> = {
-  open(
-    onSuccess?: (item: TItem) => void,
-    onClose?: () => void,
-    initialName?: string,
-  ): void;
-};
-
-class UploadPickerState<
-  TItem extends { id: string },
-  TModal extends CreatableModal<TItem>,
-> {
-  open: boolean = $state(false);
-
-  readonly catalog: PickerCatalog<TItem>;
-  readonly modal: TModal;
-
-  private _deps: UploadPickerDeps<TItem>;
+class UploadPickerState<TItem extends { id: string }> {
+  open = $state(false);
+  creating = $state(false);
+  initialName = $state('');
 
   constructor(
-    catalog: PickerCatalog<TItem>,
-    modal: TModal,
-    deps: UploadPickerDeps<TItem>,
-  ) {
-    this.catalog = catalog;
-    this.modal = modal;
-    this._deps = deps;
-  }
+    readonly catalog: PickerCatalog<TItem>,
+    private readonly _deps: UploadPickerDeps<TItem>,
+  ) {}
 
   setOpen = (open: boolean) => {
     this.open = open;
@@ -80,18 +53,9 @@ class UploadPickerState<
     this._deps.onChange([...this._deps.selected(), item]);
   };
 
-  private openDialog = (name?: string) => {
-    this.open = false;
-    this.modal.open(
-      (item) => {
-        this.catalog.addItem(item);
-        this.attach(item);
-      },
-      () => {
-        this.open = true;
-      },
-      name,
-    );
+  created = (item: TItem) => {
+    this.catalog.addItem(item);
+    this.attach(item);
   };
 
   readonly create: PickerCreate = {
@@ -107,7 +71,11 @@ class UploadPickerState<
     },
     exists: (name) =>
       this.catalog.items.some((item) => this._deps.matches(item, name)),
-    detailed: (name) => this.openDialog(name),
+    detailed: (name) => {
+      this.open = false;
+      this.initialName = name;
+      this.creating = true;
+    },
   };
 }
 
@@ -115,26 +83,18 @@ export const createUploadTagPicker = (deps: {
   selected: () => Tag[];
   onChange: (tags: Tag[]) => void;
 }) =>
-  new UploadPickerState<Tag, CreateTagModalState>(
-    createTagCatalog(),
-    createCreateTagModalState(),
-    {
-      ...deps,
-      matches: (tag, name) => tag.isRoot && tag.name === name,
-      createFallbackMessage: messages.tag.failedToCreate,
-    },
-  );
+  new UploadPickerState<Tag>(createTagCatalog(), {
+    ...deps,
+    matches: (tag, name) => tag.isRoot && tag.name === name,
+    createFallbackMessage: messages.tag.failedToCreate,
+  });
 
 export const createUploadCollectionPicker = (deps: {
   selected: () => CollectionResponse[];
   onChange: (collections: CollectionResponse[]) => void;
 }) =>
-  new UploadPickerState<CollectionResponse, CreateCollectionModalState>(
-    createCollectionCatalog(),
-    createCreateCollectionModalState(),
-    {
-      ...deps,
-      matches: (collection, name) => collection.name === name,
-      createFallbackMessage: messages.collection.failedToCreate,
-    },
-  );
+  new UploadPickerState<CollectionResponse>(createCollectionCatalog(), {
+    ...deps,
+    matches: (collection, name) => collection.name === name,
+    createFallbackMessage: messages.collection.failedToCreate,
+  });

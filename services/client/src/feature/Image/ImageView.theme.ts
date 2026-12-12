@@ -1,5 +1,7 @@
 import { cva } from 'class-variance-authority';
 
+export const interactive = 'relative isolate';
+
 export const imageCardVariants = cva(
   'group break-inside-avoid overflow-hidden rounded-lg border transition-all duration-200 hover:shadow-md dark:hover:shadow-surface-inverse/50',
   {

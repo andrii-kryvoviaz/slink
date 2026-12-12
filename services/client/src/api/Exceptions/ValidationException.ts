@@ -2,18 +2,14 @@ import {
   type ErrorList,
   HttpException,
 } from '@slink/api/Exceptions/HttpException';
-import type { Violation } from '@slink/api/Response';
+import type { Violation, ViolationResponse } from '@slink/api/Response';
 
 import { t } from '@slink/lib/utils/i18n';
 
 export class ValidationException extends HttpException {
   private readonly _violations: Violation[];
 
-  constructor(response?: {
-    title?: string;
-    message?: string;
-    violations?: Violation[];
-  }) {
+  constructor(response?: ViolationResponse) {
     super(response?.message ?? '', 422);
     this._violations = (response?.violations ?? []).map((v) => ({
       ...v,

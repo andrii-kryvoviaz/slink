@@ -1,50 +1,29 @@
-import { ApiClient } from '@slink/api';
-
-import type {
-  TagListingResponse,
-  TagOrderBy,
-} from '@slink/api/Resources/TagResource';
+import type { TagListRequest } from '@slink/api/Resources/TagResource';
 
 import type { ViewMode } from '@slink/lib/settings';
 
-export interface TagListQuery {
-  page: number;
-  limit: number;
-  searchTerm: string;
-  orderBy: TagOrderBy;
-  order: 'asc' | 'desc';
-}
-
-export interface TagFetchStrategy {
-  fetch(query: TagListQuery): Promise<TagListingResponse>;
-}
-
-const flatTagStrategy: TagFetchStrategy = {
-  fetch: (query) =>
-    ApiClient.tag.getList({
-      page: query.page,
-      limit: query.limit,
-      includeChildren: true,
-      searchTerm: query.searchTerm,
-      orderBy: query.orderBy,
-      order: query.order,
-    }),
-};
-
-const rootsTagStrategy: TagFetchStrategy = {
-  fetch: (query) =>
-    ApiClient.tag.getList({
+export function query(mode: ViewMode, options: TagListRequest): TagListRequest {
+  const searchTerm = options.searchTerm?.trim() || undefined;
+  if (mode === 'tree') {
+    const tree = {
       includeChildren: false,
-      searchTerm: query.searchTerm,
       orderBy: 'name',
       order: 'asc',
-      ...(query.searchTerm ? {} : { rootOnly: true }),
-    }),
-};
-
-export function tagStrategyFor(viewMode: ViewMode): TagFetchStrategy {
-  if (viewMode === 'tree') {
-    return rootsTagStrategy;
+    } as const;
+    if (!searchTerm) return { ...tree, rootOnly: true };
+    return {
+      ...tree,
+      searchTerm,
+      page: options.page ?? 1,
+      limit: options.limit,
+    };
   }
-  return flatTagStrategy;
+  return {
+    page: 1,
+    orderBy: 'updatedAt',
+    order: 'desc',
+    includeChildren: true,
+    ...options,
+    searchTerm,
+  };
 }

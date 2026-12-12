@@ -1,3 +1,1 @@
-export type UploadedImageResponse = {
-  id: string;
-};
+export type { UploadCompleteResponse as UploadedImageResponse } from './UploadResponse';

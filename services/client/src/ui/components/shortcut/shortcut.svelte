@@ -2,10 +2,10 @@
   import { KeyboardKey } from '@slink/feature/Text';
   import type { KeyboardKeyProps } from '@slink/feature/Text';
 
-  import { browser } from '$app/env';
   import { page } from '$app/state';
 
   import { useUserAgent } from '@slink/utils/http/useUserAgent.svelte';
+  import { blocked } from '@slink/utils/ui/keyboard';
 
   interface Props extends KeyboardKeyProps {
     class?: string;
@@ -29,47 +29,22 @@
     ...props
   }: Props = $props();
 
-  const isEditableTarget = (target: EventTarget | null): boolean => {
-    if (!(target instanceof HTMLElement)) return false;
-    return (
-      target instanceof HTMLInputElement ||
-      target instanceof HTMLTextAreaElement ||
-      target instanceof HTMLSelectElement ||
-      target.isContentEditable
-    );
-  };
+  const userAgent = useUserAgent(page.data.userAgent);
 
-  let userAgent = useUserAgent(page.data.userAgent);
+  function handle(event: KeyboardEvent) {
+    if (!enabled || !onHit || blocked(event)) return;
+    if (event.altKey !== alt || event.shiftKey !== shift) return;
+    const pressed = userAgent.isApple ? event.metaKey : event.ctrlKey;
+    if (control ? !pressed : event.metaKey || event.ctrlKey) return;
 
-  $effect(() => {
-    if (!onHit || typeof onHit !== 'function' || !browser) return;
-
-    const handleKeydown = (event: KeyboardEvent) => {
-      if (!enabled) return;
-      if (isEditableTarget(event.target)) return;
-
-      const keyMatches =
-        event.key.toLowerCase() === key.toLowerCase() ||
-        event.code.toLowerCase() === key.toLowerCase();
-
-      const controlMatches = control
-        ? userAgent.isApple
-          ? event.metaKey
-          : event.ctrlKey
-        : !(event.metaKey || event.ctrlKey);
-      const altMatches = alt ? event.altKey : !event.altKey;
-      const shiftMatches = shift ? event.shiftKey : !event.shiftKey;
-
-      if (keyMatches && controlMatches && altMatches && shiftMatches) {
-        if (onHit() === false) return;
-        event.preventDefault();
-      }
-    };
-
-    window.addEventListener('keydown', handleKeydown);
-    return () => window.removeEventListener('keydown', handleKeydown);
-  });
+    const value = key.toLowerCase();
+    if (event.key.toLowerCase() !== value && event.code.toLowerCase() !== value)
+      return;
+    if (onHit() !== false) event.preventDefault();
+  }
 </script>
+
+<svelte:window onkeydown={handle} />
 
 {#if !hidden}
   <div class="flex items-center gap-2 justify-center">

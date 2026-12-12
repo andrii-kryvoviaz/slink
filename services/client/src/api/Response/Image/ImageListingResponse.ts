@@ -1,53 +1,51 @@
-import type { Tag } from '@slink/api/Resources/TagResource';
-import type { CollectionReference } from '@slink/api/Response/Collection/CollectionResponse';
-import type { ListingMetadata } from '@slink/api/Response/Common/ListingMetadata';
+import { z } from 'zod';
 
-export type LicenseInfo = {
-  id: string;
-  title: string;
-  name: string;
-  description: string;
-  url: string | null;
-  isCreativeCommons: boolean;
-};
+import { actor, date, id, reference } from '@slink/api/Response/Common/Fields';
+import { feed } from '@slink/api/Response/Common/ListingMetadata';
+import { tag } from '@slink/api/Response/Tag/TagResponse';
 
-export type ImageListingItem = {
-  id: string;
-  url: string;
-  owner: {
-    id: string;
-    email: string;
-    displayName: string;
-  };
-  attributes: {
-    fileName: string;
-    description: string;
-    alt: string;
-    isPublic: boolean;
-    createdAt: {
-      formattedDate: string;
-      timestamp: number;
-    };
-    views: number;
-  };
-  metadata: {
-    size: number;
-    mimeType: string;
-    width: number;
-    height: number;
-  };
-  license: LicenseInfo;
-  bookmarkCount: number;
-  isBookmarked?: boolean;
-  collections?: CollectionReference[];
-  tags?: Tag[];
-};
+import { license } from '@slink/lib/enum/License';
 
-export type ImageListingResponse = {
-  meta: ListingMetadata;
-  data: ImageListingItem[];
-};
+export const views = z
+  .number()
+  .nullable()
+  .transform((value) => value ?? 0);
+export const dimensions = z.object({
+  size: z.number(),
+  mimeType: z.string(),
+  width: z.number(),
+  height: z.number(),
+});
+export const attributes = z.object({
+  fileName: z.string(),
+  description: z.string(),
+  alt: z.string(),
+  isPublic: z.boolean(),
+  createdAt: date,
+  views,
+});
+export const embedded = z.object({
+  id,
+  url: z.string().min(1).optional(),
+  owner: actor.extend({ email: z.string().optional() }),
+  attributes,
+  metadata: dimensions,
+  license: license.optional(),
+  bookmarkCount: z.number(),
+  isBookmarked: z.boolean().optional(),
+  collections: z.array(reference).optional(),
+  tags: z.array(tag).optional(),
+});
+export const image = embedded.extend({ url: z.string().min(1) });
+export const published = image.extend({ position: z.string().min(1) });
+export const gallery = feed(published);
+export const history = feed(
+  image.extend({ bookmarkCount: z.number().default(0) }),
+);
+export const plain = z.object({ data: z.array(embedded) });
 
-export type ImagePlainListingResponse = {
-  data: ImageListingItem[];
-};
+export type LicenseInfo = z.infer<typeof license>;
+export type ImageListingItem = z.infer<typeof image>;
+export type PublicImage = z.infer<typeof published>;
+export type ImageListingResponse = z.infer<typeof gallery>;
+export type ImagePlainListingResponse = z.infer<typeof plain>;

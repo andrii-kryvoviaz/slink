@@ -22,6 +22,54 @@ const restoreToLocal = async (api: {
   });
 };
 
+test(
+  'disabled S3 usage hides the widget while malformed usage shows an error',
+  { tag: '@serial' },
+  async ({ page }) => {
+    const path = '**/api/storage/usage';
+    const error = page.getByText('Failed to load storage usage', {
+      exact: true,
+    });
+    const provider = page.getByText('Amazon S3', { exact: true });
+    const usage = page
+      .locator('[data-slot="sidebar"]')
+      .getByText('Images', { exact: true });
+    const data = {
+      provider: 's3',
+      usedBytes: 3,
+      totalBytes: null,
+      fileCount: 1,
+      usagePercentage: null,
+      cacheBytes: 0,
+      cacheFileCount: 0,
+    };
+    await page.route(path, (route) => route.fulfill({ json: data }), {
+      times: 1,
+    });
+    await page.goto('/history');
+    await expect(provider).toBeVisible();
+    await expect(usage).toBeVisible();
+
+    await page.route(path, (route) => route.fulfill({ json: {} }), {
+      times: 1,
+    });
+    await page.reload();
+    await expect(error).toBeVisible();
+
+    await page.route(path, (route) => route.fulfill({ status: 204 }));
+    const pending = page.waitForResponse(path);
+    await page.reload();
+    const response = await pending;
+    expect(response.status()).toBe(204);
+    await response.finished();
+    await page.evaluate(() => new Promise<number>(requestAnimationFrame));
+    await expect(error).toHaveCount(0);
+    await expect(provider).toHaveCount(0);
+    await expect(usage).toHaveCount(0);
+    await expect(page.getByText('No storage data available')).toHaveCount(0);
+  },
+);
+
 test.describe('Admin storage settings', { tag: '@serial' }, () => {
   test.beforeEach(async ({ storageSettingsPage }) => {
     await storageSettingsPage.goto();

@@ -11,8 +11,6 @@
   import type { Snippet } from 'svelte';
   import { tv } from 'tailwind-variants';
 
-  import { cn } from '@slink/utils/ui';
-
   const tableBodyVariants = tv({
     base: 'transition-opacity duration-200',
     variants: {
@@ -28,6 +26,13 @@
 
   const tableHeadVariants = tv({
     base: 'first:pl-4 first:text-left last:pr-4 last:text-right bg-muted-soft text-foreground-muted text-xs font-medium uppercase tracking-wider',
+  });
+
+  const rowTheme = tv({
+    base: 'group/row border-border/60 hover:[&,&>svelte-css-wrapper]:[&>th,td]:bg-muted-soft transition-colors duration-200',
+    variants: {
+      clickable: { true: 'cursor-pointer' },
+    },
   });
 
   const tableCellVariants = tv({
@@ -76,6 +81,7 @@
         {/each}
       </Table.Header>
       <Table.Body
+        inert={isLoading}
         class={tableBodyVariants({
           loading: isLoading && dataTable.getRowModel().rows.length > 0,
         })}
@@ -83,11 +89,10 @@
         {#if dataTable.getRowModel().rows.length > 0}
           {#each dataTable.getRowModel().rows as row (row.id)}
             <Table.Row
-              class={cn(
-                'group/row border-border/60 hover:[&,&>svelte-css-wrapper]:[&>th,td]:bg-muted-soft transition-colors duration-200',
-                onRowClick && 'cursor-pointer',
-                rowClass?.(row.original),
-              )}
+              class={rowTheme({
+                clickable: !!onRowClick,
+                class: rowClass?.(row.original),
+              })}
               onclick={onRowClick ? () => onRowClick(row.original) : undefined}
             >
               {#each row.getVisibleCells() as cell (cell.id)}

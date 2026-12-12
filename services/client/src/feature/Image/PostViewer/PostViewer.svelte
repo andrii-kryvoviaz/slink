@@ -1,199 +1,145 @@
 <script lang="ts">
   import { Button } from '@slink/ui/components/button';
-  import { Shortcut } from '@slink/ui/components/shortcut';
-  import { onDestroy } from 'svelte';
+  import { Dialog } from 'bits-ui';
+  import { tick } from 'svelte';
 
-  import { useAutoReset } from '#lib/utils/time/useAutoReset.svelte.js';
-  import { browser } from '$app/env';
-  import { page } from '$app/state';
   import Icon from '@iconify/svelte';
-  import { fade } from 'svelte/transition';
 
-  import { usePostViewerState } from '@slink/lib/state/PostViewerState.svelte';
+  import { getViewer } from '@slink/lib/state/PostViewerState.svelte';
+  import { messages } from '@slink/lib/utils/i18n/messages/toast.language';
 
-  import { Key } from '@slink/utils/ui';
+  import * as gestures from '@slink/utils/ui/gestures';
+  import * as keyboard from '@slink/utils/ui/keyboard';
 
   import PostViewerItem from './PostViewerItem.svelte';
   import PostViewerNavigation from './PostViewerNavigation.svelte';
 
-  const viewerState = usePostViewerState();
-  const currentUser = $derived(page.data.user ?? null);
-
-  const animatingState = useAutoReset(500);
-  let lastWheelTime = $state(0);
-  const WHEEL_THRESHOLD = 50;
-  const WHEEL_COOLDOWN = 600;
+  const viewer = getViewer();
+  let active: HTMLElement | undefined;
+  let close = $state<HTMLElement | null>(null);
 
   $effect(() => {
-    if (browser && viewerState.isOpen) {
-      document.body.style.overflow = 'hidden';
-    } else if (browser) {
-      document.body.style.overflow = '';
-    }
+    if (viewer.isOpen && !viewer.current) void viewer.dismiss();
   });
 
-  onDestroy(() => {
-    viewerState.close();
-  });
-
-  $effect(() => {
-    if (viewerState.isOpen && !viewerState.currentItem) handleClose();
-  });
-
-  async function handleClose() {
-    await viewerState.clearUrlParam();
-    viewerState.close();
+  function change(open: boolean) {
+    if (!open) void viewer.dismiss();
   }
 
-  function navigateNext() {
-    if (viewerState.hasNext && !animatingState.active) {
-      animatingState.trigger();
-      viewerState.next();
+  function focus(event: Event) {
+    event.preventDefault();
+    close?.focus({ preventScroll: true });
+  }
+
+  async function restore(event: FocusEvent) {
+    const { target, relatedTarget } = event;
+    if (
+      relatedTarget ||
+      !(target instanceof HTMLElement) ||
+      !target.matches(':disabled, [inert] *')
+    )
+      return;
+
+    await tick();
+    if (viewer.isOpen && document.activeElement === document.body) {
+      close?.focus({ preventScroll: true });
     }
   }
 
-  function navigatePrev() {
-    if (viewerState.hasPrev && !animatingState.active) {
-      animatingState.trigger();
-      viewerState.prev();
-    }
+  function activate(node: HTMLElement) {
+    active = node;
+    return () => {
+      if (active === node) active = undefined;
+    };
   }
 
-  function handleWheel(e: WheelEvent) {
-    e.preventDefault();
-
-    const now = Date.now();
-    if (animatingState.active || now - lastWheelTime < WHEEL_COOLDOWN) return;
-
-    if (Math.abs(e.deltaY) > WHEEL_THRESHOLD) {
-      lastWheelTime = now;
-      if (e.deltaY > 0) {
-        navigateNext();
-      } else {
-        navigatePrev();
-      }
-    }
+  function move(direction: keyboard.Direction) {
+    if (!active || active.getAnimations().length || !viewer.move(direction))
+      return false;
+    active = undefined;
+    return true;
   }
-
-  let touchStartY = $state(0);
-  const TOUCH_THRESHOLD = 50;
-
-  function handleTouchStart(e: TouchEvent) {
-    touchStartY = e.touches[0].clientY;
-  }
-
-  function handleTouchEnd(e: TouchEvent) {
-    if (animatingState.active) return;
-
-    const touchEndY = e.changedTouches[0].clientY;
-    const deltaY = touchStartY - touchEndY;
-
-    if (deltaY > TOUCH_THRESHOLD) {
-      navigateNext();
-    } else if (deltaY < -TOUCH_THRESHOLD) {
-      navigatePrev();
-    }
-  }
-
-  function handleBackdropClick(e: MouseEvent) {
-    if (e.target === e.currentTarget) {
-      handleClose();
-    }
-  }
-
-  let translateY = $derived(
-    viewerState.isStandaloneMode ? 0 : -viewerState.currentIndex * 100,
-  );
 </script>
 
-{#if viewerState.isOpen}
+<svelte:head>
+  {#each viewer.adjacent as image (image.id)}
+    <link rel="preload" as="image" href={image.url} />
+  {/each}
+</svelte:head>
+
+{#if viewer.failed}
   <div
-    class="fixed inset-0 z-50 bg-scrim overflow-hidden"
-    transition:fade={{ duration: 200 }}
-    role="dialog"
-    aria-modal="true"
-    tabindex="-1"
-    onclick={handleBackdropClick}
-    onkeydown={() => {}}
-    onwheel={handleWheel}
-    ontouchstart={handleTouchStart}
-    ontouchend={handleTouchEnd}
+    class="fixed bottom-6 left-1/2 z-50 flex -translate-x-1/2 items-center gap-3 rounded-xl bg-surface p-3 shadow-lg"
   >
-    <Button
-      variant="glass-dark"
-      size="icon"
-      rounded="full"
-      motion="subtle"
-      onclick={handleClose}
-      class="absolute top-4 right-4 z-10"
-      aria-label="Close viewer"
-    >
-      <Icon icon="heroicons:x-mark" class="w-5 h-5" />
+    <span role="alert">{messages.general.somethingWentWrong}</span>
+    <Button size="sm" onclick={viewer.retryLink}>Retry</Button>
+    <Button size="icon" aria-label="Dismiss" onclick={viewer.dismiss}>
+      <Icon icon="heroicons:x-mark" class="h-4 w-4" />
     </Button>
-
-    {#if !viewerState.isStandaloneMode}
-      <PostViewerNavigation
-        onPrev={navigatePrev}
-        onNext={navigateNext}
-        hasPrev={viewerState.hasPrev}
-        hasNext={viewerState.hasNext}
-        class="absolute right-4 top-1/2 -translate-y-1/2 z-10 hidden md:flex"
-      />
-    {/if}
-
-    <div
-      class="h-full w-full transition-transform duration-500 ease-out"
-      style="transform: translateY({translateY}%);"
-      style:transition-property={animatingState.active ? 'transform' : 'none'}
-    >
-      {#if viewerState.isStandaloneMode && viewerState.currentItem}
-        <PostViewerItem
-          image={viewerState.currentItem}
-          {currentUser}
-          isActive={true}
-          onClose={handleClose}
-        />
-      {:else}
-        {#each viewerState.items as image, index (image.id)}
-          <PostViewerItem
-            {image}
-            {currentUser}
-            isActive={index === viewerState.currentIndex}
-            onClose={handleClose}
-          />
-        {/each}
-      {/if}
-    </div>
-
-    <Shortcut
-      key={Key.Escape}
-      onHit={handleClose}
-      enabled={viewerState.isOpen}
-      hidden
-    />
-    <Shortcut
-      key={Key.ArrowUp}
-      onHit={navigatePrev}
-      enabled={viewerState.isOpen}
-      hidden
-    />
-    <Shortcut
-      key={Key.ArrowLeft}
-      onHit={navigatePrev}
-      enabled={viewerState.isOpen}
-      hidden
-    />
-    <Shortcut
-      key={Key.ArrowDown}
-      onHit={navigateNext}
-      enabled={viewerState.isOpen}
-      hidden
-    />
-    <Shortcut
-      key={Key.ArrowRight}
-      onHit={navigateNext}
-      enabled={viewerState.isOpen}
-      hidden
-    />
   </div>
 {/if}
+
+<Dialog.Root
+  bind:open={() => viewer.isOpen, change}
+  onOpenChangeComplete={(open) => {
+    if (!open) viewer.clear();
+  }}
+>
+  {#if viewer.selected}
+    <Dialog.Portal>
+      <Dialog.Content
+        onOpenAutoFocus={focus}
+        onfocusout={restore}
+        onkeydown={keyboard.arrows(move)}
+      >
+        {#snippet child({ props, open })}
+          <div
+            {...props}
+            {@attach gestures.wheel(move)}
+            {@attach gestures.swipe(move)}
+            inert={!open}
+            class="fixed inset-0 z-50 bg-scrim overflow-hidden motion-safe:transition-opacity motion-safe:duration-200 ease-linear motion-safe:data-starting-style:opacity-0 motion-safe:data-ending-style:opacity-0"
+          >
+            <Dialog.Title class="sr-only">Image viewer</Dialog.Title>
+            <Dialog.Close bind:ref={close}>
+              {#snippet child({ props })}
+                <Button
+                  {...props}
+                  variant="glass-dark"
+                  size="icon"
+                  rounded="full"
+                  motion="subtle"
+                  class="absolute top-4 right-4 z-10"
+                  aria-label="Close viewer"
+                >
+                  <Icon icon="heroicons:x-mark" class="w-5 h-5" />
+                </Button>
+              {/snippet}
+            </Dialog.Close>
+
+            {#if viewer.navigation}
+              <PostViewerNavigation
+                onPrev={() => move('prev')}
+                onNext={() => move('next')}
+                retry={viewer.retry}
+                hasPrev={viewer.hasPrev}
+                hasNext={viewer.hasNext}
+                class="absolute right-4 top-1/2 -translate-y-1/2 z-10"
+              />
+            {/if}
+
+            <div class="relative h-full w-full">
+              {#each viewer.items as image (image.id)}
+                <PostViewerItem
+                  {image}
+                  {activate}
+                  isActive={image.id === viewer.current?.id}
+                />
+              {/each}
+            </div>
+          </div>
+        {/snippet}
+      </Dialog.Content>
+    </Dialog.Portal>
+  {/if}
+</Dialog.Root>

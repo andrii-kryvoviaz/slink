@@ -11,7 +11,7 @@ import type { LayoutLoad } from './$types';
 export const load: LayoutLoad = async ({ fetch, data }) => {
   await Application.initialize(fetch, data.gatewayUrl);
 
-  const locale = data.settings.locale.current;
+  const locale = data.settings.locale;
   runtimeTranslator.locale = locale;
 
   if (browser) {

@@ -1,7 +1,53 @@
 import { expect, test } from '../fixtures/auth.fixture';
+import { download } from '../helpers/download';
+import { beforeMount, inert, live } from '../helpers/ssr';
 
 test.use({
   permissions: ['clipboard-read', 'clipboard-write'],
+});
+
+test('History downloads work while other image actions wait for hydration', async ({
+  api,
+  page,
+  historyPage,
+}) => {
+  const imageId = await api.content.uploadImage({ isPublic: false });
+  await historyPage.useListView();
+  const card = historyPage.cardFor(imageId);
+  const button = (name: string) =>
+    card.getByLabel(name, { exact: true }).filter({ visible: true });
+  const tags = button('Manage tags');
+  const actions = [
+    button('Copy image link'),
+    button('Copy link options'),
+    button('Make public'),
+    button('Add to collection'),
+    tags,
+    button('Delete image'),
+  ];
+
+  const { fileName } = await api.content.getImageDetail(imageId);
+  const path = `/image/${fileName}`;
+  await beforeMount(page, '/history', async () => {
+    await card.hover();
+    for (const action of actions) await expect(action).toBeVisible();
+    await inert(page, ...actions);
+    await download(card, path);
+  });
+
+  await card.hover();
+  await live(page, ...actions);
+  await download(card, path);
+
+  await expect
+    .soft(card.locator('button button, button a, a button, a a'))
+    .toHaveCount(0);
+  await tags.press('Enter');
+  await expect(historyPage.rowTagSearchInput).toBeVisible();
+  await expect(historyPage.rowTagPicker.locator(':focus')).toHaveCount(1);
+  await page.keyboard.press('Escape');
+  await expect(historyPage.rowTagSearchInput).toBeHidden();
+  await expect(tags).toBeFocused();
 });
 
 test.describe('History copy image content', () => {
@@ -48,7 +94,7 @@ test.describe('History copy image link', () => {
     await historyPage.useTableView();
     await historyPage.gotoWithPausedClock(async () => {
       await historyPage.goto();
-      await expect(copyButton).toBeEnabled();
+      await live(page, copyButton);
     });
 
     await copyButton.click();
@@ -85,7 +131,7 @@ test.describe('History copy image link', () => {
     await historyPage.useTableView();
     await historyPage.gotoWithPausedClock(async () => {
       await historyPage.goto();
-      await expect(copyButton).toBeEnabled();
+      await live(page, copyButton);
     });
 
     await copyButton.click();

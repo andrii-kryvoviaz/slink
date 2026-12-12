@@ -1,42 +1,40 @@
 import { AbstractResource } from '@slink/api/AbstractResource';
-import type { EmptyResponse, ViolationResponse } from '@slink/api/Response';
-import type { LoginResponse } from '@slink/api/Response/Auth/LoginResponse';
-import type { SignupResponse } from '@slink/api/Response/Auth/SignupResponse';
-import type { GenericError } from '@slink/api/Response/Error/GenericError';
-import type { ResponseWithHeaders } from '@slink/api/Response/ResponseWithHeaders';
+import { login } from '@slink/api/Response/Auth/LoginResponse';
+import { signup } from '@slink/api/Response/Auth/SignupResponse';
+import { headers } from '@slink/api/Response/ResponseWithHeaders';
+
+const registration = signup.extend(headers.shape);
 
 export class AuthResource extends AbstractResource {
-  public async signup(data: {
+  public signup(data: {
     email: string;
     username: string;
     password: string;
     confirm: string;
-  }): Promise<SignupResponse & ResponseWithHeaders> {
+  }) {
     return this.post('/auth/signup', {
+      response: registration,
       json: data,
       includeResponseHeaders: true,
     });
   }
 
-  public async login(
-    username: string,
-    password: string,
-  ): Promise<LoginResponse> {
+  public login(username: string, password: string) {
     return this.post('/auth/login', {
+      response: login,
       json: { username, password },
     });
   }
 
-  public async refresh(
-    refreshToken: string,
-  ): Promise<LoginResponse & GenericError<ViolationResponse>> {
+  public refresh(refreshToken: string) {
     return this.post('/auth/refresh', {
+      response: login,
       json: { refresh_token: refreshToken },
     });
   }
 
-  public async logout(refreshToken: string): Promise<EmptyResponse> {
-    return this.post('/auth/logout', {
+  public async logout(refreshToken: string): Promise<void> {
+    await this.post('/auth/logout', {
       json: { refresh_token: refreshToken },
     });
   }

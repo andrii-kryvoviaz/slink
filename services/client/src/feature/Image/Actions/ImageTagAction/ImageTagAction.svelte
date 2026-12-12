@@ -22,12 +22,10 @@
 >
   <TagPicker
     pickerState={actions.tagPickerState}
-    createModalState={actions.createTagModalState}
+    onCreate={() => actions.create('tag')}
     variant="popover"
     onClose={() => (actions.overlays.tag = false)}
     onToggle={actions.handleTagToggle}
-    onBeforeCreate={actions.overlays.suspend}
-    onAfterClose={actions.overlays.restore}
   >
     {#snippet title()}Manage tags{/snippet}
   </TagPicker>

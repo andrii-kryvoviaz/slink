@@ -1,19 +1,21 @@
 <script lang="ts">
   import { Checkbox } from '@slink/ui/components/checkbox';
 
-  import type { SelectionState } from '@slink/lib/state/SelectionState.svelte';
+  import type { ImageListingItem } from '@slink/api/Response';
+
+  import type { Selection } from '@slink/lib/state/core/selection.svelte';
 
   interface Props {
-    itemId: string;
-    selectionState?: SelectionState;
+    item: ImageListingItem;
+    selection: Selection<ImageListingItem>;
   }
 
-  let { itemId, selectionState }: Props = $props();
+  let { item, selection }: Props = $props();
 
-  const checked = $derived(selectionState?.isSelected(itemId) ?? false);
+  const checked = $derived(selection.has(item.id));
 
   const handleChange = () => {
-    selectionState?.toggle(itemId);
+    selection.toggle(item.id);
   };
 </script>
 

@@ -16,6 +16,7 @@
 
   type Props = DropdownMenu.RootProps & {
     open?: boolean;
+    disabled?: boolean;
     tone?: ActionsMenuTone;
     contentVariant?: DropdownSimpleContentVariant;
     label?: string;
@@ -25,6 +26,7 @@
 
   let {
     open = $bindable(false),
+    disabled = false,
     tone = 'ghost',
     contentVariant = 'default',
     label = 'Actions',
@@ -49,6 +51,7 @@
         padding="none"
         rounded="md"
         {...triggerProps}
+        disabled={disabled || triggerProps.disabled === true}
         class={triggerClass}
         aria-label={label}
       >
@@ -57,6 +60,7 @@
     {:else}
       <button
         {...triggerProps}
+        disabled={disabled || triggerProps.disabled === true}
         class={className(actionsMenuTriggerTheme({ tone }), triggerClass)}
         aria-label={label}
       >

@@ -10,6 +10,17 @@ export interface SseConnection {
   errors: number;
 }
 
+export const mentions =
+  (...imageIds: string[]) =>
+  (event: SseEvent) =>
+    imageIds.includes(event.image?.id) || imageIds.includes(event.imageId);
+
+export const isAdded = (imageId: string) => (event: SseEvent) =>
+  event.event === 'image_added' && event.image?.id === imageId;
+
+export const isRemoved = (imageId: string) => (event: SseEvent) =>
+  event.event === 'image_removed' && event.imageId === imageId;
+
 type RecordingWindow = Window & {
   __sseRecordings?: Record<string, unknown[]>;
   __sseConnections?: Record<string, { source: EventSource; errors: number }>;
@@ -129,5 +140,23 @@ export class SseRecorder {
       .toBe(true);
 
     return (await this.events<T>(topic)).find(predicate) as T;
+  }
+
+  async until<T = SseEvent>(
+    topic: string,
+    predicate: (event: T) => boolean,
+    count: number,
+    timeout = EVENT_TIMEOUT,
+  ): Promise<T[]> {
+    await expect
+      .poll(
+        async () => (await this.events<T>(topic)).filter(predicate).length,
+        {
+          timeout,
+        },
+      )
+      .toBeGreaterThanOrEqual(count);
+
+    return (await this.events<T>(topic)).filter(predicate);
   }
 }

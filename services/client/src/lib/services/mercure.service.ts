@@ -1,89 +1,52 @@
-type MessageHandler = (data: unknown) => void;
-type ConnectionHandler = () => void;
+import type { ZodType } from 'zod';
 
-export class MercureService {
-  private static instance: MercureService | null = null;
-  private connections = new Map<string, EventSource>();
-  private pendingSubscriptions = new Map<string, Promise<() => void>>();
+export const ready = 'ready';
 
-  private constructor() {}
+const connections = new Map<string, ReturnType<typeof connect>>();
 
-  static getInstance(): MercureService {
-    if (!this.instance) {
-      this.instance = new MercureService();
-    }
-    return this.instance;
-  }
+function connect(topic: string) {
+  const url = new URL('/sse', window.location.origin);
+  url.searchParams.set('topic', topic);
+  const source = new EventSource(url, { withCredentials: true });
+  const listeners = new Set<(payload: unknown) => void>();
 
-  async subscribe(
-    topic: string,
-    onMessage: MessageHandler,
-    onOpen?: ConnectionHandler,
-    onError?: ConnectionHandler,
-  ): Promise<() => void> {
-    if (this.connections.has(topic)) {
-      return () => this.unsubscribe(topic);
-    }
-
-    const pending = this.pendingSubscriptions.get(topic);
-    if (pending) {
-      return pending;
-    }
-
-    const subscriptionPromise = this.createSubscription(
-      topic,
-      onMessage,
-      onOpen,
-      onError,
-    );
-    this.pendingSubscriptions.set(topic, subscriptionPromise);
-
+  source.onmessage = (event) => {
+    let payload: unknown;
     try {
-      return await subscriptionPromise;
-    } finally {
-      this.pendingSubscriptions.delete(topic);
+      payload = JSON.parse(event.data);
+    } catch {
+      return;
     }
+    for (const listener of listeners) listener(payload);
+  };
+
+  return { source, listeners };
+}
+
+export function subscribe<T extends object>(
+  topic: string,
+  schema: ZodType<T>,
+  receive: (message: T) => void,
+  onReady?: () => void,
+) {
+  let connection = connections.get(topic);
+  if (!connection) {
+    connection = connect(topic);
+    connections.set(topic, connection);
   }
 
-  private createSubscription(
-    topic: string,
-    onMessage: MessageHandler,
-    onOpen?: ConnectionHandler,
-    onError?: ConnectionHandler,
-  ): Promise<() => void> {
-    const url = new URL('/sse', window.location.origin);
-    url.searchParams.append('topic', topic);
+  const { source, listeners } = connection;
+  const handle = (payload: unknown) => {
+    const data = schema.safeParse(payload).data;
+    if (data) receive(data);
+  };
 
-    const eventSource = new EventSource(url.toString(), {
-      withCredentials: true,
-    });
-
-    eventSource.onmessage = (event) => {
-      try {
-        onMessage(JSON.parse(event.data));
-      } catch {
-        onMessage(event.data);
-      }
-    };
-
-    eventSource.onopen = () => onOpen?.();
-    eventSource.onerror = () => onError?.();
-
-    this.connections.set(topic, eventSource);
-
-    return Promise.resolve(() => this.unsubscribe(topic));
-  }
-
-  unsubscribe(topic: string): void {
-    const connection = this.connections.get(topic);
-    if (connection) {
-      connection.close();
-      this.connections.delete(topic);
-    }
-  }
-
-  unsubscribeAll(): void {
-    this.connections.forEach((connection) => connection.close());
-    this.connections.clear();
-  }
+  listeners.add(handle);
+  if (onReady) source.addEventListener(ready, onReady);
+  return () => {
+    if (onReady) source.removeEventListener(ready, onReady);
+    if (!listeners.delete(handle) || listeners.size) return;
+    source.close();
+    connections.delete(topic);
+  };
 }

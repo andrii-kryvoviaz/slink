@@ -1,9 +1,8 @@
-import { fail } from '@sveltejs/kit';
+import { error, fail } from '@sveltejs/kit';
 
 import { HttpException } from '@slink/api/Exceptions';
 
 import { Session } from '@slink/lib/auth/Session';
-import type { User } from '@slink/lib/auth/Type/User';
 
 import { formData } from '@slink/utils/form/formData';
 
@@ -13,15 +12,15 @@ import type { PageServerLoad } from './$types';
 export const load: PageServerLoad = async ({ locals, parent }) => {
   await parent();
 
-  const { user, globalSettings } = locals;
+  const { user } = locals;
 
   if (!user) {
-    return locals.gateway.redirect();
+    error(401);
   }
 
   return {
     user,
-    globalSettings,
+    globalSettings: locals.globalSettings,
   };
 };
 
@@ -53,9 +52,14 @@ export const actions: Actions = {
   },
   updateProfile: async ({ request, locals, cookies }) => {
     const { user } = locals;
+
+    if (!user) {
+      return fail(401);
+    }
+
     const { display_name } = await formData(request);
 
-    if (user?.displayName === display_name) {
+    if (user.displayName === display_name) {
       return {
         errors: {
           display_name: 'Display name is the same as the current one.',
@@ -83,7 +87,7 @@ export const actions: Actions = {
 
     await Session.set(cookies.get('sessionId'), {
       user: {
-        ...(user as User),
+        ...user,
         displayName: display_name,
       },
     });

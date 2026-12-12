@@ -1,4 +1,6 @@
 <script lang="ts" generics="T extends string | number = string">
+  import { RadioGroup } from 'bits-ui';
+
   import Icon from '@iconify/svelte';
 
   import { className } from '@slink/utils/ui/className';
@@ -11,68 +13,72 @@
   } from './toggle-group.theme';
   import type { ToggleGroupProps } from './toggle-group.types';
 
-  interface Props extends ToggleGroupProps<T> {}
-
   let {
     value,
     options,
     onValueChange,
     size = 'md',
     rounded = 'lg',
+    variant = 'muted',
+    fill = false,
     orientation = 'horizontal',
     className: customClassName = '',
     'aria-label': ariaLabel,
     disabled = false,
-  }: Props = $props();
+  }: ToggleGroupProps<T> = $props();
 
-  const innerRoundedMap: Record<
-    string,
-    'none' | 'sm' | 'md' | 'lg' | 'xl' | 'full'
-  > = {
+  const selected = $derived(
+    options.findIndex((option) => option.value === value),
+  );
+
+  type Radius = NonNullable<ToggleGroupProps['rounded']>;
+  const radius = {
     none: 'none',
     sm: 'none',
     md: 'sm',
     lg: 'md',
     xl: 'lg',
     full: 'full',
-  };
+  } as const satisfies Record<Radius, Radius>;
 
-  const innerRounded = $derived(innerRoundedMap[rounded]);
-
-  const handleValueChange = (newValue: T) => {
-    if (!disabled) {
-      onValueChange(newValue);
-    }
+  const select = (index: string) => {
+    const option = options[Number(index)];
+    if (disabled || !option || option.disabled || option.value === value)
+      return;
+    onValueChange(option.value);
   };
 </script>
 
-<div
+<RadioGroup.Root
+  bind:value={() => String(selected), select}
+  {disabled}
+  {orientation}
   class={className(
     toggleGroupTheme({ size, orientation, rounded }),
     customClassName,
   )}
-  role="radiogroup"
   aria-label={ariaLabel}
   aria-orientation={orientation}
 >
-  <div class={toggleGroupInnerTheme({ orientation, rounded: innerRounded })}>
-    {#each options as option (option.value)}
-      {@const isActive = value === option.value}
-      {@const isDisabled = disabled || option.disabled}
-
-      <button
-        type="button"
-        role="radio"
-        aria-checked={isActive}
+  <div
+    class={toggleGroupInnerTheme({
+      fill,
+      orientation,
+      rounded: radius[rounded],
+    })}
+  >
+    {#each options as option, index (option.value)}
+      <RadioGroup.Item
+        value={String(index)}
         aria-label={option.label
           ? `Select ${option.label}`
           : `Select ${option.value}`}
-        disabled={isDisabled}
-        onclick={() => handleValueChange(option.value)}
+        disabled={option.disabled}
         class={toggleGroupItemTheme({
-          variant: isActive ? 'active' : 'inactive',
           size,
-          orientation,
+          variant,
+          fill,
+          rounded: radius[rounded],
         })}
       >
         {#if option.icon}
@@ -87,7 +93,7 @@
         {#if option.label}
           <span>{option.label}</span>
         {/if}
-      </button>
+      </RadioGroup.Item>
     {/each}
   </div>
-</div>
+</RadioGroup.Root>

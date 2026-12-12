@@ -8,10 +8,11 @@
 
   import Icon from '@iconify/svelte';
 
-  import { Key } from '@slink/utils/ui';
+  import { Key, blocked } from '@slink/utils/ui/keyboard';
 
   import {
     type TablePaginationVariant,
+    navigation,
     tablePaginationContainerTheme,
     tablePaginationPageButtonTheme,
     tablePaginationPageInputTheme,
@@ -94,13 +95,6 @@
   const navButtonVariant = $derived.by<'transparent' | 'ghost'>(() => {
     if (variant === 'neutral') return 'ghost';
     return 'transparent';
-  });
-
-  const navButtonClass = $derived.by(() => {
-    if (variant === 'neutral') {
-      return 'h-8 px-2 text-xs border-0 hover:bg-muted-soft/80';
-    }
-    return 'h-8 px-2 text-xs border-0';
   });
 
   const hoverCardVariant = $derived.by<'glass' | 'default'>(() => {
@@ -203,14 +197,13 @@
 
 <svelte:window
   onkeydown={(e) => {
-    if (!loading) {
-      if (e.key === Key.ArrowLeft) {
-        e.preventDefault();
-        handlePreviousPage();
-      } else if (e.key === Key.ArrowRight) {
-        e.preventDefault();
-        handleNextPage();
-      }
+    if (loading || blocked(e)) return;
+    if (e.key === Key.ArrowLeft) {
+      e.preventDefault();
+      handlePreviousPage();
+    } else if (e.key === Key.ArrowRight) {
+      e.preventDefault();
+      handleNextPage();
     }
   }}
 />
@@ -225,7 +218,7 @@
             size="sm"
             onclick={handlePreviousPage}
             disabled={!canPreviousPage || loading}
-            class="{navButtonClass} rounded-l-lg rounded-r-none"
+            class={navigation({ variant, side: 'left' })}
             title="Previous page"
           >
             <Icon icon="heroicons:chevron-left" class="h-4 w-4" />
@@ -295,7 +288,7 @@
             size="sm"
             onclick={handleNextPage}
             disabled={!canNextPage || loading}
-            class="{navButtonClass} rounded-r-lg rounded-l-none"
+            class={navigation({ variant, side: 'right' })}
             title="Next page"
           >
             <Icon icon="heroicons:chevron-right" class="h-4 w-4" />

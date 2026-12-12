@@ -1,7 +1,6 @@
 <script lang="ts">
+  import { IsMounted } from 'runed';
   import type { Snippet } from 'svelte';
-
-  import { browser } from '$app/env';
 
   import * as TooltipPrimitive from './index.js';
   import type {
@@ -48,9 +47,11 @@
     triggerProps = {},
     ...restProps
   }: Props = $props();
+
+  const mounted = new IsMounted();
 </script>
 
-{#if !browser}
+{#if !mounted.current}
   {#if triggerChild}
     {@render triggerChild({ props: {} })}
   {:else}

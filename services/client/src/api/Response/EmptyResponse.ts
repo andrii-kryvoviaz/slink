@@ -1,1 +1,1 @@
-export type EmptyResponse = {};
+export type EmptyResponse = void;

@@ -16,7 +16,6 @@
     bookmark?: {
       isBookmarked?: boolean;
       count: number;
-      onChange: (isBookmarked: boolean, count: number) => void;
     };
   }
 
@@ -26,7 +25,7 @@
 </script>
 
 <div
-  class="absolute top-2 right-2 flex items-center gap-1.5 opacity-0 group-hover:opacity-100 focus-within:opacity-100 pointer-coarse:opacity-100 has-[[data-state=open]]:opacity-100 transition-opacity duration-200"
+  class="absolute top-2 right-2 z-20 flex items-center gap-1.5 opacity-0 group-hover:opacity-100 focus-within:opacity-100 pointer-coarse:opacity-100 has-[[data-state=open]]:opacity-100 transition-opacity duration-200"
 >
   <StopPropagation>
     <DownloadButton
@@ -52,7 +51,6 @@
         bookmarkCount={bookmark.count}
         size="sm"
         variant="overlay"
-        onBookmarkChange={bookmark.onChange}
       />
     </StopPropagation>
   {/if}

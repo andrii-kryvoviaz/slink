@@ -41,7 +41,7 @@
   let selectedFormat = $derived(settings.share.format);
 
   const setSelectedFormat = (format: ShareFormat) => {
-    settings.share = { format };
+    settings.share.format = format;
   };
 
   const getSelectedFormat = (): ShareFormatDescriptor =>

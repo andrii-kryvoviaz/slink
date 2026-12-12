@@ -16,6 +16,7 @@
     row: Snippet<[T, { latest: boolean }]>;
     toggle: Snippet<[{ count: number; open: boolean }]>;
     open?: boolean;
+    disabled?: boolean;
     pageSize?: number;
     class?: string;
   }
@@ -27,6 +28,7 @@
     row,
     toggle,
     open = $bindable(false),
+    disabled = false,
     pageSize = 8,
     class: className,
   }: Props = $props();
@@ -67,6 +69,7 @@
 
 <Collapsible.Root
   bind:open
+  {disabled}
   onOpenChangeComplete={handleOpenChangeComplete}
   class={cn(theme.root(), className)}
 >
@@ -79,7 +82,11 @@
     </div>
   {/if}
   {#if earlier.length > 0}
-    <Collapsible.Trigger bind:ref={trigger} class={theme.trigger()}>
+    <Collapsible.Trigger
+      bind:ref={trigger}
+      disabled={!trigger}
+      class={theme.trigger()}
+    >
       {@render toggle({ count: earlier.length, open })}
       <Icon icon="lucide:chevron-down" class={theme.chevron()} />
     </Collapsible.Trigger>

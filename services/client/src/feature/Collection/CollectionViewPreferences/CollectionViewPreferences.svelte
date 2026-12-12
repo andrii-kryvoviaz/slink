@@ -1,6 +1,10 @@
 <script lang="ts">
   import { Button } from '@slink/ui/components/button';
   import { Overlay } from '@slink/ui/components/popover';
+  import {
+    ToggleGroup,
+    type ToggleGroupOption,
+  } from '@slink/ui/components/toggle-group';
 
   import Icon from '@iconify/svelte';
 
@@ -16,6 +20,14 @@
   }
 
   let { value, pageSizeOptions = [12, 24, 48, 96], onChange }: Props = $props();
+
+  const sizes = $derived(
+    pageSizeOptions.map((value) => ({ value, label: String(value) })),
+  );
+  const strategies: ToggleGroupOption<CollectionLoadStrategy>[] = [
+    { value: 'load_more', label: 'Load more', icon: 'ph:plus-circle' },
+    { value: 'infinite_scroll', label: 'Infinite', icon: 'ph:infinity' },
+  ];
 
   let open = $state(false);
 
@@ -64,31 +76,16 @@
       >
         Items per page
       </p>
-      <div class="grid grid-cols-4 gap-1.5">
-        {#each pageSizeOptions as size (size)}
-          {#if size === value.pageSize}
-            <Button
-              variant="primary"
-              size="xs"
-              rounded="md"
-              justify="center"
-              onclick={() => setPageSize(size)}
-            >
-              {size}
-            </Button>
-          {:else}
-            <Button
-              variant="glass"
-              size="xs"
-              rounded="md"
-              justify="center"
-              onclick={() => setPageSize(size)}
-            >
-              {size}
-            </Button>
-          {/if}
-        {/each}
-      </div>
+      <ToggleGroup
+        aria-label="Items per page"
+        className="w-full"
+        variant="primary"
+        fill
+        size="sm"
+        options={sizes}
+        value={value.pageSize}
+        onValueChange={setPageSize}
+      />
     </div>
 
     <div class="space-y-2">
@@ -97,59 +94,16 @@
       >
         Load strategy
       </p>
-      <div class="flex flex-wrap gap-1.5">
-        {#if value.loadStrategy === 'load_more'}
-          <Button
-            variant="primary"
-            size="xs"
-            rounded="md"
-            justify="center"
-            class="flex-auto whitespace-nowrap gap-1.5"
-            onclick={() => setLoadStrategy('load_more')}
-          >
-            <Icon icon="ph:plus-circle" class="h-3.5 w-3.5" />
-            Load more
-          </Button>
-        {:else}
-          <Button
-            variant="glass"
-            size="xs"
-            rounded="md"
-            justify="center"
-            class="flex-auto whitespace-nowrap gap-1.5"
-            onclick={() => setLoadStrategy('load_more')}
-          >
-            <Icon icon="ph:plus-circle" class="h-3.5 w-3.5" />
-            Load more
-          </Button>
-        {/if}
-
-        {#if value.loadStrategy === 'infinite_scroll'}
-          <Button
-            variant="primary"
-            size="xs"
-            rounded="md"
-            justify="center"
-            class="flex-auto whitespace-nowrap gap-1.5"
-            onclick={() => setLoadStrategy('infinite_scroll')}
-          >
-            <Icon icon="ph:infinity" class="h-3.5 w-3.5" />
-            Infinite
-          </Button>
-        {:else}
-          <Button
-            variant="glass"
-            size="xs"
-            rounded="md"
-            justify="center"
-            class="flex-auto whitespace-nowrap gap-1.5"
-            onclick={() => setLoadStrategy('infinite_scroll')}
-          >
-            <Icon icon="ph:infinity" class="h-3.5 w-3.5" />
-            Infinite
-          </Button>
-        {/if}
-      </div>
+      <ToggleGroup
+        aria-label="Load strategy"
+        className="w-full"
+        variant="primary"
+        fill
+        size="sm"
+        options={strategies}
+        value={value.loadStrategy}
+        onValueChange={setLoadStrategy}
+      />
     </div>
   </div>
 </Overlay>

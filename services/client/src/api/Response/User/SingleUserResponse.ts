@@ -1,16 +1,17 @@
-import { UserStatus } from '@slink/lib/auth/Type/User';
-import type { UserRole } from '@slink/lib/auth/Type/UserRole';
+import { z } from 'zod';
 
-export type SingleUserResponse = {
-  id: string;
-  email: string | null;
-  username: string | null;
-  displayName: string;
-  createdAt: {
-    formattedDate: string;
-    timestamp: number;
-  };
-  updatedAt: null;
-  status: UserStatus;
-  roles: UserRole[];
-};
+import { actor, date } from '@slink/api/Response/Common/Fields';
+
+import { UserStatus } from '@slink/lib/auth/Type/User';
+import { roles } from '@slink/lib/auth/Type/UserRole';
+
+export const user = actor.extend({
+  email: z.string().nullable(),
+  username: z.string().nullable(),
+  createdAt: date,
+  updatedAt: date.nullable(),
+  status: z.enum(UserStatus),
+  roles: z.array(z.enum(roles)),
+});
+
+export type SingleUserResponse = z.infer<typeof user>;

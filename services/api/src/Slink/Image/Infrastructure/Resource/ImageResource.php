@@ -31,6 +31,11 @@ final class ImageResource implements ResourceInterface {
     get => $this->image->getUuid();
   }
 
+  #[Groups(['feed'])]
+  public string $position {
+    get => $this->image->getPosition();
+  }
+
   #[Groups(['public'])]
   public UserView|GuestUser $owner {
     get => $this->image->getOwner();

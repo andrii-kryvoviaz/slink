@@ -1,11 +1,13 @@
 <script lang="ts">
   import { Popover as PopoverPrimitive } from 'bits-ui';
+  import { IsMounted } from 'runed';
   import type { Snippet } from 'svelte';
 
   import { browser } from '$app/env';
 
-  import { responsive } from '@slink/lib/stores/responsive.svelte';
   import { className } from '@slink/lib/utils/ui/className';
+
+  import { media } from '@slink/utils/ui/media';
 
   import PopoverContent from './popover-content.svelte';
   import PopoverTrigger from './popover-trigger.svelte';
@@ -50,27 +52,25 @@
     ...props
   }: Props = $props();
 
-  let responsiveContentProps = $derived(() => {
-    if (!enableResponsive) return contentProps;
+  const responsiveContentProps = $derived.by(
+    (): PopoverPrimitive.ContentProps => {
+      if (!enableResponsive) return contentProps;
 
-    const responsiveProps = {
-      side: responsive.isMobile
-        ? ('top' as const)
-        : (contentProps.side ?? ('bottom' as const)),
-      align: responsive.isMobile
-        ? ('center' as const)
-        : (contentProps.align ?? ('start' as const)),
-      sideOffset: responsive.isMobile ? 12 : (contentProps.sideOffset ?? 8),
-      alignOffset: responsive.isMobile ? 0 : (contentProps.alignOffset ?? 0),
-      avoidCollisions: true,
-      collisionPadding: responsive.isMobile
-        ? { top: 20, right: 20, bottom: 20, left: 20 }
-        : (contentProps.collisionPadding ?? 16),
-      sticky: 'partial' as const,
-    };
+      const mobile = browser && !media.sm;
+      return {
+        ...contentProps,
+        side: mobile ? 'top' : (contentProps.side ?? 'bottom'),
+        align: mobile ? 'center' : (contentProps.align ?? 'start'),
+        sideOffset: mobile ? 12 : (contentProps.sideOffset ?? 8),
+        alignOffset: mobile ? 0 : (contentProps.alignOffset ?? 0),
+        avoidCollisions: true,
+        collisionPadding: mobile ? 20 : (contentProps.collisionPadding ?? 16),
+        sticky: 'partial',
+      };
+    },
+  );
 
-    return { ...contentProps, ...responsiveProps };
-  });
+  const mounted = new IsMounted();
 
   let contentClasses = $derived(
     className(
@@ -87,8 +87,12 @@
   );
 </script>
 
-{#if !browser}
-  {@render trigger?.()}
+{#if !mounted.current}
+  {#if triggerProps.child}
+    {@render triggerProps.child({ props: {} })}
+  {:else}
+    {@render trigger?.()}
+  {/if}
 {:else}
   <PopoverPrimitive.Root bind:open {...props}>
     <PopoverTrigger {...triggerProps} class={triggerClasses}>
@@ -99,7 +103,7 @@
       side="bottom"
       align="start"
       sideOffset={8}
-      {...responsiveContentProps()}
+      {...responsiveContentProps}
       class={contentClasses}
     >
       {#if withArrow}

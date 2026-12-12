@@ -11,6 +11,7 @@
   import { Separator } from '@slink/ui/components/separator/index.js';
   import * as Sidebar from '@slink/ui/components/sidebar/index.js';
   import { Toaster } from '@slink/ui/components/sonner/index.js';
+  import { onMount } from 'svelte';
 
   import '@slink/app.css';
 
@@ -21,13 +22,16 @@
   import { theme } from '@slink/lib/actions/theme';
   import { isAdmin } from '@slink/lib/auth/utils';
   import { customization } from '@slink/lib/settings';
-  import { initResponsiveStore } from '@slink/lib/stores/responsive.svelte';
+  import Stores from '@slink/lib/state/entity/Stores.svelte';
 
   const { settings } = page.data;
 
   let scrollAreaRef = $state<HTMLElement | null>(null);
 
-  afterNavigate(() => {
+  onMount(() => document.documentElement.toggleAttribute('data-ready', true));
+
+  afterNavigate(({ shallow }) => {
+    if (shallow) return;
     const viewport = scrollAreaRef?.querySelector(
       '[data-slot="scroll-area-viewport"]',
     );
@@ -44,13 +48,7 @@
 
   let showSidebar = $derived(!!user);
 
-  let sidebarOpen = $state(settings.sidebar.expanded);
-
-  $effect(() => {
-    settings.sidebar = { expanded: sidebarOpen };
-  });
-
-  initResponsiveStore();
+  const roles = $derived(user?.roles.toSorted().join());
 </script>
 
 <svelte:head>
@@ -68,10 +66,10 @@
 
 <div
   class="relative flex h-screen"
-  use:mode={settings.mode.current}
-  use:theme={settings.theme.current}
+  use:mode={settings.mode}
+  use:theme={settings.theme}
 >
-  <Sidebar.Provider bind:open={sidebarOpen}>
+  <Sidebar.Provider bind:open={settings.sidebar.expanded}>
     {#if showSidebar}
       <AppSidebar
         config={{
@@ -107,10 +105,10 @@
           {#snippet modeSwitch()}
             <ModeSwitchHoverCard showPreferencesLink={!!user}>
               <ModeSwitch
-                checked={settings.mode.isDark}
+                checked={settings.dark}
                 variant="default"
                 animation="none"
-                on={{ change: (mode) => (settings.mode.current = mode) }}
+                on={{ change: (mode) => (settings.mode = mode) }}
               />
             </ModeSwitchHoverCard>
           {/snippet}
@@ -126,7 +124,13 @@
           type="scroll"
           orientation="vertical"
         >
-          {@render children?.()}
+          {#key user?.id}
+            {#key roles}
+              <Stores>
+                {@render children?.()}
+              </Stores>
+            {/key}
+          {/key}
         </ScrollArea>
 
         <AppFooter />

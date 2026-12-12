@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Toolbar as ToolbarPrimitive } from 'bits-ui';
+  import { Toolbar as Primitive } from 'bits-ui';
 
   import { cn } from '@slink/utils/ui/index.js';
 
@@ -9,11 +9,13 @@
     toolbarButtonVariants,
   } from './toolbar.theme';
 
-  interface Props extends ToolbarPrimitive.ButtonProps {
+  type Link = Omit<Primitive.LinkProps, 'child' | 'ref'> & { href: string };
+  type Button = Primitive.ButtonProps & { href?: never };
+  type Props = (Link | Button) & {
     shape?: ToolbarButtonShape;
     active?: boolean;
     loading?: boolean;
-  }
+  };
 
   let {
     shape,
@@ -21,14 +23,13 @@
     loading = false,
     class: className,
     children,
-    child,
     ...restProps
   }: Props = $props();
 
   const context = getToolbarContext();
   const fallbackShape: ToolbarButtonShape = context ? 'segment' : 'pill';
 
-  const buttonProps = $derived({
+  const style = $derived({
     class: cn(
       toolbarButtonVariants({
         shape: shape ?? fallbackShape,
@@ -41,16 +42,27 @@
     ),
     'data-active': active ? '' : undefined,
     'data-loading': loading ? '' : undefined,
-    ...restProps,
   });
 </script>
 
-{#if context?.withinRoot}
-  <ToolbarPrimitive.Button {...buttonProps} {child} {children} />
-{:else if child}
-  {@render child({ props: buttonProps })}
+{#if restProps.href !== undefined}
+  {#if context?.withinRoot}
+    <Primitive.Link {...restProps} {...style} type={undefined} {children} />
+  {:else}
+    <a {...restProps} {...style} type={undefined}>
+      {@render children?.()}
+    </a>
+  {/if}
 {:else}
-  <button {...buttonProps}>
-    {@render children?.()}
-  </button>
+  {@const { child, ...button } = restProps}
+  {@const props = { ...button, ...style }}
+  {#if context?.withinRoot}
+    <Primitive.Button {...props} {child} {children} />
+  {:else if child}
+    {@render child({ props })}
+  {:else}
+    <button type="button" {...props}>
+      {@render children?.()}
+    </button>
+  {/if}
 {/if}

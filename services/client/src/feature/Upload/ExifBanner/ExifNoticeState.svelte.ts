@@ -14,8 +14,7 @@ export class ExifNoticeState {
   }
 
   dismiss(): void {
-    const settings = page.data.settings;
-    settings.banners = { ...settings.banners, hideExifKeptNotice: true };
+    page.data.settings.banners.hideExifKeptNotice = true;
   }
 }
 

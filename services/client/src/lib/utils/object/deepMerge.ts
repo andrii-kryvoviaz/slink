@@ -1,7 +1,11 @@
 export type IndexableObject = Record<string, unknown>;
 
 export type DeepPartial<T> = {
-  [P in keyof T]?: T[P] extends object ? DeepPartial<T[P]> : T[P];
+  [P in keyof T]?: T[P] extends readonly unknown[]
+    ? T[P]
+    : T[P] extends object
+      ? DeepPartial<T[P]>
+      : T[P];
 };
 
 export function deepMerge<T extends object>(

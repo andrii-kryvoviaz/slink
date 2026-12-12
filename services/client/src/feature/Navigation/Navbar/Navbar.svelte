@@ -30,14 +30,10 @@
     children,
   }: Props = $props();
 
-  let innerWidth = $state(0);
-
   function handleUploadShortcut() {
     goto('/upload');
   }
 </script>
-
-<svelte:window bind:innerWidth />
 
 <nav
   class="flex flex-grow h-14 items-center justify-between px-4 sm:px-6 lg:px-8"

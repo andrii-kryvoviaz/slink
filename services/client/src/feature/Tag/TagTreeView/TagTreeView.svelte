@@ -3,7 +3,7 @@
 
   import type { Tag } from '@slink/api/Resources/TagResource';
 
-  import type { TagFeed } from '@slink/lib/state/TagFeed.svelte';
+  import type { Tags } from '@slink/lib/state/feed/tags.svelte';
   import { getTagLastSegment, getTagParentPath } from '@slink/lib/utils/tag';
 
   import TagTreeNode from './TagTreeNode.svelte';
@@ -14,20 +14,20 @@
   } from './TagTreeView.theme';
 
   interface Props {
-    feed: TagFeed;
+    tags: Tags;
     onDelete: (tag: Tag) => Promise<void>;
     onMove: (tagId: string, newParentId: string | null) => Promise<void>;
   }
 
-  let { feed, onDelete, onMove }: Props = $props();
+  let { tags, onDelete, onMove }: Props = $props();
 
   const containers = tagTreeViewVariants();
   const styles = tagTreeNodeVariants();
 </script>
 
-{#if feed.searching}
+{#if tags.searching}
   <div class={containers.flatList()}>
-    {#each feed.data as tag (tag.id)}
+    {#each tags.feed.items as tag (tag.id)}
       {@const parentPath = getTagParentPath(tag)}
       <div class={styles.row()}>
         <div class={styles.toggle()}>
@@ -44,8 +44,8 @@
   </div>
 {:else}
   <div class={containers.root()}>
-    {#each feed.data as node (node.id)}
-      <TagTreeNode {node} depth={0} {feed} {onDelete} {onMove} />
+    {#each tags.feed.items as node (node.id)}
+      <TagTreeNode {node} depth={0} {tags} {onDelete} {onMove} />
     {/each}
   </div>
 {/if}

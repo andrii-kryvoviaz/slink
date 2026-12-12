@@ -17,14 +17,16 @@
   import type { EmptyResponse } from '@slink/api/Response';
   import type { SingleUserResponse } from '@slink/api/Response/User/SingleUserResponse';
 
+  import { users } from '@slink/lib/state/entity';
+
   interface Props {
     user: User;
     loggedInUser?: User | null;
-    onDelete?: (id: string) => void;
-    onUserUpdate?: (user: SingleUserResponse) => void;
   }
 
-  let { user, loggedInUser, onDelete, onUserUpdate }: Props = $props();
+  let { user, loggedInUser }: Props = $props();
+
+  const store = users();
 
   let dropdownRef: { close: () => void } | null = $state(null);
   let showDeleteConfirmation = $state(false);
@@ -122,7 +124,7 @@
       return;
     }
 
-    onDelete?.(user.id);
+    store.remove([user.id]);
     closeDropdown();
   };
 
@@ -136,7 +138,7 @@
     }
 
     untrack(() => {
-      onUserUpdate?.(userResponse);
+      store.patch(userResponse.id, userResponse);
     });
 
     statusToChange = null;

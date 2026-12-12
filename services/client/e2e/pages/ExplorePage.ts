@@ -1,6 +1,6 @@
 import { type Locator, type Page, expect } from '@playwright/test';
 
-import { MediaFeedPage } from './MediaFeedPage';
+import { MediaFeedPage, openers } from './MediaFeedPage';
 
 const EMPTY_STATE_HEADINGS = {
   'no-results': 'No images found',
@@ -31,14 +31,32 @@ export class ExplorePage extends MediaFeedPage {
     await this.page.goto(ExplorePage.URL);
   }
 
-  async open() {
-    const listing = this.page.waitForResponse(
-      (response) =>
-        response.request().method() === 'GET' &&
-        new URL(response.url()).pathname === '/api/images',
+  rowIds(): Promise<string[]> {
+    return this.listRows.evaluateAll((rows) =>
+      rows.map((row) => {
+        const image = row.querySelector<HTMLImageElement>(
+          'img[src*="/image/"]',
+        );
+        if (!image) throw new Error('Missing Explore thumbnail');
+        const file = new URL(image.src).pathname.split('/').pop();
+        if (!file) throw new Error('Missing Explore image filename');
+        return file.split('.')[0];
+      }),
     );
+  }
+
+  async open() {
+    const stream = this.page.waitForResponse((response) => {
+      const url = new URL(response.url());
+      return (
+        url.pathname === '/sse' &&
+        url.searchParams.get('topic') === 'public-feed'
+      );
+    });
     await this.goto();
-    await listing;
+    const response = await stream;
+    expect(response.status()).toBe(200);
+    expect(response.headers()['content-type']).toContain('text/event-stream');
   }
 
   async search(term: string) {
@@ -73,7 +91,7 @@ export class ExplorePage extends MediaFeedPage {
   }
 
   async openFirstItem() {
-    const first = this.feedItems.first();
+    const first = openers(this.feedItems.first());
     await first.waitFor({ state: 'visible' });
 
     await expect(async () => {

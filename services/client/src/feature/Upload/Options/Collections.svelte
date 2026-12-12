@@ -82,4 +82,9 @@
   />
 {/each}
 
-<CreateCollectionDialog modalState={picker.modal} />
+<CreateCollectionDialog
+  bind:open={picker.creating}
+  initialName={picker.initialName}
+  onCreated={picker.created}
+  onClose={() => (picker.open = true)}
+/>

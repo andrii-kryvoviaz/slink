@@ -10,9 +10,6 @@
 
   import { fade, fly } from 'svelte/transition';
 
-  import type { Tag } from '@slink/api/Resources/TagResource';
-  import type { CollectionReference } from '@slink/api/Response/Collection/CollectionResponse';
-
   import { cn } from '@slink/utils/ui';
   import { PreviewUrl } from '@slink/utils/url';
 
@@ -22,16 +19,9 @@
   import { HistoryItemLabels } from '../HistoryItemLabels';
   import type { HistoryViewProps } from '../HistoryView.types';
 
-  let { items = [], selectionState, on }: HistoryViewProps = $props();
+  let { items = [], selection }: HistoryViewProps = $props();
 
-  const isSelectionMode = $derived(selectionState?.isSelectionMode ?? false);
-
-  const actionHandlers = {
-    imageDelete: (id: string) => on.delete(id),
-    collectionChange: (imageId: string, collections: CollectionReference[]) =>
-      on.collectionChange(imageId, collections),
-    tagChange: (imageId: string, tags: Tag[]) => on.tagChange?.(imageId, tags),
-  };
+  const isSelectionMode = $derived(selection?.selecting ?? false);
 </script>
 
 <ul class="@container flex flex-col gap-3" role="list">
@@ -41,9 +31,8 @@
       out:fade={{ duration: 200 }}
     >
       <SelectableCard
-        id={item.id}
-        {selectionState}
-        onSelectionChange={on.selectionChange}
+        {item}
+        {selection}
         cardClass={(selected) =>
           cn(
             imageListRowVariants({
@@ -57,9 +46,9 @@
           class="relative block w-full @xl:w-40 @2xl:w-48 @4xl:w-56 shrink-0 overflow-hidden bg-muted dark:bg-muted/80"
         >
           <SelectionCheckbox
-            id={item.id}
-            {selectionState}
-            onSelectionChange={on.selectionChange}
+            {item}
+            {selection}
+            labels={{ select: 'Select image', deselect: 'Deselect image' }}
             class="pointer-events-auto"
           />
           <div class="aspect-4/3 @xl:aspect-square w-full h-full">
@@ -72,7 +61,6 @@
               })}
               alt={item.attributes.alt}
               metadata={item.metadata}
-              uniqueId={item.id}
               showOpenInNewTab={false}
               showMetadata={false}
               keepAspectRatio={false}
@@ -106,7 +94,6 @@
               layout="list"
               hoverReveal
               selectionMode={isSelectionMode}
-              on={actionHandlers}
             />
           </div>
 

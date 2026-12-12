@@ -4,9 +4,9 @@
     ActionPopoverRoot,
     ActionPopoverTrigger,
   } from '@slink/ui/components/action-popover';
+  import { IsMounted } from 'runed';
   import type { Snippet } from 'svelte';
 
-  import { browser } from '$app/env';
   import { fly } from 'svelte/transition';
 
   import ExpirationDetail from './ExpirationDetail.svelte';
@@ -44,6 +44,8 @@
     onUnpublish,
   }: Props = $props();
 
+  const mounted = new IsMounted();
+
   let view: 'list' | 'expiration' | 'password' | 'unpublish' = $state('list');
 
   $effect(() => {
@@ -58,7 +60,7 @@
   };
 </script>
 
-{#if !browser}
+{#if !mounted.current}
   {@render trigger()}
 {:else}
   <ActionPopoverRoot bind:open>

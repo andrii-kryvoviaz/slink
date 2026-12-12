@@ -1,9 +1,38 @@
 import { expect, test } from '../fixtures/auth.fixture';
+import { initial } from '../helpers/ssr';
 
 const BLANK_SEARCH_VALUES = ['', '%20%20'];
 const VISIBLE_TIMEOUT = 15000;
 
 test.describe('Blank search param', () => {
+  for (const section of ['collections', 'tags'] as const) {
+    test(`opening /${section} from the sidebar clears an active URL search`, async ({
+      api,
+      page,
+    }) => {
+      const name = `Visible${Date.now()}`;
+      if (section === 'collections') {
+        await api.content.createCollection({ name });
+      } else {
+        await api.content.createTag(name);
+      }
+
+      const path = `/${section}`;
+      const input = page.getByPlaceholder(`Search ${section}...`);
+      const row = page.getByText(name, { exact: true });
+      await initial(page, `${path}?search=Missing`, `/api${path}`);
+      await expect(input).toHaveValue('Missing');
+      await expect(row).toHaveCount(0);
+      const origin = await page.evaluate(() => performance.timeOrigin);
+
+      await page.locator(`a[href="${path}"]:visible`).first().click();
+      await expect(page).toHaveURL(path);
+      expect(await page.evaluate(() => performance.timeOrigin)).toBe(origin);
+      await expect(input).toHaveValue('');
+      await expect(row).toBeVisible();
+    });
+  }
+
   test('a blank search param on /history still lists the seeded upload', async ({
     page,
     historyPage,

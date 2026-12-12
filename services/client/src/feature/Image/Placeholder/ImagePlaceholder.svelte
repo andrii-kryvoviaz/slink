@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { status } from '@slink/ui/components/lazy-image/status';
   import { Tooltip, TooltipProvider } from '@slink/ui/components/tooltip';
   import { AspectRatio } from 'bits-ui';
 
@@ -25,7 +26,6 @@
     class?: string;
     showMetadata?: boolean;
     showOpenInNewTab?: boolean;
-    uniqueId?: string;
     rounded?: boolean;
     keepAspectRatio?: boolean;
     objectFit?: 'contain' | 'fill' | 'cover' | 'none';
@@ -44,9 +44,9 @@
     objectFit,
   }: Props = $props();
 
-  let isLoaded = $state(false);
-  let hasError = $state(false);
-  let actualAspectRatio = $state(metadata.width / metadata.height);
+  let image = $state<HTMLImageElement>();
+  let phase: ReturnType<typeof status> = $derived(status(image, src));
+  let actualAspectRatio = $derived(metadata.width / metadata.height);
 
   let isSvg = $derived(
     src.includes('.svg') || metadata.mimeType === 'image/svg+xml',
@@ -102,35 +102,33 @@
     return 'fill';
   });
 
+  const loading = $derived(!isSvg && phase === 'loading');
+
   let imageClasses = $derived(
     imagePlaceholderVariants({
       objectFit: resolvedObjectFit,
       keepAspectRatio,
-      visibility: isSvg || (isLoaded && !hasError) ? 'visible' : 'hidden',
+      visibility: loading || phase === 'error' ? 'hidden' : 'visible',
     }),
   );
 </script>
 
 {#snippet content()}
   <img
+    bind:this={image}
     {src}
     {fetchpriority}
     {alt}
     decoding="async"
-    onload={(event) => {
-      const img = event.target as HTMLImageElement;
-      updateAspectRatioFromImage(img);
-      isLoaded = true;
-      hasError = false;
+    onload={() => {
+      if (image) updateAspectRatioFromImage(image);
+      phase = 'loaded';
     }}
-    onerror={() => {
-      isLoaded = true;
-      hasError = true;
-    }}
+    onerror={() => (phase = 'error')}
     class={imageClasses}
   />
 
-  {#if !isLoaded && !isSvg}
+  {#if loading}
     <div
       class="absolute inset-0 flex items-center justify-center bg-muted animate-pulse"
     >
@@ -148,7 +146,7 @@
     </div>
   {/if}
 
-  {#if hasError}
+  {#if phase === 'error'}
     <div
       class="absolute inset-0 flex flex-col items-center justify-center bg-muted-soft"
       in:fade={{ duration: 200 }}
@@ -184,7 +182,7 @@
     </div>
   {/if}
 
-  {#if isLoaded && !hasError}
+  {#if phase === 'loaded'}
     {#if showOpenInNewTab}
       <a
         href={src}

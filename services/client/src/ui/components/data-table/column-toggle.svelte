@@ -34,9 +34,14 @@
   );
 
   const handleChange = (values: string[]) => {
-    for (const col of hidableColumns) {
-      col.toggleVisibility(values.includes(col.id));
-    }
+    const selected = new Set(values);
+    table.setColumnVisibility((current) => {
+      const next = { ...current };
+      for (const column of hidableColumns) {
+        next[column.id] = selected.has(column.id);
+      }
+      return next;
+    });
   };
 </script>
 

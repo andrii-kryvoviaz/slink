@@ -183,7 +183,7 @@
   };
 
   let chartOptions = $derived(
-    handleOptionsChange(options, settings.mode.isDark ? 'dark' : 'light'),
+    handleOptionsChange(options, settings.dark ? 'dark' : 'light'),
   );
 </script>
 

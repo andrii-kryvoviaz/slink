@@ -1,6 +1,116 @@
 import { expect, test } from '../fixtures/auth.fixture';
 
 test.describe('Image info page actions', () => {
+  test('shows only the current image bookmarkers after same-document navigation', async ({
+    api,
+    actor,
+    page,
+    imageInfoPage,
+  }) => {
+    const first = await api.content.uploadImage({ isPublic: true });
+    const next = await api.content.uploadImage({ isPublic: true });
+    const previous = await actor('saved');
+    const current = [await actor('later'), await actor('extra')];
+    await previous.content.bookmarkImage(first);
+    for (const person of current) await person.content.bookmarkImage(next);
+    const name = (await previous.users.getMe()).data.displayName;
+    const names = await Promise.all(
+      current.map(
+        async (person) => (await person.users.getMe()).data.displayName,
+      ),
+    );
+
+    await imageInfoPage.goto(first);
+    await page.locator('#svelte-announcer').waitFor({ state: 'attached' });
+    const old = page.getByRole('button', { name: /^Bookmarked By 1 person/i });
+    await old.click();
+    await expect(page.getByText(name, { exact: true })).toBeVisible();
+    const release = Promise.withResolvers<void>();
+    await page.route(
+      (url) => url.pathname === `/api/image/${next}/bookmarkers`,
+      async (route) => {
+        await release.promise;
+        await route.continue();
+      },
+      { times: 1 },
+    );
+
+    try {
+      const origin = await page.evaluate((id) => {
+        const link = document.createElement('a');
+        link.href = `/info/${id}`;
+        document.body.append(link);
+        link.click();
+        link.remove();
+        return performance.timeOrigin;
+      }, next);
+      await expect(page).toHaveURL(`/info/${next}`);
+      expect(await page.evaluate(() => performance.timeOrigin)).toBe(origin);
+      await expect(page.getByText(name, { exact: true })).toBeHidden();
+      await expect(old).toBeHidden();
+    } finally {
+      release.resolve();
+    }
+
+    const summary = page.getByRole('button', {
+      name: /^Bookmarked By 2 people/i,
+    });
+    await expect(summary).toBeVisible();
+    if ((await summary.getAttribute('aria-expanded')) === 'false') {
+      await summary.click();
+    }
+    for (const person of names) {
+      await expect(page.getByText(person, { exact: true })).toBeVisible();
+    }
+    await expect(page.getByText(name, { exact: true })).toBeHidden();
+  });
+
+  test('published links and retries follow the current image during navigation', async ({
+    api,
+    page,
+    imageInfoPage,
+  }) => {
+    const first = await api.content.uploadImage({ isPublic: false });
+    const next = await api.content.uploadImage({ isPublic: false });
+    await api.shares.publishImageShare(first);
+    await api.shares.publishImageShare(next);
+    const links = page.getByRole('heading', { name: 'Published Links' });
+    await imageInfoPage.goto(first);
+    await expect(links).toBeVisible();
+
+    await page.route(
+      (url) =>
+        url.pathname === '/api/shares' &&
+        url.searchParams.get('shareableId') === next,
+      (route) => route.fulfill({ status: 503, json: {} }),
+      { times: 1 },
+    );
+    const origin = await page.evaluate((id) => {
+      const link = document.createElement('a');
+      link.href = `/info/${id}`;
+      document.body.append(link);
+      link.click();
+      link.remove();
+      return performance.timeOrigin;
+    }, next);
+    await expect(page).toHaveURL(`/info/${next}`);
+    expect(await page.evaluate(() => performance.timeOrigin)).toBe(origin);
+    await expect(links).toBeHidden();
+
+    const retry = page.getByRole('button', { name: 'Retry' });
+    await expect(retry).toBeVisible();
+    const listed = page.waitForResponse(
+      (reply) => new URL(reply.url()).pathname === '/api/shares',
+    );
+    await retry.click();
+    const { searchParams } = new URL((await listed).url());
+    expect(searchParams.get('shareableId')).toBe(next);
+    expect(searchParams.get('shareableType')).toBe('image');
+    expect(searchParams.get('limit')).toBe('100');
+    await expect(links).toBeVisible();
+    await expect(retry).toBeHidden();
+  });
+
   test('toggles visibility from private to public', async ({
     api,
     page,

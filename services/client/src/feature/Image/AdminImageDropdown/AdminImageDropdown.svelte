@@ -13,17 +13,16 @@
   import { ReactiveState } from '@slink/api/ReactiveState';
   import type { ImageListingItem } from '@slink/api/Response';
 
+  import { images } from '@slink/lib/state/entity';
   import { messages } from '@slink/lib/utils/i18n/messages/toast.language';
 
   interface Props {
     image: ImageListingItem;
-    on?: {
-      imageUpdate?: (updatedImage: ImageListingItem) => void;
-      imageDelete?: (imageId: string) => void;
-    };
   }
 
-  let { image = $bindable(), on }: Props = $props();
+  let { image = $bindable() }: Props = $props();
+
+  const store = images();
 
   let deleteConfirmOpen = $state(false);
   let preserveOnDiskAfterDeletion = $state(false);
@@ -65,7 +64,7 @@
     };
 
     image = updatedImage;
-    on?.imageUpdate?.(updatedImage);
+    store.patch(image.id, { attributes: { isPublic } });
   };
 
   const handleImageDeletion = () => {
@@ -81,7 +80,7 @@
     }
 
     deleteConfirmOpen = false;
-    on?.imageDelete?.(image.id);
+    store.remove([image.id]);
   };
 
   const cancelImageDeletion = () => {

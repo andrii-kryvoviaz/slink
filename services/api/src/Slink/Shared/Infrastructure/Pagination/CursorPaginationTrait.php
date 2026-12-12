@@ -89,10 +89,7 @@ trait CursorPaginationTrait {
     CursorAwareInterface $lastEntity,
   ): ?Cursor {
     try {
-      return Cursor::fromEntityData(
-        $lastEntity->getCursorTimestamp(),
-        $lastEntity->getCursorId()
-      );
+      return Cursor::fromEntity($lastEntity);
     } catch (InvalidArgumentException) {
       return null;
     }

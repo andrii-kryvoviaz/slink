@@ -1,7 +1,4 @@
-import { Key } from './keyboard.js';
-
-const PREVIOUS_KEYS = new Set<string>([Key.ArrowLeft, Key.ArrowUp]);
-const NEXT_KEYS = new Set<string>([Key.ArrowRight, Key.ArrowDown]);
+import { Key, direction } from './keyboard.js';
 
 export function getNextRovingIndex(
   key: string,
@@ -20,19 +17,8 @@ export function getNextRovingIndex(
     return count - 1;
   }
 
-  if (PREVIOUS_KEYS.has(key)) {
-    if (currentIndex === 0) {
-      return count - 1;
-    }
-    return currentIndex - 1;
-  }
-
-  if (NEXT_KEYS.has(key)) {
-    if (currentIndex === count - 1) {
-      return 0;
-    }
-    return currentIndex + 1;
-  }
-
+  const step = direction(key);
+  if (step === 'prev') return currentIndex === 0 ? count - 1 : currentIndex - 1;
+  if (step === 'next') return currentIndex === count - 1 ? 0 : currentIndex + 1;
   return null;
 }

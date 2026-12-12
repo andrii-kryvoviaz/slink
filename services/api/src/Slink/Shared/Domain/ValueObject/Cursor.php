@@ -11,6 +11,7 @@ use DateTimeZone;
 use Exception;
 use InvalidArgumentException;
 use JsonException;
+use Slink\Shared\Domain\Contract\CursorAwareInterface;
 
 final readonly class Cursor {
   /**
@@ -58,6 +59,14 @@ final readonly class Cursor {
       $utc->format('Y-m-d H:i:s.u'),
       $id
     );
+  }
+
+  public static function fromEntity(CursorAwareInterface $entity): self {
+    return self::fromEntityData($entity->getCursorTimestamp(), $entity->getCursorId());
+  }
+
+  public function position(): string {
+    return $this->timestamp . ':' . $this->id;
   }
 
   /**

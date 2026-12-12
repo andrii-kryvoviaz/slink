@@ -1,9 +1,8 @@
-import type { ListingMetadata } from '@slink/api/Response';
-import type { SingleUserResponse } from '@slink/api/Response/User/SingleUserResponse';
+import { z } from 'zod';
 
-export type UserListingItem = SingleUserResponse;
+import { page } from '@slink/api/Response/Common/ListingMetadata';
+import { user } from '@slink/api/Response/User/SingleUserResponse';
 
-export type UserListingResponse = {
-  meta: ListingMetadata;
-  data: UserListingItem[];
-};
+export const users = page(user);
+export type UserListingItem = z.infer<typeof user>;
+export type UserListingResponse = z.infer<typeof users>;

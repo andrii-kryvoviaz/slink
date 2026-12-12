@@ -75,4 +75,9 @@
   />
 {/each}
 
-<CreateTagDialog modalState={picker.modal} />
+<CreateTagDialog
+  bind:open={picker.creating}
+  initialName={picker.initialName}
+  onCreated={picker.created}
+  onClose={() => (picker.open = true)}
+/>

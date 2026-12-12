@@ -1,5 +1,6 @@
 <script lang="ts">
   import { Command as CommandPrimitive, Popover } from 'bits-ui';
+  import { watch } from 'runed';
   import type { Snippet } from 'svelte';
 
   import { debounce } from '#lib/utils/time/debounce.js';
@@ -113,20 +114,20 @@
       : null,
   );
 
-  let previousTerm = '';
-  $effect(() => {
-    const term = searchTerm;
-    if (term === previousTerm) return;
-    previousTerm = term;
+  watch(
+    () => searchTerm,
+    (term, last = '') => {
+      if (term === last) return;
 
-    if (term.trim()) {
-      if (debouncedSearch) debouncedSearch(term.trim());
-      else onSearch?.(term.trim());
-    } else {
-      debouncedSearch?.cancel();
-      onClear?.();
-    }
-  });
+      if (term.trim()) {
+        if (debouncedSearch) debouncedSearch(term.trim());
+        else onSearch?.(term.trim());
+      } else {
+        debouncedSearch?.cancel();
+        onClear?.();
+      }
+    },
+  );
 
   $effect(() => {
     if (disabled) state.open = false;

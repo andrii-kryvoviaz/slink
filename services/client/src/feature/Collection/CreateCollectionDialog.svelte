@@ -2,34 +2,47 @@
   import { CreateCollectionForm } from '@slink/feature/Collection';
   import { Dialog } from '@slink/ui/components/dialog';
 
-  import type { CreateCollectionModalState } from '@slink/lib/state/CreateCollectionModalState.svelte';
+  import type { CollectionResponse } from '@slink/api/Response';
+
+  import { createCollection } from '@slink/lib/state/PickerCatalog.svelte';
+  import { Submission } from '@slink/lib/state/core/Submission.svelte';
 
   interface Props {
-    modalState: CreateCollectionModalState;
+    open: boolean;
+    initialName?: string;
+    onCreated: (item: CollectionResponse) => void;
+    onClose?: () => void;
   }
 
-  let { modalState }: Props = $props();
+  let {
+    open = $bindable(),
+    initialName = '',
+    onCreated,
+    onClose,
+  }: Props = $props();
 
-  const handleOpenChange = (open: boolean) => {
-    if (!open && modalState.isOpen) {
-      modalState.close();
-    }
-  };
+  const form = new Submission();
+
+  function close(item?: CollectionResponse) {
+    if (!open) return;
+    open = false;
+    form.reset();
+    if (item) onCreated(item);
+    onClose?.();
+  }
 </script>
 
 <Dialog
-  open={modalState.isOpen}
-  onOpenChange={handleOpenChange}
-  size="md"
-  variant="blue"
+  {open}
+  onOpenChange={(value) => {
+    if (!value) close();
+  }}
 >
-  {#snippet children()}
-    <CreateCollectionForm
-      isSubmitting={modalState.isSubmitting}
-      initialData={{ name: modalState.initialName }}
-      errors={modalState.errors}
-      onSubmit={(data) => modalState.submit(data)}
-      onCancel={() => modalState.close()}
-    />
-  {/snippet}
+  <CreateCollectionForm
+    isSubmitting={form.pending}
+    initialData={{ name: initialName }}
+    errors={form.errors}
+    onSubmit={(data) => form.run(() => createCollection(data), close)}
+    onCancel={() => close()}
+  />
 </Dialog>

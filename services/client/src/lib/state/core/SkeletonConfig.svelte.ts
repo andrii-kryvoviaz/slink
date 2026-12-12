@@ -6,134 +6,41 @@ export interface SkeletonConfig {
 }
 
 export class SkeletonManager {
-  private _config: SkeletonConfig = $state({
+  private config: SkeletonConfig = {
     enabled: true,
     minDisplayTime: 400,
     showDelay: 100,
     initiallyVisible: true,
-  });
-  private _isVisible = $state(true);
-  private _activeLoads = 0;
-  private _visibleStartTime: number | null = Date.now();
-  private _showTimeoutId: ReturnType<typeof setTimeout> | null = null;
-  private _hideTimeoutId: ReturnType<typeof setTimeout> | null = null;
+  };
+  private timer?: ReturnType<typeof setTimeout>;
+  private since = Date.now();
+  isVisible = $state(true);
 
-  public configure(config: Partial<SkeletonConfig>) {
-    this._config = { ...this._config, ...config };
-
-    if (!this._config.enabled) {
-      this.reset();
-    }
+  configure(config: Partial<SkeletonConfig>) {
+    this.config = { ...this.config, ...config };
+    if (!this.config.enabled) this.reset(false);
   }
 
-  public startLoading() {
-    if (!this._config.enabled) return;
-
-    this._activeLoads += 1;
-    this._clearHideTimer();
-
-    if (this._isVisible || this._showTimeoutId) {
-      return;
-    }
-
-    this._showTimeoutId = setTimeout(
-      () => {
-        this._showTimeoutId = null;
-
-        if (
-          !this._config.enabled ||
-          this._activeLoads === 0 ||
-          this._isVisible
-        ) {
-          return;
-        }
-
-        this._isVisible = true;
-        this._visibleStartTime = Date.now();
-      },
-      Math.max(0, this._config.showDelay),
-    );
+  cancel() {
+    clearTimeout(this.timer);
   }
 
-  public finishLoading() {
-    if (this._activeLoads === 0) return;
-
-    this._activeLoads -= 1;
-
-    if (this._activeLoads > 0) {
-      return;
-    }
-
-    this._clearShowTimer();
-
-    if (!this._isVisible) {
-      return;
-    }
-
-    const elapsed = Date.now() - (this._visibleStartTime ?? Date.now());
-    const remaining = Math.max(0, this._config.minDisplayTime - elapsed);
-
-    if (remaining === 0) {
-      this._hideNow();
-      return;
-    }
-
-    this._hideTimeoutId = setTimeout(() => {
-      this._hideTimeoutId = null;
-
-      if (this._activeLoads > 0) {
-        return;
-      }
-
-      this._hideNow();
-    }, remaining);
+  reset(visible = this.config.initiallyVisible) {
+    this.cancel();
+    this.isVisible = visible && this.config.enabled;
+    this.since = Date.now();
   }
 
-  public show() {
-    this.startLoading();
+  start() {
+    if (!this.config.enabled || this.isVisible) return;
+    this.timer = setTimeout(() => this.reset(true), this.config.showDelay);
   }
 
-  public hide() {
-    this.finishLoading();
-  }
-
-  public reset() {
-    this._clearShowTimer();
-    this._clearHideTimer();
-    this._activeLoads = 0;
-
-    if (this._config.initiallyVisible) {
-      this._isVisible = true;
-      this._visibleStartTime = Date.now();
-    } else {
-      this._hideNow();
-    }
-  }
-
-  get isVisible(): boolean {
-    return this._isVisible;
-  }
-
-  get config(): SkeletonConfig {
-    return this._config;
-  }
-
-  private _hideNow() {
-    this._isVisible = false;
-    this._visibleStartTime = null;
-  }
-
-  private _clearShowTimer() {
-    if (this._showTimeoutId) {
-      clearTimeout(this._showTimeoutId);
-      this._showTimeoutId = null;
-    }
-  }
-
-  private _clearHideTimer() {
-    if (this._hideTimeoutId) {
-      clearTimeout(this._hideTimeoutId);
-      this._hideTimeoutId = null;
-    }
+  finish() {
+    this.cancel();
+    if (!this.isVisible) return;
+    const remaining = this.config.minDisplayTime - (Date.now() - this.since);
+    if (remaining <= 0) this.reset(false);
+    else this.timer = setTimeout(() => this.reset(false), remaining);
   }
 }

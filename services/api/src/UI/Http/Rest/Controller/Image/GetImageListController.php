@@ -33,7 +33,7 @@ final class GetImageListController {
     #[CurrentUser] ?JwtUser             $user = null,
   ): ApiResponse {
     $resourceContext = new ImageResourceContext(
-      groups: ['public', 'bookmark', 'license'],
+      groups: ['public', 'feed', 'bookmark', 'license'],
       viewerUserId: $user?->getIdentifier(),
     );
 

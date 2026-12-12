@@ -10,6 +10,7 @@ import {
 } from '../helpers/collections';
 import { provisionUser } from '../helpers/provisioning';
 import { signInContext } from '../helpers/session';
+import { CollectionsPage } from '../pages/CollectionsPage';
 import { ImageInfoPage } from '../pages/ImageInfoPage';
 
 const TARGET_COLLECTION = 'Harbor Archive';
@@ -54,6 +55,23 @@ test.describe(
     test.afterEach(async () => {
       await context?.close();
       context = undefined;
+    });
+
+    test('returns to the image picker with the new collection ready to select', async ({
+      browser,
+    }) => {
+      const { imageInfoPage } = await openAssignedScene(browser);
+      await imageInfoPage.openCollectionPicker();
+      const name = `Image ${Date.now()}`;
+      const id = await new CollectionsPage(imageInfoPage.page).createIn(
+        imageInfoPage.collectionPicker,
+        name,
+      );
+      const row = imageInfoPage.collectionPickerItem(name);
+      await expect(row).toHaveAttribute('aria-pressed', 'false');
+      await row.click();
+      await expect(imageInfoPage.collectionLink(id)).toBeVisible();
+      await expect(imageInfoPage.collectionLink(olderId)).toBeVisible();
     });
 
     test(

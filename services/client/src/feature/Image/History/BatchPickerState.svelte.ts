@@ -2,16 +2,7 @@ import type { Tag } from '@slink/api/Resources/TagResource';
 import type { CollectionResponse } from '@slink/api/Response';
 
 import {
-  type CreateCollectionModalState,
-  createCreateCollectionModalState,
-} from '@slink/lib/state/CreateCollectionModalState.svelte';
-import {
-  type CreateTagModalState,
-  createCreateTagModalState,
-} from '@slink/lib/state/CreateTagModalState.svelte';
-import {
-  type CollectionImagePickerState,
-  type TagImagePickerState,
+  type ImagePickerState,
   createCollectionPickerState,
   createImageTagPickerState,
 } from '@slink/lib/state/ImagePickerState.svelte';
@@ -20,10 +11,9 @@ import {
   createPendingMultiSelection,
 } from '@slink/lib/state/PendingSelectionState.svelte';
 
-import type { BatchActionsState } from './BatchActionsState.svelte';
+import type { Batch } from './Batch.svelte';
 
 interface BatchPickerDeps<TItem> {
-  addItem: (item: TItem) => void;
   getCounts: () => Map<string, number>;
   getTotal: () => number;
   applyChanges: (
@@ -32,56 +22,43 @@ interface BatchPickerDeps<TItem> {
   ) => Promise<void>;
 }
 
-class BatchPickerState<
-  TItem,
-  TPicker extends { load(): void; resolve(ids: string[]): TItem[] },
-  TModal extends {
-    open(onSuccess?: (item: TItem) => void, onClose?: () => void): void;
-  },
-> {
-  open: boolean = $state(false);
-
-  readonly picker: TPicker;
-  readonly modal: TModal;
+export class BatchPickerState<TItem extends { id: string }> {
+  open = $state(false);
+  creating = $state(false);
   readonly selection: PendingMultiSelection;
 
-  private _addItem: (item: TItem) => void;
-  private _applyChanges: (
-    selection: PendingMultiSelection,
-    added: TItem[],
-  ) => Promise<void>;
-
-  constructor(picker: TPicker, modal: TModal, deps: BatchPickerDeps<TItem>) {
-    this.picker = picker;
-    this.modal = modal;
-    this._addItem = deps.addItem;
-    this._applyChanges = deps.applyChanges;
+  constructor(
+    readonly picker: ImagePickerState<TItem>,
+    private readonly deps: BatchPickerDeps<TItem>,
+  ) {
     this.selection = createPendingMultiSelection(() => ({
       counts: deps.getCounts(),
       total: deps.getTotal(),
     }));
   }
 
-  handleOpen = () => {
-    this.picker.load();
-    this.selection.reset();
+  change = (open: boolean) => {
+    if (open) {
+      this.selection.reset();
+      this.resume();
+    } else {
+      this.open = false;
+    }
   };
 
-  handleCreateNew = () => {
+  create = () => {
     this.open = false;
-    this.modal.open(
-      (item: TItem) => {
-        this._addItem(item);
-      },
-      () => {
-        this.open = true;
-      },
-    );
+    this.creating = true;
+  };
+
+  resume = () => {
+    this.picker.load();
+    this.open = true;
   };
 
   apply = async () => {
     if (!this.selection.hasChanges) return;
-    await this._applyChanges(
+    await this.deps.applyChanges(
       this.selection,
       this.picker.resolve(this.selection.addedIds),
     );
@@ -89,39 +66,21 @@ class BatchPickerState<
   };
 }
 
-export const createBatchCollectionPickerState = (
-  batchActions: BatchActionsState,
-) => {
-  const picker = createCollectionPickerState();
-  const modal = createCreateCollectionModalState();
-  return new BatchPickerState<
-    CollectionResponse,
-    CollectionImagePickerState,
-    CreateCollectionModalState
-  >(picker, modal, {
-    addItem: (collection) => picker.addItem(collection),
-    getCounts: () => batchActions.collectionAssignmentCounts,
-    getTotal: () => batchActions.selectedItemCount,
-    applyChanges: (s, added) => batchActions.reassignCollections(s, added),
-  });
-};
-
-export const createBatchTagPickerState = (batchActions: BatchActionsState) => {
-  const picker = createImageTagPickerState();
-  const modal = createCreateTagModalState();
-  return new BatchPickerState<Tag, TagImagePickerState, CreateTagModalState>(
-    picker,
-    modal,
+export const createBatchCollectionPickerState = (batchActions: Batch) => {
+  return new BatchPickerState<CollectionResponse>(
+    createCollectionPickerState(),
     {
-      addItem: (tag) => picker.addItem(tag),
-      getCounts: () => batchActions.tagAssignmentCounts,
+      getCounts: () => batchActions.collectionAssignmentCounts,
       getTotal: () => batchActions.selectedItemCount,
-      applyChanges: (s, added) => batchActions.reassignTags(s, added),
+      applyChanges: (s, added) => batchActions.reassignCollections(s, added),
     },
   );
 };
 
-export type BatchCollectionPickerState = ReturnType<
-  typeof createBatchCollectionPickerState
->;
-export type BatchTagPickerState = ReturnType<typeof createBatchTagPickerState>;
+export const createBatchTagPickerState = (batchActions: Batch) => {
+  return new BatchPickerState<Tag>(createImageTagPickerState(), {
+    getCounts: () => batchActions.tagAssignmentCounts,
+    getTotal: () => batchActions.selectedItemCount,
+    applyChanges: (s, added) => batchActions.reassignTags(s, added),
+  });
+};

@@ -6,25 +6,16 @@
 
   import { type User } from '#lib/auth/Type/User.js';
 
+  import type { UserListingItem } from '@slink/api/Response';
+
   interface Props {
-    user?: User;
-    loggedInUser?: User | null;
-    on?: {
-      userDelete: (id: string) => void;
-    };
+    user: UserListingItem;
+    loggedInUser: User | null;
   }
 
-  let {
-    user = $bindable({} as User),
-    loggedInUser = null,
-    on,
-  }: Props = $props();
+  let { user, loggedInUser }: Props = $props();
 
-  let isCurrentUser = $derived(user.id === loggedInUser?.id);
-
-  const handleUserUpdate = (updatedUser: User) => {
-    user = updatedUser;
-  };
+  const isCurrentUser = $derived(user.id === loggedInUser?.id);
 </script>
 
 <div
@@ -60,12 +51,7 @@
         </div>
 
         <div class="flex-shrink-0 ml-3 relative">
-          <UserActions
-            {user}
-            {loggedInUser}
-            onDelete={on?.userDelete}
-            onUserUpdate={handleUserUpdate}
-          />
+          <UserActions {user} {loggedInUser} />
         </div>
       </div>
     </div>

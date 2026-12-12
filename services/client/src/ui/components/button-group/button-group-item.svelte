@@ -1,10 +1,8 @@
 <script lang="ts">
   import { Tooltip } from '@slink/ui/components/tooltip';
-  import type { Snippet } from 'svelte';
+  import { Button as Primitive, mergeProps } from 'bits-ui';
 
-  import type { HTMLButtonAttributes } from 'svelte/elements';
-
-  import { type WithElementRef, cn } from '@slink/utils/ui';
+  import { cn } from '@slink/utils/ui';
 
   import {
     type ButtonGroupItemVariant,
@@ -12,13 +10,12 @@
     buttonGroupItemVariants,
   } from './button-group.svelte';
 
-  type Props = WithElementRef<HTMLButtonAttributes> & {
+  type Props = Primitive.RootProps & {
     variant?: ButtonGroupItemVariant;
     size?: ButtonGroupSize;
     active?: boolean;
     tooltip?: string;
     disableTooltip?: boolean;
-    children?: Snippet;
   };
 
   let {
@@ -26,43 +23,43 @@
     variant = 'default',
     size = 'md',
     active = false,
+    disabled,
     tooltip,
     disableTooltip,
     ref = $bindable(null),
     children,
     ...restProps
   }: Props = $props();
+
+  const classes = $derived(
+    cn(buttonGroupItemVariants({ variant, size, active }), customClass),
+  );
 </script>
 
-{#if tooltip && !disableTooltip}
+{#snippet item(props: Record<string, unknown>)}
+  <Primitive.Root
+    bind:ref
+    type="button"
+    {...mergeProps(props, restProps)}
+    class={classes}
+    {disabled}
+  >
+    {@render children?.()}
+  </Primitive.Root>
+{/snippet}
+
+{#if tooltip}
   <Tooltip
     side="bottom"
     sideOffset={8}
     withArrow={false}
-    triggerProps={{ class: 'flex' }}
+    triggerProps={{ id: restProps.id, disabled: disableTooltip }}
   >
-    {#snippet trigger()}
-      <button
-        bind:this={ref}
-        type="button"
-        class={cn(
-          buttonGroupItemVariants({ variant, size, active }),
-          customClass,
-        )}
-        {...restProps}
-      >
-        {@render children?.()}
-      </button>
+    {#snippet triggerChild({ props })}
+      {@render item(props)}
     {/snippet}
     {tooltip}
   </Tooltip>
 {:else}
-  <button
-    bind:this={ref}
-    type="button"
-    class={cn(buttonGroupItemVariants({ variant, size, active }), customClass)}
-    {...restProps}
-  >
-    {@render children?.()}
-  </button>
+  {@render item({})}
 {/if}

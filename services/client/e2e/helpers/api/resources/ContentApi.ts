@@ -62,14 +62,20 @@ export class ContentApi {
     }));
   }
 
-  async listHistoryIds(limit = 100): Promise<string[]> {
-    const data = await this.http.request(
-      'GET',
-      `/api/images/history?limit=${limit}`,
-    );
-    const items = (data?.data ?? []) as Array<{ id: unknown }>;
+  listHistoryIds(limit = 100): Promise<string[]> {
+    return this.ids(`/api/images/history?limit=${limit}`);
+  }
 
-    return items.map((item) => String(item.id));
+  publicIds(limit: number): Promise<string[]> {
+    return this.ids(`/api/images?limit=${limit}&orderBy=attributes.createdAt`);
+  }
+
+  private async ids(path: string): Promise<string[]> {
+    const listing: { data: Array<{ id: string }> } = await this.http.request(
+      'GET',
+      path,
+    );
+    return listing.data.map((item) => item.id);
   }
 
   async getImage(imageId: string): Promise<{ status: number; data: unknown }> {

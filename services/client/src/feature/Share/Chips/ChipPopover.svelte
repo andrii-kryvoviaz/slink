@@ -8,9 +8,8 @@
     Root as PopoverRoot,
     PopoverTrigger,
   } from '@slink/ui/components/popover';
+  import { IsMounted } from 'runed';
   import type { Snippet } from 'svelte';
-
-  import { browser } from '$app/env';
 
   import { cn } from '@slink/utils/ui/index.js';
 
@@ -44,9 +43,11 @@
     contentClass = 'w-max min-w-72 max-w-[22rem] p-2',
     children,
   }: Props = $props();
+
+  const mounted = new IsMounted();
 </script>
 
-{#if !browser}
+{#if !mounted.current}
   <AttributeChip
     {state}
     {label}

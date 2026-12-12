@@ -20,7 +20,7 @@ export async function updateVisibility(
   }
   if (!ctx.notifyBatchResult(result)) return;
   result.processed.forEach((id) => {
-    ctx.historyFeed.update(id, { attributes: { isPublic } });
+    ctx.images.patch(id, { attributes: { isPublic } });
   });
   ctx.exitSelection();
 }

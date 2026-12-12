@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { LoadMoreButton } from '@slink/feature/Action';
+  import { ApiClient } from '@slink/api';
   import {
     ExploreGridView,
     ExploreListView,
@@ -15,106 +15,47 @@
     ViewModeToggle,
     hintIconVariants,
   } from '@slink/feature/Layout';
+  import * as Feed from '@slink/feeds/core';
   import { Button } from '@slink/ui/components/button';
-  import { ViewModeLayout } from '@slink/ui/components/view-mode-layout';
 
-  import { toast } from '#lib/utils/ui/toast-sonner.svelte.js';
-  import { page } from '$app/state';
   import Icon from '@iconify/svelte';
   import { fade } from 'svelte/transition';
 
   import type { BookmarkItem, ImageListingItem } from '@slink/api/Response';
 
-  import { skeleton } from '@slink/lib/actions/skeleton';
   import { supportedViewModes } from '@slink/lib/settings';
-  import { MediaFeedAdapter } from '@slink/lib/state/MediaFeedAdapter';
-  import { usePostViewerState } from '@slink/lib/state/PostViewerState.svelte';
-  import { useUserBookmarksFeed } from '@slink/lib/state/UserBookmarksFeed.svelte';
+  import { images } from '@slink/lib/state/entity';
+  import * as listings from '@slink/lib/state/feed/listings';
   import { messages } from '@slink/lib/utils/i18n/messages/toast.language';
 
-  import type { PageData } from './$types';
+  import { toast } from '@slink/utils/ui/toast-sonner.svelte';
 
-  interface Props {
-    data: PageData;
-  }
+  import type { PageProps } from './$types';
 
-  let { data }: Props = $props();
+  let { data }: PageProps = $props();
 
-  const { settings } = page.data;
+  const settings = $derived(data.settings);
 
   const licensingEnabled = $derived(
     data.globalSettings?.image?.enableLicensing ?? false,
   );
 
-  const bookmarksFeed = useUserBookmarksFeed();
-  const postViewerState = usePostViewerState();
-  bookmarksFeed.reset();
-  bookmarksFeed.hydrate({ hasItems: data.hasAny });
-  postViewerState.setFeed(new MediaFeedAdapter(bookmarksFeed));
+  const { feed } = listings.bookmarks.open(data);
+  const store = images();
+  const items = $derived(feed.items.map(({ image }) => image));
+  function media({ image }: BookmarkItem) {
+    if ('url' in image) return image;
+  }
 
-  $effect(() => {
-    if (!postViewerState.isOpen && bookmarksFeed.isDirty) {
-      postViewerState.openFromUrlAsync();
-    }
-  });
-
-  const items = $derived(bookmarksFeed.items.map((bookmark) => bookmark.image));
-
-  const bookmarkByImageId = $derived(
-    new Map<string, BookmarkItem>(
-      bookmarksFeed.items.map((bookmark) => [bookmark.image.id, bookmark]),
-    ),
-  );
-
-  const savedAtTimestamp = (imageId: string): number | undefined =>
-    bookmarkByImageId.get(imageId)?.createdAt.timestamp;
-
-  const handleRemoveBookmark = async (imageId: string) => {
-    const bookmark = bookmarkByImageId.get(imageId);
-    if (!bookmark) return;
-
+  async function remove(id: string) {
+    if (!feed.has(id)) return;
     try {
-      await bookmarksFeed.removeBookmark(bookmark);
+      await ApiClient.bookmark.removeBookmark(id);
+      store.patch(id, { isBookmarked: false });
     } catch {
       toast.error(messages.bookmark.failedToUpdate);
     }
-  };
-
-  const openPostViewer = (image: ImageListingItem) => {
-    const index = bookmarksFeed.getMediaIndex(image.id);
-    if (index === -1) return;
-
-    postViewerState.open(index);
-  };
-
-  const handleBookmarkChange = (
-    image: ImageListingItem,
-    isBookmarked: boolean,
-    count: number,
-  ) => {
-    bookmarksFeed.updateItemMedia(image.id, {
-      isBookmarked,
-      bookmarkCount: count,
-    });
-  };
-
-  const handleImageUpdate = (updatedImage: ImageListingItem) => {
-    bookmarksFeed.updateItemMedia(updatedImage.id, updatedImage);
-  };
-
-  const handleImageDelete = async (imageId: string) => {
-    const bookmark = bookmarkByImageId.get(imageId);
-    if (!bookmark) return;
-
-    await bookmarksFeed.removeItems([bookmark.id]);
-  };
-
-  const viewHandlers = {
-    open: openPostViewer,
-    bookmarkChange: handleBookmarkChange,
-    imageUpdate: handleImageUpdate,
-    imageDelete: handleImageDelete,
-  };
+  }
 </script>
 
 <svelte:head>
@@ -122,7 +63,7 @@
 </svelte:head>
 
 {#snippet savedBadge(image: ImageListingItem)}
-  {@const savedAt = savedAtTimestamp(image.id)}
+  {@const savedAt = feed.get(image.id)?.createdAt.timestamp}
   {#if savedAt}
     <SavedDateBadge date={savedAt} variant="overlay" />
   {/if}
@@ -137,104 +78,91 @@
       size="sm"
       rounded="lg"
       class="mt-4"
-      onclick={() => handleRemoveBookmark(image.id)}
+      onclick={() => remove(image.id)}
     >
       Remove bookmark
     </Button>
   </Card>
 {/snippet}
 
-<main in:fade={{ duration: 500 }} class="min-h-full">
-  <div
-    class="flex flex-col px-4 py-6 sm:px-6 w-full"
-    use:skeleton={{ feed: bookmarksFeed }}
-  >
-    <PageHeader>
-      {#snippet title()}Bookmarks{/snippet}
-      {#snippet subtitle()}Your saved images from the community{/snippet}
-      {#snippet actions()}
-        <ViewModeToggle
-          value={settings.bookmarks.viewMode}
-          modes={supportedViewModes.bookmarks}
-          on={{
-            change: (mode) => {
-              settings.bookmarks = { viewMode: mode };
-            },
-          }}
-        />
-      {/snippet}
-    </PageHeader>
+<Feed.Viewer {feed} {media}>
+  <main in:fade={{ duration: 500 }} class="min-h-full">
+    <div class="flex flex-col px-4 py-6 sm:px-6 w-full">
+      <PageHeader>
+        {#snippet title()}Bookmarks{/snippet}
+        {#snippet subtitle()}Your saved images from the community{/snippet}
+        {#snippet actions()}
+          <ViewModeToggle
+            value={settings.bookmarks.viewMode}
+            modes={supportedViewModes.bookmarks}
+            on={{
+              change: (mode) => {
+                settings.bookmarks.viewMode = mode;
+              },
+            }}
+          />
+        {/snippet}
+      </PageHeader>
 
-    <ViewModeLayout
-      feed={bookmarksFeed}
-      mode={settings.bookmarks.viewMode}
-      config={{
-        grid: { toolbar: false, appendMode: 'auto' },
-        list: { toolbar: false, appendMode: 'auto' },
-      }}
-    >
-      {#snippet loading(mode)}
-        <div in:fade={{ duration: 200 }}>
-          <ExploreSkeleton count={12} viewMode={mode} />
-        </div>
-      {/snippet}
-      {#snippet grid()}
-        <ExploreGridView
-          {items}
-          {licensingEnabled}
-          userIsAdmin={false}
-          badge={savedBadge}
-          unavailable={unavailableCard}
-          on={viewHandlers}
-        />
-      {/snippet}
-      {#snippet list()}
-        <ExploreListView
-          {items}
-          {licensingEnabled}
-          userIsAdmin={false}
-          badge={savedBadge}
-          unavailable={unavailableCard}
-          on={viewHandlers}
-        />
-      {/snippet}
-      {#snippet empty()}
-        <div in:fade={{ duration: 200 }}>
-          <EmptyState
-            kind="first-use"
-            title="No bookmarks yet"
-            description="Images you bookmark are collected here, ready when you need them."
-          >
-            {#snippet preview()}
-              <GhostPreview mode={settings.bookmarks.viewMode} />
-            {/snippet}
-            {#snippet action()}
-              <Button variant="primary" size="md" rounded="lg" href="/explore">
-                <Icon icon="lucide:search" class="h-4 w-4" />
-                Explore images
-              </Button>
-            {/snippet}
-            {#snippet hint()}
-              <span class={hintIconVariants()}>
-                <Icon icon="ph:bookmark-simple" class="h-3 w-3" />
-              </span>
-              Tap the bookmark on any image to save it here
-            {/snippet}
-          </EmptyState>
-        </div>
-      {/snippet}
-      {#snippet more()}
-        <LoadMoreButton
-          class="mt-8"
-          visible={bookmarksFeed.hasMore}
-          loading={bookmarksFeed.isLoading}
-          onclick={() => bookmarksFeed.nextPage({ debounce: 300 })}
-          variant="modern"
-          rounded="full"
-        />
-      {/snippet}
-    </ViewModeLayout>
-  </div>
-</main>
+      <Feed.Layout mode={settings.bookmarks.viewMode}>
+        <Feed.Mode is="grid">
+          <ExploreGridView
+            {items}
+            {licensingEnabled}
+            userIsAdmin={false}
+            badge={savedBadge}
+            unavailable={unavailableCard}
+          />
+        </Feed.Mode>
+        <Feed.Mode is="list">
+          <ExploreListView
+            {items}
+            {licensingEnabled}
+            userIsAdmin={false}
+            badge={savedBadge}
+            unavailable={unavailableCard}
+          />
+        </Feed.Mode>
+        <Feed.Content>
+          {#snippet loading(mode)}
+            <div in:fade={{ duration: 200 }}>
+              <ExploreSkeleton count={12} viewMode={mode} />
+            </div>
+          {/snippet}
+          {#snippet empty()}
+            <div in:fade={{ duration: 200 }}>
+              <EmptyState
+                kind="first-use"
+                title="No bookmarks yet"
+                description="Images you bookmark are collected here, ready when you need them."
+              >
+                {#snippet preview()}
+                  <GhostPreview mode={settings.bookmarks.viewMode} />
+                {/snippet}
+                {#snippet action()}
+                  <Button
+                    variant="primary"
+                    size="md"
+                    rounded="lg"
+                    href="/explore"
+                  >
+                    <Icon icon="lucide:search" class="h-4 w-4" />
+                    Explore images
+                  </Button>
+                {/snippet}
+                {#snippet hint()}
+                  <span class={hintIconVariants()}>
+                    <Icon icon="ph:bookmark-simple" class="h-3 w-3" />
+                  </span>
+                  Tap the bookmark on any image to save it here
+                {/snippet}
+              </EmptyState>
+            </div>
+          {/snippet}
+        </Feed.Content>
+      </Feed.Layout>
+    </div>
+  </main>
 
-<PostViewer />
+  <PostViewer />
+</Feed.Viewer>

@@ -8,61 +8,50 @@
   import { CreateTagDialog, TagTreeView } from '@slink/feature/Tag';
   import { TagsSkeleton } from '@slink/feature/Tag';
   import { createTagColumns } from '@slink/feature/Tag/TagDataTable/columns.svelte';
+  import * as Feed from '@slink/feeds/core';
   import { Button } from '@slink/ui/components/button';
   import { DataTable } from '@slink/ui/components/data-table';
   import { EnhancedInput } from '@slink/ui/components/input';
   import { SplitButton } from '@slink/ui/components/split-button';
-  import { ViewModeLayout } from '@slink/ui/components/view-mode-layout';
 
-  import { page } from '$app/state';
   import Icon from '@iconify/svelte';
   import { fade } from 'svelte/transition';
 
   import type { Tag, TagOrderBy } from '@slink/api/Resources/TagResource';
 
   import { supportedViewModes } from '@slink/lib/settings';
-  import { createCreateTagModalState } from '@slink/lib/state/CreateTagModalState.svelte';
-  import { useTagFeed } from '@slink/lib/state/TagFeed.svelte';
+  import { Tags } from '@slink/lib/state/feed/tags.svelte';
 
-  import type { PageServerData } from './$types';
+  import type { PageProps } from './$types';
 
-  interface Props {
-    data: PageServerData;
-  }
+  let { data }: PageProps = $props();
 
-  let { data }: Props = $props();
+  const settings = $derived(data.settings);
 
-  const { settings } = page.data;
-
-  const tagFeed = useTagFeed();
-  tagFeed.hydrate({
-    hasItems: data.hasAny,
-    viewMode: settings.tags.viewMode,
-  });
-
-  const createModalState = createCreateTagModalState();
+  let creating = $state(false);
 
   const mode = $derived(settings.tags.viewMode);
 
   function handleCreateTag() {
-    createModalState.open(() => tagFeed.refetch());
+    creating = true;
   }
 
-  const handleDelete = (tag: Tag) => tagFeed.deleteTag(tag.id);
-  const handleMove = (tagId: string, newParentId: string | null) =>
-    tagFeed.moveTag(tagId, newParentId);
-
-  const tagColumns = createTagColumns({
-    onDelete: handleDelete,
-    onMove: handleMove,
-  });
+  const tags = new Tags(data);
+  const actions = {
+    onDelete: (tag: Tag) => tags.deleteTag(tag.id),
+    onMove: (id: string, parent: string | null) => tags.moveTag(id, parent),
+  };
+  const tagColumns = createTagColumns(actions);
 </script>
+
+<svelte:head>
+  <title>My Tags | Slink</title>
+</svelte:head>
 
 {#snippet searchToolbar()}
   <div class="lg:max-w-sm">
     <EnhancedInput
-      debounce={300}
-      oninput={(e) => (tagFeed.search = e.currentTarget.value)}
+      bind:value={tags.search}
       placeholder="Search tags..."
       size="md"
     >
@@ -74,7 +63,7 @@
 {/snippet}
 
 {#snippet emptyState()}
-  {#if tagFeed.search}
+  {#if tags.searching}
     <EmptyState
       kind="no-results"
       icon="ph:magnifying-glass"
@@ -105,82 +94,71 @@
   {/if}
 {/snippet}
 
-<svelte:head>
-  <title>My Tags | Slink</title>
-</svelte:head>
+<Feed.Root feed={tags.feed}>
+  <section in:fade={{ duration: 300 }}>
+    <div class="flex flex-col px-4 py-6 sm:px-6 w-full">
+      <div in:fade={{ duration: 400, delay: 100 }}>
+        <PageHeader>
+          {#snippet title()}My Tags{/snippet}
+          {#snippet subtitle()}Create and organize tags for your images{/snippet}
+          {#snippet actions()}
+            <ViewModeToggle
+              value={mode}
+              modes={supportedViewModes.tags}
+              on={{
+                change: (newMode) => {
+                  settings.tags.viewMode = newMode;
+                  tags.setViewMode(newMode);
+                },
+              }}
+            />
+            <SplitButton onclick={handleCreateTag}>
+              Create
+              {#snippet aside()}
+                <Icon icon="lucide:plus" class="w-3.5 h-3.5" />
+              {/snippet}
+            </SplitButton>
+          {/snippet}
+        </PageHeader>
+      </div>
 
-<section in:fade={{ duration: 300 }}>
-  <div class="flex flex-col px-4 py-6 sm:px-6 w-full">
-    <div in:fade={{ duration: 400, delay: 100 }}>
-      <PageHeader>
-        {#snippet title()}My Tags{/snippet}
-        {#snippet subtitle()}Create and organize tags for your images{/snippet}
-        {#snippet actions()}
-          <ViewModeToggle
-            value={mode}
-            modes={supportedViewModes.tags}
-            on={{
-              change: (newMode) => {
-                settings.tags = { viewMode: newMode };
-                tagFeed.setViewMode(newMode);
-              },
-            }}
-          />
-          <SplitButton onclick={handleCreateTag}>
-            Create
-            {#snippet aside()}
-              <Icon icon="lucide:plus" class="w-3.5 h-3.5" />
-            {/snippet}
-          </SplitButton>
-        {/snippet}
-      </PageHeader>
+      <Feed.Layout {mode}>
+        <Feed.Table
+          is="table"
+          columns={tagColumns}
+          sorting={[]}
+          onSort={(orderBy, order) =>
+            tags.setSorting(orderBy as TagOrderBy | null, order)}
+        >
+          {#snippet children(tagsTable)}
+            <DataTable table={tagsTable} isLoading={tags.feed.status.loading} />
+          {/snippet}
+        </Feed.Table>
+        <Feed.Mode is="tree" pageSize={false}>
+          <TagTreeView {tags} {...actions} />
+        </Feed.Mode>
+        <Feed.Toolbar sizes={[10, 20, 50, 100]}>
+          {@render searchToolbar()}
+        </Feed.Toolbar>
+        <Feed.Content>
+          {#snippet loading(currentMode)}
+            <TagsSkeleton
+              count={10}
+              variant={currentMode === 'tree' ? 'tree' : 'table'}
+            />
+          {/snippet}
+          {#snippet empty()}
+            {@render emptyState()}
+          {/snippet}
+          {#snippet more()}
+            {#if tags.searching}
+              <Feed.More />
+            {/if}
+          {/snippet}
+        </Feed.Content>
+      </Feed.Layout>
     </div>
+  </section>
 
-    <ViewModeLayout
-      feed={tagFeed}
-      {mode}
-      pageSizeOptions={[10, 20, 50, 100]}
-      onPageSizeChange={(size) => tagFeed.load({ page: 1, limit: size })}
-      config={{
-        table: {
-          columns: tagColumns,
-          initialSorting: [],
-          onPageChange: (targetPage) => tagFeed.loadPage(targetPage),
-          onSortingChange: (orderBy, order) => {
-            if (!orderBy) {
-              tagFeed.setSorting('updatedAt', 'desc');
-              return;
-            }
-            tagFeed.setSorting(orderBy as TagOrderBy, order);
-          },
-        },
-        tree: { pageSize: false },
-      }}
-    >
-      {#snippet toolbar()}
-        {@render searchToolbar()}
-      {/snippet}
-      {#snippet loading(currentMode)}
-        <TagsSkeleton
-          count={10}
-          variant={currentMode === 'tree' ? 'tree' : 'table'}
-        />
-      {/snippet}
-      {#snippet table({ table: tagsTable, feed })}
-        <DataTable table={tagsTable!} isLoading={feed.isLoading} />
-      {/snippet}
-      {#snippet tree()}
-        <TagTreeView
-          feed={tagFeed}
-          onDelete={handleDelete}
-          onMove={handleMove}
-        />
-      {/snippet}
-      {#snippet empty()}
-        {@render emptyState()}
-      {/snippet}
-    </ViewModeLayout>
-  </div>
-</section>
-
-<CreateTagDialog modalState={createModalState} />
+  <CreateTagDialog bind:open={creating} onCreated={() => tags.refetch()} />
+</Feed.Root>

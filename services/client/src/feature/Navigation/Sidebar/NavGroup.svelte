@@ -52,7 +52,7 @@
 
   function setExpandedState(itemId: string, value: boolean) {
     expandedItems[itemId] = value;
-    settings.navigation = { expandedGroups: { ...expandedItems } };
+    settings.navigation.expandedGroups = { ...expandedItems };
   }
 
   function toggleExpanded(itemId: string) {

@@ -1,10 +1,9 @@
 <script lang="ts">
   import * as Toolbar from '@slink/ui/components/toolbar';
   import { Tooltip, type TooltipVariant } from '@slink/ui/components/tooltip';
-  import { mergeProps } from 'bits-ui';
+  import { Button, mergeProps } from 'bits-ui';
 
-  import { downloadByLink } from '#lib/utils/http/downloadByLink.js';
-  import { useAutoReset } from '#lib/utils/time/useAutoReset.svelte.js';
+  import { guard } from '#lib/utils/http/downloadByLink.js';
   import Icon from '@iconify/svelte';
 
   import {
@@ -30,74 +29,32 @@
     tooltipVariant = 'subtle',
   }: Props = $props();
 
-  const loadingState = useAutoReset(500);
-
-  const handleClick = async (e: MouseEvent) => {
-    e.stopPropagation();
-    e.preventDefault();
-
-    if (loadingState.active) return;
-
-    loadingState.trigger();
-
-    downloadByLink(imageUrl, fileName);
-  };
+  const download = guard();
+  const toolbar = $derived(variant === 'overlay' || variant === 'toolbar');
+  const Control = $derived(toolbar ? Toolbar.Button : Button.Root);
 </script>
 
-{#snippet content()}
-  <span class="relative flex items-center justify-center">
-    <Icon
-      icon="ph:download-simple"
-      class={downloadIconTheme({
-        size,
-        variant,
-        loading: loadingState.active,
-      })}
-    />
-  </span>
-{/snippet}
-
-{#if variant === 'toolbar' || variant === 'overlay'}
-  <Tooltip
-    side="top"
-    sideOffset={6}
-    collisionPadding={8}
-    variant={tooltipVariant}
-  >
-    {#snippet triggerChild({ props })}
-      <Toolbar.Button
-        {...mergeProps(props, { onclick: handleClick })}
-        class="group/download"
-        loading={loadingState.active}
-        disabled={loadingState.active}
-        aria-label="Download image"
-      >
-        {@render content()}
-      </Toolbar.Button>
-    {/snippet}
-    Download
-  </Tooltip>
-{:else}
-  <Tooltip
-    side="top"
-    sideOffset={6}
-    collisionPadding={8}
-    variant={tooltipVariant}
-  >
-    {#snippet trigger()}
-      <button
-        class={downloadButtonTheme({
-          size,
-          variant,
-          loading: loadingState.active,
-        })}
-        onclick={handleClick}
-        disabled={loadingState.active}
-        aria-label="Download image"
-      >
-        {@render content()}
-      </button>
-    {/snippet}
-    Download
-  </Tooltip>
-{/if}
+<Tooltip
+  side="top"
+  sideOffset={6}
+  collisionPadding={8}
+  variant={tooltipVariant}
+>
+  {#snippet triggerChild({ props })}
+    <Control
+      {...mergeProps(props, { onclick: download })}
+      href={imageUrl}
+      download={fileName}
+      class={downloadButtonTheme({ size: toolbar ? null : size, variant })}
+      aria-label="Download image"
+    >
+      <span class="relative flex items-center justify-center">
+        <Icon
+          icon="ph:download-simple"
+          class={downloadIconTheme({ size, variant })}
+        />
+      </span>
+    </Control>
+  {/snippet}
+  Download
+</Tooltip>

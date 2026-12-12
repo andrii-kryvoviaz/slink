@@ -15,6 +15,7 @@ use Slink\Image\Infrastructure\ReadModel\Repository\ImageRepository;
 use Slink\Shared\Domain\Contract\CursorAwareInterface;
 use Slink\Shared\Domain\Contract\OwnerAwareInterface;
 use Slink\Shared\Domain\FileSystem\Storage\Key;
+use Slink\Shared\Domain\ValueObject\Cursor;
 use Slink\Shared\Domain\ValueObject\ID;
 use Slink\Shared\Infrastructure\Attribute\Sanitize;
 use Slink\Shared\Infrastructure\Persistence\ReadModel\AbstractView;
@@ -90,6 +91,11 @@ class ImageView extends AbstractView implements CursorAwareInterface, OwnerAware
    */
   public function getCursorTimestamp(): DateTimeInterface {
     return $this->attributes->getCreatedAt();
+  }
+
+  #[Groups(['feed'])]
+  public function getPosition(): string {
+    return Cursor::fromEntity($this)->position();
   }
 
   /**

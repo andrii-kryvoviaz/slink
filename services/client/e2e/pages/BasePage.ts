@@ -1,5 +1,7 @@
 import { type Locator, type Page, expect } from '@playwright/test';
 
+import { live } from '../helpers/ssr';
+
 export class BasePage {
   readonly page: Page;
 
@@ -92,6 +94,7 @@ export class BasePage {
 
     await this.page.clock.install({ time: installedAt });
     await goto();
+    await live(this.page);
     await this.page.clock.pauseAt(installedAt + 60_000);
   }
 

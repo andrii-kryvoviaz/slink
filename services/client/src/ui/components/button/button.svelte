@@ -1,13 +1,7 @@
 <script lang="ts" module>
+  import { Button as Primitive } from 'bits-ui';
   import type { Snippet } from 'svelte';
   import { type VariantProps, tv } from 'tailwind-variants';
-
-  import type {
-    HTMLAnchorAttributes,
-    HTMLButtonAttributes,
-  } from 'svelte/elements';
-
-  import { type WithElementRef } from '@slink/utils/ui/index.js';
 
   export const buttonVariants = tv({
     base: 'inline-flex items-center justify-center select-none cursor-pointer focus:outline-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50',
@@ -213,27 +207,26 @@
   export type ButtonPadding = VariantProps<typeof buttonVariants>['padding'];
   export type ButtonStatus = VariantProps<typeof buttonVariants>['status'];
 
-  export type ButtonProps = WithElementRef<HTMLButtonAttributes> &
-    WithElementRef<HTMLAnchorAttributes> & {
-      variant?: ButtonVariant;
-      size?: ButtonSize;
-      spacing?: ButtonSpacing;
-      rounded?: ButtonRounded;
-      fontWeight?: ButtonFontWeight;
-      motion?: ButtonMotion;
-      padding?: ButtonPadding;
-      status?: ButtonStatus;
-      loading?: boolean;
-      loadingVariant?: 'spinner' | 'dots';
-      justify?: 'between' | 'center';
-      leftIcon?: Snippet<[]>;
-      rightIcon?: Snippet<[]>;
-      loadingIcon?: Snippet<[]>;
-    };
+  export type ButtonProps = Primitive.RootProps & {
+    variant?: ButtonVariant;
+    size?: ButtonSize;
+    spacing?: ButtonSpacing;
+    rounded?: ButtonRounded;
+    fontWeight?: ButtonFontWeight;
+    motion?: ButtonMotion;
+    padding?: ButtonPadding;
+    status?: ButtonStatus;
+    loading?: boolean;
+    loadingVariant?: 'spinner' | 'dots';
+    justify?: 'between' | 'center';
+    leftIcon?: Snippet<[]>;
+    rightIcon?: Snippet<[]>;
+    loadingIcon?: Snippet<[]>;
+  };
 </script>
 
 <script lang="ts">
-  import { className } from '@slink/utils/ui/className';
+  import { cn } from '@slink/utils/ui';
 
   import ButtonContent from './button-content.svelte';
 
@@ -254,32 +247,35 @@
     rightIcon,
     loadingIcon,
     ref = $bindable(null),
-    href = undefined,
-    target,
-    type = 'button',
     disabled,
     children,
-    onclick,
     ...restProps
   }: ButtonProps = $props();
 
-  let currentStatus = $derived(disabled ? 'disabled' : status);
-  let isButtonDisabled = $derived(disabled || loading);
+  const currentStatus = $derived(disabled ? 'disabled' : status);
+  const inactive = $derived(loading || disabled);
+  const attributes = $derived.by((): Primitive.RootProps => {
+    const props = { ...restProps };
+    if (!props.href) props.type ??= 'button';
+    if (inactive) props.onclick = undefined;
+    return props;
+  });
 
-  let classes = $derived(
-    className(
-      `${buttonVariants({
+  const classes = $derived(
+    cn(
+      buttonVariants({
         variant,
         rounded,
         fontWeight,
         motion,
         padding,
         status: currentStatus,
-      })} ${customClass || ''}`,
+      }),
+      customClass,
     ),
   );
 
-  let innerClasses = $derived(
+  const innerClasses = $derived(
     buttonInnerVariants({
       variant,
       size,
@@ -288,61 +284,24 @@
       status: currentStatus,
     }),
   );
-
-  const handleClick = (
-    e: MouseEvent & { currentTarget: EventTarget & HTMLButtonElement },
-  ) => {
-    if (isButtonDisabled) {
-      return;
-    }
-    onclick?.(e);
-  };
 </script>
 
-{#if href}
-  <a
-    bind:this={ref}
-    data-slot="button"
-    class={classes}
-    href={disabled ? undefined : href}
-    {target}
-    aria-disabled={disabled}
-    role={disabled ? 'link' : undefined}
-    tabindex={disabled ? -1 : undefined}
-    {...restProps}
-  >
-    <div class={innerClasses}>
-      <ButtonContent
-        {loading}
-        {loadingVariant}
-        {justify}
-        {leftIcon}
-        {rightIcon}
-        {loadingIcon}
-        {children}
-      />
-    </div>
-  </a>
-{:else}
-  <button
-    bind:this={ref}
-    data-slot="button"
-    class={classes}
-    {type}
-    disabled={isButtonDisabled}
-    onclick={handleClick}
-    {...restProps}
-  >
-    <div class={innerClasses}>
-      <ButtonContent
-        {loading}
-        {loadingVariant}
-        {justify}
-        {leftIcon}
-        {rightIcon}
-        {loadingIcon}
-        {children}
-      />
-    </div>
-  </button>
-{/if}
+<Primitive.Root
+  bind:ref
+  data-slot="button"
+  class={classes}
+  {...attributes}
+  disabled={inactive}
+>
+  <div class={innerClasses}>
+    <ButtonContent
+      {loading}
+      {loadingVariant}
+      {justify}
+      {leftIcon}
+      {rightIcon}
+      {loadingIcon}
+      {children}
+    />
+  </div>
+</Primitive.Root>

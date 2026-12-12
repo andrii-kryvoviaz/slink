@@ -1,34 +1,25 @@
-import type { ListingMetadata } from '@slink/api/Response/Common/ListingMetadata';
-import type { ImageListingItem } from '@slink/api/Response/Image/ImageListingResponse';
+import { z } from 'zod';
 
-export interface BookmarkItem {
-  id: string;
-  image: Pick<ImageListingItem, 'id'> | ImageListingItem;
-  createdAt: {
-    formattedDate: string;
-    timestamp: number;
-  };
-}
+import { actor, date, id } from '@slink/api/Response/Common/Fields';
+import { feed } from '@slink/api/Response/Common/ListingMetadata';
+import { image } from '@slink/api/Response/Image/ImageListingResponse';
 
-export interface BookmarkListingResponse {
-  data: BookmarkItem[];
-  meta: ListingMetadata;
-}
+const bookmark = z.object({
+  id,
+  image: z.union([image, z.strictObject({ id })]),
+  createdAt: date,
+});
+const bookmarker = actor.extend({ bookmarkedAt: date });
+export const bookmarks = feed(bookmark);
+export const bookmarkers = feed(bookmarker);
+export const bookmarked = z.object({
+  isBookmarked: z.boolean(),
+  bookmarkCount: z.number(),
+});
+export const removed = bookmarked.optional();
 
-export interface BookmarkStatusResponse {
-  isBookmarked: boolean;
-}
-
-export interface BookmarkerItem {
-  id: string;
-  displayName: string;
-  bookmarkedAt: {
-    formattedDate: string;
-    timestamp: number;
-  };
-}
-
-export interface BookmarkersResponse {
-  data: BookmarkerItem[];
-  meta: ListingMetadata;
-}
+export type BookmarkItem = z.infer<typeof bookmark>;
+export type BookmarkListingResponse = z.infer<typeof bookmarks>;
+export type BookmarkStatusResponse = z.infer<typeof bookmarked>;
+export type BookmarkerItem = z.infer<typeof bookmarker>;
+export type BookmarkersResponse = z.infer<typeof bookmarkers>;

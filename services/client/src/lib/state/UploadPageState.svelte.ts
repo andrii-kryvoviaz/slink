@@ -6,8 +6,7 @@ import type { CollectionResponse } from '@slink/api/Response';
 import type { User } from '@slink/lib/auth/Type/User';
 import { uploadService } from '@slink/lib/services/upload.service';
 import type { UploadItem } from '@slink/lib/services/upload.service';
-import type { GlobalSettings } from '@slink/lib/settings/Type/GlobalSettings';
-import { useUploadHistoryFeed } from '@slink/lib/state/UploadHistoryFeed.svelte';
+import type { PublicSettings } from '@slink/lib/settings/Type/GlobalSettings';
 import {
   type UploadTargetState,
   createUploadTargetState,
@@ -22,15 +21,13 @@ import { routes } from '@slink/utils/url';
 
 interface UploadPageData {
   user: User | null;
-  globalSettings: GlobalSettings | null;
+  globalSettings: PublicSettings | null;
 }
 
 interface CreatedCollection {
   id: string;
   name: string;
 }
-
-type UploadHistoryFeed = ReturnType<typeof useUploadHistoryFeed>;
 
 class UploadPageState {
   private _selectedTags: Tag[] = $state([]);
@@ -44,7 +41,6 @@ class UploadPageState {
 
   private _pageData!: UploadPageData;
   private _uploadTarget!: UploadTargetState;
-  private _historyFeedState!: UploadHistoryFeed;
 
   initialize(pageData: UploadPageData, url: URL) {
     this._selectedTags = [];
@@ -58,7 +54,6 @@ class UploadPageState {
 
     this._pageData = pageData;
     this._uploadTarget = createUploadTargetState(url);
-    this._historyFeedState = useUploadHistoryFeed();
 
     $effect(() => {
       if (this._uploadTarget.collection) {
@@ -238,17 +233,14 @@ class UploadPageState {
       },
     });
 
-    if (successful.length > 0) {
-      this._historyFeedState.invalidate();
-      if (this._createdCollection) {
-        const retriedIds = successful
-          .map((item) => item.result?.id)
-          .filter((id): id is string => Boolean(id));
-        await this._assignImagesToCollection(
-          this._createdCollection.id,
-          retriedIds,
-        );
-      }
+    if (successful.length > 0 && this._createdCollection) {
+      const retriedIds = successful
+        .map((item) => item.result?.id)
+        .filter((id): id is string => Boolean(id));
+      await this._assignImagesToCollection(
+        this._createdCollection.id,
+        retriedIds,
+      );
     }
   }
 
@@ -306,7 +298,6 @@ class UploadPageState {
       await this._assignImagesToCollection(collection.id, imageIds);
 
       this._createdCollection = { id: collection.id, name: collection.name };
-      this._historyFeedState.invalidate();
 
       return this._createdCollection;
     } catch (error: unknown) {
@@ -358,8 +349,6 @@ class UploadPageState {
     if (!this._pageData.user) {
       return;
     }
-
-    this._historyFeedState.invalidate();
 
     if (
       this._isMultiUpload &&

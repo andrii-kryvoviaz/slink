@@ -53,6 +53,185 @@ test.describe('Admin user deletion', { tag: '@serial' }, () => {
     await adminUsersPage.expectUserAbsent(target.account.username);
   });
 
+  for (const stale of [false, true]) {
+    const reason = stale ? 'with a stale total' : 'with a current total';
+    test(`retrying after removal of the final user on page two returns to page one ${reason}`, async ({
+      page,
+      api,
+      adminUsersPage,
+      layoutControls,
+    }) => {
+      const prefix = `retry${Date.now().toString(36)}`;
+      const kept = unique(`${prefix}a`);
+      const removed = unique(`${prefix}b`);
+      await provisionUser(kept);
+      await provisionUser(removed);
+      const other = stale ? await createTarget(api, `${prefix}c`) : undefined;
+      await layoutControls.setSettingCookie(
+        'userAdmin',
+        JSON.stringify({ viewMode: 'grid' }),
+      );
+      await layoutControls.setSettingCookie(
+        'table',
+        JSON.stringify({ users: { pageSize: 1 } }),
+      );
+      const listing = (url: URL) => /^\/api\/users\/\d+\/$/.test(url.pathname);
+      await page.route(listing, (route) => {
+        const url = new URL(route.request().url());
+        url.searchParams.set('search', `e2e-${prefix}`);
+        url.searchParams.set('orderBy', 'email');
+        url.searchParams.set('order', 'asc');
+        return route.continue({ url: url.href });
+      });
+      await page.goto('/admin/user');
+      await adminUsersPage.useListView();
+      const survivor = adminUsersPage.rowFor(kept.username);
+      const target = adminUsersPage.rowFor(removed.username);
+      await expect(survivor).toBeVisible();
+      await adminUsersPage.nextPageButton.click();
+      await expect(target).toBeVisible();
+      if (other) {
+        await expect(adminUsersPage.nextPageButton).toBeEnabled();
+        await api.users.purgeUser(other.id);
+      } else {
+        await expect(adminUsersPage.nextPageButton).toBeDisabled();
+      }
+
+      await adminUsersPage.openDeleteConfirmation(target);
+      await expect(adminUsersPage.menu.getByText(removed.email)).toBeVisible();
+      await page.route(
+        listing,
+        (route) =>
+          route.fulfill({ status: 503, json: { message: 'Unavailable' } }),
+        { times: 1 },
+      );
+      await adminUsersPage.confirmDeletion();
+      const retry = page.getByRole('button', { name: 'Retry', exact: true });
+      await expect(retry).toBeVisible();
+      await expect(target).toHaveCount(0);
+      await retry.click();
+      await expect(survivor).toBeVisible();
+      await expect(adminUsersPage.currentPageButton).toHaveText('1');
+      await expect(retry).toBeHidden();
+    });
+  }
+
+  test('removing a user while the next page loads still lands on the next page', async ({
+    page,
+    adminUsersPage,
+    layoutControls,
+  }) => {
+    const prefix = `turn${Date.now().toString(36)}`;
+    const accounts = ['a', 'b', 'c', 'd'].map((suffix) =>
+      unique(`${prefix}${suffix}`),
+    );
+    for (const account of accounts) await provisionUser(account);
+    await layoutControls.setSettingCookie(
+      'userAdmin',
+      JSON.stringify({ viewMode: 'grid' }),
+    );
+    await layoutControls.setSettingCookie(
+      'table',
+      JSON.stringify({ users: { pageSize: 2 } }),
+    );
+    let release = () => {};
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const listing = /^.*\/api\/users\/(\d+)\/(?:\?.*)?$/;
+    await page.route(listing, async (route) => {
+      const url = new URL(route.request().url());
+      url.searchParams.set('search', `e2e-${prefix}`);
+      url.searchParams.set('orderBy', 'email');
+      url.searchParams.set('order', 'asc');
+      if (url.pathname.endsWith('/2/')) await gate;
+      await route.continue({ url: url.href }).catch(() => undefined);
+    });
+
+    await page.goto('/admin/user');
+    await adminUsersPage.useListView();
+    const row = (index: number) => adminUsersPage.rowFor(accounts[index].email);
+    await expect(row(0)).toBeVisible();
+    await expect(row(1)).toBeVisible();
+
+    await adminUsersPage.openDeleteConfirmation(row(0));
+    await expect(
+      adminUsersPage.menu.getByText(accounts[0].email),
+    ).toBeVisible();
+    const requested = page.waitForRequest((request) =>
+      new URL(request.url()).pathname.endsWith('/users/2/'),
+    );
+    await adminUsersPage.nextPageButton.dispatchEvent('click');
+    await requested;
+    await adminUsersPage.confirmDeletion();
+    await expect(row(0)).toHaveCount(0);
+    release();
+
+    await expect(adminUsersPage.currentPageButton).toHaveText('2');
+    await expect(row(3)).toBeVisible();
+    await expect(row(1)).toHaveCount(0);
+  });
+
+  test('deleting from the second grid page keeps loaded users and reaches the remaining users', async ({
+    page,
+    adminUsersPage,
+    layoutControls,
+  }) => {
+    const prefix = `grid${Date.now().toString(36)}`;
+    const accounts = ['a', 'b', 'c', 'd', 'e', 'f'].map((suffix) =>
+      unique(`${prefix}${suffix}`),
+    );
+    for (const account of accounts) await provisionUser(account);
+    await layoutControls.setSettingCookie(
+      'userAdmin',
+      JSON.stringify({ viewMode: 'list' }),
+    );
+    await layoutControls.setSettingCookie(
+      'table',
+      JSON.stringify({ users: { pageSize: 2 } }),
+    );
+    await page.route(/^.*\/api\/users\/\d+\/(?:\?.*)?$/, (route) => {
+      const url = new URL(route.request().url());
+      url.searchParams.set('search', `e2e-${prefix}`);
+      url.searchParams.set('orderBy', 'email');
+      url.searchParams.set('order', 'asc');
+      return route.continue({ url: url.href });
+    });
+
+    await page.goto('/admin/user');
+    await page.locator('#svelte-announcer').waitFor({ state: 'attached' });
+    await adminUsersPage.switchViewMode('Grid');
+    const more = page.getByRole('button', { name: 'Load More', exact: true });
+    const email = (index: number) =>
+      page.getByText(accounts[index].email, { exact: true });
+    await expect(email(0)).toBeVisible();
+    await expect(email(2)).toHaveCount(0);
+    await more.click();
+    await expect(email(3)).toBeVisible();
+    await expect(email(4)).toHaveCount(0);
+
+    const removed = email(2);
+    const card = removed.locator(
+      'xpath=ancestor::div[.//button[@aria-label="Actions"]][1]',
+    );
+    await adminUsersPage.openDeleteConfirmation(card);
+    await expect(
+      adminUsersPage.menu.getByText(accounts[2].email),
+    ).toBeVisible();
+    await adminUsersPage.confirmDeletion();
+    await expect(removed).toHaveCount(0);
+    for (const index of [0, 1, 3]) {
+      await expect(email(index)).toBeVisible();
+    }
+
+    await more.click();
+    for (const index of [0, 1, 3, 4, 5]) {
+      await expect(email(index)).toHaveCount(1);
+    }
+    await expect(removed).toHaveCount(0);
+    await expect(more).toBeHidden();
+  });
+
   test('purges from the row actions and removes the row immediately', async ({
     api,
     adminUsersPage,

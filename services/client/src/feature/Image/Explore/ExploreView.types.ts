@@ -13,14 +13,4 @@ export interface ExploreViewProps {
   userIsAdmin: boolean;
   badge?: Snippet<[ImageListingItem]>;
   unavailable?: Snippet<[Pick<ImageListingItem, 'id'>]>;
-  on: {
-    open: (item: ImageListingItem) => void;
-    bookmarkChange: (
-      image: ImageListingItem,
-      isBookmarked: boolean,
-      count: number,
-    ) => void;
-    imageUpdate: (updatedImage: ImageListingItem) => void | Promise<void>;
-    imageDelete: (imageId: string) => void | Promise<void>;
-  };
 }

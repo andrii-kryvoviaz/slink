@@ -1,4 +1,4 @@
-import { debounce } from '@slink/utils/time/debounce';
+import { withMinDuration } from '@slink/utils/time/withMinDuration';
 
 type RequestStatus = 'idle' | 'loading' | 'finished' | 'error';
 
@@ -28,29 +28,22 @@ export abstract class AbstractHttpState<T> {
 
     const { minExecutionTime, debounce: debounceTime } = options;
 
-    const mutateState = async () => {
-      try {
-        const [result] = await Promise.all([
-          fetcher(),
-          createDelayPromise(minExecutionTime ?? 0),
-        ]);
-
-        setter(result);
-        this._status = 'finished';
-      } catch (error: unknown) {
-        this._error = error instanceof Error ? error : new Error(String(error));
-        this._status = 'error';
-      } finally {
-        this._status = 'idle';
-        this._isDirty = true;
-      }
-    };
-
     if (debounceTime) {
-      return await debounce(mutateState, debounceTime)();
+      await createDelayPromise(debounceTime);
     }
 
-    await mutateState();
+    try {
+      const result = await withMinDuration(fetcher(), minExecutionTime ?? 0);
+
+      setter(result);
+      this._status = 'finished';
+    } catch (error: unknown) {
+      this._error = error instanceof Error ? error : new Error(String(error));
+      this._status = 'error';
+    } finally {
+      this._status = 'idle';
+      this._isDirty = true;
+    }
   }
 
   protected markDirty(value: boolean = true) {
