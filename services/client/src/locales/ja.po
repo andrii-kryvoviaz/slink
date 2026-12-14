@@ -5264,3 +5264,7 @@ msgstr "代替テキストは、画像の内容を短く説明する文章です
 #: src/feature/Image/AltText/ImageAltText.svelte
 msgid "For good alt text: describe what the image shows in a sentence or two, starting with the most important detail. Include any important text that appears in the image, and skip “image of” or “picture of”, because screen readers already announce that it's an image."
 msgstr "良い代替テキストのコツ：画像に何が写っているかを1〜2文で、最も重要な点から説明してください。画像内に重要な文字があれば含め、「〜の画像」「〜の写真」といった表現は省きましょう。スクリーンリーダーが画像であることをすでに読み上げるためです。"
+
+#: src/routes/preferences/+page.svelte
+msgid "العربية"
+msgstr "العربية"

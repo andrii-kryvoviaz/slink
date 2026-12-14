@@ -23,7 +23,17 @@ const LOCALES_DIR = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
   '../../src/locales',
 );
-const TRANSLATED_LOCALES = ['de', 'es', 'fr', 'it', 'ja', 'pl', 'uk', 'zh'];
+const TRANSLATED_LOCALES = [
+  'de',
+  'es',
+  'fr',
+  'it',
+  'ja',
+  'pl',
+  'uk',
+  'zh',
+  'ar',
+];
 
 type CatalogEntry = { msgid: string; msgstr: string };
 

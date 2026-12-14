@@ -53,7 +53,7 @@ Slink solves the problem of sharing images with friends, family, and colleagues 
 - **Public API**: A public API to access the platform programmatically.
 
 ### Personalization
-- **Multi-Language UI**: Available in English, German, Spanish, French, Italian, Japanese, Polish, Ukrainian, and Chinese.
+- **Multi-Language UI**: Available in English, German, Spanish, French, Italian, Japanese, Polish, Ukrainian, Chinese, and Arabic.
 - **Dark Mode**: Includes support for both _Dark_ and _Light_ modes in the application.
 
 ### Administration

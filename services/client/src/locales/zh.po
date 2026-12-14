@@ -5264,3 +5264,7 @@ msgstr "替代文本是对图像的简短文字描述。屏幕阅读器会为看
 #: src/feature/Image/AltText/ImageAltText.svelte
 msgid "For good alt text: describe what the image shows in a sentence or two, starting with the most important detail. Include any important text that appears in the image, and skip “image of” or “picture of”, because screen readers already announce that it's an image."
 msgstr "写好替代文本的建议：用一两句话描述图像的内容，从最重要的细节开始。包含图像中出现的重要文字，并省略“……的图片”或“……的照片”之类的说法，因为屏幕阅读器已经会告知这是一张图片。"
+
+#: src/routes/preferences/+page.svelte
+msgid "العربية"
+msgstr "العربية"

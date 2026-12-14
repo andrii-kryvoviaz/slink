@@ -12,6 +12,7 @@ const LOCALE_LABELS: Record<string, string> = {
   uk: 'Українська',
   ja: '日本語',
   zh: '中文',
+  ar: 'العربية',
 };
 
 const THEME_LABELS: Record<string, string> = {

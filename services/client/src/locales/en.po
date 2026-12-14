@@ -5293,3 +5293,7 @@ msgstr "Alt text is a short written description of an image. Screen readers read
 #: src/feature/Image/AltText/ImageAltText.svelte
 msgid "For good alt text: describe what the image shows in a sentence or two, starting with the most important detail. Include any important text that appears in the image, and skip “image of” or “picture of”, because screen readers already announce that it's an image."
 msgstr "For good alt text: describe what the image shows in a sentence or two, starting with the most important detail. Include any important text that appears in the image, and skip “image of” or “picture of”, because screen readers already announce that it's an image."
+
+#: src/routes/preferences/+page.svelte
+msgid "العربية"
+msgstr "العربية"
