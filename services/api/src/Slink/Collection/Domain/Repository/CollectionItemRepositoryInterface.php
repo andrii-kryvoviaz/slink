@@ -39,9 +39,9 @@ interface CollectionItemRepositoryInterface {
   public function getByCollectionIdSorted(string $collectionId): array;
 
   /**
-   * @return array<CollectionItemView>
+   * @return iterable<array{fileName: string, size: int}>
    */
-  public function getByCollectionIdPaginated(string $collectionId, int $page, int $limit): array;
+  public function getOwnedImageFiles(string $collectionId): iterable;
 
   public function countByCollectionId(string $collectionId): int;
 
