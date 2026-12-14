@@ -11,6 +11,7 @@ use Slink\Collection\Domain\ValueObject\CollectionArchiveEntry;
 use Slink\Collection\Domain\ValueObject\PreparedCollectionArchive;
 use Slink\Shared\Domain\Archive\ArchiveFile;
 use Slink\Shared\Domain\Archive\ArchivePackerInterface;
+use Slink\Shared\Domain\FileSystem\Storage\Key;
 use Slink\Shared\Domain\FileSystem\Storage\StorageInterface;
 use Symfony\Component\DependencyInjection\Attribute\AsAlias;
 use Throwable;
@@ -45,7 +46,7 @@ final readonly class CollectionArchiveWriter implements CollectionArchiveWriterI
       $package = $this->packer->open($outputStream);
 
       foreach ($entries as $entry) {
-        $file = $this->storage->readStream($entry->getStorageFileName());
+        $file = $this->storage->images()->stream(Key::parse($entry->getStorageFileName()));
         $package->add($entry->getFile(), $file->resource());
         unset($file);
       }
