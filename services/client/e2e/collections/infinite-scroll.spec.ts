@@ -238,14 +238,14 @@ test.describe('Collection paginated loading', () => {
         expected--;
       }
       const request = await pending.promise;
-      expect.soft(await total(0).isVisible()).toBe(false);
+      await expect.soft(total(0)).toBeHidden();
       await request.fulfill({ status: 503, json: { message: 'Unavailable' } });
       const retry = page.getByRole('button', { name: 'Retry', exact: true });
       const missing = page.getByText('Collection not found', { exact: true });
       await expect(retry.or(missing)).toBeVisible();
       await expect(page.getByRole('button', { name })).toBeVisible();
-      expect.soft(await total(0).isVisible()).toBe(false);
-      expect(await missing.isVisible()).toBe(false);
+      await expect.soft(total(0)).toBeHidden();
+      await expect(missing).toBeHidden();
       await retry.click();
       await expect(total(expected)).toBeVisible();
       await expect(cards).toHaveCount(

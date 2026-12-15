@@ -1,4 +1,5 @@
 import { expect, test } from '../fixtures/auth.fixture';
+import { live } from '../helpers/ssr';
 
 test.describe('Upload', () => {
   test('uploads an image and navigates to the image page', async ({
@@ -32,7 +33,7 @@ test.describe('Upload', () => {
   }) => {
     await uploadPage.goto();
     await expect(uploadPage.heading).toBeVisible();
-    await page.waitForLoadState('networkidle');
+    await live(page);
 
     const chooserPromise = page.waitForEvent('filechooser');
     await uploadPage.dropzone.focus();

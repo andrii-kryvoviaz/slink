@@ -54,7 +54,6 @@ test('preserves the selected tag order when a request refreshes the session', as
   );
   await sort('desc');
   await (await refreshed).finished();
-  await page.waitForLoadState('networkidle');
   await expect(rows).toHaveText(names);
 });
 

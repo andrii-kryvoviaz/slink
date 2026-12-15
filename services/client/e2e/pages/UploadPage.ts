@@ -143,7 +143,7 @@ export class UploadPage extends BasePage {
     await Promise.all([
       this.page.waitForRequest(
         (request) =>
-          /\/api\/upload\/chunked$/.test(request.url()) &&
+          request.url().endsWith('/api/upload/chunked') &&
           request.method() === 'POST',
         { timeout: 15000 },
       ),

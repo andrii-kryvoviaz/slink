@@ -2,6 +2,7 @@ import { expect, test } from '../fixtures/auth.fixture';
 import { captureListingRequests } from '../helpers/listingRequests';
 import {
   initial,
+  live,
   ssrViewModeChecked,
   stripSsrComments,
   thumbnail,
@@ -176,7 +177,7 @@ test.describe('Bookmarks view mode', () => {
     const main = await initial(page, BookmarksPage.URL);
     expect(main).toMatch(thumbnail(imageId));
     await expect(bookmarksPage.cardFor(imageId)).toBeVisible();
-    await page.waitForLoadState('networkidle');
+    await live(page);
 
     expect(listings).toEqual([]);
   });

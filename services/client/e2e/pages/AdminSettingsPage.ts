@@ -58,7 +58,9 @@ export class AdminSettingsPage extends BasePage {
 
     await expect(async () => {
       await toggle.click();
-      expect(await toggle.getAttribute('aria-checked')).not.toBe(before);
+      await expect(toggle).not.toHaveAttribute('aria-checked', before ?? '', {
+        timeout: 1000,
+      });
     }).toPass({ timeout: 15000 });
   }
 

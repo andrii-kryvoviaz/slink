@@ -1,6 +1,6 @@
 import { expect, test } from '../fixtures/auth.fixture';
 import { captureListingRequests } from '../helpers/listingRequests';
-import { initial } from '../helpers/ssr';
+import { initial, live } from '../helpers/ssr';
 
 test.describe('History tag filter arrival', () => {
   test('keeps all owned tag filters without reloading when one label is unavailable', async ({
@@ -26,7 +26,7 @@ test.describe('History tag filter arrival', () => {
     );
     expect(main).toContain(`href="/info/${both}"`);
     expect(main).not.toContain(single);
-    await page.waitForLoadState('networkidle');
+    await live(page);
     await expect(historyPage.cardFor(both)).toBeVisible();
     await expect(historyPage.cardFor(single)).toHaveCount(0);
     expect(listings).toEqual([]);

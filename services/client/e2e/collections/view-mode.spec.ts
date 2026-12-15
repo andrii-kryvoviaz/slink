@@ -58,16 +58,16 @@ test.describe('Collections view mode', () => {
       if (action === 'search') {
         await collectionsPage.searchInput.fill(name);
         await page.clock.runFor(timing.search - 1);
-        expect.soft(await skeleton.isVisible()).toBe(false);
-        expect.soft(await collectionsPage.cardFor(id).isVisible()).toBe(true);
+        await expect.soft(skeleton).toBeHidden();
+        await expect.soft(collectionsPage.cardFor(id)).toBeVisible();
         await page.clock.runFor(1);
       } else {
         await collectionsPage.setViewMode('grid');
       }
       await pending.promise;
       await page.clock.runFor(timing.delay - 1);
-      expect.soft(await skeleton.isVisible()).toBe(false);
-      expect.soft(await collectionsPage.cardFor(id).isVisible()).toBe(true);
+      await expect.soft(skeleton).toBeHidden();
+      await expect.soft(collectionsPage.cardFor(id)).toBeVisible();
       release.resolve();
       await expect(collectionsPage.cardFor(id)).toBeVisible();
       await expect(skeleton).toBeHidden();
@@ -118,7 +118,7 @@ test.describe('Collections view mode', () => {
     await collectionsPage.searchInput.fill(name);
     await page.clock.runFor(timing.search);
     await filtered;
-    expect.soft(await skeleton.isVisible()).toBe(true);
+    await expect.soft(skeleton).toBeVisible();
 
     release.resolve();
     await page.clock.resume();
