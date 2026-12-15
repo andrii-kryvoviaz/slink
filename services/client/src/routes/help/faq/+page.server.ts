@@ -1,0 +1,3 @@
+import { policies } from '@slink/lib/server/access/policies';
+
+export const _access = policies.open;

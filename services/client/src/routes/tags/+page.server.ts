@@ -1,4 +1,3 @@
-import { signed } from '@slink/lib/server/auth';
 import { first } from '@slink/lib/server/listing';
 import * as listings from '@slink/lib/state/feed/listings';
 
@@ -12,12 +11,11 @@ export const load: PageServerLoad = async ({
   url,
   untrack,
 }) => {
-  const user = await signed();
   const term = untrack(() => urlParamUtils.term(url));
   const mode = locals.settings.tags.viewMode;
   const [, listing] = await Promise.all([
     parent(),
     first(listings.tags, { search: term, mode }),
   ]);
-  return { user, listing, term, mode };
+  return { listing, term, mode };
 };

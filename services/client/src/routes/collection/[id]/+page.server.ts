@@ -1,8 +1,11 @@
+import { policies } from '@slink/lib/server/access/policies';
 import { read } from '@slink/lib/server/listing';
 import { unavailable } from '@slink/lib/state/core/access';
 import * as listings from '@slink/lib/state/feed/listings';
 
 import type { PageServerLoad } from './$types';
+
+export const _access = policies.open;
 
 export const load: PageServerLoad = async ({ parent, locals, params }) => {
   let denied = false;

@@ -5,7 +5,11 @@ import { API_URL } from '$app/env/private';
 
 import type { ImageListingItem } from '@slink/api/Response/Image/ImageListingResponse';
 
+import { policies } from '@slink/lib/server/access/policies';
+
 import type { PageServerLoad } from './$types';
+
+export const _access = policies.open;
 
 type OgMeta = {
   url: string;

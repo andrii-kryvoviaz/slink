@@ -11,10 +11,6 @@ import type { Action, Actions, PageServerLoad } from './$types';
 export const load: PageServerLoad = async ({ parent, locals }) => {
   await parent();
 
-  if (locals.user) {
-    redirect(302, '/profile');
-  }
-
   const { allowRegistration, localAuthEnabled } =
     locals.globalSettings?.user ?? {};
 

@@ -1,8 +1,11 @@
+import { policies } from '@slink/lib/server/access/policies';
 import { first } from '@slink/lib/server/listing';
 import { searchFilter } from '@slink/lib/state/core/url/search';
 import * as listings from '@slink/lib/state/feed/listings';
 
 import type { PageServerLoad } from './$types';
+
+export const _access = policies.open;
 
 export const load: PageServerLoad = async ({
   parent,

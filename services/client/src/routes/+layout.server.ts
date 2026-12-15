@@ -4,8 +4,11 @@ import type { AppSidebarGroup } from '@slink/feature/Navigation/Sidebar/types';
 import { SLINK_VERSION } from '$app/env/private';
 
 import { isAdmin, isAuthorized } from '@slink/lib/auth/utils';
+import { policies } from '@slink/lib/server/access/policies';
 
 import type { LayoutServerLoad } from './$types';
+
+export const _access = policies.signed;
 
 export const load: LayoutServerLoad = async ({ depends, locals, request }) => {
   depends('app:settings', 'app:sso-providers');

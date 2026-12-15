@@ -2,9 +2,12 @@ import { MERCURE_HUB_URL } from '$app/env/private';
 
 import { HttpException, ServerException } from '@slink/api/Exceptions';
 
+import { policies } from '@slink/lib/server/access/policies';
 import { ready } from '@slink/lib/services/mercure.service';
 
 import type { RequestHandler } from './$types';
+
+export const _access = policies.open;
 
 const timing = { retry: 5000 } as const;
 

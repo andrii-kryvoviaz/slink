@@ -2,7 +2,11 @@ import { error, redirect } from '@sveltejs/kit';
 
 import { API_URL } from '$app/env/private';
 
+import { policies } from '@slink/lib/server/access/policies';
+
 import type { PageServerLoad } from './$types';
+
+export const _access = policies.open;
 
 type ResolveResult =
   { kind: 'redirect'; location: string } | { kind: 'unavailable' };
