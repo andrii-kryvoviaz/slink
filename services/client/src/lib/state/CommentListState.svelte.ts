@@ -1,16 +1,65 @@
 import { ApiClient } from '@slink/api';
+import { onDestroy } from 'svelte';
 import type { z } from 'zod';
 
-import type { CommentItem, CommentListingResponse } from '@slink/api/Response';
+import type { CommentItem } from '@slink/api/Response';
 import { change } from '@slink/api/Response/Comment/CommentResponse';
 
 import { CommentEventType } from '@slink/lib/enum/CommentEventType';
 import { SortOrder } from '@slink/lib/enum/SortOrder';
 import { subscribe } from '@slink/lib/services/mercure.service';
-import { AbstractHttpState } from '@slink/lib/state/core/AbstractHttpState.svelte';
 import { IndexedList } from '@slink/lib/state/core/IndexedList.svelte';
+import { mutation } from '@slink/lib/state/core/mutation.svelte';
+import { resource } from '@slink/lib/state/core/resource.svelte';
 
-export class CommentListState extends AbstractHttpState<CommentListingResponse> {
+export class CommentListState {
+  private readonly creation = mutation(
+    (_signal: AbortSignal, content: string, parent?: string) =>
+      ApiClient.comment.createComment(this.imageId, content, parent),
+    {
+      success: (comment) => {
+        this._list.insert(comment);
+      },
+    },
+  );
+  private readonly update = mutation(
+    (_signal: AbortSignal, id: string, content: string) =>
+      ApiClient.comment.updateComment(id, content),
+    {
+      key: (id) => id,
+      success: (_value, id, content) => {
+        this._list.patch(id, {
+          content,
+          displayContent: content,
+          isEdited: true,
+        });
+      },
+    },
+  );
+  private readonly deletion = mutation(
+    (_signal: AbortSignal, id: string) => ApiClient.comment.deleteComment(id),
+    {
+      key: (id) => id,
+      success: (_value, id) => {
+        this._list.patch(id, { isDeleted: true });
+      },
+    },
+  );
+  private page = 1;
+  private readonly listing = resource(
+    () => this.page,
+    (_signal: AbortSignal, page) =>
+      ApiClient.comment.getComments(this.imageId, page),
+  );
+  get isLoading() {
+    return this.listing.pending;
+  }
+  get error() {
+    return this.listing.error;
+  }
+  get hasError() {
+    return this.listing.failed;
+  }
   private _list = new IndexedList<CommentItem>({
     sortKey: (c) => c.createdAt.timestamp,
   });
@@ -24,32 +73,27 @@ export class CommentListState extends AbstractHttpState<CommentListingResponse> 
     private readonly imageId: string,
     private readonly order: () => SortOrder,
   ) {
-    super();
+    onDestroy(() => this.listing.stop());
   }
 
   async load(): Promise<void> {
-    await this.fetch(
-      () => ApiClient.comment.getComments(this.imageId),
-      (response) => {
-        this._list.set(response.data);
-        this._total = response.meta.total;
-        this._loadedPages = 1;
-        this._hasLoaded = true;
-      },
-    );
+    this.page = 1;
+    const outcome = await this.listing.run();
+    if (outcome.kind !== 'success') return;
+    this._list.set(outcome.value.data);
+    this._total = outcome.value.meta.total;
+    this._loadedPages = 1;
+    this._hasLoaded = true;
   }
 
   async loadMore(): Promise<void> {
     if (this.isLoading || !this.hasMore) return;
-
-    await this.fetch(
-      () => ApiClient.comment.getComments(this.imageId, this._loadedPages + 1),
-      (response) => {
-        response.data.forEach((comment) => this._list.insert(comment));
-        this._total = response.meta.total;
-        this._loadedPages += 1;
-      },
-    );
+    this.page = this._loadedPages + 1;
+    const outcome = await this.listing.run();
+    if (outcome.kind !== 'success') return;
+    outcome.value.data.forEach((comment) => this._list.insert(comment));
+    this._total = outcome.value.meta.total;
+    this._loadedPages += 1;
   }
 
   get comments(): CommentItem[] {
@@ -91,31 +135,17 @@ export class CommentListState extends AbstractHttpState<CommentListingResponse> 
   }
 
   async createComment(content: string): Promise<void> {
-    const replyingTo = this._replyingTo;
-
-    const comment = await ApiClient.comment.createComment(
-      this.imageId,
-      content,
-      replyingTo?.id,
-    );
-
-    this._list.insert(comment);
+    await this.creation(content, this._replyingTo?.id);
     this.clearInputState();
   }
 
-  async updateComment(commentId: string, content: string): Promise<void> {
-    await ApiClient.comment.updateComment(commentId, content);
-    this._list.patch(commentId, {
-      content,
-      displayContent: content,
-      isEdited: true,
-    });
+  async updateComment(id: string, content: string): Promise<void> {
+    await this.update(id, content);
     this._editingComment = null;
   }
 
-  async deleteComment(commentId: string): Promise<void> {
-    await ApiClient.comment.deleteComment(commentId);
-    this._list.patch(commentId, { isDeleted: true });
+  async deleteComment(id: string): Promise<void> {
+    await this.deletion(id);
   }
 
   startReply(comment: CommentItem): void {

@@ -1,5 +1,4 @@
 <script lang="ts">
-  import { ApiClient } from '@slink/api';
   import {
     ExploreGridView,
     ExploreListView,
@@ -24,8 +23,9 @@
   import type { BookmarkItem, ImageListingItem } from '@slink/api/Response';
 
   import { supportedViewModes } from '@slink/lib/settings';
-  import { images } from '@slink/lib/state/entity';
+  import { Bookmarks } from '@slink/lib/state/bookmarks.svelte';
   import * as listings from '@slink/lib/state/feed/listings';
+  import { use } from '@slink/lib/state/use';
   import { messages } from '@slink/lib/utils/i18n/messages/toast.language';
 
   import { toast } from '@slink/utils/ui/toast-sonner.svelte';
@@ -41,7 +41,7 @@
   );
 
   const { feed } = listings.bookmarks.open(data);
-  const store = images();
+  const commands = use(Bookmarks);
   const items = $derived(feed.items.map(({ image }) => image));
   function media({ image }: BookmarkItem) {
     if ('url' in image) return image;
@@ -50,8 +50,7 @@
   async function remove(id: string) {
     if (!feed.has(id)) return;
     try {
-      await ApiClient.bookmark.removeBookmark(id);
-      store.patch(id, { isBookmarked: false });
+      await commands.remove(id);
     } catch {
       toast.error(messages.bookmark.failedToUpdate);
     }

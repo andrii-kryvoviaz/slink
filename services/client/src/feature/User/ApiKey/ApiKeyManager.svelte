@@ -11,13 +11,15 @@
   import { Dialog } from '@slink/ui/components/dialog';
   import { onMount } from 'svelte';
 
-  import { useApiKeyStore } from '#lib/state/ApiKeyStore.svelte.js';
+  import { Keys } from '#lib/state/ApiKeyStore.svelte.js';
   import Icon from '@iconify/svelte';
 
   import { HttpException } from '@slink/api/Exceptions';
   import type { ApiKeyResponse } from '@slink/api/Resources/ApiKeyResource';
 
-  const apiKeyStore = useApiKeyStore();
+  import { use } from '@slink/lib/state/use';
+
+  const apiKeyStore = use(Keys);
   const apiKeyService = new ApiKeyService();
 
   let state: ApiKeyManagerState = $state({

@@ -96,6 +96,7 @@
                 type="button"
                 class="text-info hover:text-info-text"
                 onclick={onChangeProvider}
+                disabled={formState.isSubmitting}
               >
                 Change
               </button>

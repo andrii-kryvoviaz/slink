@@ -5,9 +5,11 @@
     type ButtonAttributes,
   } from '@slink/ui/components/button/index.js';
 
+  import { use } from '@slink/lib/state';
+
   import { cn } from '@slink/utils/ui/index.js';
 
-  import { useSidebar } from './context.svelte.js';
+  import { Sidebar } from './context.svelte.js';
 
   let {
     ref = $bindable(null),
@@ -16,7 +18,7 @@
     ...restProps
   }: ButtonAttributes = $props();
 
-  const sidebar = useSidebar();
+  const current = use(Sidebar);
 </script>
 
 <Button
@@ -29,7 +31,7 @@
   type="button"
   onclick={(e) => {
     onclick?.(e);
-    sidebar.toggle();
+    current.toggle();
   }}
   {...restProps}
 >

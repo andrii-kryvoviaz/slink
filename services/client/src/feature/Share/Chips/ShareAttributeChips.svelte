@@ -1,13 +1,15 @@
 <script lang="ts">
+  import ExpirationPicker from '@slink/feature/Share/Controls/ExpirationPicker/ExpirationPicker.svelte';
+  import PasswordPicker from '@slink/feature/Share/Controls/PasswordPicker/PasswordPicker.svelte';
+  import { controls } from '@slink/feature/Share/Controls/Popover.theme';
+  import { Share } from '@slink/feature/Share/State/Context';
   import { FormattedDate } from '@slink/feature/Text';
   import type { Snippet } from 'svelte';
 
   import { plural } from '#lib/utils/i18n/index.js';
 
-  import ExpirationPicker from '../Controls/ExpirationPicker/ExpirationPicker.svelte';
-  import PasswordPicker from '../Controls/PasswordPicker/PasswordPicker.svelte';
-  import { controls } from '../Controls/Popover.theme';
-  import { getShareControls } from '../State/Context';
+  import { use } from '@slink/lib/state/use';
+
   import ChipPopover from './ChipPopover.svelte';
 
   interface Props {
@@ -16,7 +18,7 @@
 
   let { prepend }: Props = $props();
 
-  const share = getShareControls();
+  const share = use(Share);
 
   let expirationOpen = $state(false);
   let passwordOpen = $state(false);

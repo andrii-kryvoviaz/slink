@@ -1,10 +1,8 @@
 import { ApiClient } from '@slink/api';
 
-import { bindRequestState } from '#lib/utils/store/bindRequestState.svelte.js';
-
 import { BadRequestException } from '@slink/api/Exceptions/BadRequestException';
-import { ReactiveState } from '@slink/api/ReactiveState';
 
+import { mutation } from '@slink/lib/state/core/mutation.svelte';
 import { messages } from '@slink/lib/utils/i18n/messages/toast.language';
 
 import { toast } from '@slink/utils/ui/toast-sonner.svelte';
@@ -20,20 +18,24 @@ export class ShareUnlockState {
   private _password: string = $state('');
   private _revealed: boolean = $state(false);
 
-  private _unlock = bindRequestState<void>(
-    ReactiveState<void>((shareId: string, password: string) =>
-      ApiClient.share.unlock(shareId, password),
-    ),
+  private readonly _unlock = mutation(
+    (_signal: AbortSignal, id: string, password: string) =>
+      ApiClient.share.unlock(id, password),
+    {
+      success: () => {
+        window.location.reload();
+      },
+      error: (cause, _id, _password) => {
+        if (cause instanceof BadRequestException)
+          toast.error(messages.share.locked.invalid);
+        else toast.error(messages.share.locked.error);
+        this._password = '';
+        this._config.onFailure?.();
+      },
+    },
   );
-
   constructor(config: ShareUnlockConfig) {
     this._config = config;
-
-    $effect(() => {
-      return () => {
-        this._unlock.dispose();
-      };
-    });
   }
 
   get password(): string {
@@ -49,11 +51,11 @@ export class ShareUnlockState {
   }
 
   get isSubmitting(): boolean {
-    return this._unlock.isLoading;
+    return this._unlock.pending;
   }
 
   get isDisabled(): boolean {
-    return this._password.length === 0 || this._unlock.isLoading;
+    return this._password.length === 0 || this._unlock.pending;
   }
 
   toggleReveal = (): void => {
@@ -65,23 +67,9 @@ export class ShareUnlockState {
       return;
     }
 
-    await this._unlock.run(this._config.shareId, this._password);
-
-    const error = this._unlock.error;
-
-    if (error) {
-      if (error instanceof BadRequestException) {
-        toast.error(messages.share.locked.invalid);
-      } else {
-        toast.error(messages.share.locked.error);
-      }
-
-      this._password = '';
-      this._config.onFailure?.();
-      return;
-    }
-
-    window.location.reload();
+    try {
+      await this._unlock(this._config.shareId, this._password);
+    } catch {}
   };
 }
 

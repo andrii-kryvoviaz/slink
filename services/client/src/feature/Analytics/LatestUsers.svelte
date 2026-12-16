@@ -8,70 +8,61 @@
     UserRoleBadge,
     UserStatus as UserStatusBadge,
   } from '@slink/feature/User';
-  import { onMount } from 'svelte';
+  import { onDestroy } from 'svelte';
 
   import { formatDate } from '#lib/utils/date.svelte.js';
   import Icon from '@iconify/svelte';
   import { fade, fly } from 'svelte/transition';
 
-  import { ReactiveState } from '@slink/api/ReactiveState';
   import type { UserListFilter } from '@slink/api/Request/UserRequest';
-  import type { UserListingResponse } from '@slink/api/Response';
 
-  import { users } from '@slink/lib/state/entity';
+  import { Users } from '@slink/lib/state/entity';
+  import { use } from '@slink/lib/state/use';
+  import { debounce } from '@slink/lib/utils/time/debounce';
 
-  const {
-    run: fetchUsers,
-    data: response,
-    isLoading,
-    status,
-  } = ReactiveState<UserListingResponse>(
-    (filter: UserListFilter) => {
-      return ApiClient.user.getUsers(1, filter);
-    },
-    { debounce: 300 },
-  );
-
+  const users = use(Users);
+  const timing = { search: 300 } as const;
   let filterParams: UserListFilter = $state({
     orderBy: 'createdAt',
     order: 'desc',
     limit: 6,
   });
+  const listing = users.query(
+    () => filterParams,
+    (_signal, filter) => ApiClient.user.getUsers(1, filter),
+  );
 
-  onMount(() => {
-    fetchUsers(filterParams);
-  });
+  const delayed = debounce((search: string) => {
+    filterParams = { ...filterParams, searchTerm: search };
+  }, timing.search);
+  onDestroy(() => delayed.cancel());
 
   const handleSearch = (event: Event) => {
     const target = event.target as HTMLInputElement;
     searchValue = target.value;
 
-    filterParams = {
-      ...filterParams,
-      searchTerm: target.value,
-    };
-
-    fetchUsers(filterParams);
+    delayed(target.value);
   };
 
   const clearSearch = () => {
+    delayed.cancel();
     searchValue = '';
     filterParams = {
       ...filterParams,
       searchTerm: '',
     };
-    fetchUsers(filterParams);
   };
 
-  let isEmpty = $derived(!$response?.data.length);
-  let isLoaded = $derived($status === 'finished' && !isEmpty);
-  let isInitialLoading = $derived(
-    $status === 'idle' || ($isLoading && !$response),
-  );
+  let isEmpty = $derived(listing.empty);
+  let isLoaded = $derived(!listing.loading && !listing.error && !isEmpty);
+  let isInitialLoading = $derived(listing.loading);
   let searchValue = $state('');
 
-  const store = users();
-  const shown = $derived(store.apply($response?.data ?? []));
+  const shown = $derived(listing.items);
+
+  const fetchUsers = () => {
+    void listing.refresh();
+  };
 </script>
 
 <Card variant="enhanced" rounded="xl" shadow="lg">
@@ -89,8 +80,8 @@
       <div class="flex items-center gap-2">
         <RefreshButton
           size="sm"
-          loading={$isLoading}
-          onclick={() => fetchUsers(filterParams)}
+          loading={listing.loading || listing.refreshing}
+          onclick={() => fetchUsers()}
         />
         <div class="relative">
           <div
@@ -143,6 +134,8 @@
             </div>
           {/each}
         </div>
+      {:else if listing.error}
+        <p role="alert">Could not load users</p>
       {:else if isEmpty}
         <div
           class="flex flex-col items-center justify-center py-12 text-center"
@@ -165,7 +158,7 @@
               : 'Users will appear here once they join'}
           </p>
         </div>
-      {:else if isLoaded && $response}
+      {:else if isLoaded}
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           {#each shown as user, index (user.id)}
             <div
@@ -206,7 +199,7 @@
           {/each}
         </div>
 
-        {#if $response.meta.total > (filterParams.limit || 6)}
+        {#if (listing.meta?.total ?? 0) > (filterParams.limit || 6)}
           <div class="pt-4 mt-4 border-t border-border/60 dark:border-border">
             <a
               href="/admin/user"
@@ -215,7 +208,7 @@
               <span class="font-medium">View all users</span>
               <div class="flex items-center gap-2">
                 <span class="text-foreground-subtle">
-                  {$response.meta.total} total
+                  {listing.meta?.total} total
                 </span>
                 <Icon
                   icon="heroicons:arrow-right"

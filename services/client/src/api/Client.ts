@@ -1,5 +1,4 @@
 import { browser } from '$app/env';
-import { refreshAll } from '$app/navigation';
 
 import {
   BadRequestException,
@@ -36,6 +35,8 @@ import { locked } from '@slink/api/Response/Error/Locked';
 import { failure } from '@slink/api/Response/Error/ViolationResponse';
 import type { RequestMapper } from '@slink/api/Type/RequestMapper';
 import type { RequestOptions } from '@slink/api/Type/RequestOptions';
+
+import { refresh } from '@slink/lib/routing/refresh';
 
 const RESOURCES = {
   image: ImageResource,
@@ -210,7 +211,7 @@ export class Client {
 
     if (browser && response.headers.has('x-auth-refreshed')) {
       this.emit({ event: 'auth-refreshed' });
-      refreshAll();
+      refresh();
     }
 
     if (response.status === HttpStatus.NoContent) {

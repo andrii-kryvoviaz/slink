@@ -4,7 +4,7 @@ import { toast } from '#lib/utils/ui/toast-sonner.svelte.js';
 import type { ImageListingItem } from '@slink/api/Response';
 
 import type { Selection } from '@slink/lib/state/core/selection.svelte';
-import type { Store } from '@slink/lib/state/entity';
+import type { Images } from '@slink/lib/state/entity';
 
 export type BatchResult = {
   processed: string[];
@@ -59,7 +59,7 @@ export class BatchContext {
 
   constructor(
     private readonly _selection: Selection<ImageListingItem>,
-    readonly images: Store<ImageListingItem>,
+    readonly images: Images,
   ) {}
 
   async execute<T>(fn: () => Promise<T>): Promise<T | null> {

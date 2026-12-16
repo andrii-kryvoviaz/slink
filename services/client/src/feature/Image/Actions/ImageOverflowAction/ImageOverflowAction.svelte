@@ -1,5 +1,10 @@
 <script lang="ts">
   import {
+    actionButtonVariants,
+    iconSizeVariants,
+  } from '@slink/feature/Image/Actions/actions.theme';
+  import { Actions } from '@slink/feature/Image/Actions/context';
+  import {
     ButtonGroupItem,
     DropdownSimple,
     DropdownSimpleGroup,
@@ -8,8 +13,7 @@
 
   import Icon from '@iconify/svelte';
 
-  import { actionButtonVariants, iconSizeVariants } from '../actions.theme';
-  import { getImageActionsContext } from '../context';
+  import { use } from '@slink/lib/state';
 
   interface Props {
     children: Snippet;
@@ -17,7 +21,7 @@
 
   let { children }: Props = $props();
 
-  const context = getImageActionsContext();
+  const context = use(Actions);
   const { actions } = context;
 
   const iconClass = $derived(iconSizeVariants({ layout: context.layout }));

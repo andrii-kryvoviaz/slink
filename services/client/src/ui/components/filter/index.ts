@@ -40,11 +40,6 @@ export {
 };
 
 export {
-  FilterSearchState,
-  getFilterContainerContext,
-  setFilterContainerContext,
-  getFilterSearchContext,
-  setFilterSearchContext,
   type FilterContainerContext,
   type FilterSearchAccessors,
 } from './context.svelte';

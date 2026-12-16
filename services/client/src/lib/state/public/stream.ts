@@ -34,8 +34,8 @@ type Head = (
 ) => Listing<PublicImage>;
 
 const heads = {
-  prepend: ({ data, meta }, rows, cursor) => ({
-    data: [...data, ...rows],
+  prepend: ({ data, meta }, _rows, cursor) => ({
+    data,
     meta: { ...meta, nextCursor: cursor },
   }),
   trimmed: ({ data, meta }, _rows, cursor) => ({
@@ -64,19 +64,25 @@ const catchup: Catchup<PublicImage, SearchFilter, PublicImage> = async (
   }
   if (!sync && !arrivals.size) return;
   const settle = feed.mark();
-  const batch = {
-    rows,
-    arrivals: new Map(arrivals),
-    size: feed.pages.size,
-    more: feed.more,
-    sync,
-  };
-  const snapshot = await read(batch, list, signal, (id) => loaded.has(id));
-  if (!snapshot || signal.aborted) return;
-  const head = heads[snapshot.kind](snapshot, rows, feed.pages.nextCursor);
-  feed.seed(head, settle);
-  for (const [id, image] of batch.arrivals) {
-    if (arrivals.get(id) === image) arrivals.delete(id);
+  try {
+    const batch = {
+      rows,
+      arrivals: new Map(arrivals),
+      size: feed.pages.size,
+      more: feed.more,
+      sync,
+    };
+    const snapshot = await read(batch, list, signal, (id) => loaded.has(id));
+    if (!snapshot || signal.aborted) return;
+    const head = heads[snapshot.kind](snapshot, rows, feed.pages.nextCursor);
+    let carried: string[] = [];
+    if (snapshot.kind === 'prepend') carried = rows.map(({ id }) => id);
+    feed.seed(head, settle, carried);
+    for (const [id, image] of batch.arrivals) {
+      if (arrivals.get(id) === image) arrivals.delete(id);
+    }
+  } finally {
+    settle.close();
   }
 };
 

@@ -1,5 +1,6 @@
 <script lang="ts">
   import { Item, Popover as SharePopover } from '@slink/feature/Share';
+  import type { Rows } from '@slink/feature/Share/State/State.svelte';
   import { Button } from '@slink/ui/components/button';
 
   import Icon from '@iconify/svelte';
@@ -8,16 +9,14 @@
 
   interface Props {
     share: ShareListItemResponse;
-    onUnpublished: (id: string) => Promise<void> | void;
-    onExpiration: (date: string | null) => void;
-    onPassword: (required: boolean) => void;
+    feed: Rows;
   }
 
-  let { share, onUnpublished, onExpiration, onPassword }: Props = $props();
+  let { share, feed }: Props = $props();
 </script>
 
 <div class="flex items-center justify-end">
-  <Item {share} {onUnpublished} {onExpiration} {onPassword}>
+  <Item {share} {feed}>
     {#snippet children(state)}
       <SharePopover triggerLabel="Share actions" onUnpublish={state.unpublish}>
         {#snippet trigger()}

@@ -1,9 +1,11 @@
 <script lang="ts">
   import { Toolbar as ToolbarPrimitive } from 'bits-ui';
 
+  import { provide } from '@slink/lib/state';
+
   import { cn } from '@slink/utils/ui/index.js';
 
-  import { type ToolbarTone, setToolbarContext } from './context';
+  import { Toolbar, type ToolbarTone } from './context';
   import { toolbarVariants } from './toolbar.theme';
 
   interface Props extends ToolbarPrimitive.RootProps {
@@ -17,7 +19,13 @@
     ...restProps
   }: Props = $props();
 
-  setToolbarContext({ tone, surface: 'toolbar', withinRoot: true });
+  provide(Toolbar, {
+    get tone() {
+      return tone;
+    },
+    surface: 'toolbar',
+    withinRoot: true,
+  });
 </script>
 
 <ToolbarPrimitive.Root

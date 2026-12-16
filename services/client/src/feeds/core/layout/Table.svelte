@@ -1,4 +1,5 @@
 <script lang="ts" generics="T extends object">
+  import { Listing } from '@slink/feeds/core/context';
   import {
     ColumnToggle,
     type DataTableFeatures,
@@ -8,8 +9,8 @@
   import { type Snippet, onDestroy } from 'svelte';
 
   import type { ViewMode } from '@slink/lib/settings';
+  import { use } from '@slink/lib/state/use';
 
-  import { use } from '../context';
   import * as layout from './state.svelte';
 
   interface Props {
@@ -22,7 +23,7 @@
 
   let { is, columns, sorting, onSort, children }: Props = $props();
 
-  const scope = use();
+  const scope = use(Listing);
   const table = useDataTable<T>({
     get columns() {
       return columns;
@@ -39,7 +40,7 @@
   });
 
   onDestroy(
-    layout.use().register({
+    use(layout.Layout).register({
       get is() {
         return is;
       },

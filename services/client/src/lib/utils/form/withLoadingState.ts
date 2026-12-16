@@ -1,6 +1,6 @@
 import type { ActionResult } from '$app/forms';
-import { refreshAll } from '$app/navigation';
-import type { Writable } from 'svelte/store';
+
+import { refresh } from '@slink/lib/routing/refresh';
 
 type WithLoadingStateOptions = {
   reset?: boolean;
@@ -11,11 +11,11 @@ type WithLoadingStateOptions = {
 };
 
 export function withLoadingState(
-  loading: Writable<boolean>,
+  loading: (value: boolean) => void,
   options: WithLoadingStateOptions = {},
 ) {
   return () => {
-    loading.set(true);
+    loading(true);
     options.onSubmit?.();
 
     return async ({
@@ -23,22 +23,22 @@ export function withLoadingState(
       update,
     }: {
       result: ActionResult;
-      update: Function;
+      update: (options?: { reset?: boolean }) => Promise<void>;
     }) => {
-      loading.set(false);
+      loading(false);
 
       if (options.invalidate) {
-        await refreshAll();
+        await refresh();
       }
 
       await update({ reset: options.reset });
 
       if (result.type === 'success') {
-        await options.onSuccess?.(result.data as Record<string, unknown>);
+        await options.onSuccess?.(result.data ?? {});
       }
 
       if (result.type === 'failure') {
-        await options.onError?.(result.data as Record<string, unknown>);
+        await options.onError?.(result.data ?? {});
       }
     };
   };

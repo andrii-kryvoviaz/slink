@@ -1,11 +1,14 @@
 <script lang="ts">
+  import { Share } from '@slink/feature/Share/State/Context';
+  import StatusIndicator from '@slink/feature/Share/StatusIndicator/StatusIndicator.svelte';
+  import type { ShareStatusKind } from '@slink/feature/Share/share.theme';
+
   import { plural } from '#lib/utils/i18n/index.js';
   import Icon from '@iconify/svelte';
   import { fly } from 'svelte/transition';
 
-  import { getShareControls } from '../State/Context';
-  import StatusIndicator from '../StatusIndicator/StatusIndicator.svelte';
-  import type { ShareStatusKind } from '../share.theme';
+  import { use } from '@slink/lib/state/use';
+
   import PasswordPicker from './PasswordPicker/PasswordPicker.svelte';
   import { controls } from './Popover.theme';
 
@@ -16,7 +19,7 @@
 
   let { onBack, onApply }: Props = $props();
 
-  const passwordState = getShareControls().password;
+  const passwordState = use(Share).password;
 
   const statusKind = $derived<ShareStatusKind | null>(passwordState.status);
 

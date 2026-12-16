@@ -16,15 +16,19 @@
   import '@slink/app.css';
 
   import { afterNavigate } from '$app/navigation';
-  import { page } from '$app/state';
 
   import { mode } from '@slink/lib/actions/mode';
   import { theme } from '@slink/lib/actions/theme';
   import { isAdmin } from '@slink/lib/auth/utils';
   import { customization } from '@slink/lib/settings';
-  import Stores from '@slink/lib/state/entity/Stores.svelte';
+  import { Preferences } from '@slink/lib/settings/UserSettings.svelte';
+  import { StateProvider, provide } from '@slink/lib/state';
+  import { Storage } from '@slink/lib/state/StorageUsageStore.svelte';
+  import { Updates } from '@slink/lib/state/UpdateCheck.svelte';
 
-  const { settings } = page.data;
+  import { toast } from '@slink/utils/ui/toast-sonner.svelte';
+
+  import type { LayoutProps } from './$types';
 
   let scrollAreaRef = $state<HTMLElement | null>(null);
 
@@ -40,7 +44,10 @@
     }
   });
 
-  let { data, children } = $props();
+  let { data, children }: LayoutProps = $props();
+  provide(Preferences, () => data.settings);
+  const settings = $derived(data.settings);
+  $effect(() => settings.persist());
   let user = $derived(data.user);
   let sidebarGroups = $derived(data.sidebarGroups || []);
   let isDemoMode = $derived(!!data.globalSettings?.demo?.enabled);
@@ -48,7 +55,13 @@
 
   let showSidebar = $derived(!!user);
 
-  const roles = $derived(user?.roles.toSorted().join());
+  const identity = $derived(
+    JSON.stringify({ id: user?.id, roles: user?.roles.toSorted() }),
+  );
+  $effect.pre(() => {
+    void identity;
+    return () => toast.dismiss();
+  });
 </script>
 
 <svelte:head>
@@ -70,18 +83,22 @@
   use:theme={settings.theme}
 >
   <Sidebar.Provider bind:open={settings.sidebar.expanded}>
-    {#if showSidebar}
-      <AppSidebar
-        config={{
-          user: user || undefined,
-          groups: sidebarGroups,
-          showAdmin: userIsAdmin,
-          showSystemItems: true,
-          showUploadItem:
-            !!user || !!data.globalSettings?.access?.allowGuestUploads,
-        }}
-      />
-    {/if}
+    {#key identity}
+      {#if showSidebar}
+        <StateProvider slices={{ Storage }}>
+          <AppSidebar
+            config={{
+              user: user || undefined,
+              groups: sidebarGroups,
+              showAdmin: userIsAdmin,
+              showSystemItems: true,
+              showUploadItem:
+                !!user || !!data.globalSettings?.access?.allowGuestUploads,
+            }}
+          />
+        </StateProvider>
+      {/if}
+    {/key}
     <Sidebar.Inset class="bg-transparent">
       <header
         class="group-has-data-[collapsible=icon]/sidebar-wrapper:h-12 flex h-16 shrink-0 items-center justify-between gap-2 transition-[width,height] ease-linear border-b border-muted relative"
@@ -95,24 +112,26 @@
             />
           </div>
         {/if}
-        <Navbar
-          user={user || undefined}
-          showLogo={!showSidebar}
-          showLoginButton={!user}
-          showUploadButton={!!user ||
-            !!data.globalSettings?.access?.allowGuestUploads}
-        >
-          {#snippet modeSwitch()}
-            <ModeSwitchHoverCard showPreferencesLink={!!user}>
-              <ModeSwitch
-                checked={settings.dark}
-                variant="default"
-                animation="none"
-                on={{ change: (mode) => (settings.mode = mode) }}
-              />
-            </ModeSwitchHoverCard>
-          {/snippet}
-        </Navbar>
+        {#key identity}
+          <Navbar
+            user={user || undefined}
+            showLogo={!showSidebar}
+            showLoginButton={!user}
+            showUploadButton={!!user ||
+              !!data.globalSettings?.access?.allowGuestUploads}
+          >
+            {#snippet modeSwitch()}
+              <ModeSwitchHoverCard showPreferencesLink={!!user}>
+                <ModeSwitch
+                  checked={settings.dark}
+                  variant="default"
+                  animation="none"
+                  on={{ change: (mode) => (settings.mode = mode) }}
+                />
+              </ModeSwitchHoverCard>
+            {/snippet}
+          </Navbar>
+        {/key}
       </header>
       {#if isDemoMode}
         <DemoNotice visible={true} />
@@ -124,16 +143,18 @@
           type="scroll"
           orientation="vertical"
         >
-          {#key user?.id}
-            {#key roles}
-              <Stores>
-                {@render children?.()}
-              </Stores>
-            {/key}
+          {#key identity}
+            <StateProvider>
+              {@render children?.()}
+            </StateProvider>
           {/key}
         </ScrollArea>
 
-        <AppFooter />
+        {#key identity}
+          <StateProvider slices={{ Updates }}>
+            <AppFooter />
+          </StateProvider>
+        {/key}
       </div>
     </Sidebar.Inset>
   </Sidebar.Provider>

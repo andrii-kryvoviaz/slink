@@ -1,9 +1,10 @@
 <script lang="ts">
+  import { Listing } from '@slink/feeds/core/context';
   import { Button } from '@slink/ui/components/button';
 
-  import { use } from '../context';
+  import { use } from '@slink/lib/state/use';
 
-  const { feed } = use();
+  const { feed } = use(Listing);
 </script>
 
 <div class="flex items-center justify-center gap-3 py-4">

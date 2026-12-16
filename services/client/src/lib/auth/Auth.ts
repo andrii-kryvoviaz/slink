@@ -8,7 +8,7 @@ import type { CookieManager } from '@slink/lib/auth/CookieManager';
 import { Session } from '@slink/lib/auth/Session';
 import type { TokenPair } from '@slink/lib/auth/Type/TokenPair';
 import { parseJwt } from '@slink/lib/auth/parseJwt';
-import { accountSettingsPolicy } from '@slink/lib/settings/SettingsPolicy';
+import { reset } from '@slink/lib/settings/SettingsPolicy';
 
 type Credentials = {
   username: string;
@@ -83,6 +83,7 @@ export class Auth {
       api,
     );
 
+    reset(cookieManager);
     cookieManager.deleteCookie('createdUserId');
 
     return user;
@@ -146,13 +147,13 @@ export class Auth {
     const refreshToken = cookies.get('refreshToken');
     const sessionId = cookies.get('sessionId');
 
+    reset(cookieManager);
+
     if (!refreshToken && !sessionId) {
       return;
     }
 
     cookieManager.deleteCookie('refreshToken');
-
-    cookieManager.use(accountSettingsPolicy).clear();
 
     if (sessionId) {
       await Session.destroy(cookies, cookieManager);

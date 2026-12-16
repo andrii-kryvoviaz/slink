@@ -1,12 +1,11 @@
-import type { Locator, Page, Route } from '@playwright/test';
-
-import { expect, test } from '../fixtures/auth.fixture';
-import type { ApiClient } from '../helpers/api';
+import { expect, test } from '@e2e/fixtures/auth.fixture';
+import type { ApiClient } from '@e2e/helpers/api';
 import {
   createSsoProvider,
   deleteSsoProviders,
   storedAutoRedirectProviderId,
-} from '../helpers/ssoProviders';
+} from '@e2e/helpers/ssoProviders';
+import type { Locator, Page, Route } from '@playwright/test';
 
 const SLUG_PREFIX = 'e2e-autoredirect';
 
@@ -632,18 +631,16 @@ test.describe('Admin SSO auto-redirect setting', { tag: '@serial' }, () => {
     expect(counter.posts).toBe(2);
   });
 
-  test('rejects a pick from a list reopened before the save starts', async ({
+  test('starts saving immediately and blocks a second keyboard pick while held', async ({
     page,
     api,
     settingsApi,
     ssoSettingsPage,
   }) => {
     await settingsApi.set('user', { autoRedirectProviderId: null });
-
     const first = await createSsoProvider(api, SLUG_PREFIX);
     const second = await createSsoProvider(api, SLUG_PREFIX);
     const trigger = ssoSettingsPage.autoRedirectTrigger;
-
     const firstOption = page.getByRole('option', {
       name: first.name,
       exact: true,
@@ -652,57 +649,70 @@ test.describe('Admin SSO auto-redirect setting', { tag: '@serial' }, () => {
       name: second.name,
       exact: true,
     });
-
     const counter = countSettingsPosts(page);
     const hold = await holdFirstSettingsPost(page);
+    const timing = { frame: 16 } as const;
 
     await ssoSettingsPage.gotoWithPausedClock(async () => {
       await ssoSettingsPage.gotoList();
       await expect(trigger).toContainText('None');
     });
-
     await ssoSettingsPage.clickUntilOnPausedClock(trigger, firstOption);
-    await firstOption.click();
-    await expect(async () => {
-      await page.clock.runFor(16);
-      await expect(page.getByRole('option')).toHaveCount(0, { timeout: 100 });
-    }).toPass({ timeout: 5000 });
+    const sent = page.waitForRequest(
+      (request) =>
+        request.method() === 'POST' && request.url().endsWith('/api/settings'),
+    );
+    const saved = page.waitForResponse(
+      (response) =>
+        response.request().method() === 'POST' &&
+        response.url().endsWith('/api/settings'),
+    );
+    try {
+      await firstOption.click();
+      const request = await sent;
+      expect(request.postDataJSON().category).toBe('user');
+      expect(counter.posts).toBe(1);
+      await page.clock.runFor(timing.frame);
+      await expect(page.getByRole('option')).toHaveCount(0);
+      await expect(trigger).toHaveAttribute('aria-disabled', 'true');
+      await expect(trigger).not.toHaveAttribute('disabled');
 
-    await page.keyboard.press('Enter');
-    await expect(async () => {
-      await page.clock.runFor(16);
-      await expect(secondOption).toBeVisible({ timeout: 100 });
-    }).toPass({ timeout: 5000 });
-    expect(counter.posts).toBe(0);
+      await trigger.focus();
+      await page.keyboard.press('Enter');
+      await page.clock.runFor(timing.frame);
+      if (await secondOption.isVisible()) {
+        const ariaDisabled = await secondOption.getAttribute('aria-disabled');
+        const dataDisabled = await secondOption.getAttribute('data-disabled');
+        expect(ariaDisabled === 'true' || dataDisabled !== null).toBe(true);
+      } else {
+        await expect(page.getByRole('option')).toHaveCount(0);
+      }
+      await page.keyboard.press('ArrowDown');
+      await page.keyboard.press('Enter');
+      await page.clock.runFor(timing.frame);
+      await expect(trigger).toContainText(first.name);
+      await expect(trigger).not.toContainText(second.name);
+      expect(counter.posts).toBe(1);
 
-    await page.clock.runFor(300);
-    await hold.intercepted;
-
-    await expect(secondOption).toBeVisible();
-    const ariaDisabled = await secondOption.getAttribute('aria-disabled');
-    const dataDisabled = await secondOption.getAttribute('data-disabled');
-    expect(ariaDisabled === 'true' || dataDisabled !== null).toBe(true);
-    await expect(trigger).toContainText(first.name);
-    await expect(trigger).not.toContainText(second.name);
-    expect(counter.posts).toBe(1);
-
-    await secondOption.click({ force: true });
-
-    hold.release();
-    await page.clock.runFor(500);
-    if (await page.getByRole('option').count()) {
-      await page.keyboard.press('Escape');
+      hold.release();
+      await page.clock.resume();
+      expect((await saved).ok()).toBe(true);
+      await expect(trigger).not.toHaveAttribute('aria-disabled', 'true');
+      if (await page.getByRole('option').count())
+        await page.keyboard.press('Escape');
+      await expect.poll(() => storedAutoRedirectProviderId(api)).toBe(first.id);
+      await expect(trigger).toContainText(first.name);
+      expect(counter.posts).toBe(1);
+      await page.unroute('**/api/settings');
+      await page.reload();
+      await expect(trigger).toContainText(first.name);
+      expect(await storedAutoRedirectProviderId(api)).toBe(first.id);
+      expect(counter.posts).toBe(1);
+    } finally {
+      hold.release();
+      await page.clock.resume();
+      await saved.catch(() => undefined);
     }
-
-    await expect.poll(() => storedAutoRedirectProviderId(api)).toBe(first.id);
-    await expect(trigger).toContainText(first.name);
-    await page.clock.runFor(400);
-    expect(counter.posts).toBe(1);
-
-    await page.unroute('**/api/settings');
-    await page.clock.resume();
-    await page.reload();
-    await expect(trigger).toContainText(first.name);
   });
 
   test('keeps the first pick after a failed save in another category', async ({

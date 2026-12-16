@@ -1,17 +1,18 @@
 <script lang="ts">
   import StorageUsageDisplay from '@slink/feature/Storage/StorageUsageWidget/StorageUsageDisplay.svelte';
   import * as HoverCard from '@slink/ui/components/hover-card/index.js';
-  import { useSidebar } from '@slink/ui/components/sidebar/index.js';
+  import { State as Model } from '@slink/ui/components/sidebar/index.js';
   import { onMount } from 'svelte';
 
   import { page } from '$app/state';
   import Icon from '@iconify/svelte';
   import { fade } from 'svelte/transition';
 
-  import { useStorageUsageStore } from '@slink/lib/state/StorageUsageStore.svelte';
+  import { use } from '@slink/lib/state';
+  import { Storage } from '@slink/lib/state/StorageUsageStore.svelte';
 
-  const sidebar = useSidebar();
-  const storageStore = useStorageUsageStore();
+  const current = use(Model);
+  const storageStore = use(Storage);
 
   onMount(() => {
     if (storageStore.isDisabled) return;
@@ -29,7 +30,7 @@
 </script>
 
 {#if !storageStore.isDisabled && shouldShow}
-  {#if sidebar.state === 'expanded'}
+  {#if current.state === 'expanded'}
     <div in:fade={{ duration: 300, delay: 200 }}>
       <StorageUsageDisplay data={storageData} {error} />
     </div>

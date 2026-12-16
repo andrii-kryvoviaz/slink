@@ -1,5 +1,4 @@
 import { ApiClient } from '@slink/api';
-import { createContext } from 'svelte';
 
 import { SvelteSet } from 'svelte/reactivity';
 
@@ -29,7 +28,7 @@ function appendable(feed: MediaFeed['feed'] | undefined) {
 
 const limits = { render: 1, preload: 2, remaining: 3 } as const;
 
-export class PostViewerState {
+export class Viewer {
   private selection = $state.raw<{ source: Source; id: string }>();
   private opened = $state(false);
   private request = $state.raw<{ id: string; phase: 'loading' | 'failed' }>();
@@ -173,5 +172,3 @@ export class PostViewerState {
     }
   }
 }
-
-export const [getViewer, setViewer] = createContext<PostViewerState>();

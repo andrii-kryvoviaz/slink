@@ -52,5 +52,3 @@ export type {
   ModalAnimation,
   ModalSize,
 } from './modal.theme.js';
-
-export { getModalContext, getModalVariant } from './modal-context.js';

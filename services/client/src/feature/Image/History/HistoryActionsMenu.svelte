@@ -24,7 +24,7 @@
 
   let { image = $bindable() }: Props = $props();
 
-  const { settings } = page.data;
+  const settings = $derived(page.data.settings);
   let anchor = $state<HTMLElement>();
 </script>
 
@@ -124,7 +124,6 @@
         onCreate={() => actions.create('collection')}
         variant="popover"
         onClose={() => (actions.overlays.collection = false)}
-        onToggle={actions.handleCollectionToggle}
       >
         {#snippet title()}Add to collection{/snippet}
       </CollectionPicker>
@@ -142,7 +141,6 @@
         onCreate={() => actions.create('tag')}
         variant="popover"
         onClose={() => (actions.overlays.tag = false)}
-        onToggle={actions.handleTagToggle}
       >
         {#snippet title()}Manage tags{/snippet}
       </TagPicker>

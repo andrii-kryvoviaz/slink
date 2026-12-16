@@ -73,7 +73,7 @@
     });
   };
 
-  const fileDrop = Dropzone.createFileDropState({
+  const fileDrop = new Dropzone.Dropzone({
     disabled: () => disabled,
     multiple: () => allowMultiple,
     accept: isAcceptedMedia,

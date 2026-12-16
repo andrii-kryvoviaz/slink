@@ -1,12 +1,14 @@
-import { ApiClient } from '@slink/api';
+import { onDestroy } from 'svelte';
 
 import type { Tag, TagOrderBy } from '@slink/api/Resources/TagResource';
 
 import type { ViewMode } from '@slink/lib/settings';
+import { signal } from '@slink/lib/state';
 import type { Feed, Initial } from '@slink/lib/state/core/feed/Feed.svelte';
-import { type Store, tags } from '@slink/lib/state/entity';
+import { Tags as Catalog } from '@slink/lib/state/entity';
 import * as listings from '@slink/lib/state/feed/listings';
 import { Tree } from '@slink/lib/state/tag/Tree.svelte';
+import { use } from '@slink/lib/state/use';
 import { extractErrorMessage } from '@slink/lib/utils/error/extractErrorMessage';
 import { messages } from '@slink/lib/utils/i18n/messages/toast.language';
 
@@ -23,7 +25,9 @@ export class Tags {
   private mode = $state<ViewMode>('list');
   private readonly input: Search;
   private sorting = $state.raw<Sorting>();
-  private readonly store: Store<Tag>;
+  private readonly store: Catalog;
+  private readonly lifetime = signal();
+  private active = true;
 
   readonly feed: Feed<Tag, Filter>;
   readonly tree = new Tree((error) =>
@@ -32,7 +36,10 @@ export class Tags {
 
   constructor(data: Input) {
     this.mode = data.mode;
-    this.store = tags();
+    onDestroy(() => {
+      this.active = false;
+    });
+    this.store = use(Catalog);
     this.input = new Search(data.term, this.tree.clear);
     this.feed = listings.tags.open(data, {
       filter: () => ({
@@ -67,32 +74,32 @@ export class Tags {
   }
 
   async moveTag(id: string, newParentId: string | null): Promise<void> {
+    const name = this._findTag(id)?.name || 'tag';
     try {
-      const tag = this._findTag(id);
-      const tagName = tag?.name || 'tag';
-
-      await ApiClient.tag.moveTag({ id, newParentId });
-      toast.success(messages.tag.moved(tagName));
-      await this.refetch();
+      await this.store.move(id, newParentId);
+      if (this.lifetime.aborted) return;
+      toast.success(messages.tag.moved(name));
+      if (this.active) await this.refetch();
     } catch (error) {
-      this._notify(error, 'Failed to move tag. Please try again.');
+      if (!this.lifetime.aborted)
+        this._notify(error, 'Failed to move tag. Please try again.');
       throw error;
     }
   }
 
   async deleteTag(id: string): Promise<void> {
+    const name = this._findTag(id)?.name || 'tag';
+    const listed = this.feed.has(id);
     try {
-      const tag = this._findTag(id);
-      const tagName = tag?.name || 'tag';
-
-      await ApiClient.tag.deleteTag(id);
-      toast.success(messages.tag.deleted(tagName));
-      const listed = this.feed.has(id);
+      await this.store.erase(id);
+      if (this.lifetime.aborted) return;
+      toast.success(messages.tag.deleted(name));
+      if (!this.active) return;
       this.tree.clear();
-      this.store.remove([id]);
       if (!listed) await this.refetch();
     } catch (error) {
-      this._notify(error, 'Failed to delete tag. Please try again.');
+      if (!this.lifetime.aborted)
+        this._notify(error, 'Failed to delete tag. Please try again.');
       throw error;
     }
   }

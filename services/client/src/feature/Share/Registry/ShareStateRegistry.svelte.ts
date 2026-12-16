@@ -1,7 +1,5 @@
-import { getContext, setContext } from 'svelte';
-
-import { ShareExpirationState } from '../Expiration/State.svelte';
-import { SharePasswordState } from '../Password/State.svelte';
+import { ShareExpirationState } from '@slink/feature/Share/Expiration/State.svelte';
+import { SharePasswordState } from '@slink/feature/Share/Password/State.svelte';
 
 export interface ShareStateSeed {
   expiresAt?: Date | null;
@@ -13,7 +11,7 @@ interface ShareStateEntry {
   password: SharePasswordState;
 }
 
-export class ShareStateRegistry {
+export class Registry {
   private readonly _entries = new Map<string, ShareStateEntry>();
 
   expiration(shareId: string, seed?: ShareStateSeed): ShareExpirationState {
@@ -49,17 +47,4 @@ export class ShareStateRegistry {
 
     return entry;
   }
-}
-
-const REGISTRY_KEY = Symbol('ShareStateRegistry');
-
-export function provideShareStateRegistry(
-  registry: ShareStateRegistry,
-): ShareStateRegistry {
-  setContext(REGISTRY_KEY, registry);
-  return registry;
-}
-
-export function getShareStateRegistry(): ShareStateRegistry | null {
-  return getContext<ShareStateRegistry | null>(REGISTRY_KEY) ?? null;
 }

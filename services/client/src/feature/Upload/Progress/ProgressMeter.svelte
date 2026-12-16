@@ -1,7 +1,9 @@
 <script lang="ts">
-  import { Progress } from '@slink/ui/components/progress';
+  import { Progress as Primitive } from '@slink/ui/components/progress';
 
-  import { useUploadProgress } from './context.svelte';
+  import { use } from '@slink/lib/state';
+
+  import { Progress } from './context.svelte';
 
   interface Props {
     value?: number;
@@ -10,18 +12,18 @@
 
   let { value, variant = 'inline' }: Props = $props();
 
-  const progress = useUploadProgress();
+  const progress = use(Progress);
 
   let resolvedValue = $derived(value ?? progress.overallProgress);
 </script>
 
 {#if variant === 'edge'}
-  <Progress
+  <Primitive
     value={resolvedValue}
     variant="subtle"
     size="sm"
     class="absolute inset-x-0 bottom-0 h-1 w-full rounded-none"
   />
 {:else}
-  <Progress value={resolvedValue} variant="subtle" size="md" />
+  <Primitive value={resolvedValue} variant="subtle" size="md" />
 {/if}

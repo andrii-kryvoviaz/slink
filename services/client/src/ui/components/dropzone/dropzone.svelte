@@ -1,16 +1,17 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
 
-  import { type FileDropState, setDropzone } from './context.svelte.js';
+  import { provide } from '@slink/lib/state';
+
+  import { Dropzone } from './context.svelte.js';
 
   interface Props {
-    state: FileDropState;
+    state: Dropzone;
     children?: Snippet;
   }
 
   let { state, children }: Props = $props();
-
-  setDropzone(state);
+  provide(Dropzone, state);
 </script>
 
 {@render children?.()}

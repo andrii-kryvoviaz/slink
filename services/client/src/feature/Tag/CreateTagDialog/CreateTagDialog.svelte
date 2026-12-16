@@ -4,8 +4,8 @@
 
   import type { Tag } from '@slink/api/Resources/TagResource';
 
-  import { createTag } from '@slink/lib/state/PickerCatalog.svelte';
-  import { Submission } from '@slink/lib/state/core/Submission.svelte';
+  import { Tags } from '@slink/lib/state/entity';
+  import { use } from '@slink/lib/state/use';
 
   interface Props {
     open: boolean;
@@ -21,12 +21,11 @@
     onClose,
   }: Props = $props();
 
-  const form = new Submission();
+  const tag = use(Tags);
 
   function close(item?: Tag) {
     if (!open) return;
     open = false;
-    form.reset();
     if (item) onCreated(item);
     onClose?.();
   }
@@ -39,11 +38,10 @@
   }}
 >
   <CreateTagForm
-    isCreating={form.pending}
+    {open}
     initialData={{ name: initialName }}
-    errors={form.errors}
-    onSubmit={(data) =>
-      form.run(() => createTag(data.name, data.parentId), close)}
+    onSubmit={tag.create}
+    onCreated={close}
     onCancel={() => close()}
   />
 </Dialog>

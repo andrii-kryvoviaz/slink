@@ -1,7 +1,47 @@
+import { unique } from '@e2e/helpers/accounts';
+import { provisionUser } from '@e2e/helpers/provisioning';
+
 import { expect, test } from '../fixtures/auth.fixture';
 
 test.describe('Logout', { tag: '@anonymous' }, () => {
   test.describe.configure({ mode: 'serial' });
+
+  test('resets local settings when another account signs in', async ({
+    page,
+    loginPage,
+  }) => {
+    const account = unique('settings');
+    await provisionUser(account);
+    await page.goto('/history');
+    const sidebar = page.locator('[data-slot="sidebar"][data-state]');
+    if ((await sidebar.getAttribute('data-state')) === 'expanded') {
+      await page.locator('[data-slot="sidebar-trigger"]').click();
+    }
+    await expect(sidebar).toHaveAttribute('data-state', 'collapsed');
+    await expect
+      .poll(
+        async () =>
+          (await page.context().cookies()).find(
+            ({ name }) => name === 'settings.sidebar',
+          )?.value,
+      )
+      .toContain('false');
+    await page.reload();
+    await expect(sidebar).toHaveAttribute('data-state', 'collapsed');
+
+    await page.evaluate(() => {
+      const form = document.createElement('form');
+      form.method = 'POST';
+      form.action = '/profile/logout';
+      document.body.appendChild(form);
+      form.requestSubmit();
+    });
+    await expect(page).toHaveURL(/\/profile\/login/);
+    await loginPage.login(account.username, account.password);
+    await page.waitForURL((url) => !url.pathname.startsWith('/profile/login'));
+    await page.goto('/history');
+    await expect(sidebar).toHaveAttribute('data-state', 'expanded');
+  });
 
   test.beforeEach(async ({ loginPage, testUser, page }) => {
     await loginPage.login(testUser.username, testUser.password);

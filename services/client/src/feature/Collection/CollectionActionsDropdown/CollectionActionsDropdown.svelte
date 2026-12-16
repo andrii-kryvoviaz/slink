@@ -1,5 +1,4 @@
 <script lang="ts">
-  import { ApiClient } from '@slink/api';
   import {
     CollectionDeletePopover,
     CreateCollectionForm,
@@ -10,20 +9,17 @@
     DropdownSimpleItem,
   } from '@slink/ui/components';
   import { Dialog } from '@slink/ui/components/dialog';
+  import { onDestroy } from 'svelte';
 
   import { toast } from '#lib/utils/ui/toast-sonner.svelte.js';
   import Icon from '@iconify/svelte';
 
-  import { ReactiveState } from '@slink/api/ReactiveState';
+  import type { CreateCollectionRequest } from '@slink/api/Resources/CollectionResource';
   import type { CollectionResponse } from '@slink/api/Response';
 
-  import { Submission } from '@slink/lib/state/core/Submission.svelte';
-  import { collections } from '@slink/lib/state/entity';
+  import { Collections } from '@slink/lib/state/entity';
+  import { use } from '@slink/lib/state/use';
   import { messages } from '@slink/lib/utils/i18n/messages/toast.language';
-
-  const timing = { removal: 300 } as const;
-
-  type Fields = { name: string; description?: string };
 
   interface Props {
     collection: CollectionResponse;
@@ -31,39 +27,41 @@
 
   let { collection }: Props = $props();
 
-  const store = collections();
+  const store = use(Collections);
+
+  let live = true;
+  onDestroy(() => {
+    live = false;
+  });
+  const pending = $derived(store.pending(collection.id));
 
   let deleteConfirmOpen = $state(false);
   let deleteImages = $state(false);
   let editModalOpen = $state(false);
-  const edit = new Submission();
 
-  const {
-    isLoading: deleteIsLoading,
-    error: deleteError,
-    run: deleteCollection,
-  } = ReactiveState(
-    async () => {
-      await ApiClient.collection.remove(collection.id, deleteImages);
-      store.remove([collection.id]);
-    },
-    { minExecutionTime: timing.removal },
-  );
+  const target = $derived(collection.id);
+  $effect(() => {
+    target;
+    deleteConfirmOpen = false;
+    deleteImages = false;
+    editModalOpen = false;
+  });
 
   const handleDeleteClick = () => {
     deleteConfirmOpen = true;
   };
 
   const confirmDelete = async () => {
-    await deleteCollection();
-
-    if ($deleteError) {
-      toast.error(messages.collection.failedToDelete);
-      return;
+    const id = collection.id;
+    try {
+      await store.erase(id, deleteImages);
+      if (!live || collection.id !== id || !store.active) return;
+      deleteConfirmOpen = false;
+      deleteImages = false;
+    } catch {
+      if (live && collection.id === id && store.active)
+        toast.error(messages.collection.failedToDelete);
     }
-
-    deleteConfirmOpen = false;
-    deleteImages = false;
   };
 
   const cancelDelete = () => {
@@ -72,24 +70,17 @@
   };
 
   function close() {
-    edit.reset();
     editModalOpen = false;
   }
 
-  async function update(fields: Fields) {
-    const updated = await ApiClient.collection.update(collection.id, fields);
-    store.patch(collection.id, updated);
+  function save(fields: CreateCollectionRequest) {
+    return store.update(collection.id, fields);
   }
 
-  function save(fields: Fields) {
-    return edit.run(
-      () => update(fields),
-      () => {
-        close();
-        toast.success(messages.collection.updated);
-      },
-      () => toast.error(messages.collection.failedToUpdate),
-    );
+  function saved() {
+    if (!editModalOpen || !store.active) return;
+    close();
+    toast.success(messages.collection.updated);
   }
 </script>
 
@@ -116,7 +107,7 @@
       {:else}
         <CollectionDeletePopover
           {collection}
-          loading={$deleteIsLoading}
+          loading={pending}
           {deleteImages}
           onConfirm={confirmDelete}
           onCancel={cancelDelete}
@@ -137,13 +128,15 @@
   {#snippet children()}
     <CreateCollectionForm
       mode="edit"
+      open={editModalOpen}
+      identity={collection.id}
       initialData={{
         name: collection.name,
         description: collection.description ?? '',
       }}
-      isSubmitting={edit.pending}
-      errors={edit.errors}
       onSubmit={save}
+      onCreated={saved}
+      onError={() => toast.error(messages.collection.failedToUpdate)}
       onCancel={close}
     />
   {/snippet}

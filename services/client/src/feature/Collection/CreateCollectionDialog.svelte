@@ -4,8 +4,8 @@
 
   import type { CollectionResponse } from '@slink/api/Response';
 
-  import { createCollection } from '@slink/lib/state/PickerCatalog.svelte';
-  import { Submission } from '@slink/lib/state/core/Submission.svelte';
+  import { Collections } from '@slink/lib/state/entity';
+  import { use } from '@slink/lib/state/use';
 
   interface Props {
     open: boolean;
@@ -21,12 +21,11 @@
     onClose,
   }: Props = $props();
 
-  const form = new Submission();
+  const collection = use(Collections);
 
   function close(item?: CollectionResponse) {
     if (!open) return;
     open = false;
-    form.reset();
     if (item) onCreated(item);
     onClose?.();
   }
@@ -39,10 +38,10 @@
   }}
 >
   <CreateCollectionForm
-    isSubmitting={form.pending}
+    {open}
     initialData={{ name: initialName }}
-    errors={form.errors}
-    onSubmit={(data) => form.run(() => createCollection(data), close)}
+    onSubmit={collection.create}
+    onCreated={close}
     onCancel={() => close()}
   />
 </Dialog>

@@ -80,6 +80,7 @@ export class ChunkedUpload {
       onProgress?.(this.item);
 
       const session = await this._resolveSession(params, signal);
+      signal.throwIfAborted();
       if ('id' in session) {
         this.item.result = session;
       } else {
@@ -193,6 +194,7 @@ export class ChunkedUpload {
     if (missing.length === 0) missing.push(totalChunks - 1);
 
     for (const index of missing) {
+      signal.throwIfAborted();
       const start = index * chunkSize;
       const end = Math.min(start + chunkSize, file.size);
       const blob = file.slice(start, end);
@@ -205,6 +207,7 @@ export class ChunkedUpload {
         { complete: index === missing.at(-1) },
         signal,
       );
+      signal.throwIfAborted();
 
       session.receivedChunks.add(index);
 

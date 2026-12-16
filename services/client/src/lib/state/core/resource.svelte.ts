@@ -11,69 +11,35 @@ type State<V> =
   | { phase: 'ready'; value: V }
   | { phase: 'failed'; value?: V; error: unknown };
 
-type Fetch<V, K> = (signal: AbortSignal, key: K) => Promise<V>;
+export type Outcome<V> =
+  | { kind: 'success'; value: V }
+  | { kind: 'failure'; error: unknown }
+  | { kind: 'cancelled' };
 
 function settle<V>(value: V | undefined): State<V> {
   if (value === undefined) return { phase: 'idle' };
   return { phase: 'ready', value };
 }
 
-export class Resource<V, K = undefined> {
+export class Operation<V> {
   private state = $state.raw<State<V>>({ phase: 'idle' });
   private controller?: AbortController;
-  private readonly key?: () => K;
-  private readonly fetch: Fetch<V, K>;
-  private last?: K;
-  private readonly subscribe = createSubscriber(() => {
-    if (this.state.phase === 'idle') void this.run();
-    const stop = this.follow();
-    return () => {
-      stop();
-      this.stop();
-    };
-  });
 
-  constructor(fetch: (signal: AbortSignal) => Promise<V>, initial?: V);
-  constructor(key: () => K, fetch: Fetch<V, K>, initial?: V);
-  constructor(
-    first: (() => K) | ((signal: AbortSignal) => Promise<V>),
-    second?: Fetch<V, K> | V,
-    third?: V,
-  ) {
-    let initial: V | undefined;
-    if (typeof second === 'function') {
-      const key = first as () => K;
-      this.key = key;
-      this.fetch = second as Fetch<V, K>;
-      this.last = untrack(key);
-      initial = third;
-    } else {
-      this.fetch = first as Fetch<V, K>;
-      initial = second;
-    }
+  constructor(initial?: V) {
     if (initial !== undefined) this.state = { phase: 'ready', value: initial };
   }
 
-  static all(
-    resources: readonly Pick<
-      Resource<unknown>,
-      'loading' | 'failed' | 'error' | 'run'
-    >[],
-  ) {
-    return {
-      get loading() {
-        return resources.some((resource) => resource.loading);
-      },
-      get error() {
-        return resources.find((resource) => resource.failed)?.error;
-      },
-      run: () => Promise.all(resources.map((resource) => resource.run())),
-    };
+  get idle() {
+    return this.state.phase === 'idle';
   }
 
-  get value() {
-    this.subscribe();
+  get data() {
     return this.state.value;
+  }
+
+  reset() {
+    this.controller?.abort();
+    this.state = { phase: 'idle' };
   }
 
   get loading() {
@@ -92,37 +58,108 @@ export class Resource<V, K = undefined> {
     if (this.state.phase === 'failed') return this.state.error;
   }
 
-  run = async () => {
-    this.controller?.abort();
-    const controller = new AbortController();
-    this.controller = controller;
-    const { value } = this.state;
-    const key = this.key ? untrack(this.key) : (undefined as K);
-    this.last = key;
-    this.state = { phase: 'loading', value };
-    try {
-      const next = await this.fetch(controller.signal, key);
-      if (controller.signal.aborted) return;
-      this.state = { phase: 'ready', value: next };
-    } catch (error) {
-      if (controller.signal.aborted) return;
-      this.state = { phase: 'failed', value, error };
-    }
-  };
-
-  stop = () => {
-    if (this.state.phase !== 'loading') return;
-    this.controller?.abort();
-    this.state = settle(this.state.value);
-  };
-
-  private follow() {
-    const { key } = this;
-    if (!key) return () => {};
-    return $effect.root(() => {
-      watch(key, (next) => {
-        if (!same(next, this.last)) void this.run();
+  execute = (fetch: (signal: AbortSignal) => Promise<V>): Promise<Outcome<V>> =>
+    untrack(() => {
+      this.controller?.abort();
+      const controller = new AbortController();
+      this.controller = controller;
+      const { value } = this.state;
+      this.state = { phase: 'loading', value };
+      return new Promise<Outcome<V>>((resolve) => {
+        const cancel = () => resolve({ kind: 'cancelled' });
+        controller.signal.addEventListener('abort', cancel, { once: true });
+        void (async () => {
+          try {
+            const next = await fetch(controller.signal);
+            if (controller.signal.aborted) return;
+            this.state = { phase: 'ready', value: next };
+            resolve({ kind: 'success', value: next });
+          } catch (cause) {
+            if (controller.signal.aborted) return;
+            this.state = { phase: 'failed', value, error: cause };
+            resolve({ kind: 'failure', error: cause });
+          } finally {
+            controller.signal.removeEventListener('abort', cancel);
+          }
+        })();
       });
     });
-  }
+
+  stop = () =>
+    untrack(() => {
+      if (this.state.phase !== 'loading') return;
+      this.controller?.abort();
+      this.state = settle(this.state.value);
+    });
+}
+
+export function resource<K, V>(
+  key: () => K,
+  fetch: (signal: AbortSignal, key: K) => Promise<V>,
+  initial?: V,
+) {
+  const operation = new Operation<V>(initial);
+  let last = untrack(key);
+  const run = () =>
+    untrack(() => {
+      const next = key();
+      last = next;
+      return operation.execute((signal) => fetch(signal, next));
+    });
+  const subscribe = createSubscriber(() => {
+    if (operation.idle) void run();
+    const stop = $effect.root(() => {
+      watch(key, (next) => {
+        if (!same(next, last)) void run();
+      });
+    });
+    return () => {
+      stop();
+      operation.stop();
+    };
+  });
+  return {
+    get value() {
+      subscribe();
+      return operation.data;
+    },
+    get loading() {
+      return operation.loading && operation.data === undefined;
+    },
+    get refreshing() {
+      return operation.loading && operation.data !== undefined;
+    },
+    get pending() {
+      return operation.loading;
+    },
+    get ready() {
+      return operation.ready;
+    },
+    get failed() {
+      return operation.failed;
+    },
+    get error() {
+      return operation.error;
+    },
+    run,
+    refresh: run,
+    stop: operation.stop,
+    reset: () => operation.reset(),
+  };
+}
+
+export type Read<V> = ReturnType<typeof resource<unknown, V>>;
+
+export function all(
+  resources: readonly Pick<Read<unknown>, 'pending' | 'error' | 'run'>[],
+) {
+  return {
+    get loading() {
+      return resources.some((resource) => resource.pending);
+    },
+    get error() {
+      return resources.find((resource) => resource.error !== undefined)?.error;
+    },
+    run: () => Promise.all(resources.map((resource) => resource.run())),
+  };
 }

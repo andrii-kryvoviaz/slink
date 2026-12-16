@@ -1,5 +1,3 @@
-import { getContext, setContext } from 'svelte';
-
 export type FileDropRejectReason = 'none' | 'tooMany' | 'unsupported';
 
 export interface FileDropOptions {
@@ -17,12 +15,13 @@ export interface DragHandlers {
   ondrop: (event: DragEvent) => void;
 }
 
-export class FileDropState {
+export class Dropzone {
   private _isDragOver: boolean = $state(false);
 
   private _options: FileDropOptions;
 
   constructor(options: FileDropOptions) {
+    if (!options) throw new Error('Dropzone requires configuration.');
     this._options = options;
   }
 
@@ -130,20 +129,4 @@ export class FileDropState {
     this._options.onReject?.('unsupported', file);
     return false;
   }
-}
-
-export const createFileDropState = (
-  options: FileDropOptions,
-): FileDropState => {
-  return new FileDropState(options);
-};
-
-const SYMBOL_KEY = 'slink-dropzone';
-
-export function setDropzone(state: FileDropState): FileDropState {
-  return setContext(Symbol.for(SYMBOL_KEY), state);
-}
-
-export function useDropzone(): FileDropState {
-  return getContext(Symbol.for(SYMBOL_KEY));
 }

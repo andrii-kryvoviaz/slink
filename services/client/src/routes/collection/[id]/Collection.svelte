@@ -1,5 +1,4 @@
 <script lang="ts">
-  import { ApiClient } from '@slink/api';
   import {
     CollectionDownloadButton,
     CollectionItemDropdown,
@@ -36,6 +35,8 @@
   import { fade, fly } from 'svelte/transition';
 
   import { intersect } from '@slink/lib/actions/intersect';
+  import { use } from '@slink/lib/state';
+  import { Collections } from '@slink/lib/state/entity';
   import { Collection } from '@slink/lib/state/feed/collection.svelte';
   import * as listings from '@slink/lib/state/feed/listings';
 
@@ -61,8 +62,9 @@
   );
   const hasMedia = $derived((collection?.itemCount ?? 0) > 0);
 
+  const collections = use(Collections);
   const share = createShare({
-    fetchShare: () => ApiClient.collection.share(data.collectionId),
+    fetchShare: () => collections.share(data.collectionId),
     onUnpublished: () => state.clearSharing(),
     initial: data.collection?.sharing ?? null,
   });

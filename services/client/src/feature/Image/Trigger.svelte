@@ -1,7 +1,8 @@
 <script lang="ts">
   import type { ImageListingItem } from '@slink/api/Response';
 
-  import { getViewer } from '@slink/lib/state/PostViewerState.svelte';
+  import { Viewer } from '@slink/lib/state/PostViewerState.svelte';
+  import { use } from '@slink/lib/state/use';
 
   interface Props {
     image: ImageListingItem;
@@ -9,7 +10,7 @@
 
   let { image }: Props = $props();
 
-  const viewer = getViewer();
+  const viewer = use(Viewer);
 
   const label = $derived(
     image.attributes.alt?.trim() ||

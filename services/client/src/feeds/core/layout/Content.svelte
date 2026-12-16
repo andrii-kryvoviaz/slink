@@ -1,9 +1,10 @@
 <script lang="ts">
+  import { Listing } from '@slink/feeds/core/context';
   import type { Snippet } from 'svelte';
 
   import type { ViewMode } from '@slink/lib/settings';
+  import { use } from '@slink/lib/state/use';
 
-  import { use } from '../context';
   import Failure from './Failure.svelte';
   import More from './More.svelte';
   import * as layout from './state.svelte';
@@ -18,8 +19,8 @@
 
   let { children, loading, empty, failure, more }: Props = $props();
 
-  const { feed } = use();
-  const state = layout.present() ? layout.use() : undefined;
+  const { feed } = use(Listing);
+  const state = use(layout.Layout, { optional: true });
   const body = $derived(children ?? state?.active?.body);
   const filled = $derived(feed.items.length > 0);
 </script>

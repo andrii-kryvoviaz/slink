@@ -1,3 +1,5 @@
+import { browser } from '$app/env';
+
 type TranslatorFn = (message: string) => string;
 
 export class RuntimeTranslator {
@@ -9,7 +11,9 @@ export class RuntimeTranslator {
   }
 
   set locale(value: string) {
-    this._locale = value;
+    if (browser) {
+      this._locale = value;
+    }
   }
 
   registerTranslator(fn: TranslatorFn): void {

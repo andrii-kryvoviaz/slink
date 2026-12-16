@@ -1,11 +1,13 @@
 <script lang="ts">
   import * as Collapsible from '@slink/ui/components/collapsible';
   import * as DropdownMenu from '@slink/ui/components/dropdown-menu';
-  import { useSidebar } from '@slink/ui/components/sidebar/context.svelte.js';
+  import { Sidebar as Model } from '@slink/ui/components/sidebar/context.svelte.js';
   import * as Sidebar from '@slink/ui/components/sidebar/index.js';
 
   import { page } from '$app/state';
   import Icon from '@iconify/svelte';
+
+  import { use } from '@slink/lib/state';
 
   import type { AppSidebarGroup, AppSidebarItem } from './types';
 
@@ -16,9 +18,9 @@
     onNavigate,
   }: { group: AppSidebarGroup; onNavigate?: () => void } = $props();
 
-  const { settings } = page.data;
+  const settings = $derived(page.data.settings);
 
-  const sidebar = useSidebar();
+  const current = use(Model);
 
   function isActiveRoute(href: string) {
     if (page.url.pathname.startsWith(href) && href !== '/') {
@@ -71,7 +73,7 @@
       {@const hasChildren = item.children && item.children.length > 0}
 
       {#if hasChildren}
-        {#if sidebar.state === 'collapsed' && !sidebar.isMobile}
+        {#if current.state === 'collapsed' && !current.isMobile}
           <DropdownMenu.Root>
             <DropdownMenu.Trigger>
               {#snippet child({ props })}

@@ -1,17 +1,16 @@
-import type { APIResponse, Page } from '@playwright/test';
-
-import { expect, test } from '../fixtures/auth.fixture';
-import { unique } from '../helpers/accounts';
-import { provisionUser } from '../helpers/provisioning';
-import { signInContext } from '../helpers/session';
+import { expect, test } from '@e2e/fixtures/auth.fixture';
+import { unique } from '@e2e/helpers/accounts';
+import { provisionUser } from '@e2e/helpers/provisioning';
+import { signInContext } from '@e2e/helpers/session';
 import {
   createSsoProvider,
   deleteSsoProviders,
   ssoProviderPayload,
   storedAutoRedirectProviderId,
   uniqueSsoSlug,
-} from '../helpers/ssoProviders';
-import type { LoginPage } from '../pages/LoginPage';
+} from '@e2e/helpers/ssoProviders';
+import type { LoginPage } from '@e2e/pages/LoginPage';
+import type { APIResponse, Page } from '@playwright/test';
 
 const PREFIX = 'e2e-login-redirect';
 const SSO_LOGIN_PATH = '/profile/sso/login/';
@@ -238,7 +237,7 @@ test.describe('Login gateway', { tag: ['@serial', '@anonymous'] }, () => {
     loginPage,
     baseURL,
   }) => {
-    const other = await createSsoProvider(api, PREFIX);
+    await createSsoProvider(api, PREFIX);
     const chosen = await createSsoProvider(api, PREFIX);
 
     const cases: Array<{
@@ -679,7 +678,6 @@ test.describe('Login gateway for a signed-in user', { tag: '@serial' }, () => {
       api,
       settingsApi,
       browser,
-      baseURL,
     }) => {
       const provider = await createSsoProvider(api, PREFIX);
       await settingsApi.set('user', {
@@ -696,12 +694,8 @@ test.describe('Login gateway for a signed-in user', { tag: '@serial' }, () => {
             maxRedirects: 0,
           });
 
-          expect(firstHop.status(), route).toBe(302);
-          expect(locationPath(firstHop, baseURL), route).toBe('/profile/login');
-
-          const response = await context.request.get(route);
-
-          expect(new URL(response.url()).pathname, route).toBe('/profile');
+          expect(firstHop.status(), route).toBe(403);
+          expect(firstHop.headers()['location'], route).toBeUndefined();
         }
 
         const history = await context.request.get('/history', {

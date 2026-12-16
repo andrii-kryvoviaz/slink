@@ -16,7 +16,7 @@
   import type { ShareListItemResponse } from '@slink/api/Response/Share/ShareListItemResponse';
 
   import * as listings from '@slink/lib/state/feed/listings';
-  import { Shares, expiry } from '@slink/lib/state/feed/shares.svelte';
+  import { Shares } from '@slink/lib/state/feed/shares.svelte';
 
   import type { PageProps } from './$types';
 
@@ -31,13 +31,7 @@
 </svelte:head>
 
 {#snippet menu(share: ShareListItemResponse)}
-  <ActionsCell
-    {share}
-    onUnpublished={(id) => feed.remove([id])}
-    onExpiration={(date) => feed.update(share.shareId, expiry(date))}
-    onPassword={(required) =>
-      feed.update(share.shareId, { requiresPassword: required })}
-  />
+  <ActionsCell {share} {feed} />
 {/snippet}
 
 <Feed.Root {feed}>

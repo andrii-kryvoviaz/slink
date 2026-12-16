@@ -1,15 +1,15 @@
-import { ApiClient } from '@slink/api';
 import type { ImageFilter, ImageParams } from '@slink/feature/Image';
+import { untrack } from 'svelte';
 
-import { bindRequestState } from '#lib/utils/store/bindRequestState.svelte.js';
 import { printErrorsAsToastMessage } from '#lib/utils/ui/printErrorsAsToastMessage.js';
 
-import { ReactiveState } from '@slink/api/ReactiveState';
 import type { Tag } from '@slink/api/Resources/TagResource';
 import type { ImageListingItem } from '@slink/api/Response';
 import type { CollectionReference } from '@slink/api/Response/Collection/CollectionResponse';
 
-import { type Store, images } from '@slink/lib/state/entity';
+import { Images } from '@slink/lib/state/entity';
+import { Query } from '@slink/lib/state/entity/query';
+import { use } from '@slink/lib/state/use';
 
 import { PreviewUrl } from '@slink/utils/url';
 
@@ -47,8 +47,9 @@ const buildActionBarImage = (
 
 export class ImageInfoPageState {
   private _config: ImageInfoPageConfig;
-  private _prevImageId: string;
-  private readonly _store: Store<ImageListingItem>;
+  private _previous: ImageData;
+  private readonly _images = use(Images);
+  private readonly _query: Query<ImageListingItem>;
 
   private _image: ImageData = $state()!;
   private _imageTags: Tag[] = $state([]);
@@ -60,23 +61,12 @@ export class ImageInfoPageState {
   private _actionBarImage: ActionBarImage = $state()!;
 
   private readonly _tags = $derived.by(
-    () => this._store.edit(this._image.id)?.tags ?? this._imageTags,
+    () => this._query.store.edit(this._image.id)?.tags ?? this._imageTags,
   );
   private readonly _collections = $derived.by(
     () =>
-      this._store.edit(this._image.id)?.collections ?? this._imageCollections,
-  );
-
-  private _description = bindRequestState(
-    ReactiveState((imageId: string, description: string) =>
-      ApiClient.image.updateDetails(imageId, { description }),
-    ),
-  );
-
-  private _alt = bindRequestState(
-    ReactiveState((imageId: string, alt: string) =>
-      ApiClient.image.updateDetails(imageId, { alt }),
-    ),
+      this._query.store.edit(this._image.id)?.collections ??
+      this._imageCollections,
   );
 
   readonly maxWidthClass: string = $derived.by(() => {
@@ -103,13 +93,14 @@ export class ImageInfoPageState {
 
   constructor(config: ImageInfoPageConfig) {
     this._config = config;
-    this._store = images();
+    this._query = new Query(this._images.store);
 
     const data = config.getData();
     this._image = data.image;
     this._imageTags = data.imageTags ?? [];
     this._imageCollections = data.image.collections ?? [];
-    this._prevImageId = data.image.id;
+    this._previous = data.image;
+    this._receive(data);
     this._actionBarImage = buildActionBarImage(
       this._image,
       this._imageTags,
@@ -119,8 +110,9 @@ export class ImageInfoPageState {
     $effect(() => {
       const next = this._config.getData();
 
-      if (next.image.id !== this._prevImageId) {
-        this._prevImageId = next.image.id;
+      if (next.image !== this._previous) {
+        untrack(() => this._receive(next));
+        this._previous = next.image;
         this._image = next.image;
         this._imageTags = next.imageTags ?? [];
         this._imageCollections = next.image.collections ?? [];
@@ -129,31 +121,43 @@ export class ImageInfoPageState {
 
     $effect(() => {
       this._actionBarImage = buildActionBarImage(
-        this._image,
+        this.image,
         this.imageTags,
         this.imageCollections,
       );
     });
-
-    $effect(() => {
-      if (this._actionBarImage.isPublic !== this._image.isPublic) {
-        this._image = {
-          ...this._image,
-          isPublic: this._actionBarImage.isPublic,
-        };
-      }
-    });
-
-    $effect(() => {
-      return () => {
-        this._description.dispose();
-        this._alt.dispose();
-      };
-    });
   }
 
   get image(): ImageData {
-    return this._image;
+    const snapshot = this._query.store.snapshot(this._image.id);
+    const facts = snapshot ?? this._query.store.edit(this._image.id);
+    const attributes = facts?.attributes;
+    if (snapshot) {
+      return {
+        ...this._image,
+        description: attributes?.description ?? '',
+        alt: attributes?.alt ?? '',
+        isPublic: snapshot.attributes.isPublic,
+      };
+    }
+    return {
+      ...this._image,
+      description: attributes?.description ?? this._image.description,
+      alt: attributes?.alt ?? this._image.alt,
+      isPublic: attributes?.isPublic ?? this._image.isPublic,
+    };
+  }
+
+  private _receive(data: PageData) {
+    this._query.merge(data.image.id, {
+      tags: data.imageTags ?? [],
+      collections: data.image.collections ?? [],
+      attributes: {
+        description: data.image.description,
+        alt: data.image.alt,
+        isPublic: data.image.isPublic,
+      },
+    });
   }
 
   get displayPreview(): string {
@@ -181,7 +185,7 @@ export class ImageInfoPageState {
   }
 
   get removed(): boolean {
-    return !this._store.has(this._image.id);
+    return !this._query.store.has(this._image.id);
   }
 
   get selectedFilter(): ImageFilter {
@@ -201,11 +205,11 @@ export class ImageInfoPageState {
   }
 
   get descriptionIsLoading(): boolean {
-    return this._description.isLoading;
+    return this._images.pending(this._image.id);
   }
 
   get altIsLoading(): boolean {
-    return this._alt.isLoading;
+    return this._images.pending(this._image.id);
   }
 
   handleImageSizeChange = (value?: Partial<ImageParams>): void => {
@@ -217,25 +221,27 @@ export class ImageInfoPageState {
   };
 
   handleSaveDescription = async (description: string): Promise<void> => {
-    await this._description.run(this._image.id, description);
-
-    if (this._description.error) {
-      printErrorsAsToastMessage(this._description.error);
-      return;
+    const id = this._image.id;
+    try {
+      await this._images.update(id, { description });
+    } catch (error) {
+      if (this._images.active)
+        printErrorsAsToastMessage(
+          error instanceof Error ? error : new Error(String(error)),
+        );
     }
-
-    this._image = { ...this._image, description };
   };
 
   handleSaveAlt = async (alt: string): Promise<void> => {
-    await this._alt.run(this._image.id, alt);
-
-    if (this._alt.error) {
-      printErrorsAsToastMessage(this._alt.error);
-      return;
+    const id = this._image.id;
+    try {
+      await this._images.update(id, { alt });
+    } catch (error) {
+      if (this._images.active)
+        printErrorsAsToastMessage(
+          error instanceof Error ? error : new Error(String(error)),
+        );
     }
-
-    this._image = { ...this._image, alt };
   };
 
   handleLicenseSaved = (license: string): void => {

@@ -6,7 +6,9 @@
   import { twMerge } from 'tailwind-merge';
 
   import { deepMerge } from '#lib/utils/object/deepMerge.js';
-  import { page } from '$app/state';
+
+  import { Preferences } from '@slink/lib/settings/UserSettings.svelte';
+  import { use } from '@slink/lib/state';
 
   interface Props {
     class?: string;
@@ -15,7 +17,7 @@
 
   let { options, ...props }: Props = $props();
 
-  const { settings } = page.data;
+  const settings = use(Preferences);
 
   let defaultOptions: ChartOptions = {
     chart: {
@@ -131,31 +133,45 @@
     return colors;
   };
 
-  function initChart(node: HTMLElement, options: ChartOptions) {
-    let chart: ApexCharts;
+  function render(node: HTMLElement, initial: ChartOptions) {
+    let latest = initial;
+    let instance: ApexCharts | undefined;
+    let ready = false;
+    let disposed = false;
 
-    const withSeriesColors = (options: ChartOptions): ApexOptions => ({
-      ...options,
+    const paint = (value: ChartOptions): ApexOptions => ({
+      ...value,
       colors: resolveSeriesColors(
         node,
-        options.seriesClasses ?? SERIES_UTILITIES,
+        value.seriesClasses ?? SERIES_UTILITIES,
       ),
     });
 
-    async function asyncInitChart() {
-      const ApexCharts = (await import('apexcharts')).default;
-      chart = new ApexCharts(node, withSeriesColors(options));
-      await chart.render();
+    async function start() {
+      const Chart = (await import('apexcharts')).default;
+      if (disposed) return;
+      const options = latest;
+      const current = new Chart(node, paint(options));
+      instance = current;
+      await current.render();
+      if (disposed) {
+        current.destroy();
+        return;
+      }
+      ready = true;
+      if (latest !== options) await current.updateOptions(paint(latest));
     }
 
-    asyncInitChart();
+    void start();
 
     return {
-      update(options: ChartOptions) {
-        chart && chart.updateOptions(withSeriesColors(options));
+      update(value: ChartOptions) {
+        latest = value;
+        if (ready && instance) void instance.updateOptions(paint(latest));
       },
       destroy() {
-        chart && chart.destroy();
+        disposed = true;
+        if (ready && instance) instance.destroy();
       },
     };
   }
@@ -183,8 +199,8 @@
   };
 
   let chartOptions = $derived(
-    handleOptionsChange(options, settings.dark ? 'dark' : 'light'),
+    handleOptionsChange(options, settings().dark ? 'dark' : 'light'),
   );
 </script>
 
-<div use:initChart={chartOptions} class={classes}></div>
+<div use:render={chartOptions} class={classes}></div>

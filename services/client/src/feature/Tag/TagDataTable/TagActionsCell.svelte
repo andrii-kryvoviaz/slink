@@ -9,8 +9,13 @@
 
   import Icon from '@iconify/svelte';
 
-  import { ReactiveState } from '@slink/api/ReactiveState';
   import type { Tag } from '@slink/api/Resources/TagResource';
+
+  import { mutation } from '@slink/lib/state/core/mutation.svelte';
+
+  import { withMinDuration } from '@slink/utils/time/withMinDuration';
+
+  const timing = { minimum: 300 } as const;
 
   interface Props {
     tag: Tag;
@@ -32,25 +37,25 @@
   let moveDialogOpen = $state(false);
   let dropdownOpen = $state(false);
 
-  const {
-    isLoading: deleteIsLoading,
-    error: deleteError,
-    run: deleteTag,
-  } = ReactiveState((t: Tag) => onDelete(t), { minExecutionTime: 300 });
+  const removal = mutation(
+    (_signal: AbortSignal, item: Tag) =>
+      withMinDuration(onDelete(item), timing.minimum),
+    {
+      success: () => {
+        deleteConfirmOpen = false;
+        dropdownOpen = false;
+      },
+    },
+  );
 
   const handleDeleteClick = () => {
     deleteConfirmOpen = true;
   };
 
   const confirmDelete = async () => {
-    await deleteTag(tag);
-
-    if ($deleteError) {
-      return;
-    }
-
-    deleteConfirmOpen = false;
-    dropdownOpen = false;
+    try {
+      await removal(tag);
+    } catch {}
   };
 
   const cancelDelete = () => {
@@ -91,7 +96,7 @@
       {:else}
         <TagDeletePopover
           {tag}
-          loading={$deleteIsLoading}
+          loading={removal.pending}
           onConfirm={confirmDelete}
           onCancel={cancelDelete}
         />

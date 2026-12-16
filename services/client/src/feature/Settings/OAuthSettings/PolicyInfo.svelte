@@ -4,7 +4,9 @@
 
   import Icon from '@iconify/svelte';
 
-  import { setPolicyInfoContext } from './PolicyInfo.context';
+  import { provide } from '@slink/lib/state';
+
+  import { Policy } from './PolicyInfo.context';
 
   interface Props {
     title: string;
@@ -17,11 +19,12 @@
 
   const optionsLabel = $derived(`${title} options`);
 
-  setPolicyInfoContext({
+  const context = {
     get value() {
       return value;
     },
-  });
+  };
+  provide(Policy, context);
 </script>
 
 <HoverCard.Root openDelay={200} closeDelay={150}>

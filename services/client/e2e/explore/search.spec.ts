@@ -1,11 +1,37 @@
+import { expect, test } from '@e2e/fixtures/auth.fixture';
+import { captureFeedLoads } from '@e2e/helpers/listingRequests';
+import { beforeMount, initial, thumbnail } from '@e2e/helpers/ssr';
+import { ExplorePage } from '@e2e/pages/ExplorePage';
 import type { Page } from '@playwright/test';
 
-import { expect, test } from '../fixtures/auth.fixture';
-import { captureFeedLoads } from '../helpers/listingRequests';
-import { beforeMount, initial, thumbnail } from '../helpers/ssr';
-import { ExplorePage } from '../pages/ExplorePage';
-
 const HOLD_WINDOW_MS = 5000;
+const timing = { navigation: 600 } as const;
+
+test('a queued Explore search cannot rewrite History after navigation', async ({
+  page,
+  explorePage,
+}) => {
+  await explorePage.gotoWithPausedClock(() => explorePage.goto());
+  const polluted: string[] = [];
+  page.on('request', (request) => {
+    const url = new URL(request.url());
+    if (
+      url.pathname === '/history/__data.json' &&
+      url.searchParams.has('search')
+    ) {
+      polluted.push(request.url());
+    }
+  });
+  await explorePage.searchInput.fill('queued Explore search');
+  await page.getByRole('link', { name: 'History', exact: true }).click();
+  await page.clock.runFor(timing.navigation);
+  await expect(
+    page.getByRole('heading', { name: 'Upload History', exact: true }),
+  ).toBeVisible();
+  await page.clock.runFor(HOLD_WINDOW_MS);
+  await expect(page).toHaveURL(/\/history$/);
+  expect(polluted).toEqual([]);
+});
 
 async function unfiltered(explore: ExplorePage, url: string, image: string) {
   const { page } = explore;
@@ -105,7 +131,6 @@ test.describe('Explore search', () => {
   });
 
   test('shows the empty state for a term that matches nothing', async ({
-    page,
     explorePage,
   }) => {
     await explorePage.goto();

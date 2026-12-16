@@ -1,5 +1,5 @@
-import { expect, test } from '../fixtures/auth.fixture';
-import { initial } from '../helpers/ssr';
+import { expect, test } from '@e2e/fixtures/auth.fixture';
+import { initial } from '@e2e/helpers/ssr';
 
 const BLANK_SEARCH_VALUES = ['', '%20%20'];
 const VISIBLE_TIMEOUT = 15000;
@@ -54,7 +54,6 @@ test.describe('Blank search param', () => {
 
   test('a blank search param on /collections still lists the seeded collection', async ({
     page,
-    collectionsPage,
     api,
   }) => {
     const name = `E2E Blank Search ${Date.now()}`;

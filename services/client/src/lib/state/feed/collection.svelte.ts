@@ -1,12 +1,12 @@
-import { ApiClient } from '@slink/api';
-
-import { SvelteSet } from 'svelte/reactivity';
-
 import type { CollectionItem, CollectionResponse } from '@slink/api/Response';
 
+import { signal, use } from '@slink/lib/state';
 import { unavailable } from '@slink/lib/state/core/access';
 import type { Feed, Initial } from '@slink/lib/state/core/feed/Feed.svelte';
-import { Resource } from '@slink/lib/state/core/resource.svelte';
+import { mutation } from '@slink/lib/state/core/mutation.svelte';
+import { type Read, resource } from '@slink/lib/state/core/resource.svelte';
+import { Collections, Images } from '@slink/lib/state/entity';
+import { Query } from '@slink/lib/state/entity/query';
 
 import { printErrorsAsToastMessage } from '@slink/utils/ui/printErrorsAsToastMessage';
 
@@ -20,23 +20,56 @@ type Field = 'name' | 'description';
 export class Collection {
   private readonly id: string;
   private readonly feed: Feed<CollectionItem, string>;
-  private readonly details: Resource<CollectionResponse>;
-  private edits = $state.raw<Partial<CollectionResponse>>({});
+  private readonly details: Read<CollectionResponse>;
 
-  readonly removing = new SvelteSet<string>();
-  readonly saving = $state({ name: false, description: false });
+  private readonly shared = use(Collections);
+  private readonly images = use(Images);
+  private readonly signal = signal();
+  private readonly pending = $state<Record<Field, number>>({
+    name: 0,
+    description: 0,
+  });
+  private readonly query: Query<CollectionResponse>;
+  private readonly drop = mutation(
+    async (_signal, itemId: string) => {
+      const row = this.feed.get(itemId);
+      const collection = this.current;
+      if (row?.itemType === 'image' && collection)
+        await this.images.collection(itemId, collection, false);
+      else await this.shared.detach(this.id, itemId);
+    },
+    {
+      key: (id) => id,
+      success: (_, id) => this.feed.remove([id]),
+    },
+  );
+  readonly removing = { has: (id: string) => this.drop.has(id) };
+  readonly saving = $derived({
+    name: this.pending.name > 0,
+    description: this.pending.description > 0,
+  });
 
   readonly current = $derived.by(() => {
     const value = this.details.value;
     if (!value) return null;
-    return { ...value, ...this.edits };
+    return this.shared.view(this.id, value) ?? null;
   });
 
   constructor(data: Input, feed: Feed<CollectionItem, string>) {
     this.id = data.collectionId;
     this.feed = feed;
-    this.details = new Resource(
-      () => ApiClient.collection.getById(data.collectionId),
+    this.query = new Query(this.shared, () => this.id);
+    if (data.collection) this.query.merge(this.id, data.collection);
+    this.details = resource(
+      () => this.id,
+      (signal, id) =>
+        this.query
+          .run(async () => {
+            const value = await this.shared.details(id);
+            signal.throwIfAborted();
+            return { data: [value], value };
+          })
+          .then(({ value }) => value),
       data.collection ?? undefined,
     );
   }
@@ -46,30 +79,24 @@ export class Collection {
   }
 
   async remove(itemId: string) {
-    this.removing.add(itemId);
-    try {
-      await ApiClient.collection.removeItem(this.id, itemId);
-      this.feed.remove([itemId]);
-    } finally {
-      this.removing.delete(itemId);
-    }
+    await this.drop(itemId);
   }
 
   clearSharing() {
-    this.edits = { ...this.edits, sharing: undefined };
+    this.shared.patch(this.id, { sharing: undefined });
   }
 
   async save(field: Field, value: string) {
-    this.saving[field] = true;
+    this.pending[field]++;
     try {
-      const updated = await ApiClient.collection.update(this.id, {
-        [field]: value,
-      });
-      this.edits = { ...this.edits, ...updated };
+      await this.shared.update(this.id, { [field]: value });
     } catch (error) {
-      printErrorsAsToastMessage(error instanceof Error ? error : undefined);
+      if (!this.signal.aborted)
+        printErrorsAsToastMessage(
+          error instanceof Error ? error : new Error(String(error)),
+        );
     } finally {
-      this.saving[field] = false;
+      this.pending[field]--;
     }
   }
 }

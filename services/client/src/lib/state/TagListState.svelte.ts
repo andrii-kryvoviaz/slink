@@ -1,43 +1,44 @@
-import { ApiClient } from '@slink/api';
+import { onDestroy } from 'svelte';
 
 import { browser } from '$app/env';
 
-import type { Tag, TagListingResponse } from '@slink/api/Resources/TagResource';
+import { use } from '@slink/lib/state';
+import { resource } from '@slink/lib/state/core/resource.svelte';
+import { Tags } from '@slink/lib/state/entity';
 
-import { AbstractHttpState } from '@slink/lib/state/core/AbstractHttpState.svelte';
-
-const TAG_SEARCH_LIMIT = 50;
-
-export class TagListState extends AbstractHttpState<TagListingResponse> {
-  private _tags: Tag[] = $state([]);
-
+export class TagListState {
+  private readonly catalog = use(Tags);
+  private search = $state<string | null>(null);
+  private readonly listing = resource(
+    () => this.search,
+    async (_signal, search) => {
+      if (search === null) return [];
+      return this.catalog.search(search, {
+        includeChildren: true,
+      });
+    },
+  );
   private constructor() {
-    super();
+    onDestroy(() => this.listing.stop());
   }
-
-  static create(): TagListState | null {
+  static create() {
     if (!browser) return null;
     return new TagListState();
   }
-
-  async load(searchTerm?: string): Promise<void> {
-    await this.fetch(
-      () =>
-        ApiClient.tag.getList({
-          ...(searchTerm ? { searchTerm } : {}),
-          limit: TAG_SEARCH_LIMIT,
-          orderBy: 'path',
-          order: 'asc',
-          includeChildren: true,
-        }),
-      (response) => {
-        this._tags = response.data;
-      },
-      { debounce: 300 },
-    );
+  async load(search?: string) {
+    this.search = search ?? '';
+    await this.listing.run();
   }
-
-  get tags(): Tag[] {
-    return this._tags;
+  get tags() {
+    return this.listing.value ?? [];
+  }
+  get isLoading() {
+    return this.listing.pending;
+  }
+  get error() {
+    return this.listing.error;
+  }
+  get hasError() {
+    return this.listing.failed;
   }
 }

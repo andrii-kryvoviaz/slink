@@ -1,17 +1,16 @@
 <script lang="ts">
+  import { Share } from '@slink/feature/Share/State/Context';
   import type { Snippet } from 'svelte';
 
-  import { setShareControls } from '../State/Context';
-  import type { ShareState } from '../State/State.svelte';
+  import { provide } from '@slink/lib/state/use';
 
   interface Props {
-    state: ShareState;
+    state: Share;
     children: Snippet;
   }
 
   let { state, children }: Props = $props();
-
-  setShareControls(state);
+  provide(Share, state);
 </script>
 
 {@render children()}

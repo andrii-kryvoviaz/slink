@@ -1,5 +1,6 @@
 import type { UserPreferencesResponse } from '@slink/api/Response/User/UserPreferencesResponse';
 
+import type { CookieManager } from '@slink/lib/auth/CookieManager';
 import type { CookiePolicy } from '@slink/lib/auth/CookiePolicy';
 import {
   type Settings,
@@ -32,6 +33,16 @@ export const settingsPolicy: CookiePolicy<SettingsKey> = {
   decode,
   options: { maxAge: timing.cookie, httpOnly: false, sameSite: 'strict' },
 };
+
+export const origin = {
+  name: 'settings.account',
+  options: { ...settingsPolicy.options, httpOnly: true },
+} as const;
+
+export function reset(cookies: CookieManager): void {
+  cookies.use(settingsPolicy).clear();
+  cookies.deleteCookie(origin.name);
+}
 
 export function resolveSettingsCookies(
   reader: (name: string) => string | undefined,

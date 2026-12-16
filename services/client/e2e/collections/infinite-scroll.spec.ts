@@ -1,11 +1,10 @@
+import { expect, test } from '@e2e/fixtures/auth.fixture';
+import type { ApiClient } from '@e2e/helpers/api';
+import { captureListingRequests } from '@e2e/helpers/listingRequests';
+import { resolveBaseURL } from '@e2e/helpers/session';
+import { initial, live, thumbnail } from '@e2e/helpers/ssr';
+import { MediaFeedPage, openers } from '@e2e/pages/MediaFeedPage';
 import type { Page, Route } from '@playwright/test';
-
-import { expect, test } from '../fixtures/auth.fixture';
-import type { ApiClient } from '../helpers/api';
-import { captureListingRequests } from '../helpers/listingRequests';
-import { resolveBaseURL } from '../helpers/session';
-import { initial, live, thumbnail } from '../helpers/ssr';
-import { MediaFeedPage, openers } from '../pages/MediaFeedPage';
 
 const limits = { page: 2, images: 5, size: 24 } as const;
 const timing = { settle: 1000 } as const;
@@ -51,6 +50,55 @@ async function hold(page: Page, id: string) {
 }
 
 test.describe('Collection paginated loading', () => {
+  test('concurrent collection edits preserve both fields', async ({
+    api,
+    page,
+  }) => {
+    const { id, name } = await seed(api, 'Concurrent', 1);
+    const renamed = `${name} renamed`;
+    const description = `Description ${Date.now()}`;
+    const pending = Promise.withResolvers<Route>();
+    await page.route(
+      (url) => url.pathname === '/api/collection',
+      (route) => {
+        if (route.request().method() === 'PATCH') pending.resolve(route);
+        else void route.continue();
+      },
+      { times: 1 },
+    );
+    await page.goto(`/collection/${id}`);
+    await page.getByRole('button', { name, exact: true }).click();
+    const title = page.getByPlaceholder('Collection name...', { exact: true });
+    await title.fill(renamed);
+    await title.press('Enter');
+    const route = await pending.promise;
+    const response = await route.fetch();
+    expect(response.ok()).toBe(true);
+    await page
+      .getByRole('button', { name: 'Click to add a description...' })
+      .click();
+    const input = page.getByPlaceholder('Add a description...', {
+      exact: true,
+    });
+    await input.fill(description);
+    await input.press('Control+Enter');
+    await route.fulfill({ response });
+    await expect(
+      page.getByRole('button', { name: renamed, exact: true }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole('button', { name: description, exact: true }),
+    ).toBeVisible();
+    await page.locator('main a[href="/collections"]').click();
+    await expect(
+      page.getByRole('heading', { name: renamed, exact: true }),
+    ).toBeVisible();
+    await page.getByRole('heading', { name: renamed, exact: true }).click();
+    await expect(
+      page.getByRole('button', { name: description, exact: true }),
+    ).toBeVisible();
+  });
+
   test.beforeEach(async ({ page }) => {
     await page.context().addCookies([
       {
@@ -377,6 +425,7 @@ test.describe('Collection paginated loading', () => {
     await openers(page).last().click();
     const retry = media.viewer.getByRole('button', { name: 'Retry' });
     await expect(retry).toBeVisible();
+    await expect.poll(() => media.currentPost()).not.toBeNull();
     const last = media.currentPost();
     const [failed] = requests;
     await retry.click();

@@ -11,11 +11,13 @@
   import { Notice } from '@slink/feature/Text';
   import { BackLink } from '@slink/ui/components/back-link';
   import { SplitButton } from '@slink/ui/components/split-button';
+  import { untrack } from 'svelte';
 
   import { goto } from '$app/navigation';
   import Icon from '@iconify/svelte';
 
-  import { useSettingsPage } from '@slink/lib/state/SettingsPage.svelte';
+  import { Settings } from '@slink/lib/state/SettingsPage.svelte';
+  import { use } from '@slink/lib/state/use';
 
   import type { PageData } from './$types';
 
@@ -25,9 +27,9 @@
 
   let { data }: Props = $props();
 
-  const page = useSettingsPage();
+  const page = use(Settings);
 
-  let providerRequest = $derived(data.providers);
+  const providerRequest = untrack(() => data.providers);
 </script>
 
 <svelte:head>
@@ -59,22 +61,21 @@
   {#await providerRequest}
     <OAuthProviderListSkeleton />
   {:then providers}
-    {#key providers}
-      <OAuthProviderList
-        {providers}
-        onEdit={(provider) => goto(`/admin/settings/sso/${provider.id}/edit`)}
-      >
-        {#snippet footer(listProviders)}
-          <AutoRedirectSettings
-            bind:settings={page.settings.user}
-            providers={listProviders}
-            saving={page.isLoadingCategory('user')}
-            failed={page.error !== null && page.categoryBeingSaved === 'user'}
-            onSave={() => page.handleSave({ category: 'user' })}
-          />
-        {/snippet}
-      </OAuthProviderList>
-    {/key}
+    <OAuthProviderList
+      {providers}
+      request={data.providers}
+      onEdit={(provider) => goto(`/admin/settings/sso/${provider.id}/edit`)}
+    >
+      {#snippet footer(listProviders)}
+        <AutoRedirectSettings
+          bind:settings={page.settings.user}
+          providers={listProviders}
+          saving={page.isLoadingCategory('user')}
+          failed={page.error !== null && page.categoryBeingSaved === 'user'}
+          onSave={() => page.handleSave({ category: 'user' })}
+        />
+      {/snippet}
+    </OAuthProviderList>
   {:catch}
     <Notice variant="error">Failed to load SSO providers.</Notice>
   {/await}

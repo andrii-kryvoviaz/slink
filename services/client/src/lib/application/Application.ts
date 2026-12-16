@@ -12,33 +12,46 @@ import '@slink/utils/string/stringExtensions';
 import { preloadIconSet } from '@slink/utils/ui/preloadIconSet';
 
 export class Application {
-  private static _api: ApiClientType;
+  private static _api: ApiClientType | undefined;
   private static _bootstrapped: Promise<void> | null = null;
   private static _redirectingUnauthorized: Promise<void> | null = null;
 
   static get api(): ApiClientType {
+    if (!browser) {
+      throw new Error('Use the request API client on the server.');
+    }
+
+    this._api ??= createApiClient(globalThis.fetch);
     return this._api;
   }
 
   static async initialize(
     fetch: typeof globalThis.fetch,
     gatewayUrl: string,
-  ): Promise<void> {
-    this._api = createApiClient(fetch);
-    this.registerApiEventHandlers(gatewayUrl);
+  ): Promise<ApiClientType> {
+    const api = createApiClient(fetch);
+    this.registerApiEventHandlers(api, gatewayUrl);
+
+    if (browser) {
+      this._api = api;
+    }
 
     this._bootstrapped ??= this.bootstrap();
-    return this._bootstrapped;
+    await this._bootstrapped;
+    return api;
   }
 
   private static async bootstrap(): Promise<void> {
     await preloadIconSet(themeIcons);
   }
 
-  private static registerApiEventHandlers(gatewayUrl: string): void {
-    this.api.on('unauthorized', () => this.redirectToLogin(gatewayUrl));
+  private static registerApiEventHandlers(
+    api: ApiClientType,
+    gatewayUrl: string,
+  ): void {
+    api.on('unauthorized', () => this.redirectToLogin(gatewayUrl));
 
-    this.api.on('forbidden', () => {
+    api.on('forbidden', () => {
       error(403, 'You do not have permission to access this page.');
     });
   }

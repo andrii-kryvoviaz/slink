@@ -5,7 +5,8 @@
 
   import Icon from '@iconify/svelte';
 
-  import { getViewer } from '@slink/lib/state/PostViewerState.svelte';
+  import { Viewer } from '@slink/lib/state/PostViewerState.svelte';
+  import { use } from '@slink/lib/state/use';
   import { messages } from '@slink/lib/utils/i18n/messages/toast.language';
 
   import * as gestures from '@slink/utils/ui/gestures';
@@ -14,7 +15,7 @@
   import PostViewerItem from './PostViewerItem.svelte';
   import PostViewerNavigation from './PostViewerNavigation.svelte';
 
-  const viewer = getViewer();
+  const viewer = use(Viewer);
   let active: HTMLElement | undefined;
   let close = $state<HTMLElement | null>(null);
 

@@ -1,11 +1,10 @@
-import { ApiClient } from '@slink/api';
+import { onDestroy } from 'svelte';
 
-import { bindRequestState } from '#lib/utils/store/bindRequestState.svelte.js';
 import { printErrorsAsToastMessage } from '#lib/utils/ui/printErrorsAsToastMessage.js';
 
-import { ReactiveState } from '@slink/api/ReactiveState';
-
 import type { License } from '@slink/lib/enum/License';
+import { use } from '@slink/lib/state';
+import { Images } from '@slink/lib/state/entity';
 
 import { getLicenseLabels } from './license.language';
 
@@ -27,11 +26,8 @@ export class LicenseCardState {
 
   private _selectedLicense: string = $state('');
 
-  private _license = bindRequestState(
-    ReactiveState((imageId: string, license: string) =>
-      ApiClient.image.updateDetails(imageId, { license }),
-    ),
-  );
+  private readonly images = use(Images);
+  private active = true;
 
   readonly licenses: License[] = $derived.by(() => this._config.getLicenses());
 
@@ -48,6 +44,9 @@ export class LicenseCardState {
 
   constructor(config: LicenseCardConfig) {
     this._config = config;
+    onDestroy(() => {
+      this.active = false;
+    });
     const image = config.getImage();
     this._prevImageId = image.id;
     this._selectedLicense = image.license ?? '';
@@ -71,12 +70,6 @@ export class LicenseCardState {
         this._save(this._selectedLicense);
       }
     });
-
-    $effect(() => {
-      return () => {
-        this._license.dispose();
-      };
-    });
   }
 
   get selectedLicense(): string {
@@ -88,19 +81,26 @@ export class LicenseCardState {
   }
 
   get isLoading(): boolean {
-    return this._license.isLoading;
+    return this.images.pending(this._config.getImage().id);
   }
 
   private _save = async (license: string): Promise<void> => {
     const image = this._config.getImage();
-    await this._license.run(image.id, license);
-
-    if (this._license.error) {
-      printErrorsAsToastMessage(this._license.error);
+    const value = this._config
+      .getLicenses()
+      .find((value) => value.id === license);
+    if (!value) return;
+    try {
+      await this.images.license(image.id, value);
+    } catch (error) {
+      if (this.images.active)
+        printErrorsAsToastMessage(
+          error instanceof Error ? error : new Error(String(error)),
+        );
       return;
     }
-
-    this._config.onLicenseSaved?.(license);
+    if (this.active && this._config.getImage().id === image.id)
+      this._config.onLicenseSaved?.(license);
   };
 }
 

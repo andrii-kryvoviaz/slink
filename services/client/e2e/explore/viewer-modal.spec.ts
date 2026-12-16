@@ -302,14 +302,33 @@ test.describe('Explore viewer under live churn', { tag: '@serial' }, () => {
   }) => {
     const owner = await actor('owner');
     const kept: string[] = [];
-    for (let index = 0; index < 3; index++) {
+    for (let index = 0; index < limits.slides; index++) {
       kept.push(await owner.content.uploadImage({ isPublic: true }));
     }
     await explorePage.open();
     const sse = new SseRecorder(page);
     await sse.subscribe(TOPIC);
-    await openers(explorePage.cardFor(kept[1])).click();
+    const cards = kept
+      .map((id) => explorePage.cardFor(id))
+      .reduce((cards, card) => cards.or(card));
+    await expect(page.locator('html')).toHaveAttribute('data-ready', '');
+    await expect(explorePage.feedItems.first()).toBeVisible();
+    while ((await cards.count()) < kept.length) {
+      const count = await explorePage.feedItems.count();
+      await page
+        .getByRole('button', { name: 'Load More', exact: true })
+        .click();
+      await expect
+        .poll(() => explorePage.feedItems.count())
+        .toBeGreaterThan(count);
+    }
+    await expect(cards).toHaveCount(kept.length);
+    await openers(cards.nth(1)).click();
     await expect(explorePage.viewer).toBeVisible();
+    await expect.poll(() => explorePage.currentPost()).not.toBeNull();
+    const selected = explorePage.currentPost();
+    expect(kept).toContain(selected);
+    await expect(explorePage.viewerPrev).toBeEnabled();
 
     const churned: string[] = [];
     for (let index = 0; index < limits.churn; index++) {
@@ -323,9 +342,11 @@ test.describe('Explore viewer under live churn', { tag: '@serial' }, () => {
     await sse.until(TOPIC, mentions(...churned), limits.churn * 2);
 
     await expect(explorePage.viewer).toBeVisible();
-    expect(explorePage.currentPost()).toBe(kept[1]);
+    expect(explorePage.currentPost()).toBe(selected);
     await explorePage.prevItem();
+    expect(explorePage.currentPost()).not.toBe(selected);
     await explorePage.nextItem();
     await expect(explorePage.viewer).toBeVisible();
+    await expect.poll(() => explorePage.currentPost()).toBe(selected);
   });
 });

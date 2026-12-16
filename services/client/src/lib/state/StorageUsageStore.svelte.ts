@@ -1,59 +1,47 @@
 import { ApiClient } from '@slink/api';
 
-import type { StorageUsageResponse } from '@slink/api/Resources/StorageResource';
+import { resource } from '@slink/lib/state/core/resource.svelte';
 
-import { AbstractHttpState } from '@slink/lib/state/core/AbstractHttpState.svelte';
-import type { RequestStateOptions } from '@slink/lib/state/core/AbstractHttpState.svelte';
-import { useState } from '@slink/lib/state/core/ContextAwareState';
-
-class StorageUsageStore extends AbstractHttpState<
-  StorageUsageResponse | undefined
-> {
-  private _usage: StorageUsageResponse | null = $state(null);
-  private _lastUpdated: Date | null = $state(null);
-  private _isDisabled: boolean = $state(false);
-
-  public constructor() {
-    super();
+export class Storage {
+  private updated = $state<Date | null>(null);
+  private readonly listing = resource(
+    () => undefined,
+    async () => {
+      const value = await ApiClient.storage.getUsage();
+      this.updated = value ? new Date() : null;
+      return value ?? null;
+    },
+  );
+  get usage() {
+    return this.listing.value ?? null;
   }
-
-  public get usage(): StorageUsageResponse | null {
-    return this._usage;
+  get lastUpdated() {
+    return this.updated;
   }
-
-  public get lastUpdated(): Date | null {
-    return this._lastUpdated;
+  get isEmpty() {
+    return this.usage === null;
   }
-
-  public get isEmpty(): boolean {
-    return this._usage === null;
+  get isDisabled() {
+    return this.listing.ready && this.usage === null;
   }
-
-  public get isDisabled(): boolean {
-    return this._isDisabled;
+  get isLoading() {
+    return this.listing.pending;
   }
-
-  public async load(options: RequestStateOptions = {}): Promise<void> {
-    if (this._usage && !this.isDirty) {
-      return;
-    }
-
-    await this.fetch(
-      () => ApiClient.storage.getUsage(),
-      (data) => {
-        this._isDisabled = !data;
-        this._usage = data ?? null;
-        this._lastUpdated = data ? new Date() : null;
-      },
-      options,
-    );
+  get hasError() {
+    return this.listing.failed;
   }
-
-  public async refresh(options: RequestStateOptions = {}): Promise<void> {
-    this.markDirty(true);
-    await this.load(options);
+  get error() {
+    return this.listing.error;
   }
-
+  get needsLoad() {
+    return !this.listing.ready && !this.listing.pending;
+  }
+  async load() {
+    if (!this.listing.pending && !this.listing.ready) await this.listing.run();
+  }
+  async refresh() {
+    await this.listing.refresh();
+  }
   public formatBytes(bytes: number): string {
     if (bytes === 0) return '0 B';
 
@@ -63,20 +51,4 @@ class StorageUsageStore extends AbstractHttpState<
 
     return `${parseFloat((bytes / Math.pow(k, i)).toFixed(1))} ${sizes[i]}`;
   }
-
-  public destroy(): void {}
 }
-
-const STORAGE_USAGE_STORE = Symbol('StorageUsageStore');
-
-const storageUsageStore = new StorageUsageStore();
-
-export const useStorageUsageStore = (
-  func: ((store: StorageUsageStore) => void) | undefined = undefined,
-): StorageUsageStore => {
-  if (func) {
-    func(storageUsageStore);
-  }
-
-  return useState<StorageUsageStore>(STORAGE_USAGE_STORE, storageUsageStore);
-};

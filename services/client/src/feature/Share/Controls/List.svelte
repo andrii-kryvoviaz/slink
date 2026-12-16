@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { Share } from '@slink/feature/Share/State/Context';
   import { Copyable } from '@slink/ui/components/copyable';
   import type { Snippet } from 'svelte';
 
@@ -6,7 +7,8 @@
   import { cubicOut } from 'svelte/easing';
   import { fly, scale } from 'svelte/transition';
 
-  import { getShareControls } from '../State/Context';
+  import { use } from '@slink/lib/state/use';
+
   import { controls } from './Popover.theme';
 
   interface Props {
@@ -19,7 +21,7 @@
   let { header, onOpenExpiration, onOpenPassword, onOpenUnpublish }: Props =
     $props();
 
-  const share = getShareControls();
+  const share = use(Share);
   const list = controls.list();
 </script>
 

@@ -1,22 +1,21 @@
-import type { Route } from '@playwright/test';
-
-import { expect, test } from '../fixtures/auth.fixture';
+import { expect, test } from '@e2e/fixtures/auth.fixture';
 import {
   SseRecorder,
   isAdded,
   isRemoved,
   mentions,
-} from '../helpers/SseRecorder';
-import { unique } from '../helpers/accounts';
-import type { ApiClient } from '../helpers/api';
-import { captureListingRequests, refresh } from '../helpers/listingRequests';
-import { provisionUser } from '../helpers/provisioning';
-import { signInContext } from '../helpers/session';
-import { beforeMount, initial } from '../helpers/ssr';
-import { tick } from '../helpers/time';
-import { ExplorePage } from '../pages/ExplorePage';
-import type { LayoutControls } from '../pages/LayoutControls';
-import { openers } from '../pages/MediaFeedPage';
+} from '@e2e/helpers/SseRecorder';
+import { unique } from '@e2e/helpers/accounts';
+import type { ApiClient } from '@e2e/helpers/api';
+import { captureListingRequests, refresh } from '@e2e/helpers/listingRequests';
+import { provisionUser } from '@e2e/helpers/provisioning';
+import { signInContext } from '@e2e/helpers/session';
+import { beforeMount, initial } from '@e2e/helpers/ssr';
+import { tick } from '@e2e/helpers/time';
+import { ExplorePage } from '@e2e/pages/ExplorePage';
+import type { LayoutControls } from '@e2e/pages/LayoutControls';
+import { openers } from '@e2e/pages/MediaFeedPage';
+import type { Route } from '@playwright/test';
 
 const TOPIC = 'public-feed';
 const limits = { page: 12, retries: 2, burst: 3, reads: 2 } as const;
@@ -115,6 +114,52 @@ async function seed(owner: ApiClient) {
 }
 
 test.describe('Public feed SSE', () => {
+  test(
+    'a failed bookmark reverts after an unfiltered SSE prepend',
+    { tag: '@serial' },
+    async ({ page, actor, explorePage, layoutControls }) => {
+      const owner = await actor('owner');
+      const { marker } = await seed(owner);
+      const observer = await list(explorePage, layoutControls);
+      const bookmark = explorePage
+        .rowFor(marker)
+        .locator('button[aria-pressed]');
+      await expect(bookmark).toHaveAttribute('aria-pressed', 'false');
+      const previous = await bookmark.textContent();
+      const path = `**/api/image/${marker}/bookmark`;
+      const release = Promise.withResolvers<void>();
+      await page.route(
+        path,
+        async (route) => {
+          await release.promise;
+          await route.fulfill({
+            status: 500,
+            json: { message: 'Save failed' },
+          });
+        },
+        { times: 1 },
+      );
+
+      try {
+        const request = page.waitForRequest(path);
+        await bookmark.click();
+        await request;
+        await expect(bookmark).toBeDisabled();
+        await tick(owner);
+        const added = await owner.content.uploadImage({ isPublic: true });
+        await observer.waitForEvent(TOPIC, isAdded(added));
+        await expect(explorePage.rowFor(added)).toBeVisible();
+        await expect(bookmark).toHaveAttribute('aria-pressed', 'true');
+      } finally {
+        release.resolve();
+      }
+
+      await expect(bookmark).toBeEnabled();
+      await expect(bookmark).toHaveAttribute('aria-pressed', 'false');
+      await expect(bookmark).toHaveText(previous ?? '');
+    },
+  );
+
   test(
     'shows an upload published between the server snapshot and hydration',
     { tag: '@serial' },

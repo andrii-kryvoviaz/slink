@@ -4,7 +4,7 @@ import type {
   VersionInfo,
 } from '#lib/utils/version/index.js';
 
-class UpdateCheckStateClass {
+export class Updates {
   private _isLoading = $state(false);
   private _result = $state<UpdateCheckResult | null>(null);
 
@@ -50,5 +50,3 @@ class UpdateCheckStateClass {
     this._result = null;
   }
 }
-
-export const UpdateCheckState = new UpdateCheckStateClass();

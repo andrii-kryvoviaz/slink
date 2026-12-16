@@ -1,4 +1,5 @@
 import { ApiClient } from '@slink/api';
+import type { ShareStatusKind } from '@slink/feature/Share/share.theme';
 
 import {
   datesEqual,
@@ -7,14 +8,15 @@ import {
   relativeFromDays,
   todayPlusDays,
 } from '#lib/utils/date.svelte.js';
-import { bindRequestState } from '#lib/utils/store/bindRequestState.svelte.js';
+import { SvelteMap } from 'svelte/reactivity';
 
-import { ReactiveState } from '@slink/api/ReactiveState';
-
-import type { ShareStatusKind } from '../share.theme';
+import { signal } from '@slink/lib/state';
+import { mutation } from '@slink/lib/state/core/mutation.svelte';
+import { debounce } from '@slink/lib/utils/time/debounce';
 
 export interface ShareExpirationConfig {
   getShareId: () => string | null;
+  saved?: (id: string, value: Date | null) => void;
 }
 
 export type ShareExpirationDescription =
@@ -33,61 +35,56 @@ export class ShareExpirationState {
   private _enabled: boolean = $state(false);
   private _date: Date | null = $state(null);
   private _initial: Date | null = $state(null);
-  private _pendingTarget: Date | null = $state(null);
-  private _wasSaving: boolean = $state.raw(false);
   private _hasSavedOnce: boolean = $state(false);
   private _currentShareId: string | null = null;
 
-  private _save = bindRequestState<void>(
-    ReactiveState<void>(
-      (shareId: string, expiresAt: Date | null) =>
-        ApiClient.share.setExpiration(shareId, expiresAt),
-      { debounce: 400 },
-    ),
+  private readonly lifetime = signal();
+  private readonly scheduled = new SvelteMap<
+    string,
+    ReturnType<typeof debounce<(value: Date | null) => void>>
+  >();
+  private readonly faults = new SvelteMap<string, unknown>();
+  private readonly _save = mutation(
+    (_signal: AbortSignal, id: string, value: Date | null) =>
+      ApiClient.share.setExpiration(id, value),
+    {
+      key: (id, _value) => id,
+      success: (_result, id, value) => {
+        this._config.saved?.(id, value);
+        this.faults.delete(id);
+        if (id !== this._config.getShareId() || !datesEqual(value, this._date))
+          return;
+        this._initial = value;
+        this._hasSavedOnce = true;
+      },
+      error: (cause, id, _value) => {
+        this.faults.set(id, cause);
+      },
+    },
   );
 
   constructor(config: ShareExpirationConfig) {
     this._config = config;
-
-    $effect(() => {
-      const saving = this._save.isLoading;
-      const error = this._save.error;
-
-      if (saving) {
-        this._wasSaving = true;
-        return;
-      }
-
-      if (!this._wasSaving) {
-        return;
-      }
-
-      this._wasSaving = false;
-
-      if (error) {
-        return;
-      }
-
-      this._initial = this._pendingTarget;
-      this._hasSavedOnce = true;
-    });
-
-    $effect(() => {
-      return () => {
-        this._save.dispose();
-      };
-    });
   }
 
   private _scheduleSave(value: Date | null): void {
-    const shareId = this._config.getShareId();
-
-    if (shareId === null) {
-      return;
+    const id = this._config.getShareId();
+    if (id === null || this.lifetime.aborted) return;
+    let pending = this.scheduled.get(id);
+    if (!pending) {
+      const cancel = () => {
+        pending?.cancel();
+        this.scheduled.delete(id);
+      };
+      this.lifetime.addEventListener('abort', cancel, { once: true });
+      pending = debounce((value: Date | null) => {
+        this.lifetime.removeEventListener('abort', cancel);
+        this.scheduled.delete(id);
+        void this._save(id, value).catch(() => {});
+      }, timing.debounce);
+      this.scheduled.set(id, pending);
     }
-
-    this._pendingTarget = value;
-    void this._save.run(shareId, value);
+    pending(value);
   }
 
   private get _days(): number | null {
@@ -121,15 +118,16 @@ export class ShareExpirationState {
   }
 
   get isSaving(): boolean {
-    return this._save.isLoading;
+    const id = this._config.getShareId();
+    return id !== null && (this.scheduled.has(id) || this._save.has(id));
   }
 
   get status(): ShareStatusKind | null {
-    if (this._save.isLoading) {
+    if (this.isSaving) {
       return 'saving';
     }
 
-    if (this._save.error) {
+    if (this.faults.has(this._config.getShareId() ?? '')) {
       return 'error';
     }
 
@@ -243,14 +241,8 @@ export class ShareExpirationState {
       return;
     }
 
-    if (this._save.isLoading) {
-      return;
-    }
-
     this._currentShareId = shareId;
-    this._pendingTarget = null;
     this._hasSavedOnce = false;
-    this._wasSaving = false;
 
     if (expiresAt === null) {
       this._enabled = false;
@@ -278,11 +270,11 @@ export class ShareExpirationState {
     }
 
     try {
-      await ApiClient.share.setExpiration(shareId, this._date);
-      this._initial = this._date;
-      this._hasSavedOnce = true;
+      await this._save(shareId, this._date);
     } catch (e) {
       console.error(e);
     }
   }
 }
+
+const timing = { debounce: 400 } as const;

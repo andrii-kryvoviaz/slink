@@ -1,5 +1,4 @@
 <script lang="ts">
-  import { ApiClient } from '@slink/api';
   import { ImageDeleteConfirmation } from '@slink/feature/Image';
   import {
     ActionsMenu,
@@ -10,10 +9,10 @@
   import { toast } from '#lib/utils/ui/toast-sonner.svelte.js';
   import Icon from '@iconify/svelte';
 
-  import { ReactiveState } from '@slink/api/ReactiveState';
   import type { ImageListingItem } from '@slink/api/Response';
 
-  import { images } from '@slink/lib/state/entity';
+  import { Images } from '@slink/lib/state/entity';
+  import { use } from '@slink/lib/state/use';
   import { messages } from '@slink/lib/utils/i18n/messages/toast.language';
 
   interface Props {
@@ -22,49 +21,21 @@
 
   let { image = $bindable() }: Props = $props();
 
-  const store = images();
+  const images = use(Images);
+  const item = images.item(() => image.id);
 
   let deleteConfirmOpen = $state(false);
   let preserveOnDiskAfterDeletion = $state(false);
 
   const isGuestImage = $derived(image.owner.id === 'guest');
 
-  const {
-    isLoading: visibilityIsLoading,
-    error: updateVisibilityError,
-    run: updateVisibility,
-  } = ReactiveState(
-    (imageId: string, isPublic: boolean) => {
-      return ApiClient.image.adminUpdateDetails(imageId, {
-        isPublic,
-      });
-    },
-    { minExecutionTime: 300 },
-  );
-
-  const {
-    isLoading: deleteImageIsLoading,
-    error: deleteImageError,
-    run: deleteImage,
-  } = ReactiveState((imageId: string, preserveOnDisk: boolean) => {
-    return ApiClient.image.adminRemove(imageId, preserveOnDisk);
-  });
-
-  const handleVisibilityChange = async (isPublic: boolean) => {
-    await updateVisibility(image.id, isPublic);
-
-    if ($updateVisibilityError) {
-      toast.error(messages.image.failedToUpdateVisibility);
-      return;
+  const handleVisibilityChange = async (value: boolean) => {
+    const id = image.id;
+    try {
+      await images.setPublic(id, value, true);
+    } catch (error) {
+      if (images.active) toast.error(messages.image.failedToUpdateVisibility);
     }
-
-    const updatedImage = {
-      ...image,
-      attributes: { ...image.attributes, isPublic },
-    };
-
-    image = updatedImage;
-    store.patch(image.id, { attributes: { isPublic } });
   };
 
   const handleImageDeletion = () => {
@@ -72,15 +43,17 @@
   };
 
   const confirmImageDeletion = async () => {
-    await deleteImage(image.id, preserveOnDiskAfterDeletion);
-
-    if ($deleteImageError) {
-      toast.error(messages.image.failedToDelete);
+    const id = image.id;
+    try {
+      await images.remove(id, {
+        preserve: preserveOnDiskAfterDeletion,
+        admin: true,
+      });
+    } catch (error) {
+      if (images.active) toast.error(messages.image.failedToDelete);
       return;
     }
-
     deleteConfirmOpen = false;
-    store.remove([image.id]);
   };
 
   const cancelImageDeletion = () => {
@@ -98,7 +71,7 @@
             click: () => handleVisibilityChange(!image.attributes.isPublic),
           }}
           closeOnSelect={false}
-          loading={$visibilityIsLoading}
+          loading={item.pending}
           disabled={isGuestImage}
         >
           {#snippet icon()}
@@ -128,7 +101,7 @@
         </DropdownSimpleItem>
       {:else}
         <ImageDeleteConfirmation
-          loading={$deleteImageIsLoading}
+          loading={item.pending}
           preserveOnDisk={preserveOnDiskAfterDeletion}
           onConfirm={confirmImageDeletion}
           onCancel={cancelImageDeletion}

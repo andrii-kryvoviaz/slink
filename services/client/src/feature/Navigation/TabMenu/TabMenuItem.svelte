@@ -1,13 +1,16 @@
 <script lang="ts">
-  import { type TabMenuContext } from '@slink/feature/Navigation';
   import { TabMenuItemTheme } from '@slink/feature/Navigation/TabMenu/TabMenu.theme';
-  import { type Snippet, getContext, onMount } from 'svelte';
+  import { type Snippet, onMount } from 'svelte';
 
   import { randomId } from '#lib/utils/string/randomId.js';
   import { page } from '$app/state';
   import type { HTMLAttributes } from 'svelte/elements';
 
+  import { use } from '@slink/lib/state';
+
   import { Key } from '@slink/utils/ui';
+
+  import { Tabs } from './context';
 
   interface Props {
     key?: string;
@@ -32,8 +35,7 @@
 
   let classes = $derived(TabMenuItemTheme({ variant, active }));
 
-  const { onRegister, onSelect, onMouseEnter, onMouseLeave } =
-    getContext<TabMenuContext>('tab-menu');
+  const { onRegister, onSelect, onMouseEnter, onMouseLeave } = use(Tabs);
 
   const handleClick = (event: MouseEvent | KeyboardEvent) => {
     active = true;

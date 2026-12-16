@@ -14,7 +14,6 @@
   import { messages } from '@slink/lib/utils/i18n/messages/toast.language';
 
   import { withLoadingState } from '@slink/utils/form/withLoadingState';
-  import { useWritable } from '@slink/utils/store/contextAwareStore';
   import { toast } from '@slink/utils/ui/toast-sonner.svelte';
 
   import type { ActionData, PageServerData } from './$types';
@@ -32,14 +31,8 @@
     data.globalSettings?.user?.localAuthEnabled !== false,
   );
 
-  let isPasswordFormLoading = useWritable(
-    'changePasswordFormLoadingState',
-    false,
-  );
-  let isProfileFormLoading = useWritable(
-    'updateProfileFormLoadingState',
-    false,
-  );
+  let isPasswordFormLoading = $state(false);
+  let isProfileFormLoading = $state(false);
 
   let profileError = $state<string | null>(null);
   let passwordError = $state<string | null>(null);
@@ -110,14 +103,17 @@
           id="profile-form"
           action="?/updateProfile"
           method="POST"
-          use:enhance={withLoadingState(isProfileFormLoading, {
-            onSubmit: () => {
-              profileError = null;
+          use:enhance={withLoadingState(
+            (value) => (isProfileFormLoading = value),
+            {
+              onSubmit: () => {
+                profileError = null;
+              },
+              onError: (data) => {
+                profileError = readErrorMessage(data);
+              },
             },
-            onError: (data) => {
-              profileError = readErrorMessage(data);
-            },
-          })}
+          )}
         >
           <SettingItem>
             {#snippet label()}
@@ -137,7 +133,7 @@
       </div>
 
       <div class="flex items-center justify-end gap-3 pt-4">
-        {#if $isProfileFormLoading}
+        {#if isProfileFormLoading}
           <div class="flex items-center gap-2 text-sm text-foreground-muted">
             <Loader variant="minimal" size="xs" />
             <span>Saving...</span>
@@ -150,7 +146,7 @@
           variant="soft-blue"
           rounded="full"
           size="sm"
-          disabled={$isProfileFormLoading}
+          disabled={isProfileFormLoading}
         >
           Save Changes
         </Button>
@@ -180,14 +176,17 @@
             id="password-form"
             action="?/changePassword"
             method="POST"
-            use:enhance={withLoadingState(isPasswordFormLoading, {
-              onSubmit: () => {
-                passwordError = null;
+            use:enhance={withLoadingState(
+              (value) => (isPasswordFormLoading = value),
+              {
+                onSubmit: () => {
+                  passwordError = null;
+                },
+                onError: (data) => {
+                  passwordError = readErrorMessage(data);
+                },
               },
-              onError: (data) => {
-                passwordError = readErrorMessage(data);
-              },
-            })}
+            )}
           >
             <SettingItem>
               {#snippet label()}
@@ -240,7 +239,7 @@
         </div>
 
         <div class="flex items-center justify-end gap-3 pt-4">
-          {#if $isPasswordFormLoading}
+          {#if isPasswordFormLoading}
             <div class="flex items-center gap-2 text-sm text-foreground-muted">
               <Loader variant="minimal" size="xs" />
               <span>Updating...</span>
@@ -253,7 +252,7 @@
             variant="soft-blue"
             rounded="full"
             size="sm"
-            disabled={$isPasswordFormLoading}
+            disabled={isPasswordFormLoading}
           >
             Update Password
           </Button>

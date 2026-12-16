@@ -1,127 +1,169 @@
 import { ApiClient } from '@slink/api';
+import { onDestroy } from 'svelte';
 
 import { invalidate } from '$app/navigation';
 import { SvelteMap } from 'svelte/reactivity';
 
-import { ReactiveState } from '@slink/api/ReactiveState';
 import type { OAuthProviderDetails } from '@slink/api/Resources/OAuthResource';
 
-import { bindRequestState } from '@slink/lib/utils/store/bindRequestState.svelte';
+import { mutation } from '@slink/lib/state/core/mutation.svelte';
 import { printErrorsAsToastMessage } from '@slink/lib/utils/ui/printErrorsAsToastMessage';
 
+import { same } from '@slink/utils/object/same';
 import { toast } from '@slink/utils/ui/toast-sonner.svelte';
 
 export class OAuthProviderListState {
-  private _providerMap: SvelteMap<string, OAuthProviderDetails> = $state(
-    new SvelteMap(),
+  private active = true;
+  private revision = 0;
+  private snapshot?: { values: OAuthProviderDetails[]; mark: number };
+  private readonly entries = new SvelteMap<string, OAuthProviderDetails>();
+  private order = $state<string[]>([]);
+  private confirmation = $state<string | null>(null);
+
+  private readonly deletion = mutation(
+    (_signal: AbortSignal, id: string) => ApiClient.oauth.remove(id),
+    {
+      key: (id) => id,
+      success: async (_value, id) => {
+        this.revision += 1;
+        this.snapshot = undefined;
+        this.entries.delete(id);
+        this.order = this.order.filter((value) => value !== id);
+        await invalidate('app:settings');
+        await invalidate('app:sso-providers');
+      },
+    },
   );
-  private _order: string[] = $state([]);
-
-  get providers(): OAuthProviderDetails[] {
-    return this._order
-      .map((id) => this._providerMap.get(id))
-      .filter((p): p is OAuthProviderDetails => p !== undefined);
-  }
-
-  constructor(providers: OAuthProviderDetails[]) {
-    this._providerMap = new SvelteMap(providers.map((p) => [p.id, p]));
-    this._order = providers.map((p) => p.id);
-  }
-
-  private _deleteConfirmId: string | null = $state(null);
-
-  private _delete = bindRequestState(
-    ReactiveState<void>((id: string) => ApiClient.oauth.remove(id)),
-  );
-
-  private _toggle = bindRequestState(
-    ReactiveState<void>((id: string, enabled: boolean) =>
+  private readonly update = mutation(
+    (_signal: AbortSignal, id: string, enabled: boolean) =>
       ApiClient.oauth.update(id, { enabled }),
-    ),
+    {
+      key: (id) => id,
+      success: async () => {
+        this.revision += 1;
+        this.snapshot = undefined;
+        await invalidate('app:settings');
+        await invalidate('app:sso-providers');
+      },
+    },
   );
-
-  private _move = bindRequestState(
-    ReactiveState<void>((id: string, position: number) =>
+  private readonly move = mutation(
+    (_signal: AbortSignal, id: string, position: number) =>
       ApiClient.oauth.move(id, position),
-    ),
+    {
+      key: (id) => id,
+      success: async () => {
+        this.revision += 1;
+        this.snapshot = undefined;
+        await invalidate('app:sso-providers');
+      },
+    },
   );
 
-  private get _isBusy() {
-    return (
-      this._delete.isLoading || this._toggle.isLoading || this._move.isLoading
-    );
+  constructor(initial: OAuthProviderDetails[]) {
+    this.apply(initial);
+    onDestroy(() => {
+      this.active = false;
+    });
   }
-
+  mark() {
+    return this.revision;
+  }
+  replace(values: OAuthProviderDetails[], mark: number) {
+    if (mark !== this.revision) return;
+    if (this.busy) {
+      this.snapshot = { values, mark };
+      return;
+    }
+    this.apply(values);
+  }
+  private apply(values: OAuthProviderDetails[]) {
+    const ids = values.map(({ id }) => id);
+    const retained = new Set(ids);
+    for (const id of this.entries.keys())
+      if (!retained.has(id)) this.entries.delete(id);
+    for (const value of values)
+      if (!same(this.entries.get(value.id), value))
+        this.entries.set(value.id, value);
+    if (!same(this.order, ids)) this.order = ids;
+  }
+  private flush() {
+    const pending = this.snapshot;
+    this.snapshot = undefined;
+    if (pending) this.replace(pending.values, pending.mark);
+  }
+  get providers() {
+    return this.order
+      .map((id) => this.entries.get(id))
+      .filter((provider) => provider !== undefined);
+  }
+  private get busy() {
+    return this.deletion.pending || this.update.pending || this.move.pending;
+  }
   get deleteConfirmId() {
-    return this._deleteConfirmId;
+    return this.confirmation;
   }
-
-  isDeleting(id: string): boolean {
-    return this._deleteConfirmId === id && this._delete.isLoading;
+  isDeleting(id: string) {
+    return this.deletion.has(id);
   }
-
   requestDelete(provider: OAuthProviderDetails) {
-    if (this._isBusy) return;
-    this._deleteConfirmId = provider.id;
+    if (!this.busy) this.confirmation = provider.id;
   }
-
   cancelDelete() {
-    if (this._isBusy) return;
-    this._deleteConfirmId = null;
+    if (!this.busy) this.confirmation = null;
+  }
+  private error(cause: unknown) {
+    if (this.active && this.deletion.active && cause instanceof Error)
+      printErrorsAsToastMessage(cause);
   }
 
   async confirmDelete(provider: OAuthProviderDetails) {
-    if (this._isBusy) return;
-
-    await this._delete.run(provider.id);
-
-    if (this._delete.error) {
-      printErrorsAsToastMessage(this._delete.error);
-      return;
-    }
-
-    this._providerMap.delete(provider.id);
-    this._order.splice(this._order.indexOf(provider.id), 1);
-    this._deleteConfirmId = null;
-    toast.success('Provider deleted');
-
-    await invalidate('app:settings');
-  }
-
-  async reorder(id: string, toIndex: number) {
-    if (this._isBusy) return;
-
-    const fromIndex = this._order.indexOf(id);
-    if (fromIndex === -1 || fromIndex === toIndex) return;
-
-    const previousOrder = [...this._order];
-    this._order.splice(fromIndex, 1);
-    this._order.splice(toIndex, 0, id);
-
-    await this._move.run(id, toIndex);
-
-    if (this._move.error) {
-      this._order = previousOrder;
-      printErrorsAsToastMessage(this._move.error);
+    if (this.busy) return;
+    this.revision += 1;
+    this.snapshot = undefined;
+    try {
+      await this.deletion(provider.id);
+      if (!this.active || !this.deletion.active) return;
+      this.confirmation = null;
+      toast.success('Provider deleted');
+    } catch (error) {
+      this.error(error);
+    } finally {
+      this.flush();
     }
   }
-
+  async reorder(id: string, position: number) {
+    if (this.busy) return;
+    const from = this.order.indexOf(id);
+    if (from === -1 || from === position) return;
+    this.revision += 1;
+    this.snapshot = undefined;
+    const previous = [...this.order];
+    this.order.splice(from, 1);
+    this.order.splice(position, 0, id);
+    try {
+      await this.move(id, position);
+    } catch (error) {
+      this.order = previous;
+      this.error(error);
+    } finally {
+      this.flush();
+    }
+  }
   async toggle(provider: OAuthProviderDetails, enabled: boolean) {
-    if (this._isBusy) return;
-
-    const target = this._providerMap.get(provider.id);
-    if (!target) return;
-
-    this._providerMap.set(provider.id, { ...target, enabled });
-
-    await this._toggle.run(provider.id, enabled);
-
-    if (this._toggle.error) {
-      this._providerMap.set(provider.id, target);
-      printErrorsAsToastMessage(this._toggle.error);
-      return;
+    if (this.busy) return;
+    const previous = this.entries.get(provider.id);
+    if (!previous) return;
+    this.revision += 1;
+    this.snapshot = undefined;
+    this.entries.set(provider.id, { ...previous, enabled });
+    try {
+      await this.update(provider.id, enabled);
+    } catch (error) {
+      this.entries.set(provider.id, previous);
+      this.error(error);
+    } finally {
+      this.flush();
     }
-
-    await invalidate('app:settings');
   }
 }

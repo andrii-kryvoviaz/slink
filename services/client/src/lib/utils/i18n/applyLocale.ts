@@ -1,14 +1,16 @@
 import { loadLocale } from 'wuchale/load-utils';
 
-import { refreshAll } from '$app/navigation';
-
+import { refresh } from '@slink/lib/routing/refresh';
+import type { Settings } from '@slink/lib/settings/Schema';
 import type { Locale } from '@slink/lib/settings/Settings.enums';
-import type { UserSettings } from '@slink/lib/settings/UserSettings.svelte';
 import { runtimeTranslator } from '@slink/lib/utils/i18n';
 
-export async function applyLocale(locale: Locale, settings: UserSettings) {
+export async function applyLocale(
+  locale: Locale,
+  settings: Pick<Settings, 'locale'>,
+) {
   await loadLocale(locale);
   runtimeTranslator.locale = locale;
   settings.locale = locale;
-  await refreshAll();
+  await refresh();
 }

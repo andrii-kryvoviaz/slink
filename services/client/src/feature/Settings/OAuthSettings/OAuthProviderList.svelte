@@ -8,7 +8,7 @@
     SortableList,
   } from '@slink/ui/components';
   import { Switch } from '@slink/ui/components/switch';
-  import type { Snippet } from 'svelte';
+  import { type Snippet, untrack } from 'svelte';
 
   import Icon from '@iconify/svelte';
 
@@ -21,13 +21,29 @@
 
   interface Props {
     providers: OAuthProviderDetails[];
+    request?: Promise<OAuthProviderDetails[]>;
     onEdit: (provider: OAuthProviderDetails) => void;
     footer?: Snippet<[OAuthProviderDetails[]]>;
   }
 
-  let { providers, onEdit, footer }: Props = $props();
+  let { providers, request, onEdit, footer }: Props = $props();
 
-  const listState = new OAuthProviderListState(providers);
+  const listState = untrack(() => new OAuthProviderListState(providers));
+  $effect(() => {
+    const pending = request;
+    if (!pending) return;
+    const mark = listState.mark();
+    let current = true;
+    void pending.then(
+      (values) => {
+        if (current) listState.replace(values, mark);
+      },
+      () => {},
+    );
+    return () => {
+      current = false;
+    };
+  });
 </script>
 
 {#if listState.providers.length === 0}

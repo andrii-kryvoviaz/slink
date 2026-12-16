@@ -1,15 +1,19 @@
 <script lang="ts">
+  import {
+    iconSizeVariants,
+    shareCapsuleVariants,
+  } from '@slink/feature/Image/Actions/actions.theme';
+  import { Actions } from '@slink/feature/Image/Actions/context';
   import { ButtonGroupItem } from '@slink/ui/components';
 
   import { routes } from '#lib/utils/url/routes/index.js';
   import Icon from '@iconify/svelte';
 
+  import { use } from '@slink/lib/state';
+
   import { cn } from '@slink/utils/ui';
 
-  import { iconSizeVariants, shareCapsuleVariants } from '../actions.theme';
-  import { getImageActionsContext } from '../context';
-
-  const context = getImageActionsContext();
+  const context = use(Actions);
   const capsule = $derived(shareCapsuleVariants({ layout: context.layout }));
 </script>
 

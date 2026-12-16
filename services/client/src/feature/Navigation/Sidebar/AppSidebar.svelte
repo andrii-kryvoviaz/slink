@@ -4,10 +4,11 @@
   import { NavGroup, NavUser } from '@slink/feature/Navigation';
   import type { AppSidebarGroup } from '@slink/feature/Navigation/Sidebar/types';
   import * as Sidebar from '@slink/ui/components/sidebar/index.js';
-  import type { ComponentProps } from 'svelte';
+  import { type ComponentProps, onDestroy } from 'svelte';
 
   import type { User } from '@slink/lib/auth/Type/User';
   import { customization } from '@slink/lib/settings';
+  import { use } from '@slink/lib/state';
 
   import SidebarStorageUsage from './SidebarStorageUsage.svelte';
 
@@ -38,7 +39,8 @@
   const user = $derived(createUser(config.user));
   const groups = $derived(config.groups || []);
 
-  const sidebar = Sidebar.useSidebar();
+  const sidebar = use(Sidebar.State);
+  onDestroy(() => sidebar.setOpenMobile(false));
 
   function handleNavigate() {
     if (sidebar.isMobile) {

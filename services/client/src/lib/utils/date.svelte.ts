@@ -1,4 +1,6 @@
 import { runtimeTranslator } from '#lib/utils/i18n/RuntimeTranslator.svelte.js';
+import { browser } from '$app/env';
+import { page } from '$app/state';
 import { createSubscriber } from 'svelte/reactivity';
 
 const MINUTE_MS = 1000 * 60;
@@ -6,7 +8,11 @@ const HOUR_MS = MINUTE_MS * 60;
 const DAY_MS = HOUR_MS * 24;
 
 export function getLocale(): string {
-  return runtimeTranslator.locale;
+  if (browser) {
+    return runtimeTranslator.locale;
+  }
+
+  return page.data.settings.locale;
 }
 
 function toDate(input: Date | string): Date {

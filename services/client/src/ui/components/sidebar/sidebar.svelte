@@ -3,10 +3,12 @@
 
   import type { HTMLAttributes } from 'svelte/elements';
 
+  import { use } from '@slink/lib/state';
+
   import { type WithElementRef, cn } from '@slink/utils/ui/index.js';
 
   import { SIDEBAR_WIDTH_MOBILE } from './constants.js';
-  import { useSidebar } from './context.svelte.js';
+  import { Sidebar } from './context.svelte.js';
 
   let {
     ref = $bindable(null),
@@ -22,7 +24,7 @@
     collapsible?: 'offcanvas' | 'icon' | 'none';
   } = $props();
 
-  const sidebar = useSidebar();
+  const current = use(Sidebar);
 </script>
 
 {#if collapsible === 'none'}
@@ -36,9 +38,9 @@
   >
     {@render children?.()}
   </div>
-{:else if sidebar.isMobile}
+{:else if current.isMobile}
   <Sheet.Root
-    bind:open={() => sidebar.openMobile, (v) => sidebar.setOpenMobile(v)}
+    bind:open={() => current.openMobile, (v) => current.setOpenMobile(v)}
     {...restProps}
   >
     <Sheet.Content
@@ -62,8 +64,8 @@
   <div
     bind:this={ref}
     class="text-on-sidebar group peer hidden md:block"
-    data-state={sidebar.state}
-    data-collapsible={sidebar.state === 'collapsed' ? collapsible : ''}
+    data-state={current.state}
+    data-collapsible={current.state === 'collapsed' ? collapsible : ''}
     data-variant={variant}
     data-side={side}
     data-slot="sidebar"

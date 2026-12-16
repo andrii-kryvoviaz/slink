@@ -13,6 +13,7 @@ export function current() {
 
 export class UrlState<T> {
   private readonly codec: Codec<T>;
+  private readonly path = page.url.pathname;
   readonly current = $derived.by(() => this.codec.read(new URL(page.url.href)));
 
   constructor(codec: Codec<T>) {
@@ -20,6 +21,7 @@ export class UrlState<T> {
   }
 
   async set(value: T) {
+    if (page.url.pathname !== this.path) return;
     const url = new URL(page.url.href);
     const next = this.codec.write(url, value);
     if (next.href === url.href) return;

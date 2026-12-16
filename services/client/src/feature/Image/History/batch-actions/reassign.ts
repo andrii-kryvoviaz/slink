@@ -1,4 +1,4 @@
-import { ApiClient } from '@slink/api';
+import type { BatchContext } from '@slink/feature/Image/History/BatchContext.svelte';
 
 import { toast } from '#lib/utils/ui/toast-sonner.svelte.js';
 
@@ -11,15 +11,15 @@ import type {
 
 import type { PendingMultiSelection } from '@slink/lib/state/PendingSelectionState.svelte';
 
-import type { BatchContext } from '../BatchContext.svelte';
-
 type AssignmentEntry = { tagIds?: string[]; collectionIds?: string[] };
 
 interface ReassignField<
   TReference extends { id: string },
   TOption extends { id: string },
 > {
-  key: 'tags' | 'collections';
+  change: (
+    rows: TReference[],
+  ) => Partial<Pick<ImageListingItem, 'tags' | 'collections'>>;
   current: (item: ImageListingItem) => TReference[];
   toReference: (option: TOption) => TReference;
   buildEntry: (ids: string[]) => AssignmentEntry;
@@ -79,25 +79,25 @@ async function reassign<
   const plan = planReassignment(ctx.selectedItems, selection, options, field);
 
   const result = await ctx.execute(() =>
-    ApiClient.image.batchReassign(plan.payload),
+    ctx.images.reassign(
+      plan.payload,
+      new Map(
+        [...plan.nextByImage].map(([id, rows]) => [id, field.change(rows)]),
+      ),
+    ),
   );
+  if (!ctx.images.active) return;
   if (!result) {
     toast.error(field.error);
     return;
   }
   if (!ctx.notifyBatchResult(result)) return;
 
-  for (const id of result.processed) {
-    ctx.images.patch(id, {
-      [field.key]: plan.nextByImage.get(id),
-    } as Partial<ImageListingItem>);
-  }
-
   ctx.exitSelection();
 }
 
 const tagField: ReassignField<Tag, Tag> = {
-  key: 'tags',
+  change: (tags) => ({ tags }),
   current: (item) => item.tags ?? [],
   toReference: (tag) => tag,
   buildEntry: (ids) => ({ tagIds: ids }),
@@ -106,7 +106,7 @@ const tagField: ReassignField<Tag, Tag> = {
 
 const collectionField: ReassignField<CollectionReference, CollectionResponse> =
   {
-    key: 'collections',
+    change: (collections) => ({ collections }),
     current: (item) => item.collections ?? [],
     toReference: ({ id, name }) => ({ id, name }),
     buildEntry: (ids) => ({ collectionIds: ids }),

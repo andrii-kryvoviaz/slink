@@ -28,7 +28,7 @@
 
   let { imageId, imageOwnerId, currentUser, onClose }: Props = $props();
 
-  const { settings } = page.data;
+  const settings = $derived(page.data.settings);
 
   const state = untrack(
     () => new CommentListState(imageId, () => settings.comment.sortOrder),

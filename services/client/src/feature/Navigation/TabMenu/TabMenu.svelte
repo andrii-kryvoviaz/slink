@@ -1,15 +1,18 @@
 <script lang="ts">
   import {
-    type TabMenuContext,
     type TabMenuItemData,
     type TabMenuProps,
   } from '@slink/feature/Navigation';
   import { TabMenuTheme } from '@slink/feature/Navigation/TabMenu/TabMenu.theme';
-  import { onMount, setContext } from 'svelte';
+  import { onMount } from 'svelte';
 
   import { debounce } from '#lib/utils/time/debounce.js';
   import { className } from '#lib/utils/ui/className.js';
   import type { HTMLBaseAttributes } from 'svelte/elements';
+
+  import { provide } from '@slink/lib/state';
+
+  import { Tabs } from './context';
 
   interface Props extends TabMenuProps, HTMLBaseAttributes {}
 
@@ -48,7 +51,7 @@
     activeItem = item;
   };
 
-  setContext<TabMenuContext>('tab-menu', {
+  provide(Tabs, {
     onRegister: handleItemRegister,
     onSelect: handleItemSelect,
     onMouseEnter: handleMouseEnter,

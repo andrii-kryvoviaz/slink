@@ -1,5 +1,4 @@
 <script lang="ts">
-  import { ApiClient } from '@slink/api';
   import * as Toolbar from '@slink/ui/components/toolbar';
   import { Tooltip, type TooltipVariant } from '@slink/ui/components/tooltip';
   import { mergeProps } from 'bits-ui';
@@ -8,7 +7,9 @@
   import { page } from '$app/state';
   import Icon from '@iconify/svelte';
 
-  import { images } from '@slink/lib/state/entity';
+  import { Bookmarks } from '@slink/lib/state/bookmarks.svelte';
+  import { Images } from '@slink/lib/state/entity';
+  import { use } from '@slink/lib/state/use';
   import { messages } from '@slink/lib/utils/i18n/messages/toast.language';
 
   import {
@@ -34,21 +35,27 @@
   let {
     imageId,
     imageOwnerId,
-    isBookmarked = $bindable(false),
-    bookmarkCount = $bindable(0),
+    isBookmarked = false,
+    bookmarkCount = 0,
     size = 'md',
     variant = 'default',
     showCount = true,
     tooltipVariant = 'subtle',
   }: Props = $props();
 
-  const store = images();
+  const model = use(Bookmarks);
+  const item = use(Images).item(() => imageId);
+  const base = $derived(
+    item.ready ? item.value : { isBookmarked, bookmarkCount },
+  );
+  const status = $derived(model.view(imageId, base));
+  const active = $derived(status.isBookmarked);
+  const count = $derived(status.bookmarkCount ?? 0);
+  const isLoading = $derived(status.pending);
 
   const currentUser = $derived(page.data.user ?? null);
   const isOwnImage = $derived(currentUser?.id === imageOwnerId);
   const isAuthenticated = $derived(!!currentUser);
-
-  let isLoading = $state(false);
 
   const handleClick = async (e: MouseEvent) => {
     e.stopPropagation();
@@ -66,44 +73,21 @@
       return;
     }
 
-    const wasBookmarked = isBookmarked;
-    const previousCount = bookmarkCount;
-
-    isBookmarked = !wasBookmarked;
-    bookmarkCount = wasBookmarked
-      ? Math.max(0, previousCount - 1)
-      : previousCount + 1;
-
-    isLoading = true;
+    const id = imageId;
+    const value = !active;
 
     try {
-      const response = wasBookmarked
-        ? await ApiClient.bookmark.removeBookmark(imageId)
-        : await ApiClient.bookmark.addBookmark(imageId);
-
-      if (response) {
-        isBookmarked = response.isBookmarked;
-        bookmarkCount = response.bookmarkCount;
-      }
-
-      store.patch(imageId, { isBookmarked, bookmarkCount });
-
-      if (isBookmarked) {
-        toast.success(messages.bookmark.added);
-      }
+      const changed = await model.set({ id, value, base: status });
+      if (changed && value) toast.success(messages.bookmark.added);
     } catch {
-      isBookmarked = wasBookmarked;
-      bookmarkCount = previousCount;
       toast.error(messages.bookmark.failedToUpdate);
-    } finally {
-      isLoading = false;
     }
   };
 
   const tooltipText = $derived(
     isOwnImage
       ? "Can't bookmark own image"
-      : isBookmarked
+      : active
         ? 'Remove bookmark'
         : 'Save',
   );
@@ -111,7 +95,7 @@
 
 {#snippet content()}
   <span class="relative flex items-center justify-center">
-    {#if isBookmarked}
+    {#if active}
       <Icon
         icon="ph:bookmark-simple-fill"
         class={bookmarkIconTheme({
@@ -133,9 +117,9 @@
       />
     {/if}
   </span>
-  {#if showCount && bookmarkCount > 0}
-    <span class={bookmarkCountTheme({ size, variant, active: isBookmarked })}>
-      {bookmarkCount}
+  {#if showCount && count > 0}
+    <span class={bookmarkCountTheme({ size, variant, active })}>
+      {count}
     </span>
   {/if}
 {/snippet}
@@ -149,7 +133,7 @@
         loading={isLoading}
         disabled={isLoading}
         aria-label={tooltipText}
-        aria-pressed={isBookmarked}
+        aria-pressed={active}
       >
         {@render content()}
       </Toolbar.Button>
@@ -163,13 +147,13 @@
         class={bookmarkButtonTheme({
           size,
           variant,
-          active: isBookmarked,
+          active,
           loading: isLoading,
         })}
         onclick={handleClick}
         disabled={isLoading}
         aria-label={tooltipText}
-        aria-pressed={isBookmarked}
+        aria-pressed={active}
       >
         {@render content()}
       </button>

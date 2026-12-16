@@ -1,10 +1,11 @@
 <script lang="ts">
+  import { Listing } from '@slink/feeds/core/context';
   import { Button } from '@slink/ui/components/button';
   import type { Snippet } from 'svelte';
 
   import Icon from '@iconify/svelte';
 
-  import { use } from '../context';
+  import { use } from '@slink/lib/state/use';
 
   interface Props {
     class?: string;
@@ -13,7 +14,7 @@
 
   let { class: className = 'mt-8', children }: Props = $props();
 
-  const { feed } = use();
+  const { feed } = use(Listing);
 </script>
 
 <div class="flex justify-center">

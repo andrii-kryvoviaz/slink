@@ -18,8 +18,8 @@ export const load: PageServerLoad = async ({ parent, locals }) => {
     return locals.gateway.redirect();
   }
 
-  const { settings, globalSettings, user, userPreferences } = locals;
-  return { settings, globalSettings, user, userPreferences };
+  const { globalSettings, user, userPreferences } = locals;
+  return { globalSettings, user, userPreferences };
 };
 
 const defaultAction: Action = async ({ request, locals }) => {

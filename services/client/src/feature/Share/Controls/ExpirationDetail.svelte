@@ -1,12 +1,14 @@
 <script lang="ts">
+  import { Share } from '@slink/feature/Share/State/Context';
+  import StatusIndicator from '@slink/feature/Share/StatusIndicator/StatusIndicator.svelte';
+  import type { ShareStatusKind } from '@slink/feature/Share/share.theme';
   import { FormattedDate } from '@slink/feature/Text';
 
   import Icon from '@iconify/svelte';
   import { fly } from 'svelte/transition';
 
-  import { getShareControls } from '../State/Context';
-  import StatusIndicator from '../StatusIndicator/StatusIndicator.svelte';
-  import type { ShareStatusKind } from '../share.theme';
+  import { use } from '@slink/lib/state/use';
+
   import ExpirationPicker from './ExpirationPicker/ExpirationPicker.svelte';
   import { controls } from './Popover.theme';
 
@@ -17,7 +19,7 @@
 
   let { onBack, onApply }: Props = $props();
 
-  const expiration = getShareControls().expiration;
+  const expiration = use(Share).expiration;
 
   const statusKind = $derived<ShareStatusKind | null>(expiration.status);
 

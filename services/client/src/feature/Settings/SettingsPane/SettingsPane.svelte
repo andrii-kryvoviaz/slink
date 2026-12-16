@@ -6,7 +6,8 @@
 
   import type { SettingCategory } from '#lib/settings/Type/GlobalSettings.js';
 
-  import { useSettingsPage } from '@slink/lib/state/SettingsPage.svelte';
+  import { Settings } from '@slink/lib/state/SettingsPage.svelte';
+  import { use } from '@slink/lib/state/use';
 
   interface Props {
     category: SettingCategory;
@@ -33,7 +34,7 @@
     on,
   }: Props = $props();
 
-  const settingsPage = useSettingsPage();
+  const settingsPage = use(Settings);
 
   const handleSubmit = (event: SubmitEvent) => {
     event.preventDefault();

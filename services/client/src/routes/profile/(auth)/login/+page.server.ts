@@ -16,10 +16,9 @@ export const load: PageServerLoad = async (event) => {
 
   const providers = await locals.gateway.providers();
 
-  const { settings, globalSettings, user, userPreferences } = locals;
+  const { globalSettings, user, userPreferences } = locals;
 
   return {
-    settings,
     globalSettings,
     user,
     userPreferences,

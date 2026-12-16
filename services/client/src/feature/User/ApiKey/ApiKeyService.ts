@@ -1,13 +1,14 @@
-import { useApiKeyStore } from '#lib/state/ApiKeyStore.svelte.js';
+import { Keys } from '#lib/state/ApiKeyStore.svelte.js';
 import { copyText } from '#lib/utils/ui/clipboard.js';
 import { toast } from '#lib/utils/ui/toast-sonner.svelte.js';
 
+import { use } from '@slink/lib/state/use';
 import { messages } from '@slink/lib/utils/i18n/messages/toast.language';
 
 import type { ApiKeyFormData } from './types';
 
 export class ApiKeyService {
-  private apiKeyStore = useApiKeyStore();
+  private apiKeyStore = use(Keys);
 
   async createApiKey(formData: ApiKeyFormData): Promise<boolean> {
     const data = {

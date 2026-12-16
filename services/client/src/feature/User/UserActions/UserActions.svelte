@@ -1,23 +1,19 @@
 <script lang="ts">
-  import { ApiClient } from '@slink/api';
   import { UserDeleteConfirmation } from '@slink/feature/User';
   import {
     ActionsMenu,
     DropdownSimpleGroup,
     DropdownSimpleItem,
   } from '@slink/ui/components';
-  import { untrack } from 'svelte';
+  import { onDestroy } from 'svelte';
 
   import { type User, UserRole } from '#lib/auth/Type/User.js';
   import { UserStatus as UserStatusEnum } from '#lib/auth/Type/User.js';
   import { printErrorsAsToastMessage } from '#lib/utils/ui/printErrorsAsToastMessage.js';
   import Icon from '@iconify/svelte';
 
-  import { ReactiveState } from '@slink/api/ReactiveState';
-  import type { EmptyResponse } from '@slink/api/Response';
-  import type { SingleUserResponse } from '@slink/api/Response/User/SingleUserResponse';
-
-  import { users } from '@slink/lib/state/entity';
+  import { Users } from '@slink/lib/state/entity';
+  import { use } from '@slink/lib/state/use';
 
   interface Props {
     user: User;
@@ -26,181 +22,67 @@
 
   let { user, loggedInUser }: Props = $props();
 
-  const store = users();
+  const store = use(Users);
 
   let dropdownRef: { close: () => void } | null = $state(null);
   let showDeleteConfirmation = $state(false);
-
-  const {
-    isLoading: userStatusChanging,
-    data: userResponse,
-    error: statusError,
-    run: changeUserStatus,
-  } = ReactiveState<SingleUserResponse>(
-    (status: UserStatusEnum) => {
-      statusToChange = status;
-      return ApiClient.user.changeUserStatus(user.id, status);
-    },
-    { minExecutionTime: 300 },
-  );
-
-  const {
-    isLoading: userDeleteLoading,
-    error: userDeleteError,
-    run: deleteUser,
-  } = ReactiveState<SingleUserResponse>(
-    () => {
-      return ApiClient.user.changeUserStatus(user.id, UserStatusEnum.Deleted);
-    },
-    { minExecutionTime: 300 },
-  );
-
-  const {
-    isLoading: userPurgeLoading,
-    error: userPurgeError,
-    run: purgeUser,
-  } = ReactiveState<EmptyResponse>(
-    () => {
-      return ApiClient.user.purgeUser(user.id);
-    },
-    { minExecutionTime: 300 },
-  );
-
-  const {
-    run: grantRole,
-    data: grantRoleResponse,
-    isLoading: grantRoleLoading,
-    error: grantRoleError,
-  } = ReactiveState<SingleUserResponse>(
-    (role: UserRole) => {
-      return ApiClient.user.grantRole(user.id, role);
-    },
-    { minExecutionTime: 300 },
-  );
-
-  const {
-    run: revokeRole,
-    data: revokeRoleResponse,
-    isLoading: revokeRoleLoading,
-    error: revokeRoleError,
-  } = ReactiveState<SingleUserResponse>(
-    (role: UserRole) => {
-      return ApiClient.user.revokeRole(user.id, role);
-    },
-    { minExecutionTime: 300 },
-  );
 
   let statusToChange: UserStatusEnum | null = $state(null);
   let isAdmin = $derived(user.roles?.includes(UserRole.Admin));
   let isCurrentUser = $derived(user.id === loggedInUser?.id);
 
-  const closeDropdown = () => {
-    if (!dropdownRef) {
-      return;
-    }
-
+  const target = $derived(user.id);
+  $effect(() => {
+    target;
+    statusToChange = null;
     showDeleteConfirmation = false;
-    dropdownRef.close();
-  };
+  });
 
+  const closeDropdown = () => {
+    showDeleteConfirmation = false;
+    dropdownRef?.close();
+  };
+  let live = true;
+  onDestroy(() => {
+    live = false;
+  });
+  const pending = $derived(store.pending(user.id));
+  const present = async (id: string, command: Promise<unknown>) => {
+    try {
+      await command;
+      if (!live || user.id !== id || !store.active) return;
+      statusToChange = null;
+      closeDropdown();
+    } catch (cause) {
+      if (!live || user.id !== id || !store.active) return;
+      statusToChange = null;
+      closeDropdown();
+      printErrorsAsToastMessage(cause instanceof Error ? cause : undefined);
+    }
+  };
   const handleUserDeletion = () => {
     showDeleteConfirmation = true;
   };
-
-  const confirmUserDeletion = async (purge: boolean) => {
-    let error: Error | null;
-
-    if (purge) {
-      await purgeUser();
-      error = $userPurgeError;
-    } else {
-      await deleteUser();
-      error = $userDeleteError;
-    }
-
-    showDeleteConfirmation = false;
-
-    if (error) {
-      return;
-    }
-
-    store.remove([user.id]);
-    closeDropdown();
-  };
-
   const cancelUserDeletion = () => {
     showDeleteConfirmation = false;
   };
-
-  const successHandler = (userResponse: SingleUserResponse | null): void => {
-    if (!userResponse) {
-      return;
-    }
-
-    untrack(() => {
-      store.patch(userResponse.id, userResponse);
-    });
-
-    statusToChange = null;
-    showDeleteConfirmation = false;
-    closeDropdown();
+  const confirmUserDeletion = (purge: boolean) => {
+    const id = user.id;
+    return present(id, store.erase(id, purge));
   };
-
-  const errorHandler = (error: Error | null) => {
-    if (!error) {
-      return;
-    }
-
-    statusToChange = null;
-    showDeleteConfirmation = false;
-    printErrorsAsToastMessage(error);
-    closeDropdown();
+  const changeUserStatus = (value: UserStatusEnum) => {
+    const id = user.id;
+    statusToChange = value;
+    return present(id, store.status(id, value));
   };
-
-  let handledResponseIds = $state(new Set<string>());
-
-  const getResponseId = (response: SingleUserResponse) => {
-    const rolesString = Array.isArray(response.roles)
-      ? response.roles.join(',')
-      : '';
-    return `${response.id}-${response.status}-${rolesString}-${Date.now()}`;
+  const grantRole = (role: UserRole) => {
+    const id = user.id;
+    return present(id, store.role(id, role, true));
   };
-
-  $effect(() => {
-    if ($userResponse) {
-      const responseId = getResponseId($userResponse);
-      if (!handledResponseIds.has(responseId)) {
-        handledResponseIds.add(responseId);
-        successHandler($userResponse);
-      }
-    }
-  });
-
-  $effect(() => {
-    if ($grantRoleResponse) {
-      const responseId = getResponseId($grantRoleResponse);
-      if (!handledResponseIds.has(responseId)) {
-        handledResponseIds.add(responseId);
-        successHandler($grantRoleResponse);
-      }
-    }
-  });
-
-  $effect(() => {
-    if ($revokeRoleResponse) {
-      const responseId = getResponseId($revokeRoleResponse);
-      if (!handledResponseIds.has(responseId)) {
-        handledResponseIds.add(responseId);
-        successHandler($revokeRoleResponse);
-      }
-    }
-  });
-
-  $effect(() => errorHandler($statusError));
-  $effect(() => errorHandler($userDeleteError));
-  $effect(() => errorHandler($userPurgeError));
-  $effect(() => errorHandler($grantRoleError));
-  $effect(() => errorHandler($revokeRoleError));
+  const revokeRole = (role: UserRole) => {
+    const id = user.id;
+    return present(id, store.role(id, role, false));
+  };
 </script>
 
 {#if !isCurrentUser}
@@ -214,8 +96,7 @@
                 click: () => changeUserStatus(UserStatusEnum.Suspended),
               }}
               closeOnSelect={false}
-              loading={userStatusChanging &&
-                statusToChange === UserStatusEnum.Suspended}
+              loading={pending && statusToChange === UserStatusEnum.Suspended}
             >
               {#snippet icon()}
                 <Icon icon="heroicons:no-symbol" class="h-4 w-4" />
@@ -228,8 +109,7 @@
                 click: () => changeUserStatus(UserStatusEnum.Active),
               }}
               closeOnSelect={false}
-              loading={userStatusChanging &&
-                statusToChange === UserStatusEnum.Active}
+              loading={pending && statusToChange === UserStatusEnum.Active}
             >
               {#snippet icon()}
                 <Icon icon="heroicons:check-circle" class="h-4 w-4" />
@@ -244,7 +124,7 @@
             <DropdownSimpleItem
               on={{ click: () => grantRole(UserRole.Admin) }}
               closeOnSelect={false}
-              loading={$grantRoleLoading}
+              loading={pending}
             >
               {#snippet icon()}
                 <Icon icon="heroicons:key" class="h-4 w-4" />
@@ -255,7 +135,7 @@
             <DropdownSimpleItem
               on={{ click: () => revokeRole(UserRole.Admin) }}
               closeOnSelect={false}
-              loading={$revokeRoleLoading}
+              loading={pending}
             >
               {#snippet icon()}
                 <Icon icon="heroicons:lock-closed" class="h-4 w-4" />
@@ -281,7 +161,7 @@
         {:else}
           <UserDeleteConfirmation
             {user}
-            loading={$userDeleteLoading || $userPurgeLoading}
+            loading={pending}
             onConfirm={confirmUserDeletion}
             onCancel={cancelUserDeletion}
           />

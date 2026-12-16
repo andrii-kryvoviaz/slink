@@ -1,9 +1,11 @@
 <script lang="ts">
+  import { Listing } from '@slink/feeds/core/context';
   import { PageSizeSelect } from '@slink/ui/components/data-table';
   import { TablePagination } from '@slink/ui/components/table-pagination';
   import type { Snippet } from 'svelte';
 
-  import { use } from '../context';
+  import { use } from '@slink/lib/state/use';
+
   import * as layout from './state.svelte';
 
   interface Props {
@@ -13,8 +15,8 @@
 
   let { sizes = [12, 24, 48, 96], children }: Props = $props();
 
-  const { feed, table: settings } = use();
-  const state = layout.use();
+  const { feed, table: settings } = use(Listing);
+  const state = use(layout.Layout);
   const active = $derived(state.active);
   const pages = $derived(feed.pages);
   const trailing = $derived(Boolean(active?.pageSize || active?.columns));

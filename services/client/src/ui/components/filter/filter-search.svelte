@@ -5,13 +5,11 @@
 
   import { debounce } from '#lib/utils/time/debounce.js';
 
+  import { provide } from '@slink/lib/state';
+
   import { Key, cn } from '@slink/utils/ui/index.js';
 
-  import {
-    FilterSearchState,
-    setFilterContainerContext,
-    setFilterSearchContext,
-  } from './context.svelte';
+  import { Container, Search } from './context.svelte';
   import FilterContainer from './filter-container.svelte';
   import FilterField from './filter-field.svelte';
   import {
@@ -83,26 +81,32 @@
     field,
   }: Props = $props();
 
-  setFilterContainerContext({
-    variant,
-    size,
+  provide(Container, {
+    get variant() {
+      return variant;
+    },
+    get size() {
+      return size;
+    },
     disabled: () => disabled,
   });
 
-  const state = setFilterSearchContext(
-    new FilterSearchState({
-      autocomplete,
-      getSearchTerm: () => searchTerm,
-      setSearchTerm: (v) => (searchTerm = v),
-      getOpen: () => open,
-      setOpen: (v) => (open = v),
-      onEnter: () => onEnter,
-      onEscape: () => onEscape,
-      onArrowDown: () => onArrowDown,
-      onArrowUp: () => onArrowUp,
-      onBackspaceEmpty: () => onBackspaceEmpty,
-    }),
-  );
+  const state = new Search({
+    get autocomplete() {
+      return autocomplete;
+    },
+    getSearchTerm: () => searchTerm,
+    setSearchTerm: (v) => (searchTerm = v),
+    getOpen: () => open,
+    setOpen: (v) => (open = v),
+    onEnter: () => onEnter,
+    onEscape: () => onEscape,
+    onArrowDown: () => onArrowDown,
+    onArrowUp: () => onArrowUp,
+    onBackspaceEmpty: () => onBackspaceEmpty,
+  });
+
+  provide(Search, state);
 
   export const focus = () => state.focus();
   export const blur = () => state.blur();
@@ -113,6 +117,11 @@
       ? debounce((value: string) => onSearch?.(value), debounceMs)
       : null,
   );
+
+  $effect(() => {
+    const pending = debouncedSearch;
+    return () => pending?.cancel();
+  });
 
   watch(
     () => searchTerm,

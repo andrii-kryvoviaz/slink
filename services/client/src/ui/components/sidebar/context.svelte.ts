@@ -1,5 +1,3 @@
-import { getContext, setContext } from 'svelte';
-
 import { browser } from '$app/env';
 
 import { blocked } from '@slink/utils/ui/keyboard';
@@ -25,7 +23,7 @@ export type SidebarStateProps = {
   setOpen: (open: boolean) => void;
 };
 
-class SidebarState {
+export class Sidebar {
   readonly props: SidebarStateProps;
   open = $derived.by(() => this.props.open());
   openMobile = $state(false);
@@ -33,6 +31,7 @@ class SidebarState {
   state = $derived.by(() => (this.open ? 'expanded' : 'collapsed'));
 
   constructor(props: SidebarStateProps) {
+    if (!props) throw new Error('Sidebar requires configuration.');
     this.setOpen = props.setOpen;
     this.props = props;
   }
@@ -59,25 +58,4 @@ class SidebarState {
       ? (this.openMobile = !this.openMobile)
       : this.setOpen(!this.open);
   };
-}
-
-const SYMBOL_KEY = 'scn-sidebar';
-
-/**
- * Instantiates a new `SidebarState` instance and sets it in the context.
- *
- * @param props The constructor props for the `SidebarState` class.
- * @returns  The `SidebarState` instance.
- */
-export function setSidebar(props: SidebarStateProps): SidebarState {
-  return setContext(Symbol.for(SYMBOL_KEY), new SidebarState(props));
-}
-
-/**
- * Retrieves the `SidebarState` instance from the context. This is a class instance,
- * so you cannot destructure it.
- * @returns The `SidebarState` instance.
- */
-export function useSidebar(): SidebarState {
-  return getContext(Symbol.for(SYMBOL_KEY));
 }

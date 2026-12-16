@@ -3,10 +3,11 @@
   import { Tooltip, TooltipProvider } from '@slink/ui/components/tooltip';
   import { onMount } from 'svelte';
 
-  import { UpdateCheckState } from '#lib/state/index.js';
-  import { versionStore } from '#lib/stores/version.svelte.js';
   import { formatVersion, getVersionInfo } from '#lib/utils/version/index.js';
   import { page } from '$app/state';
+
+  import { Updates } from '@slink/lib/state/UpdateCheck.svelte';
+  import { use } from '@slink/lib/state/use';
 
   import ReleaseModal from './ReleaseModal.svelte';
 
@@ -19,26 +20,20 @@
 
   let showReleaseModal = $state(false);
 
-  const versionInfo = $derived($versionStore);
+  const update = use(Updates);
+  const versionInfo = $derived(getVersionInfo(page.data.version));
 
   const release = $derived.by(() => {
-    if (UpdateCheckState.hasUpdate && UpdateCheckState.latestRelease) {
-      return UpdateCheckState.latestRelease;
+    if (update.hasUpdate && update.latestRelease) {
+      return update.latestRelease;
     }
 
-    if (
-      !UpdateCheckState.hasUpdate &&
-      UpdateCheckState.latestRelease &&
-      versionInfo
-    ) {
+    if (!update.hasUpdate && update.latestRelease && versionInfo) {
       const currentVersion = versionInfo.version.replace(/^v/, '');
-      const latestVersion = UpdateCheckState.latestRelease.tag_name.replace(
-        /^v/,
-        '',
-      );
+      const latestVersion = update.latestRelease.tag_name.replace(/^v/, '');
 
       if (currentVersion === latestVersion) {
-        return UpdateCheckState.latestRelease;
+        return update.latestRelease;
       }
     }
 
@@ -47,13 +42,9 @@
 
   const isClickable = $derived(showUpdateIndicator && release !== null);
 
-  if (!$versionStore) {
-    versionStore.set(getVersionInfo(page.data.version));
-  }
-
   onMount(async () => {
-    if (showUpdateIndicator && $versionStore) {
-      await UpdateCheckState.checkForUpdates($versionStore);
+    if (showUpdateIndicator && versionInfo) {
+      await update.checkForUpdates(versionInfo);
     }
   });
 
@@ -80,7 +71,7 @@
               {formatVersion(versionInfo)}
             </span>
           {/if}
-          {#if UpdateCheckState.hasUpdate}
+          {#if update.hasUpdate}
             <Badge
               variant="default"
               size="xs"
@@ -102,9 +93,7 @@
     {/snippet}
     {#if isClickable}
       <span>
-        Click to view {UpdateCheckState.hasUpdate
-          ? 'update details'
-          : 'release notes'}
+        Click to view {update.hasUpdate ? 'update details' : 'release notes'}
       </span>
     {:else}
       <span>Version {versionInfo ? formatVersion(versionInfo) : ''}</span>
@@ -117,7 +106,7 @@
     bind:open={showReleaseModal}
     {release}
     currentVersion={versionInfo.version}
-    hasUpdate={UpdateCheckState.hasUpdate}
+    hasUpdate={update.hasUpdate}
     onClose={() => (showReleaseModal = false)}
   />
 {/if}

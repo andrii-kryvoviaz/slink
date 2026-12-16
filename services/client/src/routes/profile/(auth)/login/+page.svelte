@@ -21,7 +21,6 @@
   import { customization } from '@slink/lib/settings';
 
   import { withLoadingState } from '@slink/utils/form/withLoadingState';
-  import { useWritable } from '@slink/utils/store/contextAwareStore';
   import { toast } from '@slink/utils/ui/toast-sonner.svelte';
 
   import type { ActionData, PageData } from './$types';
@@ -33,7 +32,7 @@
 
   let { form, data }: Props = $props();
 
-  let isLoading = useWritable('loginFormLoadingState', false);
+  let isLoading = $state(false);
   let usernameValue = $state('');
   let passwordValue = $state('');
 
@@ -128,7 +127,7 @@
         bind:this={formElement}
         class="space-y-5"
         method="POST"
-        use:enhance={withLoadingState(isLoading)}
+        use:enhance={withLoadingState((value) => (isLoading = value))}
         in:fade={{ duration: 400, delay: 200 }}
       >
         <Input
@@ -180,7 +179,7 @@
           size="lg"
           class="w-full mt-2 group"
           type="submit"
-          loading={$isLoading}
+          loading={isLoading}
         >
           Sign In
           {#snippet rightIcon()}

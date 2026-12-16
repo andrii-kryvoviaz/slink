@@ -3,10 +3,12 @@
   import { Dialog as DialogPrimitive } from 'bits-ui';
   import type { Snippet } from 'svelte';
 
+  import { provide } from '@slink/lib/state';
+
   import { type WithoutChildrenOrChild, cn } from '@slink/utils/ui/index.js';
 
   import * as Dialog from './index.js';
-  import { setModalContext } from './modal-context.js';
+  import { Modal } from './modal-context.js';
   import {
     type ModalAnimation,
     type ModalBackdrop,
@@ -40,8 +42,16 @@
     background?: ModalBackground;
   } = $props();
 
-  $effect(() => {
-    setModalContext({ variant, backdrop, animation });
+  provide(Modal, {
+    get variant() {
+      return variant;
+    },
+    get backdrop() {
+      return backdrop;
+    },
+    get animation() {
+      return animation;
+    },
   });
 </script>
 

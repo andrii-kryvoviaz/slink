@@ -1,4 +1,4 @@
-import { type Snippet, createContext } from 'svelte';
+import type { Snippet } from 'svelte';
 
 import { SvelteMap } from 'svelte/reactivity';
 
@@ -11,13 +11,14 @@ export interface Registration {
   readonly columns?: Snippet;
 }
 
-export class LayoutState {
+export class Layout {
   readonly mode: () => ViewMode;
   readonly modes = new SvelteMap<ViewMode, Registration>();
   readonly active = $derived.by(() => this.modes.get(this.mode()));
   readonly paged = $derived(Boolean(this.active?.columns));
 
   constructor(mode: () => ViewMode) {
+    if (!mode) throw new Error('Layout requires configuration.');
     this.mode = mode;
   }
 
@@ -29,5 +30,3 @@ export class LayoutState {
     };
   }
 }
-
-export const [use, provide, present] = createContext<LayoutState>();

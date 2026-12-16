@@ -1,117 +1,115 @@
 import { ApiClient } from '@slink/api';
 
-import { browser } from '$app/env';
 import { invalidate } from '$app/navigation';
+import { page } from '$app/state';
 
 import { ValidationException } from '@slink/api/Exceptions';
-import { ReactiveState } from '@slink/api/ReactiveState';
-import type { EmptyResponse } from '@slink/api/Response';
 
 import type {
   GlobalSettings,
   SettingCategory,
   SettingCategoryData,
 } from '@slink/lib/settings/Type/GlobalSettings';
-import { bindRequestState } from '@slink/lib/utils/store/bindRequestState.svelte';
+import { signal } from '@slink/lib/state';
+import { mutation } from '@slink/lib/state/core/mutation.svelte';
+import { context, use } from '@slink/lib/state/use';
 
+import { withMinDuration } from '@slink/utils/time/withMinDuration';
 import { printErrorsAsToastMessage } from '@slink/utils/ui/printErrorsAsToastMessage';
+import { toast } from '@slink/utils/ui/toast-sonner.svelte';
 
-class SettingsPageState {
-  private _settings = $state<GlobalSettings | null>(null);
-  private _categoryBeingSaved: SettingCategory | null = $state(null);
-  private _reactiveState = ReactiveState<EmptyResponse>(
-    async (category: SettingCategory, data: SettingCategoryData) => {
-      const response = await ApiClient.setting.updateSettings(category, data);
-      await invalidate('app:settings');
+export const Initial = context<GlobalSettings>();
 
-      if (category === 'customization') {
-        window.location.reload();
-      }
+const timing = { minimum: 500 } as const;
 
-      return response;
+export class Save {
+  private readonly owner = signal();
+  readonly update = mutation(
+    (
+      _signal: AbortSignal,
+      category: SettingCategory,
+      data: SettingCategoryData,
+    ) => ApiClient.setting.updateSettings(category, data),
+    {
+      key: (category) => category,
+      success: async (_value, category) => {
+        await invalidate('app:settings');
+        if (
+          !this.owner.aborted &&
+          category === 'customization' &&
+          page.url.pathname === '/admin/settings/customization'
+        )
+          window.location.reload();
+      },
+      error: (cause, category) => {
+        if (
+          cause instanceof ValidationException &&
+          page.url.pathname === `/admin/settings/${category}`
+        )
+          return;
+        if (cause instanceof Error) printErrorsAsToastMessage(cause);
+      },
     },
-    { debounce: 300, minExecutionTime: 500 },
   );
+  readonly clear = mutation(
+    (_signal: AbortSignal) =>
+      withMinDuration(ApiClient.storage.clearCache(), timing.minimum),
+    {
+      success: (value) => {
+        toast.success(value.message);
+      },
+      error: (cause) =>
+        printErrorsAsToastMessage(cause instanceof Error ? cause : undefined),
+    },
+  );
+}
 
-  private _request = bindRequestState(this._reactiveState);
-  private _validationErrors = $state<Record<string, string>>({});
+export class Settings {
+  private readonly command = use(Save);
+  private readonly value: GlobalSettings;
+  private category = $state<SettingCategory | null>(null);
+  private validation = $state<Record<string, string>>({});
 
-  get error() {
-    return this._request.error;
-  }
-
-  get errors() {
-    return this._validationErrors;
-  }
-
-  initialize(settings: GlobalSettings): void {
-    if (!browser || !this._settings) {
-      this._settings = settings;
-    }
-  }
-
-  get settings(): GlobalSettings {
-    return this._settings ?? ({} as GlobalSettings);
-  }
-
-  get isInitialized(): boolean {
-    return this._settings !== null;
+  constructor() {
+    this.value = $state(use(Initial));
   }
 
   get categoryBeingSaved() {
-    return this._categoryBeingSaved;
+    return this.category;
   }
-
+  get settings() {
+    return this.value;
+  }
+  get errors() {
+    return this.validation;
+  }
+  get error() {
+    return this.command.update.error ?? null;
+  }
+  get isInitialized() {
+    return true;
+  }
   get isLoading() {
-    return this._request.isLoading;
+    return this.command.update.pending;
   }
-
-  isLoadingCategory = (category: SettingCategory) => {
-    return this._request.isLoading && this._categoryBeingSaved === category;
-  };
+  isLoadingCategory = (category: SettingCategory) =>
+    this.command.update.has(category);
 
   handleSave = async ({ category }: { category: SettingCategory }) => {
-    const { [category]: categoryData } = this.settings;
-    this._request.reset();
-    this._categoryBeingSaved = category;
-    this._validationErrors = {};
-
-    await this._reactiveState.run(category, categoryData);
-  };
-
-  handleError = (error: Error) => {
-    if (error instanceof ValidationException) {
-      this._validationErrors = Object.fromEntries(
-        error.violations.map((violation) => [
-          violation.property,
-          violation.message,
-        ]),
+    this.category = category;
+    this.validation = {};
+    try {
+      await this.command.update(
+        category,
+        $state.snapshot(this.value[category]),
       );
-      return;
+    } catch (error) {
+      if (!this.command.update.active) return;
+      if (error instanceof ValidationException) {
+        this.validation = Object.fromEntries(
+          error.violations.map(({ property, message }) => [property, message]),
+        );
+      }
     }
-
-    printErrorsAsToastMessage(error);
   };
-}
-
-let settingsPageInstance: SettingsPageState | null = null;
-
-export function useSettingsPage(
-  initialSettings?: GlobalSettings,
-): SettingsPageState {
-  if (!settingsPageInstance) {
-    settingsPageInstance = new SettingsPageState();
-  }
-  if (initialSettings) {
-    settingsPageInstance.initialize(initialSettings);
-  }
-
-  if (initialSettings) {
-    $effect(() => {
-      const err = settingsPageInstance!.error;
-      if (err) settingsPageInstance!.handleError(err);
-    });
-  }
-
-  return settingsPageInstance;
 }

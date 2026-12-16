@@ -95,7 +95,15 @@ export class AdminSettingsPage extends BasePage {
     const confirmButton = row.getByRole('button', { name: 'Confirm' });
 
     await this.clickUntil(resetTrigger, confirmButton);
+    const pending = this.page.waitForResponse(
+      (response) =>
+        response.request().method() === 'POST' &&
+        new URL(response.url()).pathname === '/api/settings',
+    );
     await confirmButton.click();
+    const response = await pending;
+    expect(response.ok()).toBe(true);
+    expect(await response.finished()).toBeNull();
   }
 
   private async saveSettings(paneSwitch: Locator) {

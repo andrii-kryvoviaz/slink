@@ -4,7 +4,8 @@
     SettingsPageLayout,
   } from '@slink/feature/Settings';
 
-  import { useSettingsPage } from '@slink/lib/state/SettingsPage.svelte';
+  import { Settings } from '@slink/lib/state/SettingsPage.svelte';
+  import { use } from '@slink/lib/state/use';
 
   import type { PageData } from './$types';
 
@@ -14,7 +15,7 @@
 
   let { data }: Props = $props();
 
-  const page = useSettingsPage();
+  const page = use(Settings);
   let defaultSettings = $derived(data?.defaultSettings);
   let customizationLoading = $derived(
     page.isLoading && page.categoryBeingSaved === 'customization',

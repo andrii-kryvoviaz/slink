@@ -1,14 +1,14 @@
 import { ApiClient } from '@slink/api';
+import type { ShareStatusKind } from '@slink/feature/Share/share.theme';
 
-import { bindRequestState } from '#lib/utils/store/bindRequestState.svelte.js';
+import { SvelteMap } from 'svelte/reactivity';
 
-import { ReactiveState } from '@slink/api/ReactiveState';
-
-import type { ShareStatusKind } from '../share.theme';
+import { mutation } from '@slink/lib/state/core/mutation.svelte';
 
 export interface SharePasswordConfig {
   getShareId: () => string | null;
   intent?: boolean;
+  saved?: (id: string, value: string | null) => void;
 }
 
 export class SharePasswordState {
@@ -20,49 +20,30 @@ export class SharePasswordState {
   private _password: string = $state('');
   private _pending: string | null = $state(null);
   private _initialEnabled: boolean = $state(false);
-  private _wasSaving: boolean = $state.raw(false);
   private _hasSavedOnce: boolean = $state(false);
-  private _lastTarget: string | null = null;
   private _currentShareId: string | null = null;
 
-  private _save = bindRequestState<void>(
-    ReactiveState<void>((shareId: string, password: string | null) =>
-      ApiClient.share.setPassword(shareId, password),
-    ),
+  private readonly faults = new SvelteMap<string, unknown>();
+  private readonly _save = mutation(
+    (_signal: AbortSignal, id: string, value: string | null) =>
+      ApiClient.share.setPassword(id, value),
+    {
+      key: (id, _value) => id,
+      success: (_result, id, value) => {
+        this._config.saved?.(id, value);
+        this.faults.delete(id);
+        if (id !== this._config.getShareId()) return;
+        this._initialEnabled = value !== null;
+        this._hasSavedOnce = true;
+        if (value === this._password || value === null) this._password = '';
+      },
+      error: (cause, id, _value) => {
+        this.faults.set(id, cause);
+      },
+    },
   );
-
   constructor(config: SharePasswordConfig) {
     this._config = config;
-
-    $effect(() => {
-      const saving = this._save.isLoading;
-      const error = this._save.error;
-
-      if (saving) {
-        this._wasSaving = true;
-        return;
-      }
-
-      if (!this._wasSaving) {
-        return;
-      }
-
-      this._wasSaving = false;
-
-      if (error) {
-        return;
-      }
-
-      this._initialEnabled = this._lastTarget !== null;
-      this._hasSavedOnce = true;
-      this._password = '';
-    });
-
-    $effect(() => {
-      return () => {
-        this._save.dispose();
-      };
-    });
   }
 
   get enabled(): boolean {
@@ -86,7 +67,8 @@ export class SharePasswordState {
   }
 
   get isSaving(): boolean {
-    return this._save.isLoading;
+    const id = this._config.getShareId();
+    return id !== null && this._save.has(id);
   }
 
   get minLength(): number {
@@ -98,11 +80,11 @@ export class SharePasswordState {
   }
 
   get status(): ShareStatusKind | null {
-    if (this._save.isLoading) {
+    if (this.isSaving) {
       return 'saving';
     }
 
-    if (this._save.error) {
+    if (this.faults.has(this._config.getShareId() ?? '')) {
       return 'error';
     }
 
@@ -143,8 +125,7 @@ export class SharePasswordState {
       return;
     }
 
-    this._lastTarget = this._password;
-    await this._save.run(shareId, this._password);
+    await this._commit(shareId, this._password);
   };
 
   toggle = (enabled: boolean): void => {
@@ -176,23 +157,22 @@ export class SharePasswordState {
       return;
     }
 
-    this._lastTarget = null;
-    void this._save.run(shareId, null);
+    void this._commit(shareId, null);
   };
+
+  private async _commit(shareId: string, password: string | null) {
+    try {
+      await this._save(shareId, password);
+    } catch {}
+  }
 
   rebindTo(shareId: string | null, requiresPassword: boolean): void {
     if (shareId === this._currentShareId) {
       return;
     }
 
-    if (this._save.isLoading) {
-      return;
-    }
-
     this._currentShareId = shareId;
-    this._lastTarget = null;
     this._hasSavedOnce = false;
-    this._wasSaving = false;
     this._password = '';
     this._enabled = requiresPassword;
     this._initialEnabled = requiresPassword;

@@ -12,12 +12,14 @@
   import { SplitButton } from '@slink/ui/components/split-button';
   import { onMount } from 'svelte';
 
-  import { useApiKeyStore } from '#lib/state/ApiKeyStore.svelte.js';
+  import { Keys } from '#lib/state/ApiKeyStore.svelte.js';
   import Icon from '@iconify/svelte';
   import { fade } from 'svelte/transition';
 
   import { HttpException } from '@slink/api/Exceptions';
   import type { ApiKeyResponse } from '@slink/api/Resources/ApiKeyResource';
+
+  import { use } from '@slink/lib/state/use';
 
   interface PageData {
     externalUploadAutoPublish: boolean;
@@ -25,7 +27,7 @@
 
   let { data }: { data: PageData } = $props();
 
-  const apiKeyStore = useApiKeyStore();
+  const apiKeyStore = use(Keys);
   const apiKeyService = new ApiKeyService();
 
   let state: ApiKeyManagerState = $state({

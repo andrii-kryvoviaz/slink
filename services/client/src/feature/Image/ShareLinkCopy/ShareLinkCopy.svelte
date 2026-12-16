@@ -35,7 +35,7 @@
     onBeforeCopy,
   }: Props = $props();
 
-  const { settings } = page.data;
+  const settings = $derived(page.data.settings);
   let displayValue = $derived(shareUrl ?? value);
 
   let selectedFormat = $derived(settings.share.format);

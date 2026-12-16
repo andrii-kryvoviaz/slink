@@ -7,163 +7,117 @@ import type {
   CreateApiKeyResponse,
 } from '@slink/api/Resources/ApiKeyResource';
 
-import { AbstractHttpState } from '@slink/lib/state/core/AbstractHttpState.svelte';
-import type { RequestStateOptions } from '@slink/lib/state/core/AbstractHttpState.svelte';
-import { useState } from '@slink/lib/state/core/ContextAwareState';
+import { signal } from '@slink/lib/state';
+import { mutation } from '@slink/lib/state/core/mutation.svelte';
+import { resource } from '@slink/lib/state/core/resource.svelte';
 import { messages } from '@slink/lib/utils/i18n/messages/toast.language';
 
 import { toast } from '@slink/utils/ui/toast-sonner.svelte';
 
-class ApiKeyStore extends AbstractHttpState<ApiKeyResponse[]> {
-  private _apiKeys: ApiKeyResponse[] = $state([]);
-  private _createdKey: CreateApiKeyResponse | null = $state(null);
-  private _isCreating = $state(false);
-  private _isRevoking = $state(false);
-  private _isDownloadingConfig = $state(false);
+export class Keys {
+  private readonly owner = signal();
+  private readonly listing = resource(
+    () => undefined,
+    () => ApiClient.apiKey.getApiKeys(),
+  );
+  private _createdKey = $state<CreateApiKeyResponse | null>(null);
   private _downloadCompleted = $state(false);
-
-  public constructor() {
-    super();
+  readonly create = mutation(
+    (_signal: AbortSignal, data: CreateApiKeyRequest) =>
+      ApiClient.apiKey.createApiKey(data),
+    {
+      success: async (created) => {
+        this._createdKey = created;
+        this._downloadCompleted = false;
+        await this.listing.refresh();
+        if (!this.owner.aborted) toast.success(messages.apiKey.created);
+      },
+      error: (error) => {
+        if (!(error instanceof ValidationException))
+          toast.error(messages.apiKey.failedToCreate);
+      },
+    },
+  );
+  readonly revoke = mutation(
+    (_signal: AbortSignal, id: string) => ApiClient.apiKey.revokeApiKey(id),
+    {
+      key: (id: string) => id,
+      success: async () => {
+        await this.listing.refresh();
+        if (!this.owner.aborted) toast.success(messages.apiKey.revoked);
+      },
+      error: () => {
+        toast.error(messages.apiKey.failedToRevoke);
+      },
+    },
+  );
+  get apiKeys(): ApiKeyResponse[] {
+    return this.listing.value ?? [];
   }
-
-  public get apiKeys(): ApiKeyResponse[] {
-    return this._apiKeys;
-  }
-
-  public get createdKey(): CreateApiKeyResponse | null {
+  get createdKey() {
     return this._createdKey;
   }
-
-  public get isEmpty(): boolean {
-    return this._apiKeys.length === 0;
+  get isEmpty() {
+    return this.apiKeys.length === 0;
   }
-
-  public get isCreating(): boolean {
-    return this._isCreating;
+  get isCreating() {
+    return this.create.pending;
   }
-
-  public get isRevoking(): boolean {
-    return this._isRevoking;
+  get isRevoking() {
+    return this.revoke.pending;
   }
-
-  public get isDownloadingConfig(): boolean {
-    return this._isDownloadingConfig;
+  get isLoading() {
+    return this.listing.pending;
   }
-
-  public get downloadCompleted(): boolean {
+  get hasError() {
+    return this.listing.failed;
+  }
+  get error() {
+    return this.listing.error;
+  }
+  get isDownloadingConfig() {
+    return this.configuration.pending;
+  }
+  get downloadCompleted() {
     return this._downloadCompleted;
   }
-
-  public async load(options: RequestStateOptions = {}): Promise<void> {
-    await this.fetch(
-      () => ApiClient.apiKey.getApiKeys(),
-      (keys) => {
-        this._apiKeys = keys;
-        this.markDirty(false);
-      },
-      options,
-    );
+  async load() {
+    if (!this.listing.pending && !this.listing.ready) await this.listing.run();
   }
-
-  public async create(
-    data: CreateApiKeyRequest,
-  ): Promise<CreateApiKeyResponse | null> {
-    this._isCreating = true;
-    this._downloadCompleted = false;
-
-    let createdKey: CreateApiKeyResponse | null;
-
-    try {
-      createdKey = await ApiClient.apiKey.createApiKey(data);
-      this._createdKey = createdKey;
-      toast.success(messages.apiKey.created);
-
-      this.markDirty(true);
-      await this.load();
-
-      return createdKey;
-    } catch (error) {
-      if (!(error instanceof ValidationException)) {
-        toast.error(messages.apiKey.failedToCreate);
-      }
-      throw error;
-    } finally {
-      this._isCreating = false;
-    }
+  async refresh() {
+    await this.listing.refresh();
   }
-
-  public async revoke(keyId: string): Promise<void> {
-    this._isRevoking = true;
-
-    try {
-      await ApiClient.apiKey.revokeApiKey(keyId);
-
-      this._apiKeys = this._apiKeys.filter((key) => key.id !== keyId);
-      this.markDirty(false);
-
-      toast.success(messages.apiKey.revoked);
-    } catch (error) {
-      toast.error(messages.apiKey.failedToRevoke);
-      throw error;
-    } finally {
-      this._isRevoking = false;
-    }
+  findById(id: string) {
+    return this.apiKeys.find((key) => key.id === id);
   }
-
-  public async downloadShareXConfig(
-    baseUrl: string,
-    apiKey?: string,
-  ): Promise<void> {
-    this._isDownloadingConfig = true;
-
-    try {
-      const config = await ApiClient.apiKey.getShareXConfig(baseUrl, apiKey);
-
-      const blob = new Blob([JSON.stringify(config, null, 2)], {
-        type: 'application/json',
-      });
-
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = 'slink-sharex-config.sxcu';
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-    } catch (error) {
-      toast.error(messages.apiKey.failedToGenerateConfig);
-      throw error;
-    } finally {
-      this._isDownloadingConfig = false;
-      this._downloadCompleted = true;
-    }
-  }
-
-  public findById(id: string): ApiKeyResponse | undefined {
-    return this._apiKeys.find((key) => key.id === id);
-  }
-
-  public clearCreatedKey(): void {
+  clearCreatedKey() {
     this._createdKey = null;
   }
-
-  public async refresh(options: RequestStateOptions = {}): Promise<void> {
-    this.markDirty(true);
-    await this.load(options);
+  private readonly configuration = mutation(
+    (_signal: AbortSignal, base: string, key?: string) =>
+      ApiClient.apiKey.getShareXConfig(base, key),
+    {
+      success: (config) => {
+        const blob = new Blob([JSON.stringify(config, null, 2)], {
+          type: 'application/json',
+        });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = 'slink-sharex-config.sxcu';
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        URL.revokeObjectURL(url);
+        this._downloadCompleted = true;
+      },
+      error: () => {
+        toast.error(messages.apiKey.failedToGenerateConfig);
+      },
+    },
+  );
+  async downloadShareXConfig(base: string, key?: string) {
+    this._downloadCompleted = false;
+    await this.configuration(base, key);
   }
 }
-
-const API_KEY_STORE = Symbol('ApiKeyStore');
-
-const apiKeyStore = new ApiKeyStore();
-
-export const useApiKeyStore = (
-  func: ((store: ApiKeyStore) => void) | undefined = undefined,
-): ApiKeyStore => {
-  if (func) {
-    func(apiKeyStore);
-  }
-
-  return useState<ApiKeyStore>(API_KEY_STORE, apiKeyStore);
-};

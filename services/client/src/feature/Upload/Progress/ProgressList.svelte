@@ -4,8 +4,10 @@
 
   import { fly } from 'svelte/transition';
 
+  import { use } from '@slink/lib/state';
+
   import Item from './ProgressItem.svelte';
-  import { useUploadProgress } from './context.svelte';
+  import { Progress } from './context.svelte';
 
   interface Props {
     children?: Snippet;
@@ -13,7 +15,7 @@
 
   let { children }: Props = $props();
 
-  const progress = useUploadProgress();
+  const progress = use(Progress);
 </script>
 
 <div class="relative">

@@ -1,9 +1,11 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
 
+  import { use } from '@slink/lib/state';
+
   import { cn } from '@slink/utils/ui/index.js';
 
-  import { useDropzone } from './context.svelte.js';
+  import { Dropzone } from './context.svelte.js';
   import { dropzoneOverlayTheme } from './dropzone.theme';
 
   interface Props {
@@ -13,11 +15,11 @@
 
   let { class: className, children }: Props = $props();
 
-  const dropzone = useDropzone();
+  const current = use(Dropzone);
 </script>
 
 <div
-  class={cn(className, dropzoneOverlayTheme({ visible: dropzone.isDragOver }))}
+  class={cn(className, dropzoneOverlayTheme({ visible: current.isDragOver }))}
   role="presentation"
   aria-hidden="true"
 >

@@ -6,25 +6,27 @@
 
   import Icon from '@iconify/svelte';
 
+  import type { CreateTagRequest, Tag } from '@slink/api/Resources/TagResource';
+
   import { TagListState } from '@slink/lib/state/TagListState.svelte';
+  import { submission } from '@slink/lib/state/core/submit.svelte';
 
   import { Key } from '@slink/utils/ui';
 
   interface Props {
-    isCreating: boolean;
-    onSubmit: (data: { name: string; parentId?: string }) => void;
+    open: boolean;
+    onSubmit: (data: CreateTagRequest) => Promise<Tag>;
+    onCreated: (item: Tag) => void | Promise<void>;
     onCancel: () => void;
-    errors?: Record<string, string>;
     initialData?: { name?: string };
   }
 
-  let {
-    isCreating,
-    onSubmit,
-    onCancel,
-    errors = {},
-    initialData,
-  }: Props = $props();
+  let { open, onSubmit, onCreated, onCancel, initialData }: Props = $props();
+
+  const submit = submission((data: CreateTagRequest) => onSubmit(data), {
+    success: (item) => onCreated(item),
+    active: () => open,
+  });
 
   let name = $state(initialData?.name ?? '');
   let selectedParentTagId = $state('');
@@ -49,11 +51,11 @@
       name: name.trim(),
       parentId: selectedParentTagId || undefined,
     };
-    onSubmit(data);
+    void submit(data);
   }
 
   function handleKeydown(event: KeyboardEvent) {
-    if (event.key === Key.Enter && !isCreating) {
+    if (event.key === Key.Enter && !submit.pending) {
       event.preventDefault();
       handleSubmit(event);
     }
@@ -75,7 +77,7 @@
         label="Tag Name"
         bind:value={name}
         placeholder="e.g., Nature, Photography, Art"
-        error={errors?.name}
+        error={submit.errors.name}
         size="md"
         rounded="lg"
         required
@@ -124,8 +126,8 @@
     </Modal.Notice>
 
     <Modal.Footer
-      isSubmitting={isCreating}
-      submitText={isCreating ? 'Creating...' : 'Create Tag'}
+      isSubmitting={submit.pending}
+      submitText={submit.pending ? 'Creating...' : 'Create Tag'}
       submitDisabled={!name.trim()}
       {onCancel}
     />

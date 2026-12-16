@@ -18,7 +18,6 @@
   import { customization } from '@slink/lib/settings';
 
   import { withLoadingState } from '@slink/utils/form/withLoadingState';
-  import { useWritable } from '@slink/utils/store/contextAwareStore';
   import { toast } from '@slink/utils/ui/toast-sonner.svelte';
 
   import type { ActionData, PageData } from './$types';
@@ -30,7 +29,7 @@
 
   let { form, data }: Props = $props();
 
-  let isLoading = useWritable('signUpFormLoadingState', false);
+  let isLoading = $state(false);
   let passwordValue = $state('');
   let showPassword = $state(false);
   let showConfirmPassword = $state(false);
@@ -72,7 +71,7 @@
     <form
       class="space-y-5"
       method="POST"
-      use:enhance={withLoadingState(isLoading)}
+      use:enhance={withLoadingState((value) => (isLoading = value))}
       in:fade={{ duration: 400, delay: 200 }}
     >
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -161,7 +160,7 @@
         size="lg"
         class="w-full mt-2 group"
         type="submit"
-        loading={$isLoading}
+        loading={isLoading}
       >
         Create Account
         {#snippet rightIcon()}

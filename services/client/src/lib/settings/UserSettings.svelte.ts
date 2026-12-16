@@ -1,4 +1,3 @@
-import { browser } from '$app/env';
 import { MediaQuery } from 'svelte/reactivity';
 
 import {
@@ -8,10 +7,8 @@ import {
   settingsKeys,
 } from '@slink/lib/settings/Schema';
 import { Mode } from '@slink/lib/settings/Settings.enums';
-import {
-  resolveSettingsCookies,
-  settingsPolicy,
-} from '@slink/lib/settings/SettingsPolicy';
+import { settingsPolicy } from '@slink/lib/settings/SettingsPolicy';
+import { context } from '@slink/lib/state/use';
 
 import { cookie } from '@slink/utils/http/cookie';
 
@@ -35,13 +32,13 @@ export type TableKeySettings = TableState[keyof TableState];
 
 export type CookieSettings = Partial<Settings>;
 
-export const USER_SETTINGS_BRAND = Symbol.for('slink:user-settings');
+export const Preferences = context<() => UserSettings>();
 
 function fresh<K extends SettingsKey>(key: K): Settings[K] {
   return structuredClone(defaultSettings[key]);
 }
 
-function read<K extends SettingsKey>(source: Settings, key: K): Settings[K] {
+function value<K extends SettingsKey>(source: Settings, key: K): Settings[K] {
   return source[key];
 }
 
@@ -54,8 +51,6 @@ function write<K extends SettingsKey>(
 }
 
 export class UserSettings implements Settings {
-  [USER_SETTINGS_BRAND] = true;
-
   mode = $state(fresh('mode'));
   theme = $state(fresh('theme'));
   locale = $state(fresh('locale'));
@@ -80,13 +75,8 @@ export class UserSettings implements Settings {
     return this.mode === Mode.DARK;
   });
 
-  constructor(initial?: CookieSettings) {
-    if (initial) {
-      this.apply(initial);
-    } else if (browser) {
-      this.apply(resolveSettingsCookies((name) => cookie.get(name)));
-    }
-    if (browser) this.persist();
+  constructor(initial: CookieSettings) {
+    this.apply(initial);
   }
 
   private apply(data: CookieSettings): void {
@@ -96,17 +86,19 @@ export class UserSettings implements Settings {
     });
   }
 
-  private persist(): void {
-    $effect.root(() => {
+  persist(): () => void {
+    return $effect.root(() => {
       settingsKeys.forEach((key) => {
-        let last = settingsPolicy.encode($state.snapshot(read(this, key)));
+        let last = settingsPolicy.encode($state.snapshot(value(this, key)));
         $effect(() => {
-          const value = settingsPolicy.encode($state.snapshot(read(this, key)));
-          if (value === last) return;
-          last = value;
+          const current = settingsPolicy.encode(
+            $state.snapshot(value(this, key)),
+          );
+          if (current === last) return;
+          last = current;
           cookie.set(
             settingsPolicy.name(key),
-            value,
+            current,
             settingsPolicy.options.maxAge,
           );
         });

@@ -5,7 +5,9 @@
 
   import Icon from '@iconify/svelte';
 
-  import { getModalVariant } from './modal-context.js';
+  import { use } from '@slink/lib/state';
+
+  import { Modal } from './modal-context.js';
   import { type ModalVariant, buttonVariantMap } from './modal.theme.js';
 
   type Props = {
@@ -30,7 +32,8 @@
     actions,
   }: Props = $props();
 
-  const variant = $derived(variantProp ?? getModalVariant());
+  const context = use(Modal, { optional: true });
+  const variant = $derived(variantProp ?? context?.variant ?? 'blue');
   const submitVariant = $derived(buttonVariantMap[variant]);
 </script>
 

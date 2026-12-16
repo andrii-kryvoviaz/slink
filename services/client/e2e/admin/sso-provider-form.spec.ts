@@ -1,11 +1,10 @@
-import type { Page } from '@playwright/test';
-
-import { expect, test } from '../fixtures/auth.fixture';
+import { expect, test } from '@e2e/fixtures/auth.fixture';
 import {
   createSsoProvider,
   deleteSsoProviders,
   uniqueSsoSlug,
-} from '../helpers/ssoProviders';
+} from '@e2e/helpers/ssoProviders';
+import type { Page } from '@playwright/test';
 
 const SLUG_PREFIX = 'e2e-sso-form';
 const BLANK = 'This value should not be blank.';
@@ -30,6 +29,103 @@ async function includesSecret(page: Page, method: 'POST' | 'PUT') {
 
 test.describe('Admin SSO provider form validation', { tag: '@serial' }, () => {
   test.afterEach(({ api }) => deleteSsoProviders(api, SLUG_PREFIX));
+
+  test('disables Change during a provider creation and reconciles the persisted provider after leaving', async ({
+    page,
+    api,
+    ssoSettingsPage,
+  }) => {
+    const slug = uniqueSsoSlug(SLUG_PREFIX);
+    await ssoSettingsPage.gotoNew();
+    await ssoSettingsPage.selectCustomProvider();
+    await ssoSettingsPage.fillCustomProviderForm(validFields(slug));
+    const release = Promise.withResolvers<void>();
+    let entered = false;
+    const completed = Promise.withResolvers<void>();
+    await page.route('**/api/admin/oauth/providers', async (route) => {
+      if (route.request().method() !== 'POST') return route.continue();
+      const response = await route.fetch();
+      expect(response.status()).toBe(201);
+      entered = true;
+      await release.promise;
+      await route.fulfill({ response });
+      completed.resolve();
+    });
+    try {
+      await ssoSettingsPage.addProviderButton.click();
+      await expect.poll(() => entered).toBe(true);
+      await expect(
+        page.getByRole('button', { name: 'Change', exact: true }),
+      ).toBeDisabled();
+      await page.getByRole('link', { name: 'Dashboard', exact: true }).click();
+      await expect(page).toHaveURL(/\/admin\/dashboard$/);
+      release.resolve();
+      await completed.promise;
+      await expect
+        .poll(async () =>
+          (await api.oauth.listProviders()).some(
+            (provider) => provider.slug === slug,
+          ),
+        )
+        .toBe(true);
+      await expect(page).toHaveURL(/\/admin\/dashboard$/);
+      await ssoSettingsPage.gotoList();
+      await expect(ssoSettingsPage.providerRow(slug)).toBeVisible();
+    } finally {
+      release.resolve();
+    }
+  });
+
+  test('refreshes retained settings after a provider deletion finishes off the list page', async ({
+    page,
+    api,
+    ssoSettingsPage,
+  }) => {
+    const { id, slug } = await createSsoProvider(api, SLUG_PREFIX);
+    await ssoSettingsPage.gotoList();
+    const release = Promise.withResolvers<void>();
+    let entered = false;
+    await page.route(`**/api/admin/oauth/providers/${id}`, async (route) => {
+      if (route.request().method() !== 'DELETE') return route.continue();
+      const response = await route.fetch();
+      expect(response.ok()).toBe(true);
+      entered = true;
+      await release.promise;
+      await route.fulfill({ response });
+    });
+    try {
+      await ssoSettingsPage
+        .providerRow(slug)
+        .getByRole('button', { name: 'Provider actions', exact: true })
+        .click();
+      await page.getByText('Delete', { exact: true }).click();
+      await page
+        .getByRole('button', { name: 'Delete Provider', exact: true })
+        .click();
+      await expect.poll(() => entered).toBe(true);
+      await page.keyboard.press('Escape');
+      await expect(
+        page.getByRole('button', { name: 'Delete Provider', exact: true }),
+      ).toBeHidden();
+      await page.locator('a[href="/admin/settings/security"]').first().click();
+      await expect(page).toHaveURL(/\/admin\/settings\/security$/);
+      const refreshed = page.waitForResponse(
+        '**/admin/settings/security/__data.json*',
+      );
+      release.resolve();
+      expect((await refreshed).ok()).toBe(true);
+      await expect
+        .poll(async () =>
+          (await api.oauth.listProviders()).some(
+            (provider) => provider.id === id,
+          ),
+        )
+        .toBe(false);
+      await expect(page).toHaveURL(/\/admin\/settings\/security$/);
+    } finally {
+      release.resolve();
+    }
+  });
 
   test('shows a newly created provider when the response omits its id', async ({
     page,

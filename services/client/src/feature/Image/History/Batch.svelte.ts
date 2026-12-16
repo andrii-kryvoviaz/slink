@@ -1,9 +1,10 @@
 import type { Tag } from '@slink/api/Resources/TagResource';
 import type { CollectionResponse, ImageListingItem } from '@slink/api/Response';
 
+import { use } from '@slink/lib/state';
 import type { PendingMultiSelection } from '@slink/lib/state/PendingSelectionState.svelte';
 import type { Selection } from '@slink/lib/state/core/selection.svelte';
-import type { Store } from '@slink/lib/state/entity';
+import { Images } from '@slink/lib/state/entity';
 
 import { BatchContext } from './BatchContext.svelte';
 import { batchDelete } from './batch-actions/delete';
@@ -27,11 +28,8 @@ export class Batch {
     return this._ctx.selectedItemCount;
   }
 
-  constructor(
-    selection: Selection<ImageListingItem>,
-    images: Store<ImageListingItem>,
-  ) {
-    this._ctx = new BatchContext(selection, images);
+  constructor(selection: Selection<ImageListingItem>) {
+    this._ctx = new BatchContext(selection, use(Images));
   }
 
   updateVisibility = (isPublic: boolean) =>

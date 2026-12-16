@@ -1,16 +1,19 @@
 <script lang="ts">
   import { CreateCollectionDialog } from '@slink/feature/Collection';
+  import {
+    type ImageActionsState,
+    createImageActionsState,
+  } from '@slink/feature/Image/Actions/ImageActionsState.svelte';
+  import {
+    Actions,
+    type ImageActionTarget,
+    type ImageActionsContext,
+  } from '@slink/feature/Image/Actions/context';
   import { CreateTagDialog } from '@slink/feature/Tag';
   import { TooltipProvider } from '@slink/ui/components/tooltip';
   import type { Snippet } from 'svelte';
 
-  import { images } from '@slink/lib/state/entity';
-
-  import {
-    type ImageActionsState,
-    createImageActionsState,
-  } from '../ImageActionsState.svelte';
-  import { type ImageActionTarget, setImageActionsContext } from '../context';
+  import { provide } from '@slink/lib/state';
 
   interface Props {
     image: ImageActionTarget;
@@ -28,11 +31,9 @@
 
   const actions = createImageActionsState({
     getImage: () => image,
-    onImageUpdate: (updated) => (image = updated),
-    images: images(),
   });
 
-  setImageActionsContext({
+  const context: ImageActionsContext = {
     actions,
     get image() {
       return image;
@@ -49,7 +50,8 @@
       }
       return { align: 'end' as const };
     },
-  });
+  };
+  provide(Actions, context);
 </script>
 
 <TooltipProvider delayDuration={300}>

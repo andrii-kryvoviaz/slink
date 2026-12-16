@@ -1,5 +1,3 @@
-import { createContext } from 'svelte';
-
 import type { Feed } from '@slink/lib/state/core/feed/Feed.svelte';
 
 export interface Scope {
@@ -23,4 +21,14 @@ export interface Scope {
   readonly table?: Feed<object, unknown>['table'];
 }
 
-export const [use, provide, present] = createContext<Scope>();
+export class Listing {
+  constructor(private readonly props: Scope) {
+    if (!props) throw new Error('Feed components require Feed.Root.');
+  }
+  get feed() {
+    return this.props.feed;
+  }
+  get table() {
+    return this.props.table;
+  }
+}

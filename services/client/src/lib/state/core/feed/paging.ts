@@ -1,4 +1,4 @@
-import { Resource } from '@slink/lib/state/core/resource.svelte';
+import { type Read, all } from '@slink/lib/state/core/resource.svelte';
 
 export type Metadata = {
   page?: number;
@@ -25,7 +25,7 @@ export const limits = { page: 12, notifications: 50 } as const;
 export interface Paging {
   query(number: number, before: Chunk | undefined, size: number): Query;
   more(last: Chunk | undefined, size: number): boolean;
-  fill(shown: readonly Resource<Chunk>[]): void;
+  fill(shown: readonly Read<Chunk>[]): void;
 }
 
 export const cursor: Paging = {
@@ -45,5 +45,5 @@ export const numbered: Paging = {
   query: (number, _before, size) => ({ page: number, limit: size }),
   more: (last, size) =>
     Boolean(last && last.query.page * size < last.meta.total),
-  fill: (shown) => void Resource.all(shown).run(),
+  fill: (shown) => void all(shown).run(),
 };

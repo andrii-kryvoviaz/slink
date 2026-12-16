@@ -1,5 +1,5 @@
-import { expect, test } from '../fixtures/auth.fixture';
-import { createUniquePng } from '../helpers/uniqueImage';
+import { expect, test } from '@e2e/fixtures/auth.fixture';
+import { createUniquePng } from '@e2e/helpers/uniqueImage';
 
 const INIT_URL = /\/api\/upload\/chunked$/;
 const CHUNK_URL = /\/api\/upload\/chunked\/[^/]+\/\d+/;
@@ -28,6 +28,65 @@ async function mockInitSuccess(
 }
 
 test.describe('Upload failure feedback', () => {
+  test('an upload continues after leaving its page without redirecting the new page', async ({
+    uploadPage,
+    page,
+    api,
+  }) => {
+    const release = Promise.withResolvers<void>();
+    const cancelled: string[] = [];
+    page.on('requestfailed', (request) => {
+      if (CHUNK_URL.test(request.url()) && request.method() === 'PUT') {
+        cancelled.push(request.url());
+      }
+    });
+    await page.route(
+      CHUNK_URL,
+      async (route) => {
+        if (route.request().method() !== 'PUT') return route.fallback();
+        await release.promise;
+        await route.continue();
+      },
+      { times: 1 },
+    );
+    await uploadPage.goto();
+    const started = page.waitForRequest(
+      (request) => CHUNK_URL.test(request.url()) && request.method() === 'PUT',
+    );
+    await uploadPage.uploadSingleImage();
+    await started;
+
+    try {
+      await page.getByRole('link', { name: 'History', exact: true }).click();
+      await expect(
+        page.getByRole('heading', { name: 'Upload History', exact: true }),
+      ).toBeVisible();
+      expect(cancelled).toEqual([]);
+      const completed = page.waitForResponse(
+        (response) =>
+          CHUNK_URL.test(response.url()) &&
+          response.request().method() === 'PUT',
+      );
+      release.resolve();
+      const response = await completed;
+      expect(response.ok()).toBe(true);
+      await response.finished();
+      const payload: { id?: unknown; data?: { id?: unknown } } =
+        await response.json();
+      const id = payload.id ?? payload.data?.id;
+      if (typeof id !== 'string')
+        throw new Error('Expected completed image ID');
+      await expect.poll(() => api.content.listHistoryIds()).toContain(id);
+      expect((await api.content.getImage(id)).status).toBe(200);
+      await expect(page).toHaveURL(/\/history$/);
+      await expect(
+        page.getByRole('heading', { name: 'Upload History', exact: true }),
+      ).toBeVisible();
+    } finally {
+      release.resolve();
+    }
+  });
+
   test('explains a malformed upload session even when the server returns 201', async ({
     uploadPage,
     page,

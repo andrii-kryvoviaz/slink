@@ -1,15 +1,17 @@
 <script lang="ts">
   import { Separator as SeparatorPrimitive } from 'bits-ui';
 
+  import { use } from '@slink/lib/state';
+
   import { cn } from '@slink/utils/ui/index.js';
 
-  import { getToolbarContext } from './context';
+  import { Toolbar } from './context';
   import { toolbarSeparatorVariants } from './toolbar.theme';
 
   let { class: className, ...restProps }: SeparatorPrimitive.RootProps =
     $props();
 
-  const context = getToolbarContext();
+  const context = use(Toolbar, { optional: true });
 </script>
 
 <SeparatorPrimitive.Root

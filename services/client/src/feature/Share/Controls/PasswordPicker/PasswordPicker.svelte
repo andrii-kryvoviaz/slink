@@ -1,9 +1,10 @@
 <script lang="ts">
   import { PasswordToggle } from '@slink/feature/Auth';
+  import { controls } from '@slink/feature/Share/Controls/Popover.theme';
+  import { Share } from '@slink/feature/Share/State/Context';
   import type { Snippet } from 'svelte';
 
-  import { getShareControls } from '../../State/Context';
-  import { controls } from '../Popover.theme';
+  import { use } from '@slink/lib/state/use';
 
   interface Props {
     autofocus?: boolean;
@@ -13,7 +14,7 @@
 
   let { autofocus = false, onApply, hint }: Props = $props();
 
-  const passwordState = getShareControls().password;
+  const passwordState = use(Share).password;
 
   let revealed: boolean = $state(false);
   let inputRef: HTMLInputElement | null = $state(null);

@@ -1,16 +1,22 @@
 import { page } from '$app/state';
 
-class Customization {
-  private _settings = $derived(page.data.globalSettings?.customization);
-
-  siteName = $derived(this._settings?.siteName || 'Slink');
-  siteDescription = $derived(
-    this._settings?.siteDescription || 'Fast and secure image sharing service',
-  );
-  logoUrl = $derived(this._settings?.logoUrl || '/favicon.svg');
-  appleTouchIconUrl = $derived(
-    this._settings?.logoUrl || '/icons/icon-192x192.png',
-  );
-}
-
-export const customization = new Customization();
+export const customization = {
+  get siteName() {
+    return page.data.globalSettings?.customization?.siteName || 'Slink';
+  },
+  get siteDescription() {
+    return (
+      page.data.globalSettings?.customization?.siteDescription ||
+      'Fast and secure image sharing service'
+    );
+  },
+  get logoUrl() {
+    return page.data.globalSettings?.customization?.logoUrl || '/favicon.svg';
+  },
+  get appleTouchIconUrl() {
+    return (
+      page.data.globalSettings?.customization?.logoUrl ||
+      '/icons/icon-192x192.png'
+    );
+  },
+};

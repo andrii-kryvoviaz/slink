@@ -4,9 +4,11 @@
   import ForwardIcon from '@lucide/svelte/icons/forward';
   import Trash2Icon from '@lucide/svelte/icons/trash-2';
   import * as DropdownMenu from '@slink/ui/components/dropdown-menu/index.js';
-  import { useSidebar } from '@slink/ui/components/sidebar/context.svelte.js';
+  import { Sidebar as Model } from '@slink/ui/components/sidebar/context.svelte.js';
   import * as Sidebar from '@slink/ui/components/sidebar/index.js';
   import type { Component } from 'svelte';
+
+  import { use } from '@slink/lib/state';
 
   type Props = Record<string, unknown>;
 
@@ -21,7 +23,7 @@
     }[];
   } = $props();
 
-  const sidebar = useSidebar();
+  const current = use(Model);
 </script>
 
 <Sidebar.Group class="group-data-[collapsible=icon]:hidden">
@@ -48,8 +50,8 @@
           </DropdownMenu.Trigger>
           <DropdownMenu.Content
             class="w-48 rounded-lg"
-            side={sidebar.isMobile ? 'bottom' : 'right'}
-            align={sidebar.isMobile ? 'end' : 'start'}
+            side={current.isMobile ? 'bottom' : 'right'}
+            align={current.isMobile ? 'end' : 'start'}
           >
             <DropdownMenu.Item>
               <FolderIcon class="text-foreground-muted" />

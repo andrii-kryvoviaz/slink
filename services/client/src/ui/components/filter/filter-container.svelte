@@ -1,9 +1,11 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
 
+  import { provide } from '@slink/lib/state';
+
   import { cn } from '@slink/utils/ui/index.js';
 
-  import { setFilterContainerContext } from './context.svelte';
+  import { Container } from './context.svelte';
   import {
     type FilterRounded,
     type FilterSize,
@@ -47,9 +49,13 @@
     ...rest
   }: Props = $props();
 
-  setFilterContainerContext({
-    variant,
-    size,
+  provide(Container, {
+    get variant() {
+      return variant;
+    },
+    get size() {
+      return size;
+    },
     disabled: () => disabled,
   });
 </script>

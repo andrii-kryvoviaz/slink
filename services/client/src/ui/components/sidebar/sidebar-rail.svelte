@@ -1,9 +1,11 @@
 <script lang="ts">
   import type { HTMLAttributes } from 'svelte/elements';
 
+  import { use } from '@slink/lib/state';
+
   import { type WithElementRef, cn } from '@slink/utils/ui/index.js';
 
-  import { useSidebar } from './context.svelte.js';
+  import { Sidebar } from './context.svelte.js';
 
   let {
     ref = $bindable(null),
@@ -15,7 +17,7 @@
     HTMLButtonElement
   > = $props();
 
-  const sidebar = useSidebar();
+  const current = use(Sidebar);
 </script>
 
 <button
@@ -24,7 +26,7 @@
   data-slot="sidebar-rail"
   aria-label="Toggle Sidebar"
   tabIndex={-1}
-  onclick={sidebar.toggle}
+  onclick={current.toggle}
   title="Toggle Sidebar"
   class={cn(
     'hover:after:bg-sidebar-border absolute inset-y-0 z-20 hidden w-4 -translate-x-1/2 transition-all ease-linear after:absolute after:inset-y-0 after:left-[calc(1/2*100%-1px)] after:w-[2px] group-data-[side=left]:-right-4 group-data-[side=right]:left-0 sm:flex',

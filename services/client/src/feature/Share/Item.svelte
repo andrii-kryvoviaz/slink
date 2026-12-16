@@ -1,50 +1,26 @@
 <script lang="ts">
-  import type { Snippet } from 'svelte';
+  import Provider from '@slink/feature/Share/Provider/Provider.svelte';
+  import { type Share, item } from '@slink/feature/Share/State/State.svelte';
+  import type { Rows } from '@slink/feature/Share/State/State.svelte';
+  import { type Snippet, untrack } from 'svelte';
 
   import type { ShareListItemResponse } from '@slink/api/Response/Share/ShareListItemResponse';
 
-  import Provider from './Provider/Provider.svelte';
-  import { getShareStateRegistry } from './Registry/ShareStateRegistry.svelte';
-  import { type ShareState, createShare } from './State/State.svelte';
-
-  interface Props {
+  let {
+    share,
+    feed,
+    onUnpublished,
+    children,
+  }: {
     share: ShareListItemResponse;
-    onUnpublished: (id: string) => Promise<void> | void;
-    onExpiration?: (date: string | null) => void;
-    onPassword?: (required: boolean) => void;
-    children: Snippet<[ShareState]>;
-  }
+    feed?: Rows;
+    onUnpublished?: (id: string) => Promise<void> | void;
+    children: Snippet<[Share]>;
+  } = $props();
 
-  let { share, onUnpublished, onExpiration, onPassword, children }: Props =
-    $props();
-
-  const registry = getShareStateRegistry();
-  const response = () => ({
-    shareId: share.shareId,
-    shareUrl: share.shareUrl,
-    type: share.type,
-    created: true,
-    expiresAt: share.expiresAt,
-    requiresPassword: share.requiresPassword,
-  });
-  const state = createShare({
-    fetchShare: async () => response(),
-    initial: response(),
-    registry,
-    onUnpublished: async (id) => {
-      await onUnpublished(id);
-      registry?.forget(id);
-    },
-  });
-
-  $effect(() => {
-    if (state.expiration.status === 'saved')
-      onExpiration?.(state.expiration.date?.toISOString() ?? null);
-  });
-
-  $effect(() => {
-    if (state.password.status === 'saved') onPassword?.(state.password.enabled);
-  });
+  const state = untrack(() =>
+    item(share, { feed, unpublished: onUnpublished }),
+  );
 </script>
 
 <Provider {state}>

@@ -1,5 +1,5 @@
-import { createUniquePng } from '../../uniqueImage';
-import type { HttpClient } from '../HttpClient';
+import type { HttpClient } from '@e2e/helpers/api/HttpClient';
+import { createUniquePng } from '@e2e/helpers/uniqueImage';
 
 export interface ImageDetail {
   id: string;
@@ -162,7 +162,7 @@ export class ContentApi {
 
     const blob =
       options.file ??
-      new Blob([unique.buffer], {
+      new Blob([Uint8Array.from(unique.buffer)], {
         type: 'image/png',
       });
 
@@ -232,6 +232,10 @@ export class ContentApi {
 
   async tagImage(imageId: string, tagId: string): Promise<void> {
     await this.http.request('POST', `/api/images/${imageId}/tags/${tagId}`);
+  }
+
+  async untagImage(imageId: string, tagId: string): Promise<void> {
+    await this.http.request('DELETE', `/api/images/${imageId}/tags/${tagId}`);
   }
 
   async createComment(imageId: string, content: string): Promise<string> {

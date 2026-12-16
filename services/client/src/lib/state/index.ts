@@ -1,10 +1,12 @@
+export { close, navigate, signal } from './scope';
+export { context, provide, use } from './use';
+export { default as StateProvider } from './StateProvider.svelte';
+
 export {
   PickerCatalog,
   type PickerCatalogDeps,
   createTagCatalog,
   createCollectionCatalog,
-  createTag,
-  createCollection,
 } from './PickerCatalog.svelte';
 export {
   ImagePickerState,
@@ -14,7 +16,7 @@ export {
   createImageTagPickerState,
 } from './ImagePickerState.svelte';
 export { TagListState } from './TagListState.svelte';
-export { UpdateCheckState } from './UpdateCheck.svelte';
+export { Updates } from './UpdateCheck.svelte';
 export {
   type SelectionState,
   UserIntent,

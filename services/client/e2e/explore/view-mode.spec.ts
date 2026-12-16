@@ -1,9 +1,9 @@
-import { expect, test } from '../fixtures/auth.fixture';
-import { download } from '../helpers/download';
-import { captureListingRequests } from '../helpers/listingRequests';
-import { beforeMount, inert, live } from '../helpers/ssr';
-import { tick } from '../helpers/time';
-import { openers } from '../pages/MediaFeedPage';
+import { expect, test } from '@e2e/fixtures/auth.fixture';
+import { download } from '@e2e/helpers/download';
+import { captureListingRequests } from '@e2e/helpers/listingRequests';
+import { beforeMount, inert, live } from '@e2e/helpers/ssr';
+import { tick } from '@e2e/helpers/time';
+import { openers } from '@e2e/pages/MediaFeedPage';
 
 const limits = { page: 12 } as const;
 
@@ -208,7 +208,6 @@ test.describe('Explore view mode', () => {
   });
 
   test('a list cookie paints rows without a click and a row opens the viewer', async ({
-    page,
     explorePage,
     layoutControls,
     actor,

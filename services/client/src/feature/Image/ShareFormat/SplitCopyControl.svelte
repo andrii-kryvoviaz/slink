@@ -31,7 +31,7 @@
     caret,
   }: Props = $props();
 
-  const { settings } = page.data;
+  const settings = $derived(page.data.settings);
   const selectedFormat = $derived(settings.share.format);
 
   const select = (format: ShareFormat) => {

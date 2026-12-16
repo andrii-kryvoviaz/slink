@@ -4,10 +4,8 @@ import { page } from '$app/state';
 
 import type { ApiClientType } from '@slink/api/Client';
 
-import type {
-  TableKey,
-  UserSettings,
-} from '@slink/lib/settings/UserSettings.svelte';
+import type { Settings } from '@slink/lib/settings/Schema';
+import type { TableKey } from '@slink/lib/settings/UserSettings.svelte';
 import {
   type Extension,
   Feed,
@@ -21,11 +19,11 @@ import {
 } from '@slink/lib/state/core/feed/paging';
 import { Selection } from '@slink/lib/state/core/selection.svelte';
 import { type Codec, UrlState } from '@slink/lib/state/core/url.svelte';
+import {
+  type Projection,
+  binding as project,
+} from '@slink/lib/state/entity/binding';
 import type { Store } from '@slink/lib/state/entity/store.svelte';
-
-import { type DeepPartial, deepMerge } from '@slink/utils/object/deepMerge';
-
-type Entity<T, E> = (changes: DeepPartial<E>) => DeepPartial<T> | undefined;
 
 export type Plugin<T extends object, F, E extends object> = (
   feed: Feed<T, F>,
@@ -35,24 +33,24 @@ export type Plugin<T extends object, F, E extends object> = (
 export type Binding<T extends object, F, E extends object> =
   | {
       store: () => Store<NoInfer<T>>;
-      entity?: undefined;
+      read?: undefined;
       extensions?: Plugin<T, F, NoInfer<T>>[];
     }
-  | {
+  | (Projection<T, E> & {
       store: () => Store<E>;
-      entity: Entity<T, E>;
       extensions?: Plugin<T, F, E>[];
-    };
+    });
 
 type Sizing =
   | { table: TableKey; size?: undefined }
-  | { table?: undefined; size?: (settings: UserSettings) => number };
+  | { table?: undefined; size?: (settings: Settings) => number };
 
 export type Spec<T extends object, F, E extends object> = Sizing & {
   key: (item: T) => string;
   paging: Paging;
   url?: Codec<F>;
   shared?: Binding<T, F, E>;
+  extensions?: () => Extension<T, F>[];
   load: (
     query: Query,
     filter: F,
@@ -77,12 +75,8 @@ export type Opened<T extends object, R = never> = {
 } & ([R] extends [never] ? unknown : { filter: R });
 
 type Base<T extends object, F> = {
-  limit(settings: UserSettings): number;
-  read(
-    api: ApiClientType,
-    settings: UserSettings,
-    filter: F,
-  ): Promise<Listing<T>>;
+  limit(settings: Settings): number;
+  read(api: ApiClientType, settings: Settings, filter: F): Promise<Listing<T>>;
 };
 
 export type Filtered<T extends object, F> = Base<T, F> & {
@@ -97,26 +91,6 @@ export type Plain<T extends object> = Base<T, undefined> & {
   open(data: Data<T>): Opened<T>;
 };
 
-function shared<T extends object, E extends object>(
-  store: Store<E>,
-  entity: Entity<T, E>,
-): Shared<T> {
-  return {
-    get now() {
-      return store.now;
-    },
-    view: (id, row) => {
-      if (!store.has(id)) return;
-      const changes = store.edit(id);
-      if (!changes) return row;
-      const mapped = entity(changes);
-      if (mapped === undefined) return;
-      return deepMerge(row, mapped);
-    },
-    settle: (ids, since) => store.settle(ids, since),
-  };
-}
-
 function plug<T extends object, F, E extends object>(
   store: Store<E>,
   extensions: Plugin<T, F, E>[] = [],
@@ -128,13 +102,21 @@ function bind<T extends object, F, E extends object>(
   binding: Binding<T, F, E> | undefined,
 ): { stores: Shared<T>[]; extensions: Extension<T, F>[] } {
   if (!binding) return { stores: [], extensions: [] };
-  if (binding.entity === undefined) {
+  if (binding.read === undefined) {
     const store = binding.store();
-    return { stores: [store], extensions: plug(store, binding.extensions) };
+    return {
+      stores: [
+        project(store, {
+          read: (value) => ({ kind: 'full', value }),
+          write: (value) => value,
+        }),
+      ],
+      extensions: plug(store, binding.extensions),
+    };
   }
   const store = binding.store();
   return {
-    stores: [shared(store, binding.entity)],
+    stores: [project(store, binding)],
     extensions: plug(store, binding.extensions),
   };
 }
@@ -151,23 +133,18 @@ export function listing<T extends object, F, E extends object = T>(
 export function listing<T extends object, F, E extends object>(
   spec: Spec<T, F | undefined, E>,
 ): unknown {
-  function limit(settings: UserSettings) {
+  function limit(settings: Settings) {
     if (spec.table) return settings.table[spec.table].pageSize;
     if (spec.size) return spec.size(settings);
     return limits.page;
   }
 
-  function read(
-    api: ApiClientType,
-    settings: UserSettings,
-    filter: F | undefined,
-  ) {
+  function read(api: ApiClientType, settings: Settings, filter: F | undefined) {
     const query = spec.paging.query(1, undefined, limit(settings));
     return spec.load(query, filter, api);
   }
 
   function build(data: Data<T>, filter: () => F | undefined) {
-    const { settings } = page.data;
     const { table } = spec;
     const { stores, extensions } = bind(spec.shared);
     const feed = new Feed<T, F | undefined>(
@@ -180,10 +157,10 @@ export function listing<T extends object, F, E extends object>(
       },
       data.listing,
       {
-        size: () => limit(settings),
+        size: () => limit(page.data.settings),
         filter,
-        table: table ? () => settings.table[table] : undefined,
-        extensions,
+        table: table ? () => page.data.settings.table[table] : undefined,
+        extensions: [...extensions, ...(spec.extensions?.() ?? [])],
       },
     );
     return { feed, selection: new Selection(feed) };

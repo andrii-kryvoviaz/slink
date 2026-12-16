@@ -1,9 +1,8 @@
+import { expect, test } from '@e2e/fixtures/auth.fixture';
 import { type Page } from '@playwright/test';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-
-import { expect, test } from '../fixtures/auth.fixture';
 
 const API_URL = process.env.E2E_API_URL ?? 'http://localhost:8180';
 
@@ -236,7 +235,15 @@ test.describe('Admin customization settings', { tag: '@serial' }, () => {
       await resetTrigger.click();
       await expect(confirmButton).toBeVisible({ timeout: 1000 });
     }).toPass({ timeout: 15000 });
+    const saved = page.waitForResponse(
+      (response) =>
+        response.url().endsWith('/api/settings') &&
+        response.request().method() === 'POST',
+    );
+    const reloaded = page.waitForEvent('load');
     await confirmButton.click();
+    expect((await saved).ok()).toBe(true);
+    await reloaded;
 
     await expect(siteNameInput(page)).toHaveValue(
       DEFAULT_CUSTOMIZATION.siteName,

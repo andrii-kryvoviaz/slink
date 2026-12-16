@@ -4,10 +4,10 @@
   import { TagBadge } from '@slink/feature/Tag';
 
   import { plural } from '#lib/utils/i18n/index.js';
-  import { browser } from '$app/env';
 
-  import { ReactiveState } from '@slink/api/ReactiveState';
   import type { Tag } from '@slink/api/Resources/TagResource';
+
+  import { resource } from '@slink/lib/state/core/resource.svelte';
 
   import { printErrorsAsToastMessage } from '@slink/utils/ui/printErrorsAsToastMessage';
 
@@ -35,18 +35,17 @@
     disableHover = false,
   }: Props = $props();
 
-  const {
-    isLoading: isLoadingTags,
-    error: loadTagsError,
-    data: loadedTags,
-    run: loadTags,
-  } = ReactiveState<Tag[]>(async (id: string) => {
-    const response = await ApiClient.tag.getImageTags(id);
-    return response.data;
-  });
+  const listing = resource(
+    () => imageId,
+    async (_signal, id) => {
+      const response = await ApiClient.tag.getImageTags(id);
+      return response.data;
+    },
+    initialTags.length > 0 ? initialTags : undefined,
+  );
 
   const tags = $derived(
-    initialTags.length > 0 ? initialTags : $loadedTags || [],
+    initialTags.length > 0 ? initialTags : listing.value || [],
   );
 
   const handleRemoveTag = (tagId: string) => {
@@ -54,18 +53,9 @@
     onTagRemove?.(tagId);
   };
 
-  let hasLoaded = $state(false);
-
   $effect(() => {
-    if (browser && imageId && initialTags.length === 0 && !hasLoaded) {
-      hasLoaded = true;
-      loadTags(imageId);
-    }
-  });
-
-  $effect(() => {
-    if ($loadTagsError) {
-      printErrorsAsToastMessage($loadTagsError);
+    if (listing.error instanceof Error) {
+      printErrorsAsToastMessage(listing.error);
     }
   });
 </script>
@@ -96,6 +86,6 @@
       />
     {/snippet}
   </OverflowBadgeList>
-{:else if !$isLoadingTags}
+{:else if !listing.pending}
   <p class="text-sm text-foreground-muted">No tags assigned to this image.</p>
 {/if}

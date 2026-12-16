@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { ShareState } from '@slink/feature/Share';
+  import type { Share as Shared } from '@slink/feature/Share';
   import { CopyContainer } from '@slink/feature/Text';
   import { Button } from '@slink/ui/components/button';
   import { cardTheme, cardTitleTheme } from '@slink/ui/components/card';
@@ -27,7 +27,7 @@
     count: number;
     created?: CreatedCollection | null;
     pending?: boolean;
-    share?: ShareState | null;
+    share?: Shared | null;
     onCreate?: (name: string) => void;
     onView?: () => void;
     class?: string;

@@ -1,7 +1,9 @@
 import { ApiClient } from '@slink/api';
+import { onDestroy } from 'svelte';
+
+import { invalidate } from '$app/navigation';
 
 import { ValidationException } from '@slink/api/Exceptions';
-import { ReactiveState } from '@slink/api/ReactiveState';
 import type {
   OAuthProviderDetails,
   OAuthProviderFormData,
@@ -9,8 +11,9 @@ import type {
 } from '@slink/api/Resources/OAuthResource';
 
 import { type OAuthProvider, OAuthProviderConfig } from '@slink/lib/auth/oauth';
-import { AbstractFormState } from '@slink/lib/state/core/AbstractFormState.svelte';
+import { mutation } from '@slink/lib/state/core/mutation.svelte';
 
+import { printErrorsAsToastMessage } from '@slink/utils/ui/printErrorsAsToastMessage';
 import { toast } from '@slink/utils/ui/toast-sonner.svelte';
 
 function initial(provider?: OAuthProviderDetails): OAuthProviderFormData {
@@ -28,18 +31,50 @@ function initial(provider?: OAuthProviderDetails): OAuthProviderFormData {
   };
 }
 
-export class OAuthProviderFormState extends AbstractFormState<void> {
+export class OAuthProviderFormState {
+  private active = true;
+  private validation = $state<Record<string, string>>({});
+  constructor() {
+    onDestroy(() => {
+      this.active = false;
+    });
+  }
+  get errors() {
+    return this.validation;
+  }
+  get isSubmitting() {
+    return this._create.pending || this._update.pending;
+  }
+  private setErrors(errors: Record<string, string>) {
+    this.validation = errors;
+  }
+
   private _editingProvider: OAuthProviderDetails | null = $state(null);
   private _preset: OAuthProvider = $state(
     OAuthProviderConfig.resolve('custom'),
   );
   fields = $state(initial());
 
-  private _create = ReactiveState<void>((data: OAuthProviderFormData) =>
-    ApiClient.oauth.create(data),
+  private _create = mutation(
+    (_signal: AbortSignal, data: OAuthProviderFormData) =>
+      ApiClient.oauth.create(data),
+    {
+      success: async () => {
+        await invalidate('app:sso-providers');
+        await invalidate('app:settings');
+      },
+    },
   );
-  private _update = ReactiveState<void>((id: string, data: ProviderUpdate) =>
-    ApiClient.oauth.update(id, data),
+  private _update = mutation(
+    (_signal: AbortSignal, id: string, data: ProviderUpdate) =>
+      ApiClient.oauth.update(id, data),
+    {
+      key: (id) => id,
+      success: async () => {
+        await invalidate('app:sso-providers');
+        await invalidate('app:settings');
+      },
+    },
   );
 
   readonly isEditMode: boolean = $derived(this._editingProvider !== null);
@@ -56,6 +91,7 @@ export class OAuthProviderFormState extends AbstractFormState<void> {
   }
 
   initialize(provider?: OAuthProviderDetails) {
+    if (this.isSubmitting) return;
     this._editingProvider = provider ?? null;
     const slug = provider?.slug ?? 'custom';
     this._preset = OAuthProviderConfig.resolve(
@@ -66,6 +102,7 @@ export class OAuthProviderFormState extends AbstractFormState<void> {
   }
 
   selectProvider(slug: string) {
+    if (this.isSubmitting) return;
     this._preset = OAuthProviderConfig.resolve(slug);
     this.fields = initial();
     if (!this._preset.isCustom) {
@@ -74,8 +111,10 @@ export class OAuthProviderFormState extends AbstractFormState<void> {
     }
   }
 
-  protected override handleValidationError(error: ValidationException) {
-    super.handleValidationError(error);
+  private handleValidationError(error: ValidationException) {
+    this.validation = Object.fromEntries(
+      error.violations.map(({ property, message }) => [property, message]),
+    );
     const hasInlineErrors = error.violations.some((v) =>
       this._preset.fields.some((field) => field === v.property),
     );
@@ -100,14 +139,20 @@ export class OAuthProviderFormState extends AbstractFormState<void> {
 
     const isEditing = !!this._editingProvider;
 
-    const result = this._editingProvider
-      ? await this.runSubmit(this._update, this._editingProvider.id, data)
-      : await this.runSubmit(this._create, data);
-
-    if (result) {
+    this.validation = {};
+    try {
+      if (this._editingProvider)
+        await this._update(this._editingProvider.id, data);
+      else await this._create(data);
+      if (!this.active || !this._create.active) return false;
       toast.success(isEditing ? 'Provider updated' : 'Provider created');
+      return true;
+    } catch (error) {
+      if (!this.active || !this._create.active) return false;
+      if (error instanceof ValidationException)
+        this.handleValidationError(error);
+      else if (error instanceof Error) printErrorsAsToastMessage(error);
+      return false;
     }
-
-    return result;
   }
 }

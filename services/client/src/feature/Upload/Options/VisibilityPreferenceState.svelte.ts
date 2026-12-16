@@ -1,20 +1,16 @@
 import { ApiClient } from '@slink/api';
 
-import { ReactiveState } from '@slink/api/ReactiveState';
-
-import { bindRequestState } from '@slink/lib/utils/store/bindRequestState.svelte';
+import { mutation } from '@slink/lib/state/core/mutation.svelte';
 
 export type Visibility = 'public' | 'private';
 
 export class VisibilityPreferenceState {
   private _visibility: Visibility = $state('private');
 
-  private _update = bindRequestState(
-    ReactiveState<void>((visibility: Visibility) =>
-      ApiClient.user.updatePreferences({
-        'image.defaultVisibility': visibility,
-      }),
-    ),
+  private _update = mutation((_signal, visibility: Visibility) =>
+    ApiClient.user.updatePreferences({
+      'image.defaultVisibility': visibility,
+    }),
   );
 
   constructor(visibility: Visibility) {
@@ -30,17 +26,17 @@ export class VisibilityPreferenceState {
   }
 
   get isLoading(): boolean {
-    return this._update.isLoading;
+    return this._update.pending;
   }
 
   async toggle(): Promise<void> {
     const previous = this._visibility;
     this._visibility = this.isPublic ? 'private' : 'public';
 
-    await this._update.run(this._visibility);
-
-    if (this._update.error) {
-      this._visibility = previous;
+    try {
+      await this._update(this._visibility);
+    } catch {
+      if (this._update.active) this._visibility = previous;
     }
   }
 }

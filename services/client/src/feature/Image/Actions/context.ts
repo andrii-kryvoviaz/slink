@@ -1,7 +1,7 @@
-import { getContext, setContext } from 'svelte';
-
 import type { Tag } from '@slink/api/Resources/TagResource';
 import type { CollectionReference } from '@slink/api/Response/Collection/CollectionResponse';
+
+import { context } from '@slink/lib/state';
 
 import type { ImageActionsState } from './ImageActionsState.svelte';
 import type { ActionLayout } from './actions.theme';
@@ -29,22 +29,4 @@ export interface ImageActionsContext {
   readonly overlayContentProps: ImageActionsOverlayProps;
 }
 
-const IMAGE_ACTIONS_CONTEXT_KEY = Symbol('image-actions');
-
-export const setImageActionsContext = (
-  context: ImageActionsContext,
-): ImageActionsContext => setContext(IMAGE_ACTIONS_CONTEXT_KEY, context);
-
-export const getImageActionsContext = (): ImageActionsContext => {
-  const context = getContext<ImageActionsContext | undefined>(
-    IMAGE_ACTIONS_CONTEXT_KEY,
-  );
-
-  if (!context) {
-    throw new Error(
-      'Image action components must be rendered inside <ImageActions>',
-    );
-  }
-
-  return context;
-};
+export const Actions = context<ImageActionsContext>();

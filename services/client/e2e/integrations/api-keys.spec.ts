@@ -1,7 +1,6 @@
+import { expect, test } from '@e2e/fixtures/auth.fixture';
+import { IntegrationsPage } from '@e2e/pages/IntegrationsPage';
 import { deflateSync } from 'zlib';
-
-import { expect, test } from '../fixtures/auth.fixture';
-import { IntegrationsPage } from '../pages/IntegrationsPage';
 
 const API_URL = process.env.E2E_API_URL ?? 'http://localhost:8180';
 
@@ -59,7 +58,7 @@ async function externalUpload(apiKey: string): Promise<number> {
   const form = new FormData();
   form.append(
     'image',
-    new Blob([uniquePng()], { type: 'image/png' }),
+    new Blob([Uint8Array.from(uniquePng())], { type: 'image/png' }),
     'pixel.png',
   );
 

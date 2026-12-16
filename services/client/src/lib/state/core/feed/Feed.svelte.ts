@@ -4,8 +4,12 @@ import { SvelteSet } from 'svelte/reactivity';
 
 import { SkeletonManager } from '@slink/lib/state/core/SkeletonConfig.svelte';
 import { Entities } from '@slink/lib/state/core/entities.svelte';
-import { Resource } from '@slink/lib/state/core/resource.svelte';
-import { Store } from '@slink/lib/state/entity/store.svelte';
+import {
+  type Read,
+  all,
+  resource,
+} from '@slink/lib/state/core/resource.svelte';
+import { Overlay } from '@slink/lib/state/entity/overlay.svelte';
 
 import type { DeepPartial } from '@slink/utils/object/deepMerge';
 import { same } from '@slink/utils/object/same';
@@ -28,9 +32,11 @@ export type Initial<T, Data = object> = Data & {
 export type Extension<T extends object, F> = (feed: Feed<T, F>) => () => void;
 
 export type Shared<T> = {
-  readonly now: number;
+  mark(initial?: boolean): { at: number; close(): void };
+  readonly initial: number;
   view(id: string, row: T): T | undefined;
-  settle(ids: Iterable<string>, since: number): void;
+  accept(id: string, row: T, since: number): void;
+  retain(ids: readonly string[]): void;
 };
 
 export type Source<T, F> = {
@@ -54,7 +60,7 @@ export type Inputs<T extends object, F> = {
 
 type Settings<F> = { filter: F; size: number };
 type Range = { from: number; to: number };
-type Previous = { chunks: Resource<Chunk>[]; sticky: boolean };
+type Previous = { chunks: Read<Chunk>[]; sticky: boolean };
 
 function span({ from, to }: Range) {
   return Array.from({ length: to - from + 1 }, (_, index) => from + index);
@@ -63,7 +69,7 @@ function span({ from, to }: Range) {
 export class Feed<T extends object, F = undefined> {
   private readonly entities: Entities<T>;
   readonly skeleton = new SkeletonManager();
-  private readonly local = new Store<T>();
+  private readonly local = new Overlay<T>();
   private readonly stores: Shared<T>[];
   private readonly jobs = new SvelteSet<Promise<unknown>>();
   private readonly source: Source<T, F>;
@@ -77,7 +83,7 @@ export class Feed<T extends object, F = undefined> {
   });
   private chunks = $derived.by(() => {
     void this.query;
-    return new Map<number, Resource<Chunk>>();
+    return new Map<number, Read<Chunk>>();
   });
   private previous = $state.raw<Previous>({ chunks: [], sticky: false });
   private filled = 0;
@@ -85,7 +91,7 @@ export class Feed<T extends object, F = undefined> {
   readonly shown = $derived(
     span(this.range).map((number) => this.chunk(number)),
   );
-  readonly status = $derived(Resource.all(this.shown));
+  readonly status = $derived(all(this.shown));
   readonly busy = $derived(this.status.loading || this.jobs.size > 0);
   private readonly visible = $derived.by(() => {
     const settled = this.shown.some((chunk) => chunk.value !== undefined);
@@ -127,12 +133,13 @@ export class Feed<T extends object, F = undefined> {
     this.inputs = inputs;
     this.paging = source.paging;
     this.entities = new Entities(source.key);
-    this.stores = [this.local, ...(source.stores?.() ?? [])];
+    this.stores = source.stores?.() ?? [];
     this.query = $state.raw({ filter: this.filter, size: this.size });
     if (initial) {
-      this.seed(initial, this.mark());
+      this.seed(initial, this.mark(true));
       this.skeleton.reset(false);
     } else {
+      this.mark(true).close();
       this.skeleton.reset();
     }
     watch(
@@ -227,27 +234,41 @@ export class Feed<T extends object, F = undefined> {
     job.then(done, done);
   }
 
-  mark() {
-    const marks = this.stores.map((store) => store.now);
-    return (ids: readonly string[]) => {
-      this.stores.forEach((store, index) => store.settle(ids, marks[index]));
+  mark(initial = false) {
+    const local = this.local.mark();
+    const marks = this.stores.map((store) => store.mark(initial));
+    const settle = (ids: readonly string[]) => {
+      this.local.settle(ids, local);
+      for (const store of this.stores) store.retain(ids);
+      for (const id of ids) {
+        const row = this.entities.get(id);
+        if (!row) continue;
+        this.stores.forEach((store, index) =>
+          store.accept(id, row, marks[index].at),
+        );
+      }
     };
+    return Object.assign(settle, {
+      close: () => {
+        for (const mark of marks) mark.close();
+      },
+    });
   }
 
   next = () => {
     if (!this.ready || !this.more) return;
-    const resource = this.fresh(this.range.to + 1);
+    const value = this.fresh(this.range.to + 1);
     this.range = { ...this.range, to: this.range.to + 1 };
-    return resource.run();
+    return value.run();
   };
 
   page = (number: number) => {
     const { from, to } = this.range;
     if (from === number && to === number && this.status.loading) return;
     this.previous = { chunks: this.visible, sticky: true };
-    const resource = this.fresh(number);
+    const value = this.fresh(number);
     this.range = { from: number, to: number };
-    return resource.run();
+    return value.run();
   };
 
   restart = () => this.reset({ ...this.query });
@@ -268,16 +289,23 @@ export class Feed<T extends object, F = undefined> {
     this.local.remove(ids);
   }
 
-  seed(listing: Listing<T>, settle?: (ids: readonly string[]) => void) {
-    const ids = this.entities.merge(listing.data);
-    settle?.(ids);
+  seed(
+    listing: Listing<T>,
+    settle?: { (ids: readonly string[]): void; close(): void },
+    carried: readonly string[] = [],
+  ) {
+    const fresh = this.entities.merge(listing.data);
+    settle?.(fresh);
+    settle?.close();
+    const ids = [...new Set([...fresh, ...carried])];
     const limit = Math.max(ids.length, this.query.size);
     const chunk: Chunk = { query: { page: 1, limit }, meta: listing.meta, ids };
-    const resource = new Resource(
+    const value = resource(
+      () => undefined,
       (signal) => this.read(1, signal, limit),
       chunk,
     );
-    this.chunks = new Map([[1, resource]]);
+    this.chunks = new Map([[1, value]]);
     this.range = { from: 1, to: 1 };
   }
 
@@ -287,25 +315,32 @@ export class Feed<T extends object, F = undefined> {
   }
 
   private fresh(number: number) {
-    const resource = new Resource((signal) => this.read(number, signal));
-    this.chunks = new Map(this.chunks).set(number, resource);
-    return resource;
+    const value = resource(
+      () => undefined,
+      (signal) => this.read(number, signal),
+    );
+    this.chunks = new Map(this.chunks).set(number, value);
+    return value;
   }
 
   private view(row: T) {
     const id = this.id(row);
-    return this.stores.reduce<T | undefined>(
+    const current = this.stores.reduce<T | undefined>(
       (current, store) => current && store.view(id, current),
       row,
     );
+    if (current) return this.local.view(id, current);
   }
 
   private chunk(number: number) {
-    const resource =
+    const value =
       this.chunks.get(number) ??
-      new Resource((signal) => this.read(number, signal));
-    this.chunks.set(number, resource);
-    return resource;
+      resource(
+        () => undefined,
+        (signal) => this.read(number, signal),
+      );
+    this.chunks.set(number, value);
+    return value;
   }
 
   private async read(
@@ -314,17 +349,21 @@ export class Feed<T extends object, F = undefined> {
     limit = this.query.size,
   ): Promise<Chunk> {
     const settle = this.mark();
-    const { filter, size } = this.query;
-    const before = this.chunks.get(number - 1)?.value;
-    const query = this.paging.query(number, before, limit);
-    const { data, meta } = await this.source.load(query, filter, signal);
-    signal.throwIfAborted();
-    const ids = this.entities.merge(data);
-    settle(ids);
-    if (!ids.length && number > 1 && number === this.range.from) {
-      const last = Math.max(1, Math.ceil(meta.total / size));
-      void this.page(Math.min(number - 1, last));
+    try {
+      const { filter, size } = this.query;
+      const before = this.chunks.get(number - 1)?.value;
+      const query = this.paging.query(number, before, limit);
+      const { data, meta } = await this.source.load(query, filter, signal);
+      signal.throwIfAborted();
+      const ids = this.entities.merge(data);
+      settle(ids);
+      if (!ids.length && number > 1 && number === this.range.from) {
+        const last = Math.max(1, Math.ceil(meta.total / size));
+        void this.page(Math.min(number - 1, last));
+      }
+      return { query, meta, ids };
+    } finally {
+      settle.close();
     }
-    return { query, meta, ids };
   }
 }

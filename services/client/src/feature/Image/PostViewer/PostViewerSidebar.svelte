@@ -14,8 +14,9 @@
 
   import {
     type MediaItem,
-    getViewer,
+    Viewer,
   } from '@slink/lib/state/PostViewerState.svelte';
+  import { use } from '@slink/lib/state/use';
 
   import CommentsSkeleton from './CommentsSkeleton.svelte';
   import PostViewerDescription from './PostViewerDescription.svelte';
@@ -27,7 +28,7 @@
 
   let { image, isActive = false }: Props = $props();
 
-  const viewer = getViewer();
+  const viewer = use(Viewer);
   const currentUser = $derived(page.data.user ?? null);
   const licensingEnabled = $derived(
     page.data.globalSettings?.image?.enableLicensing ?? false,

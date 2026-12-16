@@ -1,28 +1,27 @@
 import { ApiClient } from '@slink/api';
+import { ShareFormatCopyState } from '@slink/feature/Image/ShareFormat/ShareFormatCopyState.svelte';
+import { copyImageWithFormat } from '@slink/feature/Image/ShareFormat/copyImageWithFormat';
 import { untrack } from 'svelte';
 
 import { downloadByLink, guard } from '#lib/utils/http/downloadByLink.js';
 import { createExclusiveToggle } from '#lib/utils/state/createExclusiveToggle.svelte.js';
-import { bindRequestState } from '#lib/utils/store/bindRequestState.svelte.js';
 import { toast } from '#lib/utils/ui/toast-sonner.svelte.js';
 import { routes } from '#lib/utils/url/routes/index.js';
 import { page } from '$app/state';
 
-import { ReactiveState } from '@slink/api/ReactiveState';
 import type { Tag } from '@slink/api/Resources/TagResource';
-import type { ImageListingItem, ShareResponse } from '@slink/api/Response';
+import type { ShareResponse } from '@slink/api/Response';
 import type { CollectionReference } from '@slink/api/Response/Collection/CollectionResponse';
 
 import type { ShareFormat } from '@slink/lib/settings';
+import { use } from '@slink/lib/state';
 import {
   createCollectionPickerState,
   createImageTagPickerState,
 } from '@slink/lib/state/ImagePickerState.svelte';
-import type { Store } from '@slink/lib/state/entity';
+import { type Read, resource } from '@slink/lib/state/core/resource.svelte';
+import { Images } from '@slink/lib/state/entity';
 import { messages } from '@slink/lib/utils/i18n/messages/toast.language';
-
-import { ShareFormatCopyState } from '../ShareFormat/ShareFormatCopyState.svelte';
-import { copyImageWithFormat } from '../ShareFormat/copyImageWithFormat';
 
 export interface ImageActionsConfig {
   getImage: () => {
@@ -34,39 +33,14 @@ export interface ImageActionsConfig {
     tagIds?: string[];
     tags?: Tag[];
   };
-  onImageUpdate: (image: {
-    id: string;
-    fileName: string;
-    isPublic: boolean;
-    collectionIds?: string[];
-    tagIds?: string[];
-  }) => void;
-  images: Store<ImageListingItem>;
 }
 
 export class ImageActionsState {
   private _config: ImageActionsConfig;
 
-  private _visibility = bindRequestState(
-    ReactiveState(
-      (imageId: string, isPublic: boolean) =>
-        ApiClient.image.updateDetails(imageId, { isPublic }),
-      { minExecutionTime: 300 },
-    ),
-  );
-
-  private _deletion = bindRequestState(
-    ReactiveState((imageId: string, preserveOnDisk: boolean) =>
-      ApiClient.image.remove(imageId, preserveOnDisk),
-    ),
-  );
-
-  private _share = bindRequestState<ShareResponse>(
-    ReactiveState<ShareResponse>(
-      (imageId: string) => ApiClient.image.shareImage(imageId, {}),
-      { minExecutionTime: 300 },
-    ),
-  );
+  private readonly images = use(Images);
+  private readonly item: ReturnType<Images['item']>;
+  private readonly _share: Read<ShareResponse>;
 
   readonly download = guard(() => this._overlays.close());
   private _formatCopy = new ShareFormatCopyState(
@@ -76,7 +50,7 @@ export class ImageActionsState {
         format,
         this._resolveShareUrl,
       ),
-    1000,
+    timing.copy,
   );
   private _overlays = createExclusiveToggle(
     'collection',
@@ -96,11 +70,17 @@ export class ImageActionsState {
 
   readonly visibilityIcon: string = $derived.by(() => {
     const image = this._config.getImage();
-    return image.isPublic ? 'lucide:eye' : 'lucide:eye-off';
+    const visible = this.item.isPublic ?? image.isPublic;
+    return visible ? 'lucide:eye' : 'lucide:eye-off';
   });
 
   constructor(config: ImageActionsConfig) {
     this._config = config;
+    this.item = this.images.item(() => config.getImage().id);
+    this._share = resource(
+      () => this._config.getImage().id,
+      (_signal, id) => ApiClient.image.shareImage(id, {}),
+    );
 
     $effect(() => {
       const image = this._config.getImage();
@@ -122,23 +102,21 @@ export class ImageActionsState {
 
     $effect(() => {
       return () => {
-        this._visibility.dispose();
-        this._deletion.dispose();
-        this._share.dispose();
+        this._share.stop();
       };
     });
   }
 
   get visibilityIsLoading(): boolean {
-    return this._visibility.isLoading;
+    return this.item.pending;
   }
 
   get shareIsLoading(): boolean {
-    return this._share.isLoading;
+    return this._share.pending;
   }
 
   get deleteIsLoading(): boolean {
-    return this._deletion.isLoading;
+    return this.item.pending;
   }
 
   get isCopied(): boolean {
@@ -179,27 +157,27 @@ export class ImageActionsState {
 
   handleVisibilityChange = async (): Promise<void> => {
     const image = this._config.getImage();
-    const newValue = !image.isPublic;
-    await this._visibility.run(image.id, newValue);
-    if (this._visibility.error) {
-      toast.error(messages.image.failedToUpdateVisibility);
-      return;
+    const newValue = !(this.item.isPublic ?? image.isPublic);
+    try {
+      await this.images.setPublic(image.id, newValue);
+    } catch (error) {
+      if (this.images.active)
+        toast.error(messages.image.failedToUpdateVisibility);
     }
-    const updated = { ...image, isPublic: newValue };
-    this._config.onImageUpdate(updated);
-    this._config.images.patch(image.id, {
-      attributes: { isPublic: newValue },
-    });
   };
 
   private _resolveShareUrl = async (imageId: string): Promise<string> => {
-    await this._share.run(imageId);
-    if (this._share.error || !this._share.data) {
+    const outcome = await this._share.run();
+    if (outcome.kind === 'cancelled')
+      throw new DOMException('Share cancelled', 'AbortError');
+    if (outcome.kind === 'failure') {
       toast.error(messages.image.failedToGenerateShareLink);
       throw new Error('Failed to generate share link');
     }
-    await ApiClient.image.publishShare(this._share.data.shareId);
-    return routes.share.fromResponse(this._share.data);
+    if (imageId !== this._config.getImage().id)
+      throw new DOMException('Share cancelled', 'AbortError');
+    await ApiClient.image.publishShare(outcome.value.shareId);
+    return routes.share.fromResponse(outcome.value);
   };
 
   handleCopy = async (format: ShareFormat): Promise<void> => {
@@ -207,70 +185,19 @@ export class ImageActionsState {
     await this._formatCopy.copy(format);
   };
 
-  private _mergeItems<TItem extends { id: string }>(
-    ids: string[],
-    existing: TItem[],
-    resolved: TItem[],
-  ): TItem[] {
-    const known = new Map(
-      [...existing, ...resolved].map((item) => [item.id, item]),
-    );
-    return ids
-      .map((id) => known.get(id))
-      .filter((item): item is TItem => item !== undefined);
-  }
-
-  handleCollectionToggle = ({
-    added,
-    itemId,
-  }: {
-    added: boolean;
-    itemId: string;
-  }): void => {
-    const image = this._config.getImage();
-    const ids = image.collectionIds ?? [];
-    const newIds = added ? [...ids, itemId] : ids.filter((id) => id !== itemId);
-    this._config.onImageUpdate({ ...image, collectionIds: newIds });
-    const references = this._mergeItems(
-      newIds,
-      image.collections ?? [],
-      this._collectionPickerState
-        .resolve(newIds)
-        .map(({ id, name }) => ({ id, name })),
-    );
-    this._config.images.patch(image.id, { collections: references });
-  };
-
-  handleTagToggle = ({
-    added,
-    itemId,
-  }: {
-    added: boolean;
-    itemId: string;
-  }): void => {
-    const image = this._config.getImage();
-    const ids = image.tagIds ?? [];
-    const newIds = added ? [...ids, itemId] : ids.filter((id) => id !== itemId);
-    this._config.onImageUpdate({ ...image, tagIds: newIds });
-    const tags = this._mergeItems(
-      newIds,
-      image.tags ?? [],
-      this._tagPickerState.resolve(newIds),
-    );
-    this._config.images.patch(image.id, { tags });
-  };
-
   handleDelete = async (
     preserveOnDiskAfterDeletion: boolean,
   ): Promise<void> => {
     const image = this._config.getImage();
-    await this._deletion.run(image.id, preserveOnDiskAfterDeletion);
-    if (this._deletion.error) {
-      toast.error(messages.image.failedToDelete);
+    try {
+      await this.images.remove(image.id, {
+        preserve: preserveOnDiskAfterDeletion,
+      });
+    } catch (error) {
+      if (this.images.active) toast.error(messages.image.failedToDelete);
       return;
     }
     this._overlays.delete = false;
-    this._config.images.remove([image.id]);
   };
 }
 
@@ -279,3 +206,5 @@ export function createImageActionsState(
 ): ImageActionsState {
   return new ImageActionsState(config);
 }
+
+const timing = { copy: 1000 } as const;

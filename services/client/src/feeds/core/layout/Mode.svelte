@@ -1,9 +1,10 @@
 <script lang="ts">
+  import { Listing } from '@slink/feeds/core/context';
   import { type Snippet, onDestroy } from 'svelte';
 
   import type { ViewMode } from '@slink/lib/settings';
+  import { use } from '@slink/lib/state/use';
 
-  import { use } from '../context';
   import * as layout from './state.svelte';
 
   interface Props {
@@ -14,10 +15,10 @@
 
   let { is, pageSize = true, children }: Props = $props();
 
-  const { feed } = use();
+  const { feed } = use(Listing);
 
   onDestroy(
-    layout.use().register({
+    use(layout.Layout).register({
       get is() {
         return is;
       },

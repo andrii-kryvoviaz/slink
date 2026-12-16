@@ -1,6 +1,6 @@
 import { page } from '$app/state';
 
-export class ExifNoticeState {
+export class Exif {
   get metadataKept(): boolean {
     return !(page.data.uploadPolicy?.stripExif ?? true);
   }
@@ -17,7 +17,3 @@ export class ExifNoticeState {
     page.data.settings.banners.hideExifKeptNotice = true;
   }
 }
-
-const exifNotice = new ExifNoticeState();
-
-export const useExifNotice = (): ExifNoticeState => exifNotice;

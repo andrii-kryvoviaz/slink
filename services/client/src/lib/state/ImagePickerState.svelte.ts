@@ -1,24 +1,18 @@
-import { ApiClient } from '@slink/api';
-
 import { toast } from '#lib/utils/ui/toast-sonner.svelte.js';
 
 import type { Tag } from '@slink/api/Resources/TagResource';
 import type { CollectionResponse } from '@slink/api/Response';
 
-import {
-  PickerCatalog,
-  createCollection,
-  createTag,
-  searchCollections,
-  searchTags,
-} from '@slink/lib/state/PickerCatalog.svelte';
+import { signal, use } from '@slink/lib/state';
+import { PickerCatalog } from '@slink/lib/state/PickerCatalog.svelte';
+import { Collections, Images, Tags } from '@slink/lib/state/entity';
 import { messages } from '@slink/lib/utils/i18n/messages/toast.language';
 
 interface ImagePickerDeps<TItem extends { id: string }> {
   fetch: (searchTerm: string) => Promise<TItem[]>;
   create: (name: string) => Promise<TItem>;
-  assign: (imageId: string, itemId: string) => Promise<void>;
-  unassign: (imageId: string, itemId: string) => Promise<void>;
+  assign: (imageId: string, item: TItem) => Promise<void>;
+  unassign: (imageId: string, item: TItem) => Promise<void>;
   onError: (action: 'load' | 'assign' | 'unassign') => void;
 }
 
@@ -28,9 +22,11 @@ export class ImagePickerState<
   private _imageId: string = $state('');
   private _assignedIds: string[] = $state([]);
   private _actionLoadingId: string | null = $state(null);
+  private revision = 0;
+  private readonly lifetime = signal();
 
-  private _assign: (imageId: string, itemId: string) => Promise<void>;
-  private _unassign: (imageId: string, itemId: string) => Promise<void>;
+  private _assign: (imageId: string, item: TItem) => Promise<void>;
+  private _unassign: (imageId: string, item: TItem) => Promise<void>;
   private _onError: (action: 'load' | 'assign' | 'unassign') => void;
 
   constructor(deps: ImagePickerDeps<TItem>) {
@@ -50,9 +46,11 @@ export class ImagePickerState<
 
   setImage(imageId: string, assignedIds: string[] = []) {
     if (this._imageId !== imageId) {
+      this.revision++;
+      this._actionLoadingId = null;
       this._imageId = imageId;
       this._assignedIds = [...assignedIds];
-      this._isLoaded = false;
+      this.invalidate();
     }
   }
 
@@ -70,28 +68,36 @@ export class ImagePickerState<
     if (this._actionLoadingId || !this._imageId) return null;
 
     this._actionLoadingId = item.id;
+    const imageId = this._imageId;
+    const revision = ++this.revision;
     const isAssigned = this.isAssigned(item.id);
 
     try {
       if (isAssigned) {
-        await this._unassign(this._imageId, item.id);
+        await this._unassign(imageId, item);
+        if (revision !== this.revision || imageId !== this._imageId)
+          return null;
         this._assignedIds = this._assignedIds.filter((id) => id !== item.id);
         return { added: false, itemId: item.id };
       } else {
-        await this._assign(this._imageId, item.id);
+        await this._assign(imageId, item);
+        if (revision !== this.revision || imageId !== this._imageId)
+          return null;
         this._assignedIds = [...this._assignedIds, item.id];
         return { added: true, itemId: item.id };
       }
     } catch {
+      if (this.lifetime.aborted) return null;
       this._onError(isAssigned ? 'unassign' : 'assign');
       return null;
     } finally {
-      this._actionLoadingId = null;
+      if (revision === this.revision) this._actionLoadingId = null;
     }
   }
 
   reset() {
     super.reset();
+    this.revision++;
     this._imageId = '';
     this._assignedIds = [];
     this._actionLoadingId = null;
@@ -99,12 +105,17 @@ export class ImagePickerState<
 }
 
 export function createCollectionPickerState(): ImagePickerState<CollectionResponse> {
+  const images = use(Images);
+  const collections = use(Collections);
   return new ImagePickerState<CollectionResponse>({
-    fetch: searchCollections,
-    create: (name) => createCollection({ name }),
-    assign: (imageId, itemId) => ApiClient.collection.addItem(itemId, imageId),
-    unassign: (imageId, itemId) =>
-      ApiClient.collection.removeItem(itemId, imageId),
+    fetch: collections.search,
+    create: (name) => collections.create({ name }),
+    assign: async (imageId, item) => {
+      await images.collection(imageId, item, true);
+    },
+    unassign: async (imageId, item) => {
+      await images.collection(imageId, item, false);
+    },
     onError: (action) =>
       toast.error(
         {
@@ -117,11 +128,17 @@ export function createCollectionPickerState(): ImagePickerState<CollectionRespon
 }
 
 export function createImageTagPickerState(): ImagePickerState<Tag> {
+  const images = use(Images);
+  const tags = use(Tags);
   return new ImagePickerState<Tag>({
-    fetch: searchTags,
-    create: (name) => createTag(name),
-    assign: (imageId, itemId) => ApiClient.tag.tagImage(imageId, itemId),
-    unassign: (imageId, itemId) => ApiClient.tag.untagImage(imageId, itemId),
+    fetch: tags.search,
+    create: (name) => tags.create({ name }),
+    assign: async (imageId, item) => {
+      await images.tag(imageId, item, true);
+    },
+    unassign: async (imageId, item) => {
+      await images.tag(imageId, item, false);
+    },
     onError: (action) =>
       toast.error(
         {

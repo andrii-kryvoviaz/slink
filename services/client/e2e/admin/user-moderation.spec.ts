@@ -1,14 +1,11 @@
-import type { Page } from '@playwright/test';
-
-import { expect, test } from '../fixtures/auth.fixture';
-import { type Account, unique } from '../helpers/accounts';
-import { provisionUser } from '../helpers/provisioning';
-import { signInContext } from '../helpers/session';
-import { initial } from '../helpers/ssr';
-import { AdminUsersPage } from '../pages/AdminUsersPage';
-import { LoginPage } from '../pages/LoginPage';
-
-const timing = { grid: 15000 } as const;
+import { expect, test } from '@e2e/fixtures/auth.fixture';
+import { type Account, unique } from '@e2e/helpers/accounts';
+import { provisionUser } from '@e2e/helpers/provisioning';
+import { signInContext } from '@e2e/helpers/session';
+import { initial } from '@e2e/helpers/ssr';
+import { AdminUsersPage } from '@e2e/pages/AdminUsersPage';
+import { LoginPage } from '@e2e/pages/LoginPage';
+import type { Page, Response } from '@playwright/test';
 
 const submitLogout = (page: Page) =>
   page.evaluate(() => {
@@ -20,6 +17,141 @@ const submitLogout = (page: Page) =>
   });
 
 test.describe('Admin user moderation', () => {
+  test('dashboard keeps the latest search after an older response arrives', async ({
+    page,
+  }) => {
+    const first = unique('oldersearch');
+    const second = unique('newersearch');
+    await provisionUser(first);
+    await provisionUser(second);
+    let release: (() => void) | undefined;
+    await page.route(
+      (url) =>
+        url.pathname === '/api/users/1/' &&
+        url.searchParams.get('search') === first.username,
+      async (route) => {
+        const response = await route.fetch();
+        await new Promise<void>((resolve) => (release = resolve));
+        await route.fulfill({ response });
+      },
+    );
+    try {
+      await page.goto('/admin/dashboard');
+      await expect(page.locator('html')).toHaveAttribute('data-ready', '');
+      const search = page.getByRole('textbox', {
+        name: 'Search users',
+        exact: true,
+      });
+      await search.fill(first.username);
+      await expect.poll(() => Boolean(release)).toBe(true);
+      const latest = page.waitForResponse(
+        (response) =>
+          new URL(response.url()).searchParams.get('search') ===
+          second.username,
+      );
+      await search.fill(second.username);
+      expect((await latest).ok()).toBe(true);
+      await expect(
+        page.getByText(second.username, { exact: true }),
+      ).toBeVisible();
+      const stale = page.waitForResponse(
+        (response) =>
+          new URL(response.url()).searchParams.get('search') === first.username,
+      );
+      release?.();
+      await stale;
+      await expect(
+        page.getByText(second.username, { exact: true }),
+      ).toBeVisible();
+      await expect(
+        page.getByText(first.username, { exact: true }),
+      ).toBeHidden();
+      await expect(search).toHaveValue(second.username);
+    } finally {
+      release?.();
+    }
+  });
+
+  test('dashboard loads latest users without interaction', async ({ page }) => {
+    const listing = page.waitForResponse(
+      (response) =>
+        response.request().method() === 'GET' &&
+        /^\/api\/users\/1\/?$/.test(new URL(response.url()).pathname),
+    );
+    await page.goto('/admin/dashboard');
+    const response = await listing;
+    expect(response.ok()).toBe(true);
+    const { data }: { data: { displayName: string }[] } = await response.json();
+    expect(data.length).toBeGreaterThan(0);
+    for (const user of data) {
+      await expect(
+        page.getByText(user.displayName, { exact: true }).first(),
+      ).toBeVisible();
+    }
+  });
+
+  test('dashboard moderation survives a manual refresh', async ({ page }) => {
+    const target = unique('dashboardrefresh');
+    await provisionUser(target);
+    await page.goto('/admin/dashboard');
+    await expect(page.locator('html')).toHaveAttribute('data-ready', '');
+    const search = page.getByRole('textbox', {
+      name: 'Search users',
+      exact: true,
+    });
+    const searched = page.waitForResponse(
+      (response) =>
+        response.request().method() === 'GET' &&
+        new URL(response.url()).pathname === '/api/users/1/' &&
+        new URL(response.url()).searchParams.get('search') === target.username,
+    );
+    await search.fill(target.username);
+    expect((await searched).ok()).toBe(true);
+    const card = page
+      .getByText(target.username, { exact: true })
+      .locator(
+        'xpath=ancestor::div[contains(concat(" ", normalize-space(@class), " "), " group ")][1]',
+      );
+    await expect(card.getByText('Active', { exact: true })).toBeVisible();
+    const refresh = page
+      .getByRole('heading', { name: 'Latest Users', exact: true })
+      .locator('xpath=ancestor::div[.//input[@aria-label="Search users"]][1]')
+      .locator('button')
+      .first();
+    const loaded = page.waitForResponse(
+      (response) =>
+        response.request().method() === 'GET' &&
+        /^\/api\/users\/1\/?$/.test(new URL(response.url()).pathname) &&
+        new URL(response.url()).searchParams.get('search') === target.username,
+    );
+    await refresh.click();
+    expect((await loaded).ok()).toBe(true);
+    await expect(card).toBeVisible();
+    await card.getByRole('button', { name: 'Actions', exact: true }).click();
+    const changed = page.waitForResponse(
+      (response) =>
+        response.request().method() === 'PATCH' &&
+        new URL(response.url()).pathname === '/api/user/status',
+    );
+    await page.getByRole('menuitem', { name: 'Suspend', exact: true }).click();
+    const response = await changed;
+    expect(response.ok()).toBe(true);
+    expect(await response.finished()).toBeNull();
+    await expect(
+      page.getByRole('menuitem', { name: 'Suspend', exact: true }),
+    ).toBeHidden();
+    await expect(card.getByText('Suspended', { exact: true })).toBeVisible();
+    const refreshed = page.waitForResponse(
+      (response) =>
+        response.request().method() === 'GET' &&
+        /^\/api\/users\/1\/?$/.test(new URL(response.url()).pathname) &&
+        new URL(response.url()).searchParams.get('search') === target.username,
+    );
+    await refresh.click();
+    expect((await refreshed).ok()).toBe(true);
+    await expect(card.getByText('Suspended', { exact: true })).toBeVisible();
+  });
+
   test('suspends a user from the admin list and blocks their login', async ({
     page,
     browser,
@@ -78,19 +210,35 @@ test.describe('Admin user moderation', () => {
       await users.badgeInRow(target.username, 'Suspended'),
     ).toBeVisible();
 
+    const settled = async (pending: Promise<Response>) => {
+      const response = await pending;
+      expect(response.ok()).toBe(true);
+      expect(await response.finished()).toBeNull();
+      const { data }: { data: Pick<Account, 'email'>[] } =
+        await response.json();
+      for (const { email } of data) {
+        await expect(page.getByText(email, { exact: true })).toBeVisible();
+      }
+    };
+    const first = page.waitForResponse(
+      (response) =>
+        response.request().method() === 'GET' &&
+        new URL(response.url()).pathname === '/api/users/1/',
+    );
     await users.switchViewMode('Grid');
+    await settled(first);
     const email = page.getByText(target.email, { exact: true });
     const more = page.getByRole('button', { name: 'Load More', exact: true });
-    await expect
-      .poll(
-        async () => {
-          if (await email.isVisible()) return true;
-          if (await more.isVisible()) await more.click();
-          return false;
-        },
-        { timeout: timing.grid },
-      )
-      .toBe(true);
+    while (!(await email.isVisible())) {
+      await expect(more).toBeEnabled();
+      const next = page.waitForResponse(
+        (response) =>
+          response.request().method() === 'GET' &&
+          /^\/api\/users\/[0-9]+\/$/.test(new URL(response.url()).pathname),
+      );
+      await more.click();
+      await settled(next);
+    }
     const card = email.locator(
       'xpath=ancestor::div[.//button[@aria-label="Actions"]][1]',
     );

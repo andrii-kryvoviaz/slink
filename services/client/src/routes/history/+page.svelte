@@ -42,8 +42,7 @@
   import type { Tag } from '@slink/api/Resources/TagResource';
 
   import { supportedViewModes } from '@slink/lib/settings';
-  import { Resource } from '@slink/lib/state/core/resource.svelte';
-  import { images } from '@slink/lib/state/entity';
+  import { resource } from '@slink/lib/state/core/resource.svelte';
   import * as listings from '@slink/lib/state/feed/listings';
 
   import { graceful } from '@slink/utils/async/graceful';
@@ -55,13 +54,13 @@
 
   const settings = $derived(data.settings);
   const { feed, filter, selection } = listings.history.open(data);
-  const batch = new Batch(selection, images());
+  const batch = new Batch(selection);
   const collectionPicker = createBatchCollectionPickerState(batch);
   const tagPicker = createBatchTagPickerState(batch);
   const columns = createHistoryColumns(selection, () => feed.items);
 
   let picked = data.selectedTags;
-  const tags = new Resource(
+  const tags = resource(
     () => filter.current.tagIds,
     (_signal, ids) => {
       const known = picked.map((tag) => tag.id);

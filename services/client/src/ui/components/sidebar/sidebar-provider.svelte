@@ -3,6 +3,8 @@
 
   import type { HTMLAttributes } from 'svelte/elements';
 
+  import { provide } from '@slink/lib/state';
+
   import { type WithElementRef, cn } from '@slink/utils/ui/index.js';
 
   import {
@@ -11,7 +13,7 @@
     SIDEBAR_WIDTH,
     SIDEBAR_WIDTH_ICON,
   } from './constants.js';
-  import { setSidebar } from './context.svelte.js';
+  import { Sidebar } from './context.svelte.js';
 
   let {
     ref = $bindable(null),
@@ -26,7 +28,7 @@
     onOpenChange?: (open: boolean) => void;
   } = $props();
 
-  const sidebar = setSidebar({
+  const state = new Sidebar({
     open: () => open,
     setOpen: (value: boolean) => {
       open = value;
@@ -36,9 +38,10 @@
       document.cookie = /* @wc-ignore */ `${SIDEBAR_COOKIE_NAME}=${open}; path=/; max-age=${SIDEBAR_COOKIE_MAX_AGE}`;
     },
   });
+  provide(Sidebar, state);
 </script>
 
-<svelte:window onkeydown={sidebar.handleShortcutKeydown} />
+<svelte:window onkeydown={state.handleShortcutKeydown} />
 
 <Tooltip.Provider delayDuration={0}>
   <div

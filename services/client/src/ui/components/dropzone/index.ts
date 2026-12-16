@@ -12,12 +12,7 @@ export {
   Overlay as DropzoneOverlay,
 };
 
-export {
-  FileDropState,
-  createFileDropState,
-  setDropzone,
-  useDropzone,
-} from './context.svelte.js';
+export { Dropzone } from './context.svelte.js';
 
 export type {
   DragHandlers,

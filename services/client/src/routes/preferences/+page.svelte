@@ -24,7 +24,6 @@
   import { messages } from '@slink/lib/utils/i18n/messages/toast.language';
 
   import { withLoadingState } from '@slink/utils/form/withLoadingState';
-  import { useWritable } from '@slink/utils/store/contextAwareStore';
   import { toast } from '@slink/utils/ui/toast-sonner.svelte';
 
   import { PreferencesPageState } from './PreferencesPageState.svelte';
@@ -43,7 +42,7 @@
 
   let { data }: Props = $props();
 
-  const { settings } = page.data;
+  const settings = $derived(page.data.settings);
   const formState = new PreferencesPageState(data.preferences);
 
   let licenses = $derived(data.licenses);
@@ -81,10 +80,7 @@
     { value: Locale.AR, label: 'العربية' },
   ];
 
-  let isPreferencesFormLoading = useWritable(
-    'updatePreferencesFormLoadingState',
-    false,
-  );
+  let isPreferencesFormLoading = $state(false);
 
   let formError = $state<string | null>(null);
 
@@ -116,21 +112,33 @@
   <form
     action="?/updatePreferences"
     method="POST"
-    use:enhance={withLoadingState(isPreferencesFormLoading, {
-      reset: false,
-      onSubmit: () => {
-        formError = null;
+    use:enhance={withLoadingState(
+      (value) => (isPreferencesFormLoading = value),
+      {
+        reset: false,
+        onSubmit: () => {
+          formError = null;
+        },
+        onSuccess: async () => {
+          await formState.commit((locale) => applyLocale(locale, settings));
+          settings.theme = formState.theme;
+          toast.success(messages.preferences.updated);
+        },
+        onError: (data) => {
+          const errors = data.errors;
+          if (
+            typeof errors === 'object' &&
+            errors !== null &&
+            'message' in errors &&
+            typeof errors.message === 'string'
+          ) {
+            formError = errors.message;
+          } else {
+            formError = messages.general.somethingWentWrong;
+          }
+        },
       },
-      onSuccess: async () => {
-        await formState.commit((locale) => applyLocale(locale, settings));
-        settings.theme = formState.theme;
-        toast.success(messages.preferences.updated);
-      },
-      onError: (data) => {
-        const errors = data?.errors as Record<string, string> | undefined;
-        formError = errors?.message ?? messages.general.somethingWentWrong;
-      },
-    })}
+    )}
   >
     {#if formError}
       <Notice variant="error" class="mb-5">
@@ -322,7 +330,7 @@
     </div>
 
     <div class="flex items-center justify-end gap-3 pt-4">
-      {#if $isPreferencesFormLoading}
+      {#if isPreferencesFormLoading}
         <div class="flex items-center gap-2 text-sm text-foreground-muted">
           <Loader variant="minimal" size="xs" />
           <span>Saving...</span>
@@ -334,7 +342,7 @@
         variant="soft-blue"
         rounded="full"
         size="sm"
-        disabled={$isPreferencesFormLoading}
+        disabled={isPreferencesFormLoading}
       >
         Save Changes
       </Button>

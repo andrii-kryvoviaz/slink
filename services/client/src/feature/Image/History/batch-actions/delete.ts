@@ -1,10 +1,8 @@
-import { ApiClient } from '@slink/api';
+import type { BatchContext } from '@slink/feature/Image/History/BatchContext.svelte';
 
 import { toast } from '#lib/utils/ui/toast-sonner.svelte.js';
 
 import { messages } from '@slink/lib/utils/i18n/messages/toast.language';
-
-import type { BatchContext } from '../BatchContext.svelte';
 
 export async function batchDelete(
   ctx: BatchContext,
@@ -12,16 +10,16 @@ export async function batchDelete(
 ): Promise<void> {
   const selectedIds = ctx.selectedIds;
   const result = await ctx.execute(() =>
-    ApiClient.image.batchRemove(selectedIds, preserveOnDisk),
+    ctx.images.deletion(selectedIds, preserveOnDisk),
   );
 
+  if (!ctx.images.active) return;
   if (!result) {
     toast.error(messages.image.failedToDeleteBatch);
     return;
   }
 
   if (result.deleted.length > 0) {
-    ctx.images.remove(result.deleted);
     toast.success(
       messages.image.deletedFromHistory(String(result.deleted.length)),
     );

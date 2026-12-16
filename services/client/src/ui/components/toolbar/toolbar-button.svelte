@@ -1,9 +1,11 @@
 <script lang="ts">
   import { Toolbar as Primitive } from 'bits-ui';
 
+  import { use } from '@slink/lib/state';
+
   import { cn } from '@slink/utils/ui/index.js';
 
-  import { getToolbarContext } from './context';
+  import { Toolbar } from './context';
   import {
     type ToolbarButtonShape,
     toolbarButtonVariants,
@@ -26,7 +28,7 @@
     ...restProps
   }: Props = $props();
 
-  const context = getToolbarContext();
+  const context = use(Toolbar, { optional: true });
   const fallbackShape: ToolbarButtonShape = context ? 'segment' : 'pill';
 
   const style = $derived({

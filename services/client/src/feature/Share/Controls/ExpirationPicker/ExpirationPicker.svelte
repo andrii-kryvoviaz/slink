@@ -1,12 +1,13 @@
 <script lang="ts">
   import { ShareExpirationState } from '@slink/feature/Share';
+  import { controls } from '@slink/feature/Share/Controls/Popover.theme';
+  import { Share } from '@slink/feature/Share/State/Context';
   import { DatePickerField } from '@slink/ui/components/date-picker';
 
   import { plural } from '#lib/utils/i18n/index.js';
   import { slide } from 'svelte/transition';
 
-  import { getShareControls } from '../../State/Context';
-  import { controls } from '../Popover.theme';
+  import { use } from '@slink/lib/state/use';
 
   interface Props {
     onApply?: () => void;
@@ -14,7 +15,7 @@
 
   let { onApply }: Props = $props();
 
-  const expiration = getShareControls().expiration;
+  const expiration = use(Share).expiration;
 
   let customRevealed: boolean = $state(false);
 
