@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { Title } from '@slink/feature/Layout';
   import {
     ImageSettings,
     SettingsPageLayout,
@@ -6,9 +7,7 @@
   } from '@slink/feature/Settings';
 </script>
 
-<svelte:head>
-  <title>Image Settings | Slink</title>
-</svelte:head>
+<Title name="Image Settings" />
 
 <SettingsPageLayout
   title="Image"

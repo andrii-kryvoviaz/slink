@@ -45,6 +45,40 @@ test('a failed collection item removal can be retried from the same confirmation
   expect((await api.content.getImage(image)).status).toBe(200);
 });
 
+test('a collection item removal succeeds when the follow-up image read fails', async ({
+  api,
+  page,
+}) => {
+  const [collection, image] = await Promise.all([
+    api.content.createCollection({ name: `Detail ${crypto.randomUUID()}` }),
+    api.content.uploadImage(),
+  ]);
+  await api.content.addImageToCollection(collection, image);
+  await page.route(`**/api/image/${image}/detail`, (route) =>
+    route.fulfill({ status: 500, json: { message: 'Temporary read failure' } }),
+  );
+  await page.goto(`/collection/${collection}`);
+  await expect(page.locator('html')).toHaveAttribute('data-ready', '');
+  const card = page.locator('[data-slot="media-card"]');
+  await card
+    .getByRole('button', { name: 'Collection item actions', exact: true })
+    .click();
+  await page
+    .getByRole('menuitem', { name: 'Remove from Collection', exact: true })
+    .click();
+
+  const removal = page.waitForResponse(
+    `**/api/collection/${collection}/items/${image}`,
+  );
+  await page.getByRole('button', { name: 'Remove', exact: true }).click();
+  expect((await removal).ok()).toBe(true);
+  await expect(card).toBeHidden();
+  await expect(
+    page.locator('[data-sonner-toast]:not([data-removed="true"])'),
+  ).toHaveCount(0);
+  expect(await api.content.getCollectionItems(collection)).toEqual([]);
+});
+
 for (const outcome of ['success', 'failure'] as const) {
   test(`a late collection edit ${outcome} cannot notify a reopened editor for the same collection`, async ({
     api,

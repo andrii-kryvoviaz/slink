@@ -1,27 +1,29 @@
 import { browser } from '$app/env';
 
-import { context, use } from '@slink/lib/state';
 import { resource } from '@slink/lib/state/core/resource.svelte';
 
 import { type VersionInfo, checkForUpdates } from '@slink/utils/version';
 
-export const Input = context<{
+export interface Input {
   readonly version: VersionInfo | null;
   readonly enabled: boolean;
-}>();
+}
 
 export class Updates {
-  private readonly input = use(Input);
-  private readonly listing = resource(
-    () => {
-      if (!browser || !this.input.enabled) return null;
-      return this.input.version?.version ?? null;
-    },
-    async (_signal, version) => {
-      if (!version) return null;
-      return { version, result: await checkForUpdates(version) };
-    },
-  );
+  private readonly listing;
+
+  constructor(private readonly input: Input) {
+    this.listing = resource(
+      () => {
+        if (!browser || !input.enabled) return null;
+        return input.version?.version ?? null;
+      },
+      async (_signal, version) => {
+        if (!version) return null;
+        return { version, result: await checkForUpdates(version) };
+      },
+    );
+  }
 
   get version() {
     return this.input.version;

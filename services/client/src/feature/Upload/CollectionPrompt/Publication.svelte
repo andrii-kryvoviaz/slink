@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { createShare } from '@slink/feature/Share/State/State.svelte';
+  import { Share } from '@slink/feature/Share/State/State.svelte';
 
   import { use } from '@slink/lib/state';
   import { Shares } from '@slink/lib/state/shares.svelte';
@@ -19,7 +19,7 @@
   } = $props();
 
   const shares = use(Shares);
-  const share = createShare({
+  const share = use(Share, {
     fetchShare: () => shares.issue({ collectionId: created.id }),
   });
 </script>

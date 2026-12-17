@@ -4,15 +4,19 @@
     ActionPopoverRoot,
     ActionPopoverTrigger,
   } from '@slink/ui/components/action-popover';
-  import { IsMounted } from 'runed';
-  import type { Snippet } from 'svelte';
+  import type { Component, Snippet } from 'svelte';
 
   import { fly } from 'svelte/transition';
+
+  import { use } from '@slink/lib/state';
+
+  import { Mounted } from '@slink/utils/ui/mounted.svelte';
 
   import ExpirationDetail from './ExpirationDetail.svelte';
   import List from './List.svelte';
   import PasswordDetail from './PasswordDetail.svelte';
   import UnpublishDetail from './UnpublishDetail.svelte';
+  import { Panel, type View } from './panel.svelte';
 
   interface Props {
     trigger: Snippet;
@@ -26,7 +30,7 @@
     intro?: Snippet;
     header?: Snippet;
     introActive?: boolean;
-    onUnpublish?: () => void | Promise<void>;
+    unpublishable?: boolean;
   }
 
   let {
@@ -41,29 +45,37 @@
     intro,
     header,
     introActive = false,
-    onUnpublish,
+    unpublishable = false,
   }: Props = $props();
 
-  const mounted = new IsMounted();
+  const mounted = new Mounted();
 
-  let view: 'list' | 'expiration' | 'password' | 'unpublish' = $state('list');
-
-  $effect(() => {
-    if (!open) {
-      view = 'list';
-    }
+  const panel = use(Panel, {
+    get unpublishable() {
+      return unpublishable;
+    },
+    close: () => (open = false),
   });
 
-  const handleUnpublish = async (): Promise<void> => {
-    await onUnpublish?.();
-    open = false;
-  };
+  const details = {
+    expiration: ExpirationDetail,
+    password: PasswordDetail,
+    unpublish: UnpublishDetail,
+  } as const satisfies Record<Exclude<View, 'list'>, Component>;
 </script>
 
 {#if !mounted.current}
   {@render trigger()}
 {:else}
-  <ActionPopoverRoot bind:open>
+  <ActionPopoverRoot
+    bind:open={
+      () => open,
+      (next) => {
+        if (!next) panel.back();
+        open = next;
+      }
+    }
+  >
     <ActionPopoverTrigger class={triggerClass} aria-label={triggerLabel}>
       {@render trigger()}
     </ActionPopoverTrigger>
@@ -72,28 +84,11 @@
         <div in:fly|local={{ x: -6, duration: 120 }}>
           {@render intro()}
         </div>
-      {:else if view === 'list'}
-        <List
-          {header}
-          onOpenExpiration={() => (view = 'expiration')}
-          onOpenPassword={() => (view = 'password')}
-          onOpenUnpublish={onUnpublish ? () => (view = 'unpublish') : undefined}
-        />
-      {:else if view === 'expiration'}
-        <ExpirationDetail
-          onBack={() => (view = 'list')}
-          onApply={() => (view = 'list')}
-        />
-      {:else if view === 'password'}
-        <PasswordDetail
-          onBack={() => (view = 'list')}
-          onApply={() => (view = 'list')}
-        />
-      {:else if view === 'unpublish'}
-        <UnpublishDetail
-          onBack={() => (view = 'list')}
-          onConfirm={handleUnpublish}
-        />
+      {:else if panel.view === 'list'}
+        <List {header} />
+      {:else}
+        {@const Detail = details[panel.view]}
+        <Detail />
       {/if}
     </ActionPopoverContent>
   </ActionPopoverRoot>

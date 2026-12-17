@@ -3,6 +3,7 @@
     EmptyState,
     GhostChips,
     PageHeader,
+    Title,
     ViewModeToggle,
   } from '@slink/feature/Layout';
   import { CreateTagDialog, TagTreeView } from '@slink/feature/Tag';
@@ -27,11 +28,7 @@
 
   let { data }: PageProps = $props();
 
-  const settings = $derived(data.settings);
-
   let creating = $state(false);
-
-  const mode = $derived(settings.tags.viewMode);
 
   function handleCreateTag() {
     creating = true;
@@ -41,9 +38,7 @@
   const tagColumns = createTagColumns();
 </script>
 
-<svelte:head>
-  <title>My Tags | Slink</title>
-</svelte:head>
+<Title name="My Tags" />
 
 {#snippet searchToolbar()}
   <div class="lg:max-w-sm">
@@ -100,11 +95,11 @@
           {#snippet subtitle()}Create and organize tags for your images{/snippet}
           {#snippet actions()}
             <ViewModeToggle
-              value={mode}
+              value={data.settings.tags.viewMode}
               modes={supportedViewModes.tags}
               on={{
                 change: (newMode) => {
-                  settings.tags.viewMode = newMode;
+                  data.settings.tags.viewMode = newMode;
                   tags.setViewMode(newMode);
                 },
               }}
@@ -119,7 +114,7 @@
         </PageHeader>
       </div>
 
-      <Feed.Layout {mode}>
+      <Feed.Layout mode={data.settings.tags.viewMode}>
         <Feed.Table
           is="table"
           columns={tagColumns}

@@ -1,5 +1,9 @@
 <script lang="ts">
-  import { EmptyState, GhostRows } from '@slink/feature/Layout';
+  import {
+    EmptyState,
+    GhostRows,
+    Title as PageTitle,
+  } from '@slink/feature/Layout';
   import {
     NotificationActorCard,
     NotificationEntry,
@@ -11,7 +15,6 @@
   import * as Feed from '@slink/feeds/core';
   import { Button } from '@slink/ui/components/button';
   import * as Timeline from '@slink/ui/components/timeline';
-  import { IsMounted } from 'runed';
 
   import { goto } from '$app/navigation';
   import Icon from '@iconify/svelte';
@@ -19,17 +22,16 @@
 
   import type { NotificationItem } from '@slink/api/Response';
 
-  import { skeleton } from '@slink/lib/actions/skeleton';
   import { Notifications } from '@slink/lib/state/feed/notifications.svelte';
 
   import { type NotificationGroup, heading } from '@slink/utils/notification';
+  import { Mounted } from '@slink/utils/ui/mounted.svelte';
   import { routes } from '@slink/utils/url';
 
   import type { PageProps } from './$types';
 
-  const timing = { skeleton: 30 } as const;
   let { data }: PageProps = $props();
-  const mounted = new IsMounted();
+  const mounted = new Mounted();
 
   const notifications = new Notifications(() => data);
   const { feed, unread } = notifications;
@@ -52,16 +54,11 @@
   );
 </script>
 
-<svelte:head>
-  <title>Notifications | Slink</title>
-</svelte:head>
+<PageTitle name="Notifications" />
 
 <Feed.Root {feed}>
   <section>
-    <div
-      class="flex flex-col px-4 py-6 sm:px-6 w-full max-w-xl"
-      {@attach skeleton(feed, { showDelay: timing.skeleton })}
-    >
+    <div class="flex flex-col px-4 py-6 sm:px-6 w-full max-w-xl">
       <header class="mb-8" in:fade={{ duration: 300 }}>
         <div class="flex items-start justify-between gap-4">
           <div>

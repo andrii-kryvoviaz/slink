@@ -8,28 +8,21 @@ import { action } from '@slink/lib/state/entity/action';
 import { Query } from '@slink/lib/state/entity/query';
 import { Scoped } from '@slink/lib/state/entity/scoped';
 
-import { printErrorsAsToastMessage } from '@slink/utils/ui/printErrorsAsToastMessage';
-
 const timing = { minimum: 300 } as const;
 
 export class Users extends Scoped<UserListingItem> {
   item(id: () => string) {
-    const run = action(id);
+    const bind = action(id);
     const pending = () => this.pending(id());
-    const feedback = (cause: unknown) =>
-      printErrorsAsToastMessage(cause instanceof Error ? cause : undefined);
     return {
       get pending() {
         return pending();
       },
-      activate: () => run((id) => this.status(id, UserStatus.Active), feedback),
-      suspend: () =>
-        run((id) => this.status(id, UserStatus.Suspended), feedback),
-      grant: (role: UserRole) =>
-        run((id) => this.role(id, role, true), feedback),
-      revoke: (role: UserRole) =>
-        run((id) => this.role(id, role, false), feedback),
-      remove: (purge: boolean) => run((id) => this.erase(id, purge), feedback),
+      activate: bind(this.status, () => ({ status: UserStatus.Active })),
+      suspend: bind(this.status, () => ({ status: UserStatus.Suspended })),
+      grant: bind(this.role, (role: UserRole) => ({ role, enabled: true })),
+      revoke: bind(this.role, (role: UserRole) => ({ role, enabled: false })),
+      remove: bind(this.erase, (purge: boolean) => ({ purge })),
     };
   }
 
@@ -69,43 +62,45 @@ export class Users extends Scoped<UserListingItem> {
     };
   }
 
-  status(id: string, status: UserStatus) {
-    return this.commands.run(
-      [id],
-      async () => ({
+  readonly status = this.commands.command(
+    async ({ id, status }: { id: string; status: UserStatus }) => ({
+      value: undefined,
+      changes: [
+        {
+          kind: 'patch' as const,
+          id,
+          value: await ApiClient.user.changeUserStatus(id, status),
+        },
+      ],
+    }),
+    { min: timing.minimum },
+  );
+  readonly role = this.commands.command(
+    async ({
+      id,
+      role,
+      enabled,
+    }: {
+      id: string;
+      role: UserRole;
+      enabled: boolean;
+    }) => {
+      let value;
+      if (enabled) value = await ApiClient.user.grantRole(id, role);
+      else value = await ApiClient.user.revokeRole(id, role);
+      return {
         value: undefined,
-        changes: [
-          {
-            kind: 'patch',
-            id,
-            value: await ApiClient.user.changeUserStatus(id, status),
-          },
-        ],
-      }),
-      timing.minimum,
-    );
-  }
-  role(id: string, role: UserRole, enabled: boolean) {
-    return this.commands.run(
-      [id],
-      async () => {
-        let value;
-        if (enabled) value = await ApiClient.user.grantRole(id, role);
-        else value = await ApiClient.user.revokeRole(id, role);
-        return { value: undefined, changes: [{ kind: 'patch', id, value }] };
-      },
-      timing.minimum,
-    );
-  }
-  erase(id: string, purge: boolean) {
-    return this.commands.run(
-      [id],
-      async () => {
-        if (purge) await ApiClient.user.purgeUser(id);
-        else await ApiClient.user.changeUserStatus(id, UserStatus.Deleted);
-        return { value: undefined, changes: [{ kind: 'remove', id }] };
-      },
-      timing.minimum,
-    );
-  }
+        changes: [{ kind: 'patch' as const, id, value }],
+      };
+    },
+    { min: timing.minimum },
+  );
+  readonly erase = this.commands.command(
+    async ({ id, purge }: { id: string; purge: boolean }) => {
+      if (purge) await ApiClient.user.purgeUser(id);
+      else await ApiClient.user.changeUserStatus(id, UserStatus.Deleted);
+      return { value: undefined, changes: [{ kind: 'remove' as const, id }] };
+    },
+    { min: timing.minimum },
+  );
 }

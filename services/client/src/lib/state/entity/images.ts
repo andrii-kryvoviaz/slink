@@ -14,7 +14,6 @@ import type { Change } from '@slink/lib/state/entity/writer.svelte';
 import type { Status } from '@slink/lib/state/selection';
 import { messages } from '@slink/lib/utils/i18n/messages/toast.language';
 
-import { printErrorsAsToastMessage } from '@slink/utils/ui/printErrorsAsToastMessage';
 import { toast } from '@slink/utils/ui/toast-sonner.svelte';
 
 function image(value: ImageListingItem): ImageListingItem {
@@ -56,52 +55,68 @@ function membership<Value>(
   return kept;
 }
 
+type Edit = { id: string; attributes: Details; admin: boolean };
+
+async function edit({ id, attributes, admin }: Edit) {
+  if (admin) await ApiClient.image.adminUpdateDetails(id, attributes);
+  else await ApiClient.image.updateDetails(id, attributes);
+  return {
+    value: { kind: 'single' as const },
+    changes: [{ kind: 'patch' as const, id, value: { attributes } }],
+  };
+}
+
 export class Images {
   readonly store = new Scoped(image);
   private readonly commands = this.store.commands;
 
-  get active() {
-    return this.store.active;
-  }
-  pending(id: string) {
-    return this.commands.pending(id);
-  }
-
-  update(id: string, attributes: Details, admin = false) {
-    return this.commands.run([id], async () => {
-      if (admin) await ApiClient.image.adminUpdateDetails(id, attributes);
-      else await ApiClient.image.updateDetails(id, attributes);
-      return {
-        value: { kind: 'single' as const },
-        changes: [{ kind: 'patch', id, value: { attributes } }],
-      };
-    });
-  }
-  license(id: string, value: NonNullable<ImageListingItem['license']>) {
-    return this.commands.run([id], async () => {
+  readonly details = this.commands.command(edit);
+  readonly publicity = this.commands.command(edit);
+  readonly licensing = this.commands.command(
+    async ({
+      id,
+      value,
+    }: {
+      id: string;
+      value: NonNullable<ImageListingItem['license']>;
+    }) => {
       await ApiClient.image.updateDetails(id, { license: value.id });
       return {
         value: { kind: 'single' as const },
-        changes: [{ kind: 'patch', id, value: { license: value } }],
+        changes: [{ kind: 'patch' as const, id, value: { license: value } }],
       };
-    });
-  }
-  setPublic(id: string, value: boolean, admin = false) {
-    return this.update(id, { isPublic: value }, admin);
-  }
-  remove(id: string, options: { preserve?: boolean; admin?: boolean } = {}) {
-    return this.commands.run([id], async () => {
-      if (options.admin)
-        await ApiClient.image.adminRemove(id, options.preserve ?? false);
-      else await ApiClient.image.remove(id, options.preserve ?? false);
+    },
+  );
+  readonly removal = this.commands.command(
+    async ({
+      id,
+      preserve,
+      admin,
+    }: {
+      id: string;
+      preserve: boolean;
+      admin: boolean;
+    }) => {
+      if (admin) await ApiClient.image.adminRemove(id, preserve);
+      else await ApiClient.image.remove(id, preserve);
       return {
         value: { kind: 'single' as const },
-        changes: [{ kind: 'remove', id }],
+        changes: [{ kind: 'remove' as const, id }],
       };
-    });
-  }
-  tag(id: string, value: Tag, add: boolean, fallback?: readonly Tag[]) {
-    return this.commands.run([id], async () => {
+    },
+  );
+  readonly tagging = this.commands.command(
+    async ({
+      id,
+      value,
+      add,
+      fallback,
+    }: {
+      id: string;
+      value: Tag;
+      add: boolean;
+      fallback?: readonly Tag[];
+    }) => {
       if (add) await ApiClient.tag.tagImage(id, value.id);
       else await ApiClient.tag.untagImage(id, value.id);
       let tags = membership(
@@ -120,15 +135,20 @@ export class Images {
       if (tags !== undefined)
         changes.push({ kind: 'patch', id, value: { tags } });
       return { value: { kind: 'single' as const }, changes };
-    });
-  }
-  collection(
-    id: string,
-    value: CollectionResponse,
-    add: boolean,
-    fallback?: readonly CollectionReference[],
-  ) {
-    return this.commands.run([id], async () => {
+    },
+  );
+  readonly collecting = this.commands.command(
+    async ({
+      id,
+      value,
+      add,
+      fallback,
+    }: {
+      id: string;
+      value: CollectionResponse;
+      add: boolean;
+      fallback?: readonly CollectionReference[];
+    }) => {
       if (add) await ApiClient.collection.addItem(value.id, id);
       else await ApiClient.collection.removeItem(value.id, id);
       let collections = membership(
@@ -138,14 +158,30 @@ export class Images {
         add,
       );
       if (collections === undefined && this.commands.active) {
-        const detail = await ApiClient.image.getDetails(id);
-        collections = detail.collections;
+        const detail = await ApiClient.image
+          .getDetails(id)
+          .catch(() => undefined);
+        if (detail) collections = detail.collections;
       }
       const changes: Change<ImageListingItem>[] = [];
       if (collections !== undefined)
         changes.push({ kind: 'patch', id, value: { collections } });
       return { value: { kind: 'single' as const }, changes };
-    });
+    },
+  );
+
+  get active() {
+    return this.store.active;
+  }
+  pending(id: string) {
+    return this.commands.pending(id);
+  }
+
+  update(id: string, attributes: Details, admin = false) {
+    return this.details({ id, attributes, admin });
+  }
+  collection(id: string, value: CollectionResponse, add: boolean) {
+    return this.collecting({ id, value, add });
   }
   visibility(ids: readonly string[], visible: boolean) {
     const keys = [...ids];
@@ -243,21 +279,23 @@ export class Images {
     };
   }
   item(id: () => string, source?: () => Membership) {
-    const run = action(id);
+    const bind = action(id);
     new Query(this.store, id);
     const read = () => this.store.snapshot(id());
     const pending = () => this.pending(id());
     const error = () => this.commands.error(id());
     const visibility = () => this.store.edit(id())?.attributes?.isPublic;
     const license = () => this.store.edit(id())?.license?.id;
-    const setPublic = (value: boolean, admin = false) =>
-      run(
-        (id) => this.setPublic(id, value, admin),
+    const publicity = (admin: boolean) =>
+      bind(
+        this.publicity,
+        (value: boolean) => ({ attributes: { isPublic: value }, admin }),
         () => toast.error(messages.image.failedToUpdateVisibility),
       );
-    const remove = (preserve = false, admin = false) =>
-      run(
-        (id) => this.remove(id, { preserve, admin }),
+    const removal = (admin: boolean) =>
+      bind(
+        this.removal,
+        (preserve: boolean = false) => ({ preserve, admin }),
         () => toast.error(messages.image.failedToDelete),
       );
     const seed = () => {
@@ -266,8 +304,7 @@ export class Images {
     };
     const selection = <T extends { id: string }>(
       has: (id: string) => boolean,
-      update: (id: string, item: T, add: boolean) => Promise<unknown>,
-      failure: string,
+      change: (item: T, add: boolean) => Promise<boolean>,
     ) => {
       const changing = new SvelteMap<string, SvelteSet<string>>();
       return {
@@ -281,10 +318,7 @@ export class Images {
           current.add(item.id);
           changing.set(target, current);
           try {
-            await run(
-              () => update(target, item, !has(item.id)),
-              () => toast.error(failure),
-            );
+            await change(item, !has(item.id));
           } finally {
             current.delete(item.id);
             if (current.size === 0) changing.delete(target);
@@ -302,8 +336,15 @@ export class Images {
             false
           );
         },
-        (target, item: Tag, add) => this.tag(target, item, add, seed()?.tags),
-        messages.tag.failedToCreate,
+        bind(
+          this.tagging,
+          (value: Tag, add: boolean) => ({
+            value,
+            add,
+            fallback: seed()?.tags,
+          }),
+          () => toast.error(messages.tag.failedToCreate),
+        ),
       ),
       collections: selection(
         (member) => {
@@ -315,9 +356,15 @@ export class Images {
             false
           );
         },
-        (target, item: CollectionResponse, add) =>
-          this.collection(target, item, add, seed()?.collections),
-        messages.collection.failedToUpdate,
+        bind(
+          this.collecting,
+          (value: CollectionResponse, add: boolean) => ({
+            value,
+            add,
+            fallback: seed()?.collections,
+          }),
+          () => toast.error(messages.collection.failedToUpdate),
+        ),
       ),
       get value() {
         return read();
@@ -338,19 +385,15 @@ export class Images {
         return license();
       },
       update: (attributes: Details) => this.update(id(), attributes),
-      setPublic: (value: boolean) => setPublic(value),
-      remove: (preserve = false) => remove(preserve),
-      license: (value: NonNullable<ImageListingItem['license']>) =>
-        run(
-          (id) => this.license(id, value),
-          (cause) =>
-            printErrorsAsToastMessage(
-              cause instanceof Error ? cause : new Error(String(cause)),
-            ),
-        ),
+      setPublic: publicity(false),
+      remove: removal(false),
+      license: bind(
+        this.licensing,
+        (value: NonNullable<ImageListingItem['license']>) => ({ value }),
+      ),
       admin: {
-        setPublic: (value: boolean) => setPublic(value, true),
-        remove: (preserve: boolean) => remove(preserve, true),
+        setPublic: publicity(true),
+        remove: removal(true),
       },
     };
   }

@@ -7,7 +7,6 @@
 
   import { use } from '@slink/lib/state';
   import { Settings } from '@slink/lib/state/SettingsPage.svelte';
-  import { submission } from '@slink/lib/state/core/submit.svelte';
 
   import { LogoUpload } from './LogoUpload.svelte';
 
@@ -15,17 +14,18 @@
 
   const defaultLogoUrl = '/favicon.svg';
 
-  const logoUpload = new LogoUpload(model.value.logoUrl || defaultLogoUrl);
-
-  const pick = submission((file: File) => logoUpload.upload(file), {
-    success: (url) => {
-      if (url) model.value.logoUrl = url;
+  const logo = use(LogoUpload, {
+    get url() {
+      return model.value.logoUrl || defaultLogoUrl;
     },
+    set: (url) => (model.value.logoUrl = url),
   });
 
-  $effect(() => {
-    logoUpload.schedulePreview(model.value.logoUrl || defaultLogoUrl);
-  });
+  const read = () => model.value.logoUrl;
+  const write = (value: string) => {
+    model.value.logoUrl = value;
+    void logo.preview(value || defaultLogoUrl);
+  };
 </script>
 
 <SettingsPane {model}>
@@ -86,7 +86,7 @@
     <SettingItem
       layout="stacked"
       defaultValue={model.defaults?.logoUrl}
-      bind:value={model.value.logoUrl}
+      bind:value={read, write}
     >
       {#snippet label()}
         Logo URL
@@ -99,13 +99,13 @@
           <Input
             name="customizationLogoUrl"
             inputmode="url"
-            bind:value={model.value.logoUrl}
+            bind:value={read, write}
             placeholder="https://example.com/logo.png"
             variant="modern"
             size="md"
             rounded="lg"
             class="pr-24"
-            error={logoUpload.error || errors['customization.logoUrl']}
+            error={logo.error || errors['customization.logoUrl']}
           >
             <div class="absolute inset-y-0 right-1 flex items-center">
               <FilePickerButton
@@ -113,8 +113,8 @@
                 size="xs"
                 rounded="md"
                 accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml"
-                disabled={logoUpload.uploading}
-                onPick={pick}
+                disabled={logo.uploading}
+                onPick={logo.pick}
               >
                 <Icon icon="ph:upload-simple" class="h-4 w-4" />
                 Upload
@@ -122,7 +122,7 @@
             </div>
           </Input>
         </div>
-        {#if logoUpload.previewError && !logoUpload.showLoader}
+        {#if logo.previewError && !logo.showLoader}
           <div
             class="flex h-9 shrink-0 items-center gap-1.5 rounded-lg border border-border bg-background px-3 text-xs text-foreground-muted"
           >
@@ -132,13 +132,13 @@
         {:else}
           <div class="relative h-9 w-9 shrink-0">
             <img
-              src={logoUpload.previewUrl}
+              src={logo.previewUrl}
               alt="Logo preview"
               class="h-9 w-9 rounded-lg border border-border bg-background object-contain p-1"
-              onload={() => logoUpload.onPreviewLoaded()}
-              onerror={() => logoUpload.onPreviewError()}
+              onload={() => logo.onPreviewLoaded()}
+              onerror={() => logo.onPreviewError()}
             />
-            {#if logoUpload.showLoader}
+            {#if logo.showLoader}
               <div
                 class="absolute inset-0 flex items-center justify-center rounded-lg border border-border bg-background"
               >

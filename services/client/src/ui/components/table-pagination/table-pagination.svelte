@@ -8,6 +8,7 @@
 
   import Icon from '@iconify/svelte';
 
+  import { focus } from '@slink/utils/ui';
   import { Key, blocked } from '@slink/utils/ui/keyboard';
 
   import {
@@ -48,8 +49,6 @@
 
   let pageInput = $state('');
   let isInputFocused = $state(false);
-  let hasError = $state(false);
-  let inputRef = $state<HTMLInputElement>();
   let triggerWidth = $state(0);
 
   const currentPage = $derived(currentPageIndex + 1);
@@ -136,19 +135,13 @@
     return !isNaN(num) && num >= 1 && num <= totalPages;
   };
 
-  const handlePageInputChange = (e: Event) => {
-    const target = e.target as HTMLInputElement;
-    pageInput = target.value;
-    hasError = !validatePageNumber(target.value);
-  };
+  const hasError = $derived(!validatePageNumber(pageInput));
 
   const handlePageInputSubmit = (e: Event) => {
     e.preventDefault();
     const pageNumber = parseInt(pageInput, 10);
 
     if (isNaN(pageNumber) || pageNumber < 1 || pageNumber > totalPages) {
-      hasError = true;
-      inputRef?.focus();
       return;
     }
 
@@ -166,7 +159,6 @@
   const handleCancelInput = () => {
     pageInput = '';
     isInputFocused = false;
-    hasError = false;
   };
 
   const handleInputKeyDown = (e: KeyboardEvent) => {
@@ -186,13 +178,6 @@
     pageInput = currentPage.toString();
     isInputFocused = true;
   };
-
-  $effect(() => {
-    if (isInputFocused && inputRef) {
-      inputRef.focus();
-      inputRef.select();
-    }
-  });
 </script>
 
 <svelte:window
@@ -232,12 +217,11 @@
               >
                 <div class="relative">
                   <input
-                    bind:this={inputRef}
+                    {@attach focus({ select: true })}
                     type="text"
                     inputmode="numeric"
                     pattern="[0-9]*"
                     bind:value={pageInput}
-                    oninput={handlePageInputChange}
                     onblur={handleInputBlur}
                     onkeydown={handleInputKeyDown}
                     class={inputClass}

@@ -1,41 +1,21 @@
-<script lang="ts">
-  import { type Snippet, onDestroy, untrack } from 'svelte';
+<script lang="ts" generics="Tokens extends Slices">
+  import type { Snippet } from 'svelte';
 
-  import { browser } from '$app/env';
-  import { beforeNavigate } from '$app/navigation';
+  import { page } from '$app/state';
 
-  import { before } from '@slink/lib/routing/refresh';
+  import Root from './Root.svelte';
+  import type { Input, Slices } from './scope';
 
-  import { Scope, type Slices, current, present, provide } from './scope';
-
-  let {
-    slices,
-    children,
-  }: {
-    slices?: Slices;
+  type Props = {
+    slices?: Tokens;
     children: Snippet;
-  } = $props();
+  } & (Record<never, never> extends Input<Tokens>
+    ? { input?: Input<Tokens> }
+    : { input: Input<Tokens> });
 
-  const scope = untrack(
-    () =>
-      new Scope(
-        slices ?? {},
-        present() ? current() : undefined,
-        (create) => {
-          if (!browser) {
-            create();
-            return;
-          }
-          const dispose = $effect.root(() => untrack(create));
-          scope.close(dispose);
-        },
-        before,
-      ),
-  );
-
-  provide(scope);
-  beforeNavigate(() => scope.advance());
-  onDestroy(() => scope.dispose());
+  let props: Props = $props();
 </script>
 
-{@render children()}
+{#key page.data.user?.id}
+  <Root {...props} />
+{/key}

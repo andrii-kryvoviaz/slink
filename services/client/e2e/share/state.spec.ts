@@ -395,3 +395,44 @@ for (const attribute of ['expiration', 'password'] as const) {
     }
   });
 }
+
+test('the expiration status tooltip is translated while a change is saving', async ({
+  api,
+  page,
+  sharesPage,
+  localeHelper,
+}) => {
+  const image = await api.content.uploadImage({ isPublic: false });
+  const share = await api.shares.publishImageShare(image);
+  await localeHelper.set('de');
+  await sharesPage.goto();
+  await expect(page.locator('html')).toHaveAttribute('data-ready', '');
+  const row = sharesPage.rowForImage(image);
+  await row
+    .getByRole('button', { name: 'Veröffentlichungsaktionen' })
+    .first()
+    .click();
+  await sharesPage.actionsPopover
+    .getByRole('button', { name: /^Ablauf/ })
+    .click();
+  const release = Promise.withResolvers<void>();
+  await page.route(
+    `**/api/share/${share.shareId}/expiration`,
+    async (route) => {
+      await release.promise;
+      await route.continue();
+    },
+    { times: 1 },
+  );
+  try {
+    await sharesPage.actionsPopover
+      .getByRole('button', { name: /^7 Tage/ })
+      .click();
+    await expect(
+      sharesPage.actionsPopover.getByTitle('Ablauf wird gespeichert'),
+    ).toBeVisible();
+  } finally {
+    release.resolve();
+    await localeHelper.reset();
+  }
+});

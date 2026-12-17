@@ -3,18 +3,17 @@
   import { Dialog } from '@slink/ui/components/dialog';
 
   import { use } from '@slink/lib/state';
-  import { Creation, Input } from '@slink/lib/state/ApiKeyStore.svelte';
+  import { Creation } from '@slink/lib/state/ApiKeyStore.svelte';
 
   let { open, dismiss }: { open: () => boolean; dismiss: () => void } =
     $props();
 
-  use.provide(Input, {
+  const state = use(Creation, {
     get open() {
       return open();
     },
     dismiss: () => dismiss(),
   });
-  const state = use(Creation);
 </script>
 
 <Dialog

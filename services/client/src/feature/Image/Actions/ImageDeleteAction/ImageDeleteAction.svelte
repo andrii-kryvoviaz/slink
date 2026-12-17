@@ -20,10 +20,10 @@
   label="Delete image"
   overlayKey="delete"
   variant="destructive"
-  disabled={actions.deleteIsLoading}
+  disabled={actions.removing}
 >
   <ImageDeletePopover
-    loading={actions.deleteIsLoading}
+    loading={actions.removing}
     close={() => (actions.overlays.delete = false)}
     confirm={({ preserveOnDiskAfterDeletion }) =>
       actions.handleDelete(preserveOnDiskAfterDeletion)}

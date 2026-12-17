@@ -4,7 +4,7 @@
   import CopyLinkButton from '@slink/feature/Image/CopyLinkButton/CopyLinkButton.svelte';
   import DownloadButton from '@slink/feature/Image/DownloadButton/DownloadButton.svelte';
 
-  import { page } from '$app/state';
+  import { account } from '@slink/lib/auth/account.svelte';
 
   interface Props {
     image: {
@@ -20,8 +20,6 @@
   }
 
   let { image, bookmark }: Props = $props();
-
-  const isOwner = $derived(page.data.user?.id === image.ownerId);
 </script>
 
 <div
@@ -35,7 +33,7 @@
       variant="overlay"
     />
   </StopPropagation>
-  {#if isOwner}
+  {#if account.is(image.ownerId)}
     <StopPropagation>
       <CopyLinkButton
         image={{ id: image.id, fileName: image.fileName }}

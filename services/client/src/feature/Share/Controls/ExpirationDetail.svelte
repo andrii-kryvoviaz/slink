@@ -12,20 +12,15 @@
 
   import ExpirationPicker from './ExpirationPicker/ExpirationPicker.svelte';
   import { controls } from './Popover.theme';
-
-  interface Props {
-    onBack?: () => void;
-    onApply?: () => void;
-  }
-
-  let { onBack, onApply }: Props = $props();
+  import { Panel } from './panel.svelte';
 
   const { expiration } = use(Share);
+  const panel = use(Panel);
 
   const expiresTimestamp = $derived(timestamp(expiration.value));
 
   const remove = submission(() => expiration.save(null), {
-    success: () => onApply?.(),
+    success: panel.back,
   });
 
   const detail = controls.detail();
@@ -33,22 +28,27 @@
 
 <div in:fly|local={{ x: 6, duration: 120 }} class={detail.root()}>
   <div class={detail.header()}>
-    {#if onBack}
-      <button
-        type="button"
-        class={detail.back()}
-        onclick={onBack}
-        aria-label="Back to options"
-      >
-        <Icon icon="ph:caret-left" class={detail.backIcon()} />
-      </button>
-    {/if}
+    <button
+      type="button"
+      class={detail.back()}
+      onclick={panel.back}
+      aria-label="Back to options"
+    >
+      <Icon icon="ph:caret-left" class={detail.backIcon()} />
+    </button>
 
     <div class={detail.labels()}>
       <div class={detail.titleRow()}>
         <div class={detail.titleGroup()}>
           <span class={detail.title()}>Expiration</span>
-          <StatusIndicator status={expiration.status} />
+          <StatusIndicator
+            status={expiration.status}
+            titles={{
+              saving: 'Saving expiration',
+              error: 'Failed to save expiration',
+              saved: 'Saved',
+            }}
+          />
         </div>
         {#if expiration.value !== null}
           <button
@@ -65,7 +65,7 @@
   </div>
 
   <div class={detail.body()}>
-    <ExpirationPicker {onApply} />
+    <ExpirationPicker onApply={panel.back} />
 
     {#if expiresTimestamp !== null}
       <p class={detail.footerHint()}>

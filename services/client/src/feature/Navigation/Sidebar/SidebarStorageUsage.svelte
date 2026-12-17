@@ -3,26 +3,26 @@
   import * as HoverCard from '@slink/ui/components/hover-card/index.js';
   import { State as Model } from '@slink/ui/components/sidebar/index.js';
 
+  import { page } from '$app/state';
   import Icon from '@iconify/svelte';
   import { fade } from 'svelte/transition';
 
+  import type { StorageUsageResponse } from '@slink/api/Resources/StorageResource';
+
   import { use } from '@slink/lib/state';
-  import { Storage } from '@slink/lib/state/StorageUsageStore.svelte';
+  import { resource } from '@slink/lib/state/core/resource.svelte';
 
   const current = use(Model);
-  const storageStore = use(Storage);
-
-  const storageData = $derived(storageStore.usage);
-  const error = $derived(
-    storageStore.hasError ? 'Failed to load storage usage' : null,
+  const usage = resource(
+    () => ({ stream: page.data.storage }),
+    async (_signal, { stream }) => (await stream) ?? null,
   );
-  const shouldShow = $derived(storageData || error);
 </script>
 
-{#if !storageStore.isDisabled && shouldShow}
+{#snippet display(data: StorageUsageResponse | null, error: string | null)}
   {#if current.state === 'expanded'}
     <div in:fade={{ duration: 300, delay: 200 }}>
-      <StorageUsageDisplay data={storageData} {error} />
+      <StorageUsageDisplay {data} {error} />
     </div>
   {/if}
   <div class="hidden group-data-[collapsible=icon]:block">
@@ -33,8 +33,17 @@
         <Icon icon="heroicons:server" class="size-4 shrink-0" />
       </HoverCard.Trigger>
       <HoverCard.Content side="right" align="end" class="w-80 border-0 p-0">
-        <StorageUsageDisplay data={storageData} {error} />
+        <StorageUsageDisplay {data} {error} />
       </HoverCard.Content>
     </HoverCard.Root>
   </div>
+{/snippet}
+
+{#if page.data.storage}
+  {@const result = usage.value}
+  {#if result && 'failed' in result}
+    {@render display(null, 'Failed to load storage usage')}
+  {:else if result?.usage}
+    {@render display(result.usage, null)}
+  {/if}
 {/if}

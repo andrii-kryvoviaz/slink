@@ -6,9 +6,10 @@
   import { twMerge } from 'tailwind-merge';
 
   import { deepMerge } from '#lib/utils/object/deepMerge.js';
+  import { page } from '$app/state';
+  import type { Attachment } from 'svelte/attachments';
 
-  import { Appearance } from '@slink/lib/settings/UserSettings.svelte';
-  import { use } from '@slink/lib/state';
+  import { UserSettings } from '@slink/lib/settings';
 
   interface Props {
     class?: string;
@@ -16,8 +17,6 @@
   }
 
   let { options, ...props }: Props = $props();
-
-  const settings = use(Appearance);
 
   let defaultOptions: ChartOptions = {
     chart: {
@@ -133,48 +132,42 @@
     return colors;
   };
 
-  function render(node: HTMLElement, initial: ChartOptions) {
-    let latest = initial;
+  const paint = (node: HTMLElement, value: ChartOptions): ApexOptions => ({
+    ...value,
+    colors: resolveSeriesColors(node, value.seriesClasses ?? SERIES_UTILITIES),
+  });
+
+  const chart: Attachment<HTMLElement> = (node) => {
     let instance: ApexCharts | undefined;
-    let ready = false;
     let disposed = false;
 
-    const paint = (value: ChartOptions): ApexOptions => ({
-      ...value,
-      colors: resolveSeriesColors(
-        node,
-        value.seriesClasses ?? SERIES_UTILITIES,
-      ),
-    });
-
-    async function start() {
+    async function render() {
       const Chart = (await import('apexcharts')).default;
       if (disposed) return;
-      const options = latest;
-      const current = new Chart(node, paint(options));
-      instance = current;
+      const options = chartOptions;
+      const current = new Chart(node, paint(node, options));
       await current.render();
       if (disposed) {
         current.destroy();
         return;
       }
-      ready = true;
-      if (latest !== options) await current.updateOptions(paint(latest));
+      instance = current;
+      if (chartOptions !== options)
+        await current.updateOptions(paint(node, chartOptions));
     }
 
-    void start();
+    void render();
 
-    return {
-      update(value: ChartOptions) {
-        latest = value;
-        if (ready && instance) void instance.updateOptions(paint(latest));
-      },
-      destroy() {
-        disposed = true;
-        if (ready && instance) instance.destroy();
-      },
+    $effect(() => {
+      const value = chartOptions;
+      void instance?.updateOptions(paint(node, value));
+    });
+
+    return () => {
+      disposed = true;
+      instance?.destroy();
     };
-  }
+  };
 
   const classes = twMerge('w-full', props.class ?? '');
 
@@ -198,9 +191,13 @@
     return chartOptions;
   };
 
+  const dark = $derived(
+    page.data.settings instanceof UserSettings && page.data.settings.dark,
+  );
+
   let chartOptions = $derived(
-    handleOptionsChange(options, settings().dark ? 'dark' : 'light'),
+    handleOptionsChange(options, dark ? 'dark' : 'light'),
   );
 </script>
 
-<div use:render={chartOptions} class={classes}></div>
+<div {@attach chart} class={classes}></div>

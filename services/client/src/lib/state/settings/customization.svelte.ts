@@ -1,24 +1,18 @@
 import { ApiClient } from '@slink/api';
 
-import { adapt, mutation } from '@slink/lib/state/core/mutation.svelte';
+import { mutation } from '@slink/lib/state/core/mutation.svelte';
+import { duration } from '@slink/lib/state/core/operation';
 import { Category } from '@slink/lib/state/settings/category.svelte';
-
-import { withMinDuration } from '@slink/utils/time/withMinDuration';
+import type { Input } from '@slink/lib/state/settings/input';
 
 const timing = { logo: 500 } as const;
 
 export class Customization extends Category<'customization'> {
-  readonly upload = adapt(
-    mutation(async ({ file }: { file: File }) => {
-      const { url } = await withMinDuration(
-        ApiClient.setting.uploadCustomizationLogo(file),
-        timing.logo,
-      );
-      return url;
-    }),
-    (file: File) => ({ file }),
-  );
-  constructor() {
-    super('customization');
+  readonly upload = mutation(async (file: File) => {
+    const { url } = await ApiClient.setting.uploadCustomizationLogo(file);
+    return url;
+  }).pipe(duration({ min: timing.logo }));
+  constructor(input: Input) {
+    super(input, 'customization');
   }
 }

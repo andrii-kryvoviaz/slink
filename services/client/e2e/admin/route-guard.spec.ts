@@ -53,7 +53,7 @@ test.describe('Admin route guard', () => {
       test(`keeps a non-admin user out of ${route}`, async () => {
         const response = await page.goto(route);
 
-        expect(response?.status()).toBe(403);
+        expect(response?.status()).toBe(404);
       });
     }
   });

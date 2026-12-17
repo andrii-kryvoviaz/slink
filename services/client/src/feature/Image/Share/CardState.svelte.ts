@@ -9,7 +9,14 @@ import { printErrorsAsToastMessage } from '#lib/utils/ui/printErrorsAsToastMessa
 import { PreviewUrl } from '#lib/utils/url/index.js';
 
 import { use } from '@slink/lib/state';
-import { type Payload, mutation } from '@slink/lib/state/core/mutation.svelte';
+import { mutation } from '@slink/lib/state/core/mutation.svelte';
+import {
+  debounce,
+  failure,
+  key,
+  success,
+} from '@slink/lib/state/core/operation';
+import { watch } from '@slink/lib/state/core/watch.svelte';
 import { Draft } from '@slink/lib/state/entity/field.svelte';
 import { type Applied, Shares } from '@slink/lib/state/shares.svelte';
 
@@ -44,6 +51,8 @@ const applyFormatToFileName = (
   return `${fileName.substring(0, lastDotIndex)}.${format}`;
 };
 
+const timing = { load: 300 } as const;
+
 type Publication = {
   id: string;
   url: string;
@@ -52,12 +61,14 @@ type Publication = {
   password: string | null;
 };
 
+type Published = { key: string; url: string };
+
 export class ShareCardState {
   private readonly shares = use(Shares);
   private readonly written = new Map<string, Applied>();
   private _config: ShareCardConfig;
   private readonly publish = mutation(
-    async ({ signal, value }: Payload<{ value: Publication }>) => {
+    async (value: Publication, { signal }) => {
       signal.throwIfAborted();
       const applied = this.written.get(value.id) ?? {
         expires: false,
@@ -76,29 +87,33 @@ export class ShareCardState {
       } finally {
         if (!applied.expires && !applied.password)
           this.written.delete(value.id);
-        this._copiedKey = null;
-        this._copiedShareUrl = null;
+        this._published = null;
       }
       return value;
     },
-    {
-      key: ({ value }) => value.id,
-      success: async (value) => {
-        if (value.key === this._compositionKey)
-          await this._config.onPublished?.(value.id);
-      },
-      error: (error) =>
-        printErrorsAsToastMessage(
-          error instanceof Error ? error : new Error(String(error)),
-        ),
-    },
+  ).pipe(
+    key((value) => value.id),
+    success(async (value) => {
+      if (value.key === this._compositionKey)
+        await this._config.onPublished?.(value.id);
+    }),
+    failure((error) =>
+      printErrorsAsToastMessage(
+        error instanceof Error ? error : new Error(String(error)),
+      ),
+    ),
+  );
+
+  private readonly load = mutation((key: string) => {
+    void this._loadShare(key);
+  }).pipe(
+    key(() => 'share'),
+    debounce(timing.load),
   );
 
   private _selectedFormat: ImageOutputFormat = $state('original');
-  private _copiedKey: string | null = $state(null);
-  private _copiedShareUrl: string | null = $state(null);
+  private _published = $state.raw<Published | null>(null);
 
-  private _loadTimer: ReturnType<typeof setTimeout> | null = null;
   private _activeLoad: Promise<boolean> | null = null;
   private _loadedKey: string | null = null;
 
@@ -165,7 +180,6 @@ export class ShareCardState {
 
   constructor(config: ShareCardConfig) {
     this._config = config;
-    $effect(() => this.publish.close);
 
     this._share = new Share({
       key: () => this._paramsKey,
@@ -189,20 +203,10 @@ export class ShareCardState {
       },
     });
 
-    $effect(() => {
-      const key = this._paramsKey;
-
-      this._loadTimer = setTimeout(() => {
-        this._loadTimer = null;
-        void this._loadShare(key).catch((error) =>
-          printErrorsAsToastMessage(
-            error instanceof Error ? error : new Error(String(error)),
-          ),
-        );
-      }, 300);
-
-      return () => this._clearLoadTimer();
-    });
+    watch(
+      () => this._paramsKey,
+      (key) => void this.load(key).catch(() => {}),
+    );
   }
 
   get selectedFormat(): ImageOutputFormat {
@@ -226,26 +230,18 @@ export class ShareCardState {
   };
 
   ensurePublished = async (): Promise<string | void> => {
-    const isPublishedComposition =
-      !this.publish.pending &&
-      this._copiedKey === this._compositionKey &&
-      this._share.shareUrl === this._copiedShareUrl;
+    const published = this._published;
 
-    if (isPublishedComposition) {
-      return this._share.shareUrl ?? undefined;
+    if (
+      !this.publish.pending &&
+      published?.key === this._compositionKey &&
+      published.url === this._share.shareUrl
+    ) {
+      return published.url;
     }
 
     return this._publishComposition();
   };
-
-  private _clearLoadTimer(): void {
-    if (this._loadTimer === null) {
-      return;
-    }
-
-    clearTimeout(this._loadTimer);
-    this._loadTimer = null;
-  }
 
   private _loadShare(key: string): Promise<boolean> {
     this._loadedKey = null;
@@ -262,7 +258,7 @@ export class ShareCardState {
   }
 
   private async _ensureLoaded(): Promise<boolean> {
-    this._clearLoadTimer();
+    this.load.cancel();
     if (this._activeLoad) await this._activeLoad;
     if (this._loadedKey === this._paramsKey) return true;
     return this._loadShare(this._paramsKey);
@@ -282,13 +278,12 @@ export class ShareCardState {
       password: this._passwordIntent.input,
     };
     try {
-      await this.publish({ value: publication });
+      await this.publish(publication);
     } catch {
       return;
     }
     if (key !== this._compositionKey) return;
-    this._copiedKey = key;
-    this._copiedShareUrl = url;
+    this._published = { key, url };
     return url;
   }
 }

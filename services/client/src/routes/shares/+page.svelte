@@ -1,5 +1,10 @@
 <script lang="ts">
-  import { EmptyState, GhostRows, ShareSkeleton } from '@slink/feature/Layout';
+  import {
+    EmptyState,
+    GhostRows,
+    Title as PageTitle,
+    ShareSkeleton,
+  } from '@slink/feature/Layout';
   import {
     ActionsCell,
     SharesFilterBar,
@@ -26,9 +31,7 @@
   const { feed } = listings.shares.open(data, { filter: () => shares.scope });
 </script>
 
-<svelte:head>
-  <title>My Shares | Slink</title>
-</svelte:head>
+<PageTitle name="My Shares" />
 
 {#snippet menu(share: ShareListItemResponse)}
   <ActionsCell {share} />

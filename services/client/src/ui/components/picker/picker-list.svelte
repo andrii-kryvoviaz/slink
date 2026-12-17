@@ -24,6 +24,7 @@
     variant?: PickerVariant;
     color?: PickerColor;
     isLoading?: boolean;
+    creating?: boolean;
     searchPlaceholder?: string;
     showSearch?: boolean;
     children: Snippet<[{ item: T; index: number; highlighted: boolean }]>;
@@ -39,6 +40,7 @@
     variant = 'popover',
     color = 'blue',
     isLoading = false,
+    creating = false,
     searchPlaceholder = 'Search...',
     showSearch = true,
     children,
@@ -48,8 +50,6 @@
     term: searchTerm = $bindable(''),
     onSearch,
   }: Props = $props();
-
-  let isCreating = $state(false);
 
   const createTerm = $derived.by(() => {
     const name = searchTerm.trim();
@@ -67,19 +67,9 @@
     onSearch?.(value);
   };
 
-  async function runCreate() {
-    if (!createTerm || isCreating) return;
-
-    isCreating = true;
-
-    try {
-      await create?.instant?.(createTerm);
-    } catch {
-      isCreating = false;
-      return;
-    }
-
-    isCreating = false;
+  function runCreate() {
+    if (!createTerm || creating) return;
+    create?.instant?.(createTerm);
   }
 
   const handleKeydown = (e: KeyboardEvent) => {
@@ -87,7 +77,7 @@
       e.key === Key.Enter &&
       highlightedIndex < 0 &&
       createTerm &&
-      !isCreating
+      !creating
     ) {
       e.preventDefault();
       runCreate();
@@ -150,7 +140,7 @@
               term={createTerm}
               {color}
               {variant}
-              {isCreating}
+              isCreating={creating}
               onclick={runCreate}
             />
           {:else}
@@ -181,7 +171,7 @@
               term={createTerm}
               {color}
               {variant}
-              {isCreating}
+              isCreating={creating}
               onclick={runCreate}
             />
           {/if}

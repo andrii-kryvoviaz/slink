@@ -11,17 +11,14 @@ import {
 } from '@slink/ui/components/data-table';
 import type { ColumnDef } from '@tanstack/table-core';
 
-import type { User } from '#lib/auth/Type/User.js';
-
 import type { UserListingItem } from '@slink/api/Response';
 
-interface UserColumnCallbacks {
-  getLoggedInUser: () => User | null | undefined;
-}
+import { account } from '@slink/lib/auth/account.svelte';
 
-export function createUserColumns(
-  callbacks: UserColumnCallbacks,
-): ColumnDef<DataTableFeatures, UserListingItem>[] {
+export function createUserColumns(): ColumnDef<
+  DataTableFeatures,
+  UserListingItem
+>[] {
   return [
     {
       accessorKey: 'displayName',
@@ -47,7 +44,7 @@ export function createUserColumns(
       },
       cell: ({ row }) => {
         const user = row.original;
-        const isCurrentUser = user.id === callbacks.getLoggedInUser()?.id;
+        const isCurrentUser = account.is(user.id);
         return renderComponent(UserStatusCell, { user, isCurrentUser });
       },
     },
@@ -71,10 +68,7 @@ export function createUserColumns(
       enableHiding: false,
       cell: ({ row }) => {
         const user = row.original;
-        return renderComponent(UserActions, {
-          user,
-          loggedInUser: callbacks.getLoggedInUser(),
-        });
+        return renderComponent(UserActions, { user });
       },
     },
   ];

@@ -1,6 +1,7 @@
 <script lang="ts">
-  import { IsMounted } from 'runed';
   import type { Snippet } from 'svelte';
+
+  import { Mounted } from '@slink/utils/ui/mounted.svelte';
 
   import * as TooltipPrimitive from './index.js';
   import type {
@@ -48,7 +49,7 @@
     ...restProps
   }: Props = $props();
 
-  const mounted = new IsMounted();
+  const mounted = new Mounted();
 </script>
 
 {#if !mounted.current}

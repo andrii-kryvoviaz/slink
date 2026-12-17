@@ -14,9 +14,8 @@
 
   let { showPreferencesLink = false, children }: Props = $props();
 
-  const settings = $derived(page.data.settings);
   const themeLabel = $derived(
-    themes.find((t) => t.name === settings.theme)?.label ?? '',
+    themes.find((t) => t.name === page.data.settings.theme)?.label ?? '',
   );
 </script>
 

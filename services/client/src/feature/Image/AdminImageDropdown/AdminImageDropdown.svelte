@@ -11,6 +11,7 @@
   import type { ImageListingItem } from '@slink/api/Response';
 
   import { use } from '@slink/lib/state';
+  import { Confirm } from '@slink/lib/state/core/confirm.svelte';
   import { Images } from '@slink/lib/state/entity';
 
   interface Props {
@@ -21,42 +22,25 @@
 
   const item = use(Images).item(() => image.id);
 
-  let deleteConfirmOpen = $state(false);
-  let preserveOnDiskAfterDeletion = $state(false);
-  const target = $derived(image.id);
-  $effect(() => {
-    target;
-    deleteConfirmOpen = false;
-    preserveOnDiskAfterDeletion = false;
+  const removal = use(Confirm<boolean>, {
+    target: () => image.id,
+    option: false,
+    run: item.admin.remove,
   });
 
   const isGuestImage = $derived(image.owner.id === 'guest');
-
-  const handleImageDeletion = () => {
-    deleteConfirmOpen = true;
-  };
-
-  const confirmImageDeletion = () => {
-    if (item.pending) return;
-    return item.admin.remove(preserveOnDiskAfterDeletion);
-  };
-
-  const cancelImageDeletion = () => {
-    deleteConfirmOpen = false;
-    preserveOnDiskAfterDeletion = false;
-  };
 </script>
 
 <div class="relative -mr-1.5">
   <ActionsMenu tone="ghost" label="Image actions">
     <DropdownSimpleGroup>
-      {#if !deleteConfirmOpen}
+      {#if !removal.open}
         <DropdownSimpleItem
           on={{
             click: () => item.admin.setPublic(!image.attributes.isPublic),
           }}
           closeOnSelect={false}
-          loading={item.pending}
+          loading={item.admin.setPublic.pending}
           disabled={isGuestImage}
         >
           {#snippet icon()}
@@ -73,10 +57,10 @@
     </DropdownSimpleGroup>
 
     <DropdownSimpleGroup>
-      {#if !deleteConfirmOpen}
+      {#if !removal.open}
         <DropdownSimpleItem
           danger={true}
-          on={{ click: handleImageDeletion }}
+          on={{ click: () => removal.ask() }}
           closeOnSelect={false}
         >
           {#snippet icon()}
@@ -86,12 +70,12 @@
         </DropdownSimpleItem>
       {:else}
         <ImageDeleteConfirmation
-          loading={item.pending}
-          preserveOnDisk={preserveOnDiskAfterDeletion}
-          onConfirm={confirmImageDeletion}
-          onCancel={cancelImageDeletion}
+          loading={removal.pending}
+          preserveOnDisk={removal.option}
+          onConfirm={removal.accept}
+          onCancel={removal.cancel}
           onPreserveOnDiskChange={(checked: boolean) =>
-            (preserveOnDiskAfterDeletion = checked)}
+            (removal.option = checked)}
         />
       {/if}
     </DropdownSimpleGroup>

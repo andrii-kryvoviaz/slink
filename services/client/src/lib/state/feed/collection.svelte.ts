@@ -4,7 +4,12 @@ import { signal, use } from '@slink/lib/state';
 import { unavailable } from '@slink/lib/state/core/access';
 import type { Feed, Initial } from '@slink/lib/state/core/feed/Feed.svelte';
 import { mutation } from '@slink/lib/state/core/mutation.svelte';
-import { type Read, resource } from '@slink/lib/state/core/resource.svelte';
+import { key, success } from '@slink/lib/state/core/operation';
+import {
+  type Read,
+  all,
+  resource,
+} from '@slink/lib/state/core/resource.svelte';
 import { Collections, Images } from '@slink/lib/state/entity';
 import { Query } from '@slink/lib/state/entity/query';
 
@@ -30,18 +35,15 @@ export class Collection {
     description: 0,
   });
   private readonly query: Query<CollectionResponse>;
-  private readonly drop = mutation(
-    async ({ id: itemId }: { id: string }) => {
-      const row = this.feed.get(itemId);
-      const collection = this.current;
-      if (row?.itemType === 'image' && collection)
-        await this.images.collection(itemId, collection, false);
-      else await this.shared.detach(this.id, itemId);
-    },
-    {
-      key: ({ id }) => id,
-      success: (_, { id }) => this.feed.remove([id]),
-    },
+  private readonly drop = mutation(async ({ id: itemId }: { id: string }) => {
+    const row = this.feed.get(itemId);
+    const collection = this.current;
+    if (row?.itemType === 'image' && collection)
+      await this.images.collection(itemId, collection, false);
+    else await this.shared.detach(this.id, itemId);
+  }).pipe(
+    key(({ id }) => id),
+    success((_, { id }) => this.feed.remove([id])),
   );
   readonly removing = { has: (id: string) => this.drop.has(id) };
   readonly saving = $derived({
@@ -54,6 +56,8 @@ export class Collection {
     if (!value) return null;
     return this.shared.view(this.id, value) ?? null;
   });
+
+  readonly status = $derived.by(() => all([this.details, ...this.feed.shown]));
 
   constructor(data: Input, feed: Feed<CollectionItem, string>) {
     this.id = data.collectionId;
@@ -74,8 +78,14 @@ export class Collection {
     );
   }
 
+  get failed() {
+    return this.details.failed && !this.current;
+  }
+
   get unavailable() {
-    return unavailable(this.details.error ?? this.feed.status.error);
+    return [this.details, ...this.feed.shown].some((read) =>
+      unavailable(read.error),
+    );
   }
 
   async remove(itemId: string) {

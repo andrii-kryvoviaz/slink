@@ -7,7 +7,7 @@
   import { page } from '$app/state';
 
   import { use } from '@slink/lib/state';
-  import { Input, Updates } from '@slink/lib/state/UpdateCheck.svelte';
+  import { Updates } from '@slink/lib/state/UpdateCheck.svelte';
 
   interface Props {
     showUpdateIndicator?: boolean;
@@ -18,7 +18,7 @@
 
   let showReleaseModal = $state(false);
 
-  use.provide(Input, {
+  const update = use(Updates, {
     get version() {
       return getVersionInfo(page.data.version);
     },
@@ -26,7 +26,6 @@
       return showUpdateIndicator;
     },
   });
-  const update = use(Updates);
   const versionInfo = $derived(update.version);
   const release = $derived(update.release);
   const isClickable = $derived(update.clickable);

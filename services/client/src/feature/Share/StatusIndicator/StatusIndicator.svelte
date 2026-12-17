@@ -8,17 +8,12 @@
 
   interface Props {
     status: Status;
+    titles: Record<NonNullable<Status>, string>;
   }
 
-  let { status }: Props = $props();
+  let { status, titles }: Props = $props();
 
   const saved = dismiss(() => status === 'saved', 2000);
-
-  const titles = $derived({
-    saving: 'Saving',
-    error: 'Could not save',
-    saved: 'Saved',
-  } satisfies Record<NonNullable<Status>, string>);
 
   const theme = $derived(
     statusTheme({

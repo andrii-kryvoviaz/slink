@@ -847,6 +847,52 @@ test.describe('Public feed SSE', () => {
   }
 
   test(
+    'keeps Load More visible and disabled while the next page loads',
+    { tag: ['@anonymous', '@serial'] },
+    async ({ page, actor, explorePage, layoutControls }) => {
+      const owner = await actor('owner');
+      for (let i = 0; i <= limits.page; i++) {
+        await owner.content.uploadImage({ isPublic: true });
+      }
+      const next = (url: URL) =>
+        url.pathname === '/api/images' && url.searchParams.has('cursor');
+      const release = Promise.withResolvers<void>();
+      await page.route(
+        next,
+        async (route) => {
+          await release.promise;
+          await route.continue();
+        },
+        { times: 1 },
+      );
+      await layoutControls.setSettingCookie(
+        'explore',
+        JSON.stringify({ viewMode: 'list' }),
+      );
+      await connected(explorePage);
+      await expect(explorePage.listRows).toHaveCount(limits.page);
+      const more = page.getByRole('button', { name: 'Load More' });
+      await expect(more).toBeEnabled();
+
+      try {
+        const request = page.waitForRequest((request) =>
+          next(new URL(request.url())),
+        );
+        await more.click();
+        await request;
+        await expect(more).toBeVisible();
+        await expect(more).toBeDisabled();
+      } finally {
+        release.resolve();
+      }
+
+      await expect
+        .poll(() => explorePage.listRows.count())
+        .toBeGreaterThan(limits.page);
+    },
+  );
+
+  test(
     'keeps live updates in the same order as a fresh load',
     { tag: ['@anonymous', '@serial'] },
     async ({ actor, explorePage, layoutControls }) => {

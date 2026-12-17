@@ -1,18 +1,17 @@
-import { ShareFormatCopyState } from '@slink/feature/Image/ShareFormat/ShareFormatCopyState.svelte';
 import { copyImageWithFormat } from '@slink/feature/Image/ShareFormat/copyImageWithFormat';
 
 import { downloadByLink, guard } from '#lib/utils/http/downloadByLink.js';
 import { createExclusiveToggle } from '#lib/utils/state/createExclusiveToggle.svelte.js';
 import { toast } from '#lib/utils/ui/toast-sonner.svelte.js';
 import { routes } from '#lib/utils/url/routes/index.js';
-import { page } from '$app/state';
 
 import type { Tag } from '@slink/api/Resources/TagResource';
 import type { ShareResponse } from '@slink/api/Response';
 import type { CollectionReference } from '@slink/api/Response/Collection/CollectionResponse';
 
-import type { ShareFormat } from '@slink/lib/settings';
+import { type ShareFormat, features } from '@slink/lib/settings';
 import { use } from '@slink/lib/state';
+import { Copy } from '@slink/lib/state/core/copy.svelte';
 import { type Read, resource } from '@slink/lib/state/core/resource.svelte';
 import { Images } from '@slink/lib/state/entity';
 import { Shares } from '@slink/lib/state/shares.svelte';
@@ -39,25 +38,20 @@ export class ImageActionsState {
   private readonly _share: Read<ShareResponse>;
 
   readonly download = guard(() => this._overlays.close());
-  private _formatCopy = new ShareFormatCopyState(
-    (format) =>
+  private readonly _formatCopy = use(Copy<ShareFormat>, {
+    write: (format) =>
       copyImageWithFormat(
         this._config.getImage(),
         format,
         this._resolveShareUrl,
       ),
-    timing.copy,
-  );
+  });
   private _overlays = createExclusiveToggle(
     'collection',
     'tag',
     'delete',
     'copyFormats',
     'overflow',
-  );
-
-  private _allowOnlyPublicImages = $derived(
-    page.data.globalSettings?.image?.allowOnlyPublicImages || false,
   );
 
   readonly visibilityIcon: string = $derived.by(() => {
@@ -73,24 +67,18 @@ export class ImageActionsState {
       () => this._config.getImage().id,
       (_signal, id) => this.shares.issue({ imageId: id }),
     );
-
-    $effect(() => {
-      return () => {
-        this._share.stop();
-      };
-    });
   }
 
-  get visibilityIsLoading(): boolean {
-    return this.item.pending;
+  get hiding(): boolean {
+    return this.item.setPublic.pending;
+  }
+
+  get removing(): boolean {
+    return this.item.remove.pending;
   }
 
   get shareIsLoading(): boolean {
     return this._share.pending;
-  }
-
-  get deleteIsLoading(): boolean {
-    return this.item.pending;
   }
 
   get isCopied(): boolean {
@@ -110,7 +98,7 @@ export class ImageActionsState {
   }
 
   get visibilityAllowed(): boolean {
-    return !this._allowOnlyPublicImages;
+    return !features.publicOnly;
   }
 
   handleDownload = (): void => {
@@ -152,11 +140,3 @@ export class ImageActionsState {
       this._overlays.delete = false;
   };
 }
-
-export function createImageActionsState(
-  config: ImageActionsConfig,
-): ImageActionsState {
-  return new ImageActionsState(config);
-}
-
-const timing = { copy: 1000 } as const;

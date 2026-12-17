@@ -212,6 +212,10 @@ export class AdminUsersPage extends BasePage {
     await expect(item).toBeHidden({ timeout: 15000 });
   }
 
+  async openActions(row: Locator, item: Locator) {
+    await this.clickUntil(this.actionsTrigger(row), item);
+  }
+
   async openDeleteConfirmation(row: Locator) {
     await this.clickUntil(this.actionsTrigger(row), this.deleteMenuItem);
     await this.clickUntil(this.deleteMenuItem, this.confirmDeleteButton);

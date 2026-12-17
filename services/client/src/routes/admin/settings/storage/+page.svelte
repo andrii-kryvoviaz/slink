@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { Title } from '@slink/feature/Layout';
   import {
     CacheSettings,
     SettingsPageLayout,
@@ -6,9 +7,7 @@
   } from '@slink/feature/Settings';
 </script>
 
-<svelte:head>
-  <title>Storage Settings | Slink</title>
-</svelte:head>
+<Title name="Storage Settings" />
 
 <SettingsPageLayout
   title="Storage"

@@ -8,6 +8,8 @@
   import { use } from '@slink/lib/state';
   import { submission } from '@slink/lib/state/core/submit.svelte';
 
+  import { focus } from '@slink/utils/ui';
+
   interface Props {
     autofocus?: boolean;
     onApply?: () => void;
@@ -20,7 +22,6 @@
 
   let text: string = $state('');
   let revealed: boolean = $state(false);
-  let inputRef: HTMLInputElement | null = $state(null);
 
   const valid = $derived(policy.valid(text));
   const saving = $derived(password.status === 'saving');
@@ -37,16 +38,6 @@
       revealed = false;
       onApply?.();
     },
-  });
-
-  $effect(() => {
-    if (!autofocus) {
-      return;
-    }
-
-    const frame = requestAnimationFrame(() => inputRef?.focus());
-
-    return () => cancelAnimationFrame(frame);
   });
 
   const handleInput = (event: Event & { currentTarget: HTMLInputElement }) => {
@@ -74,7 +65,7 @@
   <form onsubmit={handleSubmit} class="flex flex-col gap-2">
     <div class={detail.fieldRow()}>
       <input
-        bind:this={inputRef}
+        {@attach focus({ when: () => autofocus })}
         type={revealed ? 'text' : 'password'}
         value={text}
         {placeholder}

@@ -23,7 +23,6 @@ export const load: PageServerLoad = async ({ params, locals, parent }) => {
       image,
       imageTags: imageTags.data,
       licenses: licenses.licenses,
-      licensingEnabled,
     };
   } catch (e: unknown) {
     if (e instanceof NotFoundException) {

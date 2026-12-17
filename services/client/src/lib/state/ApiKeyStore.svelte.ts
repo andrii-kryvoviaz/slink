@@ -7,8 +7,9 @@ import type {
   CreateApiKeyResponse,
 } from '@slink/api/Resources/ApiKeyResource';
 
-import { close, context, use } from '@slink/lib/state';
-import { command, mutation } from '@slink/lib/state/core/mutation.svelte';
+import { close, use } from '@slink/lib/state';
+import { mutation } from '@slink/lib/state/core/mutation.svelte';
+import { failure, ignore, key, success } from '@slink/lib/state/core/operation';
 import { resource } from '@slink/lib/state/core/resource.svelte';
 import { messages } from '@slink/lib/utils/i18n/messages/toast.language';
 
@@ -19,48 +20,21 @@ export class Keys {
     () => undefined,
     () => ApiClient.apiKey.getApiKeys(),
   );
-  readonly create = mutation(
-    (data: CreateApiKeyRequest) => ApiClient.apiKey.createApiKey(data),
-    {
-      key: (data) => data,
-      success: async () => {
-        await this.listing.refresh();
-      },
-    },
+  readonly create = mutation((data: CreateApiKeyRequest) =>
+    ApiClient.apiKey.createApiKey(data),
+  ).pipe(
+    key((data) => data),
+    success(() => this.listing.refresh()),
   );
-  private readonly revocation = mutation(
-    ({ id }: { id: string }) => ApiClient.apiKey.revokeApiKey(id),
-    {
-      key: ({ id }) => id,
-      success: async () => {
-        await this.listing.refresh();
-        if (this.revocation.active) toast.success(messages.apiKey.revoked);
-      },
-      error: () => {
-        toast.error(messages.apiKey.failedToRevoke);
-      },
-    },
+  readonly revoke = mutation((id: string) =>
+    ApiClient.apiKey.revokeApiKey(id),
+  ).pipe(
+    key((id) => id),
+    ignore(),
+    success(() => this.listing.refresh()),
+    success(() => toast.success(messages.apiKey.revoked)),
+    failure(() => toast.error(messages.apiKey.failedToRevoke)),
   );
-
-  readonly revoke;
-
-  constructor() {
-    const revocation = this.revocation;
-    this.revoke = command(
-      async (id: string) => {
-        if (revocation.has(id)) return false;
-        return revocation({ id }).then(
-          () => true,
-          () => false,
-        );
-      },
-      {
-        get pending() {
-          return revocation.pending;
-        },
-      },
-    );
-  }
 
   get items() {
     return this.listing.value ?? [];
@@ -70,14 +44,13 @@ export class Keys {
   }
 }
 
-export const Input = context<{
+export interface Input {
   readonly open: boolean;
   dismiss: () => void;
-}>();
+}
 
 export class Creation {
   private readonly keys = use(Keys);
-  private readonly input = use(Input);
   private secret = $state.raw<CreateApiKeyResponse | null>(null);
   errors = $state<Record<string, string>>({});
   draft = $state<ApiKeyFormData>({ name: '', expiresAt: null });
@@ -86,48 +59,44 @@ export class Creation {
     return this.input.open ? this.secret : null;
   }
 
-  readonly create = mutation(
-    (data: CreateApiKeyRequest) => this.keys.create(data),
-    {
-      success: (created) => {
-        if (!this.input.open) return;
-        this.secret = created;
-        toast.success(messages.apiKey.created);
-      },
-      error: (error) => {
-        if (!this.input.open) return;
-        if (error instanceof ValidationException) this.errors = error.fields;
-        else toast.error(messages.apiKey.failedToCreate);
-      },
-    },
+  readonly create = mutation((data: CreateApiKeyRequest) =>
+    this.keys.create(data),
+  ).pipe(
+    success((created) => {
+      if (!this.input.open) return;
+      this.secret = created;
+      toast.success(messages.apiKey.created);
+    }),
+    failure((error) => {
+      if (!this.input.open) return;
+      if (error instanceof ValidationException) this.errors = error.fields;
+      else toast.error(messages.apiKey.failedToCreate);
+    }),
   );
-  readonly download = mutation(
-    ({ key }: { key: string }) =>
-      ApiClient.apiKey.getShareXConfig(window.location.origin, key),
-    {
-      success: (config) => {
-        if (!this.input.open) return;
-        const blob = new Blob([JSON.stringify(config, null, 2)], {
-          type: 'application/json',
-        });
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement('a');
-        link.href = url;
-        link.download = 'slink-sharex-config.sxcu';
-        document.body.appendChild(link);
-        link.click();
-        link.remove();
-        URL.revokeObjectURL(url);
-        this.dismiss();
-      },
-      error: () => {
-        if (this.input.open)
-          toast.error(messages.apiKey.failedToGenerateConfig);
-      },
-    },
+  readonly download = mutation(({ key }: { key: string }) =>
+    ApiClient.apiKey.getShareXConfig(window.location.origin, key),
+  ).pipe(
+    success((config) => {
+      if (!this.input.open) return;
+      const blob = new Blob([JSON.stringify(config, null, 2)], {
+        type: 'application/json',
+      });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'slink-sharex-config.sxcu';
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+      this.dismiss();
+    }),
+    failure(() => {
+      if (this.input.open) toast.error(messages.apiKey.failedToGenerateConfig);
+    }),
   );
 
-  constructor() {
+  constructor(private readonly input: Input) {
     close(() => {
       this.secret = null;
     });

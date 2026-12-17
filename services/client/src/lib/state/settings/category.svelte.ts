@@ -8,7 +8,7 @@ import type {
   SettingCategoryData,
 } from '@slink/lib/settings/Type/GlobalSettings';
 import { use } from '@slink/lib/state';
-import { Input } from '@slink/lib/state/settings/input';
+import type { Input } from '@slink/lib/state/settings/input';
 import { Save } from '@slink/lib/state/settings/save.svelte';
 
 function copy<Value extends SettingCategoryData>(value: Value): Value;
@@ -23,7 +23,6 @@ export interface Model {
 }
 
 export class Category<Key extends SettingCategory> implements Model {
-  protected readonly input = use(Input);
   private readonly command = use(Save).update;
   readonly value: GlobalSettings[Key];
   private validation = $state<Record<string, string>>({});
@@ -32,7 +31,10 @@ export class Category<Key extends SettingCategory> implements Model {
     value: GlobalSettings[Key];
   }>();
 
-  constructor(private readonly key: Key) {
+  constructor(
+    protected readonly input: Input,
+    private readonly key: Key,
+  ) {
     this.value = $state(untrack(() => copy(this.input.saved[key])));
   }
   get defaults() {

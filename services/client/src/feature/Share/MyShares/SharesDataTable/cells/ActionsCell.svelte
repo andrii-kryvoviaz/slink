@@ -15,8 +15,8 @@
 
 <div class="flex items-center justify-end">
   <Item {share}>
-    {#snippet children(state)}
-      <SharePopover triggerLabel="Share actions" onUnpublish={state.unpublish}>
+    {#snippet children()}
+      <SharePopover triggerLabel="Share actions" unpublishable>
         {#snippet trigger()}
           <Button
             variant="glass"

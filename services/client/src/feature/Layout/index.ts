@@ -40,6 +40,7 @@ export { default as ExploreSkeleton } from './Skeleton/ExploreSkeleton.svelte';
 export { default as HistorySkeleton } from './Skeleton/HistorySkeleton.svelte';
 export { default as ShareSkeleton } from './Skeleton/ShareSkeleton.svelte';
 export { default as Skeleton } from './Skeleton/Skeleton.svelte';
+export { default as Title } from './Title/Title.svelte';
 export { default as ThemePicker } from './ThemePicker/ThemePicker.svelte';
 export { default as ThemePreview } from './ThemePicker/ThemePreview.svelte';
 export { default as ViewModeToggle } from './ViewModeToggle/ViewModeToggle.svelte';

@@ -1,6 +1,6 @@
-import { watch } from 'runed';
 import { onDestroy } from 'svelte';
 
+import { watch } from '@slink/lib/state/core/watch.svelte';
 import { initializing } from '@slink/lib/state/scope';
 
 import type { DeepPartial } from '@slink/utils/object/deepMerge';

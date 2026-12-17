@@ -1,10 +1,10 @@
 <script lang="ts">
   import { Listing } from '@slink/feeds/core/context';
-  import { watch } from 'runed';
   import type { Snippet } from 'svelte';
 
   import type { ViewMode } from '@slink/lib/settings';
   import { use } from '@slink/lib/state';
+  import { watch } from '@slink/lib/state/core/watch.svelte';
 
   import { Current, Layout } from './state.svelte';
   import { type Variants, variants } from './variants';

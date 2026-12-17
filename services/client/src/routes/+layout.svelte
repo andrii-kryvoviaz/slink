@@ -19,17 +19,11 @@
 
   import { mode } from '@slink/lib/actions/mode';
   import { theme } from '@slink/lib/actions/theme';
-  import { isAdmin } from '@slink/lib/auth/utils';
-  import { customization } from '@slink/lib/settings';
-  import { Appearance } from '@slink/lib/settings/UserSettings.svelte';
-  import { StateProvider, use } from '@slink/lib/state';
-  import { Input } from '@slink/lib/state/Preferences.svelte';
-  import {
-    Storage,
-    Usage,
-    usage,
-  } from '@slink/lib/state/StorageUsageStore.svelte';
-  import { Updates } from '@slink/lib/state/UpdateCheck.svelte';
+  import { account } from '@slink/lib/auth/account.svelte';
+  import { customization, features } from '@slink/lib/settings';
+  import { StateProvider } from '@slink/lib/state';
+  import { Preferences } from '@slink/lib/state/Preferences.svelte';
+  import { watch } from '@slink/lib/state/core/watch.svelte';
 
   import { toast } from '@slink/utils/ui/toast-sonner.svelte';
 
@@ -39,8 +33,13 @@
 
   onMount(() => document.documentElement.toggleAttribute('data-ready', true));
 
-  afterNavigate(({ shallow }) => {
+  const moved = (from: URL, to: URL) =>
+    from.pathname !== to.pathname || from.search !== to.search;
+
+  afterNavigate(({ shallow, from, to }) => {
     if (shallow) return;
+    if (to?.url.hash) return;
+    if (from && to && !moved(from.url, to.url)) return;
     const viewport = scrollAreaRef?.querySelector(
       '[data-slot="scroll-area-viewport"]',
     );
@@ -50,39 +49,14 @@
   });
 
   let { data, children }: LayoutProps = $props();
-  use.provide(Appearance, () => data.settings);
-  use.provide(Input, {
-    get value() {
-      return data.userPreferences;
+  $effect(() => data.settings.persist());
+  watch(
+    () => data.user?.id,
+    () => {
+      toast.dismiss();
     },
-    get settings() {
-      return data.settings;
-    },
-    get forced() {
-      return data.globalSettings?.image?.allowOnlyPublicImages ?? false;
-    },
-  });
-  const settings = $derived(data.settings);
-  $effect(() => settings.persist());
-  let user = $derived(data.user);
-  let sidebarGroups = $derived(data.sidebarGroups || []);
-  let isDemoMode = $derived(!!data.globalSettings?.demo?.enabled);
-  let userIsAdmin = $derived(isAdmin(user));
-
-  let showSidebar = $derived(!!user);
-
-  const identity = $derived(
-    JSON.stringify({ id: user?.id, roles: user?.roles.toSorted() }),
+    { lazy: true },
   );
-  const storage = $derived.by(() => {
-    void identity;
-    return usage();
-  });
-  use.provide(Usage, () => storage);
-  $effect.pre(() => {
-    void identity;
-    return () => toast.dismiss();
-  });
 </script>
 
 <svelte:head>
@@ -100,31 +74,26 @@
 
 <div
   class="relative flex h-screen"
-  use:mode={settings.mode}
-  use:theme={settings.theme}
+  use:mode={data.settings.mode}
+  use:theme={data.settings.theme}
 >
-  <Sidebar.Provider bind:open={settings.sidebar.expanded}>
-    {#key identity}
-      {#if showSidebar}
-        <StateProvider slices={{ Storage }}>
-          <AppSidebar
-            config={{
-              user: user || undefined,
-              groups: sidebarGroups,
-              showAdmin: userIsAdmin,
-              showSystemItems: true,
-              showUploadItem:
-                !!user || !!data.globalSettings?.access?.allowGuestUploads,
-            }}
-          />
-        </StateProvider>
-      {/if}
-    {/key}
+  <Sidebar.Provider bind:open={data.settings.sidebar.expanded}>
+    {#if account.signed}
+      <AppSidebar
+        config={{
+          user: account.user,
+          groups: data.sidebarGroups,
+          showAdmin: account.admin,
+          showSystemItems: true,
+          showUploadItem: account.signed || features.guestUploads,
+        }}
+      />
+    {/if}
     <Sidebar.Inset class="bg-transparent">
       <header
         class="group-has-data-[collapsible=icon]/sidebar-wrapper:h-12 flex h-16 shrink-0 items-center justify-between gap-2 transition-[width,height] ease-linear border-b border-muted relative"
       >
-        {#if showSidebar}
+        {#if account.signed}
           <div class="flex items-center px-4 pr-0 sm:px-4">
             <Sidebar.Trigger />
             <Separator
@@ -133,28 +102,24 @@
             />
           </div>
         {/if}
-        {#key identity}
-          <Navbar
-            user={user || undefined}
-            showLogo={!showSidebar}
-            showLoginButton={!user}
-            showUploadButton={!!user ||
-              !!data.globalSettings?.access?.allowGuestUploads}
-          >
-            {#snippet modeSwitch()}
-              <ModeSwitchHoverCard showPreferencesLink={!!user}>
-                <ModeSwitch
-                  checked={settings.dark}
-                  variant="default"
-                  animation="none"
-                  on={{ change: (mode) => (settings.mode = mode) }}
-                />
-              </ModeSwitchHoverCard>
-            {/snippet}
-          </Navbar>
-        {/key}
+        <Navbar
+          showLogo={!account.signed}
+          showLoginButton={!account.signed}
+          showUploadButton={account.signed || features.guestUploads}
+        >
+          {#snippet modeSwitch()}
+            <ModeSwitchHoverCard showPreferencesLink={account.signed}>
+              <ModeSwitch
+                checked={data.settings.dark}
+                variant="default"
+                animation="none"
+                on={{ change: (mode) => (data.settings.mode = mode) }}
+              />
+            </ModeSwitchHoverCard>
+          {/snippet}
+        </Navbar>
       </header>
-      {#if isDemoMode}
+      {#if features.demo?.enabled}
         <DemoNotice visible={true} />
       {/if}
       <div class="flex flex-1 flex-col min-h-0 relative">
@@ -164,18 +129,27 @@
           type="scroll"
           orientation="vertical"
         >
-          {#key identity}
-            <StateProvider>
-              {@render children?.()}
-            </StateProvider>
-          {/key}
+          <StateProvider
+            slices={{ Preferences }}
+            input={{
+              Preferences: {
+                get value() {
+                  return data.userPreferences;
+                },
+                get settings() {
+                  return data.settings;
+                },
+                get forced() {
+                  return features.publicOnly;
+                },
+              },
+            }}
+          >
+            {@render children?.()}
+          </StateProvider>
         </ScrollArea>
 
-        {#key identity}
-          <StateProvider slices={{ Updates }}>
-            <AppFooter />
-          </StateProvider>
-        {/key}
+        <AppFooter />
       </div>
     </Sidebar.Inset>
   </Sidebar.Provider>

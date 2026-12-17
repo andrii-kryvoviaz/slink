@@ -10,6 +10,7 @@ import {
   type Extension,
   Feed,
   type Listing,
+  type Seed,
   type Shared,
 } from '@slink/lib/state/core/feed/Feed.svelte';
 import {
@@ -51,6 +52,7 @@ export type Spec<T extends object, F, E extends object> = Sizing & {
   url?: Codec<F>;
   shared?: Binding<T, F, E>;
   extensions?: () => Extension<T, F>[];
+  after?: number;
   load: (
     query: Query,
     filter: F,
@@ -61,7 +63,7 @@ export type Spec<T extends object, F, E extends object> = Sizing & {
 
 export type Filter<F> = { readonly current: F };
 
-export type Data<T> = { listing: Listing<T> | null };
+export type Data<T> = { listing: Seed<T> };
 
 type Value<R> = [R] extends [never]
   ? undefined
@@ -154,6 +156,7 @@ export function listing<T extends object, F, E extends object>(
         load: (query, value, signal) =>
           spec.load(query, value, ApiClient, signal),
         stores: () => stores,
+        after: spec.after,
       },
       data.listing,
       {

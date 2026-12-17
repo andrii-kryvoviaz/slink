@@ -4,9 +4,9 @@
   import { mergeProps } from 'bits-ui';
 
   import { toast } from '#lib/utils/ui/toast-sonner.svelte.js';
-  import { page } from '$app/state';
   import Icon from '@iconify/svelte';
 
+  import { account } from '@slink/lib/auth/account.svelte';
   import { use } from '@slink/lib/state';
   import { Bookmarks } from '@slink/lib/state/bookmarks.svelte';
   import { Images } from '@slink/lib/state/entity';
@@ -53,17 +53,13 @@
   const count = $derived(status.bookmarkCount ?? 0);
   const isLoading = $derived(status.pending);
 
-  const currentUser = $derived(page.data.user ?? null);
-  const isOwnImage = $derived(currentUser?.id === imageOwnerId);
-  const isAuthenticated = $derived(!!currentUser);
+  const isOwnImage = $derived(account.is(imageOwnerId));
 
-  const handleClick = async (e: MouseEvent) => {
+  const handleClick = (e: MouseEvent) => {
     e.stopPropagation();
     e.preventDefault();
 
-    if (isLoading) return;
-
-    if (!isAuthenticated) {
+    if (!account.signed) {
       toast.info(messages.bookmark.signInRequired);
       return;
     }
@@ -73,15 +69,7 @@
       return;
     }
 
-    const id = imageId;
-    const value = !active;
-
-    try {
-      const changed = await model.set({ id, value, base: status });
-      if (changed && value) toast.success(messages.bookmark.added);
-    } catch {
-      toast.error(messages.bookmark.failedToUpdate);
-    }
+    void model.set({ id: imageId, value: !active, base: status });
   };
 
   const tooltipText = $derived(

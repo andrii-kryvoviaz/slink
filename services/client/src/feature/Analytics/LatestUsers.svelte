@@ -17,46 +17,44 @@
   import type { UserListFilter } from '@slink/api/Request/UserRequest';
 
   import { use } from '@slink/lib/state';
+  import { mutation } from '@slink/lib/state/core/mutation.svelte';
+  import { debounce, key } from '@slink/lib/state/core/operation';
   import { Users } from '@slink/lib/state/entity';
-  import { debounce } from '@slink/lib/utils/time/debounce';
 
   const users = use(Users);
   const timing = { search: 300 } as const;
-  let filterParams: UserListFilter = $state({
-    orderBy: 'createdAt',
-    order: 'desc',
-    limit: 6,
-  });
+  const limits = { users: 6 } as const;
+
+  let searchValue = $state('');
+  let term = $state('');
+
   const listing = users.query(
-    () => filterParams,
+    (): UserListFilter => ({
+      orderBy: 'createdAt',
+      order: 'desc',
+      limit: limits.users,
+      searchTerm: term,
+    }),
     (_signal, filter) => ApiClient.user.getUsers(1, filter),
   );
 
-  const delayed = debounce((search: string) => {
-    filterParams = { ...filterParams, searchTerm: search };
-  }, timing.search);
-  onDestroy(() => delayed.cancel());
-
-  const handleSearch = (event: Event) => {
-    const target = event.target as HTMLInputElement;
-    searchValue = target.value;
-
-    delayed(target.value);
-  };
+  const search = mutation((value: string) => {
+    term = value;
+  }).pipe(
+    key(() => 'search'),
+    debounce(timing.search),
+  );
+  onDestroy(() => search.cancel());
 
   const clearSearch = () => {
-    delayed.cancel();
+    search.cancel();
     searchValue = '';
-    filterParams = {
-      ...filterParams,
-      searchTerm: '',
-    };
+    term = '';
   };
 
   let isEmpty = $derived(listing.empty);
   let isLoaded = $derived(!listing.loading && !listing.error && !isEmpty);
   let isInitialLoading = $derived(listing.loading);
-  let searchValue = $state('');
 
   const shown = $derived(listing.items);
 
@@ -95,9 +93,14 @@
           <input
             type="text"
             placeholder="Search..."
-            bind:value={searchValue}
+            bind:value={
+              () => searchValue,
+              (value) => {
+                searchValue = value;
+                void search(value);
+              }
+            }
             class="w-36 sm:w-44 pl-9 pr-8 py-1.5 text-sm border border-border/60 dark:border-border-strong/60 rounded-full bg-input dark:bg-input/80 text-foreground placeholder-foreground-subtle focus:outline-none focus:ring-2 focus:ring-ring/20 focus:border-ring transition-all duration-200"
-            oninput={handleSearch}
             aria-label="Search users"
           />
           {#if searchValue}
@@ -153,7 +156,7 @@
             No users found
           </h3>
           <p class="text-sm text-foreground-muted max-w-xs">
-            {filterParams.searchTerm
+            {term
               ? 'Try adjusting your search terms'
               : 'Users will appear here once they join'}
           </p>
@@ -199,7 +202,7 @@
           {/each}
         </div>
 
-        {#if (listing.meta?.total ?? 0) > (filterParams.limit || 6)}
+        {#if (listing.meta?.total ?? 0) > limits.users}
           <div class="pt-4 mt-4 border-t border-border/60 dark:border-border">
             <a
               href="/admin/user"

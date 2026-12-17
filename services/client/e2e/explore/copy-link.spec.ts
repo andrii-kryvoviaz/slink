@@ -7,7 +7,7 @@ test.use({
 });
 
 test.describe('Image share link copy', () => {
-  test('owner copies the share link, which stays copied until the 2000ms reset', async ({
+  test('owner copies the share link, which stays copied until the 1500ms reset', async ({
     api,
     page,
     imageInfoPage,
@@ -32,7 +32,7 @@ test.describe('Image share link copy', () => {
       await imageInfoPage.shareLinkInput.inputValue(),
     );
 
-    await page.clock.runFor(1999);
+    await page.clock.runFor(1499);
     await expect(imageInfoPage.copiedShareLinkButton).toBeDisabled();
 
     await page.clock.runFor(1);

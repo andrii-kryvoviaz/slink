@@ -39,15 +39,6 @@
   const scope = use(Container);
   const current = use(Current);
 
-  let inputEl = $state<HTMLInputElement | null>(null);
-
-  $effect(() => {
-    if (current) {
-      current.registerInput(inputEl ?? undefined);
-      return () => current.registerInput(undefined);
-    }
-  });
-
   const currentValue = $derived(current ? current.searchTerm : (value ?? ''));
   const disabled = $derived(scope.disabled());
 
@@ -102,7 +93,7 @@
 
   {#if current?.autocomplete}
     <CommandPrimitive.Input
-      bind:ref={inputEl}
+      {@attach current?.input}
       bind:value={() => currentValue, applyValue}
       onkeydown={handleKeydown}
       onfocus={handleFocus}
@@ -114,7 +105,7 @@
     />
   {:else}
     <input
-      bind:this={inputEl}
+      {@attach current?.input}
       bind:value={() => currentValue, applyValue}
       onkeydown={handleKeydown}
       onfocus={handleFocus}

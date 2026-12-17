@@ -12,6 +12,8 @@
 
   import Icon from '@iconify/svelte';
 
+  import { use } from '@slink/lib/state';
+
   import { type ShareCardImage, ShareCardState } from './CardState.svelte';
 
   interface Props {
@@ -32,7 +34,7 @@
     onPublished,
   }: Props = $props();
 
-  const state = new ShareCardState({
+  const state = use(ShareCardState, {
     getImage: () => image,
     getFilter: () => filter,
     getResizeParams: () => resizeParams,

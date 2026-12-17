@@ -4,9 +4,7 @@
 
   import Icon from '@iconify/svelte';
 
-  import { mutation } from '@slink/lib/state/core/mutation.svelte';
-  import { firstViolationMessage } from '@slink/lib/utils/api/firstViolationMessage';
-  import { toast } from '@slink/lib/utils/ui/toast-sonner.svelte';
+  import { use } from '@slink/lib/state';
 
   import Item from './picker-item.svelte';
   import List from './picker-list.svelte';
@@ -17,6 +15,7 @@
     pickerHeaderTitleTheme,
   } from './picker.theme';
   import type { Binding, Control, Dialog, Query } from './picker.types';
+  import { Chooser } from './state.svelte';
 
   type Props = Binding<T> &
     Control & {
@@ -29,6 +28,7 @@
       subtext?: Snippet<[T]>;
       dialog: Snippet<[Dialog<T>]>;
       emptyCaption: Snippet;
+      errorCaption: Snippet;
       createFooter: Snippet;
       onChange?: (items: T[]) => void;
     };
@@ -54,73 +54,37 @@
     subtext: detail,
     dialog,
     emptyCaption,
+    errorCaption,
     createFooter,
     onChange,
   }: Props = $props();
 
-  let term = $state('');
-  let creation = $state<{ name: string } | null>(null);
-  let revision = 0;
-  const results = query(() => (open ? term : null));
-  const adding = mutation(
-    ({ name }: { name: string; version: number }) => create(name),
-    {
-      success: (item, { version }) => {
-        created(item);
-        if (version === revision) search('');
-      },
-      error: (cause) => {
-        toast.error(firstViolationMessage(cause, failure));
-      },
+  const chooser = use(Chooser<T>, {
+    get value() {
+      return value;
     },
-  );
-  $effect(() => adding.close);
+    get selection() {
+      return selection;
+    },
+    get failure() {
+      return failure;
+    },
+    get open() {
+      return open;
+    },
+    set open(next: boolean) {
+      open = next;
+    },
+    query: (term) => query(term),
+    create: (name) => create(name),
+    onOpen: () => onOpen?.(),
+    change: (items) => onChange?.(items),
+  });
 
-  function search(next: string) {
-    revision++;
-    term = next;
-  }
-
-  function change(next: boolean) {
-    if (next && !open) onOpen?.();
-    if (!next && !creation) search('');
-    open = next;
-  }
-
-  function close() {
-    search('');
-    open = false;
-  }
-
-  function resume() {
-    creation = null;
-    search('');
-    open = true;
-  }
-
-  function created(item: T) {
-    results.add(item);
-    if (!selection && !value?.some(({ id }) => id === item.id)) {
-      onChange?.([...(value ?? []), item]);
-    }
-  }
-
-  async function instant(name: string) {
-    await adding({ name, version: revision });
-  }
-
-  function toggle(item: T) {
-    if (selection) {
-      void selection.toggle(item);
-      return;
-    }
-    const items = value ?? [];
-    if (items.some(({ id }) => id === item.id)) {
-      onChange?.(items.filter(({ id }) => id !== item.id));
-    } else {
-      onChange?.([...items, item]);
-    }
-  }
+  const size = $derived.by(() => {
+    if (panel) return 'md';
+    return 'none';
+  });
 </script>
 
 {#snippet list()}
@@ -130,7 +94,7 @@
       <button
         type="button"
         class={pickerHeaderCloseTheme()}
-        onclick={close}
+        onclick={chooser.close}
         aria-label="Close"
       >
         <Icon icon="lucide:x" class="h-4 w-4" />
@@ -138,65 +102,65 @@
     </div>
   {/if}
   <List
-    bind:term={() => term, search}
-    items={results.items}
-    isLoading={results.loading}
+    bind:term={chooser.term}
+    items={chooser.results.items}
+    isLoading={chooser.results.loading}
+    creating={chooser.creating}
     {variant}
     {color}
     searchPlaceholder="Search"
     {emptyCaption}
     {createFooter}
-    create={results.error
+    create={chooser.results.error
       ? undefined
       : {
-          instant: selection ? undefined : instant,
-          exists: (name) => results.items.some((item) => matches(item, name)),
-          detailed: (name) => {
-            creation = { name };
-            open = false;
-          },
+          instant: selection ? undefined : chooser.instant,
+          exists: (name) =>
+            chooser.results.items.some((item) => matches(item, name)),
+          detailed: chooser.detail,
         }}
   >
     {#snippet children({ item, highlighted })}
       <Item
-        selected={selection?.state(item.id) ??
-          value?.some(({ id }) => id === item.id)}
-        isToggling={selection?.pending?.(item.id)}
-        disabled={disabled || selection?.pending?.(item.id)}
+        selected={chooser.selection.state(item.id)}
+        isToggling={chooser.selection.pending?.(item.id)}
+        disabled={disabled || chooser.selection.pending?.(item.id)}
         {variant}
         {color}
         {highlighted}
-        onclick={() => toggle(item)}
+        onclick={() => void chooser.selection.toggle(item)}
       >
         {@render label(item)}
         {#snippet subtext()}{@render detail?.(item)}{/snippet}
       </Item>
     {/snippet}
   </List>
-  {#if results.error && !results.loading}
-    <p role="alert" class="text-danger px-3 py-2 text-sm">{failure}</p>
+  {#if chooser.results.error && !chooser.results.loading}
+    <p role="alert" class="text-danger px-3 py-2 text-sm">
+      {@render errorCaption()}
+    </p>
   {/if}
 {/snippet}
 
 <Overlay
-  bind:open={() => open, change}
+  bind:open={() => chooser.open, chooser.show}
   variant="floating"
-  size="none"
+  {size}
   rounded="xl"
   triggerClass={hidden ? 'hidden' : undefined}
   triggerProps={{ child: trigger, disabled }}
   {contentProps}
 >
   {#if panel}
-    {@render panel(list, close)}
+    {@render panel(list, chooser.close)}
   {:else}
     {@render list()}
   {/if}
 </Overlay>
 
 {@render dialog({
-  open: creation !== null,
-  name: creation?.name ?? '',
-  created,
-  close: resume,
+  open: chooser.draft !== null,
+  name: chooser.draft ?? '',
+  created: chooser.add,
+  close: chooser.resume,
 })}

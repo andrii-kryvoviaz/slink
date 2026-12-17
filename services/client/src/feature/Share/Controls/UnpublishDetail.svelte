@@ -1,5 +1,6 @@
 <script lang="ts">
   import { controls } from '@slink/feature/Share/Controls/Popover.theme';
+  import { Panel } from '@slink/feature/Share/Controls/panel.svelte';
   import { Share } from '@slink/feature/Share/State/Context';
   import { Button } from '@slink/ui/components/button';
 
@@ -8,23 +9,12 @@
 
   import { use } from '@slink/lib/state';
 
-  interface Props {
-    onBack: () => void;
-    onConfirm: () => void | Promise<void>;
-  }
-
-  let { onBack, onConfirm }: Props = $props();
-
   const share = use(Share);
+  const panel = use(Panel);
 
-  const handleConfirm = async (): Promise<void> => {
-    if (share.unpublishing) {
-      return;
-    }
-
-    try {
-      await onConfirm();
-    } catch {}
+  const confirm = (): void => {
+    if (share.unpublishing) return;
+    void share.unpublish().then(panel.close, () => {});
   };
 
   const detail = controls.detail();
@@ -35,7 +25,7 @@
     <button
       type="button"
       class={detail.back()}
-      onclick={onBack}
+      onclick={panel.back}
       aria-label="Back to options"
       disabled={share.unpublishing}
     >
@@ -55,7 +45,7 @@
       variant="outline"
       size="sm"
       rounded="md"
-      onclick={onBack}
+      onclick={panel.back}
       disabled={share.unpublishing}
       class="flex-1"
     >
@@ -65,7 +55,7 @@
       variant="danger"
       size="sm"
       rounded="md"
-      onclick={handleConfirm}
+      onclick={confirm}
       loading={share.unpublishing}
       class="flex-1"
     >

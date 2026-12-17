@@ -1,13 +1,14 @@
-import { useThrottle, watch } from 'runed';
 import type { ZodType } from 'zod';
 
 import { SvelteMap } from 'svelte/reactivity';
 
 import { subscribe } from '@slink/lib/services/mercure.service';
+import { watch } from '@slink/lib/state/core/watch.svelte';
 import type { Store } from '@slink/lib/state/entity/store.svelte';
 
 import type { DeepPartial } from '@slink/utils/object/deepMerge';
 import { same } from '@slink/utils/object/same';
+import { throttle } from '@slink/utils/time/pace';
 
 import type { Feed } from './Feed.svelte';
 
@@ -44,7 +45,7 @@ export function live<
 
     const later = (delay: number) => {
       clearTimeout(timer);
-      timer = setTimeout(() => void refresh(), delay);
+      timer = setTimeout(() => refresh(), delay);
     };
 
     const run = async () => {
@@ -75,14 +76,15 @@ export function live<
         if (controller === current) controller = undefined;
         if (again && !feed.status.loading && !stopped) {
           again = false;
-          void refresh();
+          refresh();
         }
       }
     };
 
-    const refresh = useThrottle(run, timing.refresh);
+    const refresh = throttle(() => void run(), timing.refresh);
 
     const reset = () => {
+      refresh.cancel();
       controller?.abort();
       controller = undefined;
       clearTimeout(timer);
@@ -103,7 +105,7 @@ export function live<
         return;
       }
       arrivals.set(id, item);
-      void refresh();
+      refresh();
     };
 
     const root = $effect.root(() => {
@@ -125,7 +127,7 @@ export function live<
           }
           if (!loading && again && !controller) {
             again = false;
-            void refresh();
+            refresh();
           }
         },
         { lazy: true },
@@ -137,7 +139,7 @@ export function live<
       connected = true;
       sync = true;
       if (delay) later(delay);
-      else void refresh();
+      else refresh();
     });
 
     return () => {

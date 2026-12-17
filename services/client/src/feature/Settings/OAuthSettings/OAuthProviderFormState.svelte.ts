@@ -5,9 +5,10 @@ import type {
 } from '@slink/api/Resources/OAuthResource';
 
 import { type OAuthProvider, OAuthProviderConfig } from '@slink/lib/auth/oauth';
-import { context, use } from '@slink/lib/state';
-import { Providers } from '@slink/lib/state/Providers.svelte';
+import { use } from '@slink/lib/state';
 import { mutation } from '@slink/lib/state/core/mutation.svelte';
+import { failure, ignore, success } from '@slink/lib/state/core/operation';
+import { Providers } from '@slink/lib/state/entity';
 
 import { printErrorsAsToastMessage } from '@slink/utils/ui/printErrorsAsToastMessage';
 import { toast } from '@slink/utils/ui/toast-sonner.svelte';
@@ -27,15 +28,14 @@ function initial(provider?: OAuthProviderDetails): OAuthProviderFormData {
   };
 }
 
-export const Input = context<{
+export interface Input {
   readonly provider?: OAuthProviderDetails;
   readonly preset?: string;
-}>();
+}
 
 export class OAuthProviderFormState {
   private validation = $state<Record<string, string>>({});
-  constructor() {
-    const input = use(Input);
+  constructor(input: Input) {
     this.initialize(input.provider);
     if (input.preset) this.selectProvider(input.preset);
   }
@@ -55,22 +55,22 @@ export class OAuthProviderFormState {
   );
   fields = $state(initial());
 
-  private readonly command = use(Providers);
+  private readonly providers = use(Providers);
   private readonly save = mutation(
     async ({ data, id }: { data: OAuthProviderFormData; id?: string }) => {
-      if (id) await this.command.update(id, data);
-      else await this.command.create(data);
+      if (id) await this.providers.update(id, data);
+      else await this.providers.create(data);
     },
-    {
-      success: (_value, { id }) => {
-        toast.success(id ? 'Provider updated' : 'Provider created');
-      },
-      error: (error) => {
-        if (error instanceof ValidationException)
-          this.handleValidationError(error);
-        else if (error instanceof Error) printErrorsAsToastMessage(error);
-      },
-    },
+  ).pipe(
+    ignore(),
+    success((_value, { id }) => {
+      toast.success(id ? 'Provider updated' : 'Provider created');
+    }),
+    failure((error) => {
+      if (error instanceof ValidationException)
+        this.handleValidationError(error);
+      else if (error instanceof Error) printErrorsAsToastMessage(error);
+    }),
   );
 
   readonly isEditMode: boolean = $derived(this._editingProvider !== null);
@@ -87,7 +87,6 @@ export class OAuthProviderFormState {
   }
 
   initialize(provider?: OAuthProviderDetails) {
-    if (this.save.pending) return;
     this._editingProvider = provider ?? null;
     const slug = provider?.slug ?? 'custom';
     this._preset = OAuthProviderConfig.resolve(
@@ -98,7 +97,6 @@ export class OAuthProviderFormState {
   }
 
   selectProvider(slug: string) {
-    if (this.isSubmitting) return;
     this._preset = OAuthProviderConfig.resolve(slug);
     this.fields = initial();
     if (!this._preset.isCustom) {
@@ -118,10 +116,17 @@ export class OAuthProviderFormState {
   }
 
   async submit(): Promise<boolean> {
-    if (this.save.pending || !this._preset.slug) return false;
+    if (!this._preset.slug) return false;
 
-    const slug = this._preset.isCustom ? this.fields.slug : this._preset.slug;
-    const name = this._preset.isCustom ? this.fields.name : this._preset.name;
+    let slug: string;
+    let name: string;
+    if (this._preset.isCustom) {
+      slug = this.fields.slug;
+      name = this.fields.name;
+    } else {
+      slug = this._preset.slug;
+      name = this._preset.name;
+    }
 
     const data: OAuthProviderFormData = {
       ...this.fields,

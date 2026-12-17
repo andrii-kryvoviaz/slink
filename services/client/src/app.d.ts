@@ -3,6 +3,7 @@
 import type { AppSidebarGroup } from '@slink/feature/Navigation/Sidebar/types';
 
 import type { ApiClientType } from '@slink/api/Client';
+import type { StorageUsageResponse } from '@slink/api/Resources/StorageResource';
 import type { UserPreferencesResponse } from '@slink/api/Response/User/UserPreferencesResponse';
 
 import type { CookieManager } from '@slink/lib/auth/CookieManager';
@@ -38,6 +39,9 @@ declare global {
       gatewayUrl: string;
       sidebarGroups?: AppSidebarGroup[];
       version?: string;
+      storage?: Promise<
+        { usage: StorageUsageResponse | null } | { failed: true }
+      > | null;
       uploadPolicy?: UploadPolicy;
       user?: User | null;
     }

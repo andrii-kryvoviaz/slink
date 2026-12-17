@@ -5,13 +5,14 @@
 
   import Icon from '@iconify/svelte';
 
+  import type { ShareFormat } from '@slink/lib/settings';
   import { use } from '@slink/lib/state';
+  import { Copy } from '@slink/lib/state/core/copy.svelte';
   import { Shares } from '@slink/lib/state/shares.svelte';
   import { messages } from '@slink/lib/utils/i18n/messages/toast.language';
 
   import { toast } from '@slink/utils/ui/toast-sonner.svelte';
 
-  import { ShareFormatCopyState } from '../ShareFormat/ShareFormatCopyState.svelte';
   import SplitCopyControl from '../ShareFormat/SplitCopyControl.svelte';
   import { copyImageWithFormat } from '../ShareFormat/copyImageWithFormat';
   import {
@@ -41,10 +42,9 @@
     }
   };
 
-  const formatCopy = new ShareFormatCopyState(
-    (format) => copyImageWithFormat(image, format, resolve),
-    1500,
-  );
+  const formatCopy = use(Copy<ShareFormat>, {
+    write: (format) => copyImageWithFormat(image, format, resolve),
+  });
 
   const isDisabled = $derived(formatCopy.copying || formatCopy.copied);
 

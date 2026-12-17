@@ -5,11 +5,16 @@ import { calendarDayKey } from '#lib/utils/date.svelte.js';
 
 import type { NotificationItem } from '@slink/api/Response';
 
-import { Feed, type Initial } from '@slink/lib/state/core/feed/Feed.svelte';
+import {
+  Feed,
+  type Initial,
+  type Seed,
+} from '@slink/lib/state/core/feed/Feed.svelte';
 import { limits } from '@slink/lib/state/core/feed/paging';
 import * as listings from '@slink/lib/state/feed/listings';
 import { Unread } from '@slink/lib/state/notification/Unread.svelte';
 
+import { Late } from '@slink/utils/async/late';
 import {
   type NotificationFilterId,
   NotificationGrouping,
@@ -25,11 +30,12 @@ export class Notifications {
 
   constructor(initial: () => Input) {
     const { listing } = initial();
-    const { key, paging, load } = listings.inbox;
+    const { key, paging, load, after } = listings.inbox;
     this.feed = new Feed<NotificationItem, NotificationFilterId>(
       {
         key,
         paging,
+        after,
         load: (query, filter, signal) => {
           const read = () => {
             if (filter === 'unread' && query.page > 1)
@@ -48,11 +54,14 @@ export class Notifications {
     onDestroy(this.unread.cancel);
     $effect(() => {
       const listing = initial().listing;
-      untrack(() => {
-        if (listing?.data.length && !this.isFiltered)
-          void this.unread.refresh();
-      });
+      untrack(() => void this.prime(listing));
     });
+  }
+
+  private async prime(seed: Seed<NotificationItem>) {
+    let listing = seed;
+    if (listing instanceof Late) listing = await listing.promise;
+    if (listing?.data.length && !this.isFiltered) void this.unread.refresh();
   }
 
   private async window(page: number, limit: number, signal: AbortSignal) {

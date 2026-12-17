@@ -1,6 +1,11 @@
 <script lang="ts">
   import { getLicenseLabels } from '@slink/feature/Image';
-  import { Loader, ThemePicker, ThemePreview } from '@slink/feature/Layout';
+  import {
+    Loader,
+    Title as PageTitle,
+    ThemePicker,
+    ThemePreview,
+  } from '@slink/feature/Layout';
   import { SettingItem, SettingsSection } from '@slink/feature/Settings';
   import { Notice, Subtitle, Title } from '@slink/feature/Text';
   import { Select } from '@slink/ui/components';
@@ -16,19 +21,19 @@
   import type { User } from '@slink/lib/auth/Type/User';
   import { LandingPage } from '@slink/lib/enum/LandingPage';
   import type { License } from '@slink/lib/enum/License';
+  import { features } from '@slink/lib/settings';
   import { Locale } from '@slink/lib/settings/Settings.enums';
   import type { UploadPolicy } from '@slink/lib/settings/UploadPolicy';
   import { themes } from '@slink/lib/settings/themes.svelte';
   import { use } from '@slink/lib/state';
 
   import type { ActionData } from './$types';
-  import { Editor, Input } from './Editor.svelte';
+  import { Editor } from './Editor.svelte';
 
   interface PageData {
     user: User;
     preferences: UserPreferencesResponse | null;
     licenses: License[];
-    licensingEnabled: boolean;
     uploadPolicy: UploadPolicy;
   }
 
@@ -39,7 +44,7 @@
 
   let { data, form }: Props = $props();
 
-  use.provide(Input, {
+  const formState = use(Editor, {
     get form() {
       return form;
     },
@@ -47,12 +52,9 @@
       return data.preferences;
     },
   });
-  const formState = use(Editor);
-
-  let licenses = $derived(data.licenses);
 
   let selectedLicenseInfo = $derived(
-    licenses.find((l) => l.id === formState.license),
+    data.licenses.find((l) => l.id === formState.license),
   );
 
   const visibilityOptions = [
@@ -85,7 +87,7 @@
   ];
 
   const licenseOptions = $derived(
-    licenses.map((license) => ({
+    data.licenses.map((license) => ({
       value: license.id,
       label: getLicenseLabels(license.id).title,
     })),
@@ -96,9 +98,7 @@
   );
 </script>
 
-<svelte:head>
-  <title>Preferences | Slink</title>
-</svelte:head>
+<PageTitle name="Preferences" />
 
 <div
   class="flex flex-col w-full max-w-2xl px-6 py-8"
@@ -233,7 +233,7 @@
         </SettingItem>
       </SettingsSection>
 
-      {#if data.licensingEnabled}
+      {#if features.licensing}
         <SettingsSection>
           {#snippet title()}
             Image Licensing

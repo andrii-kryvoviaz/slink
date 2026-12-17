@@ -1,16 +1,20 @@
-import { watch } from 'runed';
-
 import { SvelteSet } from 'svelte/reactivity';
 
-import { SkeletonManager } from '@slink/lib/state/core/SkeletonConfig.svelte';
 import { Entities } from '@slink/lib/state/core/entities.svelte';
+import {
+  type Deferred,
+  type Reader,
+  defer,
+} from '@slink/lib/state/core/operation';
 import {
   type Read,
   all,
   resource,
 } from '@slink/lib/state/core/resource.svelte';
+import { watch } from '@slink/lib/state/core/watch.svelte';
 import { Overlay } from '@slink/lib/state/entity/overlay.svelte';
 
+import { Late } from '@slink/utils/async/late';
 import type { DeepPartial } from '@slink/utils/object/deepMerge';
 import { same } from '@slink/utils/object/same';
 
@@ -25,9 +29,8 @@ import {
 export const timing = { search: 300 } as const;
 
 export type Listing<T> = { data: T[]; meta: Metadata };
-export type Initial<T, Data = object> = Data & {
-  listing: Listing<T> | null;
-};
+export type Seed<T> = Listing<T> | Late<Listing<T> | null> | null;
+export type Initial<T, Data = object> = Data & { listing: Seed<T> };
 
 export type Extension<T extends object, F> = (feed: Feed<T, F>) => () => void;
 
@@ -44,6 +47,7 @@ export type Source<T, F> = {
   paging: Paging;
   load: (query: Query, filter: F, signal: AbortSignal) => Promise<Listing<T>>;
   stores?: () => Shared<T>[];
+  after?: number;
 };
 
 export type Table = {
@@ -60,7 +64,7 @@ export type Inputs<T extends object, F> = {
 
 type Settings<F> = { filter: F; size: number };
 type Range = { from: number; to: number };
-type Previous = { chunks: Read<Chunk>[]; sticky: boolean };
+type Previous = { pages: Chunk[]; sticky: boolean };
 
 function span({ from, to }: Range) {
   return Array.from({ length: to - from + 1 }, (_, index) => from + index);
@@ -68,7 +72,7 @@ function span({ from, to }: Range) {
 
 export class Feed<T extends object, F = undefined> {
   private readonly entities: Entities<T>;
-  readonly skeleton = new SkeletonManager();
+  private readonly delay: Reader<undefined, Chunk, Deferred>;
   private readonly local = new Overlay<T>();
   private readonly stores: Shared<T>[];
   private readonly jobs = new SvelteSet<Promise<unknown>>();
@@ -85,7 +89,7 @@ export class Feed<T extends object, F = undefined> {
     void this.query;
     return new Map<number, Read<Chunk>>();
   });
-  private previous = $state.raw<Previous>({ chunks: [], sticky: false });
+  private previous = $state.raw<Previous>({ pages: [], sticky: false });
   private filled = 0;
 
   readonly shown = $derived(
@@ -93,16 +97,17 @@ export class Feed<T extends object, F = undefined> {
   );
   readonly status = $derived(all(this.shown));
   readonly busy = $derived(this.status.loading || this.jobs.size > 0);
-  private readonly visible = $derived.by(() => {
+  private readonly fallback = $derived.by(() => {
     const settled = this.shown.some((chunk) => chunk.value !== undefined);
     const failed = this.previous.sticky && this.status.error !== undefined;
-    if (!settled && (this.status.loading || failed)) {
-      return this.previous.chunks;
-    }
-    return this.shown;
+    return !settled && (this.status.loading || failed);
+  });
+  private readonly loaded = $derived.by(() => {
+    if (this.fallback) return this.previous.pages;
+    return this.shown.flatMap((chunk) => chunk.value ?? []);
   });
   private readonly rows = $derived.by(() =>
-    this.entities.pick(this.visible.flatMap((chunk) => chunk.value?.ids ?? [])),
+    this.entities.pick(this.loaded.flatMap((page) => page.ids)),
   );
   readonly items = $derived.by(() =>
     this.rows.flatMap((row) => this.view(row) ?? []),
@@ -110,7 +115,7 @@ export class Feed<T extends object, F = undefined> {
   private readonly holes = $derived(this.rows.length - this.items.length);
   readonly pages = $derived.by(() => {
     const { size } = this.query;
-    const last = this.visible.at(-1)?.value;
+    const last = this.loaded.at(-1);
     const total = last?.meta.total ?? 0;
     const currentPage = last?.query.page ?? this.range.to;
     return {
@@ -124,23 +129,20 @@ export class Feed<T extends object, F = undefined> {
     };
   });
 
-  constructor(
-    source: Source<T, F>,
-    initial: Listing<T> | null,
-    inputs: Inputs<T, F>,
-  ) {
+  constructor(source: Source<T, F>, initial: Seed<T>, inputs: Inputs<T, F>) {
     this.source = source;
     this.inputs = inputs;
     this.paging = source.paging;
     this.entities = new Entities(source.key);
     this.stores = source.stores?.() ?? [];
     this.query = $state.raw({ filter: this.filter, size: this.size });
-    if (initial) {
+    this.delay = defer({ after: source.after, late: initial instanceof Late });
+    if (initial instanceof Late) {
+      this.wait(initial);
+    } else if (initial) {
       this.seed(initial, this.mark(true));
-      this.skeleton.reset(false);
     } else {
       this.mark(true).close();
-      this.skeleton.reset();
     }
     watch(
       () => ({ filter: this.filter, size: this.size }),
@@ -155,18 +157,15 @@ export class Feed<T extends object, F = undefined> {
       ({ holes, busy }) => {
         if (holes < this.filled) this.filled = holes;
         if (busy || holes <= this.filled) return;
+        const missing = holes - this.filled;
         this.filled = holes;
-        this.paging.fill(this.shown);
+        this.paging.fill({
+          shown: this.shown,
+          missing,
+          more: this.more,
+          grow: this.grow,
+        });
       },
-    );
-    watch(
-      () => this.status.loading,
-      (loading) => {
-        if (!loading) return this.skeleton.finish();
-        this.skeleton.cancel();
-        if (!this.items.length) this.skeleton.start();
-      },
-      { lazy: true },
     );
   }
 
@@ -192,7 +191,6 @@ export class Feed<T extends object, F = undefined> {
     return () => {
       for (const stop of stops) stop();
       watching();
-      this.skeleton.reset(false);
     };
   }
 
@@ -201,7 +199,7 @@ export class Feed<T extends object, F = undefined> {
   }
 
   get more() {
-    return this.paging.more(this.visible.at(-1)?.value, this.query.size);
+    return this.paging.more(this.loaded.at(-1), this.query.size);
   }
 
   get ready() {
@@ -209,11 +207,15 @@ export class Feed<T extends object, F = undefined> {
   }
 
   get replacing() {
-    return this.status.loading && this.visible !== this.shown;
+    return this.status.loading && this.fallback;
+  }
+
+  get late() {
+    return this.delay.state.late;
   }
 
   get isEmpty() {
-    return this.ready && !this.items.length && !this.skeleton.isVisible;
+    return this.ready && !this.items.length && !this.late;
   }
 
   get(id: string) {
@@ -255,18 +257,21 @@ export class Feed<T extends object, F = undefined> {
     });
   }
 
-  next = () => {
+  next = () => this.grow(this.query.size);
+
+  private grow = (limit: number) => {
     if (!this.ready || !this.more) return;
-    const value = this.fresh(this.range.to + 1);
-    this.range = { ...this.range, to: this.range.to + 1 };
+    const number = this.range.to + 1;
+    const value = this.fresh(number, this.request(number, limit));
+    this.range = { ...this.range, to: number };
     return value.run();
   };
 
   page = (number: number) => {
     const { from, to } = this.range;
     if (from === number && to === number && this.status.loading) return;
-    this.previous = { chunks: this.visible, sticky: true };
-    const value = this.fresh(number);
+    this.previous = { pages: this.loaded, sticky: true };
+    const value = this.fresh(number, this.deferred(number));
     this.range = { from: number, to: number };
     return value.run();
   };
@@ -274,16 +279,13 @@ export class Feed<T extends object, F = undefined> {
   restart = () => this.reset({ ...this.query });
 
   clear() {
-    this.previous = { chunks: [], sticky: false };
+    this.previous = { pages: [], sticky: false };
     this.query = { filter: this.filter, size: this.size };
   }
 
   refresh = () => this.status.run();
 
-  retry = () =>
-    Promise.all(
-      this.shown.filter((chunk) => chunk.failed).map((chunk) => chunk.run()),
-    );
+  retry = () => this.status.retry();
 
   remove(ids: readonly string[]) {
     this.local.remove(ids);
@@ -304,23 +306,65 @@ export class Feed<T extends object, F = undefined> {
       () => undefined,
       (signal) => this.read(1, signal, limit),
       chunk,
-    );
+    ).pipe(this.delay);
     this.chunks = new Map([[1, value]]);
     this.range = { from: 1, to: 1 };
   }
 
+  private wait(late: Late<Listing<T> | null>) {
+    let pending: Late<Listing<T> | null> | undefined = late;
+    const value = resource(
+      () => undefined,
+      async (signal) => {
+        const current = pending;
+        pending = undefined;
+        if (!current) return this.read(1, signal);
+        const chunk = await this.stream(current.promise, signal);
+        return chunk ?? this.read(1, signal);
+      },
+    ).pipe(this.delay);
+    this.chunks = new Map([[1, value]]);
+  }
+
+  private async stream(
+    promise: Promise<Listing<T> | null>,
+    signal: AbortSignal,
+  ): Promise<Chunk | undefined> {
+    const settle = this.mark(true);
+    try {
+      const listing = await promise;
+      signal.throwIfAborted();
+      if (!listing) return;
+      const ids = this.entities.merge(listing.data);
+      settle(ids);
+      const query = this.paging.query(1, undefined, this.query.size);
+      return { query, meta: listing.meta, ids };
+    } finally {
+      settle.close();
+    }
+  }
+
   private reset(query: Settings<F>) {
-    this.previous = { chunks: this.visible, sticky: false };
+    this.previous = { pages: this.loaded, sticky: false };
     this.query = query;
   }
 
-  private fresh(number: number) {
-    const value = resource(
-      () => undefined,
-      (signal) => this.read(number, signal),
-    );
+  private fresh(number: number, value: Read<Chunk>) {
     this.chunks = new Map(this.chunks).set(number, value);
     return value;
+  }
+
+  private request(number: number, limit = this.query.size) {
+    return resource(
+      () => undefined,
+      (signal) => this.read(number, signal, limit),
+    );
+  }
+
+  private deferred(number: number) {
+    const value = this.request(number);
+    if (this.previous.pages.some((page) => page.ids.length)) return value;
+    return value.pipe(this.delay);
   }
 
   private view(row: T) {
@@ -333,12 +377,7 @@ export class Feed<T extends object, F = undefined> {
   }
 
   private chunk(number: number) {
-    const value =
-      this.chunks.get(number) ??
-      resource(
-        () => undefined,
-        (signal) => this.read(number, signal),
-      );
+    const value = this.chunks.get(number) ?? this.deferred(number);
     this.chunks.set(number, value);
     return value;
   }

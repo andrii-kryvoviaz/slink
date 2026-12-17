@@ -8,45 +8,29 @@
     EmptyState,
     ExploreSkeleton,
     GhostPreview,
+    Title,
     ViewModeToggle,
   } from '@slink/feature/Layout';
   import { SearchBar } from '@slink/feature/Search';
   import * as Feed from '@slink/feeds/core';
   import { Button } from '@slink/ui/components/button';
-  import { watch } from 'runed';
 
   import Icon from '@iconify/svelte';
   import { fade } from 'svelte/transition';
 
-  import { isAdmin } from '@slink/lib/auth/utils';
-  import { supportedViewModes } from '@slink/lib/settings';
+  import { account } from '@slink/lib/auth/account.svelte';
+  import { features, supportedViewModes } from '@slink/lib/settings';
   import * as listings from '@slink/lib/state/feed/listings';
 
   import type { PageProps } from './$types';
 
   let { data }: PageProps = $props();
 
-  const settings = $derived(data.settings);
-
-  const userIsAdmin = $derived(isAdmin(data.user));
-  const licensingEnabled = $derived(
-    data.globalSettings?.image?.enableLicensing ?? false,
-  );
-
   const { feed, filter } = listings.explore.open(data);
   const clear = () => filter.set({});
-
-  watch(
-    () => filter.current,
-    (next) => {
-      if (!next.searchTerm) void clear();
-    },
-  );
 </script>
 
-<svelte:head>
-  <title>Explore Gallery | Slink</title>
-</svelte:head>
+<Title name="Explore Gallery" />
 
 <Feed.Viewer {feed} media={(image) => image}>
   <main in:fade={{ duration: 500 }} class="min-h-full">
@@ -60,31 +44,31 @@
           onclear={clear}
         />
         <ViewModeToggle
-          value={settings.explore.viewMode}
+          value={data.settings.explore.viewMode}
           modes={supportedViewModes.explore}
           size="xl"
           labelMode="active"
           on={{
             change: (mode) => {
-              settings.explore.viewMode = mode;
+              data.settings.explore.viewMode = mode;
             },
           }}
         />
       </div>
 
-      <Feed.Layout mode={settings.explore.viewMode}>
+      <Feed.Layout mode={data.settings.explore.viewMode}>
         <Feed.Mode is="grid">
           <ExploreGridView
             items={feed.items}
-            {licensingEnabled}
-            {userIsAdmin}
+            licensingEnabled={features.licensing}
+            userIsAdmin={account.admin}
           />
         </Feed.Mode>
         <Feed.Mode is="list">
           <ExploreListView
             items={feed.items}
-            {licensingEnabled}
-            {userIsAdmin}
+            licensingEnabled={features.licensing}
+            userIsAdmin={account.admin}
           />
         </Feed.Mode>
         <Feed.Content>
@@ -102,7 +86,7 @@
                   description="Public images from everyone on this instance show up here. Yours could be first."
                 >
                   {#snippet preview()}
-                    <GhostPreview mode={settings.explore.viewMode} />
+                    <GhostPreview mode={data.settings.explore.viewMode} />
                   {/snippet}
                   {#snippet action()}
                     <Button

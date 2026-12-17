@@ -45,7 +45,7 @@
 </script>
 
 <Item {share}>
-  {#snippet children(state)}
+  {#snippet children()}
     <div class={theme.row()}>
       <div class={theme.content()}>
         {#if dimensionsLabel}
@@ -81,10 +81,7 @@
       </span>
 
       <div class={theme.actions()}>
-        <SharePopover
-          triggerLabel="Share actions"
-          onUnpublish={state.unpublish}
-        >
+        <SharePopover triggerLabel="Share actions" unpublishable>
           {#snippet trigger()}
             <Button
               variant="invisible"

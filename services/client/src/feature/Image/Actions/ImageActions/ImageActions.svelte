@@ -1,8 +1,5 @@
 <script lang="ts">
-  import {
-    type ImageActionsState,
-    createImageActionsState,
-  } from '@slink/feature/Image/Actions/ImageActionsState.svelte';
+  import { ImageActionsState } from '@slink/feature/Image/Actions/ImageActionsState.svelte';
   import {
     Actions,
     type ImageActionTarget,
@@ -20,14 +17,9 @@
     children: Snippet<[ImageActionsState]>;
   }
 
-  let {
-    image = $bindable(),
-    layout = 'default',
-    compactAnchor,
-    children,
-  }: Props = $props();
+  let { image, layout = 'default', compactAnchor, children }: Props = $props();
 
-  const actions = createImageActionsState({
+  const actions = use(ImageActionsState, {
     getImage: () => image,
   });
 

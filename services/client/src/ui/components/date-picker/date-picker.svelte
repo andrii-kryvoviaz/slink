@@ -55,31 +55,8 @@
     );
   };
 
-  const sameCalendarDay = (
-    a: DateValue | undefined,
-    b: DateValue | undefined,
-  ): boolean => {
-    if (!a && !b) {
-      return true;
-    }
-
-    if (!a || !b) {
-      return false;
-    }
-
-    return a.compare(b) === 0;
-  };
-
   let open = $state(false);
-  let calendarValue: DateValue | undefined = $state(toDateValue(value));
-
-  $effect(() => {
-    const next = toDateValue(value);
-
-    if (!sameCalendarDay(next, calendarValue)) {
-      calendarValue = next;
-    }
-  });
+  let calendarValue = $derived(toDateValue(value));
 
   const handleValueChange = (next: DateValue | undefined): void => {
     value = next ? new Date(next.year, next.month - 1, next.day) : null;

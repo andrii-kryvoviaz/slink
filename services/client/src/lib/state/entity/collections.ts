@@ -20,17 +20,15 @@ export class Collections extends Scoped<CollectionResponse> {
   }
 
   item(id: () => string) {
-    const run = action(id);
+    const bind = action(id, () =>
+      toast.error(messages.collection.failedToDelete),
+    );
     const pending = () => this.pending(id());
     return {
       get pending() {
         return pending();
       },
-      remove: (images: boolean) =>
-        run(
-          (id) => this.erase(id, images),
-          () => toast.error(messages.collection.failedToDelete),
-        ),
+      remove: bind(this.erase, (images: boolean) => ({ images })),
       rename: (fields: Parameters<typeof ApiClient.collection.update>[1]) =>
         this.update(id(), fields),
     };
@@ -67,29 +65,35 @@ export class Collections extends Scoped<CollectionResponse> {
     await ApiClient.collection.removeItem(id, item);
     this.signal.throwIfAborted();
   };
-  update(
-    id: string,
-    fields: Parameters<typeof ApiClient.collection.update>[1],
-  ) {
-    return this.commands.run([id], async () => ({
+  private readonly revision = this.commands.command(
+    async ({
+      id,
+      fields,
+    }: {
+      id: string;
+      fields: Parameters<typeof ApiClient.collection.update>[1];
+    }) => ({
       value: undefined,
       changes: [
         {
-          kind: 'patch',
+          kind: 'patch' as const,
           id,
           value: await ApiClient.collection.update(id, fields),
         },
       ],
-    }));
-  }
-  erase(id: string, images: boolean) {
-    return this.commands.run(
-      [id],
-      async () => {
-        await ApiClient.collection.remove(id, images);
-        return { value: undefined, changes: [{ kind: 'remove', id }] };
-      },
-      timing.minimum,
-    );
+    }),
+  );
+  readonly erase = this.commands.command(
+    async ({ id, images }: { id: string; images: boolean }) => {
+      await ApiClient.collection.remove(id, images);
+      return { value: undefined, changes: [{ kind: 'remove' as const, id }] };
+    },
+    { min: timing.minimum },
+  );
+  update(
+    id: string,
+    fields: Parameters<typeof ApiClient.collection.update>[1],
+  ) {
+    return this.revision({ id, fields });
   }
 }

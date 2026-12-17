@@ -98,10 +98,6 @@
       removeTag(selectedTags[selectedTags.length - 1].id);
     }
   };
-
-  $effect(() => {
-    if (disabled) isOpen = false;
-  });
 </script>
 
 <Filter.Search

@@ -10,6 +10,7 @@
     EmptyState,
     GhostFolders,
     PageHeader,
+    Title,
     ViewModeToggle,
   } from '@slink/feature/Layout';
   import * as Feed from '@slink/feeds/core';
@@ -31,7 +32,6 @@
   import type { PageProps } from './$types';
 
   let { data }: PageProps = $props();
-  const settings = $derived(data.settings);
   let creating = $state(false);
 
   const search = new Search(data.term);
@@ -40,9 +40,7 @@
   });
 </script>
 
-<svelte:head>
-  <title>Collections | Slink</title>
-</svelte:head>
+<Title name="Collections" />
 
 {#snippet menu(collection: CollectionResponse)}
   <div class="flex items-center justify-end">
@@ -59,11 +57,11 @@
           {#snippet subtitle()}Organize your images into albums{/snippet}
           {#snippet actions()}
             <ViewModeToggle
-              value={settings.collections.viewMode}
+              value={data.settings.collections.viewMode}
               modes={supportedViewModes.collections}
               on={{
                 change: (mode) => {
-                  settings.collections.viewMode = mode;
+                  data.settings.collections.viewMode = mode;
                 },
               }}
             />
@@ -77,7 +75,7 @@
         </PageHeader>
       </div>
 
-      <Feed.Layout mode={settings.collections.viewMode}>
+      <Feed.Layout mode={data.settings.collections.viewMode}>
         <Feed.Mode is="grid">
           <CollectionGridView items={feed.items} actions={menu} />
         </Feed.Mode>

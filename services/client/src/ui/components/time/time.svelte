@@ -1,7 +1,7 @@
 <script lang="ts">
-  import { IsMounted } from 'runed';
-
   import type { HTMLTimeAttributes } from 'svelte/elements';
+
+  import { Mounted } from '@slink/utils/ui/mounted.svelte';
 
   type Props = Omit<HTMLTimeAttributes, 'datetime' | 'children'> & {
     date: Date;
@@ -10,7 +10,7 @@
 
   let { date, format, ...rest }: Props = $props();
 
-  const mounted = new IsMounted();
+  const mounted = new Mounted();
 </script>
 
 <time {...rest} datetime={date.toISOString()}>

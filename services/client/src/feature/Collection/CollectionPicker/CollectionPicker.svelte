@@ -58,6 +58,7 @@
   onChange={(items) => (value = items)}
 >
   {#snippet emptyCaption()}Your collections will appear here{/snippet}
+  {#snippet errorCaption()}{messages.collection.failedToLoad}{/snippet}
   {#snippet createFooter()}Create collection{/snippet}
   {#snippet children(item)}{item.name}{/snippet}
   {#snippet dialog(dialog)}

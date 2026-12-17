@@ -2,6 +2,7 @@
   import {
     EmptyState,
     PageHeader,
+    Title,
     ViewModeToggle,
   } from '@slink/feature/Layout';
   import { UserGridView, UsersSkeleton } from '@slink/feature/User';
@@ -18,16 +19,11 @@
 
   let { data }: PageProps = $props();
 
-  const settings = $derived(data.settings);
-  const loggedInUser = $derived(data.user);
-
   const { feed } = listings.users.open(data);
-  const columns = createUserColumns({ getLoggedInUser: () => loggedInUser });
+  const columns = createUserColumns();
 </script>
 
-<svelte:head>
-  <title>Users | Slink Admin</title>
-</svelte:head>
+<Title name="Users" />
 
 <Feed.Root {feed}>
   <div class="min-h-full p-6 w-full">
@@ -38,11 +34,11 @@
           {#snippet subtitle()}Manage user accounts and permissions{/snippet}
           {#snippet actions()}
             <ViewModeToggle
-              value={settings.userAdmin.viewMode}
+              value={data.settings.userAdmin.viewMode}
               modes={supportedViewModes.userAdmin}
               on={{
                 change: (mode) => {
-                  settings.userAdmin.viewMode = mode;
+                  data.settings.userAdmin.viewMode = mode;
                 },
               }}
             />
@@ -51,10 +47,10 @@
       </div>
 
       <div in:fade={{ duration: 400, delay: 200 }}>
-        <Feed.Layout mode={settings.userAdmin.viewMode}>
+        <Feed.Layout mode={data.settings.userAdmin.viewMode}>
           <Feed.Mode is="grid">
             <div class="min-h-100 w-full">
-              <UserGridView users={feed.items} {loggedInUser} />
+              <UserGridView users={feed.items} />
             </div>
           </Feed.Mode>
           <Feed.Table is="list" {columns}>

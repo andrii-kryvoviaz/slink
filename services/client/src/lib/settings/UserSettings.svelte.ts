@@ -7,8 +7,10 @@ import {
   settingsKeys,
 } from '@slink/lib/settings/Schema';
 import { Mode } from '@slink/lib/settings/Settings.enums';
-import { settingsPolicy } from '@slink/lib/settings/SettingsPolicy';
-import { context } from '@slink/lib/state/use';
+import {
+  resolveSettingsCookies,
+  settingsPolicy,
+} from '@slink/lib/settings/SettingsPolicy';
 
 import { cookie } from '@slink/utils/http/cookie';
 
@@ -31,8 +33,6 @@ export type CollectionLoadStrategy = CollectionsState['loadStrategy'];
 export type TableKeySettings = TableState[keyof TableState];
 
 export type CookieSettings = Partial<Settings>;
-
-export const Appearance = context<() => UserSettings>();
 
 function fresh<K extends SettingsKey>(key: K): Settings[K] {
   return structuredClone(defaultSettings[key]);
@@ -77,6 +77,10 @@ export class UserSettings implements Settings {
 
   constructor(initial: CookieSettings) {
     this.apply(initial);
+  }
+
+  static read(): UserSettings {
+    return new UserSettings(resolveSettingsCookies((name) => cookie.get(name)));
   }
 
   private apply(data: CookieSettings): void {

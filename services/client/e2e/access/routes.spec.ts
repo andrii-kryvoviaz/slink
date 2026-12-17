@@ -4,6 +4,7 @@ import { expect, test } from '../fixtures/auth.fixture';
 import { unique } from '../helpers/accounts';
 import { provisionUser } from '../helpers/provisioning';
 import { signInContext } from '../helpers/session';
+import { live } from '../helpers/ssr';
 import { ExplorePage } from '../pages/ExplorePage';
 import { HistoryPage } from '../pages/HistoryPage';
 import { LoginPage } from '../pages/LoginPage';
@@ -87,10 +88,44 @@ test.describe('Route access', () => {
       ).toBeVisible();
     });
 
-    test('forbids an admin route', async () => {
+    test('hides an admin route', async () => {
       const response = await page.goto(routes.admin);
 
-      expect(response?.status()).toBe(403);
+      expect(response?.status()).toBe(404);
+    });
+
+    test('hides an admin route on client navigation', async () => {
+      await page.goto(routes.signed);
+      await live(page);
+
+      await page.evaluate((href) => {
+        const link = document.createElement('a');
+        link.href = href;
+        document.body.append(link);
+        link.click();
+      }, routes.admin);
+
+      await expect(
+        page.getByRole('heading', { name: '404', exact: true }),
+      ).toBeVisible();
+      await expect(page).not.toHaveTitle('Dashboard | Slink');
+    });
+
+    test('sends a guest route to the profile on client navigation', async () => {
+      await page.goto(routes.signed);
+      await live(page);
+
+      await page.evaluate((href) => {
+        const link = document.createElement('a');
+        link.href = href;
+        document.body.append(link);
+        link.click();
+      }, routes.guest);
+
+      await expect(page).toHaveURL(/\/profile$/);
+      await expect(
+        page.getByRole('heading', { name: 'Profile Settings' }),
+      ).toBeVisible();
     });
   });
 

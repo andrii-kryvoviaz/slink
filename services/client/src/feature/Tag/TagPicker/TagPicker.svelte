@@ -59,6 +59,7 @@
   onChange={(items) => (value = items)}
 >
   {#snippet emptyCaption()}Your tags will appear here{/snippet}
+  {#snippet errorCaption()}{messages.tag.failedToLoad}{/snippet}
   {#snippet createFooter()}Create tag{/snippet}
   {#snippet children(item)}{getTagLastSegment(item)}{/snippet}
   {#snippet subtext(item)}{getTagParentPath(item) || 'Root'}{/snippet}

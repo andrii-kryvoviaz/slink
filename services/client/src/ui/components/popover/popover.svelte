@@ -1,6 +1,5 @@
 <script lang="ts">
   import { Popover as PopoverPrimitive } from 'bits-ui';
-  import { IsMounted } from 'runed';
   import type { Snippet } from 'svelte';
 
   import { browser } from '$app/env';
@@ -8,6 +7,7 @@
   import { className } from '@slink/lib/utils/ui/className';
 
   import { media } from '@slink/utils/ui/media';
+  import { Mounted } from '@slink/utils/ui/mounted.svelte';
 
   import PopoverContent from './popover-content.svelte';
   import PopoverTrigger from './popover-trigger.svelte';
@@ -70,7 +70,7 @@
     },
   );
 
-  const mounted = new IsMounted();
+  const mounted = new Mounted();
 
   function close() {
     open = false;
@@ -93,7 +93,7 @@
 
 {#if !mounted.current}
   {#if triggerProps.child}
-    {@render triggerProps.child({ props: {} })}
+    {@render triggerProps.child({ props: { class: triggerClasses } })}
   {:else}
     {@render trigger?.()}
   {/if}

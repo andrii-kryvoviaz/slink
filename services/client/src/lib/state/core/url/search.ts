@@ -3,7 +3,11 @@ import type { Codec } from '@slink/lib/state/core/url.svelte';
 import { type SearchFilter, urlParamUtils } from '@slink/utils/url';
 
 export const searchFilter: Codec<SearchFilter> = {
-  read: (url) => urlParamUtils.fromPage(url).searchFilter(),
+  read: (url) => {
+    const filter = urlParamUtils.fromPage(url).searchFilter();
+    if (!filter.searchTerm?.trim()) return {};
+    return filter;
+  },
   write: (url, { searchTerm, searchBy = 'user' }) => {
     const next = new URL(url);
     const term = searchTerm?.trim();

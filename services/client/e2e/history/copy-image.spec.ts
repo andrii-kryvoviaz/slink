@@ -82,7 +82,7 @@ test.describe('History copy image content', () => {
 });
 
 test.describe('History copy image link', () => {
-  test('owner copies the share link from the table, which stays copied until the 1000ms reset', async ({
+  test('owner copies the share link from the table, which stays copied until the 1500ms reset', async ({
     api,
     page,
     historyPage,
@@ -105,7 +105,7 @@ test.describe('History copy image link', () => {
       .toBe(share.shareUrl);
     await expect(copyButton).toBeDisabled();
 
-    await page.clock.runFor(999);
+    await page.clock.runFor(1499);
     await expect(copyButton).toBeDisabled();
 
     await page.clock.runFor(1);

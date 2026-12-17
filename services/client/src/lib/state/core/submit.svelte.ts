@@ -1,6 +1,7 @@
 import { ValidationException } from '@slink/api/Exceptions';
 
 import { command, mutation } from '@slink/lib/state/core/mutation.svelte';
+import { failure, success } from '@slink/lib/state/core/operation';
 import { printErrorsAsToastMessage } from '@slink/lib/utils/ui/printErrorsAsToastMessage';
 
 export function submission<Args extends unknown[], Value>(
@@ -11,23 +12,23 @@ export function submission<Args extends unknown[], Value>(
   },
 ) {
   let errors = $state.raw<Record<string, string>>({});
-  const submit = mutation(({ args }: { args: Args }) => action(...args), {
-    success: options.success,
-    error: (cause) => {
+  const submit = mutation((args: Args) => action(...args)).pipe(
+    success(options.success),
+    failure((cause) => {
       if (cause instanceof ValidationException) {
         errors = cause.fields;
       } else {
-        const failure = options.failure ?? printErrorsAsToastMessage;
-        failure(cause instanceof Error ? cause : undefined);
+        const report = options.failure ?? printErrorsAsToastMessage;
+        report(cause instanceof Error ? cause : undefined);
       }
-    },
-  });
+    }),
+  );
   $effect(() => submit.close);
   const run = async (...args: Args) => {
     if (!submit.active || submit.pending) return;
     errors = {};
     try {
-      await submit({ args });
+      await submit(args);
     } catch {}
   };
   return command(run, {

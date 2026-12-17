@@ -38,7 +38,7 @@ export interface Dialog<T> {
 }
 
 export interface PickerCreate {
-  instant?: (name: string) => Promise<void>;
+  instant?: (name: string) => void;
   exists?: (name: string) => boolean;
   detailed?: (name: string) => void;
 }

@@ -10,26 +10,23 @@
   import { UserStatus as UserStatusEnum } from '#lib/auth/Type/User.js';
   import Icon from '@iconify/svelte';
 
+  import { account } from '@slink/lib/auth/account.svelte';
+  import { isAdmin } from '@slink/lib/auth/utils';
   import { use } from '@slink/lib/state';
   import { Users } from '@slink/lib/state/entity';
 
   interface Props {
     user: User;
-    loggedInUser?: User | null;
   }
 
-  let { user, loggedInUser }: Props = $props();
+  let { user }: Props = $props();
 
   const item = use(Users).item(() => user.id);
 
-  let menu = $state<{
-    id: string;
-    confirming: boolean;
-    status?: UserStatusEnum;
-  } | null>(null);
+  let menu = $state<{ id: string; confirming: boolean } | null>(null);
   const active = $derived(menu?.id === user.id ? menu : null);
-  let isAdmin = $derived(user.roles?.includes(UserRole.Admin));
-  let isCurrentUser = $derived(user.id === loggedInUser?.id);
+  const admin = $derived(isAdmin(user));
+  const self = $derived(account.is(user.id));
 
   function change(next: boolean) {
     if (!next) menu = null;
@@ -48,14 +45,9 @@
   const cancelUserDeletion = () => {
     if (active) active.confirming = false;
   };
-  const changeUserStatus = (value: UserStatusEnum) => {
-    if (active) active.status = value;
-    if (value === UserStatusEnum.Active) return present(item.activate());
-    return present(item.suspend());
-  };
 </script>
 
-{#if !isCurrentUser}
+{#if !self}
   <div class="flex items-center justify-end">
     <ActionsMenu
       bind:open={() => active !== null, change}
@@ -66,11 +58,9 @@
         <DropdownSimpleGroup>
           {#if user.status === UserStatusEnum.Active}
             <DropdownSimpleItem
-              on={{
-                click: () => changeUserStatus(UserStatusEnum.Suspended),
-              }}
+              on={{ click: () => present(item.suspend()) }}
               closeOnSelect={false}
-              loading={pending && active?.status === UserStatusEnum.Suspended}
+              loading={item.suspend.pending}
             >
               {#snippet icon()}
                 <Icon icon="heroicons:no-symbol" class="h-4 w-4" />
@@ -79,11 +69,9 @@
             </DropdownSimpleItem>
           {:else}
             <DropdownSimpleItem
-              on={{
-                click: () => changeUserStatus(UserStatusEnum.Active),
-              }}
+              on={{ click: () => present(item.activate()) }}
               closeOnSelect={false}
-              loading={pending && active?.status === UserStatusEnum.Active}
+              loading={item.activate.pending}
             >
               {#snippet icon()}
                 <Icon icon="heroicons:check-circle" class="h-4 w-4" />
@@ -94,11 +82,11 @@
         </DropdownSimpleGroup>
 
         <DropdownSimpleGroup>
-          {#if !isAdmin}
+          {#if !admin}
             <DropdownSimpleItem
               on={{ click: () => present(item.grant(UserRole.Admin)) }}
               closeOnSelect={false}
-              loading={pending}
+              loading={item.grant.pending}
             >
               {#snippet icon()}
                 <Icon icon="heroicons:key" class="h-4 w-4" />
@@ -109,7 +97,7 @@
             <DropdownSimpleItem
               on={{ click: () => present(item.revoke(UserRole.Admin)) }}
               closeOnSelect={false}
-              loading={pending}
+              loading={item.revoke.pending}
             >
               {#snippet icon()}
                 <Icon icon="heroicons:lock-closed" class="h-4 w-4" />

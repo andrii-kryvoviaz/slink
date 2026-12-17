@@ -21,14 +21,17 @@ export function field<Fact extends object, Value, Input>(
 ) {
   const commands = writer(store);
 
-  const save = (id: string, input: Input) =>
-    commands.run([id], async () => {
+  const save = commands.command(
+    async ({ id, input }: { id: string; input: Input }) => {
       await declaration.send(id, input);
       return {
         value: undefined,
-        changes: [{ kind: 'patch', id, value: declaration.write(input) }],
+        changes: [
+          { kind: 'patch' as const, id, value: declaration.write(input) },
+        ],
       };
-    });
+    },
+  );
 
   return (id: () => string | null): Field<Value, Input> => ({
     get value() {
@@ -44,7 +47,7 @@ export function field<Fact extends object, Value, Input>(
     save: async (input) => {
       const key = id();
       if (key === null) throw new Error('Field has no entity.');
-      await save(key, input);
+      await save({ id: key, input });
     },
   });
 }

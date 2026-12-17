@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { Title } from '@slink/feature/Layout';
   import {
     AutoRedirectSettings,
     SettingsPageLayout,
@@ -6,12 +7,10 @@
   import {
     CallbackUrlChip,
     OAuthProviderList,
-    OAuthProviderListSkeleton,
   } from '@slink/feature/Settings/OAuthSettings';
   import { Notice } from '@slink/feature/Text';
   import { BackLink } from '@slink/ui/components/back-link';
   import { SplitButton } from '@slink/ui/components/split-button';
-  import { untrack } from 'svelte';
 
   import { goto } from '$app/navigation';
   import Icon from '@iconify/svelte';
@@ -23,13 +22,9 @@
   }
 
   let { data }: Props = $props();
-
-  const providerRequest = untrack(() => data.providers);
 </script>
 
-<svelte:head>
-  <title>SSO Settings | Slink</title>
-</svelte:head>
+<Title name="SSO Settings" />
 
 <SettingsPageLayout
   title="Single sign-on"
@@ -52,19 +47,16 @@
     </SplitButton>
   {/snippet}
 
-  {#await providerRequest}
-    <OAuthProviderListSkeleton />
-  {:then providers}
+  {#if data.failed}
+    <Notice variant="error">Failed to load SSO providers.</Notice>
+  {:else}
     <OAuthProviderList
-      {providers}
-      request={data.providers}
+      initial={data.providers}
       onEdit={(provider) => goto(`/admin/settings/sso/${provider.id}/edit`)}
     >
       {#snippet footer(listProviders)}
         <AutoRedirectSettings providers={listProviders} />
       {/snippet}
     </OAuthProviderList>
-  {:catch}
-    <Notice variant="error">Failed to load SSO providers.</Notice>
-  {/await}
+  {/if}
 </SettingsPageLayout>

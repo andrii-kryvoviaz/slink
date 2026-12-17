@@ -15,6 +15,7 @@ import { Scoped } from '@slink/lib/state/entity/scoped';
 import { same } from '@slink/utils/object/same';
 
 const limits = { search: 50 } as const;
+const timing = { minimum: 300 } as const;
 
 export function descendants(tag: Tag): Set<string> {
   const ids = new Set([tag.id]);
@@ -115,17 +116,23 @@ export class Tags extends Scoped<Tag> {
     this.signal.throwIfAborted();
     return data;
   };
-  readonly move = (id: string, parent: string | null): Promise<Tag> =>
-    this.commands.run([id], async () => {
+  private readonly placement = this.commands.command(
+    async ({ id, parent }: { id: string; parent: string | null }) => {
       await ApiClient.tag.moveTag({ id, newParentId: parent });
       this.signal.throwIfAborted();
       const value = await ApiClient.tag.getById(id);
       this.signal.throwIfAborted();
-      return { value, changes: [{ kind: 'patch', id, value }] };
-    });
-  readonly erase = (id: string): Promise<void> =>
-    this.commands.run([id], async () => {
+      return { value, changes: [{ kind: 'patch' as const, id, value }] };
+    },
+  );
+  private readonly removal = this.commands.command(
+    async ({ id }: { id: string }) => {
       await ApiClient.tag.deleteTag(id);
-      return { value: undefined, changes: [{ kind: 'remove', id }] };
-    });
+      return { value: undefined, changes: [{ kind: 'remove' as const, id }] };
+    },
+    { min: timing.minimum },
+  );
+  readonly move = (id: string, parent: string | null): Promise<Tag> =>
+    this.placement({ id, parent });
+  readonly erase = (id: string): Promise<void> => this.removal({ id });
 }

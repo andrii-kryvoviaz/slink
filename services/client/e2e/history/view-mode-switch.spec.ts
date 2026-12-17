@@ -6,7 +6,7 @@ import type { ApiClient } from '../helpers/api';
 import { captureListingRequests, refresh } from '../helpers/listingRequests';
 import { provisionUser } from '../helpers/provisioning';
 import { signInContext } from '../helpers/session';
-import { beforeMount, inert, live } from '../helpers/ssr';
+import { beforeMount, inert, live, render } from '../helpers/ssr';
 import { HistoryPage } from '../pages/HistoryPage';
 
 const limits = { page: 12, pages: 2 } as const;
@@ -68,8 +68,13 @@ test.describe('History view mode pagination', () => {
     await expect(historyPage.deleteButton).toBeVisible();
     await historyPage.switchViewMode('Table');
 
-    await expect(historyPage.tableRows).toHaveCount(limits.page);
-    expect(await historyPage.tableCurrentPageNumber()).toBe(1);
+    await expect(
+      historyPage.tableRows.filter({ has: page.locator('a[href^="/info/"]') }),
+    ).toHaveCount(limits.page);
+    await expect(historyPage.currentTablePageButton).toHaveAttribute(
+      'aria-label',
+      'Current page 1',
+    );
     expect(await historyPage.visibleTableImageIds()).not.toContain(later);
     await expect(historyPage.actionBar).toBeVisible();
     await expect(
@@ -142,5 +147,29 @@ test.describe('History view mode pagination', () => {
     await historyPage.loadMoreButton.click();
     await expect(historyPage.gridCards).toHaveCount(uploads);
     await expect(historyPage.loadMoreButton).toBeHidden();
+  });
+});
+
+test.describe('History list rows before hydration', () => {
+  test.use({
+    javaScriptEnabled: false,
+    viewport: { width: 480, height: 900 },
+  });
+
+  test('keeps the hidden row pickers out of sight', async ({
+    api,
+    page,
+    historyPage,
+  }) => {
+    const id = await api.content.uploadImage();
+    await historyPage.useListView();
+    await render(page, HistoryPage.URL);
+    const row = page.locator('main ul[role="list"] > li').filter({
+      has: page.locator(`a[href="/info/${id}"]`),
+    });
+    await expect(row).toBeVisible();
+    await expect(
+      row.getByRole('button', { name: /^(Collections|Tags)$/ }),
+    ).toHaveCount(0);
   });
 });

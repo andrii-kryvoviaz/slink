@@ -3,7 +3,17 @@ import { createContext } from 'svelte';
 export type Constructor<Value extends object = object> = new (
   ...args: never[]
 ) => Value;
-export type Slices = Readonly<Record<string, new () => object>>;
+type Bare = new () => object;
+export type Slices = Readonly<Record<string, new (input: never) => object>>;
+export type Input<Tokens extends Slices> = {
+  readonly [
+    Name in keyof Tokens as Tokens[Name] extends Bare ? never : Name
+  ]: ConstructorParameters<Tokens[Name]>[0];
+} & {
+  readonly [
+    Name in keyof Tokens as Tokens[Name] extends Bare ? Name : never
+  ]?: never;
+};
 
 export const [current, provide, present] = createContext<Scope>();
 const active: Scope[] = [];
@@ -43,6 +53,7 @@ export class Scope {
 
   constructor(
     registrations: Slices,
+    input: Readonly<Record<string, unknown>>,
     private readonly parent: Scope | undefined,
     private readonly run: (create: () => void) => void,
     private readonly observe: (callback: () => void) => () => void,
@@ -53,8 +64,10 @@ export class Scope {
       : this.controller.signal;
     if (!registrations || Array.isArray(registrations))
       throw new Error('State slices require an object.');
-    for (const token of Object.values(registrations)) {
-      this.register(token, () => new token());
+    for (const [name, token] of Object.entries(registrations)) {
+      if (token.length > 0 && !(name in input))
+        throw new Error(`${token.name} requires input.`);
+      this.register(token, () => new token(input[name] as never));
     }
   }
 

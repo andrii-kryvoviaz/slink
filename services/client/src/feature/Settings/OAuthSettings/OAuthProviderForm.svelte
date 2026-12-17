@@ -20,10 +20,7 @@
   import { use } from '@slink/lib/state';
 
   import CallbackUrlChip from './CallbackUrlChip/CallbackUrlChip.svelte';
-  import {
-    Input as EditorInput,
-    OAuthProviderFormState,
-  } from './OAuthProviderFormState.svelte';
+  import { OAuthProviderFormState } from './OAuthProviderFormState.svelte';
   import PolicyInfo from './PolicyInfo.svelte';
   import PolicyInfoOption from './PolicyInfoOption.svelte';
 
@@ -45,7 +42,7 @@
     onSuccess,
   }: Props = $props();
 
-  use.provide(EditorInput, {
+  const formState = use(OAuthProviderFormState, {
     get provider() {
       return provider;
     },
@@ -53,7 +50,6 @@
       return preset;
     },
   });
-  const formState = use(OAuthProviderFormState);
 
   const registrationOptions: ToggleGroupOption<OAuthRegistrationPolicy>[] = [
     { value: 'inherit', label: 'Inherit' },

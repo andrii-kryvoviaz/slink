@@ -1,6 +1,5 @@
 import type { ErrorList } from '@slink/api/Exceptions';
 
-import { context, use } from '@slink/lib/state';
 import { action } from '@slink/lib/utils/form/action.svelte';
 import { messages } from '@slink/lib/utils/i18n/messages/toast.language';
 
@@ -10,10 +9,12 @@ type Feedback = { errors?: ErrorList; displayName?: string; section?: string };
 type Updated = Feedback & { profileWasUpdated?: boolean };
 type Changed = Feedback & { passwordWasChanged?: boolean };
 
-export const Input = context<{ readonly form: Feedback | null | undefined }>();
+export interface Input {
+  readonly form: Feedback | null | undefined;
+}
 
 export class Profile {
-  private readonly input = use(Input);
+  constructor(private readonly input: Input) {}
   readonly update = action<Updated, Feedback>({
     initial: () => {
       const form = this.input.form;

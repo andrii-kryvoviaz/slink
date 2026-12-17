@@ -32,6 +32,7 @@ import {
 } from '@slink/utils/notification';
 
 const limits = { links: 100, bookmarkers: 12 } as const;
+const timing = { inbox: 30 } as const;
 
 export const history = listing({
   key: (image: ImageListingItem) => image.id,
@@ -137,6 +138,7 @@ export const tags = listing({
 export const inbox = {
   key: (item: NotificationItem) => item.id,
   paging: paging.numbered,
+  after: timing.inbox,
   load: (
     { page, limit }: paging.Query,
     filter: NotificationFilterId,

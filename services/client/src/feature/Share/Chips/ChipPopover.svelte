@@ -8,10 +8,10 @@
     Root as PopoverRoot,
     PopoverTrigger,
   } from '@slink/ui/components/popover';
-  import { IsMounted } from 'runed';
   import type { Snippet } from 'svelte';
 
   import { cn } from '@slink/utils/ui/index.js';
+  import { Mounted } from '@slink/utils/ui/mounted.svelte';
 
   import {
     ChipPopoverSurface,
@@ -44,7 +44,7 @@
     children,
   }: Props = $props();
 
-  const mounted = new IsMounted();
+  const mounted = new Mounted();
   const close = () => (open = false);
 </script>
 

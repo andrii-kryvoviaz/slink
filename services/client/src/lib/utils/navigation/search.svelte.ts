@@ -1,8 +1,8 @@
-import { Debounced } from 'runed';
-
 import { afterNavigate } from '$app/navigation';
 
 import { timing } from '@slink/lib/state/core/feed/Feed.svelte';
+import { mutation } from '@slink/lib/state/core/mutation.svelte';
+import { debounce, key } from '@slink/lib/state/core/operation';
 
 import { type SearchFilter, urlParamUtils } from '@slink/utils/url';
 
@@ -10,14 +10,20 @@ import { replaceUrl } from './urlNavigator';
 
 export class Search {
   private draft = $state('');
-  private readonly debounced: Debounced<string>;
+  settled = $state('');
+  private readonly settle = mutation((term: string) => {
+    this.settled = term;
+  }).pipe(
+    key(() => 'search'),
+    debounce(timing.search),
+  );
 
   constructor(
     term: string,
     private readonly reset?: () => void,
   ) {
     this.draft = term.trim();
-    this.debounced = new Debounced(() => this.draft, timing.search);
+    this.settled = this.draft;
     afterNavigate(({ from, to }) => {
       if (!from || !to || from.route.id !== to.route.id) return;
       const term = urlParamUtils.term(to.url.href);
@@ -32,11 +38,8 @@ export class Search {
   set current(value: string) {
     if (this.draft === value) return;
     this.draft = value;
+    this.settle(value).catch(() => {});
     this.reset?.();
-  }
-
-  get settled() {
-    return this.debounced.current;
   }
 }
 

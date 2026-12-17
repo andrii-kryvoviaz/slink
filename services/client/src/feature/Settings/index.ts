@@ -7,8 +7,6 @@ export { default as OAuthProviderDeleteConfirmation } from './OAuthSettings/OAut
 export { default as OAuthProviderForm } from './OAuthSettings/OAuthProviderForm.svelte';
 export * from './OAuthSettings/OAuthProviderFormState.svelte';
 export { default as OAuthProviderList } from './OAuthSettings/OAuthProviderList.svelte';
-export { default as OAuthProviderListSkeleton } from './OAuthSettings/OAuthProviderListSkeleton.svelte';
-export * from './OAuthSettings/OAuthProviderListState.svelte';
 export { default as OAuthProviderSelect } from './OAuthSettings/OAuthProviderSelect.svelte';
 export * from './OAuthSettings/OAuthProviderSelect.theme';
 export * from './OAuthSettings/PolicyInfo.context';

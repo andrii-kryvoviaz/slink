@@ -3,6 +3,7 @@ import { Locale } from '@e2e/helpers/Locale';
 import { unique } from '@e2e/helpers/accounts';
 import { provisionUser } from '@e2e/helpers/provisioning';
 import { signInContext } from '@e2e/helpers/session';
+import { markup } from '@e2e/helpers/ssr';
 
 const limits = { rounds: 12 } as const;
 
@@ -77,9 +78,7 @@ test('concurrent server renders keep bookmark data and date locales separate', a
     for (let round = 0; round < limits.rounds; round++) {
       await Promise.all(
         sessions.map(async ({ context, locale, image, other }) => {
-          const response = await context.request.get('/bookmarks');
-          expect(response.ok()).toBe(true);
-          const html = await response.text();
+          const html = await markup(context.request, '/bookmarks');
           expect(html).toContain(image);
           expect(html).not.toContain(other);
           const saved = html.match(/formattedDate:"(\d{4}-\d{2}-\d{2})/);

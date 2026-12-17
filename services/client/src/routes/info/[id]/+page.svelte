@@ -18,21 +18,24 @@
   } from '@slink/feature/Image';
   import { getCssFilter } from '@slink/feature/Image';
   import { LicenseCard } from '@slink/feature/Image';
+  import { Title } from '@slink/feature/Layout';
   import { ImageTagList } from '@slink/feature/Tag';
-  import { watch } from 'runed';
 
   import { goto } from '$app/navigation';
   import { fly } from 'svelte/transition';
 
+  import { use } from '@slink/lib/state';
+  import { watch } from '@slink/lib/state/core/watch.svelte';
+
   import { cn } from '@slink/utils/ui';
 
   import type { PageProps } from './$types';
-  import { createImageInfoPageState } from './ImageInfoPageState.svelte';
+  import { ImageInfoPageState } from './ImageInfoPageState.svelte';
   import Links from './Links.svelte';
 
   let { data }: PageProps = $props();
 
-  const state = createImageInfoPageState({
+  const state = use(ImageInfoPageState, {
     getData: () => data,
   });
 
@@ -45,9 +48,7 @@
   );
 </script>
 
-<svelte:head>
-  <title>Image Details | Slink</title>
-</svelte:head>
+<Title name="Image Details" />
 <main
   in:fly={{ y: 20, duration: 400, delay: 100 }}
   class="container mx-auto px-4 sm:px-6 lg:px-8 py-8"
@@ -79,7 +80,7 @@
         </div>
       </div>
       <div class="mt-4">
-        <ImageActions bind:image={state.actionBarImage} layout="hero">
+        <ImageActions image={state.actionBarImage} layout="hero">
           <div
             class="flex items-center gap-3"
             role="toolbar"
@@ -147,7 +148,6 @@
         imageId={state.image.id}
         license={state.image.license}
         licenses={data.licenses ?? []}
-        licensingEnabled={data.licensingEnabled ?? false}
         on={{ licenseSaved: state.handleLicenseSaved }}
       />
 

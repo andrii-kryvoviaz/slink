@@ -291,6 +291,72 @@ test.describe('Admin user moderation', () => {
     await expect(row).toBeHidden();
   });
 
+  test('suspending a user spins only the Suspend item', async ({ page }) => {
+    const member = unique('spinner');
+    await provisionUser(member);
+    const release = Promise.withResolvers<void>();
+    await page.route('**/api/user/status', async (route) => {
+      if (route.request().method() !== 'PATCH') return route.fallback();
+      await release.promise;
+      await route.fallback();
+    });
+
+    try {
+      const users = new AdminUsersPage(page);
+      await users.goto();
+      const row = await users.rowByUsername(member.username);
+      const suspend = page.getByRole('menuitem', {
+        name: 'Suspend',
+        exact: true,
+      });
+      const makeAdmin = page.getByRole('menuitem', {
+        name: 'Make Admin',
+        exact: true,
+      });
+      await users.openActions(row, suspend);
+      await suspend.click();
+
+      await expect(suspend.locator('.animate-spin')).toBeVisible();
+      await expect(makeAdmin.locator('.animate-spin')).toHaveCount(0);
+    } finally {
+      release.resolve();
+    }
+  });
+
+  test('the spinner is still shown after the menu is closed and reopened during the request', async ({
+    page,
+  }) => {
+    const member = unique('reopen');
+    await provisionUser(member);
+    const release = Promise.withResolvers<void>();
+    await page.route('**/api/user/status', async (route) => {
+      if (route.request().method() !== 'PATCH') return route.fallback();
+      await release.promise;
+      await route.fallback();
+    });
+
+    try {
+      const users = new AdminUsersPage(page);
+      await users.goto();
+      const row = await users.rowByUsername(member.username);
+      const suspend = page.getByRole('menuitem', {
+        name: 'Suspend',
+        exact: true,
+      });
+      await users.openActions(row, suspend);
+      await suspend.click();
+      await expect(suspend.locator('.animate-spin')).toBeVisible();
+
+      await page.keyboard.press('Escape');
+      await expect(suspend).toBeHidden();
+      await users.openActions(row, suspend);
+
+      await expect(suspend.locator('.animate-spin')).toBeVisible();
+    } finally {
+      release.resolve();
+    }
+  });
+
   test('reactivates a suspended user and restores their login', async ({
     page,
     browser,

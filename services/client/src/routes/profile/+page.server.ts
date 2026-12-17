@@ -49,6 +49,7 @@ export const actions: Actions = {
     }
 
     return {
+      section: 'password',
       passwordWasChanged: true,
     };
   },
@@ -98,6 +99,7 @@ export const actions: Actions = {
     });
 
     return {
+      section: 'profile',
       profileWasUpdated: true,
       displayName: display_name,
     };

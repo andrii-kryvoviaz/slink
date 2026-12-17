@@ -49,6 +49,47 @@ async function hold(page: Page, id: string) {
   return { cards, release };
 }
 
+async function remove(page: Page) {
+  const card = page.locator('main [data-slot="media-card"]').first();
+  await card.hover();
+  await card.getByRole('button', { name: 'Collection item actions' }).click();
+  await page.getByRole('menuitem', { name: 'Remove from Collection' }).click();
+  await page.getByRole('button', { name: 'Remove', exact: true }).click();
+}
+
+type Node = { type: string; data?: unknown[] } | null;
+
+async function strip(route: Route) {
+  const response = await route.fetch();
+  const body: { nodes: Node[] } = await response.json();
+  for (const node of body.nodes) {
+    const root = node?.data?.[0];
+    if (!node?.data || typeof root !== 'object' || root === null) continue;
+    if (!('collection' in root)) continue;
+    node.data.push(null);
+    Object.assign(root, { collection: node.data.length - 1 });
+  }
+  await route.fulfill({ response, json: body });
+}
+
+async function orphan(page: Page, id: string) {
+  const path = `/collection/${id}`;
+  await page.goto('/collections');
+  await expect(page.locator('html')).toHaveAttribute('data-ready', '');
+  await page.route((url) => url.pathname === `${path}/__data.json`, strip);
+  const details = (url: URL) => url.pathname === `/api${path}`;
+  const fail = (route: Route) =>
+    route.fulfill({ status: 500, json: { message: 'Unavailable' } });
+  await page.route(details, fail);
+  return {
+    open: async () => {
+      await page.locator(`a[href="${path}"]:visible`).first().click();
+      await page.waitForURL((url) => url.pathname === path);
+    },
+    restore: () => page.unroute(details, fail),
+  };
+}
+
 test.describe('Collection paginated loading', () => {
   test('concurrent collection edits preserve both fields', async ({
     api,
@@ -274,15 +315,7 @@ test.describe('Collection paginated loading', () => {
         await page.keyboard.press('Escape');
         await expect(page.getByRole('dialog')).toBeHidden();
       } else {
-        const card = page.locator('main [data-slot="media-card"]').first();
-        await card.hover();
-        await card
-          .getByRole('button', { name: 'Collection item actions' })
-          .click();
-        await page
-          .getByRole('menuitem', { name: 'Remove from Collection' })
-          .click();
-        await page.getByRole('button', { name: 'Remove', exact: true }).click();
+        await remove(page);
         expected--;
       }
       const request = await pending.promise;
@@ -406,6 +439,53 @@ test.describe('Collection paginated loading', () => {
     });
   }
 
+  test('a failed details read shows a retryable failure that restores the header', async ({
+    api,
+    page,
+  }) => {
+    const { id, name } = await seed(api, 'Details', 1);
+    const { open, restore } = await orphan(page, id);
+    await open();
+
+    const retry = page.getByRole('button', { name: 'Retry', exact: true });
+    await expect(
+      page.getByText('Could not load collection', { exact: true }),
+    ).toBeVisible();
+    await expect(retry).toBeVisible();
+    await expect(openers(page)).toHaveCount(0);
+
+    await restore();
+    await retry.click();
+    await expect(page.getByRole('button', { name })).toBeVisible();
+    await expect(
+      page.getByRole('link', { name: 'Add images', exact: true }),
+    ).toBeVisible();
+    await expect(openers(page)).toHaveCount(1);
+    await expect(retry).toBeHidden();
+  });
+
+  test('losing items access is not masked by a failed details read', async ({
+    api,
+    page,
+  }) => {
+    const { id } = await seed(api, 'Masked', 1);
+    const { open } = await orphan(page, id);
+    await page.route(
+      (url) => url.pathname === `/api/collection/${id}/items`,
+      (route) =>
+        route.fulfill({
+          status: 404,
+          json: { error: { message: 'Unavailable' } },
+        }),
+    );
+    await open();
+
+    await expect(
+      page.getByText('Collection not found', { exact: true }),
+    ).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Retry' })).toBeHidden();
+  });
+
   test('retries a failed prefetch from the last open post', async ({
     api,
     page,
@@ -495,5 +575,28 @@ test.describe('Collection paginated loading', () => {
     await loadMore.click();
     await expect(cards).toHaveCount(limits.images);
     await expect(loadMore).toBeHidden();
+  });
+
+  test('removing an item after every page loaded lowers the item count', async ({
+    api,
+    page,
+  }) => {
+    const { id, images } = await seed(api, 'Count', limits.images);
+    await page.goto(`/collection/${id}`);
+    const cards = openers(page);
+    const total = (n: number) => page.getByText(`${n} items`, { exact: true });
+    const more = page.getByRole('button', { name: 'Load More', exact: true });
+    await expect(cards).toHaveCount(limits.page);
+    await expect(total(images.length)).toBeVisible();
+
+    await more.click();
+    await expect(cards).toHaveCount(limits.page * 2);
+    await more.click();
+    await expect(cards).toHaveCount(images.length);
+    await expect(more).toBeHidden();
+
+    await remove(page);
+    await expect(cards).toHaveCount(images.length - 1);
+    await expect(total(images.length - 1)).toBeVisible();
   });
 });

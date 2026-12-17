@@ -1,27 +1,14 @@
 <script lang="ts">
   import { page } from '$app/state';
 
-  import { StateProvider, use } from '@slink/lib/state';
-  import { Input, Uploader } from '@slink/lib/state/upload/Uploader.svelte';
+  import { account } from '@slink/lib/auth/account.svelte';
+  import { features } from '@slink/lib/settings';
+  import { StateProvider } from '@slink/lib/state';
+  import { Uploader } from '@slink/lib/state/upload/Uploader.svelte';
 
   import type { LayoutProps } from './$types';
 
   let props: LayoutProps = $props();
-
-  use.provide(Input, {
-    get target() {
-      return props.data.target;
-    },
-    get authenticated() {
-      return !!props.data.user;
-    },
-    get guests() {
-      return !!props.data.globalSettings?.access?.allowGuestUploads;
-    },
-    get public() {
-      return !!props.data.globalSettings?.access?.allowUnauthenticatedAccess;
-    },
-  });
 
   const identity = $derived(
     props.data.target.kind === 'none'
@@ -31,7 +18,25 @@
 </script>
 
 {#key identity}
-  <StateProvider slices={{ Uploader }}>
+  <StateProvider
+    slices={{ Uploader }}
+    input={{
+      Uploader: {
+        get target() {
+          return props.data.target;
+        },
+        get authenticated() {
+          return account.signed;
+        },
+        get guests() {
+          return features.guestUploads;
+        },
+        get public() {
+          return features.anonymous;
+        },
+      },
+    }}
+  >
     {@render props.children()}
   </StateProvider>
 {/key}

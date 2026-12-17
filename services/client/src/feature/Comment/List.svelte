@@ -8,8 +8,7 @@
   import { plural } from '#lib/utils/i18n/index.js';
   import Icon from '@iconify/svelte';
 
-  import type { AuthenticatedUser } from '@slink/api/Response';
-
+  import { account } from '@slink/lib/auth/account.svelte';
   import { SortOrder } from '@slink/lib/enum/SortOrder';
   import { use } from '@slink/lib/state';
   import { Comments } from '@slink/lib/state/Comments.svelte';
@@ -19,12 +18,10 @@
   import CommentListItem from './CommentListItem.svelte';
 
   interface Props {
-    imageOwnerId: string;
-    currentUser: AuthenticatedUser | null;
     onClose?: () => void;
   }
 
-  let { imageOwnerId, currentUser, onClose }: Props = $props();
+  let { onClose }: Props = $props();
 
   const state = use(Comments);
 </script>
@@ -73,7 +70,7 @@
   <CommentsSkeleton />
 {:else}
   <div
-    class="flex flex-col w-full h-full bg-on-surface-inverse/5 rounded-2xl p-4"
+    class="flex flex-col w-full h-full bg-on-surface-inverse/5 backdrop-blur-sm rounded-2xl p-4"
   >
     <div class="flex items-center justify-between mb-4">
       <h3 class="text-sm font-medium text-on-surface-inverse/80">Comments</h3>
@@ -128,8 +125,6 @@
             <CommentListItem
               {comment}
               editingCommentId={state.editingComment?.id ?? null}
-              currentUserId={currentUser?.id ?? null}
-              {imageOwnerId}
               onReply={() => state.startReply(comment)}
               onEdit={() => state.startEdit(comment)}
               deleting={state.deleting(comment.id)}
@@ -144,7 +139,7 @@
       {/if}
     </ScrollArea>
 
-    {#if currentUser}
+    {#if account.signed}
       <CommentInput />
     {:else}
       <div class="mt-4 pt-4 border-t border-on-surface-inverse/10 text-center">

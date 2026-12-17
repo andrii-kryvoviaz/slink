@@ -655,4 +655,52 @@ test.describe('Image info page license', { tag: '@serial' }, () => {
       'true',
     );
   });
+
+  test('a pending description save leaves visibility, delete and license idle', async ({
+    api,
+    page,
+    imageInfoPage,
+    settingsApi,
+  }) => {
+    await settingsApi.set('image', { enableLicensing: true });
+
+    const imageId = await api.content.uploadImage({ isPublic: false });
+    const description = `Held description ${Date.now()}`;
+    const path = `/api/image/${imageId}`;
+    const started = Promise.withResolvers<void>();
+    const release = Promise.withResolvers<void>();
+
+    await imageInfoPage.goto(imageId);
+    await expect(imageInfoPage.licenseTrigger).toBeVisible();
+
+    await page.route(`**${path}`, async (route) => {
+      if (route.request().method() !== 'PATCH') return route.fallback();
+      started.resolve();
+      await release.promise;
+      await route.continue();
+    });
+
+    try {
+      const saved = page.waitForResponse(
+        (response) =>
+          new URL(response.url()).pathname === path &&
+          response.request().method() === 'PATCH',
+      );
+      await imageInfoPage.saveDescription(description);
+      await started.promise;
+
+      await expect(imageInfoPage.visibilityButton).toBeEnabled();
+      await expect(imageInfoPage.deleteTrigger).toBeEnabled();
+      await expect(page.getByText('Saving...')).toBeHidden();
+
+      release.resolve();
+      expect((await saved).ok()).toBe(true);
+    } finally {
+      release.resolve();
+    }
+
+    await expect(page.getByText(description, { exact: true })).toBeVisible();
+    await page.reload();
+    await expect(page.getByText(description, { exact: true })).toBeVisible();
+  });
 });

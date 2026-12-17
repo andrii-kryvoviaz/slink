@@ -48,12 +48,12 @@
       size="md"
       class={actionButtonVariants({ layout: context.layout })}
       onclick={actions.handleVisibilityChange}
-      disabled={actions.visibilityIsLoading}
+      disabled={actions.hiding}
       aria-label={visibilityTooltip}
       aria-pressed={context.image.isPublic}
       tooltip={visibilityTooltip}
     >
-      {#if actions.visibilityIsLoading}
+      {#if actions.hiding}
         <div class={cn(iconClass, 'flex items-center justify-center')}>
           <Loader variant="minimal" size="xs" />
         </div>

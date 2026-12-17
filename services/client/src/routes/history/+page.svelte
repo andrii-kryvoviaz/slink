@@ -12,6 +12,7 @@
     GhostPreview,
     HistorySkeleton,
     PageHeader,
+    Title,
     ViewModeToggle,
   } from '@slink/feature/Layout';
   import { TagFilter, TagMatchModeToggle } from '@slink/feature/Tag';
@@ -35,7 +36,6 @@
 
   let { data }: PageProps = $props();
 
-  const settings = $derived(data.settings);
   const { feed, filter, selection } = listings.history.open(data);
   use(Batch, selection);
   const columns = createHistoryColumns(selection, () => feed.items);
@@ -62,9 +62,7 @@
   }
 </script>
 
-<svelte:head>
-  <title>Upload History | Slink</title>
-</svelte:head>
+<Title name="Upload History" />
 
 <Feed.Root {feed}>
   <section>
@@ -78,11 +76,11 @@
           {#snippet subtitle()}View and manage your uploaded images{/snippet}
           {#snippet actions()}
             <ViewModeToggle
-              value={settings.history.viewMode}
+              value={data.settings.history.viewMode}
               modes={supportedViewModes.history}
               on={{
                 change: (mode) => {
-                  settings.history.viewMode = mode;
+                  data.settings.history.viewMode = mode;
                 },
               }}
             />
@@ -124,7 +122,7 @@
         </PageHeader>
       </div>
 
-      <Feed.Layout mode={settings.history.viewMode}>
+      <Feed.Layout mode={data.settings.history.viewMode}>
         <Feed.Mode is="grid" pageSize={false}>
           <HistoryGridView items={feed.items} {selection} />
         </Feed.Mode>
@@ -171,7 +169,7 @@
                 description="Every image you upload lands here, with links ready to share and full control over visibility."
               >
                 {#snippet preview()}
-                  <GhostPreview mode={settings.history.viewMode} />
+                  <GhostPreview mode={data.settings.history.viewMode} />
                 {/snippet}
                 {#snippet action()}
                   <Button

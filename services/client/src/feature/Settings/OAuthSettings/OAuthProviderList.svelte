@@ -8,45 +8,37 @@
     SortableList,
   } from '@slink/ui/components';
   import { Switch } from '@slink/ui/components/switch';
-  import { type Snippet, untrack } from 'svelte';
+  import type { Snippet } from 'svelte';
 
   import Icon from '@iconify/svelte';
 
   import type { OAuthProviderDetails } from '@slink/api/Resources/OAuthResource';
 
   import { OAuthProviderConfig } from '@slink/lib/auth/oauth';
+  import { use } from '@slink/lib/state';
+  import { Confirm } from '@slink/lib/state/core/confirm.svelte';
+  import { Providers } from '@slink/lib/state/entity';
 
   import OAuthProviderDeleteConfirmation from './OAuthProviderDeleteConfirmation.svelte';
-  import { OAuthProviderListState } from './OAuthProviderListState.svelte';
 
   interface Props {
-    providers: OAuthProviderDetails[];
-    request?: Promise<OAuthProviderDetails[]>;
+    initial: OAuthProviderDetails[];
     onEdit: (provider: OAuthProviderDetails) => void;
     footer?: Snippet<[OAuthProviderDetails[]]>;
   }
 
-  let { providers, request, onEdit, footer }: Props = $props();
+  let { initial, onEdit, footer }: Props = $props();
 
-  const listState = untrack(() => new OAuthProviderListState(providers));
-  $effect(() => {
-    const pending = request;
-    if (!pending) return;
-    const mark = listState.mark();
-    let current = true;
-    void pending.then(
-      (values) => {
-        if (current) listState.replace(values, mark);
-      },
-      () => {},
-    );
-    return () => {
-      current = false;
-    };
+  const providers = use(Providers);
+  const list = providers.list(() => initial);
+
+  const removal = use(Confirm<string | null>, {
+    option: null,
+    run: (id) => id !== null && providers.item(id).remove(),
   });
 </script>
 
-{#if listState.providers.length === 0}
+{#if list.rows.length === 0}
   <div
     class="flex flex-col items-center justify-center py-12 text-center rounded-xl border border-dashed border-border"
   >
@@ -62,18 +54,19 @@
     class="rounded-xl bg-muted-soft/50 dark:bg-muted-soft/30 border border-muted overflow-hidden divide-y divide-muted"
   >
     <SortableList
-      items={listState.providers}
+      items={list.rows}
       key={(provider) => provider.id}
-      onReorder={(id, index) => listState.reorder(id, index)}
+      onReorder={(id, index) => providers.item(id).move(index)}
       class="divide-y divide-muted"
     >
       {#snippet row({ item: provider, handle })}
         {@const preset = OAuthProviderConfig.resolve(provider.slug)}
+        {@const item = providers.item(provider.id)}
         <div
           class="flex items-center justify-between gap-4 px-4 py-3.5 hover:bg-muted/50 dark:hover:bg-muted/30 transition-colors duration-150"
         >
           <div class="flex items-center gap-3 min-w-0">
-            {#if listState.providers.length > 1}
+            {#if list.rows.length > 1}
               <button
                 type="button"
                 aria-label="Drag to reorder"
@@ -116,13 +109,13 @@
           <div class="flex items-center gap-3 shrink-0">
             <Switch
               checked={provider.enabled}
-              disabled={listState.pending(provider.id)}
-              onCheckedChange={(checked) => listState.toggle(provider, checked)}
+              disabled={item.pending}
+              onCheckedChange={item.enable}
             />
 
             <ActionsMenu tone="ghost" label="Provider actions">
               <DropdownSimpleGroup>
-                {#if listState.deleteConfirmId !== provider.id}
+                {#if removal.option !== provider.id}
                   <DropdownSimpleItem on={{ click: () => onEdit(provider) }}>
                     {#snippet icon()}
                       <Icon icon="ph:note-pencil" class="h-4 w-4" />
@@ -131,7 +124,7 @@
                   </DropdownSimpleItem>
                   <DropdownSimpleItem
                     danger={true}
-                    on={{ click: () => listState.requestDelete(provider) }}
+                    on={{ click: () => removal.ask(provider.id) }}
                     closeOnSelect={false}
                   >
                     {#snippet icon()}
@@ -143,9 +136,9 @@
                   <OAuthProviderDeleteConfirmation
                     {provider}
                     {preset}
-                    loading={listState.isDeleting(provider.id)}
-                    onConfirm={() => listState.confirmDelete(provider)}
-                    onCancel={() => listState.cancelDelete()}
+                    loading={removal.pending}
+                    onConfirm={removal.accept}
+                    onCancel={removal.cancel}
                   />
                 {/if}
               </DropdownSimpleGroup>
@@ -154,6 +147,6 @@
         </div>
       {/snippet}
     </SortableList>
-    {@render footer?.(listState.providers)}
+    {@render footer?.(list.rows)}
   </div>
 {/if}

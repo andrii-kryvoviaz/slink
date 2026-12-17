@@ -1,5 +1,6 @@
 import { expect, test } from '../fixtures/auth.fixture';
 import { ensureUser } from '../helpers/provisioning';
+import { live } from '../helpers/ssr';
 
 test.describe('Login', { tag: '@anonymous' }, () => {
   test('displays the login page', async ({ page }) => {
@@ -29,6 +30,20 @@ test.describe('Login', { tag: '@anonymous' }, () => {
     await expect(loginPage.toastMessages()).toHaveText([
       'Invalid credentials. Please check your username/email and password and try again.',
     ]);
+  });
+
+  test('shows the rejection toast when submitted before hydration', async ({
+    loginPage,
+    hold,
+    page,
+  }) => {
+    const release = await hold();
+    await loginPage.goto();
+    const response = await loginPage.enter('wrong@user.com', 'wrongpassword');
+    release();
+
+    await live(page);
+    await loginPage.expectRejected(response);
   });
 
   test('shows validation errors for empty fields', async ({ loginPage }) => {

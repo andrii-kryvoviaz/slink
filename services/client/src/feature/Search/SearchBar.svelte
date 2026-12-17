@@ -4,9 +4,13 @@
     DropdownSimpleItem,
   } from '@slink/ui/components/dropdown-simple';
   import * as Filter from '@slink/ui/components/filter';
+  import { onDestroy } from 'svelte';
 
   import { hasHashtags } from '#lib/utils/text/hashtag.js';
   import Icon from '@iconify/svelte';
+
+  import { mutation } from '@slink/lib/state/core/mutation.svelte';
+  import { debounce } from '@slink/lib/state/core/operation';
 
   import { cn } from '@slink/utils/ui/index.js';
   import type { SearchBy } from '@slink/utils/url';
@@ -30,6 +34,8 @@
 
   let { searchTerm, searchBy, onsearch, onclear }: Props = $props();
 
+  const timing = { search: 1000 } as const;
+
   const searchOptions: Record<SearchBy, SearchOption> = {
     user: {
       label: 'Search by User',
@@ -52,24 +58,35 @@
   };
 
   let term = $derived(searchTerm ?? '');
-  let scope = $derived(searchBy ?? 'user');
+  let chosen = $derived(searchBy ?? 'user');
   let dropdownOpen = $state(false);
 
-  $effect(() => {
-    if (hasHashtags(term) && scope !== 'hashtag') {
-      scope = 'hashtag';
-    }
+  const scope = $derived.by(() => {
+    if (hasHashtags(term)) return 'hashtag';
+    return chosen;
   });
 
+  const pace = mutation(() => {
+    onsearch?.({ searchTerm: term.trim(), searchBy: scope });
+  }).pipe(debounce(timing.search));
+
+  onDestroy(() => pace.cancel());
+
   const fireSearch = () => {
+    pace.cancel();
     const trimmed = term.trim();
     if (trimmed) onsearch?.({ searchTerm: trimmed, searchBy: scope });
   };
 
   const selectSearchBy = (value: SearchBy) => {
-    scope = value;
+    chosen = value;
     dropdownOpen = false;
     fireSearch();
+  };
+
+  const clearSearch = () => {
+    pace.cancel();
+    onclear?.();
   };
 
   const clearTerm = () => {
@@ -87,9 +104,8 @@
   variant="neon"
   size="md"
   rounded="lg"
-  debounceMs={1000}
-  onSearch={(value) => onsearch?.({ searchTerm: value, searchBy: scope })}
-  onClear={onclear}
+  onSearch={() => void pace().catch(() => {})}
+  onClear={clearSearch}
   class={searchBarField({ focused: dropdownOpen })}
   inputClass="px-2"
   onEnter={(event) => {

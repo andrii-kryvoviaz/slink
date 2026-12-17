@@ -37,7 +37,7 @@ test(
           .getByText('Cache', { exact: true }),
       ).toBeVisible();
       await page.route(
-        '**/api/storage/usage',
+        '**/__data.json**',
         async (route) => {
           intercepted = true;
           try {
@@ -158,7 +158,7 @@ test(
     await page.getByRole('button', { name: 'Confirm', exact: true }).click();
     await failed;
     await expect(
-      page.getByRole('button', { name: 'Clear Cache', exact: true }),
+      page.getByRole('button', { name: 'Confirm', exact: true }),
     ).toBeEnabled();
     await expect(cache).toBeVisible();
   },

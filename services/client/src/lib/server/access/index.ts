@@ -59,10 +59,14 @@ const policy = async (id: string): Promise<Policy> => {
   return resolved;
 };
 
+const fallback = ({ isDataRequest, request }: RequestEvent): boolean =>
+  isDataRequest &&
+  new URL(request.url).searchParams.get('x-sveltekit-invalidated') === '1';
+
 const denial = async (event: RequestEvent): Promise<Guard | undefined> => {
   const id = event.route.id;
 
-  if (id === null) {
+  if (id === null || fallback(event)) {
     return undefined;
   }
 
@@ -71,4 +75,6 @@ const denial = async (event: RequestEvent): Promise<Guard | undefined> => {
   return guards.find((guard) => !guard.allows(event));
 };
 
-export const access = { policy, denial };
+const enter = () => ({});
+
+export const access = { policy, denial, enter };

@@ -15,7 +15,7 @@
   type Profile = Partial<User> & { name?: string; avatar?: string };
 
   interface ExtendedSidebarConfig extends SidebarConfig {
-    user?: Partial<User>;
+    user?: Partial<User> | null;
     groups?: AppSidebarGroup[];
   }
 
@@ -30,7 +30,7 @@
     ...restProps
   }: Props = $props();
 
-  const createUser = (userConfig?: Profile) => ({
+  const createUser = (userConfig?: Profile | null) => ({
     displayName: userConfig?.displayName || userConfig?.name || 'User',
     email: userConfig?.email || '',
     avatar: userConfig?.avatar,

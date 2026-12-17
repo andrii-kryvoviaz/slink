@@ -1,14 +1,15 @@
 import { ApiClient } from '@slink/api';
 
-import { page } from '$app/state';
-
 import type { BookmarkStatusResponse } from '@slink/api/Response/Bookmark/BookmarkResponse';
 
+import { account } from '@slink/lib/auth/account.svelte';
 import { close, use } from '@slink/lib/state';
+import { messages } from '@slink/lib/utils/i18n/messages/toast.language';
 
-import { printErrorsAsToastMessage } from '@slink/utils/ui/printErrorsAsToastMessage';
+import { toast } from '@slink/utils/ui/toast-sonner.svelte';
 
 import { mutation } from './core/mutation.svelte';
+import { failure, ignore, key, report, success } from './core/operation';
 import { Images } from './entity';
 
 type Status = BookmarkStatusResponse;
@@ -23,62 +24,56 @@ export class Bookmarks {
   private readonly listeners = new Set<() => Promise<unknown>>();
 
   private readonly images = use(Images).store;
-  private readonly send = mutation(
-    async (command: Command) => {
-      const { id, value, base } = command;
-      const status = this.view(id, base);
-      const changes: Partial<Status> = { isBookmarked: value };
-      if (status.bookmarkCount !== undefined) {
-        changes.bookmarkCount = Math.max(
-          0,
-          status.bookmarkCount + Number(value) - Number(status.isBookmarked),
-        );
-      }
-      const change = this.images.begin(id, changes);
-      if (!change) return;
-      try {
-        let response: Status | undefined;
-        if (value) response = await ApiClient.bookmark.addBookmark(id);
-        else response = await ApiClient.bookmark.removeBookmark(id);
-        return { change, value: response ?? changes };
-      } catch (error) {
-        change.revert();
-        throw error;
-      }
-    },
-    {
-      key: (command) => command.id,
-      success: async (receipt) => {
-        if (!receipt) return;
-        receipt.change.commit(receipt.value);
-        await Promise.all(
-          [...this.listeners].map(async (refresh) => {
-            try {
-              await refresh();
-            } catch (error) {
-              this.report(error);
-            }
-          }),
-        );
-      },
-    },
+  private readonly send = mutation(async (command: Command) => {
+    const { id, value, base } = command;
+    const status = this.view(id, base);
+    const changes: Partial<Status> = { isBookmarked: value };
+    if (status.bookmarkCount !== undefined) {
+      changes.bookmarkCount = Math.max(
+        0,
+        status.bookmarkCount + Number(value) - Number(status.isBookmarked),
+      );
+    }
+    const change = this.images.begin(id, changes);
+    if (!change) return;
+    try {
+      let response: Status | undefined;
+      if (value) response = await ApiClient.bookmark.addBookmark(id);
+      else response = await ApiClient.bookmark.removeBookmark(id);
+      return { change, value: response ?? changes };
+    } catch (error) {
+      change.revert();
+      throw error;
+    }
+  }).pipe(
+    key((command) => command.id),
+    ignore(),
+    success(async (receipt, { value }) => {
+      if (!receipt) return;
+      receipt.change.commit(receipt.value);
+      if (value) toast.success(messages.bookmark.added);
+      await Promise.all(
+        [...this.listeners].map(async (refresh) => {
+          try {
+            await refresh();
+          } catch (error) {
+            report(error);
+          }
+        }),
+      );
+    }),
+    failure(() => toast.error(messages.bookmark.failedToUpdate)),
   );
 
   constructor() {
     close(() => this.listeners.clear());
   }
 
-  private report(error: unknown) {
-    printErrorsAsToastMessage(
-      error instanceof Error ? error : new Error(String(error)),
-    );
-  }
-
   view(id: string, base: Partial<Status> = {}) {
     const facts = this.images.edit(id);
     return {
       isBookmarked:
-        !!page.data.user && (facts?.isBookmarked ?? base.isBookmarked ?? false),
+        account.signed && (facts?.isBookmarked ?? base.isBookmarked ?? false),
       bookmarkCount: facts?.bookmarkCount ?? base.bookmarkCount,
       pending: this.send.has(id) || this.images.pending(id),
     };
@@ -91,16 +86,7 @@ export class Bookmarks {
     };
   }
 
-  async set(command: Command) {
-    try {
-      return Boolean(await this.send(command));
-    } catch (error) {
-      if (!this.send.active) return false;
-      throw error;
-    }
-  }
+  set = (command: Command) => this.send(command).catch(() => {});
 
-  remove(id: string) {
-    return this.set({ id, value: false });
-  }
+  remove = (id: string) => this.set({ id, value: false });
 }

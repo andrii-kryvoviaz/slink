@@ -5,25 +5,24 @@ import { preferences } from '@slink/api/Response/User/UserPreferencesResponse';
 import type { UserPreferencesResponse } from '@slink/api/Response/User/UserPreferencesResponse';
 
 import type { UserSettings } from '@slink/lib/settings/UserSettings.svelte';
-import { context, signal, use } from '@slink/lib/state';
-import { type Payload, mutation } from '@slink/lib/state/core/mutation.svelte';
+import { signal } from '@slink/lib/state';
+import { mutation } from '@slink/lib/state/core/mutation.svelte';
 import { applyLocale } from '@slink/lib/utils/i18n';
 
-export const Input = context<{
+export interface Input {
   readonly value: UserPreferencesResponse | null;
   readonly settings: UserSettings;
   readonly forced: boolean;
-}>();
+}
 
 export class Preferences {
-  private readonly input = use(Input);
   private readonly signal = signal();
   private saved = $state.raw<{
     source: UserPreferencesResponse | null;
     patch: UserPreferencesPatch;
   }>();
   private readonly command = mutation(
-    async ({ signal, patch }: Payload<{ patch: UserPreferencesPatch }>) => {
+    async (patch: UserPreferencesPatch, { signal }) => {
       const previous = this.saved;
       this.merge(patch);
       try {
@@ -36,6 +35,8 @@ export class Preferences {
       }
     },
   );
+
+  constructor(private readonly input: Input) {}
 
   readonly value: UserPreferencesResponse = $derived.by(() => {
     const source = this.input.value;
@@ -69,7 +70,7 @@ export class Preferences {
       await applyLocale(locale, this.input.settings, this.signal);
   }
   update(input: UserPreferencesPatch) {
-    return this.command({ patch: input });
+    return this.command(input);
   }
   async toggleVisibility() {
     if (this.input.forced || this.saving) return;

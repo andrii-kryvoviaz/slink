@@ -25,7 +25,7 @@
   const filled = $derived(feed.items.length > 0);
 </script>
 
-{#if feed.skeleton.isVisible && loading}
+{#if feed.late && loading}
   {@render loading(state?.mode())}
 {:else if feed.isEmpty && empty}
   {@render empty()}

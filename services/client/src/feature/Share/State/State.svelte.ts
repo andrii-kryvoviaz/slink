@@ -1,5 +1,3 @@
-import { onDestroy } from 'svelte';
-
 import { printErrorsAsToastMessage } from '#lib/utils/ui/printErrorsAsToastMessage.js';
 import { routes } from '#lib/utils/url/routes/index.js';
 
@@ -59,9 +57,7 @@ export class Share {
       if (error) toast(error);
     });
 
-    onDestroy(() => {
-      this.request.stop();
-    });
+    if (config.initial) this.hydrate(config.initial);
   }
 
   private async fetch(): Promise<ShareResponse> {
@@ -135,17 +131,7 @@ export class Share {
   };
 }
 
-export function createShare(config: ShareStateConfig): Share {
-  const share = new Share(config);
-
-  if (config.initial) {
-    share.hydrate(config.initial);
-  }
-
-  return share;
-}
-
-export function item(value: ShareListItemResponse): Share {
+export function item(value: ShareListItemResponse): ShareStateConfig {
   const response: ShareResponse = {
     shareId: value.shareId,
     shareUrl: value.shareUrl,
@@ -154,8 +140,8 @@ export function item(value: ShareListItemResponse): Share {
     expiresAt: value.expiresAt,
     requiresPassword: value.requiresPassword,
   };
-  return createShare({
+  return {
     fetchShare: async () => response,
     initial: response,
-  });
+  };
 }

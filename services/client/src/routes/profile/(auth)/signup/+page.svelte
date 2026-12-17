@@ -7,10 +7,10 @@
     BannerContent,
     BannerIcon,
     BrandLogo,
+    Title,
   } from '@slink/feature/Layout';
   import { Button } from '@slink/ui/components/button';
   import { Input } from '@slink/ui/components/input';
-  import { untrack } from 'svelte';
 
   import { enhance } from '$app/forms';
   import Icon from '@iconify/svelte';
@@ -18,6 +18,7 @@
 
   import { customization } from '@slink/lib/settings';
   import { action } from '@slink/lib/utils/form/action.svelte';
+  import { message } from '@slink/lib/utils/form/errors';
 
   import { toast } from '@slink/utils/ui/toast-sonner.svelte';
 
@@ -31,30 +32,21 @@
   let { form, data }: Props = $props();
 
   let passwordValue = $state('');
-  let usernameValue = $state(untrack(() => form?.username ?? ''));
-  let emailValue = $state(untrack(() => form?.email ?? ''));
+  let usernameValue = $derived(form?.username ?? '');
+  let emailValue = $derived(form?.email ?? '');
   let showPassword = $state(false);
   let showConfirmPassword = $state(false);
 
   const submission = action({
     initial: () => form,
     failure: (data) => {
-      const errors = data.errors;
-      if (
-        typeof errors === 'object' &&
-        errors !== null &&
-        'message' in errors &&
-        typeof errors.message === 'string'
-      ) {
-        toast.error(errors.message);
-      }
+      const text = message(data.errors, 'message');
+      if (text) toast.error(text);
     },
   });
 </script>
 
-<svelte:head>
-  <title>Create Account | {customization.siteName}</title>
-</svelte:head>
+<Title name="Create Account" />
 
 <div
   class="w-full max-w-lg mx-auto px-6 py-8"

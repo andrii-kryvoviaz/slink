@@ -202,6 +202,24 @@ test.describe('Explore viewer modal', () => {
     await expect(opener).toBeFocused();
   });
 
+  test('arrow keys keep moving between posts after a click on the image', async ({
+    explorePage,
+  }) => {
+    await explorePage.openFirstItem();
+    await expect(explorePage.viewerClose).toBeFocused();
+    const first = explorePage.currentPost();
+
+    await explorePage.viewer
+      .locator('[data-post-id][aria-current="true"] img')
+      .first()
+      .click();
+
+    await explorePage.pressArrow('ArrowDown');
+    expect(explorePage.currentPost()).not.toBe(first);
+    await explorePage.pressArrow('ArrowUp');
+    expect(explorePage.currentPost()).toBe(first);
+  });
+
   test('a second arrow during a slide does not skip the incoming post', async ({
     page,
     explorePage,

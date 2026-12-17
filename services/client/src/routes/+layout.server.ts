@@ -11,7 +11,7 @@ import type { LayoutServerLoad } from './$types';
 export const _access = policies.signed;
 
 export const load: LayoutServerLoad = async ({ depends, locals, request }) => {
-  depends('app:settings', 'app:sso-providers');
+  depends('app:settings', 'app:sso-providers', 'app:storage');
 
   const { settings, globalSettings, user, userPreferences } = locals;
 
@@ -47,5 +47,11 @@ export const load: LayoutServerLoad = async ({ depends, locals, request }) => {
     gatewayUrl: await locals.gateway.url(),
     sidebarGroups,
     version: SLINK_VERSION,
+    storage: isAdmin(user)
+      ? locals.api.storage.getUsage().then(
+          (usage) => ({ usage: usage ?? null }),
+          () => ({ failed: true as const }),
+        )
+      : null,
   };
 };

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Loader } from '@slink/feature/Layout';
+  import { Loader, Title as PageTitle } from '@slink/feature/Layout';
   import { SettingItem } from '@slink/feature/Settings';
   import { Notice, Subtitle, Title } from '@slink/feature/Text';
   import { UserAvatar } from '@slink/feature/User';
@@ -9,11 +9,9 @@
   import { enhance } from '$app/forms';
   import { fade } from 'svelte/transition';
 
+  import { features } from '@slink/lib/settings';
   import { use } from '@slink/lib/state';
-  import {
-    Profile,
-    Input as ProfileInput,
-  } from '@slink/lib/state/Profile.svelte';
+  import { Profile } from '@slink/lib/state/Profile.svelte';
 
   import type { ActionData, PageServerData } from './$types';
 
@@ -24,21 +22,14 @@
 
   let { data, form }: Props = $props();
 
-  let user = $derived(data.user);
-  use.provide(ProfileInput, {
+  const profile = use(Profile, {
     get form() {
       return form;
     },
   });
-  const profile = use(Profile);
-  const localAuthEnabled = $derived(
-    data.globalSettings?.user?.localAuthEnabled !== false,
-  );
 </script>
 
-<svelte:head>
-  <title>{user.displayName} | Slink</title>
-</svelte:head>
+<PageTitle name={data.user.displayName} />
 
 <div
   class="flex flex-col w-full max-w-2xl px-6 py-8"
@@ -69,13 +60,13 @@
         class="divide-y divide-muted rounded-xl bg-muted-soft/50 dark:bg-muted-soft/30 border border-muted overflow-hidden"
       >
         <div class="flex items-center gap-4 px-4 py-4">
-          <UserAvatar size="lg" {user} />
+          <UserAvatar size="lg" user={data.user} />
           <div class="flex-1 min-w-0">
             <p class="text-sm font-medium text-foreground truncate">
-              {user.username ?? user.displayName}
+              {data.user.username ?? data.user.displayName}
             </p>
             <p class="text-xs text-foreground-muted truncate">
-              {user.email}
+              {data.user.email}
             </p>
           </div>
         </div>
@@ -96,7 +87,7 @@
             <Input
               name="display_name"
               error={profile.update.errors.display_name}
-              value={form?.displayName ?? user.displayName}
+              value={form?.displayName ?? data.user.displayName}
               class="w-full max-w-md"
             />
           </SettingItem>
@@ -124,7 +115,7 @@
       </div>
     </section>
 
-    {#if localAuthEnabled}
+    {#if features.localAuth}
       <section class="space-y-1">
         <div class="flex items-center justify-between gap-4 pb-3">
           <h2

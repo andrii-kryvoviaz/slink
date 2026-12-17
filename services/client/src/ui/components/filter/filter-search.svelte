@@ -1,11 +1,9 @@
 <script lang="ts">
   import { Command as CommandPrimitive, Popover } from 'bits-ui';
-  import { watch } from 'runed';
   import type { Snippet } from 'svelte';
 
-  import { debounce } from '#lib/utils/time/debounce.js';
-
   import { use } from '@slink/lib/state';
+  import { watch } from '@slink/lib/state/core/watch.svelte';
 
   import { Key, cn } from '@slink/utils/ui/index.js';
 
@@ -33,7 +31,6 @@
     autocomplete?: boolean;
     shouldFilter?: boolean;
     wrap?: boolean;
-    debounceMs?: number;
     class?: string;
     contentClass?: string;
     shellClass?: string;
@@ -63,7 +60,6 @@
     autocomplete = false,
     shouldFilter = false,
     wrap = false,
-    debounceMs = 0,
     class: className,
     contentClass,
     shellClass,
@@ -113,29 +109,12 @@
   export const blur = () => state.blur();
   export const clear = () => state.clear();
 
-  const debouncedSearch = $derived(
-    debounceMs > 0
-      ? debounce((value: string) => onSearch?.(value), debounceMs)
-      : null,
-  );
-
-  $effect(() => {
-    const pending = debouncedSearch;
-    return () => pending?.cancel();
-  });
-
   watch(
-    () => searchTerm,
+    () => searchTerm.trim(),
     (term, last = '') => {
       if (term === last) return;
-
-      if (term.trim()) {
-        if (debouncedSearch) debouncedSearch(term.trim());
-        else onSearch?.(term.trim());
-      } else {
-        debouncedSearch?.cancel();
-        onClear?.();
-      }
+      if (term) onSearch?.(term);
+      else onClear?.();
     },
   );
 

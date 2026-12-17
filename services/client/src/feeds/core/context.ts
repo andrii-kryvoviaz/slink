@@ -12,7 +12,7 @@ export interface Scope {
     | 'pages'
     | 'ready'
     | 'retry'
-    | 'skeleton'
+    | 'late'
     | 'status'
     | 'table'
     | 'replacing'

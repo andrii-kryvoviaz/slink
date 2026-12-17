@@ -5,7 +5,6 @@
   import * as HoverCard from '@slink/ui/components/hover-card';
   import type { Snippet } from 'svelte';
 
-  import type { User } from '#lib/auth/Type/User.js';
   import { goto } from '$app/navigation';
   import { page } from '$app/state';
   import Icon from '@iconify/svelte';
@@ -13,7 +12,6 @@
   import { customization } from '@slink/lib/settings';
 
   interface Props {
-    user?: Partial<User>;
     showLogo?: boolean;
     showLoginButton?: boolean;
     showUploadButton?: boolean;

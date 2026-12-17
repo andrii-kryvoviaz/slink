@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { Title as PageTitle } from '@slink/feature/Layout';
   import { Notice, Subtitle, Title } from '@slink/feature/Text';
   import { ApiKeyCard, ApiKeyList } from '@slink/feature/User';
   import { SplitButton } from '@slink/ui/components/split-button';
@@ -6,8 +7,8 @@
   import Icon from '@iconify/svelte';
   import { fade } from 'svelte/transition';
 
-  import { StateProvider, use } from '@slink/lib/state';
-  import { Creation, Keys } from '@slink/lib/state/ApiKeyStore.svelte';
+  import { use } from '@slink/lib/state';
+  import { Keys } from '@slink/lib/state/ApiKeyStore.svelte';
 
   import type { PageProps } from './$types';
   import Create from './Create.svelte';
@@ -18,9 +19,7 @@
   let session = $state.raw<object | null>(null);
 </script>
 
-<svelte:head>
-  <title>Integrations | Slink</title>
-</svelte:head>
+<PageTitle name="Integrations" />
 
 <section in:fade={{ duration: 300 }}>
   <div class="flex flex-col px-4 py-6 sm:px-6 w-full max-w-4xl">
@@ -69,12 +68,10 @@
 </section>
 
 {#each session ? [session] : [] as request (request)}
-  <StateProvider slices={{ Creation }}>
-    <Create
-      open={() => session === request}
-      dismiss={() => {
-        if (session === request) session = null;
-      }}
-    />
-  </StateProvider>
+  <Create
+    open={() => session === request}
+    dismiss={() => {
+      if (session === request) session = null;
+    }}
+  />
 {/each}

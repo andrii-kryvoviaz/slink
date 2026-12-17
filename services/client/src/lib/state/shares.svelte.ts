@@ -4,7 +4,8 @@ import type { ShareResponse } from '@slink/api/Response';
 import type { ShareListItemResponse } from '@slink/api/Response/Share/ShareListItemResponse';
 
 import { signal } from '@slink/lib/state';
-import { type Payload, mutation } from '@slink/lib/state/core/mutation.svelte';
+import { mutation } from '@slink/lib/state/core/mutation.svelte';
+import { key } from '@slink/lib/state/core/operation';
 import type { Projection } from '@slink/lib/state/entity/binding';
 import { type Field, field } from '@slink/lib/state/entity/field.svelte';
 import { Scoped } from '@slink/lib/state/entity/scoped';
@@ -67,16 +68,15 @@ export class Shares {
   readonly store = new Scoped(fact);
   private readonly signal = signal();
   private readonly write = mutation(
-    async ({
-      signal,
-      action,
-    }: Payload<{ id: string; action: () => Promise<void> }>) => {
+    async (
+      { action }: { id: string; action: () => Promise<void> },
+      { signal },
+    ) => {
       signal.throwIfAborted();
       await action();
       signal.throwIfAborted();
     },
-    { key: ({ id }) => id },
-  );
+  ).pipe(key(({ id }) => id));
 
   readonly expiration = field(this.store, {
     read: (value) => value.expiresAt ?? null,

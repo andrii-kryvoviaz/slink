@@ -7,15 +7,9 @@
 
   import { use } from '@slink/lib/state';
   import { Storage } from '@slink/lib/state/StorageUsageStore.svelte';
+  import { Confirm } from '@slink/lib/state/core/confirm.svelte';
 
-  let showConfirmation = $state(false);
-  const clearing = use(Storage).clear;
-  const handleClearCache = async () => {
-    try {
-      await clearing();
-    } catch {}
-    showConfirmation = false;
-  };
+  const clearing = use(Confirm, { option: undefined, run: use(Storage).clear });
 </script>
 
 <section class="space-y-1">
@@ -42,12 +36,12 @@
         regenerate files on next request.
       {/snippet}
       <div class="flex items-center gap-3">
-        {#if showConfirmation}
+        {#if clearing.open}
           <Button
             variant="ghost"
             size="sm"
             rounded="full"
-            onclick={() => (showConfirmation = false)}
+            onclick={clearing.cancel}
             disabled={clearing.pending}
           >
             Cancel
@@ -56,7 +50,7 @@
             variant="soft-red"
             size="sm"
             rounded="full"
-            onclick={handleClearCache}
+            onclick={clearing.accept}
             disabled={clearing.pending}
           >
             {#if clearing.pending}
@@ -75,7 +69,7 @@
             variant="soft-red"
             size="sm"
             rounded="full"
-            onclick={() => (showConfirmation = true)}
+            onclick={() => clearing.ask()}
             disabled={clearing.pending}
           >
             <Icon icon="ph:trash-duotone" class="w-4 h-4 mr-2" />

@@ -86,6 +86,7 @@ test.describe('Admin customization settings', { tag: '@serial' }, () => {
     await fillSiteName(page, customName);
     await saveCustomization(page);
 
+    await expect(page).toHaveTitle(new RegExp(`\\| ${customName}$`));
     await expect(
       page.getByRole('link', { name: customName, exact: true }).first(),
     ).toBeVisible();

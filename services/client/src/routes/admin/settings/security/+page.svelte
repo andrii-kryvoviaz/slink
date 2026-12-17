@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { Title } from '@slink/feature/Layout';
   import {
     AccessSettings,
     SettingsPageLayout,
@@ -6,9 +7,7 @@
   } from '@slink/feature/Settings';
 </script>
 
-<svelte:head>
-  <title>Security Settings | Slink</title>
-</svelte:head>
+<Title name="Security Settings" />
 
 <SettingsPageLayout
   title="Security"

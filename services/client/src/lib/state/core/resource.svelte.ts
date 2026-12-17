@@ -1,8 +1,11 @@
-import { watch } from 'runed';
 import { untrack } from 'svelte';
 
 import { createSubscriber } from 'svelte/reactivity';
 
+import { command } from '@slink/lib/state/core/mutation.svelte';
+import { link } from '@slink/lib/state/core/operation/link';
+import type { Load, Reader } from '@slink/lib/state/core/operation/types';
+import { watch } from '@slink/lib/state/core/watch.svelte';
 import { initializing } from '@slink/lib/state/scope';
 
 import { same } from '@slink/utils/object/same';
@@ -95,12 +98,32 @@ export class Operation<V> {
     });
 }
 
+export type Read<V> = {
+  readonly value: V | undefined;
+  readonly loading: boolean;
+  readonly refreshing: boolean;
+  readonly pending: boolean;
+  readonly ready: boolean;
+  readonly failed: boolean;
+  readonly error: unknown;
+  run(): Promise<Outcome<V>>;
+  refresh(): Promise<Outcome<V>>;
+  stop(): void;
+  reset(): void;
+};
+
+type Open<K, V> = Read<V> & {
+  pipe<State extends object>(...steps: Reader<K, V, State>[]): Read<V> & State;
+};
+
 export function resource<K, V>(
   key: () => K,
   fetch: (signal: AbortSignal, key: K) => Promise<V>,
   initial?: V,
-) {
+): Open<K, V> {
   const operation = new Operation<V>(initial);
+  const start: Load<K, V> = (call) => fetch(call.signal, call.key);
+  let chain = start;
   let last = untrack(key);
   let closed = false;
   let detach: (() => void) | undefined;
@@ -109,7 +132,9 @@ export function resource<K, V>(
       if (closed) return Promise.resolve({ kind: 'cancelled' });
       const next = key();
       last = next;
-      return operation.execute((signal) => fetch(signal, next));
+      return operation.execute((signal) =>
+        chain({ key: next, value: operation.data, signal }),
+      );
     });
   const subscribe = createSubscriber(() => {
     if (closed) return;
@@ -131,7 +156,7 @@ export function resource<K, V>(
     detach = undefined;
     operation.stop();
   });
-  return {
+  const bare: Read<V> = {
     get value() {
       subscribe();
       return operation.data;
@@ -159,12 +184,24 @@ export function resource<K, V>(
     stop: operation.stop,
     reset: () => operation.reset(),
   };
+  function pipe<State extends object>(
+    ...steps: Reader<K, V, State>[]
+  ): Read<V> & State;
+  function pipe(...steps: Reader<K, V, object>[]) {
+    chain = link(steps, start, 'resource');
+    return steps.reduce<Read<V>>(
+      (read, step) => command(read, step.state),
+      bare,
+    );
+  }
+  return command(bare, { pipe });
 }
 
-export type Read<V> = ReturnType<typeof resource<unknown, V>>;
-
 export function all(
-  resources: readonly Pick<Read<unknown>, 'pending' | 'error' | 'run'>[],
+  resources: readonly Pick<
+    Read<unknown>,
+    'pending' | 'error' | 'failed' | 'run'
+  >[],
 ) {
   return {
     get loading() {
@@ -174,5 +211,11 @@ export function all(
       return resources.find((resource) => resource.error !== undefined)?.error;
     },
     run: () => Promise.all(resources.map((resource) => resource.run())),
+    retry: () =>
+      Promise.all(
+        resources
+          .filter((resource) => resource.failed)
+          .map((resource) => resource.run()),
+      ),
   };
 }

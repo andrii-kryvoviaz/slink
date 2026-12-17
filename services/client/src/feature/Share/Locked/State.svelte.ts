@@ -2,19 +2,19 @@ import { ApiClient } from '@slink/api';
 
 import { BadRequestException } from '@slink/api/Exceptions/BadRequestException';
 
-import { context, use } from '@slink/lib/state';
 import { mutation } from '@slink/lib/state/core/mutation.svelte';
+import { failure, success } from '@slink/lib/state/core/operation';
 import { messages } from '@slink/lib/utils/i18n/messages/toast.language';
 
 import { toast } from '@slink/utils/ui/toast-sonner.svelte';
 
-export const Input = context<{
+export interface Input {
   readonly shareId: string;
   onFailure: () => void;
-}>();
+}
 
 export class Unlock {
-  private readonly input = use(Input);
+  constructor(private readonly input: Input) {}
 
   private _password: string = $state('');
   private _revealed: boolean = $state(false);
@@ -22,18 +22,17 @@ export class Unlock {
   private readonly _unlock = mutation(
     ({ id, password }: { id: string; password: string }) =>
       ApiClient.share.unlock(id, password),
-    {
-      success: () => {
-        window.location.reload();
-      },
-      error: (cause) => {
-        if (cause instanceof BadRequestException)
-          toast.error(messages.share.locked.invalid);
-        else toast.error(messages.share.locked.error);
-        this._password = '';
-        this.input.onFailure();
-      },
-    },
+  ).pipe(
+    success(() => {
+      window.location.reload();
+    }),
+    failure((cause) => {
+      if (cause instanceof BadRequestException)
+        toast.error(messages.share.locked.invalid);
+      else toast.error(messages.share.locked.error);
+      this._password = '';
+      this.input.onFailure();
+    }),
   );
 
   get password(): string {

@@ -10,10 +10,7 @@ import { extractErrorMessage } from '@slink/lib/utils/error/extractErrorMessage'
 import { messages } from '@slink/lib/utils/i18n/messages/toast.language';
 
 import { Search } from '@slink/utils/navigation/search.svelte';
-import { withMinDuration } from '@slink/utils/time/withMinDuration';
 import { toast } from '@slink/utils/ui/toast-sonner.svelte';
-
-const timing = { minimum: 300 } as const;
 
 export type Input = Initial<Tag, { term: string; mode: ViewMode }>;
 
@@ -85,7 +82,7 @@ export class TagManager {
     const name = this._findTag(id)?.name || 'tag';
     const listed = this.feed.has(id);
     try {
-      await withMinDuration(this.store.erase(id), timing.minimum);
+      await this.store.erase(id);
       toast.success(messages.tag.deleted(name));
       this.tree.clear();
       if (!listed) await this.refetch();

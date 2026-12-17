@@ -8,7 +8,7 @@
 </script>
 
 <div
-  class="flex flex-col w-full h-full bg-on-surface-inverse/5 rounded-2xl p-4"
+  class="flex flex-col w-full h-full bg-on-surface-inverse/5 backdrop-blur-sm rounded-2xl p-4"
 >
   <div class="flex items-center justify-between mb-4">
     <h3 class="text-sm font-medium text-on-surface-inverse/80">Comments</h3>

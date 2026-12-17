@@ -13,26 +13,26 @@
 
   import type { CommentItem } from '@slink/api/Response';
 
+  import { use } from '@slink/lib/state';
+  import { Comments } from '@slink/lib/state/Comments.svelte';
+  import { Confirm } from '@slink/lib/state/core/confirm.svelte';
+
   import CommentDeleteConfirmation from './CommentDeleteConfirmation.svelte';
   import { commentListItemTheme } from './CommentListItem.theme';
 
   interface Props {
     comment: CommentItem;
     editingCommentId: string | null;
-    currentUserId: string | null;
-    imageOwnerId: string;
     onReply: () => void;
     onEdit: () => void;
     deleting: boolean;
-    onDelete: () => Promise<void>;
+    onDelete: () => Promise<unknown>;
     onHashtagClick?: () => void;
   }
 
   let {
     comment,
     editingCommentId,
-    currentUserId,
-    imageOwnerId,
     onReply,
     onEdit,
     deleting,
@@ -40,34 +40,12 @@
     onHashtagClick,
   }: Props = $props();
 
-  let isEditing = $derived(editingCommentId === comment.id);
-  let isAuthor = $derived(
-    currentUserId !== null && comment.author?.id === currentUserId,
-  );
-  let canEdit = $derived(
-    isAuthor &&
-      !comment.isDeleted &&
-      comment.editable.timestamp * 1000 > Date.now(),
-  );
-  let canDelete = $derived(
-    currentUserId !== null &&
-      !comment.isDeleted &&
-      (comment.author?.id === currentUserId || imageOwnerId === currentUserId),
-  );
+  const comments = use(Comments);
+  const confirm = use(Confirm, { option: undefined, run: () => onDelete() });
 
-  let deleteConfirmOpen = $state(false);
-
-  function handleDeleteClick() {
-    deleteConfirmOpen = true;
-  }
-
-  function cancelDelete() {
-    deleteConfirmOpen = false;
-  }
-
-  const showDropdown = $derived(
-    (isAuthor || canDelete) && !comment.isDeleted && !isEditing,
-  );
+  const isEditing = $derived(editingCommentId === comment.id);
+  const can = $derived(comments.can(comment));
+  const showDropdown = $derived((can.edit || can.remove) && !isEditing);
 </script>
 
 {#snippet authorName()}
@@ -145,14 +123,10 @@
             contentVariant="dark"
             label="Comment actions"
           >
-            {#if !deleteConfirmOpen}
-              {#if isAuthor}
+            {#if !confirm.open}
+              {#if can.edit}
                 <DropdownSimpleGroup>
-                  <DropdownSimpleItem
-                    variant="dark"
-                    on={{ click: onEdit }}
-                    disabled={!canEdit}
-                  >
+                  <DropdownSimpleItem variant="dark" on={{ click: onEdit }}>
                     {#snippet icon()}
                       <Icon icon="heroicons:pencil" class="w-4 h-4" />
                     {/snippet}
@@ -161,12 +135,12 @@
                 </DropdownSimpleGroup>
               {/if}
 
-              {#if canDelete}
+              {#if can.remove}
                 <DropdownSimpleGroup>
                   <DropdownSimpleItem
                     variant="dark"
                     danger
-                    on={{ click: handleDeleteClick }}
+                    on={{ click: () => confirm.ask() }}
                     closeOnSelect={false}
                   >
                     {#snippet icon()}
@@ -180,8 +154,8 @@
               <DropdownSimpleGroup>
                 <CommentDeleteConfirmation
                   loading={deleting}
-                  onConfirm={onDelete}
-                  onCancel={cancelDelete}
+                  onConfirm={confirm.accept}
+                  onCancel={confirm.cancel}
                 />
               </DropdownSimpleGroup>
             {/if}

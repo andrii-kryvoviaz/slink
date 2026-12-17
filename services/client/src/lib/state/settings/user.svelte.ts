@@ -1,10 +1,11 @@
 import { Category } from '@slink/lib/state/settings/category.svelte';
+import type { Input } from '@slink/lib/state/settings/input';
 
 import { toast } from '@slink/utils/ui/toast-sonner.svelte';
 
 export class User extends Category<'user'> {
-  constructor() {
-    super('user');
+  constructor(input: Input) {
+    super(input, 'user');
   }
   private optimistic = $state<{ value: string | null }>();
   get redirect() {

@@ -11,6 +11,7 @@
     ExploreSkeleton,
     GhostPreview,
     PageHeader,
+    Title,
     ViewModeToggle,
     hintIconVariants,
   } from '@slink/feature/Layout';
@@ -22,23 +23,14 @@
 
   import type { BookmarkItem, ImageListingItem } from '@slink/api/Response';
 
-  import { supportedViewModes } from '@slink/lib/settings';
+  import { features, supportedViewModes } from '@slink/lib/settings';
   import { use } from '@slink/lib/state';
   import { Bookmarks } from '@slink/lib/state/bookmarks.svelte';
   import * as listings from '@slink/lib/state/feed/listings';
-  import { messages } from '@slink/lib/utils/i18n/messages/toast.language';
-
-  import { toast } from '@slink/utils/ui/toast-sonner.svelte';
 
   import type { PageProps } from './$types';
 
   let { data }: PageProps = $props();
-
-  const settings = $derived(data.settings);
-
-  const licensingEnabled = $derived(
-    data.globalSettings?.image?.enableLicensing ?? false,
-  );
 
   const { feed } = listings.bookmarks.open(data);
   const commands = use(Bookmarks);
@@ -47,19 +39,12 @@
     if ('url' in image) return image;
   }
 
-  async function remove(id: string) {
-    if (!feed.has(id)) return;
-    try {
-      await commands.remove(id);
-    } catch {
-      toast.error(messages.bookmark.failedToUpdate);
-    }
+  function remove(id: string) {
+    if (feed.has(id)) void commands.remove(id);
   }
 </script>
 
-<svelte:head>
-  <title>Bookmarks | Slink</title>
-</svelte:head>
+<Title name="Bookmarks" />
 
 {#snippet savedBadge(image: ImageListingItem)}
   {@const savedAt = feed.get(image.id)?.createdAt.timestamp}
@@ -92,22 +77,22 @@
         {#snippet subtitle()}Your saved images from the community{/snippet}
         {#snippet actions()}
           <ViewModeToggle
-            value={settings.bookmarks.viewMode}
+            value={data.settings.bookmarks.viewMode}
             modes={supportedViewModes.bookmarks}
             on={{
               change: (mode) => {
-                settings.bookmarks.viewMode = mode;
+                data.settings.bookmarks.viewMode = mode;
               },
             }}
           />
         {/snippet}
       </PageHeader>
 
-      <Feed.Layout mode={settings.bookmarks.viewMode}>
+      <Feed.Layout mode={data.settings.bookmarks.viewMode}>
         <Feed.Mode is="grid">
           <ExploreGridView
             {items}
-            {licensingEnabled}
+            licensingEnabled={features.licensing}
             userIsAdmin={false}
             badge={savedBadge}
             unavailable={unavailableCard}
@@ -116,7 +101,7 @@
         <Feed.Mode is="list">
           <ExploreListView
             {items}
-            {licensingEnabled}
+            licensingEnabled={features.licensing}
             userIsAdmin={false}
             badge={savedBadge}
             unavailable={unavailableCard}
@@ -136,7 +121,7 @@
                 description="Images you bookmark are collected here, ready when you need them."
               >
                 {#snippet preview()}
-                  <GhostPreview mode={settings.bookmarks.viewMode} />
+                  <GhostPreview mode={data.settings.bookmarks.viewMode} />
                 {/snippet}
                 {#snippet action()}
                   <Button

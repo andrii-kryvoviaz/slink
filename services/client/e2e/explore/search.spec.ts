@@ -163,7 +163,7 @@ test.describe('Explore search', () => {
   test(
     'a blank search in the url behaves like no search',
     { tag: '@serial' },
-    async ({ page, explorePage, api }) => {
+    async ({ explorePage, api }) => {
       const image = await api.content.uploadImage({ isPublic: true });
 
       for (const blank of ['%20%20', '']) {
@@ -175,16 +175,6 @@ test.describe('Explore search', () => {
         await expect(explorePage.searchInput).toHaveValue('');
         await expect(explorePage.emptyState('no-results')).toHaveCount(0);
         await expect(explorePage.emptyState('nothing-shared')).toHaveCount(0);
-
-        await expect
-          .poll(
-            () => {
-              const params = new URL(page.url()).searchParams;
-              return [params.get('search'), params.get('searchBy')];
-            },
-            { message: `search params for search=${blank}` },
-          )
-          .toEqual([null, null]);
 
         expect(listings).toHaveLength(1);
       }

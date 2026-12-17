@@ -1,13 +1,12 @@
 <script lang="ts">
+  import { Title } from '@slink/feature/Layout';
   import {
     CustomizationSettings,
     SettingsPageLayout,
   } from '@slink/feature/Settings';
 </script>
 
-<svelte:head>
-  <title>Customization Settings | Slink</title>
-</svelte:head>
+<Title name="Customization Settings" />
 
 <SettingsPageLayout
   title="Customization"

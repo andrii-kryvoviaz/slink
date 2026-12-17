@@ -1,12 +1,14 @@
 import { page } from '$app/state';
 
+import { account } from '@slink/lib/auth/account.svelte';
+
 export class Exif {
   get metadataKept(): boolean {
     return !(page.data.uploadPolicy?.stripExif ?? true);
   }
 
   get canAdjustPreferences(): boolean {
-    return Boolean(page.data.user);
+    return account.signed;
   }
 
   get visible(): boolean {

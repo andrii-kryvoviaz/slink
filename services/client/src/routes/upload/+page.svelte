@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { BannerContainer } from '@slink/feature/Layout';
+  import { BannerContainer, Title } from '@slink/feature/Layout';
   import {
     CollectionPrompt,
     ExifBanner,
@@ -18,17 +18,14 @@
   import Icon from '@iconify/svelte';
   import { fade } from 'svelte/transition';
 
+  import { account } from '@slink/lib/auth/account.svelte';
+  import { features } from '@slink/lib/settings';
   import { use } from '@slink/lib/state';
   import { Uploader } from '@slink/lib/state/upload/Uploader.svelte';
 
   import type { PageProps } from './$types';
 
   let props: PageProps = $props();
-
-  let canSignUp = $derived(
-    !!props.data.globalSettings?.user?.allowRegistration &&
-      !!props.data.globalSettings?.user?.localAuthEnabled,
-  );
 
   const upload = use(Uploader);
   onMount(() => {
@@ -47,9 +44,7 @@
   const exifNotice = use(Exif);
 </script>
 
-<svelte:head>
-  <title>Upload | Slink</title>
-</svelte:head>
+<Title name="Upload" />
 
 <div class="min-h-full">
   <div class="container mx-auto p-6 pt-16">
@@ -60,18 +55,14 @@
       {#if upload.success}
         <Success
           onUploadAnother={() => upload.reset()}
-          isGuestUser={!props.data.user}
-          {canSignUp}
+          isGuestUser={!account.signed}
+          canSignUp={features.registration}
         />
       {:else}
-        {@const showGuestNotice = !props.data.user}
-        {#if showGuestNotice || exifNotice.visible}
+        {#if !account.signed || exifNotice.visible}
           <BannerContainer class="mb-8">
-            {#if showGuestNotice}
-              <GuestBanner
-                allowGuestUploads={props.data.globalSettings?.access
-                  ?.allowGuestUploads}
-              />
+            {#if !account.signed}
+              <GuestBanner />
             {/if}
 
             <ExifBanner />
@@ -212,11 +203,8 @@
 
             <Picker.Toolbar
               disabled={upload.disabled}
-              processing={upload.pending || upload.multiple}
               bind:tags={upload.tags}
               bind:collections={upload.collections}
-              allowOnlyPublicImages={props.data.uploadPolicy
-                .allowOnlyPublicImages}
             />
           </div>
         {/if}

@@ -694,7 +694,7 @@ test.describe('Login gateway for a signed-in user', { tag: '@serial' }, () => {
             maxRedirects: 0,
           });
 
-          expect(firstHop.status(), route).toBe(403);
+          expect(firstHop.status(), route).toBe(404);
           expect(firstHop.headers()['location'], route).toBeUndefined();
         }
 

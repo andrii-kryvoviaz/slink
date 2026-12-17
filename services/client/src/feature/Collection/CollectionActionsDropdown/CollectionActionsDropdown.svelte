@@ -16,6 +16,7 @@
   import type { CollectionResponse } from '@slink/api/Response';
 
   import { use } from '@slink/lib/state';
+  import { Confirm } from '@slink/lib/state/core/confirm.svelte';
   import { Collections } from '@slink/lib/state/entity';
   import { messages } from '@slink/lib/utils/i18n/messages/toast.language';
 
@@ -29,33 +30,13 @@
 
   const item = use(Collections).item(() => collection.id);
 
-  const pending = $derived(item.pending);
-
-  let deleteConfirmOpen = $state(false);
-  let deleteImages = $state(false);
-  let editModalOpen = $state(false);
-
-  const target = $derived(collection.id);
-  $effect(() => {
-    target;
-    deleteConfirmOpen = false;
-    deleteImages = false;
-    editModalOpen = false;
+  const removal = use(Confirm<boolean>, {
+    target: () => collection.id,
+    option: false,
+    run: item.remove,
   });
 
-  const handleDeleteClick = () => {
-    deleteConfirmOpen = true;
-  };
-
-  const confirmDelete = () => {
-    if (pending) return;
-    return item.remove(deleteImages);
-  };
-
-  const cancelDelete = () => {
-    deleteConfirmOpen = false;
-    deleteImages = false;
-  };
+  let editModalOpen = $state(false);
 
   function close() {
     editModalOpen = false;
@@ -74,7 +55,7 @@
 <div class="relative">
   <ActionsMenu tone="surface" label="Collection actions">
     <DropdownSimpleGroup>
-      {#if !deleteConfirmOpen}
+      {#if !removal.open}
         <DropdownSimpleItem on={{ click: () => (editModalOpen = true) }}>
           {#snippet icon()}
             <Icon icon="ph:note-pencil" class="h-4 w-4" />
@@ -83,7 +64,7 @@
         </DropdownSimpleItem>
         <DropdownSimpleItem
           danger={true}
-          on={{ click: handleDeleteClick }}
+          on={{ click: () => removal.ask() }}
           closeOnSelect={false}
         >
           {#snippet icon()}
@@ -94,11 +75,11 @@
       {:else}
         <CollectionDeletePopover
           {collection}
-          loading={pending}
-          {deleteImages}
-          onConfirm={confirmDelete}
-          onCancel={cancelDelete}
-          onDeleteImagesChange={(checked) => (deleteImages = checked)}
+          loading={removal.pending}
+          deleteImages={removal.option}
+          onConfirm={removal.accept}
+          onCancel={removal.cancel}
+          onDeleteImagesChange={(checked) => (removal.option = checked)}
         />
       {/if}
     </DropdownSimpleGroup>

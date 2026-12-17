@@ -22,10 +22,17 @@ export type Chunk = {
 
 export const limits = { page: 12, notifications: 50 } as const;
 
+type Gap = {
+  shown: readonly Read<Chunk>[];
+  missing: number;
+  more: boolean;
+  grow(limit: number): unknown;
+};
+
 export interface Paging {
   query(number: number, before: Chunk | undefined, size: number): Query;
   more(last: Chunk | undefined, size: number): boolean;
-  fill(shown: readonly Read<Chunk>[]): void;
+  fill(gap: Gap): unknown;
 }
 
 export const cursor: Paging = {
@@ -35,9 +42,9 @@ export const cursor: Paging = {
     cursor: before?.meta.nextCursor ?? undefined,
   }),
   more: (last) => Boolean(last?.meta.nextCursor),
-  fill: (shown) => {
-    const last = shown.at(-1);
-    if (last?.value !== undefined) void last.run();
+  fill: ({ shown, missing, more, grow }) => {
+    if (shown.length > 1 && more) return grow(missing);
+    return shown.at(-1)?.run();
   },
 };
 
@@ -45,5 +52,5 @@ export const numbered: Paging = {
   query: (number, _before, size) => ({ page: number, limit: size }),
   more: (last, size) =>
     Boolean(last && last.query.page * size < last.meta.total),
-  fill: (shown) => void all(shown).run(),
+  fill: ({ shown }) => all(shown).run(),
 };

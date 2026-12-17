@@ -19,7 +19,7 @@
     responsive?: boolean;
   }
 
-  let { image = $bindable(), responsive = true }: Props = $props();
+  let { image, responsive = true }: Props = $props();
 
   let responsiveAnchor = $state<HTMLElement>();
   let compactTierActive = $state(false);
@@ -75,7 +75,7 @@
   </ButtonGroup>
 {/snippet}
 
-<ImageActions bind:image layout="compact" {compactAnchor}>
+<ImageActions {image} layout="compact" {compactAnchor}>
   {#if responsive}
     <Toolbar.Tiers
       bind:compactActive={compactTierActive}

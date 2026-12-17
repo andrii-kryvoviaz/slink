@@ -54,8 +54,8 @@ test.describe('Explore bookmark', () => {
         await explorePage.closeViewer();
         await page.getByRole('link', { name: 'History', exact: true }).click();
         await page.waitForURL('**/history');
-        await page.getByRole('link', { name: 'Explore', exact: true }).click();
-        await page.waitForURL('**/explore');
+        await page.goBack();
+        await expect(page).toHaveURL(/[?&]searchBy=user\b/);
         await openers(explorePage.cardFor(imageId)).click();
         await expect(
           post.getByText(description.after, { exact: true }),

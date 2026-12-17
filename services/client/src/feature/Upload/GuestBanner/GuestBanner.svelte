@@ -8,14 +8,10 @@
 
   import { page } from '$app/state';
 
-  interface Props {
-    allowGuestUploads?: boolean;
-  }
-
-  let { allowGuestUploads = false }: Props = $props();
+  import { features } from '@slink/lib/settings';
 </script>
 
-{#if allowGuestUploads}
+{#if features.guestUploads}
   <Banner variant="info">
     {#snippet icon()}
       <BannerIcon variant="info" icon="ph:upload-simple" />

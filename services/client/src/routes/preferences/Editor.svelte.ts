@@ -5,7 +5,7 @@ import { changes } from '@slink/api/Response/User/UserPreferencesResponse';
 import { LandingPage } from '@slink/lib/enum/LandingPage';
 import type { LicenseId } from '@slink/lib/enum/License';
 import { Locale, Theme } from '@slink/lib/settings/Settings.enums';
-import { context, use } from '@slink/lib/state';
+import { use } from '@slink/lib/state';
 import { Preferences } from '@slink/lib/state/Preferences.svelte';
 import { action } from '@slink/lib/utils/form/action.svelte';
 import { messages } from '@slink/lib/utils/i18n/messages/toast.language';
@@ -14,10 +14,10 @@ import { toast } from '@slink/utils/ui/toast-sonner.svelte';
 
 type Feedback = { errors?: ErrorList; preferences?: unknown };
 
-export const Input = context<{
+export interface Input {
   readonly form: Feedback | null | undefined;
   readonly preferences: UserPreferencesResponse | null;
-}>();
+}
 
 export class Editor {
   readonly submit;
@@ -32,9 +32,8 @@ export class Editor {
   license: LicenseId;
   syncToImages = $state(false);
 
-  constructor() {
+  constructor(input: Input) {
     const owner = use(Preferences);
-    const input = use(Input);
     const preferences = input.preferences;
     let submitted = false;
     this.submit = action<Feedback, Feedback>({
@@ -45,7 +44,6 @@ export class Editor {
         submitted = this.syncToImages;
       },
       success: async (result) => {
-        if (!owner.active) return;
         const parsed = changes.safeParse(result.preferences);
         if (parsed.success) await owner.commit(parsed.data);
         if (!owner.active) return;

@@ -22,13 +22,12 @@
     image: ImageActionTarget;
   }
 
-  let { image = $bindable() }: Props = $props();
+  let { image }: Props = $props();
 
-  const settings = $derived(page.data.settings);
   let anchor = $state<HTMLElement>();
 </script>
 
-<ImageActions bind:image>
+<ImageActions {image}>
   {#snippet children(actions)}
     <div class="flex items-center justify-end" bind:this={anchor}>
       <ActionsMenu
@@ -70,7 +69,7 @@
               <DropdownSimpleItem
                 on={{
                   click: () => {
-                    settings.share.format = format.id;
+                    page.data.settings.share.format = format.id;
                     void actions.handleCopy(format.id);
                   },
                 }}
@@ -80,7 +79,7 @@
                 {/snippet}
                 <span class="flex items-center justify-between gap-2">
                   <span>{format.label}</span>
-                  {#if settings.share.format === format.id}
+                  {#if page.data.settings.share.format === format.id}
                     <Icon icon="lucide:check" class="h-4 w-4 shrink-0" />
                   {/if}
                 </span>
@@ -138,7 +137,7 @@
       contentProps={{ align: 'end', customAnchor: anchor }}
     >
       <ImageDeletePopover
-        loading={actions.deleteIsLoading}
+        loading={actions.removing}
         close={() => (actions.overlays.delete = false)}
         confirm={({ preserveOnDiskAfterDeletion }) =>
           actions.handleDelete(preserveOnDiskAfterDeletion)}

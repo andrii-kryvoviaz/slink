@@ -1,27 +1,78 @@
-import { type Locator, type Page, expect } from '@playwright/test';
+import {
+  type APIRequestContext,
+  type Locator,
+  type Page,
+  expect,
+} from '@playwright/test';
 
 import { captureListingRequests } from './listingRequests';
 
 export const thumbnail = (id: string) => new RegExp(`<img[^>]*src="[^"]*${id}`);
+
+const entry = /\/_app\/immutable\/entry\/(start|app)\.[^/]+\.js$/;
+const streamed = /\.decode\("Late"/;
+const holds = new WeakSet<Page>();
+const timing = { render: 15000 } as const;
+
+type Loaded = { ok(): boolean; text(): Promise<string> } | null;
+
+async function inline(url: string, load: () => Promise<Loaded>) {
+  let html = '';
+  await expect(async () => {
+    const response = await load();
+    if (!response?.ok()) throw new Error(`Could not load ${url}`);
+    html = await response.text();
+    expect(html, `${url} streamed its first page`).not.toMatch(streamed);
+  }).toPass({ timeout: timing.render });
+  return html;
+}
+
+export function render(
+  page: Page,
+  url: string,
+  options?: Parameters<Page['goto']>[1],
+) {
+  return inline(url, () => page.goto(url, options));
+}
+
+export function markup(request: APIRequestContext, url: string) {
+  return inline(url, () => request.get(url));
+}
+
+export async function hold(page: Page) {
+  const gate = Promise.withResolvers<void>();
+  await page.route(entry, async (route) => {
+    await gate.promise;
+    await route.continue();
+  });
+  holds.add(page);
+  return () => {
+    holds.delete(page);
+    gate.resolve();
+  };
+}
+
+export async function visit(page: Page, url: string) {
+  if (!holds.has(page)) {
+    await render(page, url);
+    return;
+  }
+  const held = page.waitForRequest(entry);
+  await render(page, url, { waitUntil: 'domcontentloaded' });
+  await held;
+}
 
 export async function beforeMount(
   page: Page,
   url: string,
   interact: () => Promise<void>,
 ) {
-  const entry = /\/_app\/immutable\/entry\/(start|app)\.[^/]+\.js$/;
-  const release = Promise.withResolvers<void>();
-  await page.route(entry, async (route) => {
-    await release.promise;
-    await route.continue();
-  });
+  const release = await hold(page);
   try {
-    const held = page.waitForRequest(entry);
-    await page.goto(url, { waitUntil: 'domcontentloaded' });
-    await held;
+    await visit(page, url);
     await interact();
   } finally {
-    release.resolve();
+    release();
   }
   await page.locator('#svelte-announcer').waitFor({ state: 'attached' });
 }
@@ -47,9 +98,7 @@ export async function live(page: Page, ...controls: Locator[]) {
 
 export async function initial(page: Page, url: string, listing?: string) {
   const requests = listing && captureListingRequests(page, listing);
-  const response = await page.goto(url);
-  if (!response?.ok()) throw new Error(`Could not load ${url}`);
-  const html = stripSsrComments(await response.text());
+  const html = stripSsrComments(await render(page, url));
   const main = html.match(/<main\b[^>]*>[\s\S]*?<\/main>/i)?.[0];
   if (!main) throw new Error(`Missing server-rendered main for ${url}`);
   await page.locator('#svelte-announcer').waitFor({ state: 'attached' });

@@ -16,5 +16,5 @@ export const guest = {
 
 export const admin = {
   allows: ({ locals }: RequestEvent) => isAdmin(locals.user),
-  deny: () => error(403),
+  deny: () => error(404),
 } satisfies Guard;

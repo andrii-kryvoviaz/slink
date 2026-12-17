@@ -242,6 +242,54 @@ test.describe('Admin SSO provider form validation', { tag: '@serial' }, () => {
     }
   });
 
+  test('keeps the delete confirm open and reports the error when deletion fails', async ({
+    page,
+    api,
+    ssoSettingsPage,
+  }) => {
+    const { id, slug } = await createSsoProvider(api, SLUG_PREFIX);
+    await page.route(
+      `**/api/admin/oauth/providers/${id}`,
+      (route) => {
+        if (route.request().method() !== 'DELETE') return route.fallback();
+        return route.fulfill({
+          status: 500,
+          json: { message: 'Provider could not be deleted' },
+        });
+      },
+      { times: 1 },
+    );
+    await ssoSettingsPage.gotoList();
+    const confirm = page.getByRole('button', {
+      name: 'Delete Provider',
+      exact: true,
+    });
+    const item = page.getByText('Delete', { exact: true });
+    await ssoSettingsPage.clickUntil(
+      ssoSettingsPage
+        .providerRow(slug)
+        .getByRole('button', { name: 'Provider actions', exact: true }),
+      item,
+    );
+    await ssoSettingsPage.clickUntil(item, confirm);
+
+    await confirm.click();
+
+    await expect(ssoSettingsPage.getToast()).toBeVisible();
+    await expect(ssoSettingsPage.toastMessages()).not.toContainText([
+      'Provider deleted',
+    ]);
+    await expect(confirm).toBeVisible();
+    await expect(confirm).toBeEnabled();
+
+    await confirm.click();
+
+    await expect(confirm).toBeHidden();
+    await expect(ssoSettingsPage.toastMessages().last()).toHaveText(
+      'Provider deleted',
+    );
+  });
+
   test('shows a newly created provider when the response omits its id', async ({
     page,
     ssoSettingsPage,

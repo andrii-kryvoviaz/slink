@@ -1,4 +1,4 @@
-import type { Browser, BrowserContext, Page } from '@playwright/test';
+import type { Browser, BrowserContext, Locator, Page } from '@playwright/test';
 
 import { expect, test } from '../fixtures/auth.fixture';
 import { type Account, unique } from '../helpers/accounts';
@@ -74,6 +74,33 @@ test.describe('History collection picker search', { tag: '@sc-1000' }, () => {
     await historyPage.openCollectionPicker();
     return scene;
   };
+
+  test('reports a failed collection list instead of a failed creation', async ({
+    browser,
+  }) => {
+    const scene = await openScene(browser);
+    const { page, historyPage, imageId } = scene;
+    await page.route(
+      (url) => url.pathname === '/api/collections',
+      (route) => {
+        if (route.request().method() !== 'GET') return route.continue();
+        return route.fulfill({
+          status: 500,
+          json: { message: 'Collections unavailable' },
+        });
+      },
+    );
+    await historyPage.useGridView();
+    await historyPage.goto();
+    await expect
+      .poll(async () => (await historyPage.visibleImageIds())[0])
+      .toBe(imageId);
+    await historyPage.selectImages(1);
+    await historyPage.openCollectionPicker();
+    await expect(historyPage.collectionPicker.getByRole('alert')).toHaveText(
+      'Failed to load collections',
+    );
+  });
 
   test('returns to the batch picker with the new collection available to apply', async ({
     browser,
@@ -286,5 +313,57 @@ test.describe('History collection picker search', { tag: '@sc-1000' }, () => {
     const items = await collectionItemIds(api, targetId);
     expect(items).toContain(imageId);
     expect(items).toContain(other);
+  });
+
+  test('insets the batch collection and tag panels from the popover edges', async ({
+    browser,
+  }) => {
+    const { page, historyPage } = await batch(browser);
+    const inset = 12;
+
+    const smallestInset = async (
+      panel: Locator,
+      heading: RegExp,
+      apply: Locator,
+    ) => {
+      const box = await panel.boundingBox();
+      const title = await panel
+        .getByRole('heading', { name: heading })
+        .boundingBox();
+      const button = await apply.boundingBox();
+      if (!box || !title || !button) return Number.NEGATIVE_INFINITY;
+      return Math.min(
+        title.x - box.x,
+        title.y - box.y,
+        box.x + box.width - (button.x + button.width),
+        box.y + box.height - (button.y + button.height),
+      );
+    };
+
+    const expectInset = async (
+      panel: Locator,
+      heading: RegExp,
+      apply: Locator,
+    ) => {
+      await expect(apply).toBeVisible();
+      await expect
+        .poll(() => smallestInset(panel, heading, apply))
+        .toBeGreaterThanOrEqual(inset);
+    };
+
+    await expectInset(
+      historyPage.collectionPicker,
+      /Add to Collection/,
+      historyPage.collectionPickerApplyButton,
+    );
+    await page.keyboard.press('Escape');
+    await expect(historyPage.collectionPicker).toBeHidden();
+
+    await historyPage.searchTagPicker('');
+    await expectInset(
+      historyPage.tagPicker,
+      /Assign Tags/,
+      historyPage.tagPickerApplyButton,
+    );
   });
 });

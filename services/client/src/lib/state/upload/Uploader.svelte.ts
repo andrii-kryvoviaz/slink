@@ -1,8 +1,9 @@
 import type { Tag } from '@slink/api/Resources/TagResource';
 import type { CollectionResponse } from '@slink/api/Response';
 
-import { context, use } from '@slink/lib/state';
-import { type Payload, mutation } from '@slink/lib/state/core/mutation.svelte';
+import { use } from '@slink/lib/state';
+import { mutation } from '@slink/lib/state/core/mutation.svelte';
+import { failure, key, success } from '@slink/lib/state/core/operation';
 import { Collections, Images } from '@slink/lib/state/entity';
 import type { Batch } from '@slink/lib/state/upload/Batch.svelte';
 import { Queue } from '@slink/lib/state/upload/Queue.svelte';
@@ -25,15 +26,12 @@ export interface Input {
   readonly public: boolean;
 }
 
-export const Input = context<Input>();
-
 interface Collection {
   id: string;
   name: string;
 }
 
 export class Uploader {
-  private readonly access = use(Input);
   private readonly queue = use(Queue);
   private readonly images = use(Images);
   private readonly catalog = use(Collections);
@@ -44,11 +42,7 @@ export class Uploader {
   collections: CollectionResponse[] = $state([]);
 
   private readonly create = mutation(
-    async ({
-      signal,
-      name,
-      batch,
-    }: Payload<{ name: string; batch: Batch }>) => {
+    async ({ name, batch }: { name: string; batch: Batch }, { signal }) => {
       signal.throwIfAborted();
       const ids = batch.ids;
       const collection = await this.catalog.create({
@@ -60,30 +54,29 @@ export class Uploader {
       if (this.batch !== batch) return null;
       return this.created;
     },
-    {
-      error: (error, { batch }) => {
-        if (this.batch === batch) this.report(error);
-      },
-    },
+  ).pipe(
+    failure((error, { batch }) => {
+      if (this.batch === batch) this.report(error);
+    }),
   );
-  private readonly upload = mutation(
-    ({ batch }: { batch: Batch }) => this.queue.run(batch),
-    {
-      key: ({ batch }) => batch,
-      success: async (_completed, { batch }) => {
-        if (this.batch !== batch) return;
-        if (batch.failed.length && !this.multiple) {
-          this.report(batch.failed[0].errorDetails);
-          return;
-        }
-        if (!batch.failed.length && batch.completed.length)
-          await this.finish(batch);
-      },
-    },
+  private readonly upload = mutation(({ batch }: { batch: Batch }) =>
+    this.queue.run(batch),
+  ).pipe(
+    key(({ batch }) => batch),
+    success(async (_completed, { batch }) => {
+      if (this.batch !== batch) return;
+      if (batch.failed.length && !this.multiple) {
+        this.report(batch.failed[0].errorDetails);
+        this.reset();
+        return;
+      }
+      if (!batch.failed.length && batch.completed.length)
+        await this.finish(batch);
+    }),
   );
 
-  constructor() {
-    this.target = this.access.target;
+  constructor(private readonly access: Input) {
+    this.target = access.target;
     if (this.target.kind === 'available')
       this.collections = [this.target.collection];
   }
@@ -107,13 +100,12 @@ export class Uploader {
     return !this.pending;
   }
   get single() {
-    if (this.multiple || !this.pending) return null;
+    if (this.multiple) return null;
     return this.uploads[0] ?? null;
   }
   get disabled() {
     return (
-      this.pending ||
-      this.multiple ||
+      this.batch !== null ||
       this.target.kind === 'unavailable' ||
       (!this.access.authenticated && !this.access.guests)
     );

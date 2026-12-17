@@ -1,4 +1,6 @@
 // @wc-ignore-file
+import type { Attachment } from 'svelte/attachments';
+
 import { context } from '@slink/lib/state';
 
 import { Key } from '@slink/utils/ui';
@@ -56,9 +58,10 @@ export class Search {
     this.#accessors.setOpen(value);
   }
 
-  registerInput(el: HTMLInputElement | undefined) {
-    this.#input = el;
-  }
+  input: Attachment<HTMLInputElement> = (element) => {
+    this.#input = element;
+    return () => (this.#input = undefined);
+  };
 
   focus() {
     this.#input?.focus();

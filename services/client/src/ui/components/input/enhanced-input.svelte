@@ -11,8 +11,6 @@
 
   import type { ErrorList } from '@slink/api/Exceptions';
 
-  import { debounce } from '@slink/lib/utils/time/debounce';
-
   import { cn } from '@slink/utils/ui/index.js';
 
   import { type InputVariants, inputVariants } from './enhanced-input.theme.js';
@@ -25,7 +23,6 @@
     ref?: HTMLInputElement | null;
     type?: Exclude<HTMLInputTypeAttribute, 'file'>;
     label?: string;
-    debounce?: number;
     leftIcon?: Snippet<[]>;
     rightIcon?: Snippet<[]>;
     topRightText?: Snippet<[]>;
@@ -40,7 +37,6 @@
     size = 'md',
     variant = 'modern',
     rounded = 'lg',
-    debounce: debounceMs,
     error = undefined,
     leftIcon,
     rightIcon,
@@ -49,23 +45,6 @@
     class: className,
     ...props
   }: Props = $props();
-
-  const inputHandler = $derived.by(() => {
-    const { oninput } = props;
-    if (!debounceMs || !oninput) return oninput;
-
-    const debouncedCallback = debounce(
-      (value: string) =>
-        oninput({ currentTarget: { value } } as Event & {
-          currentTarget: HTMLInputElement;
-        }),
-      debounceMs,
-    );
-
-    return ((e: Event & { currentTarget: HTMLInputElement }) => {
-      debouncedCallback(e.currentTarget.value);
-    }) as typeof oninput;
-  });
 
   const combinedClasses = $derived(
     cn(
@@ -104,7 +83,6 @@
     <BaseInput
       {...props}
       type={type || 'text'}
-      oninput={inputHandler}
       bind:ref
       bind:value
       class={twMerge(combinedClasses)}

@@ -3,8 +3,10 @@ import type { BrowserContext, Page } from '@playwright/test';
 import { expect, test } from '../fixtures/auth.fixture';
 import { unique } from '../helpers/accounts';
 import type { ApiClient } from '../helpers/api';
+import { captureListingRequests } from '../helpers/listingRequests';
 import { provisionUser } from '../helpers/provisioning';
 import { signInContext } from '../helpers/session';
+import { live } from '../helpers/ssr';
 import { HistoryPage } from '../pages/HistoryPage';
 
 const PAGE_SIZE = 12;
@@ -123,6 +125,61 @@ test.describe('History cursor backfill after delete', () => {
     applyDelete([single]);
     await expectVisibleIds();
     await expect(historyPage.loadMoreButton).toBeHidden();
+  });
+});
+
+test.describe('History two-page backfill after delete', () => {
+  const loaded = PAGE_SIZE * 2;
+
+  let context: BrowserContext;
+  let page: Page;
+  let historyPage: HistoryPage;
+  let serverOrder: string[] = [];
+
+  test.beforeAll(async ({ browser }) => {
+    const account = unique('bfpages');
+    const api = await provisionUser(account);
+
+    for (let index = 1; index <= loaded + 1; index++) {
+      const name = `bfpages-${String(index).padStart(2, '0')}.png`;
+      await api.content.uploadImage({ fileName: name });
+    }
+
+    serverOrder = await api.content.listHistoryIds((loaded + 1) * 2);
+    expect(serverOrder).toHaveLength(loaded + 1);
+
+    context = await signInContext(browser, account);
+    page = await context.newPage();
+    historyPage = new HistoryPage(page);
+    await historyPage.useGridView();
+  });
+
+  test.afterAll(async () => {
+    await context?.close();
+  });
+
+  test('deleting from the first page of two refills one image with one request', async () => {
+    await historyPage.goto();
+    await live(page, historyPage.loadMoreButton);
+    await expect(historyPage.gridCards).toHaveCount(PAGE_SIZE);
+
+    await historyPage.loadMoreButton.click();
+    await expect(historyPage.gridCards).toHaveCount(loaded, {
+      timeout: 15000,
+    });
+
+    const reads = captureListingRequests(page, '/api/images/history');
+    const [deleted] = serverOrder;
+    await historyPage.deleteSingle(deleted);
+
+    await expect(historyPage.infoLink(deleted)).toHaveCount(0);
+    const expected = serverOrder.slice(1, loaded + 1);
+    await expect
+      .poll(async () => (await historyPage.visibleImageIds()).toSorted(), {
+        timeout: 15000,
+      })
+      .toEqual(expected.toSorted());
+    expect(reads).toHaveLength(1);
   });
 });
 

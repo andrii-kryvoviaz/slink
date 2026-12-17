@@ -1,8 +1,9 @@
 import { Category } from '@slink/lib/state/settings/category.svelte';
+import type { Input } from '@slink/lib/state/settings/input';
 
 export class Image extends Category<'image'> {
-  constructor() {
-    super('image');
+  constructor(input: Input) {
+    super(input, 'image');
   }
   get options() {
     return this.input.formats.map(({ value, label }) => ({ value, label }));

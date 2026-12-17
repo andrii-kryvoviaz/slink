@@ -34,7 +34,6 @@ export const load: PageServerLoad = async ({ locals, parent }) => {
   return {
     preferences,
     licenses,
-    licensingEnabled,
     uploadPolicy: locals.uploadPolicy,
   };
 };

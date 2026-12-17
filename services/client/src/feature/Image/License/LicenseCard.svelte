@@ -2,6 +2,7 @@
   import { Select } from '@slink/ui/components';
 
   import type { License } from '@slink/lib/enum/License';
+  import { features } from '@slink/lib/settings';
   import { use } from '@slink/lib/state';
   import { Images } from '@slink/lib/state/entity';
 
@@ -11,19 +12,12 @@
     imageId: string;
     license?: string | null;
     licenses: License[];
-    licensingEnabled: boolean;
     on?: {
       licenseSaved?: (license: string) => void;
     };
   }
 
-  let {
-    imageId,
-    license = null,
-    licenses,
-    licensingEnabled,
-    on,
-  }: Props = $props();
+  let { imageId, license = null, licenses, on }: Props = $props();
 
   const image = use(Images).item(() => imageId);
   const options = $derived(
@@ -40,11 +34,11 @@
   };
 </script>
 
-{#if licensingEnabled && options.length > 0}
+{#if features.licensing && options.length > 0}
   <div>
     <div class="flex items-center gap-2 mb-2">
       <h2 class="text-lg font-semibold text-foreground">License</h2>
-      {#if image.pending}
+      {#if image.license.pending}
         <span class="text-xs text-foreground-muted">Saving...</span>
       {/if}
     </div>

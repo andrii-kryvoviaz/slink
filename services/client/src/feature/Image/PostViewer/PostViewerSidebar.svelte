@@ -9,9 +9,10 @@
   import * as Collapsible from '@slink/ui/components/collapsible';
   import * as Toolbar from '@slink/ui/components/toolbar';
 
-  import { page } from '$app/state';
   import Icon from '@iconify/svelte';
 
+  import { account } from '@slink/lib/auth/account.svelte';
+  import { features } from '@slink/lib/settings';
   import { use } from '@slink/lib/state';
   import {
     type MediaItem,
@@ -29,11 +30,6 @@
   let { image, isActive = false }: Props = $props();
 
   const viewer = use(Viewer);
-  const currentUser = $derived(page.data.user ?? null);
-  const licensingEnabled = $derived(
-    page.data.globalSettings?.image?.enableLicensing ?? false,
-  );
-
   const hasDescription = $derived(
     Boolean(image.attributes.description?.trim()),
   );
@@ -45,7 +41,9 @@
 </script>
 
 <div class="flex flex-col w-full h-full gap-4">
-  <div class="shrink-0 bg-on-surface-inverse/5 rounded-2xl p-4">
+  <div
+    class="shrink-0 bg-on-surface-inverse/5 backdrop-blur-sm rounded-2xl p-4"
+  >
     <div class="flex items-center gap-3">
       <UserAvatar size="md" class="lg:hidden" user={image.owner} />
       <UserAvatar size="lg" class="hidden lg:block" user={image.owner} />
@@ -91,7 +89,7 @@
             variant="toolbar"
             tooltipVariant="dark"
           />
-          {#if currentUser?.id === image.owner.id}
+          {#if account.is(image.owner.id)}
             <Toolbar.Separator />
             <CopyLinkButton
               image={{ id: image.id, fileName: image.attributes.fileName }}
@@ -114,7 +112,7 @@
       </div>
     </div>
 
-    {#if licensingEnabled && image.license}
+    {#if features.licensing && image.license}
       <div class="mt-4 text-right">
         <LicenseInfo license={image.license} size="sm" variant="text" />
       </div>
@@ -152,8 +150,7 @@
     {#if isActive}
       <CommentList
         imageId={image.id}
-        imageOwnerId={image.owner.id}
-        {currentUser}
+        owner={image.owner.id}
         onClose={viewer.dismiss}
       />
     {:else}

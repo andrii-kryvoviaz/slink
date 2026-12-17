@@ -18,8 +18,6 @@
     onNavigate,
   }: { group: AppSidebarGroup; onNavigate?: () => void } = $props();
 
-  const settings = $derived(page.data.settings);
-
   const current = use(Model);
 
   function isActiveRoute(href: string) {
@@ -37,7 +35,7 @@
     );
   }
 
-  const savedGroups = settings.navigation.expandedGroups;
+  const savedGroups = page.data.settings.navigation.expandedGroups;
 
   function buildInitialExpandedState(): Record<string, boolean> {
     const items = group.items;
@@ -54,7 +52,7 @@
 
   function setExpandedState(itemId: string, value: boolean) {
     expandedItems[itemId] = value;
-    settings.navigation.expandedGroups = { ...expandedItems };
+    page.data.settings.navigation.expandedGroups = { ...expandedItems };
   }
 
   function toggleExpanded(itemId: string) {

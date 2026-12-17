@@ -48,7 +48,7 @@ function local(): Scope {
   const contexts = getAllContexts();
   const existing = scopes.get(contexts);
   if (existing) return existing;
-  const scope = new Scope({}, owner(), untrack, before, 'component');
+  const scope = new Scope({}, {}, owner(), untrack, before, 'component');
   scopes.set(contexts, scope);
   bind(scope);
   beforeNavigate(() => scope.advance());

@@ -23,8 +23,6 @@
   import type { HistoryViewProps } from '../HistoryView.types';
 
   let { items = [], selection }: HistoryViewProps = $props();
-
-  const isSelectionMode = $derived(selection?.selecting ?? false);
 </script>
 
 <Masonry
@@ -77,7 +75,7 @@
         <StopPropagation>
           <div
             class={actionBarVisibilityVariants({
-              selectionMode: isSelectionMode,
+              selectionMode: selection?.selecting,
             })}
           >
             <HistoryActionsToolbar image={createActionBarImage(item)} />

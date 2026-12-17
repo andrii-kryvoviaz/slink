@@ -1,6 +1,8 @@
-import { watch } from 'runed';
-
 import { SvelteMap } from 'svelte/reactivity';
+
+import { mutation } from '@slink/lib/state/core/mutation.svelte';
+import { key as by, debounce } from '@slink/lib/state/core/operation';
+import { watch } from '@slink/lib/state/core/watch.svelte';
 
 import { Operation } from './resource.svelte';
 
@@ -16,7 +18,6 @@ export function search<T extends { id: string }>(
   const operation = new Operation<{ term: string; items: T[] }>();
   const added = new SvelteMap<string, T>();
   let initial: Promise<T[]> | undefined;
-  let waiting = $state(false);
   let requested = $state<string | null>(null);
   const load = (value: string) => {
     if (!picker || value !== '') return fetch(value);
@@ -29,30 +30,30 @@ export function search<T extends { id: string }>(
     const value = term();
     return picker ? (value?.trim() ?? null) : value;
   };
+  const run = (value: string) => {
+    void operation.execute(async (signal) => {
+      const items = await load(value);
+      signal.throwIfAborted();
+      return { term: value, items };
+    });
+  };
+  const delayed = mutation(run).pipe(
+    by(() => 'search'),
+    debounce(timing.search),
+  );
   watch(key, (value) => {
     requested = value;
     if (value === null) {
       operation.reset();
       return;
     }
-    const run = () => {
-      waiting = false;
-      void operation.execute(async (signal) => {
-        const items = await load(value);
-        signal.throwIfAborted();
-        return { term: value, items };
-      });
-    };
-    let timer: ReturnType<typeof setTimeout> | undefined;
     if (picker && value) {
-      waiting = true;
-      timer = setTimeout(run, timing.search);
+      delayed(value).catch(() => {});
     } else {
-      run();
+      run(value);
     }
     return () => {
-      clearTimeout(timer);
-      waiting = false;
+      delayed.cancel();
       operation.stop();
     };
   });
@@ -63,7 +64,7 @@ export function search<T extends { id: string }>(
       const result = operation.data;
       if (
         picker &&
-        (waiting ||
+        (delayed.pending ||
           operation.loading ||
           operation.failed ||
           result?.term !== current)
@@ -76,7 +77,9 @@ export function search<T extends { id: string }>(
       const current = key();
       return (
         current !== null &&
-        (waiting || operation.loading || (picker && current !== requested))
+        (delayed.pending ||
+          operation.loading ||
+          (picker && current !== requested))
       );
     },
     get error() {

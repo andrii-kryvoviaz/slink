@@ -17,10 +17,10 @@
     interactive,
   } from '@slink/feature/Image/ImageView.theme';
   import MediaTrigger from '@slink/feature/Image/Trigger.svelte';
-  import { EmptyState, GhostGrid, Masonry } from '@slink/feature/Layout';
+  import { EmptyState, GhostGrid, Masonry, Title } from '@slink/feature/Layout';
   import { ExploreSkeleton } from '@slink/feature/Layout';
   import * as Share from '@slink/feature/Share';
-  import { createShare } from '@slink/feature/Share/State/State.svelte';
+  import { Share as Sharing } from '@slink/feature/Share/State/State.svelte';
   import {
     EditableText,
     ExpandableText,
@@ -35,6 +35,8 @@
   import { fade, fly } from 'svelte/transition';
 
   import { intersect } from '@slink/lib/actions/intersect';
+  import { account } from '@slink/lib/auth/account.svelte';
+  import { features } from '@slink/lib/settings';
   import { use } from '@slink/lib/state';
   import { Collections } from '@slink/lib/state/entity';
   import { Collection } from '@slink/lib/state/feed/collection.svelte';
@@ -43,11 +45,8 @@
   import { PreviewUrl, routes } from '@slink/utils/url';
 
   import type { PageProps } from './$types';
-  import Title from './Title.svelte';
 
   let { data }: { data: PageProps['data'] } = $props();
-
-  const settings = $derived(data.settings);
 
   const { feed } = listings.collection.open(
     { listing: data.collection ? data.listing : null },
@@ -55,29 +54,39 @@
   );
   const state = new Collection(data, feed);
   const collection = $derived(state.current);
-  const isOwner = $derived(
-    data.user !== null &&
-      collection !== null &&
-      collection.userId === data.user?.id,
-  );
-  const hasMedia = $derived((collection?.itemCount ?? 0) > 0);
+  const isOwner = $derived(account.is(collection?.userId));
+  const hasMedia = $derived(feed.pages.total > 0);
 
   const collections = use(Collections);
-  const share = createShare({
+  const share = use(Sharing, {
     fetchShare: () => collections.share(data.collectionId),
     initial: data.collection?.sharing ?? null,
   });
 
-  const licensingEnabled = $derived(
-    data.globalSettings?.image?.enableLicensing ?? false,
-  );
-
   const shareIntro = Share.controls.intro();
 </script>
 
+{#snippet failure()}
+  {@const title = collection
+    ? 'Could not load items'
+    : 'Could not load collection'}
+  <div in:fade={{ duration: 200 }}>
+    <EmptyState
+      kind="no-results"
+      tone="danger"
+      icon="ph:folder-notch-open-duotone"
+      {title}
+    >
+      {#snippet action()}
+        <Button onclick={state.status.retry}>Retry</Button>
+      {/snippet}
+    </EmptyState>
+  </div>
+{/snippet}
+
 <Feed.Viewer {feed} media={(row) => row.item} unavailable={state.unavailable}>
   {#if state.unavailable}
-    <Title />
+    <Title name="Collection" />
     <main class="min-h-full">
       <div class="container mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <EmptyState
@@ -89,8 +98,15 @@
         />
       </div>
     </main>
+  {:else if state.failed}
+    <Title name="Collection" />
+    <main class="min-h-full">
+      <div class="container mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        {@render failure()}
+      </div>
+    </main>
   {:else}
-    <Title name={collection?.name} />
+    <Title name={collection?.name ?? 'Collection'} />
     <main in:fade={{ duration: 500 }} class="min-h-full">
       <div class="container mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div class="mb-8">
@@ -180,7 +196,7 @@
                       width="w-80 p-3"
                       triggerLabel="Share collection"
                       introActive={!share.isInitialized}
-                      onUnpublish={() => share.unpublish()}
+                      unpublishable
                     >
                       {#snippet trigger()}
                         <Button
@@ -243,9 +259,9 @@
                   <CollectionDownloadButton collectionId={data.collectionId} />
                 {/if}
                 <CollectionViewPreferences
-                  value={settings.collections}
+                  value={data.settings.collections}
                   onChange={(next) => {
-                    settings.collections = next;
+                    data.settings.collections = next;
                   }}
                 />
               </div>
@@ -253,9 +269,9 @@
           {/if}
         </div>
 
-        <Feed.Content>
+        <Feed.Content {failure}>
           {#snippet more()}
-            {#if settings.collections.loadStrategy === 'infinite_scroll'}
+            {#if data.settings.collections.loadStrategy === 'infinite_scroll'}
               <div
                 class="flex justify-center mt-12 h-10"
                 {@attach feed.ready && feed.more
@@ -278,23 +294,6 @@
           {#snippet loading()}
             <div in:fade={{ duration: 200 }}>
               <ExploreSkeleton count={12} />
-            </div>
-          {/snippet}
-          {#snippet failure()}
-            {@const title = collection
-              ? 'Could not load items'
-              : 'Could not load collection'}
-            <div in:fade={{ duration: 200 }}>
-              <EmptyState
-                kind="no-results"
-                tone="danger"
-                icon="ph:folder-notch-open-duotone"
-                {title}
-              >
-                {#snippet action()}
-                  <Button onclick={feed.retry}>Retry</Button>
-                {/snippet}
-              </EmptyState>
             </div>
           {/snippet}
           {#snippet empty()}
@@ -390,7 +389,7 @@
                         />
                       </div>
 
-                      {#if !isOwner && licensingEnabled && image.license}
+                      {#if !isOwner && features.licensing && image.license}
                         <div class="absolute bottom-2 right-2 z-20">
                           <LicenseInfo
                             license={image.license}

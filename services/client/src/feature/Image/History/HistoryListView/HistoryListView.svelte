@@ -20,8 +20,6 @@
   import type { HistoryViewProps } from '../HistoryView.types';
 
   let { items = [], selection }: HistoryViewProps = $props();
-
-  const isSelectionMode = $derived(selection?.selecting ?? false);
 </script>
 
 <ul class="@container flex flex-col gap-3" role="list">
@@ -37,7 +35,7 @@
           cn(
             imageListRowVariants({
               selected,
-              selectionMode: isSelectionMode,
+              selectionMode: selection?.selecting,
             }),
             '@xl:min-h-28',
           )}
@@ -93,7 +91,7 @@
               {item}
               layout="list"
               hoverReveal
-              selectionMode={isSelectionMode}
+              selectionMode={selection?.selecting}
             />
           </div>
 

@@ -9,12 +9,11 @@ import type { CollectionResponse } from '@slink/api/Response';
 
 import { use } from '@slink/lib/state';
 import { mutation } from '@slink/lib/state/core/mutation.svelte';
+import { duration, failure } from '@slink/lib/state/core/operation';
 import type { Selection } from '@slink/lib/state/core/selection.svelte';
 import { Images } from '@slink/lib/state/entity';
 import { Draft } from '@slink/lib/state/selection';
 import { messages } from '@slink/lib/utils/i18n/messages/toast.language';
-
-import { withMinDuration } from '@slink/utils/time/withMinDuration';
 
 import { assignment } from './assignment';
 
@@ -42,12 +41,12 @@ export class Batch {
   readonly images = use(Images);
   private readonly command = mutation(
     ({ request }: { request: () => Promise<BatchResult>; failure: string }) =>
-      withMinDuration(request(), timing.minimum),
-    {
-      error: (_cause, { failure }) => {
-        toast.error(failure);
-      },
-    },
+      request(),
+  ).pipe(
+    duration({ min: timing.minimum }),
+    failure((_cause, input) => {
+      toast.error(input.failure);
+    }),
   );
 
   private readonly _selectedItems = $derived.by(() => this._selection.items);

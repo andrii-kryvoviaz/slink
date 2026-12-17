@@ -1,14 +1,10 @@
 <script lang="ts">
+  import { Title } from '@slink/feature/Layout';
   import { SettingsPageLayout } from '@slink/feature/Settings';
-  import {
-    OAuthProviderForm,
-    OAuthProviderFormState,
-  } from '@slink/feature/Settings/OAuthSettings';
+  import { OAuthProviderForm } from '@slink/feature/Settings/OAuthSettings';
   import { BackLink } from '@slink/ui/components/back-link';
 
   import { goto } from '$app/navigation';
-
-  import { StateProvider } from '@slink/lib/state';
 
   import type { PageData } from './$types';
 
@@ -19,9 +15,7 @@
   let { data }: Props = $props();
 </script>
 
-<svelte:head>
-  <title>Edit SSO Provider | Slink</title>
-</svelte:head>
+<Title name="Edit SSO Provider" />
 
 <SettingsPageLayout
   title="Edit Provider"
@@ -31,13 +25,11 @@
     <BackLink href="/admin/settings/sso" class="mb-4">Back to SSO</BackLink>
   {/snippet}
   {#key data.provider.id}
-    <StateProvider slices={{ OAuthProviderFormState }}>
-      <OAuthProviderForm
-        provider={data.provider}
-        globalUserSettings={data.adminSettings.user}
-        onCancel={() => goto('/admin/settings/sso')}
-        onSuccess={() => goto('/admin/settings/sso')}
-      />
-    </StateProvider>
+    <OAuthProviderForm
+      provider={data.provider}
+      globalUserSettings={data.adminSettings.user}
+      onCancel={() => goto('/admin/settings/sso')}
+      onSuccess={() => goto('/admin/settings/sso')}
+    />
   {/key}
 </SettingsPageLayout>
