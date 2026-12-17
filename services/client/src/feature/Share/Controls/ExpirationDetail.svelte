@@ -1,13 +1,14 @@
 <script lang="ts">
+  import { timestamp } from '@slink/feature/Share/Expiration';
   import { Share } from '@slink/feature/Share/State/Context';
   import StatusIndicator from '@slink/feature/Share/StatusIndicator/StatusIndicator.svelte';
-  import type { ShareStatusKind } from '@slink/feature/Share/share.theme';
   import { FormattedDate } from '@slink/feature/Text';
 
   import Icon from '@iconify/svelte';
   import { fly } from 'svelte/transition';
 
-  import { use } from '@slink/lib/state/use';
+  import { use } from '@slink/lib/state';
+  import { submission } from '@slink/lib/state/core/submit.svelte';
 
   import ExpirationPicker from './ExpirationPicker/ExpirationPicker.svelte';
   import { controls } from './Popover.theme';
@@ -19,36 +20,13 @@
 
   let { onBack, onApply }: Props = $props();
 
-  const expiration = use(Share).expiration;
+  const { expiration } = use(Share);
 
-  const statusKind = $derived<ShareStatusKind | null>(expiration.status);
+  const expiresTimestamp = $derived(timestamp(expiration.value));
 
-  const statusTitle = $derived.by<string>(() => {
-    if (statusKind === 'saving') {
-      return 'Saving expiration';
-    }
-
-    if (statusKind === 'error') {
-      return 'Failed to save expiration';
-    }
-
-    return 'Saved';
+  const remove = submission(() => expiration.save(null), {
+    success: () => onApply?.(),
   });
-
-  const expiresTimestamp = $derived.by<number | null>(() => {
-    const date = expiration.date;
-
-    if (!expiration.enabled || date === null) {
-      return null;
-    }
-
-    return Math.floor(date.getTime() / 1000);
-  });
-
-  const handleRemove = (): void => {
-    expiration.toggle(false);
-    onApply?.();
-  };
 
   const detail = controls.detail();
 </script>
@@ -70,13 +48,14 @@
       <div class={detail.titleRow()}>
         <div class={detail.titleGroup()}>
           <span class={detail.title()}>Expiration</span>
-          <StatusIndicator kind={statusKind} title={statusTitle} />
+          <StatusIndicator status={expiration.status} />
         </div>
-        {#if expiration.enabled}
+        {#if expiration.value !== null}
           <button
             type="button"
             class={detail.removeAction()}
-            onclick={handleRemove}
+            onclick={() => remove()}
+            disabled={expiration.status === 'saving'}
           >
             Remove
           </button>

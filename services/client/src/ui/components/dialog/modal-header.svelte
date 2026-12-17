@@ -20,8 +20,8 @@
 
   let { variant: variantProp, icon, title, description }: Props = $props();
 
-  const context = use(Modal, { optional: true });
-  const variant = $derived(variantProp ?? context?.variant ?? 'blue');
+  const modal = use(Modal);
+  const variant = $derived(variantProp ?? modal.variant);
 </script>
 
 <Dialog.Header

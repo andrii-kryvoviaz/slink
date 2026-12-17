@@ -12,4 +12,8 @@ export type ModalContext = {
   animation: ModalAnimation;
 };
 
-export const Modal = context<ModalContext>();
+export const Modal = context<ModalContext>({
+  variant: 'blue',
+  backdrop: 'enabled',
+  animation: 'fade',
+});

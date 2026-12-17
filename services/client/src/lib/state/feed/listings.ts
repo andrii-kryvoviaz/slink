@@ -12,6 +12,7 @@ import type {
 } from '@slink/api/Response';
 import type { Tag } from '@slink/api/Response/Tag/TagResponse';
 
+import { use } from '@slink/lib/state';
 import { query } from '@slink/lib/state/TagFetchStrategy';
 import { Bookmarks } from '@slink/lib/state/bookmarks.svelte';
 import * as paging from '@slink/lib/state/core/feed/paging';
@@ -23,7 +24,7 @@ import { listing } from '@slink/lib/state/feed/listing';
 import type { Scope } from '@slink/lib/state/feed/shares.svelte';
 import type { Filter as TagFilter } from '@slink/lib/state/feed/tags.svelte';
 import { stream } from '@slink/lib/state/public/stream';
-import { use } from '@slink/lib/state/use';
+import { Shares, adapter } from '@slink/lib/state/shares.svelte';
 
 import {
   type NotificationFilterId,
@@ -103,6 +104,7 @@ export const shares = listing({
   key: (share: ShareListItemResponse) => share.shareId,
   paging: paging.cursor,
   table: 'shares',
+  shared: { store: () => use(Shares).store, ...adapter },
   load: ({ limit, cursor }, scope: Scope, api) =>
     api.share.list({ limit, cursor, ...scope }),
 });
@@ -111,6 +113,7 @@ export const links = listing({
   key: (share: ShareListItemResponse) => share.shareId,
   paging: paging.cursor,
   size: () => limits.links,
+  shared: { store: () => use(Shares).store, ...adapter },
   load: ({ limit, cursor }, image: string, api) =>
     api.share.list({
       limit,

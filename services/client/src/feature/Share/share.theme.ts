@@ -1,6 +1,6 @@
 import { tv } from 'tailwind-variants';
 
-export type ShareStatusKind = 'saving' | 'saved' | 'error';
+import type { Status } from '@slink/lib/state/entity/writer.svelte';
 
 export const status = tv({
   slots: {
@@ -19,14 +19,8 @@ export const status = tv({
   },
 });
 
-export const statusIconName = (kind: ShareStatusKind): string => {
-  if (kind === 'saving') {
-    return 'ph:spinner';
-  }
-
-  if (kind === 'saved') {
-    return 'ph:check-circle';
-  }
-
-  return 'ph:warning';
-};
+export const icons = {
+  saving: 'ph:spinner',
+  saved: 'ph:check-circle',
+  error: 'ph:warning',
+} as const satisfies Record<NonNullable<Status>, string>;

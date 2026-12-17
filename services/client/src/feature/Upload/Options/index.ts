@@ -4,6 +4,4 @@ import Visibility from './Visibility.svelte';
 
 export { Visibility, Tags, Collections };
 
-export { createVisibilityPreferenceState } from './VisibilityPreferenceState.svelte';
-
 export * from './Options.theme';

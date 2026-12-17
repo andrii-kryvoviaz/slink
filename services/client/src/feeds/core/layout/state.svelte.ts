@@ -3,6 +3,7 @@ import type { Snippet } from 'svelte';
 import { SvelteMap } from 'svelte/reactivity';
 
 import type { ViewMode } from '@slink/lib/settings';
+import { context } from '@slink/lib/state';
 
 export interface Registration {
   readonly is: ViewMode;
@@ -18,7 +19,6 @@ export class Layout {
   readonly paged = $derived(Boolean(this.active?.columns));
 
   constructor(mode: () => ViewMode) {
-    if (!mode) throw new Error('Layout requires configuration.');
     this.mode = mode;
   }
 
@@ -30,3 +30,5 @@ export class Layout {
     };
   }
 }
+
+export const Current = context<Layout | null>(null);

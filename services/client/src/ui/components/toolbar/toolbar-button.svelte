@@ -28,15 +28,14 @@
     ...restProps
   }: Props = $props();
 
-  const context = use(Toolbar, { optional: true });
-  const fallbackShape: ToolbarButtonShape = context ? 'segment' : 'pill';
+  const toolbar = use(Toolbar);
 
   const style = $derived({
     class: cn(
       toolbarButtonVariants({
-        shape: shape ?? fallbackShape,
-        surface: context?.surface ?? 'floating',
-        tone: context?.tone ?? 'dark',
+        shape: shape ?? toolbar.shape,
+        surface: toolbar.surface,
+        tone: toolbar.tone,
         active,
         loading,
       }),
@@ -48,7 +47,7 @@
 </script>
 
 {#if restProps.href !== undefined}
-  {#if context?.withinRoot}
+  {#if toolbar.withinRoot}
     <Primitive.Link {...restProps} {...style} type={undefined} {children} />
   {:else}
     <a {...restProps} {...style} type={undefined}>
@@ -58,7 +57,7 @@
 {:else}
   {@const { child, ...button } = restProps}
   {@const props = { ...button, ...style }}
-  {#if context?.withinRoot}
+  {#if toolbar.withinRoot}
     <Primitive.Button {...props} {child} {children} />
   {:else if child}
     {@render child({ props })}

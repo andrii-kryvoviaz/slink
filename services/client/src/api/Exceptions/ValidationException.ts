@@ -21,6 +21,12 @@ export class ValidationException extends HttpException {
     return this._violations;
   }
 
+  get fields(): Record<string, string> {
+    return Object.fromEntries(
+      this._violations.map(({ property, message }) => [property, message]),
+    );
+  }
+
   get errors(): ErrorList {
     return this._violations.reduce((errors: ErrorList, violation) => {
       if (!violation.property.includes('.')) {

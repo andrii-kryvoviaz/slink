@@ -12,7 +12,6 @@
   import { Button } from '@slink/ui/components/button';
   import * as Timeline from '@slink/ui/components/timeline';
   import { IsMounted } from 'runed';
-  import { untrack } from 'svelte';
 
   import { goto } from '$app/navigation';
   import Icon from '@iconify/svelte';
@@ -32,16 +31,8 @@
   let { data }: PageProps = $props();
   const mounted = new IsMounted();
 
-  const notifications = new Notifications(data);
+  const notifications = new Notifications(() => data);
   const { feed, unread } = notifications;
-
-  $effect(() => {
-    const initial = data.listing;
-    untrack(() => {
-      if (initial?.data.length && !notifications.isFiltered)
-        void unread.refresh();
-    });
-  });
 
   function open(target: NotificationGroup | NotificationItem) {
     const rows = 'items' in target ? target.items : [target];

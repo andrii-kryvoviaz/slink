@@ -1,12 +1,12 @@
 <script lang="ts" generics="T extends object">
-  import { type Snippet, onDestroy, untrack } from 'svelte';
+  import { type Snippet, untrack } from 'svelte';
 
+  import { use } from '@slink/lib/state';
   import {
     type MediaItem,
     Viewer,
   } from '@slink/lib/state/PostViewerState.svelte';
   import { current } from '@slink/lib/state/core/url.svelte';
-  import { provide } from '@slink/lib/state/use';
   import { Link } from '@slink/lib/state/viewer/Link';
 
   import Root from './Root.svelte';
@@ -24,18 +24,15 @@
   const items = $derived(feed.items.flatMap((row) => media(row) ?? []));
 
   const link = new Link();
-  const state = new Viewer(
-    {
-      get media() {
-        return items;
-      },
-      get feed() {
-        return feed;
-      },
+  const state = use(Viewer, {
+    get media() {
+      return items;
+    },
+    get feed() {
+      return feed;
     },
     link,
-  );
-  onDestroy(state.destroy);
+  });
 
   $effect(() => {
     if (unavailable) return untrack(() => void state.dismiss());
@@ -46,7 +43,6 @@
       if (!link.pending) void state.restore(requested, ready);
     });
   });
-  provide(Viewer, state);
 </script>
 
 <Root {feed}>

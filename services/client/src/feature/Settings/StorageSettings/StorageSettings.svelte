@@ -5,28 +5,13 @@
   import { Input } from '@slink/ui/components/input';
   import { Switch } from '@slink/ui/components/switch';
 
-  import type { SettingCategory } from '@slink/lib/settings/Type/GlobalSettings';
-  import type { StorageSettings as StorageSettingsType } from '@slink/lib/settings/Type/StorageSettings';
+  import { use } from '@slink/lib/state';
+  import { Settings } from '@slink/lib/state/SettingsPage.svelte';
 
-  interface Props {
-    settings: StorageSettingsType;
-    defaultSettings?: StorageSettingsType;
-    loading?: boolean;
-    onSave: (event: {
-      category: SettingCategory;
-      data: Record<string, string | File>;
-    }) => void;
-  }
-
-  let {
-    settings = $bindable(),
-    defaultSettings,
-    loading = false,
-    onSave,
-  }: Props = $props();
+  const model = use(Settings).storage;
 </script>
 
-<SettingsPane category="storage" {loading} on={{ save: onSave }}>
+<SettingsPane {model}>
   {#snippet title()}
     Storage Configuration
   {/snippet}
@@ -36,11 +21,8 @@
 
   {#snippet children(errors)}
     <SettingItem
-      defaultValue={defaultSettings?.provider}
-      currentValue={settings.provider}
-      reset={(value) => {
-        settings.provider = value;
-      }}
+      defaultValue={model.defaults?.provider}
+      bind:value={model.value.provider}
     >
       {#snippet label()}
         Storage Provider
@@ -56,17 +38,14 @@
           { value: 'smb', label: 'Network Storage (SMB)' },
           { value: 's3', label: 'Amazon S3' },
         ]}
-        bind:value={settings.provider}
+        bind:value={model.value.provider}
       />
     </SettingItem>
 
-    {#if settings.provider === 'smb'}
+    {#if model.value.provider === 'smb'}
       <SettingItem
-        defaultValue={defaultSettings?.adapter.smb.host}
-        currentValue={settings.adapter.smb.host}
-        reset={(value) => {
-          settings.adapter.smb.host = value;
-        }}
+        defaultValue={model.defaults?.adapter.smb.host}
+        bind:value={model.value.adapter.smb.host}
       >
         {#snippet label()}
           Server Host
@@ -77,18 +56,15 @@
         <Input
           name="smbHost"
           placeholder="192.168.1.100 or server.local"
-          bind:value={settings.adapter.smb.host}
+          bind:value={model.value.adapter.smb.host}
           error={errors['storage.adapter.smb.host']}
           size="md"
         />
       </SettingItem>
 
       <SettingItem
-        defaultValue={defaultSettings?.adapter.smb.share}
-        currentValue={settings.adapter.smb.share}
-        reset={(value) => {
-          settings.adapter.smb.share = value;
-        }}
+        defaultValue={model.defaults?.adapter.smb.share}
+        bind:value={model.value.adapter.smb.share}
       >
         {#snippet label()}
           Share Name
@@ -99,18 +75,15 @@
         <Input
           name="smbShare"
           placeholder="uploads"
-          bind:value={settings.adapter.smb.share}
+          bind:value={model.value.adapter.smb.share}
           error={errors['storage.adapter.smb.share']}
           size="md"
         />
       </SettingItem>
 
       <SettingItem
-        defaultValue={defaultSettings?.adapter.smb.workgroup}
-        currentValue={settings.adapter.smb.workgroup}
-        reset={(value) => {
-          settings.adapter.smb.workgroup = value;
-        }}
+        defaultValue={model.defaults?.adapter.smb.workgroup}
+        bind:value={model.value.adapter.smb.workgroup}
       >
         {#snippet label()}
           Workgroup
@@ -121,17 +94,14 @@
         <Input
           name="smbWorkgroup"
           placeholder="WORKGROUP"
-          bind:value={settings.adapter.smb.workgroup}
+          bind:value={model.value.adapter.smb.workgroup}
           size="md"
         />
       </SettingItem>
 
       <SettingItem
-        defaultValue={defaultSettings?.adapter.smb.username}
-        currentValue={settings.adapter.smb.username}
-        reset={(value) => {
-          settings.adapter.smb.username = value;
-        }}
+        defaultValue={model.defaults?.adapter.smb.username}
+        bind:value={model.value.adapter.smb.username}
       >
         {#snippet label()}
           Username
@@ -141,18 +111,15 @@
         {/snippet}
         <Input
           name="smbUsername"
-          bind:value={settings.adapter.smb.username}
+          bind:value={model.value.adapter.smb.username}
           error={errors['storage.adapter.smb.username']}
           size="md"
         />
       </SettingItem>
 
       <SettingItem
-        defaultValue={defaultSettings?.adapter.smb.password}
-        currentValue={settings.adapter.smb.password}
-        reset={(value) => {
-          settings.adapter.smb.password = value;
-        }}
+        defaultValue={model.defaults?.adapter.smb.password}
+        bind:value={model.value.adapter.smb.password}
       >
         {#snippet label()}
           Password
@@ -163,20 +130,17 @@
         <Input
           type="password"
           name="smbPassword"
-          bind:value={settings.adapter.smb.password}
+          bind:value={model.value.adapter.smb.password}
           error={errors['storage.adapter.smb.password']}
           size="md"
         />
       </SettingItem>
     {/if}
 
-    {#if settings.provider === 's3'}
+    {#if model.value.provider === 's3'}
       <SettingItem
-        defaultValue={defaultSettings?.adapter.s3.useCustomProvider}
-        currentValue={settings.adapter.s3.useCustomProvider}
-        reset={(value) => {
-          settings.adapter.s3.useCustomProvider = value;
-        }}
+        defaultValue={model.defaults?.adapter.s3.useCustomProvider}
+        bind:value={model.value.adapter.s3.useCustomProvider}
       >
         {#snippet label()}
           Custom S3 Provider
@@ -187,11 +151,11 @@
         {/snippet}
         <Switch
           name="s3UseCustomProvider"
-          bind:checked={settings.adapter.s3.useCustomProvider}
+          bind:checked={model.value.adapter.s3.useCustomProvider}
         />
       </SettingItem>
 
-      {#if !settings.adapter.s3.useCustomProvider}
+      {#if !model.value.adapter.s3.useCustomProvider}
         <Notice variant="warning" appearance="subtle" size="sm" class="px-4">
           Amazon S3 usage may incur charges.
           <a
@@ -205,13 +169,10 @@
         </Notice>
       {/if}
 
-      {#if settings.adapter.s3.useCustomProvider}
+      {#if model.value.adapter.s3.useCustomProvider}
         <SettingItem
-          defaultValue={defaultSettings?.adapter.s3.endpoint}
-          currentValue={settings.adapter.s3.endpoint}
-          reset={(value) => {
-            settings.adapter.s3.endpoint = value;
-          }}
+          defaultValue={model.defaults?.adapter.s3.endpoint}
+          bind:value={model.value.adapter.s3.endpoint}
         >
           {#snippet label()}
             Custom Endpoint
@@ -222,18 +183,15 @@
           <Input
             name="s3Endpoint"
             placeholder="http://localhost:9000"
-            bind:value={settings.adapter.s3.endpoint}
+            bind:value={model.value.adapter.s3.endpoint}
             error={errors['storage.adapter.s3.endpoint']}
             size="md"
           />
         </SettingItem>
 
         <SettingItem
-          defaultValue={defaultSettings?.adapter.s3.region}
-          currentValue={settings.adapter.s3.region}
-          reset={(value) => {
-            settings.adapter.s3.region = value;
-          }}
+          defaultValue={model.defaults?.adapter.s3.region}
+          bind:value={model.value.adapter.s3.region}
         >
           {#snippet label()}
             Region (Optional)
@@ -246,18 +204,15 @@
           <Input
             name="s3Region"
             placeholder="auto"
-            bind:value={settings.adapter.s3.region}
+            bind:value={model.value.adapter.s3.region}
             error={errors['storage.adapter.s3.region']}
             size="md"
           />
         </SettingItem>
 
         <SettingItem
-          defaultValue={defaultSettings?.adapter.s3.forcePathStyle}
-          currentValue={settings.adapter.s3.forcePathStyle}
-          reset={(value) => {
-            settings.adapter.s3.forcePathStyle = value;
-          }}
+          defaultValue={model.defaults?.adapter.s3.forcePathStyle}
+          bind:value={model.value.adapter.s3.forcePathStyle}
         >
           {#snippet label()}
             Force Path-Style URLs
@@ -269,16 +224,13 @@
           {/snippet}
           <Switch
             name="s3ForcePathStyle"
-            bind:checked={settings.adapter.s3.forcePathStyle}
+            bind:checked={model.value.adapter.s3.forcePathStyle}
           />
         </SettingItem>
       {:else}
         <SettingItem
-          defaultValue={defaultSettings?.adapter.s3.region}
-          currentValue={settings.adapter.s3.region}
-          reset={(value) => {
-            settings.adapter.s3.region = value;
-          }}
+          defaultValue={model.defaults?.adapter.s3.region}
+          bind:value={model.value.adapter.s3.region}
         >
           {#snippet label()}
             Region
@@ -297,7 +249,7 @@
           <Input
             name="s3Region"
             placeholder="us-east-1"
-            bind:value={settings.adapter.s3.region}
+            bind:value={model.value.adapter.s3.region}
             error={errors['storage.adapter.s3.region']}
             size="md"
           />
@@ -305,11 +257,8 @@
       {/if}
 
       <SettingItem
-        defaultValue={defaultSettings?.adapter.s3.bucket}
-        currentValue={settings.adapter.s3.bucket}
-        reset={(value) => {
-          settings.adapter.s3.bucket = value;
-        }}
+        defaultValue={model.defaults?.adapter.s3.bucket}
+        bind:value={model.value.adapter.s3.bucket}
       >
         {#snippet label()}
           Bucket Name
@@ -328,19 +277,16 @@
         <Input
           name="s3Bucket"
           placeholder="my-slink-bucket"
-          bind:value={settings.adapter.s3.bucket}
+          bind:value={model.value.adapter.s3.bucket}
           error={errors['storage.adapter.s3.bucket']}
           size="md"
         />
       </SettingItem>
 
-      {#if !settings.adapter.s3.useCustomProvider}
+      {#if !model.value.adapter.s3.useCustomProvider}
         <SettingItem
-          defaultValue={defaultSettings?.adapter.s3.useIamRole}
-          currentValue={settings.adapter.s3.useIamRole}
-          reset={(value) => {
-            settings.adapter.s3.useIamRole = value;
-          }}
+          defaultValue={model.defaults?.adapter.s3.useIamRole}
+          bind:value={model.value.adapter.s3.useIamRole}
         >
           {#snippet label()}
             Use IAM Role
@@ -352,18 +298,15 @@
           {/snippet}
           <Switch
             name="s3UseIamRole"
-            bind:checked={settings.adapter.s3.useIamRole}
+            bind:checked={model.value.adapter.s3.useIamRole}
           />
         </SettingItem>
       {/if}
 
-      {#if !settings.adapter.s3.useIamRole}
+      {#if !model.value.adapter.s3.useIamRole}
         <SettingItem
-          defaultValue={defaultSettings?.adapter.s3.key}
-          currentValue={settings.adapter.s3.key}
-          reset={(value) => {
-            settings.adapter.s3.key = value;
-          }}
+          defaultValue={model.defaults?.adapter.s3.key}
+          bind:value={model.value.adapter.s3.key}
         >
           {#snippet label()}
             Access Key ID
@@ -381,18 +324,15 @@
           {/snippet}
           <Input
             name="s3AccessKey"
-            bind:value={settings.adapter.s3.key}
+            bind:value={model.value.adapter.s3.key}
             error={errors['storage.adapter.s3.key']}
             size="md"
           />
         </SettingItem>
 
         <SettingItem
-          defaultValue={defaultSettings?.adapter.s3.secret}
-          currentValue={settings.adapter.s3.secret}
-          reset={(value) => {
-            settings.adapter.s3.secret = value;
-          }}
+          defaultValue={model.defaults?.adapter.s3.secret}
+          bind:value={model.value.adapter.s3.secret}
         >
           {#snippet label()}
             Secret Access Key
@@ -403,7 +343,7 @@
           <Input
             type="password"
             name="s3SecretKey"
-            bind:value={settings.adapter.s3.secret}
+            bind:value={model.value.adapter.s3.secret}
             error={errors['storage.adapter.s3.secret']}
             size="md"
           />

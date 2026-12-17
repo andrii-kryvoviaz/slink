@@ -7,7 +7,7 @@
 
   import { deepMerge } from '#lib/utils/object/deepMerge.js';
 
-  import { Preferences } from '@slink/lib/settings/UserSettings.svelte';
+  import { Appearance } from '@slink/lib/settings/UserSettings.svelte';
   import { use } from '@slink/lib/state';
 
   interface Props {
@@ -17,7 +17,7 @@
 
   let { options, ...props }: Props = $props();
 
-  const settings = use(Preferences);
+  const settings = use(Appearance);
 
   let defaultOptions: ChartOptions = {
     chart: {

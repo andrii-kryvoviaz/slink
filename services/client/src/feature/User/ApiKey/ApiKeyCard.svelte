@@ -23,8 +23,6 @@
 
   let { apiKey, isRevoking, onDeleteConfirm }: Props = $props();
 
-  let popoverOpen = $state(false);
-
   const status: ApiKeyStatus = $derived(
     apiKey.isExpired ? 'expired' : apiKey.expiresAt ? 'active' : 'permanent',
   );
@@ -70,11 +68,7 @@
       </div>
     </div>
 
-    <Overlay
-      bind:open={popoverOpen}
-      variant="floating"
-      contentProps={{ align: 'end' }}
-    >
+    <Overlay variant="floating" contentProps={{ align: 'end' }}>
       {#snippet trigger()}
         <button
           type="button"
@@ -86,12 +80,14 @@
         </button>
       {/snippet}
 
-      <ApiKeyDeletePopover
-        {apiKey}
-        loading={isRevoking}
-        confirm={onDeleteConfirm}
-        onCancel={() => (popoverOpen = false)}
-      />
+      {#snippet children({ close })}
+        <ApiKeyDeletePopover
+          {apiKey}
+          loading={isRevoking}
+          confirm={onDeleteConfirm}
+          onCancel={close}
+        />
+      {/snippet}
     </Overlay>
   </div>
 </div>

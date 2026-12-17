@@ -16,8 +16,8 @@
 
   import type { UserListFilter } from '@slink/api/Request/UserRequest';
 
+  import { use } from '@slink/lib/state';
   import { Users } from '@slink/lib/state/entity';
-  import { use } from '@slink/lib/state/use';
   import { debounce } from '@slink/lib/utils/time/debounce';
 
   const users = use(Users);

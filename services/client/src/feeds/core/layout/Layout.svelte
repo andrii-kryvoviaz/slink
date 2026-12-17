@@ -4,9 +4,9 @@
   import type { Snippet } from 'svelte';
 
   import type { ViewMode } from '@slink/lib/settings';
-  import { provide, use } from '@slink/lib/state/use';
+  import { use } from '@slink/lib/state';
 
-  import { Layout } from './state.svelte';
+  import { Current, Layout } from './state.svelte';
   import { type Variants, variants } from './variants';
 
   interface Props {
@@ -18,14 +18,14 @@
   let { mode, spacing, children }: Props = $props();
 
   const { feed } = use(Listing);
-  const layout = new Layout(() => mode);
+  const layout = use(Layout, () => mode);
+  use.provide(Current, layout);
 
   watch(
     () => layout.paged,
     () => void feed.page(1),
     { lazy: true },
   );
-  provide(Layout, layout);
 </script>
 
 <div class={variants({ spacing })}>

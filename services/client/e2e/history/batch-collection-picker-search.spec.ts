@@ -93,6 +93,41 @@ test.describe('History collection picker search', { tag: '@sc-1000' }, () => {
     expect(await collectionItemIds(api, id)).toContain(imageId);
   });
 
+  test('keeps staged searched collections through the create dialog detour', async ({
+    browser,
+  }) => {
+    const { page, historyPage, imageId } = await batch(browser);
+    await historyPage.searchCollectionPicker(TARGET_COLLECTION);
+    const target = historyPage.collectionPickerItem(TARGET_COLLECTION);
+    await expect(target).toHaveAttribute('aria-pressed', 'false');
+    await target.click();
+    await expect(target).toHaveAttribute('aria-pressed', 'true');
+
+    await historyPage.searchCollectionPicker('');
+    await expect(
+      historyPage.collectionPicker
+        .getByRole('button', { name: FILLER_PATTERN })
+        .first(),
+    ).toBeVisible();
+    const name = `Staged ${Date.now()}`;
+    const id = await new CollectionsPage(page).createIn(
+      historyPage.collectionPicker,
+      name,
+    );
+    const created = historyPage.collectionPickerItem(name);
+    await expect(created).toHaveAttribute('aria-pressed', 'false');
+    await created.click();
+
+    await historyPage.searchCollectionPicker(TARGET_COLLECTION);
+    await expect(target).toHaveAttribute('aria-pressed', 'true');
+    await expect(historyPage.collectionPickerApplyButton).toBeEnabled();
+    const reassign = waitForReassign(page);
+    await historyPage.applyCollectionPicker();
+    expect((await reassign).ok()).toBe(true);
+    expect(await collectionItemIds(api, targetId)).toContain(imageId);
+    expect(await collectionItemIds(api, id)).toContain(imageId);
+  });
+
   test('adds the selected image to a collection found past the first fifty', async ({
     browser,
   }) => {
@@ -121,6 +156,46 @@ test.describe('History collection picker search', { tag: '@sc-1000' }, () => {
     await historyPage.applyCollectionPicker();
     expect((await reassign).ok()).toBe(true);
 
+    expect(await collectionItemIds(api, targetId)).toContain(imageId);
+  });
+
+  test('keeps failed batch reassignment picks open and retryable after HTTP success', async ({
+    browser,
+  }) => {
+    const { page, historyPage, imageId } = await batch(browser);
+    await historyPage.searchCollectionPicker(TARGET_COLLECTION);
+    const row = historyPage.collectionPickerItem(TARGET_COLLECTION);
+    await row.click();
+    let failed = false;
+    await page.route('**/api/images/batch', async (route) => {
+      if (route.request().method() !== 'PUT' || failed) {
+        await route.continue();
+        return;
+      }
+      failed = true;
+      await route.fulfill({
+        json: {
+          processed: [],
+          failed: [{ id: imageId, reason: 'Retry this image' }],
+        },
+      });
+    });
+
+    const response = waitForReassign(page);
+    await historyPage.collectionPickerApplyButton.click();
+    const rejected = await response;
+    expect(rejected.ok()).toBe(true);
+    await rejected.finished();
+    await expect(historyPage.collectionPicker).toBeVisible();
+    await expect(row).toHaveAttribute('aria-pressed', 'true');
+    await expect(historyPage.collectionPickerApplyButton).toBeEnabled();
+    await expect(historyPage.actionBar).toBeVisible();
+    expect(await collectionItemIds(api, targetId)).not.toContain(imageId);
+
+    const retry = waitForReassign(page);
+    await historyPage.collectionPickerApplyButton.click();
+    expect((await retry).ok()).toBe(true);
+    await expect(historyPage.collectionPicker).toBeHidden();
     expect(await collectionItemIds(api, targetId)).toContain(imageId);
   });
 
@@ -160,5 +235,56 @@ test.describe('History collection picker search', { tag: '@sc-1000' }, () => {
       historyPage.collectionBadgeIn(tableRow, olderId),
     ).toBeVisible();
     await expect(tableRow.locator('a[href^="/collection/"]')).toHaveCount(2);
+  });
+
+  test('keeps partially failed batch reassignment picks retryable', async ({
+    browser,
+  }) => {
+    const { page, historyPage, imageId } = await openScene(browser);
+    const other = await api.content.uploadImage();
+    await historyPage.useGridView();
+    await historyPage.goto();
+    await expect(historyPage.cardFor(other)).toBeVisible();
+    await expect(historyPage.cardFor(imageId)).toBeVisible();
+    await historyPage.selectImages(2);
+    await historyPage.searchCollectionPicker(TARGET_COLLECTION);
+    const row = historyPage.collectionPickerItem(TARGET_COLLECTION);
+    await row.click();
+    let failed = false;
+    await page.route('**/api/images/batch', async (route) => {
+      if (route.request().method() !== 'PUT' || failed) {
+        await route.continue();
+        return;
+      }
+      failed = true;
+      await api.content.addImageToCollection(targetId, imageId);
+      await route.fulfill({
+        json: {
+          processed: [imageId],
+          failed: [{ id: other, reason: 'Retry this image' }],
+        },
+      });
+    });
+
+    const response = waitForReassign(page);
+    await historyPage.collectionPickerApplyButton.click();
+    await (await response).finished();
+    await expect(historyPage.collectionPicker).toBeVisible();
+    await expect(row).toHaveAttribute('aria-pressed', 'true');
+    await expect(historyPage.collectionPickerApplyButton).toBeEnabled();
+    const saved = await collectionItemIds(api, targetId);
+    expect(saved).toContain(imageId);
+    expect(saved).not.toContain(other);
+
+    const retry = waitForReassign(page);
+    await historyPage.collectionPickerApplyButton.click();
+    const retried = await retry;
+    expect(retried.ok()).toBe(true);
+    expect(retried.request().postData()).toContain(other);
+    expect(retried.request().postData()).not.toContain(imageId);
+    await expect(historyPage.collectionPicker).toBeHidden();
+    const items = await collectionItemIds(api, targetId);
+    expect(items).toContain(imageId);
+    expect(items).toContain(other);
   });
 });

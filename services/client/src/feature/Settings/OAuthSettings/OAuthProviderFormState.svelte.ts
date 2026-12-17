@@ -1,16 +1,12 @@
-import { ApiClient } from '@slink/api';
-import { onDestroy } from 'svelte';
-
-import { invalidate } from '$app/navigation';
-
 import { ValidationException } from '@slink/api/Exceptions';
 import type {
   OAuthProviderDetails,
   OAuthProviderFormData,
-  ProviderUpdate,
 } from '@slink/api/Resources/OAuthResource';
 
 import { type OAuthProvider, OAuthProviderConfig } from '@slink/lib/auth/oauth';
+import { context, use } from '@slink/lib/state';
+import { Providers } from '@slink/lib/state/Providers.svelte';
 import { mutation } from '@slink/lib/state/core/mutation.svelte';
 
 import { printErrorsAsToastMessage } from '@slink/utils/ui/printErrorsAsToastMessage';
@@ -31,19 +27,23 @@ function initial(provider?: OAuthProviderDetails): OAuthProviderFormData {
   };
 }
 
+export const Input = context<{
+  readonly provider?: OAuthProviderDetails;
+  readonly preset?: string;
+}>();
+
 export class OAuthProviderFormState {
-  private active = true;
   private validation = $state<Record<string, string>>({});
   constructor() {
-    onDestroy(() => {
-      this.active = false;
-    });
+    const input = use(Input);
+    this.initialize(input.provider);
+    if (input.preset) this.selectProvider(input.preset);
   }
   get errors() {
     return this.validation;
   }
   get isSubmitting() {
-    return this._create.pending || this._update.pending;
+    return this.save.pending;
   }
   private setErrors(errors: Record<string, string>) {
     this.validation = errors;
@@ -55,24 +55,20 @@ export class OAuthProviderFormState {
   );
   fields = $state(initial());
 
-  private _create = mutation(
-    (_signal: AbortSignal, data: OAuthProviderFormData) =>
-      ApiClient.oauth.create(data),
-    {
-      success: async () => {
-        await invalidate('app:sso-providers');
-        await invalidate('app:settings');
-      },
+  private readonly command = use(Providers);
+  private readonly save = mutation(
+    async ({ data, id }: { data: OAuthProviderFormData; id?: string }) => {
+      if (id) await this.command.update(id, data);
+      else await this.command.create(data);
     },
-  );
-  private _update = mutation(
-    (_signal: AbortSignal, id: string, data: ProviderUpdate) =>
-      ApiClient.oauth.update(id, data),
     {
-      key: (id) => id,
-      success: async () => {
-        await invalidate('app:sso-providers');
-        await invalidate('app:settings');
+      success: (_value, { id }) => {
+        toast.success(id ? 'Provider updated' : 'Provider created');
+      },
+      error: (error) => {
+        if (error instanceof ValidationException)
+          this.handleValidationError(error);
+        else if (error instanceof Error) printErrorsAsToastMessage(error);
       },
     },
   );
@@ -91,7 +87,7 @@ export class OAuthProviderFormState {
   }
 
   initialize(provider?: OAuthProviderDetails) {
-    if (this.isSubmitting) return;
+    if (this.save.pending) return;
     this._editingProvider = provider ?? null;
     const slug = provider?.slug ?? 'custom';
     this._preset = OAuthProviderConfig.resolve(
@@ -112,9 +108,7 @@ export class OAuthProviderFormState {
   }
 
   private handleValidationError(error: ValidationException) {
-    this.validation = Object.fromEntries(
-      error.violations.map(({ property, message }) => [property, message]),
-    );
+    this.validation = error.fields;
     const hasInlineErrors = error.violations.some((v) =>
       this._preset.fields.some((field) => field === v.property),
     );
@@ -124,7 +118,7 @@ export class OAuthProviderFormState {
   }
 
   async submit(): Promise<boolean> {
-    if (!this._preset.slug) return false;
+    if (this.save.pending || !this._preset.slug) return false;
 
     const slug = this._preset.isCustom ? this.fields.slug : this._preset.slug;
     const name = this._preset.isCustom ? this.fields.name : this._preset.name;
@@ -137,21 +131,11 @@ export class OAuthProviderFormState {
       scopes: this._preset.scopes,
     };
 
-    const isEditing = !!this._editingProvider;
-
     this.validation = {};
     try {
-      if (this._editingProvider)
-        await this._update(this._editingProvider.id, data);
-      else await this._create(data);
-      if (!this.active || !this._create.active) return false;
-      toast.success(isEditing ? 'Provider updated' : 'Provider created');
+      await this.save({ data, id: this._editingProvider?.id });
       return true;
-    } catch (error) {
-      if (!this.active || !this._create.active) return false;
-      if (error instanceof ValidationException)
-        this.handleValidationError(error);
-      else if (error instanceof Error) printErrorsAsToastMessage(error);
+    } catch {
       return false;
     }
   }

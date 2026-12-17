@@ -1,7 +1,7 @@
 <script lang="ts">
   import { type Snippet, onMount } from 'svelte';
 
-  import { provide } from '@slink/lib/state/use';
+  import { use } from '@slink/lib/state';
 
   import { Listing, type Scope } from './context';
 
@@ -22,8 +22,7 @@
   };
 
   onMount(() => feed.connect());
-  const state = new Listing(scope);
-  provide(Listing, state);
+  use(Listing, scope);
 </script>
 
 {@render children()}

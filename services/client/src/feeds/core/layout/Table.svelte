@@ -9,7 +9,7 @@
   import { type Snippet, onDestroy } from 'svelte';
 
   import type { ViewMode } from '@slink/lib/settings';
-  import { use } from '@slink/lib/state/use';
+  import { use } from '@slink/lib/state';
 
   import * as layout from './state.svelte';
 

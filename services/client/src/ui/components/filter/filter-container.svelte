@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
 
-  import { provide } from '@slink/lib/state';
+  import { use } from '@slink/lib/state';
 
   import { cn } from '@slink/utils/ui/index.js';
 
@@ -49,7 +49,7 @@
     ...rest
   }: Props = $props();
 
-  provide(Container, {
+  use.provide(Container, {
     get variant() {
       return variant;
     },

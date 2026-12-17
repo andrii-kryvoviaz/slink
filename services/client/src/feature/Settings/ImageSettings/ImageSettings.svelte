@@ -6,30 +6,10 @@
   import { Switch } from '@slink/ui/components/switch';
   import { TogglePills } from '@slink/ui/components/toggle-pills';
 
-  import type { SettingCategory } from '@slink/lib/settings/Type/GlobalSettings';
-  import type { ImageSettings as ImageSettingsType } from '@slink/lib/settings/Type/ImageSettings';
-  import type { MediaFormatOption } from '@slink/lib/settings/Type/MediaFormat';
+  import { use } from '@slink/lib/state';
+  import { Settings } from '@slink/lib/state/SettingsPage.svelte';
 
-  import { MediaFormatSelection } from './MediaFormatSelection';
-
-  interface Props {
-    settings: ImageSettingsType;
-    defaultSettings?: ImageSettingsType;
-    mediaFormats?: MediaFormatOption[];
-    loading?: boolean;
-    onSave: (event: {
-      category: SettingCategory;
-      data: Record<string, string | File>;
-    }) => void;
-  }
-
-  let {
-    settings = $bindable(),
-    defaultSettings,
-    mediaFormats = [],
-    loading = false,
-    onSave,
-  }: Props = $props();
+  const model = use(Settings).image;
 
   const targetFormatOptions = [
     { value: 'webp', label: 'WEBP (Recommended)' },
@@ -37,18 +17,10 @@
     { value: 'jpg', label: 'JPEG' },
   ];
 
-  let targetFormat = $derived.by(() => settings.targetFormat ?? 'webp');
-
-  const mediaFormatSelection = new MediaFormatSelection(
-    mediaFormats,
-    () => settings.allowedFormats ?? -1,
-    (mask) => {
-      settings.allowedFormats = mask;
-    },
-  );
+  let targetFormat = $derived.by(() => model.value.targetFormat ?? 'webp');
 </script>
 
-<SettingsPane category="image" {loading} on={{ save: onSave }}>
+<SettingsPane {model}>
   {#snippet title()}
     Image Settings
   {/snippet}
@@ -58,11 +30,8 @@
 
   {#snippet children(errors)}
     <SettingItem
-      defaultValue={defaultSettings?.maxSize}
-      currentValue={settings.maxSize}
-      reset={(value) => {
-        settings.maxSize = value;
-      }}
+      defaultValue={model.defaults?.maxSize}
+      bind:value={model.value.maxSize}
     >
       {#snippet label()}
         Maximum Image Size
@@ -72,17 +41,14 @@
       {/snippet}
       <FileSizeInput
         name="imageMaxSize"
-        bind:value={settings.maxSize}
+        bind:value={model.value.maxSize}
         error={errors['image.maxSize']}
       />
     </SettingItem>
 
     <SettingItem
-      defaultValue={defaultSettings?.chunkSize}
-      currentValue={settings.chunkSize}
-      reset={(value) => {
-        settings.chunkSize = value;
-      }}
+      defaultValue={model.defaults?.chunkSize}
+      bind:value={model.value.chunkSize}
     >
       {#snippet label()}
         Upload Chunk Size
@@ -93,17 +59,14 @@
       {/snippet}
       <FileSizeInput
         name="imageChunkSize"
-        bind:value={settings.chunkSize}
+        bind:value={model.value.chunkSize}
         error={errors['image.chunkSize']}
       />
     </SettingItem>
 
     <SettingItem
-      defaultValue={defaultSettings?.stripExifMetadata}
-      currentValue={settings.stripExifMetadata}
-      reset={(value) => {
-        settings.stripExifMetadata = value;
-      }}
+      defaultValue={model.defaults?.stripExifMetadata}
+      bind:value={model.value.stripExifMetadata}
     >
       {#snippet label()}
         Strip EXIF Metadata
@@ -113,16 +76,13 @@
       {/snippet}
       <Switch
         name="imageStripExifMetadata"
-        bind:checked={settings.stripExifMetadata}
+        bind:checked={model.value.stripExifMetadata}
       />
     </SettingItem>
 
     <SettingItem
-      defaultValue={defaultSettings?.allowOnlyPublicImages}
-      currentValue={settings.allowOnlyPublicImages}
-      reset={(value) => {
-        settings.allowOnlyPublicImages = value;
-      }}
+      defaultValue={model.defaults?.allowOnlyPublicImages}
+      bind:value={model.value.allowOnlyPublicImages}
     >
       {#snippet label()}
         Allow Only Public Images
@@ -133,16 +93,13 @@
       {/snippet}
       <Switch
         name="imageAllowOnlyPublicImages"
-        bind:checked={settings.allowOnlyPublicImages}
+        bind:checked={model.value.allowOnlyPublicImages}
       />
     </SettingItem>
 
     <SettingItem
-      defaultValue={defaultSettings?.enableDeduplication}
-      currentValue={settings.enableDeduplication}
-      reset={(value) => {
-        settings.enableDeduplication = value;
-      }}
+      defaultValue={model.defaults?.enableDeduplication}
+      bind:value={model.value.enableDeduplication}
     >
       {#snippet label()}
         Enable Image Deduplication
@@ -152,11 +109,11 @@
       {/snippet}
       <Switch
         name="imageEnableDeduplication"
-        bind:checked={settings.enableDeduplication}
+        bind:checked={model.value.enableDeduplication}
       />
 
       {#snippet footer()}
-        {#if settings.enableDeduplication}
+        {#if model.value.enableDeduplication}
           <Notice variant="info" appearance="subtle" size="sm" class="px-4">
             Only applies to new uploads. Existing images are not affected.
           </Notice>
@@ -165,11 +122,8 @@
     </SettingItem>
 
     <SettingItem
-      defaultValue={defaultSettings?.compressionQuality}
-      currentValue={settings.compressionQuality}
-      reset={(value) => {
-        settings.compressionQuality = value;
-      }}
+      defaultValue={model.defaults?.compressionQuality}
+      bind:value={model.value.compressionQuality}
     >
       {#snippet label()}
         Compression Quality
@@ -180,7 +134,7 @@
       {/snippet}
       <NumberInput
         name="imageCompressionQuality"
-        bind:value={settings.compressionQuality}
+        bind:value={model.value.compressionQuality}
         error={errors['image.compressionQuality']}
         min={1}
         max={100}
@@ -189,13 +143,10 @@
     </SettingItem>
 
     <SettingItem
-      defaultValue={defaultSettings?.allowedFormats}
+      defaultValue={model.defaults?.allowedFormats}
       defaultLabel="Default"
-      currentValue={settings.allowedFormats}
+      bind:value={model.value.allowedFormats}
       layout="stacked"
-      reset={(value) => {
-        settings.allowedFormats = value;
-      }}
     >
       {#snippet label()}
         Allowed Upload Formats
@@ -205,19 +156,16 @@
         required.
       {/snippet}
       <TogglePills
-        options={mediaFormatSelection.options}
-        bind:value={mediaFormatSelection.values}
+        options={model.options}
+        bind:value={model.selected}
         minItems={1}
         aria-label="Allowed upload formats"
       />
     </SettingItem>
 
     <SettingItem
-      defaultValue={defaultSettings?.forceFormatConversion}
-      currentValue={settings.forceFormatConversion}
-      reset={(value) => {
-        settings.forceFormatConversion = value;
-      }}
+      defaultValue={model.defaults?.forceFormatConversion}
+      bind:value={model.value.forceFormatConversion}
     >
       {#snippet label()}
         Force Format Conversion
@@ -227,17 +175,14 @@
       {/snippet}
       <Switch
         name="imageForceFormatConversion"
-        bind:checked={settings.forceFormatConversion}
+        bind:checked={model.value.forceFormatConversion}
       />
     </SettingItem>
 
-    {#if settings.forceFormatConversion}
+    {#if model.value.forceFormatConversion}
       <SettingItem
-        defaultValue={defaultSettings?.targetFormat}
-        currentValue={settings.targetFormat}
-        reset={(value) => {
-          settings.targetFormat = value;
-        }}
+        defaultValue={model.defaults?.targetFormat}
+        bind:value={model.value.targetFormat}
       >
         {#snippet label()}
           Target Format
@@ -249,18 +194,15 @@
           items={targetFormatOptions}
           value={targetFormat}
           onValueChange={(value: string) => {
-            settings.targetFormat = value;
+            model.value.targetFormat = value;
           }}
           placeholder="Select format"
         />
       </SettingItem>
 
       <SettingItem
-        defaultValue={defaultSettings?.convertAnimatedImages}
-        currentValue={settings.convertAnimatedImages}
-        reset={(value) => {
-          settings.convertAnimatedImages = value;
-        }}
+        defaultValue={model.defaults?.convertAnimatedImages}
+        bind:value={model.value.convertAnimatedImages}
       >
         {#snippet label()}
           Convert Animated Images
@@ -270,7 +212,7 @@
         {/snippet}
         <Switch
           name="imageConvertAnimatedImages"
-          bind:checked={settings.convertAnimatedImages}
+          bind:checked={model.value.convertAnimatedImages}
         />
 
         {#snippet footer()}
@@ -278,16 +220,16 @@
             Processing animated images is CPU-intensive and may slow down
             uploads.
           </Notice>
-          {#if settings.convertAnimatedImages}
-            {#if settings.targetFormat !== 'webp'}
+          {#if model.value.convertAnimatedImages}
+            {#if model.value.targetFormat !== 'webp'}
               <Notice
                 variant="warning"
                 appearance="subtle"
                 size="sm"
                 class="px-4"
               >
-                Converting to {settings.targetFormat?.toUpperCase()} will result in
-                loss of animation.
+                Converting to {model.value.targetFormat?.toUpperCase()} will result
+                in loss of animation.
               </Notice>
             {/if}
           {/if}
@@ -296,11 +238,8 @@
     {/if}
 
     <SettingItem
-      defaultValue={defaultSettings?.enableLicensing}
-      currentValue={settings.enableLicensing}
-      reset={(value) => {
-        settings.enableLicensing = value;
-      }}
+      defaultValue={model.defaults?.enableLicensing}
+      bind:value={model.value.enableLicensing}
     >
       {#snippet label()}
         Enable Licensing
@@ -311,7 +250,7 @@
       <div class="flex justify-end">
         <Switch
           name="imageEnableLicensing"
-          bind:checked={settings.enableLicensing}
+          bind:checked={model.value.enableLicensing}
         />
       </div>
     </SettingItem>

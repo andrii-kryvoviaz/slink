@@ -254,6 +254,43 @@ test.describe('Admin user moderation', () => {
     ).toBeVisible();
   });
 
+  test('a failed user deletion keeps the selected option and can be retried', async ({
+    page,
+    api,
+  }) => {
+    const target = unique('retrydelete');
+    await provisionUser(target);
+    const record = await api.users.findUserByEmail(target.email);
+    const users = new AdminUsersPage(page);
+    await users.goto();
+    const row = await users.rowByUsername(target.username);
+    await users.openDeleteConfirmation(row);
+    await users.setPurge(true);
+
+    const endpoint = `**/api/user/${record.id}`;
+    await page.route(
+      endpoint,
+      (route) =>
+        route.fulfill({
+          status: 503,
+          json: { message: 'Temporary user deletion failure' },
+        }),
+      { times: 1 },
+    );
+    const failed = page.waitForResponse(endpoint);
+    await users.confirmDeletion();
+    expect((await failed).status()).toBe(503);
+    await expect(row).toBeVisible();
+    await expect(users.purgeOption).toHaveAttribute('aria-checked', 'true');
+    await expect(users.confirmDeleteButton).toBeEnabled();
+
+    const retry = page.waitForResponse(endpoint);
+    await users.confirmDeletion();
+    expect((await retry).ok()).toBe(true);
+    await expect(users.confirmDeleteButton).toBeHidden();
+    await expect(row).toBeHidden();
+  });
+
   test('reactivates a suspended user and restores their login', async ({
     page,
     browser,

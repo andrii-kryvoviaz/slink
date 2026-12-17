@@ -5,7 +5,7 @@
 
   import Icon from '@iconify/svelte';
 
-  import { use } from '@slink/lib/state/use';
+  import { use } from '@slink/lib/state';
 
   interface Props {
     class?: string;

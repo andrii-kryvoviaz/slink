@@ -3,7 +3,6 @@ export { default as CollectionBadge } from './CollectionBadge/CollectionBadge.sv
 export { default as CollectionDeletePopover } from './CollectionDeletePopover/CollectionDeletePopover.svelte';
 export { default as CollectionDownloadButton } from './CollectionDownloadButton/CollectionDownloadButton.svelte';
 export { default as CollectionItemDropdown } from './CollectionItemDropdown/CollectionItemDropdown.svelte';
-export { default as CollectionPickerList } from './CollectionList/CollectionPickerList.svelte';
 export { default as CollectionPicker } from './CollectionPicker/CollectionPicker.svelte';
 export { default as CollectionViewPreferences } from './CollectionViewPreferences/CollectionViewPreferences.svelte';
 export { default as CollectionNameCell } from './CollectionViews/CollectionDataTable/cells/CollectionNameCell.svelte';
@@ -12,5 +11,4 @@ export { default as CollectionGridView } from './CollectionViews/CollectionGridV
 export { default as CreateCollectionDialog } from './CreateCollectionDialog.svelte';
 export { default as CreateCollectionForm } from './CreateCollectionForm.svelte';
 export { default as ImageCollectionList } from './ImageCollectionList/ImageCollectionList.svelte';
-export { default as ImageCollectionManager } from './ImageCollectionManager/ImageCollectionManager.svelte';
 export { default as RemoveFromCollectionPopover } from './RemoveFromCollectionPopover/RemoveFromCollectionPopover.svelte';

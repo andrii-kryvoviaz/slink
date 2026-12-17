@@ -1,20 +1,17 @@
-import { ApiClient } from '@slink/api';
 import type {
   ImageFilter,
   ImageOutputFormat,
   ImageParams,
 } from '@slink/feature/Image';
-import {
-  Share,
-  ShareExpirationState,
-  SharePasswordState,
-} from '@slink/feature/Share';
-import { onDestroy } from 'svelte';
+import { Share } from '@slink/feature/Share';
 
 import { printErrorsAsToastMessage } from '#lib/utils/ui/printErrorsAsToastMessage.js';
 import { PreviewUrl } from '#lib/utils/url/index.js';
 
-import { mutation } from '@slink/lib/state/core/mutation.svelte';
+import { use } from '@slink/lib/state';
+import { type Payload, mutation } from '@slink/lib/state/core/mutation.svelte';
+import { Draft } from '@slink/lib/state/entity/field.svelte';
+import { type Applied, Shares } from '@slink/lib/state/shares.svelte';
 
 export interface ShareCardImage {
   id: string;
@@ -55,33 +52,46 @@ type Publication = {
   password: string | null;
 };
 
-type Applied = { expires: boolean; password: boolean };
-
 export class ShareCardState {
+  private readonly shares = use(Shares);
   private readonly written = new Map<string, Applied>();
   private _config: ShareCardConfig;
-  private active = true;
   private readonly publish = mutation(
-    async (_signal, value: Publication) => {
-      _signal.throwIfAborted();
-      const previous = this.written.get(value.id);
-      if (value.expires !== null || previous?.expires) {
-        await ApiClient.share.setExpiration(value.id, value.expires);
-        _signal.throwIfAborted();
-        this.record(value.id, 'expires', value.expires !== null);
+    async ({ signal, value }: Payload<{ value: Publication }>) => {
+      signal.throwIfAborted();
+      const applied = this.written.get(value.id) ?? {
+        expires: false,
+        password: false,
+      };
+      this.written.set(value.id, applied);
+      try {
+        await this.shares.customize(
+          {
+            shareId: value.id,
+            expires: value.expires,
+            password: value.password,
+          },
+          applied,
+        );
+      } finally {
+        if (!applied.expires && !applied.password)
+          this.written.delete(value.id);
+        this._copiedKey = null;
+        this._copiedShareUrl = null;
       }
-      _signal.throwIfAborted();
-      if (value.password !== null || previous?.password) {
-        await ApiClient.share.setPassword(value.id, value.password);
-        _signal.throwIfAborted();
-        this.record(value.id, 'password', value.password !== null);
-      }
-      _signal.throwIfAborted();
-      await ApiClient.image.publishShare(value.id);
-      _signal.throwIfAborted();
       return value;
     },
-    { key: (value) => value.id },
+    {
+      key: ({ value }) => value.id,
+      success: async (value) => {
+        if (value.key === this._compositionKey)
+          await this._config.onPublished?.(value.id);
+      },
+      error: (error) =>
+        printErrorsAsToastMessage(
+          error instanceof Error ? error : new Error(String(error)),
+        ),
+    },
   );
 
   private _selectedFormat: ImageOutputFormat = $state('original');
@@ -92,8 +102,14 @@ export class ShareCardState {
   private _activeLoad: Promise<boolean> | null = null;
   private _loadedKey: string | null = null;
 
-  private _expirationIntent: ShareExpirationState;
-  private _passwordIntent: SharePasswordState;
+  private readonly _expirationIntent = new Draft<string | null, Date | null>(
+    null,
+    (date) => date?.toISOString() ?? null,
+  );
+  private readonly _passwordIntent = new Draft<boolean, string | null>(
+    null,
+    (secret) => secret !== null,
+  );
   private _share: Share;
 
   readonly originalFormat: string = $derived.by(() => {
@@ -142,28 +158,14 @@ export class ShareCardState {
   private readonly _compositionKey: string = $derived.by(() =>
     JSON.stringify({
       params: this._paramsKey,
-      expiresAt: this._expirationIntent.enabled
-        ? (this._expirationIntent.date?.toISOString() ?? null)
-        : null,
-      password: this._passwordIntent.enabled
-        ? this._passwordIntent.pendingPassword
-        : null,
+      expiresAt: this._expirationIntent.value,
+      password: this._passwordIntent.input,
     }),
   );
 
   constructor(config: ShareCardConfig) {
     this._config = config;
-    onDestroy(() => {
-      this.active = false;
-    });
-
-    this._expirationIntent = new ShareExpirationState({
-      getShareId: () => null,
-    });
-    this._passwordIntent = new SharePasswordState({
-      getShareId: () => null,
-      intent: true,
-    });
+    $effect(() => this.publish.close);
 
     this._share = new Share({
       key: () => this._paramsKey,
@@ -172,13 +174,16 @@ export class ShareCardState {
         const filter = this._config.getFilter();
         const resizeParams = this._config.getResizeParams();
 
-        return ApiClient.image.shareImage(image.id, {
-          ...resizeParams,
-          format: this._selectedFormat,
-          filter: filter === 'none' ? undefined : filter,
+        return this.shares.issue({
+          imageId: image.id,
+          params: {
+            ...resizeParams,
+            format: this._selectedFormat,
+            filter: filter === 'none' ? undefined : filter,
+          },
         });
       },
-      attributes: {
+      fields: {
         expiration: this._expirationIntent,
         password: this._passwordIntent,
       },
@@ -269,47 +274,21 @@ export class ShareCardState {
     const id = this._share.shareId;
     const url = this._share.shareUrl;
     if (id === null || url === null) return;
-    let expires: Date | null = null;
-    let password: string | null = null;
-    if (this._expirationIntent.enabled && this._expirationIntent.date !== null)
-      expires = this._expirationIntent.date;
-    if (
-      this._passwordIntent.enabled &&
-      this._passwordIntent.pendingPassword !== null
-    )
-      password = this._passwordIntent.pendingPassword;
     const publication: Publication = {
       id,
       url,
       key,
-      expires,
-      password,
+      expires: this._expirationIntent.input,
+      password: this._passwordIntent.input,
     };
     try {
-      await this.publish(publication);
-      if (!this.active || key !== this._compositionKey) return;
-      await this._config.onPublished?.(id);
-      if (!this.active || key !== this._compositionKey) return;
-      this._copiedKey = key;
-      this._copiedShareUrl = url;
-      return url;
-    } catch (error) {
-      if (this.active && this.publish.active)
-        printErrorsAsToastMessage(
-          error instanceof Error ? error : new Error(String(error)),
-        );
+      await this.publish({ value: publication });
+    } catch {
+      return;
     }
-  }
-
-  private record(id: string, attribute: keyof Applied, enabled: boolean) {
-    const previous = this.written.get(id) ?? {
-      expires: false,
-      password: false,
-    };
-    const applied = { ...previous, [attribute]: enabled };
-    if (applied.expires || applied.password) this.written.set(id, applied);
-    else this.written.delete(id);
-    this._copiedKey = null;
-    this._copiedShareUrl = null;
+    if (key !== this._compositionKey) return;
+    this._copiedKey = key;
+    this._copiedShareUrl = url;
+    return url;
   }
 }

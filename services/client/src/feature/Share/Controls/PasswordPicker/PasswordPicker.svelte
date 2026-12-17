@@ -1,10 +1,12 @@
 <script lang="ts">
   import { PasswordToggle } from '@slink/feature/Auth';
   import { controls } from '@slink/feature/Share/Controls/Popover.theme';
+  import * as policy from '@slink/feature/Share/Password';
   import { Share } from '@slink/feature/Share/State/Context';
   import type { Snippet } from 'svelte';
 
-  import { use } from '@slink/lib/state/use';
+  import { use } from '@slink/lib/state';
+  import { submission } from '@slink/lib/state/core/submit.svelte';
 
   interface Props {
     autofocus?: boolean;
@@ -14,14 +16,28 @@
 
   let { autofocus = false, onApply, hint }: Props = $props();
 
-  const passwordState = use(Share).password;
+  const { password } = use(Share);
 
+  let text: string = $state('');
   let revealed: boolean = $state(false);
   let inputRef: HTMLInputElement | null = $state(null);
 
+  const valid = $derived(policy.valid(text));
+  const saving = $derived(password.status === 'saving');
+
   const placeholder = $derived(
-    passwordState.hasExistingPassword ? 'Replace password' : 'Enter a password',
+    password.value && text.length === 0
+      ? 'Replace password'
+      : 'Enter a password',
   );
+
+  const save = submission((value: string) => password.save(value), {
+    success: () => {
+      text = '';
+      revealed = false;
+      onApply?.();
+    },
+  });
 
   $effect(() => {
     if (!autofocus) {
@@ -33,35 +49,22 @@
     return () => cancelAnimationFrame(frame);
   });
 
-  const handleInput = (event: Event): void => {
-    const target = event.currentTarget as HTMLInputElement;
-    passwordState.setPassword(target.value);
+  const handleInput = (event: Event & { currentTarget: HTMLInputElement }) => {
+    text = event.currentTarget.value;
   };
 
   const toggleReveal = (): void => {
     revealed = !revealed;
   };
 
-  const handleSubmit = async (event: Event): Promise<void> => {
+  const handleSubmit = (event: SubmitEvent): void => {
     event.preventDefault();
 
-    if (!passwordState.isPasswordValid) {
+    if (!valid || saving) {
       return;
     }
 
-    if (passwordState.isSaving) {
-      return;
-    }
-
-    passwordState.toggle(true);
-    await passwordState.commit();
-
-    if (passwordState.status === 'error') {
-      return;
-    }
-
-    revealed = false;
-    onApply?.();
+    void save(text);
   };
 
   const detail = controls.detail();
@@ -73,11 +76,11 @@
       <input
         bind:this={inputRef}
         type={revealed ? 'text' : 'password'}
-        value={passwordState.password}
+        value={text}
         {placeholder}
         autocomplete="new-password"
         spellcheck="false"
-        disabled={passwordState.isSaving}
+        disabled={saving}
         oninput={handleInput}
         class={detail.fieldInput()}
       />
@@ -91,11 +94,10 @@
         type="submit"
         class={controls
           .detail({
-            setEnabled:
-              passwordState.isPasswordValid && !passwordState.isSaving,
+            setEnabled: valid && !saving,
           })
           .setAction()}
-        aria-disabled={!passwordState.isPasswordValid}
+        aria-disabled={!valid}
       >
         Set
       </button>

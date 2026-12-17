@@ -200,24 +200,60 @@ test.describe('History batch tag picker search', { tag: '@sc-997' }, () => {
     const scene = await openScene(browser, fewTags);
     const { page, historyPage } = scene;
     const terms = captureTagListTerms(page);
-    await selectOwnImage(scene);
+    const held = Promise.withResolvers<void>();
+    const release = Promise.withResolvers<void>();
+    const delivered = Promise.withResolvers<void>();
+    let captured = false;
+    await page.route(isTagListUrl, async (route) => {
+      if (
+        !isTagList(route.request()) ||
+        searchTermOf(route.request()) ||
+        captured
+      ) {
+        await route.continue();
+        return;
+      }
+      captured = true;
+      const response = await route.fetch();
+      held.resolve();
+      await release.promise;
+      try {
+        await route.fulfill({ response });
+      } finally {
+        delivered.resolve();
+      }
+    });
 
-    await historyPage.searchTagPicker('');
-    await historyPage.tagPickerSearchInput.pressSequentially(TARGET_TAG);
-    await expect(historyPage.tagPickerItem(TARGET_TAG)).toBeVisible();
-    await expect(historyPage.tagPickerItem(fillerTagName(1))).toHaveCount(0);
-    expect(terms).toEqual(['', TARGET_TAG]);
+    try {
+      await selectOwnImage(scene);
+      await historyPage.searchTagPicker('');
+      await held.promise;
+      const searched = page.waitForResponse((response) =>
+        isTagSearchFor(TARGET_TAG)(response.request()),
+      );
+      await historyPage.tagPickerSearchInput.pressSequentially(TARGET_TAG);
+      await (await searched).finished();
+      expect(terms).toEqual(['', TARGET_TAG]);
+      release.resolve();
+      await delivered.promise;
+      await flushRendering(page);
+      await expect(historyPage.tagPickerItem(TARGET_TAG)).toBeVisible();
+      await expect(historyPage.tagPickerItem(fillerTagName(1))).toHaveCount(0);
 
-    await historyPage.searchTagPicker('');
-    await expect(historyPage.tagPickerItem(fillerTagName(1))).toBeVisible();
-    await expect(historyPage.tagPickerItem(TARGET_TAG)).toBeVisible();
+      await historyPage.searchTagPicker('');
+      await expect(historyPage.tagPickerItem(fillerTagName(1))).toBeVisible();
+      await expect(historyPage.tagPickerItem(TARGET_TAG)).toBeVisible();
+      expect(terms).toEqual(['', TARGET_TAG]);
 
-    const settled = settledRequest(page, isTagSearchFor(fillerTagName(2)));
-    await historyPage.searchTagPicker(fillerTagName(2));
-    await settled;
-    await expect(historyPage.tagPickerItem(fillerTagName(2))).toBeVisible();
+      const settled = settledRequest(page, isTagSearchFor(fillerTagName(2)));
+      await historyPage.searchTagPicker(fillerTagName(2));
+      await settled;
+      await expect(historyPage.tagPickerItem(fillerTagName(2))).toBeVisible();
 
-    expect(terms).toEqual(['', TARGET_TAG, fillerTagName(2)]);
+      expect(terms).toEqual(['', TARGET_TAG, fillerTagName(2)]);
+    } finally {
+      release.resolve();
+    }
   });
 
   test('keeps newer results when the same search is cleared and repeated before an older response arrives', async ({

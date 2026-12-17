@@ -2,7 +2,7 @@
   import { Listing } from '@slink/feeds/core/context';
   import { Button } from '@slink/ui/components/button';
 
-  import { use } from '@slink/lib/state/use';
+  import { use } from '@slink/lib/state';
 
   const { feed } = use(Listing);
 </script>

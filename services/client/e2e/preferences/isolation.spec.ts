@@ -6,6 +6,47 @@ import { signInContext } from '@e2e/helpers/session';
 
 const limits = { rounds: 12 } as const;
 
+test(
+  'server-rendered upload defaults follow each authenticated account',
+  { tag: '@serial' },
+  async ({ browser, baseURL, settingsApi }) => {
+    await settingsApi.set('image', { allowOnlyPublicImages: false });
+    const sessions = await Promise.all(
+      (['public', 'private'] as const).map(async (visibility) => {
+        const account = unique('visibility');
+        const api = await provisionUser(account);
+        await api.preferences.updatePreferences({
+          'image.defaultVisibility': visibility,
+        });
+        const signed = await signInContext(browser, account);
+        const context = await browser.newContext({
+          baseURL,
+          storageState: await signed.storageState(),
+          javaScriptEnabled: false,
+        });
+        await signed.close();
+        return { context, visibility };
+      }),
+    );
+    try {
+      await Promise.all(
+        sessions.map(async ({ context, visibility }) => {
+          const page = await context.newPage();
+          await page.goto('/upload');
+          const label = visibility === 'public' ? 'Public' : 'Private';
+          await expect(
+            page
+              .locator('button')
+              .and(page.getByRole('button', { name: label, exact: true })),
+          ).toBeVisible();
+        }),
+      );
+    } finally {
+      await Promise.all(sessions.map(({ context }) => context.close()));
+    }
+  },
+);
+
 test('concurrent server renders keep bookmark data and date locales separate', async ({
   browser,
   actor,

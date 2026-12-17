@@ -28,9 +28,6 @@
 
   <Feed.Content>
     {#snippet more()}{/snippet}
-    <ImageSharesPanel
-      items={feed.items}
-      onUnpublished={(id) => feed.remove([id])}
-    />
+    <ImageSharesPanel items={feed.items} />
   </Feed.Content>
 </Feed.Root>

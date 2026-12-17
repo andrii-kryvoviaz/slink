@@ -2,7 +2,6 @@ import { Debounced } from 'runed';
 
 import type {
   ShareExpiryFilter,
-  ShareListItemResponse,
   ShareListQuery,
   ShareProtectionFilter,
   ShareTypeFilter,
@@ -28,14 +27,6 @@ const defaults: Filters = {
   type: 'all',
   search: '',
 };
-
-export function expiry(
-  expiresAt: string | null,
-): Pick<ShareListItemResponse, 'expiresAt' | 'isExpired'> {
-  const isExpired =
-    expiresAt !== null && new Date(expiresAt).getTime() < Date.now();
-  return { expiresAt, isExpired };
-}
 
 export class Shares {
   private overrides = $state.raw<Partial<Filters>>({});

@@ -6,7 +6,7 @@
 
   import { cn } from '@slink/utils/ui/index.js';
 
-  import { Search } from './context.svelte';
+  import { Current } from './context.svelte';
   import {
     type FilterScrollMaxHeight,
     filterScrollVariants,
@@ -20,7 +20,7 @@
 
   let { class: className, maxHeight = 'lg', children }: Props = $props();
 
-  const current = use(Search, { optional: true });
+  const current = use(Current);
 
   const scrollClass = $derived(
     cn(filterScrollVariants({ maxHeight }), className),

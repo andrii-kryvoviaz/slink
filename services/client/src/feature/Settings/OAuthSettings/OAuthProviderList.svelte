@@ -116,6 +116,7 @@
           <div class="flex items-center gap-3 shrink-0">
             <Switch
               checked={provider.enabled}
+              disabled={listState.pending(provider.id)}
               onCheckedChange={(checked) => listState.toggle(provider, checked)}
             />
 

@@ -5,6 +5,12 @@
 
   import Icon from '@iconify/svelte';
 
+  import { use } from '@slink/lib/state';
+  import { Shares } from '@slink/lib/state/shares.svelte';
+  import { messages } from '@slink/lib/utils/i18n/messages/toast.language';
+
+  import { toast } from '@slink/utils/ui/toast-sonner.svelte';
+
   import { ShareFormatCopyState } from '../ShareFormat/ShareFormatCopyState.svelte';
   import SplitCopyControl from '../ShareFormat/SplitCopyControl.svelte';
   import { copyImageWithFormat } from '../ShareFormat/copyImageWithFormat';
@@ -25,8 +31,18 @@
     tooltipVariant = 'subtle',
   }: Props = $props();
 
+  const shares = use(Shares);
+  const resolve = async (id: string) => {
+    try {
+      return await shares.publish({ imageId: id });
+    } catch (error) {
+      if (shares.active) toast.error(messages.image.failedToGenerateShareLink);
+      throw error;
+    }
+  };
+
   const formatCopy = new ShareFormatCopyState(
-    (format) => copyImageWithFormat(image, format),
+    (format) => copyImageWithFormat(image, format, resolve),
     1500,
   );
 

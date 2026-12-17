@@ -7,39 +7,36 @@
 
   import type { Tag } from '@slink/api/Resources/TagResource';
 
-  import { TagListState } from '@slink/lib/state/TagListState.svelte';
+  import { use } from '@slink/lib/state';
+  import { submission } from '@slink/lib/state/core/submit.svelte';
+  import { Tags, descendants } from '@slink/lib/state/entity/tags';
+  import { TagManager } from '@slink/lib/state/feed/tags.svelte';
 
   interface Props {
     tag: Tag;
     open: boolean;
     onOpenChange: (open: boolean) => void;
-    onMove: (tagId: string, newParentId: string | null) => Promise<void>;
   }
 
-  let { tag, open = $bindable(), onOpenChange, onMove }: Props = $props();
+  let { tag, open = $bindable(), onOpenChange }: Props = $props();
 
   let selectedParentId = $state('');
-  let isMoving = $state(false);
+  const manager = use(TagManager);
+  const submit = submission(
+    (id: string, parent: string | null) => manager.moveTag(id, parent),
+    {
+      success: () => handleOpenChange(false),
+      failure: () => {},
+    },
+  );
 
-  const tagList = TagListState.create();
+  let term = $state<string | null>(null);
+  const tagList = use(Tags).query(() => (open ? term : null));
 
-  function collectDescendantIds(t: Tag): Set<string> {
-    const ids = new Set<string>();
-    ids.add(t.id);
-    if (t.children) {
-      for (const child of t.children) {
-        for (const id of collectDescendantIds(child)) {
-          ids.add(id);
-        }
-      }
-    }
-    return ids;
-  }
-
-  const excludedIds = $derived(collectDescendantIds(tag));
+  const excludedIds = $derived(descendants(tag));
 
   const tagItems = $derived<ComboboxItem[]>(
-    (tagList?.tags ?? [])
+    tagList.items
       .filter((t) => !excludedIds.has(t.id))
       .map((t) => ({
         value: t.id,
@@ -49,7 +46,7 @@
   );
 
   const handleTagSearch = (query: string) => {
-    tagList?.load(query);
+    term = query;
   };
 
   const handleOpenChange = (newOpen: boolean) => {
@@ -60,18 +57,9 @@
     onOpenChange?.(newOpen);
   };
 
-  async function handleSubmit(event: Event) {
+  function handleSubmit(event: Event) {
     event.preventDefault();
-    try {
-      isMoving = true;
-      const newParentId = selectedParentId || null;
-      await onMove(tag.id, newParentId);
-      handleOpenChange(false);
-    } catch {
-      console.warn('Failed to move tag');
-    } finally {
-      isMoving = false;
-    }
+    void submit(tag.id, selectedParentId || null);
   }
 
   function handleCancel() {
@@ -106,7 +94,7 @@
               bind:value={selectedParentId}
               placeholder="Search for parent tag... (empty = root)"
               onSearch={handleTagSearch}
-              loading={tagList?.isLoading ?? false}
+              loading={tagList.loading}
               clearable={true}
               emptyMessage="No matching tags found."
             />
@@ -117,8 +105,8 @@
         </div>
 
         <Modal.Footer
-          isSubmitting={isMoving}
-          submitText={isMoving ? 'Moving...' : 'Move Tag'}
+          isSubmitting={submit.pending}
+          submitText={submit.pending ? 'Moving...' : 'Move Tag'}
           onCancel={handleCancel}
         />
       </form>

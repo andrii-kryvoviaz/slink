@@ -1,13 +1,15 @@
 <script lang="ts">
-  import { ShareExpirationState } from '@slink/feature/Share';
   import { controls } from '@slink/feature/Share/Controls/Popover.theme';
+  import { preset, presets } from '@slink/feature/Share/Expiration';
   import { Share } from '@slink/feature/Share/State/Context';
   import { DatePickerField } from '@slink/ui/components/date-picker';
 
+  import { todayPlusDays } from '#lib/utils/date.svelte.js';
   import { plural } from '#lib/utils/i18n/index.js';
   import { slide } from 'svelte/transition';
 
-  import { use } from '@slink/lib/state/use';
+  import { use } from '@slink/lib/state';
+  import { submission } from '@slink/lib/state/core/submit.svelte';
 
   interface Props {
     onApply?: () => void;
@@ -15,37 +17,41 @@
 
   let { onApply }: Props = $props();
 
-  const expiration = use(Share).expiration;
+  const { expiration } = use(Share);
 
   let customRevealed: boolean = $state(false);
 
+  const active = $derived(preset(expiration.value));
+  const saving = $derived(expiration.status === 'saving');
+
+  const date = $derived.by<Date | null>(() => {
+    if (expiration.value === null) return null;
+    return new Date(expiration.value);
+  });
+
   const isCustomActive = $derived(
-    customRevealed ||
-      (expiration.enabled &&
-        expiration.date !== null &&
-        expiration.activePresetDays === null),
+    customRevealed || (date !== null && active === null),
   );
 
-  const handlePreset = (days: number): void => {
+  const apply = submission(
+    async (value: Date | null) => {
+      await expiration.save(value);
+      return value;
+    },
+    {
+      success: (value) => {
+        if (value !== null) onApply?.();
+      },
+    },
+  );
+
+  const handlePreset = (days: number) => {
     customRevealed = false;
-    expiration.toggle(true);
-    expiration.setFromDays(days);
-    onApply?.();
+    return apply(todayPlusDays(days));
   };
 
   const handleCustomSelect = (): void => {
     customRevealed = true;
-  };
-
-  const applyDate = (value: Date | null): void => {
-    if (value === null) {
-      expiration.date = null;
-      return;
-    }
-
-    expiration.toggle(true);
-    expiration.date = value;
-    onApply?.();
   };
 
   const detail = $derived(controls.detail({ chipActive: isCustomActive }));
@@ -53,17 +59,12 @@
 
 <div class={detail.body()}>
   <div class={detail.presets()}>
-    {#each ShareExpirationState.PRESET_DAYS as days (days)}
+    {#each presets as days (days)}
       <button
         type="button"
-        class={controls
-          .detail({
-            chipActive:
-              expiration.enabled && expiration.activePresetDays === days,
-          })
-          .chip()}
+        class={controls.detail({ chipActive: active === days }).chip()}
         onclick={() => handlePreset(days)}
-        disabled={expiration.isSaving}
+        disabled={saving}
       >
         {plural(days, ['# day', '# days'])}
       </button>
@@ -72,7 +73,7 @@
       type="button"
       class={detail.chip()}
       onclick={handleCustomSelect}
-      disabled={expiration.isSaving}
+      disabled={saving}
     >
       Custom
     </button>
@@ -81,9 +82,9 @@
   {#if isCustomActive}
     <div transition:slide={{ duration: 180 }}>
       <DatePickerField
-        bind:value={() => expiration.date, applyDate}
+        bind:value={() => date, apply}
         placeholder="Pick a date"
-        disabled={expiration.isSaving}
+        disabled={saving}
         class={detail.field()}
       />
     </div>

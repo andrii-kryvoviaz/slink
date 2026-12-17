@@ -3,7 +3,7 @@
   import type { Snippet } from 'svelte';
 
   import type { UploadItem } from '@slink/lib/services/ChunkedUpload';
-  import { provide } from '@slink/lib/state';
+  import { use } from '@slink/lib/state';
 
   import { Progress } from './context.svelte';
 
@@ -14,8 +14,7 @@
   }
 
   let { items, class: className, children }: Props = $props();
-  const progress = new Progress(() => items);
-  provide(Progress, progress);
+  use(Progress, () => items);
 </script>
 
 <Card.Root fadeIn class={className}>

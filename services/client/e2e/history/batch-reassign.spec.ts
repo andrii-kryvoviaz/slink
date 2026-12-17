@@ -1,4 +1,4 @@
-import type { BrowserContext, Page } from '@playwright/test';
+import type { BrowserContext, Page, Route } from '@playwright/test';
 
 import { expect, test } from '../fixtures/auth.fixture';
 import { unique } from '../helpers/accounts';
@@ -273,7 +273,193 @@ test.describe('History batch reassign in accumulating grid view', () => {
   });
 });
 
+test('removing a shared tag preserves each image’s other assignments', async ({
+  api,
+  page,
+  historyPage,
+}) => {
+  const suffix = Date.now();
+  const shared = `shared${suffix}`;
+  const retained = `retained${suffix}`;
+  const [first, second, removed, kept, collection] = await Promise.all([
+    api.content.uploadImage(),
+    api.content.uploadImage(),
+    api.content.createTag(shared),
+    api.content.createTag(retained),
+    api.content.createCollection({ name: `Unchanged ${suffix}` }),
+  ]);
+  await Promise.all([
+    api.content.tagImage(first, removed),
+    api.content.tagImage(second, removed),
+    api.content.addImageToCollection(collection, second),
+  ]);
+  await api.content.tagImage(first, kept);
+
+  await historyPage.useGridView();
+  await historyPage.goto();
+  await page.locator('#svelte-announcer').waitFor({ state: 'attached' });
+  const cards = [historyPage.cardFor(first), historyPage.cardFor(second)];
+  for (const card of cards) {
+    await card
+      .getByRole('button', { name: 'Select image', exact: true })
+      .click();
+  }
+  await historyPage.searchTagPicker(shared);
+  const option = historyPage.tagPickerItem(shared);
+  await expect(option).toHaveAttribute('aria-pressed', 'true');
+  await option.click();
+  await expect(option).toHaveAttribute('aria-pressed', 'false');
+
+  const response = waitForReassign(page);
+  await historyPage.applyTagPicker();
+  expect((await response).ok()).toBe(true);
+
+  for (const card of cards) {
+    await expect(historyPage.tagBadgeIn(card, shared)).toBeHidden();
+  }
+  await expect(historyPage.tagBadgeIn(cards[0], retained)).toBeVisible();
+  await expect(historyPage.tagBadgeIn(cards[1], retained)).toBeHidden();
+  await expect(
+    historyPage.collectionBadgeIn(cards[1], collection),
+  ).toBeVisible();
+  expect(await api.content.getImageTagIds(first)).toEqual([kept]);
+  expect(await api.content.getImageTagIds(second)).toEqual([]);
+  const items = await api.content.getCollectionItems(collection);
+  expect(items.map((item) => item.itemId)).toEqual([second]);
+});
+
+test('batch tag assignment preserves a pending row tag addition', async ({
+  api,
+  page,
+  historyPage,
+}) => {
+  const suffix = Date.now();
+  const row = `row${suffix}`;
+  const batch = `batch${suffix}`;
+  const [image, first, second] = await Promise.all([
+    api.content.uploadImage(),
+    api.content.createTag(row),
+    api.content.createTag(batch),
+  ]);
+  await historyPage.useTableView();
+  await historyPage.goto();
+
+  const pending = Promise.withResolvers<Route>();
+  const endpoint = `**/api/images/${image}/tags/${first}`;
+  await page.route(endpoint, pending.resolve, { times: 1 });
+  await historyPage.searchRowTags(image, row);
+  await historyPage.rowTagPickerItem(row).click();
+  const route = await pending.promise;
+  let response: ReturnType<typeof waitForReassign>;
+
+  try {
+    expect(route.request().method()).toBe('POST');
+    await page.keyboard.press('Escape');
+    await expect(historyPage.rowTagPicker).toBeHidden();
+    await historyPage.selectTableRows([image]);
+    await historyPage.searchTagPicker(batch);
+    await historyPage.tagPickerItem(batch).click();
+    response = waitForReassign(page);
+    await historyPage.tagPickerApplyButton.click();
+    await expect(historyPage.tagPickerApplyButton).toBeDisabled();
+  } finally {
+    await route.continue();
+  }
+
+  expect((await response).ok()).toBe(true);
+  await expect(historyPage.actionBar).toBeHidden();
+  const table = historyPage.tableRowFor(image);
+  await expect(historyPage.tagBadgeIn(table, row)).toBeVisible();
+  await expect(historyPage.tagBadgeIn(table, batch)).toBeVisible();
+  expect((await api.content.getImageTagIds(image)).sort()).toEqual(
+    [first, second].sort(),
+  );
+});
+
 test.describe('History batch picker drafts', () => {
+  test('switching batch pickers resets each draft and applies only the active changes', async ({
+    api,
+    page,
+    historyPage,
+  }) => {
+    const name = `Switch${Date.now()}`;
+    const [image, tag, collection] = await Promise.all([
+      api.content.uploadImage(),
+      api.content.createTag(name),
+      api.content.createCollection({ name }),
+    ]);
+
+    await historyPage.useGridView();
+    await historyPage.goto();
+    await page.locator('#svelte-announcer').waitFor({ state: 'attached' });
+    const card = historyPage.cardFor(image);
+    await card
+      .getByRole('button', { name: 'Select image', exact: true })
+      .click();
+
+    const tagOption = historyPage.tagPickerItem(name);
+    const collectionOption = historyPage.collectionPickerItem(name);
+    const tagApply = historyPage.tagPickerApplyButton;
+    const collectionApply = historyPage.collectionPickerApplyButton;
+
+    await historyPage.searchTagPicker(name);
+    await tagOption.click();
+    await expect(tagOption).toHaveAttribute('aria-pressed', 'true');
+    await expect(tagApply).toBeEnabled();
+    await historyPage.tagPicker.getByRole('button', { name: 'Cancel' }).click();
+
+    await historyPage.searchCollectionPicker(name);
+    await expect(collectionOption).toHaveAttribute('aria-pressed', 'false');
+    await expect(collectionApply).toBeDisabled();
+    await collectionOption.click();
+    await expect(collectionOption).toHaveAttribute('aria-pressed', 'true');
+    await expect(collectionApply).toBeEnabled();
+    await historyPage.collectionPicker
+      .getByRole('button', { name: 'Cancel' })
+      .click();
+
+    await historyPage.searchTagPicker(name);
+    await expect(tagOption).toHaveAttribute('aria-pressed', 'false');
+    await expect(tagApply).toBeDisabled();
+    await tagOption.click();
+    await expect(tagOption).toHaveAttribute('aria-pressed', 'true');
+    await historyPage.tagPicker.getByRole('button', { name: 'Cancel' }).click();
+
+    await historyPage.searchCollectionPicker(name);
+    await expect(collectionOption).toHaveAttribute('aria-pressed', 'false');
+    await expect(collectionApply).toBeDisabled();
+    await collectionOption.click();
+
+    const started = Promise.withResolvers<void>();
+    const release = Promise.withResolvers<void>();
+    await page.route(
+      '**/api/images/batch',
+      async (route) => {
+        started.resolve();
+        await release.promise;
+        await route.continue();
+      },
+      { times: 1 },
+    );
+
+    const response = waitForReassign(page);
+    try {
+      await collectionApply.click();
+      await started.promise;
+      await expect(collectionApply).toBeDisabled();
+      await expect(collectionOption).toBeDisabled();
+    } finally {
+      release.resolve();
+    }
+
+    expect((await response).ok()).toBe(true);
+    await expect(historyPage.actionBar).toBeHidden();
+    await expect(historyPage.collectionBadgeIn(card, collection)).toBeVisible();
+    const items = await api.content.getCollectionItems(collection);
+    expect(items.map((item) => item.itemId)).toEqual([image]);
+    expect(await api.content.getImageTagIds(image)).not.toContain(tag);
+  });
+
   for (const kind of ['tag', 'collection'] as const) {
     test(`keeps a pending ${kind} and the selected image after cancelling Create`, async ({
       api,

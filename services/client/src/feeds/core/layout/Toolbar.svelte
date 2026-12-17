@@ -4,7 +4,7 @@
   import { TablePagination } from '@slink/ui/components/table-pagination';
   import type { Snippet } from 'svelte';
 
-  import { use } from '@slink/lib/state/use';
+  import { use } from '@slink/lib/state';
 
   import * as layout from './state.svelte';
 

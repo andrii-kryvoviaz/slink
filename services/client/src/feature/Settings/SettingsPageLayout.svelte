@@ -4,27 +4,17 @@
 
   import { fade } from 'svelte/transition';
 
-  import SettingsSkeleton from './SettingsSkeleton.svelte';
-
   interface Props {
     title: string;
     description: string;
     meta?: Snippet;
-    isInitialized: boolean;
     navigation?: Snippet;
     actions?: Snippet;
     children: Snippet;
   }
 
-  let {
-    title,
-    description,
-    meta,
-    isInitialized,
-    navigation,
-    actions,
-    children,
-  }: Props = $props();
+  let { title, description, meta, navigation, actions, children }: Props =
+    $props();
 </script>
 
 <div
@@ -50,11 +40,7 @@
     </div>
   </header>
 
-  {#if isInitialized}
-    <div class="space-y-8">
-      {@render children()}
-    </div>
-  {:else}
-    <SettingsSkeleton />
-  {/if}
+  <div class="space-y-8">
+    {@render children()}
+  </div>
 </div>

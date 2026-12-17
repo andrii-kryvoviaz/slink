@@ -6,7 +6,6 @@ export { default as Collections } from './Options/Collections.svelte';
 export * from './Options/Options.theme';
 export { default as Tags } from './Options/Tags.svelte';
 export { default as Visibility } from './Options/Visibility.svelte';
-export * from './Options/VisibilityPreferenceState.svelte';
 export * from './Progress/Progress.theme';
 export { default as ProgressFooter } from './Progress/ProgressFooter.svelte';
 export { default as ProgressHeader } from './Progress/ProgressHeader.svelte';

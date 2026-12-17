@@ -12,18 +12,24 @@
 
   import type {
     OAuthApprovalPolicy,
+    OAuthProviderDetails,
     OAuthRegistrationPolicy,
   } from '@slink/api/Resources/OAuthResource';
 
   import type { UserSettings } from '@slink/lib/settings/Type/UserSettings';
+  import { use } from '@slink/lib/state';
 
   import CallbackUrlChip from './CallbackUrlChip/CallbackUrlChip.svelte';
-  import { type OAuthProviderFormState } from './OAuthProviderFormState.svelte';
+  import {
+    Input as EditorInput,
+    OAuthProviderFormState,
+  } from './OAuthProviderFormState.svelte';
   import PolicyInfo from './PolicyInfo.svelte';
   import PolicyInfoOption from './PolicyInfoOption.svelte';
 
   interface Props {
-    formState: OAuthProviderFormState;
+    provider?: OAuthProviderDetails;
+    preset?: string;
     globalUserSettings: UserSettings;
     onChangeProvider?: () => void;
     onCancel: () => void;
@@ -31,12 +37,23 @@
   }
 
   let {
-    formState,
+    provider,
+    preset,
     globalUserSettings,
     onChangeProvider,
     onCancel,
     onSuccess,
   }: Props = $props();
+
+  use.provide(EditorInput, {
+    get provider() {
+      return provider;
+    },
+    get preset() {
+      return preset;
+    },
+  });
+  const formState = use(OAuthProviderFormState);
 
   const registrationOptions: ToggleGroupOption<OAuthRegistrationPolicy>[] = [
     { value: 'inherit', label: 'Inherit' },

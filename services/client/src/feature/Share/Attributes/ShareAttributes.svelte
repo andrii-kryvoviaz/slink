@@ -8,7 +8,7 @@
 
   interface Props {
     requiresPassword: boolean;
-    expiresAt: Date | null;
+    expiresAt: string | null;
     isExpired: boolean;
   }
 

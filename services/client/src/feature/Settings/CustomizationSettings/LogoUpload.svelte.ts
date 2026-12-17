@@ -1,30 +1,34 @@
-import { ApiClient } from '@slink/api';
+import { uploadFailedMessage } from '@slink/feature/Settings/CustomizationSettings/customizationSettings.language';
+import { onDestroy } from 'svelte';
 
 import { ValidationException } from '@slink/api/Exceptions';
 
+import { use } from '@slink/lib/state';
+import { Settings } from '@slink/lib/state/SettingsPage.svelte';
 import { debounce } from '@slink/lib/utils/time/debounce';
 
-import { withMinDuration } from '@slink/utils/time/withMinDuration';
-
-import { uploadFailedMessage } from './customizationSettings.language';
-
 export class LogoUpload {
-  private _uploading = $state(false);
-  private _error = $state('');
+  private readonly model = use(Settings).customization;
+  private version = 0;
   private _previewUrl = $state('');
   private _previewPending = $state(false);
   private _previewError = $state(false);
 
   constructor(initialPreviewUrl: string) {
     this._previewUrl = initialPreviewUrl;
+    onDestroy(() => {
+      this._applyPreview.cancel();
+    });
   }
 
   get uploading() {
-    return this._uploading;
+    return this.model.upload.pending;
   }
 
   get error() {
-    return this._error;
+    const error = this.model.upload.error;
+    if (error === undefined) return '';
+    return this._resolveErrorMessage(error);
   }
 
   get previewUrl() {
@@ -36,10 +40,11 @@ export class LogoUpload {
   }
 
   get showLoader() {
-    return this._uploading || this._previewPending;
+    return this.uploading || this._previewPending;
   }
 
   schedulePreview(url: string): void {
+    this.version += 1;
     this._previewError = false;
     this._applyPreview(url);
   }
@@ -55,14 +60,11 @@ export class LogoUpload {
   }
 
   async upload(file: File): Promise<string | null> {
-    this._uploading = true;
-    this._error = '';
+    const version = ++this.version;
 
     try {
-      const { url } = await withMinDuration(
-        ApiClient.setting.uploadCustomizationLogo(file),
-        500,
-      );
+      const url = await this.model.upload(file);
+      if (version !== this.version) return null;
 
       if (url !== this._previewUrl) {
         this._previewPending = true;
@@ -70,17 +72,14 @@ export class LogoUpload {
       }
 
       return url;
-    } catch (error) {
-      this._error = this._resolveErrorMessage(error);
+    } catch {
       return null;
-    } finally {
-      this._uploading = false;
     }
   }
 
   private _applyPreview = debounce((url: string) => {
     this._previewUrl = url;
-  }, 500);
+  }, timing.preview);
 
   private _resolveErrorMessage(error: unknown): string {
     if (error instanceof ValidationException) {
@@ -89,3 +88,5 @@ export class LogoUpload {
     return uploadFailedMessage();
   }
 }
+
+const timing = { preview: 500 } as const;

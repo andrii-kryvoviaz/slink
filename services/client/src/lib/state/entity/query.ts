@@ -1,6 +1,8 @@
 import { watch } from 'runed';
 import { onDestroy } from 'svelte';
 
+import { initializing } from '@slink/lib/state/scope';
+
 import type { DeepPartial } from '@slink/utils/object/deepMerge';
 
 import type { Store } from './store.svelte';
@@ -15,12 +17,15 @@ export class Query<T extends object> {
     readonly store: Store<T>,
     source?: () => string,
   ) {
-    onDestroy(() => {
+    const cleanup = () => {
       this.active = false;
       for (const close of this.reads) close();
       this.reads.clear();
       this.store.release(this.ids);
-    });
+    };
+    const owner = initializing();
+    if (owner) owner.close(cleanup);
+    else onDestroy(cleanup);
     if (source) {
       this.track([source()]);
       watch(source, (id) => this.track([id]), { lazy: true });

@@ -21,9 +21,14 @@
   import { theme } from '@slink/lib/actions/theme';
   import { isAdmin } from '@slink/lib/auth/utils';
   import { customization } from '@slink/lib/settings';
-  import { Preferences } from '@slink/lib/settings/UserSettings.svelte';
-  import { StateProvider, provide } from '@slink/lib/state';
-  import { Storage } from '@slink/lib/state/StorageUsageStore.svelte';
+  import { Appearance } from '@slink/lib/settings/UserSettings.svelte';
+  import { StateProvider, use } from '@slink/lib/state';
+  import { Input } from '@slink/lib/state/Preferences.svelte';
+  import {
+    Storage,
+    Usage,
+    usage,
+  } from '@slink/lib/state/StorageUsageStore.svelte';
   import { Updates } from '@slink/lib/state/UpdateCheck.svelte';
 
   import { toast } from '@slink/utils/ui/toast-sonner.svelte';
@@ -45,7 +50,18 @@
   });
 
   let { data, children }: LayoutProps = $props();
-  provide(Preferences, () => data.settings);
+  use.provide(Appearance, () => data.settings);
+  use.provide(Input, {
+    get value() {
+      return data.userPreferences;
+    },
+    get settings() {
+      return data.settings;
+    },
+    get forced() {
+      return data.globalSettings?.image?.allowOnlyPublicImages ?? false;
+    },
+  });
   const settings = $derived(data.settings);
   $effect(() => settings.persist());
   let user = $derived(data.user);
@@ -58,6 +74,11 @@
   const identity = $derived(
     JSON.stringify({ id: user?.id, roles: user?.roles.toSorted() }),
   );
+  const storage = $derived.by(() => {
+    void identity;
+    return usage();
+  });
+  use.provide(Usage, () => storage);
   $effect.pre(() => {
     void identity;
     return () => toast.dismiss();

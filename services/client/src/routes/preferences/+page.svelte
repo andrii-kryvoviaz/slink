@@ -8,7 +8,6 @@
   import { Switch } from '@slink/ui/components/switch';
 
   import { enhance } from '$app/forms';
-  import { page } from '$app/state';
   import Icon from '@iconify/svelte';
   import { fade } from 'svelte/transition';
 
@@ -20,13 +19,10 @@
   import { Locale } from '@slink/lib/settings/Settings.enums';
   import type { UploadPolicy } from '@slink/lib/settings/UploadPolicy';
   import { themes } from '@slink/lib/settings/themes.svelte';
-  import { applyLocale } from '@slink/lib/utils/i18n';
-  import { messages } from '@slink/lib/utils/i18n/messages/toast.language';
+  import { use } from '@slink/lib/state';
 
-  import { withLoadingState } from '@slink/utils/form/withLoadingState';
-  import { toast } from '@slink/utils/ui/toast-sonner.svelte';
-
-  import { PreferencesPageState } from './PreferencesPageState.svelte';
+  import type { ActionData } from './$types';
+  import { Editor, Input } from './Editor.svelte';
 
   interface PageData {
     user: User;
@@ -37,13 +33,21 @@
   }
 
   interface Props {
+    form: ActionData;
     data: PageData;
   }
 
-  let { data }: Props = $props();
+  let { data, form }: Props = $props();
 
-  const settings = $derived(page.data.settings);
-  const formState = new PreferencesPageState(data.preferences);
+  use.provide(Input, {
+    get form() {
+      return form;
+    },
+    get preferences() {
+      return data.preferences;
+    },
+  });
+  const formState = use(Editor);
 
   let licenses = $derived(data.licenses);
 
@@ -80,10 +84,6 @@
     { value: Locale.AR, label: 'العربية' },
   ];
 
-  let isPreferencesFormLoading = $state(false);
-
-  let formError = $state<string | null>(null);
-
   const licenseOptions = $derived(
     licenses.map((license) => ({
       value: license.id,
@@ -112,37 +112,11 @@
   <form
     action="?/updatePreferences"
     method="POST"
-    use:enhance={withLoadingState(
-      (value) => (isPreferencesFormLoading = value),
-      {
-        reset: false,
-        onSubmit: () => {
-          formError = null;
-        },
-        onSuccess: async () => {
-          await formState.commit((locale) => applyLocale(locale, settings));
-          settings.theme = formState.theme;
-          toast.success(messages.preferences.updated);
-        },
-        onError: (data) => {
-          const errors = data.errors;
-          if (
-            typeof errors === 'object' &&
-            errors !== null &&
-            'message' in errors &&
-            typeof errors.message === 'string'
-          ) {
-            formError = errors.message;
-          } else {
-            formError = messages.general.somethingWentWrong;
-          }
-        },
-      },
-    )}
+    use:enhance={formState.submit}
   >
-    {#if formError}
+    {#if formState.submit.message}
       <Notice variant="error" class="mb-5">
-        {formError}
+        {formState.submit.message}
       </Notice>
     {/if}
     <div class="space-y-8">
@@ -330,7 +304,7 @@
     </div>
 
     <div class="flex items-center justify-end gap-3 pt-4">
-      {#if isPreferencesFormLoading}
+      {#if formState.submit.pending}
         <div class="flex items-center gap-2 text-sm text-foreground-muted">
           <Loader variant="minimal" size="xs" />
           <span>Saving...</span>
@@ -342,7 +316,7 @@
         variant="soft-blue"
         rounded="full"
         size="sm"
-        disabled={isPreferencesFormLoading}
+        disabled={formState.submit.pending}
       >
         Save Changes
       </Button>

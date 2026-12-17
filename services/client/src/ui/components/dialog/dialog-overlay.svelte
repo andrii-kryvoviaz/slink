@@ -23,9 +23,9 @@
     animation?: ModalAnimation;
   } = $props();
 
-  const context = use(Modal, { optional: true });
-  const backdrop = $derived(backdropProp ?? context?.backdrop ?? 'enabled');
-  const animation = $derived(animationProp ?? context?.animation ?? 'fade');
+  const modal = use(Modal);
+  const backdrop = $derived(backdropProp ?? modal.backdrop);
+  const animation = $derived(animationProp ?? modal.animation);
 </script>
 
 <DialogPrimitive.Overlay

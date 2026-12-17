@@ -3,60 +3,28 @@
 
   import Icon from '@iconify/svelte';
 
-  import type { CommentItem } from '@slink/api/Response';
+  import { use } from '@slink/lib/state';
+  import { Comments } from '@slink/lib/state/Comments.svelte';
 
   import { Key } from '@slink/utils/ui';
-  import { printErrorsAsToastMessage } from '@slink/utils/ui/printErrorsAsToastMessage';
 
-  interface Props {
-    replyingTo: CommentItem | null;
-    editingComment: CommentItem | null;
-    onSubmit: (content: string) => Promise<void>;
-    onSaveEdit: (content: string) => Promise<void>;
-    onCancelReply: () => void;
-    onCancelEdit: () => void;
-  }
-
-  let {
-    replyingTo,
-    editingComment,
-    onSubmit,
-    onSaveEdit,
-    onCancelReply,
-    onCancelEdit,
-  }: Props = $props();
+  const comments = use(Comments);
+  const replyingTo = $derived(comments.replyingTo);
+  const editingComment = $derived(comments.editingComment);
 
   let content = $state('');
-  let isSubmitting = $state(false);
+  const isSubmitting = $derived(comments.saving);
   let textArea: HTMLTextAreaElement | undefined = $state();
 
   let isEditing = $derived(editingComment !== null);
   let activeRef = $derived(editingComment?.referencedComment ?? replyingTo);
 
   async function handleSubmit() {
-    if (!content.trim() || isSubmitting) return;
-
-    isSubmitting = true;
-    try {
-      if (isEditing) {
-        await onSaveEdit(content.trim());
-      } else {
-        await onSubmit(content.trim());
-      }
-      content = '';
-    } catch (error) {
-      printErrorsAsToastMessage(error as Error);
-    } finally {
-      isSubmitting = false;
-    }
+    if (await comments.submit(content)) content = '';
   }
 
   function handleCancel() {
-    if (isEditing) {
-      onCancelEdit();
-    } else {
-      onCancelReply();
-    }
+    comments.cancel();
     content = '';
   }
 

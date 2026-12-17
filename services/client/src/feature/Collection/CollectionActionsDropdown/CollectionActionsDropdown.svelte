@@ -9,17 +9,17 @@
     DropdownSimpleItem,
   } from '@slink/ui/components';
   import { Dialog } from '@slink/ui/components/dialog';
-  import { onDestroy } from 'svelte';
 
-  import { toast } from '#lib/utils/ui/toast-sonner.svelte.js';
   import Icon from '@iconify/svelte';
 
   import type { CreateCollectionRequest } from '@slink/api/Resources/CollectionResource';
   import type { CollectionResponse } from '@slink/api/Response';
 
+  import { use } from '@slink/lib/state';
   import { Collections } from '@slink/lib/state/entity';
-  import { use } from '@slink/lib/state/use';
   import { messages } from '@slink/lib/utils/i18n/messages/toast.language';
+
+  import { toast } from '@slink/utils/ui/toast-sonner.svelte';
 
   interface Props {
     collection: CollectionResponse;
@@ -27,13 +27,9 @@
 
   let { collection }: Props = $props();
 
-  const store = use(Collections);
+  const item = use(Collections).item(() => collection.id);
 
-  let live = true;
-  onDestroy(() => {
-    live = false;
-  });
-  const pending = $derived(store.pending(collection.id));
+  const pending = $derived(item.pending);
 
   let deleteConfirmOpen = $state(false);
   let deleteImages = $state(false);
@@ -51,17 +47,9 @@
     deleteConfirmOpen = true;
   };
 
-  const confirmDelete = async () => {
-    const id = collection.id;
-    try {
-      await store.erase(id, deleteImages);
-      if (!live || collection.id !== id || !store.active) return;
-      deleteConfirmOpen = false;
-      deleteImages = false;
-    } catch {
-      if (live && collection.id === id && store.active)
-        toast.error(messages.collection.failedToDelete);
-    }
+  const confirmDelete = () => {
+    if (pending) return;
+    return item.remove(deleteImages);
   };
 
   const cancelDelete = () => {
@@ -74,11 +62,10 @@
   }
 
   function save(fields: CreateCollectionRequest) {
-    return store.update(collection.id, fields);
+    return item.rename(fields);
   }
 
   function saved() {
-    if (!editModalOpen || !store.active) return;
     close();
     toast.success(messages.collection.updated);
   }
@@ -126,18 +113,20 @@
   size="md"
 >
   {#snippet children()}
-    <CreateCollectionForm
-      mode="edit"
-      open={editModalOpen}
-      identity={collection.id}
-      initialData={{
-        name: collection.name,
-        description: collection.description ?? '',
-      }}
-      onSubmit={save}
-      onCreated={saved}
-      onError={() => toast.error(messages.collection.failedToUpdate)}
-      onCancel={close}
-    />
+    {#if editModalOpen}
+      {#key collection.id}
+        <CreateCollectionForm
+          mode="edit"
+          initialData={{
+            name: collection.name,
+            description: collection.description ?? '',
+          }}
+          onSubmit={save}
+          onCreated={saved}
+          onError={() => toast.error(messages.collection.failedToUpdate)}
+          onCancel={close}
+        />
+      {/key}
+    {/if}
   {/snippet}
 </Dialog>

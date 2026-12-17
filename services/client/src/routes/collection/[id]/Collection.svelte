@@ -65,7 +65,6 @@
   const collections = use(Collections);
   const share = createShare({
     fetchShare: () => collections.share(data.collectionId),
-    onUnpublished: () => state.clearSharing(),
     initial: data.collection?.sharing ?? null,
   });
 

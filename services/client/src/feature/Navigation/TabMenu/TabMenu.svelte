@@ -10,7 +10,7 @@
   import { className } from '#lib/utils/ui/className.js';
   import type { HTMLBaseAttributes } from 'svelte/elements';
 
-  import { provide } from '@slink/lib/state';
+  import { use } from '@slink/lib/state';
 
   import { Tabs } from './context';
 
@@ -51,7 +51,7 @@
     activeItem = item;
   };
 
-  provide(Tabs, {
+  use.provide(Tabs, {
     onRegister: handleItemRegister,
     onSelect: handleItemSelect,
     onMouseEnter: handleMouseEnter,

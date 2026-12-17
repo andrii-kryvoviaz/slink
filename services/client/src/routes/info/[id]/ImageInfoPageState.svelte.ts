@@ -7,9 +7,9 @@ import type { Tag } from '@slink/api/Resources/TagResource';
 import type { ImageListingItem } from '@slink/api/Response';
 import type { CollectionReference } from '@slink/api/Response/Collection/CollectionResponse';
 
+import { use } from '@slink/lib/state';
 import { Images } from '@slink/lib/state/entity';
 import { Query } from '@slink/lib/state/entity/query';
-import { use } from '@slink/lib/state/use';
 
 import { PreviewUrl } from '@slink/utils/url';
 

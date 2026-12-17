@@ -3,7 +3,7 @@
   import type { Snippet } from 'svelte';
 
   import type { ViewMode } from '@slink/lib/settings';
-  import { use } from '@slink/lib/state/use';
+  import { use } from '@slink/lib/state';
 
   import Failure from './Failure.svelte';
   import More from './More.svelte';
@@ -20,7 +20,7 @@
   let { children, loading, empty, failure, more }: Props = $props();
 
   const { feed } = use(Listing);
-  const state = use(layout.Layout, { optional: true });
+  const state = use(layout.Current);
   const body = $derived(children ?? state?.active?.body);
   const filled = $derived(feed.items.length > 0);
 </script>

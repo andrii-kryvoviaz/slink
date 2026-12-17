@@ -2,9 +2,7 @@
   import StorageUsageDisplay from '@slink/feature/Storage/StorageUsageWidget/StorageUsageDisplay.svelte';
   import * as HoverCard from '@slink/ui/components/hover-card/index.js';
   import { State as Model } from '@slink/ui/components/sidebar/index.js';
-  import { onMount } from 'svelte';
 
-  import { page } from '$app/state';
   import Icon from '@iconify/svelte';
   import { fade } from 'svelte/transition';
 
@@ -14,15 +12,7 @@
   const current = use(Model);
   const storageStore = use(Storage);
 
-  onMount(() => {
-    if (storageStore.isDisabled) return;
-
-    if (storageStore.isEmpty && !storageStore.isLoading) {
-      storageStore.load();
-    }
-  });
-
-  const storageData = $derived(storageStore.usage || page.data?.storageUsage);
+  const storageData = $derived(storageStore.usage);
   const error = $derived(
     storageStore.hasError ? 'Failed to load storage usage' : null,
   );

@@ -37,11 +37,13 @@ export const actions: Actions = {
     } catch (e) {
       if (e instanceof HttpException) {
         return fail(422, {
+          section: 'password',
           errors: e.errors,
         });
       }
 
       return fail(500, {
+        section: 'password',
         errors: { message: 'Something went wrong. Please try again later.' },
       });
     }
@@ -60,12 +62,13 @@ export const actions: Actions = {
     const { display_name } = await formData(request);
 
     if (user.displayName === display_name) {
-      return {
+      return fail(422, {
+        section: 'profile',
         errors: {
           display_name: 'Display name is the same as the current one.',
         },
         displayName: display_name,
-      };
+      });
     }
 
     try {
@@ -75,12 +78,14 @@ export const actions: Actions = {
     } catch (e) {
       if (e instanceof HttpException) {
         return fail(422, {
+          section: 'profile',
           errors: e.errors,
           displayName: display_name,
         });
       }
 
       return fail(500, {
+        section: 'profile',
         errors: { message: 'Something went wrong. Please try again later.' },
       });
     }

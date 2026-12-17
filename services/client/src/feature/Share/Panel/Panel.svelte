@@ -3,7 +3,7 @@
   import { Share } from '@slink/feature/Share/State/Context';
   import type { Snippet } from 'svelte';
 
-  import { provide } from '@slink/lib/state/use';
+  import { use } from '@slink/lib/state';
 
   import { panel } from './Panel.theme';
 
@@ -34,7 +34,7 @@
   );
 
   const theme = $derived(panel({ variant }));
-  provide(Share, state);
+  use.provide(Share, state);
 </script>
 
 <div class={theme.root()}>

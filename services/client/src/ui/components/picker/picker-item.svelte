@@ -4,7 +4,7 @@
 
   import Icon from '@iconify/svelte';
 
-  import type { SelectionState } from '@slink/lib/state';
+  import type { Status } from '@slink/lib/state/selection';
 
   import {
     type PickerColor,
@@ -19,7 +19,7 @@
   interface Props {
     children: Snippet;
     subtext?: Snippet;
-    selected?: boolean | SelectionState;
+    selected?: boolean | Status;
     highlighted?: boolean;
     isToggling?: boolean;
     disabled?: boolean;
@@ -40,7 +40,7 @@
     onclick,
   }: Props = $props();
 
-  const resolvedState: SelectionState = $derived.by(() => {
+  const resolvedState: Status = $derived.by(() => {
     if (typeof selected === 'boolean') {
       return selected ? 'checked' : 'unchecked';
     }

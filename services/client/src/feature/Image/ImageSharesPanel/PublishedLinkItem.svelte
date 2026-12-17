@@ -15,10 +15,9 @@
 
   interface Props {
     share: ShareListItemResponse;
-    onUnpublished: (shareId: string) => Promise<void> | void;
   }
 
-  let { share, onUnpublished }: Props = $props();
+  let { share }: Props = $props();
 
   const dimensionsLabel = $derived.by<string | null>(() => {
     const { width, height } = share.variant;
@@ -45,7 +44,7 @@
   const theme = publishedLinks();
 </script>
 
-<Item {share} {onUnpublished}>
+<Item {share}>
   {#snippet children(state)}
     <div class={theme.row()}>
       <div class={theme.content()}>
@@ -71,9 +70,9 @@
         {/if}
 
         <ShareAttributes
-          requiresPassword={state.password.isProtected}
-          expiresAt={state.expiration.date}
-          isExpired={state.expiration.isExpired}
+          requiresPassword={share.requiresPassword}
+          expiresAt={share.expiresAt}
+          isExpired={share.isExpired}
         />
       </div>
 

@@ -4,7 +4,7 @@
 
   import Icon from '@iconify/svelte';
 
-  import { provide } from '@slink/lib/state';
+  import { use } from '@slink/lib/state';
 
   import { Policy } from './PolicyInfo.context';
 
@@ -24,7 +24,7 @@
       return value;
     },
   };
-  provide(Policy, context);
+  use.provide(Policy, context);
 </script>
 
 <HoverCard.Root openDelay={200} closeDelay={150}>

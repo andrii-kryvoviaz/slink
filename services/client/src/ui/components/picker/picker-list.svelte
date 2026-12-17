@@ -30,7 +30,8 @@
     emptyCaption?: Snippet;
     createFooter?: Snippet;
     create?: PickerCreate;
-    onSearch: (term: string) => void;
+    term?: string;
+    onSearch?: (term: string) => void;
   }
 
   let {
@@ -44,10 +45,10 @@
     emptyCaption,
     createFooter,
     create,
+    term: searchTerm = $bindable(''),
     onSearch,
   }: Props = $props();
 
-  let searchTerm = $state('');
   let isCreating = $state(false);
 
   const createTerm = $derived.by(() => {
@@ -63,7 +64,7 @@
   const setSearchTerm = (value: string) => {
     searchTerm = value;
     highlightedIndex = -1;
-    onSearch(value);
+    onSearch?.(value);
   };
 
   async function runCreate() {
@@ -73,7 +74,6 @@
 
     try {
       await create?.instant?.(createTerm);
-      setSearchTerm('');
     } catch {
       isCreating = false;
       return;

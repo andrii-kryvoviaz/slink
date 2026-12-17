@@ -1,7 +1,7 @@
 <script lang="ts">
   import { Toolbar as ToolbarPrimitive } from 'bits-ui';
 
-  import { provide } from '@slink/lib/state';
+  import { use } from '@slink/lib/state';
 
   import { cn } from '@slink/utils/ui/index.js';
 
@@ -19,12 +19,13 @@
     ...restProps
   }: Props = $props();
 
-  provide(Toolbar, {
+  use.provide(Toolbar, {
     get tone() {
       return tone;
     },
     surface: 'toolbar',
     withinRoot: true,
+    shape: 'segment',
   });
 </script>
 

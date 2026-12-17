@@ -5,8 +5,8 @@
 
   import Icon from '@iconify/svelte';
 
+  import { use } from '@slink/lib/state';
   import { Viewer } from '@slink/lib/state/PostViewerState.svelte';
-  import { use } from '@slink/lib/state/use';
   import { messages } from '@slink/lib/utils/i18n/messages/toast.language';
 
   import * as gestures from '@slink/utils/ui/gestures';

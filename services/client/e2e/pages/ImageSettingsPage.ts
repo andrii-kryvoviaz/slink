@@ -1,3 +1,4 @@
+import { live } from '@e2e/helpers/ssr';
 import {
   type Locator,
   type Page,
@@ -33,6 +34,7 @@ export class ImageSettingsPage extends BasePage {
   async goto() {
     await this.page.goto(ImageSettingsPage.URL);
     await expect(this.maxSizeInput).toBeVisible();
+    await live(this.page);
   }
 
   async fillMaxSize(amount: string) {

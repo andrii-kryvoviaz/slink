@@ -7,7 +7,7 @@
 
   import { cn } from '@slink/utils/ui/index.js';
 
-  import { Container, Search } from './context.svelte';
+  import { Container, Current } from './context.svelte';
   import {
     filterClearButtonVariants,
     filterFieldVariants,
@@ -37,7 +37,7 @@
   }: Props = $props();
 
   const scope = use(Container);
-  const current = use(Search, { optional: true });
+  const current = use(Current);
 
   let inputEl = $state<HTMLInputElement | null>(null);
 

@@ -5,28 +5,13 @@
   import { NumberInput } from '@slink/ui/components/input';
   import { Switch } from '@slink/ui/components/switch';
 
-  import type { SettingCategory } from '@slink/lib/settings/Type/GlobalSettings';
-  import type { UserSettings as UserSettingsType } from '@slink/lib/settings/Type/UserSettings';
+  import { use } from '@slink/lib/state';
+  import { Settings } from '@slink/lib/state/SettingsPage.svelte';
 
-  interface Props {
-    settings: UserSettingsType;
-    defaultSettings?: UserSettingsType;
-    loading?: boolean;
-    onSave: (event: {
-      category: SettingCategory;
-      data: Record<string, string | File>;
-    }) => void;
-  }
-
-  let {
-    settings = $bindable(),
-    defaultSettings,
-    loading = false,
-    onSave,
-  }: Props = $props();
+  const model = use(Settings).user;
 </script>
 
-<SettingsPane category="user" {loading} on={{ save: onSave }}>
+<SettingsPane {model}>
   {#snippet title()}
     User Management
   {/snippet}
@@ -36,11 +21,8 @@
 
   {#snippet children(errors)}
     <SettingItem
-      defaultValue={defaultSettings?.localAuthEnabled}
-      currentValue={settings.localAuthEnabled}
-      reset={(value) => {
-        settings.localAuthEnabled = value;
-      }}
+      defaultValue={model.defaults?.localAuthEnabled}
+      bind:value={model.value.localAuthEnabled}
     >
       {#snippet label()}
         Local Authentication
@@ -51,7 +33,7 @@
       {/snippet}
       <Switch
         name="localAuthEnabled"
-        bind:checked={settings.localAuthEnabled}
+        bind:checked={model.value.localAuthEnabled}
       />
 
       {#snippet footer()}
@@ -64,11 +46,8 @@
     </SettingItem>
 
     <SettingItem
-      defaultValue={defaultSettings?.allowRegistration}
-      currentValue={settings.allowRegistration}
-      reset={(value) => {
-        settings.allowRegistration = value;
-      }}
+      defaultValue={model.defaults?.allowRegistration}
+      bind:value={model.value.allowRegistration}
     >
       {#snippet label()}
         User Registration
@@ -78,16 +57,13 @@
       {/snippet}
       <Switch
         name="allowRegistration"
-        bind:checked={settings.allowRegistration}
+        bind:checked={model.value.allowRegistration}
       />
     </SettingItem>
 
     <SettingItem
-      defaultValue={defaultSettings?.approvalRequired}
-      currentValue={settings.approvalRequired}
-      reset={(value) => {
-        settings.approvalRequired = value;
-      }}
+      defaultValue={model.defaults?.approvalRequired}
+      bind:value={model.value.approvalRequired}
     >
       {#snippet label()}
         Require Admin Approval
@@ -97,17 +73,14 @@
       {/snippet}
       <Switch
         name="approvalRequired"
-        bind:checked={settings.approvalRequired}
+        bind:checked={model.value.approvalRequired}
       />
     </SettingItem>
 
-    {#if settings.allowRegistration}
+    {#if model.value.allowRegistration}
       <SettingItem
-        defaultValue={defaultSettings?.password.minLength}
-        currentValue={settings.password.minLength}
-        reset={(value) => {
-          settings.password.minLength = value;
-        }}
+        defaultValue={model.defaults?.password.minLength}
+        bind:value={model.value.password.minLength}
       >
         {#snippet label()}
           Minimum Password Length
@@ -118,7 +91,7 @@
         <NumberInput
           name="passwordLength"
           min={6}
-          bind:value={settings.password.minLength}
+          bind:value={model.value.password.minLength}
           error={errors['password.minLength']}
           variant="input"
           size="md"
@@ -126,11 +99,8 @@
       </SettingItem>
 
       <SettingItem
-        defaultValue={defaultSettings?.password.requirements}
-        currentValue={settings.password.requirements}
-        reset={(value) => {
-          settings.password.requirements = value;
-        }}
+        defaultValue={model.defaults?.password.requirements}
+        bind:value={model.value.password.requirements}
       >
         {#snippet label()}
           Password Requirements
@@ -159,7 +129,7 @@
               icon: 'material-symbols-light:asterisk-rounded',
             },
           ]}
-          bind:value={settings.password.requirements}
+          bind:value={model.value.password.requirements}
         />
       </SettingItem>
     {/if}

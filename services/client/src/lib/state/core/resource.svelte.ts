@@ -3,6 +3,8 @@ import { untrack } from 'svelte';
 
 import { createSubscriber } from 'svelte/reactivity';
 
+import { initializing } from '@slink/lib/state/scope';
+
 import { same } from '@slink/utils/object/same';
 
 type State<V> =
@@ -100,23 +102,34 @@ export function resource<K, V>(
 ) {
   const operation = new Operation<V>(initial);
   let last = untrack(key);
+  let closed = false;
+  let detach: (() => void) | undefined;
   const run = () =>
-    untrack(() => {
+    untrack((): Promise<Outcome<V>> => {
+      if (closed) return Promise.resolve({ kind: 'cancelled' });
       const next = key();
       last = next;
       return operation.execute((signal) => fetch(signal, next));
     });
   const subscribe = createSubscriber(() => {
+    if (closed) return;
     if (operation.idle) void run();
-    const stop = $effect.root(() => {
+    detach = $effect.root(() => {
       watch(key, (next) => {
         if (!same(next, last)) void run();
       });
     });
     return () => {
-      stop();
+      detach?.();
+      detach = undefined;
       operation.stop();
     };
+  });
+  initializing()?.close(() => {
+    closed = true;
+    detach?.();
+    detach = undefined;
+    operation.stop();
   });
   return {
     get value() {

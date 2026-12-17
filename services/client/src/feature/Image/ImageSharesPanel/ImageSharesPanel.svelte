@@ -10,10 +10,9 @@
 
   interface Props {
     items: ShareListItemResponse[];
-    onUnpublished: (id: string) => Promise<void> | void;
   }
 
-  let { items, onUnpublished }: Props = $props();
+  let { items }: Props = $props();
 
   const limits = { page: 10 } as const;
 
@@ -59,7 +58,7 @@
 
     <div class={theme.list()}>
       {#each pageItems as share (share.shareId)}
-        <PublishedLinkItem {share} {onUnpublished} />
+        <PublishedLinkItem {share} />
       {/each}
     </div>
   </div>

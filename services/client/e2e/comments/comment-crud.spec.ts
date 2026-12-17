@@ -105,14 +105,14 @@ test.describe('Comment CRUD', () => {
     expect(explorePage.currentPost()).toBe(imageId);
   });
 
-  test('owner deletes their own comment through the confirmation dialog', async ({
+  test('owner can retry deleting a comment from the same confirmation', async ({
     api,
     explorePage,
   }) => {
     const imageId = await api.content.uploadImage({ isPublic: true });
     const content = `Doomed comment ${Date.now()}`;
 
-    await api.content.createComment(imageId, content);
+    const id = await api.content.createComment(imageId, content);
 
     await explorePage.page.goto(`/explore?post=${imageId}`);
     await expect(explorePage.viewer).toBeVisible();
@@ -121,9 +121,31 @@ test.describe('Comment CRUD', () => {
     await comments.waitForLoaded();
     await expect(comments.row(content)).toBeVisible();
 
-    const removed = await comments.deleteComment(content);
+    const endpoint = `**/api/comment/${id}`;
+    await explorePage.page.route(
+      endpoint,
+      (route) =>
+        route.fulfill({
+          status: 503,
+          json: { message: 'Temporary comment failure' },
+        }),
+      { times: 1 },
+    );
+    const failed = await comments.deleteComment(content);
+    expect(failed.status()).toBe(503);
+    await expect(comments.row(content)).toBeVisible();
+    const confirm = comments.menu.getByRole('button', {
+      name: 'Delete',
+      exact: true,
+    });
+    await expect(confirm).toBeEnabled();
+
+    const retry = explorePage.page.waitForResponse(endpoint);
+    await confirm.click();
+    const removed = await retry;
     expect(removed.ok()).toBe(true);
 
+    await expect(confirm).toBeHidden();
     await expect(comments.root.getByText(content)).toHaveCount(0);
     await expect(comments.deletedNotice).toBeVisible();
 

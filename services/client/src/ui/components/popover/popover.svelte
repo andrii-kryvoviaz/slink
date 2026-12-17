@@ -27,7 +27,7 @@
     class?: string;
     contentClass?: string;
     triggerClass?: string;
-    children?: Snippet;
+    children?: Snippet<[{ close: () => void }]>;
     variant?: 'default' | 'glass' | 'floating' | 'minimal' | 'modern';
     triggerVariant?: 'default' | 'button' | 'ghost' | 'minimal';
     size?: 'none' | 'xs' | 'sm' | 'md' | 'lg' | 'xl' | 'auto';
@@ -72,6 +72,10 @@
 
   const mounted = new IsMounted();
 
+  function close() {
+    open = false;
+  }
+
   let contentClasses = $derived(
     className(
       PopoverContentTheme({ variant, size, rounded }),
@@ -109,7 +113,7 @@
       {#if withArrow}
         <div class={arrowClasses}></div>
       {/if}
-      {@render children?.()}
+      {@render children?.({ close })}
     </PopoverContent>
   </PopoverPrimitive.Root>
 {/if}

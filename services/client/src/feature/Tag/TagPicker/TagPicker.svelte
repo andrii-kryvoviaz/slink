@@ -1,51 +1,73 @@
 <script lang="ts">
-  import { TagPickerList } from '@slink/feature/Tag';
+  import { CreateTagDialog } from '@slink/feature/Tag';
+  import { Button } from '@slink/ui/components/button';
   import {
-    ImageItemPicker,
-    type PickerVariant,
+    type Anchor,
+    type Binding,
+    type Control,
+    Picker,
   } from '@slink/ui/components/picker';
-  import type { Snippet } from 'svelte';
 
-  import type { TagImagePickerState } from '@slink/lib/state/ImagePickerState.svelte';
+  import Icon from '@iconify/svelte';
 
-  interface Props {
-    pickerState: TagImagePickerState;
-    onCreate: (name: string) => void;
-    variant?: PickerVariant;
-    title?: Snippet;
-    onClose?: () => void;
-    onToggle?: (result: { added: boolean; itemId: string }) => void;
-  }
+  import type { Tag } from '@slink/api/Resources/TagResource';
+
+  import { use } from '@slink/lib/state';
+  import { Tags } from '@slink/lib/state/entity';
+  import { messages } from '@slink/lib/utils/i18n/messages/toast.language';
+  import { getTagLastSegment, getTagParentPath } from '@slink/lib/utils/tag';
+
+  type Props = Binding<Tag> & Control;
 
   let {
-    pickerState,
-    onCreate,
+    value = $bindable([]),
+    selection,
+    open = $bindable(false),
+    disabled = false,
     variant = 'popover',
-    title,
-    onClose,
-    onToggle,
+    trigger,
+    ...props
   }: Props = $props();
+
+  const catalog = use(Tags);
+  const binding = $derived.by((): Binding<Tag> => {
+    if (selection) return { selection };
+    return { value };
+  });
 </script>
 
-<ImageItemPicker {pickerState} {variant} {title} {onClose} {onToggle}>
-  {#snippet listView({
-    items,
-    selectedIds,
-    isLoading,
-    togglingId,
-    variant: v,
-    onToggle: toggle,
-    onSearch,
-  })}
-    <TagPickerList
-      tags={items}
-      {selectedIds}
-      {isLoading}
-      {togglingId}
-      variant={v}
-      onToggle={toggle}
-      {onSearch}
-      create={{ detailed: onCreate }}
+{#snippet anchor({ props }: Anchor)}
+  <Button {...props} variant="soft-blue" rounded="full" size="sm" {disabled}>
+    <Icon icon="ph:tag" class="w-3.5 h-3.5" />
+    {value.length > 0 ? 'Add more' : 'Tags'}
+    <Icon icon="ph:plus" class="w-3 h-3 opacity-60" />
+  </Button>
+{/snippet}
+
+<Picker
+  {...binding}
+  {...props}
+  bind:open
+  {disabled}
+  {variant}
+  trigger={trigger ?? anchor}
+  query={(term) => catalog.query(term, { mode: 'picker' })}
+  create={(name) => catalog.create({ name })}
+  matches={(item, name) => item.isRoot && item.name === name}
+  failure={messages.tag.failedToCreate}
+  color="blue"
+  onChange={(items) => (value = items)}
+>
+  {#snippet emptyCaption()}Your tags will appear here{/snippet}
+  {#snippet createFooter()}Create tag{/snippet}
+  {#snippet children(item)}{getTagLastSegment(item)}{/snippet}
+  {#snippet subtext(item)}{getTagParentPath(item) || 'Root'}{/snippet}
+  {#snippet dialog(dialog)}
+    <CreateTagDialog
+      open={dialog.open}
+      initialName={dialog.name}
+      onCreated={dialog.created}
+      onClose={dialog.close}
     />
   {/snippet}
-</ImageItemPicker>
+</Picker>

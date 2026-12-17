@@ -4,8 +4,8 @@
 
   import type { Tag } from '@slink/api/Resources/TagResource';
 
+  import { use } from '@slink/lib/state';
   import { Tags } from '@slink/lib/state/entity';
-  import { use } from '@slink/lib/state/use';
 
   interface Props {
     open: boolean;
@@ -37,11 +37,14 @@
     if (!value) close();
   }}
 >
-  <CreateTagForm
-    {open}
-    initialData={{ name: initialName }}
-    onSubmit={tag.create}
-    onCreated={close}
-    onCancel={() => close()}
-  />
+  {#if open}
+    {#key initialName}
+      <CreateTagForm
+        initialData={{ name: initialName }}
+        onSubmit={tag.create}
+        onCreated={close}
+        onCancel={() => close()}
+      />
+    {/key}
+  {/if}
 </Dialog>

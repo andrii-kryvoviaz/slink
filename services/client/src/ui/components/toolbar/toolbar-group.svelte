@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
 
-  import { provide, use } from '@slink/lib/state';
+  import { use } from '@slink/lib/state';
 
   import { cn } from '@slink/utils/ui/index.js';
 
@@ -15,19 +15,20 @@
 
   let { class: className, children }: Props = $props();
 
-  const parent = use(Toolbar, { optional: true });
-  const surface = $derived(parent?.surface ?? 'floating');
+  const parent = use(Toolbar);
+  const surface = $derived(parent.surface);
 
-  provide(Toolbar, {
+  use.provide(Toolbar, {
     get tone() {
-      return parent?.tone ?? 'dark';
+      return parent.tone;
     },
     get surface() {
       return surface;
     },
     get withinRoot() {
-      return parent?.withinRoot ?? false;
+      return parent.withinRoot;
     },
+    shape: 'segment',
   });
 </script>
 

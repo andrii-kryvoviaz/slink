@@ -7,6 +7,32 @@ import { signInContext } from '../helpers/session';
 import { LayoutControls } from '../pages/LayoutControls';
 import { PreferencesPage } from '../pages/PreferencesPage';
 
+test(
+  'a failed live visibility update restores the saved upload default',
+  { tag: '@serial' },
+  async ({ page, settingsApi }) => {
+    await settingsApi.set('image', { allowOnlyPublicImages: false });
+    await page.goto('/upload');
+    const badge = page
+      .locator('button')
+      .and(page.getByRole('button', { name: /^(Public|Private)$/ }));
+    const original = await badge.innerText();
+    await page.route('**/api/user/preferences', (route) =>
+      route.fulfill({ status: 503, body: '{}' }),
+    );
+    await badge.click();
+    await expect(badge).toHaveText(original);
+    await expect(badge).toBeEnabled();
+    await page.unroute('**/api/user/preferences');
+    await page.reload();
+    await expect(
+      page
+        .locator('button')
+        .and(page.getByRole('button', { name: original.trim(), exact: true })),
+    ).toBeVisible();
+  },
+);
+
 test('a new account uses defaults and rejects a malformed preference switch', async ({
   browser,
 }) => {

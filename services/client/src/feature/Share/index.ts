@@ -15,7 +15,6 @@ export { default as PasswordPicker } from './Controls/PasswordPicker/PasswordPic
 export { default as Popover } from './Controls/Popover.svelte';
 export * from './Controls/Popover.theme';
 export { default as UnpublishDetail } from './Controls/UnpublishDetail.svelte';
-export * from './Expiration/State.svelte';
 export { default as PasswordPrompt } from './Locked/PasswordPrompt.svelte';
 export * from './Locked/State.svelte';
 export * from './MyShares/SharesDataTable/SharesDataTable.theme';
@@ -26,14 +25,11 @@ export { default as ShareableCell } from './MyShares/SharesDataTable/cells/Share
 export { default as SharesFilterBar } from './MyShares/SharesFilterBar/SharesFilterBar.svelte';
 export { default as Panel } from './Panel/Panel.svelte';
 export * from './Panel/Panel.theme';
-export * from './Password/State.svelte';
 export { default as Provider } from './Provider/Provider.svelte';
 export { default as Item } from './Item.svelte';
-export * from './Registry/ShareStateRegistry.svelte';
 export * from './Reroute/ShareReroute';
 export { default as ShortLink } from './ShortLink/ShortLink.svelte';
 export * from './ShortLink/ShortLink.theme';
-export * from './State/Context';
 export * from './State/State.svelte';
 export { default as StatusIndicator } from './StatusIndicator/StatusIndicator.svelte';
 export { default as Unavailable } from './Unavailable/Unavailable.svelte';

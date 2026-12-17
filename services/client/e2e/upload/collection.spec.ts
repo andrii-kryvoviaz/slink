@@ -1,5 +1,89 @@
 import { expect, test } from '@e2e/fixtures/auth.fixture';
 import { createUniquePng } from '@e2e/helpers/uniqueImage';
+import type { Route } from '@playwright/test';
+
+const limits = { images: 2 } as const;
+
+test('a late publication from the previous upload collection cannot replace the current publication', async ({
+  page,
+  uploadPage,
+  api,
+}) => {
+  const pending = Promise.withResolvers<Route>();
+  await page.route(/\/api\/collection\/[^/]+\/share$/, pending.resolve, {
+    times: 1,
+  });
+  await uploadPage.goto();
+  await uploadPage.uploadMultipleImages(limits.images);
+  await expect(uploadPage.createCollectionButton).toBeVisible();
+  await uploadPage.collectionNameInput.fill(`First ${crypto.randomUUID()}`);
+  await uploadPage.createCollectionButton.click();
+  await expect(uploadPage.collectionCreatedHeading).toBeVisible();
+  await uploadPage.createPublicationButton.click();
+  const route = await pending.promise;
+  const first = await route.fetch();
+  expect(first.ok()).toBe(true);
+  let released = false;
+  try {
+    await uploadPage.uploadMoreButton.click();
+    await uploadPage.uploadMultipleImages(limits.images);
+    await expect(uploadPage.createCollectionButton).toBeVisible();
+    await uploadPage.collectionNameInput.fill(`Second ${crypto.randomUUID()}`);
+    const created = page.waitForResponse(
+      (response) =>
+        new URL(response.url()).pathname === '/api/collection' &&
+        response.request().method() === 'POST' &&
+        response.ok(),
+    );
+    await uploadPage.createCollectionButton.click();
+    const payload: { id?: string; data?: { id?: string } } = await (
+      await created
+    ).json();
+    const id = payload.id ?? payload.data?.id;
+    if (!id) throw new Error('Expected created collection ID');
+    const collection = { id };
+    await expect(uploadPage.collectionCreatedHeading).toBeVisible();
+    const published = page.waitForResponse(
+      (response) =>
+        response.request().method() === 'POST' &&
+        new URL(response.url()).pathname ===
+          `/api/collection/${collection.id}/share` &&
+        response.ok(),
+    );
+    await uploadPage.createPublicationButton.click();
+    const publication: { shareId?: string; data?: { shareId?: string } } =
+      await (await published).json();
+    const shareId = publication.shareId ?? publication.data?.shareId;
+    if (!shareId) throw new Error('Expected publication ID');
+    const share = { shareId };
+    const unpublish = page.getByRole('button', {
+      name: 'Unpublish',
+      exact: true,
+    });
+    await expect(unpublish).toBeVisible();
+    const late = page.waitForResponse(
+      (response) => response.request() === route.request(),
+    );
+    await route.fulfill({ response: first });
+    released = true;
+    await (await late).finished();
+    const removed = page.waitForResponse(
+      (response) =>
+        response.request().method() === 'PUT' &&
+        new URL(response.url()).pathname ===
+          `/api/share/${share.shareId}/unpublish` &&
+        response.ok(),
+    );
+    await unpublish.click();
+    await removed;
+    await expect(uploadPage.createPublicationButton).toBeVisible();
+    await expect
+      .poll(() => api.content.getCollectionSharing(collection.id))
+      .toBeNull();
+  } finally {
+    if (!released) await route.fulfill({ response: first });
+  }
+});
 
 test('creating a collection finishes assigning uploaded images after leaving the page', async ({
   page,

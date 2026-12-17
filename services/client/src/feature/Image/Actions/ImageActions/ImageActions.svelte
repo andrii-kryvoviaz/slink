@@ -1,5 +1,4 @@
 <script lang="ts">
-  import { CreateCollectionDialog } from '@slink/feature/Collection';
   import {
     type ImageActionsState,
     createImageActionsState,
@@ -9,11 +8,10 @@
     type ImageActionTarget,
     type ImageActionsContext,
   } from '@slink/feature/Image/Actions/context';
-  import { CreateTagDialog } from '@slink/feature/Tag';
   import { TooltipProvider } from '@slink/ui/components/tooltip';
   import type { Snippet } from 'svelte';
 
-  import { provide } from '@slink/lib/state';
+  import { use } from '@slink/lib/state';
 
   interface Props {
     image: ImageActionTarget;
@@ -51,20 +49,9 @@
       return { align: 'end' as const };
     },
   };
-  provide(Actions, context);
+  use.provide(Actions, context);
 </script>
 
 <TooltipProvider delayDuration={300}>
   {@render children(actions)}
 </TooltipProvider>
-
-<CreateCollectionDialog
-  bind:open={actions.creating.collection}
-  onCreated={(item) => actions.collectionPickerState.addItem(item)}
-  onClose={actions.overlays.restore}
-/>
-<CreateTagDialog
-  bind:open={actions.creating.tag}
-  onCreated={(item) => actions.tagPickerState.addItem(item)}
-  onClose={actions.overlays.restore}
-/>

@@ -17,10 +17,11 @@
   import Icon from '@iconify/svelte';
   import { fade } from 'svelte/transition';
 
-  import type { Tag, TagOrderBy } from '@slink/api/Resources/TagResource';
+  import type { TagOrderBy } from '@slink/api/Resources/TagResource';
 
   import { supportedViewModes } from '@slink/lib/settings';
-  import { Tags } from '@slink/lib/state/feed/tags.svelte';
+  import { use } from '@slink/lib/state';
+  import { TagManager } from '@slink/lib/state/feed/tags.svelte';
 
   import type { PageProps } from './$types';
 
@@ -36,12 +37,8 @@
     creating = true;
   }
 
-  const tags = new Tags(data);
-  const actions = {
-    onDelete: (tag: Tag) => tags.deleteTag(tag.id),
-    onMove: (id: string, parent: string | null) => tags.moveTag(id, parent),
-  };
-  const tagColumns = createTagColumns(actions);
+  const tags = use(TagManager, data);
+  const tagColumns = createTagColumns();
 </script>
 
 <svelte:head>
@@ -135,7 +132,7 @@
           {/snippet}
         </Feed.Table>
         <Feed.Mode is="tree" pageSize={false}>
-          <TagTreeView {tags} {...actions} />
+          <TagTreeView />
         </Feed.Mode>
         <Feed.Toolbar sizes={[10, 20, 50, 100]}>
           {@render searchToolbar()}

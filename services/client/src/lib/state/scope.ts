@@ -8,95 +8,122 @@ export type Slices = Readonly<Record<string, new () => object>>;
 export const [current, provide, present] = createContext<Scope>();
 const active: Scope[] = [];
 
+export function initializing(): Scope | undefined {
+  return active.at(-1);
+}
+
 export function context(): Scope | undefined {
-  return active.at(-1) ?? (present() ? current() : undefined);
+  return initializing() ?? (present() ? current() : undefined);
 }
 
 export function signal(): AbortSignal {
-  return (active.at(-1) ?? current()).signal;
+  return (initializing() ?? current()).signal;
 }
 
 export function close(cleanup: () => void) {
-  const scope = active.at(-1);
+  const scope = initializing();
   if (!scope) throw new Error('close() requires state initialization.');
   scope.close(cleanup);
 }
 
 export function navigate(callback: () => void) {
-  const scope = active.at(-1);
+  const scope = initializing();
   if (!scope) throw new Error('navigate() requires state initialization.');
   scope.navigate(callback);
 }
 
 export class Scope {
-  private readonly definitions = new Set<Constructor>();
-  private readonly values = new Map<Constructor, object>();
-  private readonly pending = new Set<Constructor>();
+  private readonly definitions = new Map<object, () => object>();
+  private readonly values = new Map<object, object>();
+  private readonly pending = new Set<object>();
   private readonly cleanup = new Set<() => void>();
   private readonly navigation = new Set<() => void>();
-  private readonly controller: AbortController | undefined;
+  private readonly controller = new AbortController();
+  private readonly local: AbortSignal;
 
   constructor(
     registrations: Slices,
     private readonly parent: Scope | undefined,
     private readonly run: (create: () => void) => void,
     private readonly observe: (callback: () => void) => () => void,
+    private readonly kind: 'provider' | 'component' = 'provider',
   ) {
-    this.controller = parent ? undefined : new AbortController();
+    this.local = parent
+      ? AbortSignal.any([parent.local, this.controller.signal])
+      : this.controller.signal;
     if (!registrations || Array.isArray(registrations))
       throw new Error('State slices require an object.');
-    for (const registration of Object.values(registrations)) {
-      this.register(registration);
+    for (const token of Object.values(registrations)) {
+      this.register(token, () => new token());
     }
   }
 
-  private register(token: Constructor) {
+  private register(token: object, create: () => object) {
     if (this.definitions.has(token))
       throw new Error('Duplicate state registration.');
-    this.definitions.add(token);
+    this.definitions.set(token, create);
+  }
+
+  private get account(): AbortSignal | undefined {
+    const account = this.parent?.account;
+    if (account) return account;
+    if (this.kind === 'provider') return this.controller.signal;
   }
 
   get signal(): AbortSignal {
-    if (this.controller) return this.controller.signal;
-    if (this.parent) return this.parent.signal;
-    throw new Error('State lifetime is unavailable.');
+    return this.account ?? this.local;
   }
 
-  private owner(token: Constructor): Scope {
-    if (this.definitions.has(token)) return this;
-    return this.parent?.owner(token) ?? this;
+  private owner(token: Constructor): Scope | undefined {
+    if (this.definitions.has(token) || this.values.has(token)) return this;
+    const owner = this.parent?.owner(token);
+    if (owner) return owner;
+    if (this.kind === 'provider') return this;
+  }
+
+  provide<Value extends object, Args extends unknown[]>(
+    token: new (...args: Args) => Value,
+    create: () => Value,
+  ) {
+    this.register(token, create);
+    return this.resolve(token, create);
   }
 
   get<Value extends object>(token: Constructor<Value>): Value {
     const owner = this.owner(token);
-    owner.load(token);
-    const value = owner.values.get(token);
-    if (!(value instanceof token))
-      throw new Error('Invalid state registration.');
-    return value;
+    if (!owner) throw new Error('StateProvider is required.');
+    return owner.resolve(token, () => new token());
   }
 
   has(token: Constructor): boolean {
     const owner = this.owner(token);
-    return owner.definitions.has(token) || owner.values.has(token);
+    return !!owner && (owner.definitions.has(token) || owner.values.has(token));
   }
 
-  private load(token: Constructor) {
-    if (this.values.has(token)) return;
-    if (this.pending.has(token)) throw new Error('Circular state dependency.');
-    this.pending.add(token);
-    active.push(this);
-    try {
-      this.run(() => {
-        const value = new token();
-        if (!(value instanceof token))
-          throw new Error('Invalid state registration.');
-        this.values.set(token, value);
-      });
-    } finally {
-      active.pop();
-      this.pending.delete(token);
+  private resolve<Value extends object, Args extends unknown[]>(
+    token: new (...args: Args) => Value,
+    fallback: () => Value,
+  ): Value {
+    if (!this.values.has(token)) {
+      if (this.pending.has(token))
+        throw new Error('Circular state dependency.');
+      this.pending.add(token);
+      active.push(this);
+      try {
+        this.run(() => {
+          const create = this.definitions.get(token) ?? fallback;
+          const value = create();
+          if (value instanceof token) this.values.set(token, value);
+        });
+      } finally {
+        active.pop();
+        this.pending.delete(token);
+      }
     }
+    const value = this.values.get(token);
+    if (!(value instanceof token))
+      throw new Error('Invalid state registration.');
+    return value;
   }
 
   close = (cleanup: () => void) => {
@@ -113,10 +140,11 @@ export class Scope {
   }
 
   dispose() {
-    this.controller?.abort();
+    this.controller.abort();
     for (const cleanup of [...this.cleanup].reverse()) cleanup();
     this.cleanup.clear();
     this.navigation.clear();
+    this.definitions.clear();
     this.values.clear();
   }
 }

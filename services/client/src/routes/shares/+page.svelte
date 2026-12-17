@@ -31,7 +31,7 @@
 </svelte:head>
 
 {#snippet menu(share: ShareListItemResponse)}
-  <ActionsCell {share} {feed} />
+  <ActionsCell {share} />
 {/snippet}
 
 <Feed.Root {feed}>

@@ -6,6 +6,7 @@ import type { ImageListingItem } from '@slink/api/Response';
 
 import { unavailable } from '@slink/lib/state/core/access';
 import type { Feed } from '@slink/lib/state/core/feed/Feed.svelte';
+import { close } from '@slink/lib/state/scope';
 import type { Link } from '@slink/lib/state/viewer/Link';
 
 import type { Direction } from '@slink/utils/ui/keyboard';
@@ -18,6 +19,7 @@ export interface MediaFeed {
     Feed<object, unknown>,
     'ready' | 'more' | 'next' | 'retry' | 'status' | 'pages'
   >;
+  readonly link: Link;
 }
 
 type Source = Pick<MediaFeed, 'media'> & Partial<Pick<MediaFeed, 'feed'>>;
@@ -64,10 +66,9 @@ export class Viewer {
       : [],
   );
 
-  constructor(
-    private readonly source: MediaFeed,
-    private readonly link: Link,
-  ) {}
+  constructor(private readonly input: MediaFeed) {
+    close(this.destroy);
+  }
 
   get isOpen() {
     return this.opened;
@@ -83,8 +84,8 @@ export class Viewer {
 
   open(id: string) {
     return this.select(
-      this.source,
-      this.source.media.findIndex((item) => item.id === id),
+      this.input,
+      this.input.media.findIndex((item) => item.id === id),
     );
   }
 
@@ -119,7 +120,7 @@ export class Viewer {
     this.request = undefined;
     this.selection = { source, id: item.id };
     this.opened = true;
-    void this.link.write(item.id);
+    void this.input.link.write(item.id);
 
     const remaining = source.media.length - index - 1;
     if (remaining <= limits.remaining && appendable(source.feed)) {
@@ -131,7 +132,7 @@ export class Viewer {
   dismiss = () => {
     this.request = undefined;
     this.opened = false;
-    return this.link.write();
+    return this.input.link.write();
   };
 
   clear() {
@@ -140,7 +141,7 @@ export class Viewer {
   }
 
   destroy = () => {
-    this.link.cancel();
+    this.input.link.cancel();
     this.request = undefined;
     this.opened = false;
     this.clear();
@@ -148,24 +149,25 @@ export class Viewer {
 
   retryLink = () => {
     this.request = undefined;
-    return this.restore(this.link.post);
+    return this.restore(this.input.link.post);
   };
 
   async restore(id: string | null, ready = true) {
     if (this.request?.id === id) return;
     this.request = undefined;
-    if (!id || !ready || this.link.post !== id) return;
+    if (!id || !ready || this.input.link.post !== id) return;
     if (this.open(id)) return;
 
     const request = { id, phase: 'loading' } as const;
     this.request = request;
-    const current = () => this.request === request && this.link.post === id;
+    const current = () =>
+      this.request === request && this.input.link.post === id;
     try {
       const image = await ApiClient.image.getPublicImageById(id);
       if (current()) this.select({ media: [image] }, 0);
     } catch (cause) {
       if (!current()) return;
-      if (unavailable(cause)) return this.link.write();
+      if (unavailable(cause)) return this.input.link.write();
       this.request = { id, phase: 'failed' };
     } finally {
       if (this.request === request) this.request = undefined;

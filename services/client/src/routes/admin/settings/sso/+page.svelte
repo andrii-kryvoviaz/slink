@@ -16,9 +16,6 @@
   import { goto } from '$app/navigation';
   import Icon from '@iconify/svelte';
 
-  import { Settings } from '@slink/lib/state/SettingsPage.svelte';
-  import { use } from '@slink/lib/state/use';
-
   import type { PageData } from './$types';
 
   interface Props {
@@ -26,8 +23,6 @@
   }
 
   let { data }: Props = $props();
-
-  const page = use(Settings);
 
   const providerRequest = untrack(() => data.providers);
 </script>
@@ -39,7 +34,6 @@
 <SettingsPageLayout
   title="Single sign-on"
   description="Identity providers your users can sign in with"
-  isInitialized={true}
 >
   {#snippet navigation()}
     <BackLink href="/admin/settings" class="mb-4">Back to Settings</BackLink>
@@ -67,13 +61,7 @@
       onEdit={(provider) => goto(`/admin/settings/sso/${provider.id}/edit`)}
     >
       {#snippet footer(listProviders)}
-        <AutoRedirectSettings
-          bind:settings={page.settings.user}
-          providers={listProviders}
-          saving={page.isLoadingCategory('user')}
-          failed={page.error !== null && page.categoryBeingSaved === 'user'}
-          onSave={() => page.handleSave({ category: 'user' })}
-        />
+        <AutoRedirectSettings providers={listProviders} />
       {/snippet}
     </OAuthProviderList>
   {:catch}

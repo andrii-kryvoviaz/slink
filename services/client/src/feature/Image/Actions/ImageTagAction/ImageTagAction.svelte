@@ -1,7 +1,10 @@
 <script lang="ts">
-  import OverlayAction from '@slink/feature/Image/Actions/OverlayAction/OverlayAction.svelte';
+  import Trigger from '@slink/feature/Image/Actions/Trigger.svelte';
   import { Actions } from '@slink/feature/Image/Actions/context';
   import { TagPicker } from '@slink/feature/Tag';
+  import { DropdownSimpleItem } from '@slink/ui/components';
+
+  import Icon from '@iconify/svelte';
 
   import { use } from '@slink/lib/state';
 
@@ -11,22 +14,31 @@
 
   let { display = 'button' }: Props = $props();
 
-  const { actions } = use(Actions);
+  const context = use(Actions);
+  const { actions } = context;
 </script>
 
-<OverlayAction
-  {display}
-  icon="lucide:tag"
-  label="Manage tags"
-  overlayKey="tag"
-  size="none"
->
-  <TagPicker
-    pickerState={actions.tagPickerState}
-    onCreate={() => actions.create('tag')}
-    variant="popover"
-    onClose={() => (actions.overlays.tag = false)}
-  >
-    {#snippet title()}Manage tags{/snippet}
-  </TagPicker>
-</OverlayAction>
+{#if display === 'item'}
+  <DropdownSimpleItem on={{ click: () => (actions.overlays.tag = true) }}>
+    {#snippet icon()}<Icon icon="lucide:tag" class="h-4 w-4" />{/snippet}
+    <span>Manage tags</span>
+  </DropdownSimpleItem>
+{:else}
+  {#key context.image.id}
+    <TagPicker
+      selection={actions.tags}
+      bind:open={actions.overlays.tag}
+      contentProps={context.overlayContentProps}
+    >
+      {#snippet trigger({ props })}
+        <Trigger
+          {props}
+          icon="lucide:tag"
+          label="Manage tags"
+          open={actions.overlays.tag}
+        />
+      {/snippet}
+      {#snippet title()}Manage tags{/snippet}
+    </TagPicker>
+  {/key}
+{/if}

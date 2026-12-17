@@ -1,10 +1,12 @@
 <script lang="ts">
+  import { controls } from '@slink/feature/Share/Controls/Popover.theme';
+  import { Share } from '@slink/feature/Share/State/Context';
   import { Button } from '@slink/ui/components/button';
 
   import Icon from '@iconify/svelte';
   import { fly } from 'svelte/transition';
 
-  import { controls } from './Popover.theme';
+  import { use } from '@slink/lib/state';
 
   interface Props {
     onBack: () => void;
@@ -13,20 +15,16 @@
 
   let { onBack, onConfirm }: Props = $props();
 
-  let isSubmitting: boolean = $state(false);
+  const share = use(Share);
 
   const handleConfirm = async (): Promise<void> => {
-    if (isSubmitting) {
+    if (share.unpublishing) {
       return;
     }
 
-    isSubmitting = true;
-
     try {
       await onConfirm();
-    } finally {
-      isSubmitting = false;
-    }
+    } catch {}
   };
 
   const detail = controls.detail();
@@ -39,7 +37,7 @@
       class={detail.back()}
       onclick={onBack}
       aria-label="Back to options"
-      disabled={isSubmitting}
+      disabled={share.unpublishing}
     >
       <Icon icon="ph:caret-left" class={detail.backIcon()} />
     </button>
@@ -58,7 +56,7 @@
       size="sm"
       rounded="md"
       onclick={onBack}
-      disabled={isSubmitting}
+      disabled={share.unpublishing}
       class="flex-1"
     >
       Cancel
@@ -68,7 +66,7 @@
       size="sm"
       rounded="md"
       onclick={handleConfirm}
-      loading={isSubmitting}
+      loading={share.unpublishing}
       class="flex-1"
     >
       {#snippet leftIcon()}

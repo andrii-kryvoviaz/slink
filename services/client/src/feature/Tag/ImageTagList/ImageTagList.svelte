@@ -1,5 +1,4 @@
 <script lang="ts">
-  import { ApiClient } from '@slink/api';
   import { OverflowBadgeList } from '@slink/feature/Layout/OverflowBadgeList';
   import { TagBadge } from '@slink/feature/Tag';
 
@@ -7,7 +6,8 @@
 
   import type { Tag } from '@slink/api/Resources/TagResource';
 
-  import { resource } from '@slink/lib/state/core/resource.svelte';
+  import { use } from '@slink/lib/state';
+  import { Images } from '@slink/lib/state/entity';
 
   import { printErrorsAsToastMessage } from '@slink/utils/ui/printErrorsAsToastMessage';
 
@@ -28,25 +28,15 @@
     variant = 'default',
     showImageCount = false,
     removable = false,
-    initialTags = [],
+    initialTags,
     onTagRemove,
     disabled = false,
     maxVisible,
     disableHover = false,
   }: Props = $props();
 
-  const listing = resource(
-    () => imageId,
-    async (_signal, id) => {
-      const response = await ApiClient.tag.getImageTags(id);
-      return response.data;
-    },
-    initialTags.length > 0 ? initialTags : undefined,
-  );
-
-  const tags = $derived(
-    initialTags.length > 0 ? initialTags : listing.value || [],
-  );
+  const listing = use(Images).tags(() => imageId, initialTags);
+  const tags = $derived(listing.value ?? []);
 
   const handleRemoveTag = (tagId: string) => {
     if (disabled || !removable) return;

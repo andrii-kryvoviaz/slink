@@ -1,14 +1,14 @@
 <script lang="ts">
   import { page } from '$app/state';
 
-  import { StateProvider, provide } from '@slink/lib/state';
+  import { StateProvider, use } from '@slink/lib/state';
   import { Input, Uploader } from '@slink/lib/state/upload/Uploader.svelte';
 
   import type { LayoutProps } from './$types';
 
   let props: LayoutProps = $props();
 
-  provide(Input, {
+  use.provide(Input, {
     get target() {
       return props.data.target;
     },

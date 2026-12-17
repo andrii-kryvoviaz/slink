@@ -1,52 +1,27 @@
 <script lang="ts">
   import { Select } from '@slink/ui/components';
-  import { untrack } from 'svelte';
 
   import type { OAuthProviderDetails } from '@slink/api/Resources/OAuthResource';
 
-  import type { UserSettings as UserSettingsType } from '@slink/lib/settings/Type/UserSettings';
+  import { use } from '@slink/lib/state';
+  import { Settings } from '@slink/lib/state/SettingsPage.svelte';
 
   interface Props {
-    settings: UserSettingsType;
     providers: OAuthProviderDetails[];
-    saving: boolean;
-    failed: boolean;
-    onSave: () => void;
   }
 
-  let {
-    settings = $bindable(),
-    providers,
-    saving,
-    failed,
-    onSave,
-  }: Props = $props();
+  let { providers }: Props = $props();
+  const settings = use(Settings).user;
 
   const NONE = 'none';
 
-  let saved = untrack(() => settings.autoRedirectProviderId);
-
-  let enabledProviders = $derived(
+  const enabledProviders = $derived(
     providers.filter((provider) => provider.enabled),
   );
-
-  $effect(() => {
-    if (saving) return;
-
-    if (failed) {
-      settings.autoRedirectProviderId = saved;
-      return;
-    }
-
-    saved = untrack(() => settings.autoRedirectProviderId);
-  });
-
   const pick = (value: string) => {
-    const next = value === NONE ? null : value;
-    if (next === settings.autoRedirectProviderId) return;
-
-    settings.autoRedirectProviderId = next;
-    onSave();
+    let next: string | null = value;
+    if (value === NONE) next = null;
+    void settings.setRedirect(next);
   };
 </script>
 
@@ -69,10 +44,10 @@
             label: provider.name,
           })),
         ]}
-        value={settings.autoRedirectProviderId ?? NONE}
+        value={settings.redirect ?? NONE}
         onValueChange={pick}
         placeholder="Select provider"
-        busy={saving}
+        busy={settings.pending}
       />
     </div>
   </div>

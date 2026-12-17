@@ -9,12 +9,11 @@
   import { enhance } from '$app/forms';
   import { fade } from 'svelte/transition';
 
-  import type { ErrorList } from '@slink/api/Exceptions';
-
-  import { messages } from '@slink/lib/utils/i18n/messages/toast.language';
-
-  import { withLoadingState } from '@slink/utils/form/withLoadingState';
-  import { toast } from '@slink/utils/ui/toast-sonner.svelte';
+  import { use } from '@slink/lib/state';
+  import {
+    Profile,
+    Input as ProfileInput,
+  } from '@slink/lib/state/Profile.svelte';
 
   import type { ActionData, PageServerData } from './$types';
 
@@ -26,33 +25,15 @@
   let { data, form }: Props = $props();
 
   let user = $derived(data.user);
-  let errors = $derived<ErrorList | undefined>(form?.errors);
-  let localAuthEnabled = $derived(
+  use.provide(ProfileInput, {
+    get form() {
+      return form;
+    },
+  });
+  const profile = use(Profile);
+  const localAuthEnabled = $derived(
     data.globalSettings?.user?.localAuthEnabled !== false,
   );
-
-  let isPasswordFormLoading = $state(false);
-  let isProfileFormLoading = $state(false);
-
-  let profileError = $state<string | null>(null);
-  let passwordError = $state<string | null>(null);
-
-  const readErrorMessage = (data: Record<string, unknown>): string | null => {
-    const errors = data?.errors as Record<string, string> | undefined;
-    return errors?.message ?? null;
-  };
-
-  $effect(() => {
-    if (form?.passwordWasChanged) {
-      toast.success(messages.profile.passwordChanged);
-    }
-  });
-
-  $effect(() => {
-    if (form?.profileWasUpdated) {
-      toast.success(messages.profile.updated);
-    }
-  });
 </script>
 
 <svelte:head>
@@ -78,9 +59,9 @@
         </h2>
       </div>
 
-      {#if profileError}
+      {#if profile.update.message}
         <Notice variant="error" class="mb-3">
-          {profileError}
+          {profile.update.message}
         </Notice>
       {/if}
 
@@ -103,17 +84,7 @@
           id="profile-form"
           action="?/updateProfile"
           method="POST"
-          use:enhance={withLoadingState(
-            (value) => (isProfileFormLoading = value),
-            {
-              onSubmit: () => {
-                profileError = null;
-              },
-              onError: (data) => {
-                profileError = readErrorMessage(data);
-              },
-            },
-          )}
+          use:enhance={profile.update}
         >
           <SettingItem>
             {#snippet label()}
@@ -124,7 +95,7 @@
             {/snippet}
             <Input
               name="display_name"
-              error={errors?.display_name}
+              error={profile.update.errors.display_name}
               value={form?.displayName ?? user.displayName}
               class="w-full max-w-md"
             />
@@ -133,7 +104,7 @@
       </div>
 
       <div class="flex items-center justify-end gap-3 pt-4">
-        {#if isProfileFormLoading}
+        {#if profile.update.pending}
           <div class="flex items-center gap-2 text-sm text-foreground-muted">
             <Loader variant="minimal" size="xs" />
             <span>Saving...</span>
@@ -146,7 +117,7 @@
           variant="soft-blue"
           rounded="full"
           size="sm"
-          disabled={isProfileFormLoading}
+          disabled={profile.update.pending}
         >
           Save Changes
         </Button>
@@ -163,9 +134,9 @@
           </h2>
         </div>
 
-        {#if passwordError}
+        {#if profile.changePassword.message}
           <Notice variant="error" class="mb-3">
-            {passwordError}
+            {profile.changePassword.message}
           </Notice>
         {/if}
 
@@ -176,17 +147,7 @@
             id="password-form"
             action="?/changePassword"
             method="POST"
-            use:enhance={withLoadingState(
-              (value) => (isPasswordFormLoading = value),
-              {
-                onSubmit: () => {
-                  passwordError = null;
-                },
-                onError: (data) => {
-                  passwordError = readErrorMessage(data);
-                },
-              },
-            )}
+            use:enhance={profile.changePassword}
           >
             <SettingItem>
               {#snippet label()}
@@ -199,7 +160,7 @@
                 name="old_password"
                 type="password"
                 placeholder="Current password"
-                error={errors?.old_password}
+                error={profile.changePassword.errors.old_password}
                 class="w-full max-w-md"
               />
             </SettingItem>
@@ -215,7 +176,7 @@
                 name="password"
                 type="password"
                 placeholder="New password"
-                error={errors?.password}
+                error={profile.changePassword.errors.password}
                 class="w-full max-w-md"
               />
             </SettingItem>
@@ -231,7 +192,7 @@
                 name="confirm"
                 type="password"
                 placeholder="Confirm password"
-                error={errors?.confirm}
+                error={profile.changePassword.errors.confirm}
                 class="w-full max-w-md"
               />
             </SettingItem>
@@ -239,7 +200,7 @@
         </div>
 
         <div class="flex items-center justify-end gap-3 pt-4">
-          {#if isPasswordFormLoading}
+          {#if profile.changePassword.pending}
             <div class="flex items-center gap-2 text-sm text-foreground-muted">
               <Loader variant="minimal" size="xs" />
               <span>Updating...</span>
@@ -252,7 +213,7 @@
             variant="soft-blue"
             rounded="full"
             size="sm"
-            disabled={isPasswordFormLoading}
+            disabled={profile.changePassword.pending}
           >
             Update Password
           </Button>

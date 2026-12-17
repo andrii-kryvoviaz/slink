@@ -21,7 +21,6 @@ export class Dropzone {
   private _options: FileDropOptions;
 
   constructor(options: FileDropOptions) {
-    if (!options) throw new Error('Dropzone requires configuration.');
     this._options = options;
   }
 

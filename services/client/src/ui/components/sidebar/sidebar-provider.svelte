@@ -3,7 +3,7 @@
 
   import type { HTMLAttributes } from 'svelte/elements';
 
-  import { provide } from '@slink/lib/state';
+  import { use } from '@slink/lib/state';
 
   import { type WithElementRef, cn } from '@slink/utils/ui/index.js';
 
@@ -28,7 +28,7 @@
     onOpenChange?: (open: boolean) => void;
   } = $props();
 
-  const state = new Sidebar({
+  const state = use(Sidebar, {
     open: () => open,
     setOpen: (value: boolean) => {
       open = value;
@@ -38,7 +38,6 @@
       document.cookie = /* @wc-ignore */ `${SIDEBAR_COOKIE_NAME}=${open}; path=/; max-age=${SIDEBAR_COOKIE_MAX_AGE}`;
     },
   });
-  provide(Sidebar, state);
 </script>
 
 <svelte:window onkeydown={state.handleShortcutKeydown} />

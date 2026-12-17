@@ -9,6 +9,51 @@ import { initial } from '../helpers/ssr';
 import { tick } from '../helpers/time';
 import { LayoutControls } from '../pages/LayoutControls';
 
+test('a completed move does not close a reopened tag dialog', async ({
+  api,
+  page,
+}) => {
+  const prefix = `Move${Date.now()}`;
+  const parent = await api.content.createTag(`${prefix}Parent`);
+  const created = await api.content.postTag({
+    name: `${prefix}Child`,
+    parentId: parent,
+  });
+  expect(created.status).toBe(201);
+  await page.goto(`/tags?search=${prefix}`);
+  const row = page.getByRole('row').filter({ hasText: `${prefix}Child` });
+  const open = async () => {
+    await row.getByRole('button', { name: 'Tag actions', exact: true }).click();
+    await page.getByRole('menuitem', { name: 'Move', exact: true }).click();
+  };
+  await open();
+  const pending = Promise.withResolvers<Route>();
+  await page.route('**/api/tags/move', pending.resolve, { times: 1 });
+  await page.getByRole('button', { name: 'Move Tag', exact: true }).click();
+  const route = await pending.promise;
+  const response = await route.fetch();
+  expect(response.ok()).toBe(true);
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toBeHidden();
+  await open();
+  const dialog = page.getByRole('dialog');
+  const search = dialog.getByPlaceholder(
+    'Search for parent tag... (empty = root)',
+  );
+  await search.fill(`${prefix}Parent`);
+  const refreshed = page.waitForResponse(
+    (response) =>
+      new URL(response.url()).pathname === '/api/tags' &&
+      new URL(response.url()).searchParams.has('page'),
+  );
+  await route.fulfill({ response });
+  await (await refreshed).finished();
+  await expect(
+    dialog.getByRole('button', { name: 'Move Tag', exact: true }),
+  ).toBeEnabled();
+  await expect(search).toHaveValue(`${prefix}Parent`);
+});
+
 test('preserves the selected tag order when a request refreshes the session', async ({
   api,
   page,

@@ -1,52 +1,60 @@
-import { checkForUpdates } from '#lib/utils/version/index.js';
-import type {
-  UpdateCheckResult,
-  VersionInfo,
-} from '#lib/utils/version/index.js';
+import { browser } from '$app/env';
+
+import { context, use } from '@slink/lib/state';
+import { resource } from '@slink/lib/state/core/resource.svelte';
+
+import { type VersionInfo, checkForUpdates } from '@slink/utils/version';
+
+export const Input = context<{
+  readonly version: VersionInfo | null;
+  readonly enabled: boolean;
+}>();
 
 export class Updates {
-  private _isLoading = $state(false);
-  private _result = $state<UpdateCheckResult | null>(null);
+  private readonly input = use(Input);
+  private readonly listing = resource(
+    () => {
+      if (!browser || !this.input.enabled) return null;
+      return this.input.version?.version ?? null;
+    },
+    async (_signal, version) => {
+      if (!version) return null;
+      return { version, result: await checkForUpdates(version) };
+    },
+  );
+
+  get version() {
+    return this.input.version;
+  }
 
   get isLoading() {
-    return this._isLoading;
+    return this.listing.pending;
   }
 
   get result() {
-    return this._result;
+    if (!browser || !this.input.enabled) return null;
+    const value = this.listing.value;
+    if (value?.version !== this.version?.version) return null;
+    return value?.result ?? null;
   }
 
   get hasUpdate() {
-    return this._result?.hasUpdate ?? false;
+    return this.result?.hasUpdate ?? false;
   }
 
   get latestRelease() {
-    return this._result?.releaseInfo ?? null;
+    return this.result?.releaseInfo ?? null;
   }
 
-  async checkForUpdates(versionInfo: VersionInfo | null) {
-    if (!versionInfo || this._isLoading) return;
-
-    if (!versionInfo.version || typeof versionInfo.version !== 'string') {
-      console.warn('Invalid version info provided:', versionInfo);
-      return;
-    }
-
-    this._isLoading = true;
-    try {
-      this._result = await checkForUpdates(versionInfo.version);
-      if (this._result.error) {
-        console.warn('Update check failed:', this._result.error);
-      }
-    } catch (error) {
-      console.error('Failed to check for updates:', error);
-    } finally {
-      this._isLoading = false;
-    }
+  get release() {
+    const release = this.latestRelease;
+    if (!release) return null;
+    if (this.hasUpdate) return release;
+    const current = this.version?.version.replace(/^v/, '');
+    if (current === release.tag_name.replace(/^v/, '')) return release;
+    return null;
   }
-
-  reset() {
-    this._isLoading = false;
-    this._result = null;
+  get clickable() {
+    return this.input.enabled && this.release !== null;
   }
 }

@@ -11,11 +11,9 @@
 
   interface Props {
     tag: Tag;
-    onDelete: (tag: Tag) => Promise<void>;
-    onMove: (tagId: string, newParentId: string | null) => Promise<void>;
   }
 
-  let { tag, onDelete, onMove }: Props = $props();
+  let { tag }: Props = $props();
 
   const styles = tagTreeNodeVariants();
 
@@ -39,8 +37,6 @@
 <div class={styles.actions()}>
   <TagActionsCell
     {tag}
-    {onDelete}
-    {onMove}
     tone="ghost"
     triggerClass="hover:bg-transparent focus:bg-transparent dark:hover:bg-transparent dark:focus:bg-transparent"
   />

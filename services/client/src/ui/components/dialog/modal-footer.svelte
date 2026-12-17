@@ -32,8 +32,8 @@
     actions,
   }: Props = $props();
 
-  const context = use(Modal, { optional: true });
-  const variant = $derived(variantProp ?? context?.variant ?? 'blue');
+  const modal = use(Modal);
+  const variant = $derived(variantProp ?? modal.variant);
   const submitVariant = $derived(buttonVariantMap[variant]);
 </script>
 

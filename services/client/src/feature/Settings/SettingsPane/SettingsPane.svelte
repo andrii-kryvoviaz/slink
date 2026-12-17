@@ -2,57 +2,49 @@
   import { Loader } from '@slink/feature/Layout';
   import { SettingsSection } from '@slink/feature/Settings';
   import { Button } from '@slink/ui/components/button';
-  import type { Snippet } from 'svelte';
+  import { type Snippet, tick } from 'svelte';
 
-  import type { SettingCategory } from '#lib/settings/Type/GlobalSettings.js';
+  import { use } from '@slink/lib/state';
+  import type { Model } from '@slink/lib/state/SettingsPage.svelte';
 
-  import { Settings } from '@slink/lib/state/SettingsPage.svelte';
-  import { use } from '@slink/lib/state/use';
+  import { Form } from './SettingItem.svelte';
 
   interface Props {
-    category: SettingCategory;
-    loading?: boolean;
+    model: Model;
     title?: Snippet;
     description?: Snippet;
     children?: Snippet<[Record<string, string>]>;
     actions?: Snippet;
-    on?: {
-      save: (event: {
-        category: SettingCategory;
-        data: Record<string, string | File>;
-      }) => void;
-    };
   }
 
-  let {
-    category,
-    loading = false,
-    title,
-    description,
-    children,
-    actions,
-    on,
-  }: Props = $props();
+  let { model, title, description, children, actions }: Props = $props();
+  let element: HTMLFormElement | undefined = $state();
 
-  const settingsPage = use(Settings);
+  use.provide(Form, {
+    get pending() {
+      return model.pending;
+    },
+    async save() {
+      await tick();
+      if (!element?.reportValidity()) return false;
+      return model.save();
+    },
+  });
 
   const handleSubmit = (event: SubmitEvent) => {
     event.preventDefault();
 
-    const formData = new FormData(event.target as HTMLFormElement);
-    const formDataEntries = Object.fromEntries(formData.entries());
-
-    on?.save({ category, data: formDataEntries });
+    void model.save();
   };
 </script>
 
 <SettingsSection {title} {description}>
   {#snippet body(cards: Snippet)}
-    <form method="POST" onsubmit={handleSubmit}>
+    <form method="POST" bind:this={element} onsubmit={handleSubmit}>
       {@render cards()}
 
       <div class="flex items-center justify-end gap-3 pt-4">
-        {#if loading}
+        {#if model.pending}
           <div class="flex items-center gap-2 text-sm text-foreground-muted">
             <Loader variant="minimal" size="xs" />
             <span>Saving...</span>
@@ -68,7 +60,7 @@
           variant="soft-blue"
           rounded="full"
           size="sm"
-          disabled={loading}
+          disabled={model.pending}
         >
           Save Changes
         </Button>
@@ -76,5 +68,5 @@
     </form>
   {/snippet}
 
-  {@render children?.(settingsPage.errors)}
+  {@render children?.(model.errors)}
 </SettingsSection>

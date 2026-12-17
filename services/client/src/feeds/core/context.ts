@@ -22,9 +22,7 @@ export interface Scope {
 }
 
 export class Listing {
-  constructor(private readonly props: Scope) {
-    if (!props) throw new Error('Feed components require Feed.Root.');
-  }
+  constructor(private readonly props: Scope) {}
   get feed() {
     return this.props.feed;
   }

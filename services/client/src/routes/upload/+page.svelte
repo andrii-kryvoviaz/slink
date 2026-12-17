@@ -1,27 +1,25 @@
 <script lang="ts">
   import { BannerContainer } from '@slink/feature/Layout';
-  import * as Share from '@slink/feature/Share';
-  import type { Share as Shared } from '@slink/feature/Share';
   import {
     CollectionPrompt,
     ExifBanner,
     GuestBanner,
     Success,
   } from '@slink/feature/Upload';
+  import Publication from '@slink/feature/Upload/CollectionPrompt/Publication.svelte';
   import { Exif } from '@slink/feature/Upload/ExifBanner/ExifNoticeState.svelte';
   import * as UploadProgress from '@slink/feature/Upload/Progress';
   import * as Picker from '@slink/feature/Upload/Uploader';
   import { Button } from '@slink/ui/components/button';
-  import { onMount, untrack } from 'svelte';
+  import { onMount } from 'svelte';
 
   import { goto } from '$app/navigation';
   import { page } from '$app/state';
   import Icon from '@iconify/svelte';
   import { fade } from 'svelte/transition';
 
-  import { Collections } from '@slink/lib/state/entity';
+  import { use } from '@slink/lib/state';
   import { Uploader } from '@slink/lib/state/upload/Uploader.svelte';
-  import { use } from '@slink/lib/state/use';
 
   import type { PageProps } from './$types';
 
@@ -47,31 +45,6 @@
   });
 
   const exifNotice = use(Exif);
-  const collections = use(Collections);
-
-  let share: Shared | null = $state(null);
-  let lastSharedCollectionId: string | null = $state(null);
-
-  $effect(() => {
-    const collection = upload.collection;
-
-    untrack(() => {
-      if (!collection) {
-        share = null;
-        lastSharedCollectionId = null;
-        return;
-      }
-
-      if (collection.id === lastSharedCollectionId) {
-        return;
-      }
-
-      lastSharedCollectionId = collection.id;
-      share = Share.createShare({
-        fetchShare: () => collections.share(collection.id),
-      });
-    });
-  });
 </script>
 
 <svelte:head>
@@ -108,14 +81,23 @@
         {#if upload.multiple}
           <div class="space-y-3">
             {#if upload.banner}
-              <CollectionPrompt
-                count={upload.completed}
-                created={upload.collection}
-                pending={upload.saving}
-                {share}
-                onCreate={(name) => upload.combine(name)}
-                onView={() => upload.open()}
-              />
+              {#if upload.collection}
+                {#key upload.collection.id}
+                  <Publication
+                    count={upload.completed}
+                    created={upload.collection}
+                    pending={upload.saving}
+                    onView={() => upload.open()}
+                  />
+                {/key}
+              {:else}
+                <CollectionPrompt
+                  count={upload.completed}
+                  pending={upload.saving}
+                  onCreate={(name) => upload.combine(name)}
+                  onView={() => upload.open()}
+                />
+              {/if}
             {/if}
             <UploadProgress.Root items={upload.uploads} class="space-y-6 p-6">
               <UploadProgress.Header>
@@ -231,15 +213,10 @@
             <Picker.Toolbar
               disabled={upload.disabled}
               processing={upload.pending || upload.multiple}
-              selectedTags={upload.tags}
-              selectedCollections={upload.collections}
-              visibility={props.data.uploadPolicy.defaultVisibility ??
-                'private'}
+              bind:tags={upload.tags}
+              bind:collections={upload.collections}
               allowOnlyPublicImages={props.data.uploadPolicy
                 .allowOnlyPublicImages}
-              onTagsChange={(tags) => (upload.tags = tags)}
-              onCollectionsChange={(collections) =>
-                (upload.collections = collections)}
             />
           </div>
         {/if}

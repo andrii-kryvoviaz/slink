@@ -2,27 +2,19 @@
   import { Loader } from '@slink/feature/Layout';
   import { SettingItem } from '@slink/feature/Settings';
   import { Button } from '@slink/ui/components/button';
-  import { onDestroy } from 'svelte';
 
   import Icon from '@iconify/svelte';
 
-  import { Save } from '@slink/lib/state/SettingsPage.svelte';
-  import { use } from '@slink/lib/state/use';
+  import { use } from '@slink/lib/state';
+  import { Storage } from '@slink/lib/state/StorageUsageStore.svelte';
 
   let showConfirmation = $state(false);
-  const settings = use(Save);
-  const clearing = settings.clear;
-  let live = true;
-  onDestroy(() => {
-    live = false;
-  });
+  const clearing = use(Storage).clear;
   const handleClearCache = async () => {
     try {
       await clearing();
-    } catch {
-    } finally {
-      if (live && clearing.active) showConfirmation = false;
-    }
+    } catch {}
+    showConfirmation = false;
   };
 </script>
 

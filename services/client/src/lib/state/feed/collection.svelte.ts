@@ -31,7 +31,7 @@ export class Collection {
   });
   private readonly query: Query<CollectionResponse>;
   private readonly drop = mutation(
-    async (_signal, itemId: string) => {
+    async ({ id: itemId }: { id: string }) => {
       const row = this.feed.get(itemId);
       const collection = this.current;
       if (row?.itemType === 'image' && collection)
@@ -39,8 +39,8 @@ export class Collection {
       else await this.shared.detach(this.id, itemId);
     },
     {
-      key: (id) => id,
-      success: (_, id) => this.feed.remove([id]),
+      key: ({ id }) => id,
+      success: (_, { id }) => this.feed.remove([id]),
     },
   );
   readonly removing = { has: (id: string) => this.drop.has(id) };
@@ -79,11 +79,15 @@ export class Collection {
   }
 
   async remove(itemId: string) {
-    await this.drop(itemId);
-  }
-
-  clearSharing() {
-    this.shared.patch(this.id, { sharing: undefined });
+    if (this.drop.has(itemId)) return;
+    try {
+      await this.drop({ id: itemId });
+    } catch (error) {
+      if (!this.signal.aborted)
+        printErrorsAsToastMessage(
+          error instanceof Error ? error : new Error(String(error)),
+        );
+    }
   }
 
   async save(field: Field, value: string) {

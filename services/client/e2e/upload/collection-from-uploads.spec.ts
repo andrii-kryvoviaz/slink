@@ -88,6 +88,54 @@ test.describe('Collection from uploads', () => {
     expect(await api.content.getCollectionSharing(createdId)).toBeNull();
   });
 
+  test('assigns the uploads after leaving the page during collection creation', async ({
+    uploadPage,
+    page,
+    api,
+  }) => {
+    const before = await collectionIds(api);
+    const name = uniqueCollectionName();
+    await uploadPage.goto();
+    await expect(uploadPage.heading).toBeVisible();
+    await uploadPage.uploadMultipleImages(2);
+    await expect(uploadPage.createCollectionButton).toBeVisible({
+      timeout: 30000,
+    });
+
+    const blocked = Promise.withResolvers<void>();
+    const created = Promise.withResolvers<void>();
+    await page.route('**/api/collection', async (route) => {
+      if (route.request().method() !== 'POST') {
+        await route.fallback();
+        return;
+      }
+      const response = await route.fetch();
+      created.resolve();
+      await blocked.promise;
+      await route.fulfill({ response });
+    });
+
+    try {
+      await uploadPage.collectionNameInput.fill(name);
+      await uploadPage.createCollectionButton.click();
+      await created.promise;
+
+      const origin = await page.evaluate(() => performance.timeOrigin);
+      await page.locator('a[href="/collections"]:visible').first().click();
+      await expect(page).toHaveURL(/\/collections$/);
+      await expect(uploadPage.heading).toBeHidden();
+      expect(await page.evaluate(() => performance.timeOrigin)).toBe(origin);
+    } finally {
+      blocked.resolve();
+    }
+
+    await expect(async () => {
+      const collections = await diffNewCollectionIds(api, before);
+      expect(collections).toHaveLength(1);
+      expect(await countCollectionItems(api, collections[0])).toBe(2);
+    }).toPass({ timeout: POLL_TIMEOUT });
+  });
+
   test('Publish collection groups and shares the images', async ({
     uploadPage,
     page,

@@ -23,7 +23,8 @@
     imageOwnerId: string;
     onReply: () => void;
     onEdit: () => void;
-    onDelete: () => void;
+    deleting: boolean;
+    onDelete: () => Promise<void>;
     onHashtagClick?: () => void;
   }
 
@@ -34,6 +35,7 @@
     imageOwnerId,
     onReply,
     onEdit,
+    deleting,
     onDelete,
     onHashtagClick,
   }: Props = $props();
@@ -57,11 +59,6 @@
 
   function handleDeleteClick() {
     deleteConfirmOpen = true;
-  }
-
-  function confirmDelete() {
-    deleteConfirmOpen = false;
-    onDelete();
   }
 
   function cancelDelete() {
@@ -182,7 +179,8 @@
             {:else}
               <DropdownSimpleGroup>
                 <CommentDeleteConfirmation
-                  onConfirm={confirmDelete}
+                  loading={deleting}
+                  onConfirm={onDelete}
                   onCancel={cancelDelete}
                 />
               </DropdownSimpleGroup>

@@ -1,8 +1,8 @@
 <script lang="ts">
   import type { ImageListingItem } from '@slink/api/Response';
 
+  import { use } from '@slink/lib/state';
   import { Viewer } from '@slink/lib/state/PostViewerState.svelte';
-  import { use } from '@slink/lib/state/use';
 
   interface Props {
     image: ImageListingItem;

@@ -5,15 +5,13 @@
     DropdownSimpleGroup,
     DropdownSimpleItem,
   } from '@slink/ui/components';
-  import { onDestroy } from 'svelte';
 
   import { type User, UserRole } from '#lib/auth/Type/User.js';
   import { UserStatus as UserStatusEnum } from '#lib/auth/Type/User.js';
-  import { printErrorsAsToastMessage } from '#lib/utils/ui/printErrorsAsToastMessage.js';
   import Icon from '@iconify/svelte';
 
+  import { use } from '@slink/lib/state';
   import { Users } from '@slink/lib/state/entity';
-  import { use } from '@slink/lib/state/use';
 
   interface Props {
     user: User;
@@ -22,73 +20,49 @@
 
   let { user, loggedInUser }: Props = $props();
 
-  const store = use(Users);
+  const item = use(Users).item(() => user.id);
 
-  let dropdownRef: { close: () => void } | null = $state(null);
-  let showDeleteConfirmation = $state(false);
-
-  let statusToChange: UserStatusEnum | null = $state(null);
+  let menu = $state<{
+    id: string;
+    confirming: boolean;
+    status?: UserStatusEnum;
+  } | null>(null);
+  const active = $derived(menu?.id === user.id ? menu : null);
   let isAdmin = $derived(user.roles?.includes(UserRole.Admin));
   let isCurrentUser = $derived(user.id === loggedInUser?.id);
 
-  const target = $derived(user.id);
-  $effect(() => {
-    target;
-    statusToChange = null;
-    showDeleteConfirmation = false;
-  });
+  function change(next: boolean) {
+    if (!next) menu = null;
+    else if (!active) menu = { id: user.id, confirming: false };
+  }
 
-  const closeDropdown = () => {
-    showDeleteConfirmation = false;
-    dropdownRef?.close();
-  };
-  let live = true;
-  onDestroy(() => {
-    live = false;
-  });
-  const pending = $derived(store.pending(user.id));
-  const present = async (id: string, command: Promise<unknown>) => {
-    try {
-      await command;
-      if (!live || user.id !== id || !store.active) return;
-      statusToChange = null;
-      closeDropdown();
-    } catch (cause) {
-      if (!live || user.id !== id || !store.active) return;
-      statusToChange = null;
-      closeDropdown();
-      printErrorsAsToastMessage(cause instanceof Error ? cause : undefined);
-    }
+  const pending = $derived(item.pending);
+  const present = async (command: Promise<boolean>) => {
+    const opening = active;
+    if (!(await command) || !opening || active !== opening) return;
+    change(false);
   };
   const handleUserDeletion = () => {
-    showDeleteConfirmation = true;
+    if (active) active.confirming = true;
   };
   const cancelUserDeletion = () => {
-    showDeleteConfirmation = false;
-  };
-  const confirmUserDeletion = (purge: boolean) => {
-    const id = user.id;
-    return present(id, store.erase(id, purge));
+    if (active) active.confirming = false;
   };
   const changeUserStatus = (value: UserStatusEnum) => {
-    const id = user.id;
-    statusToChange = value;
-    return present(id, store.status(id, value));
-  };
-  const grantRole = (role: UserRole) => {
-    const id = user.id;
-    return present(id, store.role(id, role, true));
-  };
-  const revokeRole = (role: UserRole) => {
-    const id = user.id;
-    return present(id, store.role(id, role, false));
+    if (active) active.status = value;
+    if (value === UserStatusEnum.Active) return present(item.activate());
+    return present(item.suspend());
   };
 </script>
 
 {#if !isCurrentUser}
   <div class="flex items-center justify-end">
-    <ActionsMenu bind:this={dropdownRef} tone="surface" label="Actions">
-      {#if !showDeleteConfirmation}
+    <ActionsMenu
+      bind:open={() => active !== null, change}
+      tone="surface"
+      label="Actions"
+    >
+      {#if !active?.confirming}
         <DropdownSimpleGroup>
           {#if user.status === UserStatusEnum.Active}
             <DropdownSimpleItem
@@ -96,7 +70,7 @@
                 click: () => changeUserStatus(UserStatusEnum.Suspended),
               }}
               closeOnSelect={false}
-              loading={pending && statusToChange === UserStatusEnum.Suspended}
+              loading={pending && active?.status === UserStatusEnum.Suspended}
             >
               {#snippet icon()}
                 <Icon icon="heroicons:no-symbol" class="h-4 w-4" />
@@ -109,7 +83,7 @@
                 click: () => changeUserStatus(UserStatusEnum.Active),
               }}
               closeOnSelect={false}
-              loading={pending && statusToChange === UserStatusEnum.Active}
+              loading={pending && active?.status === UserStatusEnum.Active}
             >
               {#snippet icon()}
                 <Icon icon="heroicons:check-circle" class="h-4 w-4" />
@@ -122,7 +96,7 @@
         <DropdownSimpleGroup>
           {#if !isAdmin}
             <DropdownSimpleItem
-              on={{ click: () => grantRole(UserRole.Admin) }}
+              on={{ click: () => present(item.grant(UserRole.Admin)) }}
               closeOnSelect={false}
               loading={pending}
             >
@@ -133,7 +107,7 @@
             </DropdownSimpleItem>
           {:else}
             <DropdownSimpleItem
-              on={{ click: () => revokeRole(UserRole.Admin) }}
+              on={{ click: () => present(item.revoke(UserRole.Admin)) }}
               closeOnSelect={false}
               loading={pending}
             >
@@ -147,9 +121,10 @@
       {/if}
 
       <DropdownSimpleGroup>
-        {#if !showDeleteConfirmation}
+        {#if !active?.confirming}
           <DropdownSimpleItem
             danger={true}
+            disabled={pending}
             on={{ click: handleUserDeletion }}
             closeOnSelect={false}
           >
@@ -162,7 +137,7 @@
           <UserDeleteConfirmation
             {user}
             loading={pending}
-            onConfirm={confirmUserDeletion}
+            onConfirm={item.remove}
             onCancel={cancelUserDeletion}
           />
         {/if}

@@ -7,34 +7,104 @@ import type {
 import type { Tag } from '@slink/api/Response/Tag/TagResponse';
 
 import { signal } from '@slink/lib/state';
+import { resource } from '@slink/lib/state/core/resource.svelte';
+import { type Options, search } from '@slink/lib/state/core/search.svelte';
+import { Query } from '@slink/lib/state/entity/query';
 import { Scoped } from '@slink/lib/state/entity/scoped';
-import { writer } from '@slink/lib/state/entity/writer.svelte';
+
+import { same } from '@slink/utils/object/same';
 
 const limits = { search: 50 } as const;
 
-export class Tags extends Scoped<Tag> {
-  private readonly lifetime = signal();
-  private readonly commands = writer(this);
-
-  get active() {
-    return this.commands.active;
+export function descendants(tag: Tag): Set<string> {
+  const ids = new Set([tag.id]);
+  for (const child of tag.children ?? []) {
+    for (const id of descendants(child)) ids.add(id);
   }
-  pending(id: string) {
-    return super.pending(id) || this.commands.pending(id);
+  return ids;
+}
+
+export class Tags extends Scoped<Tag> {
+  private readonly signal = signal();
+
+  query(term: () => string | null, options?: Options) {
+    return search(
+      term,
+      options?.mode === 'picker'
+        ? this.search
+        : (value) => this.search(value, { includeChildren: true }),
+      options,
+    );
+  }
+
+  resolve(
+    ids: () => readonly string[],
+    initial?: Tag[],
+    picked?: () => Tag[] | undefined,
+  ) {
+    const query = new Query(this);
+    const snapshot = () => {
+      const value = picked?.() ?? initial;
+      if (
+        value &&
+        same(
+          ids(),
+          value.map((tag) => tag.id),
+        )
+      )
+        return value;
+    };
+    if (initial !== undefined) {
+      const read = query.read(true);
+      query.retain(initial.map(({ id }) => id));
+      for (const tag of initial) this.accept(tag.id, tag, read.at);
+      read.close();
+    }
+    const source = resource(
+      () => [...ids()],
+      async (signal, keys) => {
+        const response = await query.run(async () => {
+          const known = snapshot();
+          if (known) return { data: known };
+          if (!keys.length) return { data: [] };
+          const data = await ApiClient.tag.getByIds(keys);
+          signal.throwIfAborted();
+          return { data };
+        });
+        return response.data;
+      },
+      initial,
+    );
+    const apply = (values: Tag[]) => this.apply(values);
+    return {
+      get value() {
+        const current = source.value;
+        const known = snapshot();
+        return apply(known ?? current ?? []).filter((tag) =>
+          ids().includes(tag.id),
+        );
+      },
+      get pending() {
+        return source.pending;
+      },
+      get error() {
+        return source.error;
+      },
+    };
   }
   readonly create = async (input: CreateTagRequest): Promise<Tag> => {
-    this.lifetime.throwIfAborted();
+    this.signal.throwIfAborted();
     const { id } = await ApiClient.tag.create(input);
-    this.lifetime.throwIfAborted();
+    this.signal.throwIfAborted();
     const value = await ApiClient.tag.getById(id);
-    this.lifetime.throwIfAborted();
+    this.signal.throwIfAborted();
     return value;
   };
   readonly search = async (
     searchTerm: string,
     options: Pick<TagListRequest, 'includeChildren'> = {},
   ): Promise<Tag[]> => {
-    this.lifetime.throwIfAborted();
+    this.signal.throwIfAborted();
     const { data } = await ApiClient.tag.getList({
       searchTerm,
       limit: limits.search,
@@ -42,15 +112,15 @@ export class Tags extends Scoped<Tag> {
       order: 'asc',
       ...options,
     });
-    this.lifetime.throwIfAborted();
+    this.signal.throwIfAborted();
     return data;
   };
   readonly move = (id: string, parent: string | null): Promise<Tag> =>
     this.commands.run([id], async () => {
       await ApiClient.tag.moveTag({ id, newParentId: parent });
-      this.lifetime.throwIfAborted();
+      this.signal.throwIfAborted();
       const value = await ApiClient.tag.getById(id);
-      this.lifetime.throwIfAborted();
+      this.signal.throwIfAborted();
       return { value, changes: [{ kind: 'patch', id, value }] };
     });
   readonly erase = (id: string): Promise<void> =>

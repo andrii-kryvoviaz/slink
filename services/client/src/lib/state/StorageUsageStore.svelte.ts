@@ -1,22 +1,44 @@
 import { ApiClient } from '@slink/api';
 
-import { resource } from '@slink/lib/state/core/resource.svelte';
+import type { StorageUsageResponse } from '@slink/api/Resources/StorageResource';
+
+import { context, use } from '@slink/lib/state';
+import { mutation } from '@slink/lib/state/core/mutation.svelte';
+import { type Read, resource } from '@slink/lib/state/core/resource.svelte';
+
+import { withMinDuration } from '@slink/utils/time/withMinDuration';
+import { printErrorsAsToastMessage } from '@slink/utils/ui/printErrorsAsToastMessage';
+import { toast } from '@slink/utils/ui/toast-sonner.svelte';
+
+const timing = { minimum: 500 } as const;
+export const Usage = context<() => Read<StorageUsageResponse | null>>();
+
+export function usage() {
+  return resource(
+    () => undefined,
+    async () => (await ApiClient.storage.getUsage()) ?? null,
+  );
+}
 
 export class Storage {
-  private updated = $state<Date | null>(null);
-  private readonly listing = resource(
-    () => undefined,
-    async () => {
-      const value = await ApiClient.storage.getUsage();
-      this.updated = value ? new Date() : null;
-      return value ?? null;
+  private readonly read = use(Usage);
+  private get listing() {
+    return this.read();
+  }
+  readonly clear = mutation(
+    () => withMinDuration(ApiClient.storage.clearCache(), timing.minimum),
+    {
+      success: async (value) => {
+        const outcome = await this.listing.refresh();
+        if (!this.clear.active || outcome.kind === 'cancelled') return;
+        toast.success(value.message);
+      },
+      error: (cause) =>
+        printErrorsAsToastMessage(cause instanceof Error ? cause : undefined),
     },
   );
   get usage() {
     return this.listing.value ?? null;
-  }
-  get lastUpdated() {
-    return this.updated;
   }
   get isEmpty() {
     return this.usage === null;
@@ -32,15 +54,6 @@ export class Storage {
   }
   get error() {
     return this.listing.error;
-  }
-  get needsLoad() {
-    return !this.listing.ready && !this.listing.pending;
-  }
-  async load() {
-    if (!this.listing.pending && !this.listing.ready) await this.listing.run();
-  }
-  async refresh() {
-    await this.listing.refresh();
   }
   public formatBytes(bytes: number): string {
     if (bytes === 0) return '0 B';

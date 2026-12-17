@@ -34,7 +34,6 @@ export class Progress {
   hasErrors = $derived.by(() => this.failedCount > 0);
 
   constructor(items: Getter<UploadItem[]>) {
-    if (!items) throw new Error('Progress requires configuration.');
     this._items = items;
   }
 }

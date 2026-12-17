@@ -112,39 +112,24 @@
       </ActionsMenu>
     </div>
 
-    <Overlay
-      bind:open={actions.overlays.collection}
-      variant="floating"
-      size="none"
-      triggerClass="hidden"
-      contentProps={{ align: 'end', customAnchor: anchor }}
-    >
+    {#key image.id}
       <CollectionPicker
-        pickerState={actions.collectionPickerState}
-        onCreate={() => actions.create('collection')}
-        variant="popover"
-        onClose={() => (actions.overlays.collection = false)}
+        hidden
+        selection={actions.collections}
+        bind:open={actions.overlays.collection}
+        contentProps={{ align: 'end', customAnchor: anchor }}
       >
         {#snippet title()}Add to collection{/snippet}
       </CollectionPicker>
-    </Overlay>
-
-    <Overlay
-      bind:open={actions.overlays.tag}
-      variant="floating"
-      size="none"
-      triggerClass="hidden"
-      contentProps={{ align: 'end', customAnchor: anchor }}
-    >
       <TagPicker
-        pickerState={actions.tagPickerState}
-        onCreate={() => actions.create('tag')}
-        variant="popover"
-        onClose={() => (actions.overlays.tag = false)}
+        hidden
+        selection={actions.tags}
+        bind:open={actions.overlays.tag}
+        contentProps={{ align: 'end', customAnchor: anchor }}
       >
         {#snippet title()}Manage tags{/snippet}
       </TagPicker>
-    </Overlay>
+    {/key}
 
     <Overlay
       bind:open={actions.overlays.delete}

@@ -13,8 +13,6 @@
 
   interface Props {
     mode?: 'create' | 'edit';
-    open: boolean;
-    identity?: string;
     initialData?: { name: string; description?: string };
     onSubmit: (data: CreateCollectionRequest) => Promise<Value>;
     onCreated: (item: Value) => void | Promise<void>;
@@ -24,8 +22,6 @@
 
   let {
     mode = 'create',
-    open,
-    identity,
     initialData,
     onSubmit,
     onCreated,
@@ -38,8 +34,6 @@
     get failure() {
       return onError;
     },
-    active: () => open,
-    key: () => identity,
   });
 
   let formData = $state({

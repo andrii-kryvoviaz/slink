@@ -2,7 +2,7 @@
   import { Share } from '@slink/feature/Share/State/Context';
   import type { Snippet } from 'svelte';
 
-  import { provide } from '@slink/lib/state/use';
+  import { use } from '@slink/lib/state';
 
   interface Props {
     state: Share;
@@ -10,7 +10,7 @@
   }
 
   let { state, children }: Props = $props();
-  provide(Share, state);
+  use.provide(Share, state);
 </script>
 
 {@render children()}

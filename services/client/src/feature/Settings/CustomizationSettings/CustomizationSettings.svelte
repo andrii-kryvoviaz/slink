@@ -5,46 +5,30 @@
 
   import Icon from '@iconify/svelte';
 
-  import type { CustomizationSettings as CustomizationSettingsType } from '@slink/lib/settings/Type/CustomizationSettings';
-  import type { SettingCategory } from '@slink/lib/settings/Type/GlobalSettings';
+  import { use } from '@slink/lib/state';
+  import { Settings } from '@slink/lib/state/SettingsPage.svelte';
+  import { submission } from '@slink/lib/state/core/submit.svelte';
 
   import { LogoUpload } from './LogoUpload.svelte';
 
-  interface Props {
-    settings: CustomizationSettingsType;
-    defaultSettings?: CustomizationSettingsType;
-    loading?: boolean;
-    onSave: (event: {
-      category: SettingCategory;
-      data: Record<string, string | File>;
-    }) => void;
-  }
-
-  let {
-    settings = $bindable(),
-    defaultSettings,
-    loading = false,
-    onSave,
-  }: Props = $props();
+  const model = use(Settings).customization;
 
   const defaultLogoUrl = '/favicon.svg';
 
-  const logoUpload = new LogoUpload(settings.logoUrl || defaultLogoUrl);
+  const logoUpload = new LogoUpload(model.value.logoUrl || defaultLogoUrl);
 
-  const handlePick = async (file: File) => {
-    const url = await logoUpload.upload(file);
-
-    if (url) {
-      settings.logoUrl = url;
-    }
-  };
+  const pick = submission((file: File) => logoUpload.upload(file), {
+    success: (url) => {
+      if (url) model.value.logoUrl = url;
+    },
+  });
 
   $effect(() => {
-    logoUpload.schedulePreview(settings.logoUrl || defaultLogoUrl);
+    logoUpload.schedulePreview(model.value.logoUrl || defaultLogoUrl);
   });
 </script>
 
-<SettingsPane category="customization" {loading} on={{ save: onSave }}>
+<SettingsPane {model}>
   {#snippet title()}
     Customization
   {/snippet}
@@ -55,11 +39,8 @@
   {#snippet children(errors)}
     <SettingItem
       layout="stacked"
-      defaultValue={defaultSettings?.siteName}
-      currentValue={settings.siteName}
-      reset={(value) => {
-        settings.siteName = value;
-      }}
+      defaultValue={model.defaults?.siteName}
+      bind:value={model.value.siteName}
     >
       {#snippet label()}
         Site Name
@@ -69,7 +50,7 @@
       {/snippet}
       <Input
         name="customizationSiteName"
-        bind:value={settings.siteName}
+        bind:value={model.value.siteName}
         placeholder="Slink"
         maxlength={64}
         variant="modern"
@@ -81,11 +62,8 @@
 
     <SettingItem
       layout="stacked"
-      defaultValue={defaultSettings?.siteDescription}
-      currentValue={settings.siteDescription}
-      reset={(value) => {
-        settings.siteDescription = value;
-      }}
+      defaultValue={model.defaults?.siteDescription}
+      bind:value={model.value.siteDescription}
     >
       {#snippet label()}
         Site Description
@@ -95,7 +73,7 @@
       {/snippet}
       <Input
         name="customizationSiteDescription"
-        bind:value={settings.siteDescription}
+        bind:value={model.value.siteDescription}
         placeholder="Fast and secure image sharing service"
         maxlength={255}
         variant="modern"
@@ -107,11 +85,8 @@
 
     <SettingItem
       layout="stacked"
-      defaultValue={defaultSettings?.logoUrl}
-      currentValue={settings.logoUrl}
-      reset={(value) => {
-        settings.logoUrl = value;
-      }}
+      defaultValue={model.defaults?.logoUrl}
+      bind:value={model.value.logoUrl}
     >
       {#snippet label()}
         Logo URL
@@ -124,7 +99,7 @@
           <Input
             name="customizationLogoUrl"
             inputmode="url"
-            bind:value={settings.logoUrl}
+            bind:value={model.value.logoUrl}
             placeholder="https://example.com/logo.png"
             variant="modern"
             size="md"
@@ -139,7 +114,7 @@
                 rounded="md"
                 accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml"
                 disabled={logoUpload.uploading}
-                onPick={handlePick}
+                onPick={pick}
               >
                 <Icon icon="ph:upload-simple" class="h-4 w-4" />
                 Upload

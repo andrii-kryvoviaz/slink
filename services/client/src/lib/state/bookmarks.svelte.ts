@@ -1,5 +1,7 @@
 import { ApiClient } from '@slink/api';
 
+import { page } from '$app/state';
+
 import type { BookmarkStatusResponse } from '@slink/api/Response/Bookmark/BookmarkResponse';
 
 import { close, use } from '@slink/lib/state';
@@ -22,7 +24,7 @@ export class Bookmarks {
 
   private readonly images = use(Images).store;
   private readonly send = mutation(
-    async (_signal, command: Command) => {
+    async (command: Command) => {
       const { id, value, base } = command;
       const status = this.view(id, base);
       const changes: Partial<Status> = { isBookmarked: value };
@@ -75,7 +77,8 @@ export class Bookmarks {
   view(id: string, base: Partial<Status> = {}) {
     const facts = this.images.edit(id);
     return {
-      isBookmarked: facts?.isBookmarked ?? base.isBookmarked ?? false,
+      isBookmarked:
+        !!page.data.user && (facts?.isBookmarked ?? base.isBookmarked ?? false),
       bookmarkCount: facts?.bookmarkCount ?? base.bookmarkCount,
       pending: this.send.has(id) || this.images.pending(id),
     };

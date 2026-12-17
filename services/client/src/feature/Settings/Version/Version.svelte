@@ -1,15 +1,13 @@
 <script lang="ts">
+  import ReleaseModal from '@slink/feature/Settings/Version/ReleaseModal.svelte';
   import { Badge } from '@slink/feature/Text';
   import { Tooltip, TooltipProvider } from '@slink/ui/components/tooltip';
-  import { onMount } from 'svelte';
 
   import { formatVersion, getVersionInfo } from '#lib/utils/version/index.js';
   import { page } from '$app/state';
 
-  import { Updates } from '@slink/lib/state/UpdateCheck.svelte';
-  import { use } from '@slink/lib/state/use';
-
-  import ReleaseModal from './ReleaseModal.svelte';
+  import { use } from '@slink/lib/state';
+  import { Input, Updates } from '@slink/lib/state/UpdateCheck.svelte';
 
   interface Props {
     showUpdateIndicator?: boolean;
@@ -20,33 +18,18 @@
 
   let showReleaseModal = $state(false);
 
+  use.provide(Input, {
+    get version() {
+      return getVersionInfo(page.data.version);
+    },
+    get enabled() {
+      return showUpdateIndicator;
+    },
+  });
   const update = use(Updates);
-  const versionInfo = $derived(getVersionInfo(page.data.version));
-
-  const release = $derived.by(() => {
-    if (update.hasUpdate && update.latestRelease) {
-      return update.latestRelease;
-    }
-
-    if (!update.hasUpdate && update.latestRelease && versionInfo) {
-      const currentVersion = versionInfo.version.replace(/^v/, '');
-      const latestVersion = update.latestRelease.tag_name.replace(/^v/, '');
-
-      if (currentVersion === latestVersion) {
-        return update.latestRelease;
-      }
-    }
-
-    return null;
-  });
-
-  const isClickable = $derived(showUpdateIndicator && release !== null);
-
-  onMount(async () => {
-    if (showUpdateIndicator && versionInfo) {
-      await update.checkForUpdates(versionInfo);
-    }
-  });
+  const versionInfo = $derived(update.version);
+  const release = $derived(update.release);
+  const isClickable = $derived(update.clickable);
 
   function handleVersionClick() {
     if (isClickable) {

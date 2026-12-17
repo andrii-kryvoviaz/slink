@@ -1,13 +1,10 @@
 import Input from './dropzone-input.svelte';
 import Overlay from './dropzone-overlay.svelte';
-import Root from './dropzone.svelte';
 
 export {
-  Root,
   Input,
   Overlay,
   //
-  Root as DropzoneRoot,
   Input as DropzoneInput,
   Overlay as DropzoneOverlay,
 };

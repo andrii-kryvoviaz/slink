@@ -30,7 +30,119 @@ async function includesSecret(page: Page, method: 'POST' | 'PUT') {
 test.describe('Admin SSO provider form validation', { tag: '@serial' }, () => {
   test.afterEach(({ api }) => deleteSsoProviders(api, SLUG_PREFIX));
 
-  test('disables Change during a provider creation and reconciles the persisted provider after leaving', async ({
+  test('another provider remains editable while an earlier editor update is pending', async ({
+    api,
+    page,
+    ssoSettingsPage,
+  }) => {
+    const first = await createSsoProvider(api, SLUG_PREFIX);
+    const second = await createSsoProvider(api, SLUG_PREFIX);
+    const release = Promise.withResolvers<void>();
+    const started = Promise.withResolvers<void>();
+    await page.route(
+      `**/api/admin/oauth/providers/${first.id}`,
+      async (route) => {
+        if (route.request().method() !== 'PUT') return route.fallback();
+        started.resolve();
+        await release.promise;
+        await route.continue();
+      },
+    );
+    try {
+      await ssoSettingsPage.gotoEdit(first.id);
+      await ssoSettingsPage.clientIdInput.fill('pending-first-client');
+      await ssoSettingsPage.updateProviderButton.click();
+      await started.promise;
+      await page
+        .getByRole('link', { name: 'Back to SSO', exact: true })
+        .click();
+      await ssoSettingsPage
+        .providerRow(second.slug)
+        .getByRole('button', { name: 'Provider actions', exact: true })
+        .click();
+      await page.getByText('Edit', { exact: true }).click();
+      await expect(ssoSettingsPage.clientIdInput).toHaveValue('e2e-client-id');
+      await expect(ssoSettingsPage.customProviderNameInput).toBeEditable();
+      await ssoSettingsPage.customProviderNameInput.fill(
+        'Independently updated provider',
+      );
+      const saved = page.waitForResponse(
+        (response) =>
+          new URL(response.url()).pathname ===
+            `/api/admin/oauth/providers/${second.id}` &&
+          response.request().method() === 'PUT' &&
+          response.ok(),
+      );
+      await ssoSettingsPage.updateProviderButton.click();
+      await saved;
+      await ssoSettingsPage.waitForList();
+      await expect(ssoSettingsPage.providerRow(second.slug)).toContainText(
+        'Independently updated provider',
+      );
+      const completed = page.waitForResponse(
+        (response) =>
+          new URL(response.url()).pathname ===
+            `/api/admin/oauth/providers/${first.id}` &&
+          response.request().method() === 'PUT',
+      );
+      release.resolve();
+      const response = await completed;
+      expect(response.ok()).toBe(true);
+      await response.finished();
+    } finally {
+      release.resolve();
+    }
+  });
+
+  test('the mounted provider list reconciles an editor update completed after returning to the list', async ({
+    api,
+    page,
+    ssoSettingsPage,
+  }) => {
+    const provider = await createSsoProvider(api, SLUG_PREFIX);
+    const release = Promise.withResolvers<void>();
+    const started = Promise.withResolvers<void>();
+    await page.route(
+      `**/api/admin/oauth/providers/${provider.id}`,
+      async (route) => {
+        if (route.request().method() !== 'PUT') return route.fallback();
+        started.resolve();
+        await release.promise;
+        await route.continue();
+      },
+    );
+    try {
+      await ssoSettingsPage.gotoEdit(provider.id);
+      await ssoSettingsPage.customProviderNameInput.fill(
+        'Updated while list remained mounted',
+      );
+      await ssoSettingsPage.updateProviderButton.click();
+      await started.promise;
+      await page
+        .getByRole('link', { name: 'Back to SSO', exact: true })
+        .click();
+      const row = ssoSettingsPage.providerRow(provider.slug);
+      await expect(row).toBeVisible();
+      await expect(row).not.toContainText(
+        'Updated while list remained mounted',
+      );
+      const saved = page.waitForResponse(
+        (response) =>
+          new URL(response.url()).pathname ===
+            `/api/admin/oauth/providers/${provider.id}` &&
+          response.request().method() === 'PUT' &&
+          response.ok(),
+      );
+      release.resolve();
+      await saved;
+      await expect(row).toContainText('Updated while list remained mounted');
+      await expect(page).toHaveURL(/\/admin\/settings\/sso$/);
+    } finally {
+      release.resolve();
+    }
+  });
+
+  test('keeps the submitted provider pending after its editable slug changes and reconciles after leaving', async ({
     page,
     api,
     ssoSettingsPage,
@@ -54,6 +166,9 @@ test.describe('Admin SSO provider form validation', { tag: '@serial' }, () => {
     try {
       await ssoSettingsPage.addProviderButton.click();
       await expect.poll(() => entered).toBe(true);
+      await expect(ssoSettingsPage.slugInput).toBeEditable();
+      await ssoSettingsPage.slugInput.fill(uniqueSsoSlug(SLUG_PREFIX));
+      await expect(ssoSettingsPage.addProviderButton).toBeDisabled();
       await expect(
         page.getByRole('button', { name: 'Change', exact: true }),
       ).toBeDisabled();

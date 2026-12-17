@@ -416,7 +416,7 @@ test.describe('Image info page actions', () => {
     });
   }
 
-  test('fresh same-image tags replace an earlier committed local assignment', async ({
+  test('picker membership after external untag matches the refetched image', async ({
     api,
     page,
     imageInfoPage,
@@ -441,7 +441,85 @@ test.describe('Image info page actions', () => {
     await expect
       .poll(() => api.content.getImageTagIds(imageId))
       .not.toContain(tagId);
+    await imageInfoPage.searchTags(name);
+    await expect(imageInfoPage.tagPickerItem(name)).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    );
   });
+
+  for (const setting of ['visibility', 'license']) {
+    test(
+      `owner image errors after navigation stay off the next page (${setting})`,
+      {
+        tag: setting === 'license' ? '@serial' : [],
+      },
+      async ({ api, page, imageInfoPage, settingsApi }) => {
+        if (setting === 'license')
+          await settingsApi.set('image', { enableLicensing: true });
+        const imageId = await api.content.uploadImage({
+          isPublic: setting === 'license',
+        });
+        await imageInfoPage.goto(imageId);
+        const origin = await page.evaluate(() => performance.timeOrigin);
+        const started = Promise.withResolvers<void>();
+        const release = Promise.withResolvers<void>();
+        const path = `/api/image/${imageId}`;
+        await page.route(`**${path}`, async (route) => {
+          if (route.request().method() !== 'PATCH') return route.fallback();
+          started.resolve();
+          await release.promise;
+          await route.fulfill({
+            status: 503,
+            json: { message: 'Temporary image update failure' },
+          });
+        });
+        try {
+          if (setting === 'visibility') {
+            await expect(async () => {
+              const request = page.waitForRequest(
+                (request) =>
+                  request.method() === 'PATCH' &&
+                  new URL(request.url()).pathname === path,
+                { timeout: 1000 },
+              );
+              await imageInfoPage.visibilityButton.click();
+              await request;
+            }).toPass({ timeout: 15000 });
+          } else {
+            await imageInfoPage.selectLicense('CC BY-SA');
+          }
+          await started.promise;
+          await page
+            .getByRole('link', { name: 'History', exact: true })
+            .click();
+          await expect(page).toHaveURL(/\/history$/);
+          expect(await page.evaluate(() => performance.timeOrigin)).toBe(
+            origin,
+          );
+
+          const failed = page.waitForResponse(
+            (response) =>
+              new URL(response.url()).pathname === path &&
+              response.status() === 503,
+          );
+          release.resolve();
+          await (await failed).finished();
+          await page.evaluate(
+            () =>
+              new Promise<void>((done) =>
+                requestAnimationFrame(() =>
+                  requestAnimationFrame(() => done()),
+                ),
+              ),
+          );
+          expect(await page.locator('[data-sonner-toast]').count()).toBe(0);
+        } finally {
+          release.resolve();
+        }
+      },
+    );
+  }
 
   test('saves a description and persists it across reload', async ({
     api,

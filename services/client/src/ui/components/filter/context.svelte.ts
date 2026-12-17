@@ -33,7 +33,6 @@ export class Search {
   #input?: HTMLInputElement;
 
   constructor(accessors: FilterSearchAccessors) {
-    if (!accessors) throw new Error('Search requires configuration.');
     this.#accessors = accessors;
   }
 
@@ -97,3 +96,5 @@ export class Search {
     }
   }
 }
+
+export const Current = context<Search | null>(null);

@@ -62,6 +62,7 @@ export const actions: Actions = {
 
     return {
       preferencesWasUpdated: true,
+      preferences,
     };
   },
 } satisfies Actions;

@@ -17,18 +17,10 @@
 
   let { previewUrl, value, on }: Props = $props();
 
-  let open = $state(false);
-
   const isSet = $derived(value !== 'none');
-
-  const handleChange = (filter: ImageFilter): void => {
-    on?.change(filter);
-    open = false;
-  };
 </script>
 
 <ChipPopover
-  bind:open
   state={isSet ? 'set' : 'ghost'}
   label={isSet ? FILTER_MAP[value].label : 'Filter'}
   removeLabel="Remove filter"
@@ -45,5 +37,16 @@
     />
   {/snippet}
 
-  <FilterPicker {previewUrl} {value} on={{ change: handleChange }} />
+  {#snippet children({ close })}
+    <FilterPicker
+      {previewUrl}
+      {value}
+      on={{
+        change: (filter) => {
+          on?.change(filter);
+          close();
+        },
+      }}
+    />
+  {/snippet}
 </ChipPopover>

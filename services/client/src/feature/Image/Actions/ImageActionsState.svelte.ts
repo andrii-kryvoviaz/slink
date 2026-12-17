@@ -1,7 +1,5 @@
-import { ApiClient } from '@slink/api';
 import { ShareFormatCopyState } from '@slink/feature/Image/ShareFormat/ShareFormatCopyState.svelte';
 import { copyImageWithFormat } from '@slink/feature/Image/ShareFormat/copyImageWithFormat';
-import { untrack } from 'svelte';
 
 import { downloadByLink, guard } from '#lib/utils/http/downloadByLink.js';
 import { createExclusiveToggle } from '#lib/utils/state/createExclusiveToggle.svelte.js';
@@ -15,12 +13,9 @@ import type { CollectionReference } from '@slink/api/Response/Collection/Collect
 
 import type { ShareFormat } from '@slink/lib/settings';
 import { use } from '@slink/lib/state';
-import {
-  createCollectionPickerState,
-  createImageTagPickerState,
-} from '@slink/lib/state/ImagePickerState.svelte';
 import { type Read, resource } from '@slink/lib/state/core/resource.svelte';
 import { Images } from '@slink/lib/state/entity';
+import { Shares } from '@slink/lib/state/shares.svelte';
 import { messages } from '@slink/lib/utils/i18n/messages/toast.language';
 
 export interface ImageActionsConfig {
@@ -36,6 +31,7 @@ export interface ImageActionsConfig {
 }
 
 export class ImageActionsState {
+  private readonly shares = use(Shares);
   private _config: ImageActionsConfig;
 
   private readonly images = use(Images);
@@ -60,10 +56,6 @@ export class ImageActionsState {
     'overflow',
   );
 
-  private _collectionPickerState = createCollectionPickerState();
-
-  private _tagPickerState = createImageTagPickerState();
-
   private _allowOnlyPublicImages = $derived(
     page.data.globalSettings?.image?.allowOnlyPublicImages || false,
   );
@@ -76,29 +68,11 @@ export class ImageActionsState {
 
   constructor(config: ImageActionsConfig) {
     this._config = config;
-    this.item = this.images.item(() => config.getImage().id);
+    this.item = this.images.item(() => config.getImage().id, config.getImage);
     this._share = resource(
       () => this._config.getImage().id,
-      (_signal, id) => ApiClient.image.shareImage(id, {}),
+      (_signal, id) => this.shares.issue({ imageId: id }),
     );
-
-    $effect(() => {
-      const image = this._config.getImage();
-      this._collectionPickerState.setImage(image.id, image.collectionIds ?? []);
-      this._tagPickerState.setImage(image.id, image.tagIds ?? []);
-    });
-
-    $effect(() => {
-      if (this._overlays.collection) {
-        untrack(() => this._collectionPickerState.load());
-      }
-    });
-
-    $effect(() => {
-      if (this._overlays.tag) {
-        untrack(() => this._tagPickerState.load());
-      }
-    });
 
     $effect(() => {
       return () => {
@@ -127,19 +101,12 @@ export class ImageActionsState {
     return this._overlays;
   }
 
-  get collectionPickerState() {
-    return this._collectionPickerState;
+  get collections() {
+    return this.item.collections;
   }
 
-  get tagPickerState() {
-    return this._tagPickerState;
-  }
-
-  readonly creating = $state({ collection: false, tag: false });
-
-  create(kind: 'collection' | 'tag') {
-    this.overlays.suspend();
-    this.creating[kind] = true;
+  get tags() {
+    return this.item.tags;
   }
 
   get visibilityAllowed(): boolean {
@@ -157,13 +124,7 @@ export class ImageActionsState {
 
   handleVisibilityChange = async (): Promise<void> => {
     const image = this._config.getImage();
-    const newValue = !(this.item.isPublic ?? image.isPublic);
-    try {
-      await this.images.setPublic(image.id, newValue);
-    } catch (error) {
-      if (this.images.active)
-        toast.error(messages.image.failedToUpdateVisibility);
-    }
+    await this.item.setPublic(!(this.item.isPublic ?? image.isPublic));
   };
 
   private _resolveShareUrl = async (imageId: string): Promise<string> => {
@@ -176,8 +137,7 @@ export class ImageActionsState {
     }
     if (imageId !== this._config.getImage().id)
       throw new DOMException('Share cancelled', 'AbortError');
-    await ApiClient.image.publishShare(outcome.value.shareId);
-    return routes.share.fromResponse(outcome.value);
+    return this.shares.publish({ share: outcome.value });
   };
 
   handleCopy = async (format: ShareFormat): Promise<void> => {
@@ -188,16 +148,8 @@ export class ImageActionsState {
   handleDelete = async (
     preserveOnDiskAfterDeletion: boolean,
   ): Promise<void> => {
-    const image = this._config.getImage();
-    try {
-      await this.images.remove(image.id, {
-        preserve: preserveOnDiskAfterDeletion,
-      });
-    } catch (error) {
-      if (this.images.active) toast.error(messages.image.failedToDelete);
-      return;
-    }
-    this._overlays.delete = false;
+    if (await this.item.remove(preserveOnDiskAfterDeletion))
+      this._overlays.delete = false;
   };
 }
 

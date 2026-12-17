@@ -23,9 +23,9 @@
   import type { BookmarkItem, ImageListingItem } from '@slink/api/Response';
 
   import { supportedViewModes } from '@slink/lib/settings';
+  import { use } from '@slink/lib/state';
   import { Bookmarks } from '@slink/lib/state/bookmarks.svelte';
   import * as listings from '@slink/lib/state/feed/listings';
-  import { use } from '@slink/lib/state/use';
   import { messages } from '@slink/lib/utils/i18n/messages/toast.language';
 
   import { toast } from '@slink/utils/ui/toast-sonner.svelte';

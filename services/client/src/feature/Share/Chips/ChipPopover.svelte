@@ -28,7 +28,7 @@
     leading?: Snippet;
     variant?: ChipPopoverVariant;
     contentClass?: string;
-    children: Snippet;
+    children: Snippet<[{ close: () => void }]>;
   }
 
   let {
@@ -45,6 +45,7 @@
   }: Props = $props();
 
   const mounted = new IsMounted();
+  const close = () => (open = false);
 </script>
 
 {#if !mounted.current}
@@ -77,7 +78,7 @@
       sideOffset={8}
       class={cn(ChipPopoverSurface({ variant }), contentClass)}
     >
-      {@render children()}
+      {@render children({ close })}
     </PopoverContent>
   </PopoverRoot>
 {/if}

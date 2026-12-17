@@ -1,5 +1,5 @@
 import { ApiClient } from '@slink/api';
-import { onDestroy } from 'svelte';
+import { onDestroy, untrack } from 'svelte';
 
 import { calendarDayKey } from '#lib/utils/date.svelte.js';
 
@@ -23,7 +23,8 @@ export class Notifications {
   readonly unread = new Unread();
   readonly feed: Feed<NotificationItem, NotificationFilterId>;
 
-  constructor({ listing }: Input) {
+  constructor(initial: () => Input) {
+    const { listing } = initial();
     const { key, paging, load } = listings.inbox;
     this.feed = new Feed<NotificationItem, NotificationFilterId>(
       {
@@ -45,6 +46,13 @@ export class Notifications {
       },
     );
     onDestroy(this.unread.cancel);
+    $effect(() => {
+      const listing = initial().listing;
+      untrack(() => {
+        if (listing?.data.length && !this.isFiltered)
+          void this.unread.refresh();
+      });
+    });
   }
 
   private async window(page: number, limit: number, signal: AbortSignal) {

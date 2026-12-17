@@ -1,6 +1,10 @@
 import { expect, test } from '../fixtures/auth.fixture';
-import { stripSsrComments } from '../helpers/ssr';
+import { unique } from '../helpers/accounts';
+import { provisionUser } from '../helpers/provisioning';
+import { signInContext } from '../helpers/session';
+import { beforeMount, stripSsrComments } from '../helpers/ssr';
 import { HistoryPage } from '../pages/HistoryPage';
+import { LayoutControls } from '../pages/LayoutControls';
 
 const limits = { default: 12, cookie: 96 } as const;
 
@@ -56,6 +60,45 @@ test.describe('History table cookie defaults', () => {
         },
         users: { pageSize: limits.cookie },
       });
+  });
+
+  test('concurrent History renders isolate each account’s images and table settings', async ({
+    browser,
+  }) => {
+    const sessions = await Promise.all(
+      [limits.default, limits.cookie].map(async (size) => {
+        const account = unique('history-render');
+        const api = await provisionUser(account);
+        const image = await api.content.uploadImage({ isPublic: false });
+        const context = await signInContext(browser, account);
+        return { context, image, size };
+      }),
+    );
+    try {
+      await Promise.all(
+        sessions.map(async ({ context, image, size }) => {
+          const page = await context.newPage();
+          const history = new HistoryPage(page);
+          await history.useTableView();
+          await new LayoutControls(page).setSettingCookie(
+            'table',
+            JSON.stringify({ history: { pageSize: size } }),
+          );
+          const check = async () => {
+            await expect(history.tableRowFor(image)).toBeVisible();
+            await expect(history.pageSizeButton(size)).toBeVisible();
+            for (const other of sessions) {
+              if (other.image !== image)
+                await expect(history.tableRowFor(other.image)).toHaveCount(0);
+            }
+          };
+          await beforeMount(page, HistoryPage.URL, check);
+          await check();
+        }),
+      );
+    } finally {
+      await Promise.all(sessions.map(({ context }) => context.close()));
+    }
   });
 
   test('a settings.table cookie on one request does not change the next request default', async ({

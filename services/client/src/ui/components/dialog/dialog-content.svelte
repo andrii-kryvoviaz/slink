@@ -3,7 +3,7 @@
   import { Dialog as DialogPrimitive } from 'bits-ui';
   import type { Snippet } from 'svelte';
 
-  import { provide } from '@slink/lib/state';
+  import { use } from '@slink/lib/state';
 
   import { type WithoutChildrenOrChild, cn } from '@slink/utils/ui/index.js';
 
@@ -42,7 +42,7 @@
     background?: ModalBackground;
   } = $props();
 
-  provide(Modal, {
+  use.provide(Modal, {
     get variant() {
       return variant;
     },

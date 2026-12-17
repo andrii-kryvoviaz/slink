@@ -1,8 +1,8 @@
 import type { Tag } from '@slink/api/Resources/TagResource';
 import type { CollectionResponse } from '@slink/api/Response';
 
-import { close, context, signal, use } from '@slink/lib/state';
-import { mutation } from '@slink/lib/state/core/mutation.svelte';
+import { context, use } from '@slink/lib/state';
+import { type Payload, mutation } from '@slink/lib/state/core/mutation.svelte';
 import { Collections, Images } from '@slink/lib/state/entity';
 import type { Batch } from '@slink/lib/state/upload/Batch.svelte';
 import { Queue } from '@slink/lib/state/upload/Queue.svelte';
@@ -37,8 +37,6 @@ export class Uploader {
   private readonly queue = use(Queue);
   private readonly images = use(Images);
   private readonly catalog = use(Collections);
-  private readonly session = signal();
-  private attached = true;
   private batch: Batch | null = $state.raw(null);
   private created: Collection | null = $state(null);
   readonly target: Target;
@@ -46,18 +44,41 @@ export class Uploader {
   collections: CollectionResponse[] = $state([]);
 
   private readonly create = mutation(
-    async (signal, name: string, batch: Batch) => {
+    async ({
+      signal,
+      name,
+      batch,
+    }: Payload<{ name: string; batch: Batch }>) => {
       signal.throwIfAborted();
       const ids = batch.ids;
       const collection = await this.catalog.create({
         name: name.trim() || 'Unnamed',
       });
-      signal.throwIfAborted();
-      if (this.current(batch))
+      if (this.batch === batch)
         this.created = { id: collection.id, name: collection.name };
       await this.assign(collection, ids, batch);
-      if (!this.current(batch)) return null;
+      if (this.batch !== batch) return null;
       return this.created;
+    },
+    {
+      error: (error, { batch }) => {
+        if (this.batch === batch) this.report(error);
+      },
+    },
+  );
+  private readonly upload = mutation(
+    ({ batch }: { batch: Batch }) => this.queue.run(batch),
+    {
+      key: ({ batch }) => batch,
+      success: async (_completed, { batch }) => {
+        if (this.batch !== batch) return;
+        if (batch.failed.length && !this.multiple) {
+          this.report(batch.failed[0].errorDetails);
+          return;
+        }
+        if (!batch.failed.length && batch.completed.length)
+          await this.finish(batch);
+      },
     },
   );
 
@@ -65,9 +86,6 @@ export class Uploader {
     this.target = this.access.target;
     if (this.target.kind === 'available')
       this.collections = [this.target.collection];
-    close(() => {
-      this.attached = false;
-    });
   }
 
   get uploads() {
@@ -136,14 +154,9 @@ export class Uploader {
     });
     this.batch = batch;
     this.created = null;
-    await this.queue.run(batch);
-    if (!this.current(batch)) return;
-    if (batch.failed.length && !this.multiple) {
-      this.report(batch.failed[0].errorDetails);
-      return;
-    }
-    if (!batch.failed.length && batch.completed.length)
-      await this.finish(batch);
+    try {
+      await this.upload({ batch });
+    } catch {}
   }
 
   cancel() {
@@ -173,18 +186,11 @@ export class Uploader {
 
   async combine(name: string) {
     const batch = this.batch;
-    if (
-      !batch?.ids.length ||
-      this.pending ||
-      this.create.pending ||
-      !this.current(batch)
-    )
-      return null;
+    if (!batch?.ids.length || this.pending || this.create.pending) return null;
     if (this.created) return this.created;
     try {
-      return await this.create(name, batch);
-    } catch (error) {
-      if (this.current(batch)) this.report(error);
+      return await this.create({ name, batch });
+    } catch {
       return null;
     }
   }
@@ -197,24 +203,17 @@ export class Uploader {
       await navigateToUrl(routes.collection.detail(this.created.id));
   }
 
-  private current(batch: Batch) {
-    return this.attached && !this.session.aborted && this.batch === batch;
-  }
-
   private async assign(collection: Collection, ids: string[], batch: Batch) {
-    if (!ids.length || this.session.aborted) return;
+    if (!ids.length) return;
     try {
-      const assignments = Object.fromEntries(
-        ids.map((id) => [id, { collectionIds: [collection.id] }]),
+      const result = await this.images.reassign(
+        ids.map((id) => ({ id })),
+        () => ({ collections: [collection] }),
       );
-      const changes = new Map(
-        ids.map((id) => [id, { collections: [collection] }]),
-      );
-      const result = await this.images.reassign(assignments, changes);
-      if (this.current(batch) && result.failed.length)
+      if (this.batch === batch && result.failed.length)
         toast.error(messages.collection.failedToAddImages);
     } catch (error) {
-      if (this.current(batch)) this.report(error);
+      if (this.images.active && this.batch === batch) this.report(error);
     }
   }
 

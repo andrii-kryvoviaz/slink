@@ -1,103 +1,112 @@
 import { ApiClient } from '@slink/api';
+import type { ApiKeyFormData } from '@slink/feature/User/ApiKey/types';
 
 import { ValidationException } from '@slink/api/Exceptions';
 import type {
-  ApiKeyResponse,
   CreateApiKeyRequest,
   CreateApiKeyResponse,
 } from '@slink/api/Resources/ApiKeyResource';
 
-import { signal } from '@slink/lib/state';
-import { mutation } from '@slink/lib/state/core/mutation.svelte';
+import { close, context, use } from '@slink/lib/state';
+import { command, mutation } from '@slink/lib/state/core/mutation.svelte';
 import { resource } from '@slink/lib/state/core/resource.svelte';
 import { messages } from '@slink/lib/utils/i18n/messages/toast.language';
 
 import { toast } from '@slink/utils/ui/toast-sonner.svelte';
 
 export class Keys {
-  private readonly owner = signal();
   private readonly listing = resource(
     () => undefined,
     () => ApiClient.apiKey.getApiKeys(),
   );
-  private _createdKey = $state<CreateApiKeyResponse | null>(null);
-  private _downloadCompleted = $state(false);
   readonly create = mutation(
-    (_signal: AbortSignal, data: CreateApiKeyRequest) =>
-      ApiClient.apiKey.createApiKey(data),
+    (data: CreateApiKeyRequest) => ApiClient.apiKey.createApiKey(data),
     {
-      success: async (created) => {
-        this._createdKey = created;
-        this._downloadCompleted = false;
+      key: (data) => data,
+      success: async () => {
         await this.listing.refresh();
-        if (!this.owner.aborted) toast.success(messages.apiKey.created);
-      },
-      error: (error) => {
-        if (!(error instanceof ValidationException))
-          toast.error(messages.apiKey.failedToCreate);
       },
     },
   );
-  readonly revoke = mutation(
-    (_signal: AbortSignal, id: string) => ApiClient.apiKey.revokeApiKey(id),
+  private readonly revocation = mutation(
+    ({ id }: { id: string }) => ApiClient.apiKey.revokeApiKey(id),
     {
-      key: (id: string) => id,
+      key: ({ id }) => id,
       success: async () => {
         await this.listing.refresh();
-        if (!this.owner.aborted) toast.success(messages.apiKey.revoked);
+        if (this.revocation.active) toast.success(messages.apiKey.revoked);
       },
       error: () => {
         toast.error(messages.apiKey.failedToRevoke);
       },
     },
   );
-  get apiKeys(): ApiKeyResponse[] {
+
+  readonly revoke;
+
+  constructor() {
+    const revocation = this.revocation;
+    this.revoke = command(
+      async (id: string) => {
+        if (revocation.has(id)) return false;
+        return revocation({ id }).then(
+          () => true,
+          () => false,
+        );
+      },
+      {
+        get pending() {
+          return revocation.pending;
+        },
+      },
+    );
+  }
+
+  get items() {
     return this.listing.value ?? [];
   }
-  get createdKey() {
-    return this._createdKey;
-  }
-  get isEmpty() {
-    return this.apiKeys.length === 0;
-  }
-  get isCreating() {
-    return this.create.pending;
-  }
-  get isRevoking() {
-    return this.revoke.pending;
-  }
-  get isLoading() {
+  get loading() {
     return this.listing.pending;
   }
-  get hasError() {
-    return this.listing.failed;
+}
+
+export const Input = context<{
+  readonly open: boolean;
+  dismiss: () => void;
+}>();
+
+export class Creation {
+  private readonly keys = use(Keys);
+  private readonly input = use(Input);
+  private secret = $state.raw<CreateApiKeyResponse | null>(null);
+  errors = $state<Record<string, string>>({});
+  draft = $state<ApiKeyFormData>({ name: '', expiresAt: null });
+
+  get created() {
+    return this.input.open ? this.secret : null;
   }
-  get error() {
-    return this.listing.error;
-  }
-  get isDownloadingConfig() {
-    return this.configuration.pending;
-  }
-  get downloadCompleted() {
-    return this._downloadCompleted;
-  }
-  async load() {
-    if (!this.listing.pending && !this.listing.ready) await this.listing.run();
-  }
-  async refresh() {
-    await this.listing.refresh();
-  }
-  findById(id: string) {
-    return this.apiKeys.find((key) => key.id === id);
-  }
-  clearCreatedKey() {
-    this._createdKey = null;
-  }
-  private readonly configuration = mutation(
-    (_signal: AbortSignal, base: string, key?: string) =>
-      ApiClient.apiKey.getShareXConfig(base, key),
+
+  readonly create = mutation(
+    (data: CreateApiKeyRequest) => this.keys.create(data),
+    {
+      success: (created) => {
+        if (!this.input.open) return;
+        this.secret = created;
+        toast.success(messages.apiKey.created);
+      },
+      error: (error) => {
+        if (!this.input.open) return;
+        if (error instanceof ValidationException) this.errors = error.fields;
+        else toast.error(messages.apiKey.failedToCreate);
+      },
+    },
+  );
+  readonly download = mutation(
+    ({ key }: { key: string }) =>
+      ApiClient.apiKey.getShareXConfig(window.location.origin, key),
     {
       success: (config) => {
+        if (!this.input.open) return;
         const blob = new Blob([JSON.stringify(config, null, 2)], {
           type: 'application/json',
         });
@@ -109,15 +118,35 @@ export class Keys {
         link.click();
         link.remove();
         URL.revokeObjectURL(url);
-        this._downloadCompleted = true;
+        this.dismiss();
       },
       error: () => {
-        toast.error(messages.apiKey.failedToGenerateConfig);
+        if (this.input.open)
+          toast.error(messages.apiKey.failedToGenerateConfig);
       },
     },
   );
-  async downloadShareXConfig(base: string, key?: string) {
-    this._downloadCompleted = false;
-    await this.configuration(base, key);
+
+  constructor() {
+    close(() => {
+      this.secret = null;
+    });
   }
+
+  readonly submit = async (form: ApiKeyFormData) => {
+    if (!this.input.open || this.create.pending) return;
+    this.errors = {};
+    const data: CreateApiKeyRequest = { name: form.name.trim() };
+    if (form.expiresAt) data.expiresAt = form.expiresAt.toISOString();
+    await this.create(data).catch(() => {});
+  };
+  readonly save = async () => {
+    const created = this.created;
+    if (!created || this.download.pending) return;
+    await this.download({ key: created.key }).catch(() => {});
+  };
+  readonly dismiss = () => {
+    this.secret = null;
+    this.input.dismiss();
+  };
 }

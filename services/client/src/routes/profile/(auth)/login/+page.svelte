@@ -12,6 +12,7 @@
   import { Notice } from '@slink/feature/Text';
   import { Button } from '@slink/ui/components/button';
   import { Input } from '@slink/ui/components/input';
+  import { untrack } from 'svelte';
 
   import { enhance } from '$app/forms';
   import Icon from '@iconify/svelte';
@@ -19,8 +20,8 @@
 
   import { OAuthProviderConfig } from '@slink/lib/auth/oauth';
   import { customization } from '@slink/lib/settings';
+  import { action } from '@slink/lib/utils/form/action.svelte';
 
-  import { withLoadingState } from '@slink/utils/form/withLoadingState';
   import { toast } from '@slink/utils/ui/toast-sonner.svelte';
 
   import type { ActionData, PageData } from './$types';
@@ -32,15 +33,9 @@
 
   let { form, data }: Props = $props();
 
-  let isLoading = $state(false);
-  let usernameValue = $state('');
+  let usernameValue = $state(untrack(() => form?.username ?? ''));
   let passwordValue = $state('');
 
-  $effect(() => {
-    if (form?.username) {
-      usernameValue = form.username;
-    }
-  });
   let showPassword = $state(false);
   let formElement = $state<HTMLFormElement>();
 
@@ -75,13 +70,19 @@
     }
   }
 
-  $effect(() => {
-    if (!form?.errors) return;
-
-    const errors = form.errors as Record<string, unknown>;
-    if (errors.credentials && typeof errors.credentials === 'string') {
-      toast.error(errors.credentials);
-    }
+  const submission = action({
+    initial: () => form,
+    failure: (data) => {
+      const errors = data.errors;
+      if (
+        typeof errors === 'object' &&
+        errors !== null &&
+        'credentials' in errors &&
+        typeof errors.credentials === 'string'
+      ) {
+        toast.error(errors.credentials);
+      }
+    },
   });
 </script>
 
@@ -127,7 +128,7 @@
         bind:this={formElement}
         class="space-y-5"
         method="POST"
-        use:enhance={withLoadingState((value) => (isLoading = value))}
+        use:enhance={submission}
         in:fade={{ duration: 400, delay: 200 }}
       >
         <Input
@@ -137,9 +138,7 @@
           autocomplete="username"
           placeholder="Enter your email or username"
           bind:value={usernameValue}
-          error={typeof form?.errors === 'object' && 'username' in form.errors
-            ? form.errors.username
-            : undefined}
+          error={submission.errors.username}
           variant="modern"
           size="lg"
           rounded="lg"
@@ -157,9 +156,7 @@
             autocomplete="current-password"
             placeholder="Enter your password"
             bind:value={passwordValue}
-            error={typeof form?.errors === 'object' && 'password' in form.errors
-              ? form.errors.password
-              : undefined}
+            error={submission.errors.password}
             variant="modern"
             size="lg"
             rounded="lg"
@@ -179,7 +176,7 @@
           size="lg"
           class="w-full mt-2 group"
           type="submit"
-          loading={isLoading}
+          loading={submission.pending}
         >
           Sign In
           {#snippet rightIcon()}

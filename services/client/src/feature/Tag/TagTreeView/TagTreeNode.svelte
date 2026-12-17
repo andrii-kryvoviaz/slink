@@ -9,7 +9,8 @@
 
   import type { Tag } from '@slink/api/Resources/TagResource';
 
-  import type { Tags } from '@slink/lib/state/feed/tags.svelte';
+  import { use } from '@slink/lib/state';
+  import { TagManager } from '@slink/lib/state/feed/tags.svelte';
   import { getTagLastSegment } from '@slink/lib/utils/tag';
 
   import Self from './TagTreeNode.svelte';
@@ -19,12 +20,10 @@
   interface Props {
     node: Tag;
     depth: number;
-    tags: Tags;
-    onDelete: (tag: Tag) => Promise<void>;
-    onMove: (tagId: string, newParentId: string | null) => Promise<void>;
   }
 
-  let { node, depth, tags, onDelete, onMove }: Props = $props();
+  let { node, depth }: Props = $props();
+  const tags = use(TagManager);
 
   const styles = $derived(tagTreeNodeVariants());
 
@@ -38,7 +37,7 @@
 </script>
 
 {#snippet meta()}
-  <TagTreeRowMeta tag={node} {onDelete} {onMove} />
+  <TagTreeRowMeta tag={node} />
 {/snippet}
 
 {#if hasChildren}
@@ -67,7 +66,7 @@
 
     <CollapsibleContent>
       {#each children as child (child.id)}
-        <Self node={child} depth={depth + 1} {tags} {onDelete} {onMove} />
+        <Self node={child} depth={depth + 1} />
       {/each}
     </CollapsibleContent>
   </Collapsible>

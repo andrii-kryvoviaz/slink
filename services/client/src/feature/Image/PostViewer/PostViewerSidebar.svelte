@@ -12,11 +12,11 @@
   import { page } from '$app/state';
   import Icon from '@iconify/svelte';
 
+  import { use } from '@slink/lib/state';
   import {
     type MediaItem,
     Viewer,
   } from '@slink/lib/state/PostViewerState.svelte';
-  import { use } from '@slink/lib/state/use';
 
   import CommentsSkeleton from './CommentsSkeleton.svelte';
   import PostViewerDescription from './PostViewerDescription.svelte';

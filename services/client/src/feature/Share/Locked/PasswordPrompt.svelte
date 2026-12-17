@@ -7,7 +7,9 @@
   import Icon from '@iconify/svelte';
   import { fade, fly } from 'svelte/transition';
 
-  import { createShareUnlockState } from './State.svelte';
+  import { use } from '@slink/lib/state';
+
+  import { Unlock, Input as UnlockInput } from './State.svelte';
 
   interface Props {
     shareId: string;
@@ -22,10 +24,13 @@
     inputRef?.focus();
   };
 
-  const unlock = createShareUnlockState({
-    shareId,
+  use.provide(UnlockInput, {
+    get shareId() {
+      return shareId;
+    },
     onFailure: focusInput,
   });
+  const unlock = use(Unlock);
 
   $effect(() => {
     void focusInput();

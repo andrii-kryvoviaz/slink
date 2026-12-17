@@ -1,20 +1,10 @@
 <script lang="ts">
-  import { ApiClient } from '@slink/api';
   import {
-    CollectionPickerList,
-    CreateCollectionDialog,
-  } from '@slink/feature/Collection';
-  import {
+    Actions,
     Batch,
-    BatchPickerAction,
-    DeleteAction,
-    DownloadAction,
     HistoryGridView,
     HistoryListView,
     SelectionActionBar,
-    VisibilityAction,
-    createBatchCollectionPickerState,
-    createBatchTagPickerState,
   } from '@slink/feature/Image';
   import { createHistoryColumns } from '@slink/feature/Image/History/HistoryDataTable/columns.svelte';
   import {
@@ -24,12 +14,7 @@
     PageHeader,
     ViewModeToggle,
   } from '@slink/feature/Layout';
-  import {
-    CreateTagDialog,
-    TagFilter,
-    TagMatchModeToggle,
-    TagPickerList,
-  } from '@slink/feature/Tag';
+  import { TagFilter, TagMatchModeToggle } from '@slink/feature/Tag';
   import * as Feed from '@slink/feeds/core';
   import { Button } from '@slink/ui/components/button';
   import { DataTable } from '@slink/ui/components/data-table';
@@ -42,11 +27,9 @@
   import type { Tag } from '@slink/api/Resources/TagResource';
 
   import { supportedViewModes } from '@slink/lib/settings';
-  import { resource } from '@slink/lib/state/core/resource.svelte';
+  import { use } from '@slink/lib/state';
+  import { Tags } from '@slink/lib/state/entity';
   import * as listings from '@slink/lib/state/feed/listings';
-
-  import { graceful } from '@slink/utils/async/graceful';
-  import { same } from '@slink/utils/object/same';
 
   import type { PageProps } from './$types';
 
@@ -54,20 +37,14 @@
 
   const settings = $derived(data.settings);
   const { feed, filter, selection } = listings.history.open(data);
-  const batch = new Batch(selection);
-  const collectionPicker = createBatchCollectionPickerState(batch);
-  const tagPicker = createBatchTagPickerState(batch);
+  use(Batch, selection);
   const columns = createHistoryColumns(selection, () => feed.items);
 
-  let picked = data.selectedTags;
-  const tags = resource(
+  let picked = $state.raw(data.selectedTags);
+  const tags = use(Tags).resolve(
     () => filter.current.tagIds,
-    (_signal, ids) => {
-      const known = picked.map((tag) => tag.id);
-      if (same(ids, known)) return Promise.resolve(picked);
-      return graceful(() => ApiClient.tag.getByIds(ids), []);
-    },
     data.selectedTags,
+    () => picked,
   );
   const active = $derived(filter.current.tagIds.length > 0);
 
@@ -229,54 +206,13 @@
       onCancel={() => selection.exit()}
     >
       {#snippet actions()}
-        <VisibilityAction
-          selectedCount={selection.count}
-          loading={batch.isLoading}
-          onAction={batch.updateVisibility}
-        />
-        <BatchPickerAction
-          icon="lucide:folder"
-          label="Collection"
-          confirmLabel="Add to Collection"
-          selectedCount={selection.count}
-          loading={batch.isLoading}
-          state={collectionPicker}
-        >
-          {#snippet children(collections, list)}
-            <CollectionPickerList {collections} {...list} />
-          {/snippet}
-        </BatchPickerAction>
-        <BatchPickerAction
-          icon="lucide:tag"
-          label="Tag"
-          confirmLabel="Assign Tags"
-          selectedCount={selection.count}
-          loading={batch.isLoading}
-          state={tagPicker}
-        >
-          {#snippet children(tags, list)}
-            <TagPickerList {tags} {...list} />
-          {/snippet}
-        </BatchPickerAction>
-        <DownloadAction loading={batch.isLoading} onAction={batch.download} />
+        <Actions.Visibility />
+        <Actions.Collection />
+        <Actions.Tag />
+        <Actions.Download />
         <div class="h-6 w-px bg-border"></div>
-        <DeleteAction
-          selectedCount={selection.count}
-          loading={batch.isLoading}
-          onAction={batch.delete}
-        />
+        <Actions.Delete />
       {/snippet}
     </SelectionActionBar>
   {/if}
-
-  <CreateCollectionDialog
-    bind:open={collectionPicker.creating}
-    onCreated={(item) => collectionPicker.picker.addItem(item)}
-    onClose={collectionPicker.resume}
-  />
-  <CreateTagDialog
-    bind:open={tagPicker.creating}
-    onCreated={(item) => tagPicker.picker.addItem(item)}
-    onClose={tagPicker.resume}
-  />
 </Feed.Root>

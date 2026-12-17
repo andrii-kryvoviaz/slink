@@ -6,14 +6,12 @@
     DropdownSimpleItem,
   } from '@slink/ui/components';
 
-  import { toast } from '#lib/utils/ui/toast-sonner.svelte.js';
   import Icon from '@iconify/svelte';
 
   import type { ImageListingItem } from '@slink/api/Response';
 
+  import { use } from '@slink/lib/state';
   import { Images } from '@slink/lib/state/entity';
-  import { use } from '@slink/lib/state/use';
-  import { messages } from '@slink/lib/utils/i18n/messages/toast.language';
 
   interface Props {
     image: ImageListingItem;
@@ -21,39 +19,26 @@
 
   let { image = $bindable() }: Props = $props();
 
-  const images = use(Images);
-  const item = images.item(() => image.id);
+  const item = use(Images).item(() => image.id);
 
   let deleteConfirmOpen = $state(false);
   let preserveOnDiskAfterDeletion = $state(false);
+  const target = $derived(image.id);
+  $effect(() => {
+    target;
+    deleteConfirmOpen = false;
+    preserveOnDiskAfterDeletion = false;
+  });
 
   const isGuestImage = $derived(image.owner.id === 'guest');
-
-  const handleVisibilityChange = async (value: boolean) => {
-    const id = image.id;
-    try {
-      await images.setPublic(id, value, true);
-    } catch (error) {
-      if (images.active) toast.error(messages.image.failedToUpdateVisibility);
-    }
-  };
 
   const handleImageDeletion = () => {
     deleteConfirmOpen = true;
   };
 
-  const confirmImageDeletion = async () => {
-    const id = image.id;
-    try {
-      await images.remove(id, {
-        preserve: preserveOnDiskAfterDeletion,
-        admin: true,
-      });
-    } catch (error) {
-      if (images.active) toast.error(messages.image.failedToDelete);
-      return;
-    }
-    deleteConfirmOpen = false;
+  const confirmImageDeletion = () => {
+    if (item.pending) return;
+    return item.admin.remove(preserveOnDiskAfterDeletion);
   };
 
   const cancelImageDeletion = () => {
@@ -68,7 +53,7 @@
       {#if !deleteConfirmOpen}
         <DropdownSimpleItem
           on={{
-            click: () => handleVisibilityChange(!image.attributes.isPublic),
+            click: () => item.admin.setPublic(!image.attributes.isPublic),
           }}
           closeOnSelect={false}
           loading={item.pending}

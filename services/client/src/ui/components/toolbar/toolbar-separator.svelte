@@ -11,15 +11,12 @@
   let { class: className, ...restProps }: SeparatorPrimitive.RootProps =
     $props();
 
-  const context = use(Toolbar, { optional: true });
+  const toolbar = use(Toolbar);
 </script>
 
 <SeparatorPrimitive.Root
   orientation="vertical"
   decorative
-  class={cn(
-    toolbarSeparatorVariants({ tone: context?.tone ?? 'dark' }),
-    className,
-  )}
+  class={cn(toolbarSeparatorVariants({ tone: toolbar.tone }), className)}
   {...restProps}
 />

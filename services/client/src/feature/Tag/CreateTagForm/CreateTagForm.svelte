@@ -8,33 +8,33 @@
 
   import type { CreateTagRequest, Tag } from '@slink/api/Resources/TagResource';
 
-  import { TagListState } from '@slink/lib/state/TagListState.svelte';
+  import { use } from '@slink/lib/state';
   import { submission } from '@slink/lib/state/core/submit.svelte';
+  import { Tags } from '@slink/lib/state/entity/tags';
 
   import { Key } from '@slink/utils/ui';
 
   interface Props {
-    open: boolean;
     onSubmit: (data: CreateTagRequest) => Promise<Tag>;
     onCreated: (item: Tag) => void | Promise<void>;
     onCancel: () => void;
     initialData?: { name?: string };
   }
 
-  let { open, onSubmit, onCreated, onCancel, initialData }: Props = $props();
+  let { onSubmit, onCreated, onCancel, initialData }: Props = $props();
 
   const submit = submission((data: CreateTagRequest) => onSubmit(data), {
     success: (item) => onCreated(item),
-    active: () => open,
   });
 
   let name = $state(initialData?.name ?? '');
   let selectedParentTagId = $state('');
 
-  const tagList = TagListState.create();
+  let term = $state<string | null>(null);
+  const tagList = use(Tags).query(() => term);
 
   const tagItems = $derived<ComboboxItem[]>(
-    (tagList?.tags ?? []).map((tag) => ({
+    tagList.items.map((tag) => ({
       value: tag.id,
       label: tag.name,
       description: tag.path,
@@ -42,7 +42,7 @@
   );
 
   const handleTagSearch = (query: string) => {
-    tagList?.load(query);
+    term = query;
   };
 
   function handleSubmit(event: Event) {
@@ -108,7 +108,7 @@
           bind:value={selectedParentTagId}
           placeholder="Search for parent tag..."
           onSearch={handleTagSearch}
-          loading={tagList?.isLoading ?? false}
+          loading={tagList.loading}
           clearable={true}
           emptyMessage="No matching tags found."
         />

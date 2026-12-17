@@ -5,19 +5,16 @@
 
   import Icon from '@iconify/svelte';
 
-  import {
-    type Visibility,
-    createVisibilityPreferenceState,
-  } from './VisibilityPreferenceState.svelte';
+  import { use } from '@slink/lib/state';
+  import { Preferences } from '@slink/lib/state/Preferences.svelte';
 
   interface Props {
-    visibility: Visibility;
     disabled?: boolean;
   }
 
-  let { visibility, disabled = false }: Props = $props();
+  let { disabled = false }: Props = $props();
 
-  const preference = createVisibilityPreferenceState(visibility);
+  const preference = use(Preferences);
 
   const visibilityRow = cva(
     'flex items-start gap-3 rounded-lg p-2.5 transition-colors',
@@ -48,10 +45,10 @@
       rounded="full"
       size="sm"
       class="min-w-[6.5rem]"
-      disabled={disabled || preference.isLoading}
-      onclick={() => preference.toggle()}
+      disabled={disabled || preference.saving}
+      onclick={() => preference.toggleVisibility()}
     >
-      {#if preference.isLoading}
+      {#if preference.saving}
         <Icon icon="svg-spinners:90-ring-with-bg" class="w-3.5 h-3.5" />
       {:else if preference.isPublic}
         <Icon icon="lucide:globe" class="w-3.5 h-3.5" />

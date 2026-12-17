@@ -1,28 +1,13 @@
-import { ApiClient } from '@slink/api';
-
-import { toast } from '#lib/utils/ui/toast-sonner.svelte.js';
 import { routes } from '#lib/utils/url/routes/index.js';
 
 import type { ShareFormat } from '@slink/lib/settings';
-import { messages } from '@slink/lib/utils/i18n/messages/toast.language';
 
 import { copyWithFormat } from './copyWithFormat';
-
-async function createShareUrl(id: string): Promise<string> {
-  try {
-    const share = await ApiClient.image.shareImage(id, {});
-    await ApiClient.image.publishShare(share.shareId);
-    return routes.share.fromResponse(share);
-  } catch (error) {
-    toast.error(messages.image.failedToGenerateShareLink);
-    throw error;
-  }
-}
 
 export async function copyImageWithFormat(
   image: { id: string; fileName: string },
   format: ShareFormat,
-  resolveShare: (id: string) => Promise<string> = createShareUrl,
+  resolveShare: (id: string) => Promise<string>,
 ): Promise<boolean> {
   const source = {
     content: () => routes.image.view(image.fileName, { absolute: true }),

@@ -32,7 +32,7 @@ export type TableKeySettings = TableState[keyof TableState];
 
 export type CookieSettings = Partial<Settings>;
 
-export const Preferences = context<() => UserSettings>();
+export const Appearance = context<() => UserSettings>();
 
 function fresh<K extends SettingsKey>(key: K): Settings[K] {
   return structuredClone(defaultSettings[key]);

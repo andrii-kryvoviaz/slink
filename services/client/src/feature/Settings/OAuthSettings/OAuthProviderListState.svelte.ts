@@ -1,12 +1,11 @@
-import { ApiClient } from '@slink/api';
 import { onDestroy } from 'svelte';
 
-import { invalidate } from '$app/navigation';
 import { SvelteMap } from 'svelte/reactivity';
 
 import type { OAuthProviderDetails } from '@slink/api/Resources/OAuthResource';
 
-import { mutation } from '@slink/lib/state/core/mutation.svelte';
+import { use } from '@slink/lib/state';
+import { Providers } from '@slink/lib/state/Providers.svelte';
 import { printErrorsAsToastMessage } from '@slink/lib/utils/ui/printErrorsAsToastMessage';
 
 import { same } from '@slink/utils/object/same';
@@ -19,46 +18,9 @@ export class OAuthProviderListState {
   private readonly entries = new SvelteMap<string, OAuthProviderDetails>();
   private order = $state<string[]>([]);
   private confirmation = $state<string | null>(null);
+  private writing = $state(false);
 
-  private readonly deletion = mutation(
-    (_signal: AbortSignal, id: string) => ApiClient.oauth.remove(id),
-    {
-      key: (id) => id,
-      success: async (_value, id) => {
-        this.revision += 1;
-        this.snapshot = undefined;
-        this.entries.delete(id);
-        this.order = this.order.filter((value) => value !== id);
-        await invalidate('app:settings');
-        await invalidate('app:sso-providers');
-      },
-    },
-  );
-  private readonly update = mutation(
-    (_signal: AbortSignal, id: string, enabled: boolean) =>
-      ApiClient.oauth.update(id, { enabled }),
-    {
-      key: (id) => id,
-      success: async () => {
-        this.revision += 1;
-        this.snapshot = undefined;
-        await invalidate('app:settings');
-        await invalidate('app:sso-providers');
-      },
-    },
-  );
-  private readonly move = mutation(
-    (_signal: AbortSignal, id: string, position: number) =>
-      ApiClient.oauth.move(id, position),
-    {
-      key: (id) => id,
-      success: async () => {
-        this.revision += 1;
-        this.snapshot = undefined;
-        await invalidate('app:sso-providers');
-      },
-    },
-  );
+  private readonly command = use(Providers);
 
   constructor(initial: OAuthProviderDetails[]) {
     this.apply(initial);
@@ -67,10 +29,10 @@ export class OAuthProviderListState {
     });
   }
   mark() {
-    return this.revision;
+    return this.revision + this.command.revision;
   }
   replace(values: OAuthProviderDetails[], mark: number) {
-    if (mark !== this.revision) return;
+    if (mark !== this.mark()) return;
     if (this.busy) {
       this.snapshot = { values, mark };
       return;
@@ -98,72 +60,83 @@ export class OAuthProviderListState {
       .filter((provider) => provider !== undefined);
   }
   private get busy() {
-    return this.deletion.pending || this.update.pending || this.move.pending;
+    return this.writing;
   }
   get deleteConfirmId() {
     return this.confirmation;
   }
   isDeleting(id: string) {
-    return this.deletion.has(id);
+    return this.command.remove.has(id);
+  }
+  pending(id: string) {
+    return this.writing || this.command.pending(id);
   }
   requestDelete(provider: OAuthProviderDetails) {
-    if (!this.busy) this.confirmation = provider.id;
+    if (!this.busy && !this.command.pending(provider.id))
+      this.confirmation = provider.id;
   }
   cancelDelete() {
     if (!this.busy) this.confirmation = null;
   }
   private error(cause: unknown) {
-    if (this.active && this.deletion.active && cause instanceof Error)
+    if (this.active && this.command.remove.active && cause instanceof Error)
       printErrorsAsToastMessage(cause);
   }
 
-  async confirmDelete(provider: OAuthProviderDetails) {
-    if (this.busy) return;
-    this.revision += 1;
+  private async write(run: () => Promise<void>) {
+    if (this.writing || !this.active) return;
+    this.writing = true;
+    this.revision++;
     this.snapshot = undefined;
     try {
-      await this.deletion(provider.id);
-      if (!this.active || !this.deletion.active) return;
+      await run();
+    } catch (error) {
+      this.error(error);
+    } finally {
+      this.writing = false;
+      if (this.active) this.flush();
+      else this.snapshot = undefined;
+    }
+  }
+  confirmDelete(provider: OAuthProviderDetails) {
+    if (this.busy || this.command.pending(provider.id)) return;
+    return this.write(async () => {
+      await this.command.remove(provider.id);
+      if (!this.active || !this.command.remove.active) return;
+      this.entries.delete(provider.id);
+      this.order = this.order.filter((id) => id !== provider.id);
       this.confirmation = null;
       toast.success('Provider deleted');
-    } catch (error) {
-      this.error(error);
-    } finally {
-      this.flush();
-    }
+    });
   }
-  async reorder(id: string, position: number) {
-    if (this.busy) return;
+  reorder(id: string, position: number) {
+    if (this.busy || this.command.pending(id)) return;
     const from = this.order.indexOf(id);
     if (from === -1 || from === position) return;
-    this.revision += 1;
-    this.snapshot = undefined;
     const previous = [...this.order];
-    this.order.splice(from, 1);
-    this.order.splice(position, 0, id);
-    try {
-      await this.move(id, position);
-    } catch (error) {
-      this.order = previous;
-      this.error(error);
-    } finally {
-      this.flush();
-    }
+    return this.write(async () => {
+      this.order.splice(from, 1);
+      this.order.splice(position, 0, id);
+      try {
+        await this.command.move(id, position);
+      } catch (error) {
+        this.order = previous;
+        throw error;
+      }
+    });
   }
-  async toggle(provider: OAuthProviderDetails, enabled: boolean) {
-    if (this.busy) return;
+  toggle(provider: OAuthProviderDetails, enabled: boolean) {
+    if (this.busy || this.command.pending(provider.id)) return;
     const previous = this.entries.get(provider.id);
     if (!previous) return;
-    this.revision += 1;
-    this.snapshot = undefined;
-    this.entries.set(provider.id, { ...previous, enabled });
-    try {
-      await this.update(provider.id, enabled);
-    } catch (error) {
-      this.entries.set(provider.id, previous);
-      this.error(error);
-    } finally {
-      this.flush();
-    }
+    return this.write(async () => {
+      this.entries.set(provider.id, { ...previous, enabled });
+      try {
+        await this.command.enable(provider.id, enabled);
+      } catch (error) {
+        this.entries.set(provider.id, previous);
+        throw error;
+      }
+    });
   }
 }

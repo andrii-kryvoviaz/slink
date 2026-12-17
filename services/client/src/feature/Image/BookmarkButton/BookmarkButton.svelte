@@ -7,9 +7,9 @@
   import { page } from '$app/state';
   import Icon from '@iconify/svelte';
 
+  import { use } from '@slink/lib/state';
   import { Bookmarks } from '@slink/lib/state/bookmarks.svelte';
   import { Images } from '@slink/lib/state/entity';
-  import { use } from '@slink/lib/state/use';
   import { messages } from '@slink/lib/utils/i18n/messages/toast.language';
 
   import {

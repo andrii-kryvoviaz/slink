@@ -2,7 +2,7 @@
   import { Banner, BannerContent, BannerIcon } from '@slink/feature/Layout';
   import { Link } from '@slink/ui/components/link';
 
-  import { use } from '@slink/lib/state/use';
+  import { use } from '@slink/lib/state';
 
   import { Exif } from './ExifNoticeState.svelte';
 

@@ -4,8 +4,8 @@
 
   import type { CollectionResponse } from '@slink/api/Response';
 
+  import { use } from '@slink/lib/state';
   import { Collections } from '@slink/lib/state/entity';
-  import { use } from '@slink/lib/state/use';
 
   interface Props {
     open: boolean;
@@ -37,11 +37,14 @@
     if (!value) close();
   }}
 >
-  <CreateCollectionForm
-    {open}
-    initialData={{ name: initialName }}
-    onSubmit={collection.create}
-    onCreated={close}
-    onCancel={() => close()}
-  />
+  {#if open}
+    {#key initialName}
+      <CreateCollectionForm
+        initialData={{ name: initialName }}
+        onSubmit={collection.create}
+        onCreated={close}
+        onCancel={() => close()}
+      />
+    {/key}
+  {/if}
 </Dialog>

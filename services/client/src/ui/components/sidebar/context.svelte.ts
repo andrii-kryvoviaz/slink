@@ -31,7 +31,6 @@ export class Sidebar {
   state = $derived.by(() => (this.open ? 'expanded' : 'collapsed'));
 
   constructor(props: SidebarStateProps) {
-    if (!props) throw new Error('Sidebar requires configuration.');
     this.setOpen = props.setOpen;
     this.props = props;
   }

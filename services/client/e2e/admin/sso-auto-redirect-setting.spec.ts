@@ -67,6 +67,88 @@ const attemptBlockedPick = async (page: Page, trigger: Locator) => {
 test.describe('Admin SSO auto-redirect setting', { tag: '@serial' }, () => {
   test.afterEach(({ api }) => deleteSsoProviders(api, SLUG_PREFIX));
 
+  test('keeps security edits made while an earlier save is in flight', async ({
+    page,
+    api,
+    settingsApi,
+    adminSettingsPage,
+  }) => {
+    await settingsApi.set('user', {
+      allowRegistration: false,
+      approvalRequired: false,
+      autoRedirectProviderId: null,
+    });
+    await adminSettingsPage.gotoSecurity();
+    await expect(page.locator('html[data-ready]')).toBeAttached();
+    await adminSettingsPage.toggleSetting('allowRegistration');
+    const hold = await holdFirstSettingsPost(page);
+    const saved = adminSettingsPage.saveUserSettings();
+    try {
+      await hold.intercepted;
+      await adminSettingsPage.toggleSetting('approvalRequired');
+      hold.release();
+      await saved;
+      expect((await api.settings.getSettings()).user.approvalRequired).toBe(
+        false,
+      );
+      await expect(adminSettingsPage.approvalRequiredSwitch).toHaveAttribute(
+        'aria-checked',
+        'true',
+      );
+      await adminSettingsPage.saveUserSettings();
+      expect((await api.settings.getSettings()).user.approvalRequired).toBe(
+        true,
+      );
+    } finally {
+      hold.release();
+      await saved.catch(() => undefined);
+      await page.unroute('**/api/settings');
+    }
+  });
+
+  test('saving auto-redirect keeps an unsaved security draft separate from confirmed user settings', async ({
+    page,
+    api,
+    settingsApi,
+    ssoSettingsPage,
+    adminSettingsPage,
+  }) => {
+    await settingsApi.set('user', {
+      allowRegistration: false,
+      approvalRequired: true,
+      autoRedirectProviderId: null,
+    });
+    const provider = await createSsoProvider(api, SLUG_PREFIX);
+    const before = (await api.settings.getSettings()).user;
+    await adminSettingsPage.gotoSecurity();
+    await expect(page.locator('html[data-ready]')).toBeAttached();
+    await adminSettingsPage.toggleSetting('allowRegistration');
+    await expect(adminSettingsPage.allowRegistrationSwitch).toHaveAttribute(
+      'aria-checked',
+      'true',
+    );
+    await page.locator('a[href="/admin/settings/sso"]').first().click();
+    await ssoSettingsPage.selectAutoRedirect(provider.name);
+    await expect
+      .poll(() => storedAutoRedirectProviderId(api))
+      .toBe(provider.id);
+    expect((await api.settings.getSettings()).user).toEqual({
+      ...before,
+      autoRedirectProviderId: provider.id,
+    });
+    await page.locator('a[href="/admin/settings/security"]').first().click();
+    await expect(adminSettingsPage.allowRegistrationSwitch).toHaveAttribute(
+      'aria-checked',
+      'true',
+    );
+    await adminSettingsPage.saveUserSettings();
+    expect((await api.settings.getSettings()).user).toEqual({
+      ...before,
+      allowRegistration: true,
+      autoRedirectProviderId: provider.id,
+    });
+  });
+
   test('offers None first, then enabled providers only', async ({
     page,
     api,
@@ -483,51 +565,71 @@ test.describe('Admin SSO auto-redirect setting', { tag: '@serial' }, () => {
     await expect(ssoSettingsPage.autoRedirectTrigger).toContainText('None');
   });
 
-  test('reverts the pick when the save fails', async ({
-    page,
-    api,
-    settingsApi,
-    ssoSettingsPage,
-  }) => {
-    await settingsApi.set('user', { autoRedirectProviderId: null });
+  for (const status of [500, 422]) {
+    test(
+      status === 500
+        ? 'reverts the pick when the save fails'
+        : 'reverts the pick and shows validation feedback when the save fails',
+      async ({ page, api, settingsApi, ssoSettingsPage }) => {
+        await settingsApi.set('user', { autoRedirectProviderId: null });
 
-    const stored = await createSsoProvider(api, SLUG_PREFIX);
-    const picked = await createSsoProvider(api, SLUG_PREFIX);
-    await settingsApi.set('user', { autoRedirectProviderId: stored.id });
+        const stored = await createSsoProvider(api, SLUG_PREFIX);
+        const picked = await createSsoProvider(api, SLUG_PREFIX);
+        await settingsApi.set('user', { autoRedirectProviderId: stored.id });
 
-    await page.route('**/api/settings', (route) => {
-      if (route.request().method() !== 'POST') return route.continue();
-      return route.fulfill({
-        status: 500,
-        contentType: 'application/json',
-        body: '{"error":{"message":"E2E forced failure"}}',
-      });
-    });
+        await page.route('**/api/settings', (route) => {
+          if (route.request().method() !== 'POST') return route.continue();
+          return route.fulfill({
+            status,
+            json: {
+              error: {
+                message: 'E2E forced failure',
+                violations:
+                  status === 422
+                    ? [
+                        {
+                          property: 'user.autoRedirectProviderId',
+                          message: 'E2E invalid redirect',
+                        },
+                      ]
+                    : [],
+              },
+            },
+          });
+        });
 
-    await ssoSettingsPage.gotoList();
-    await expect(ssoSettingsPage.autoRedirectTrigger).toContainText(
-      stored.name,
+        await ssoSettingsPage.gotoList();
+        await expect(ssoSettingsPage.autoRedirectTrigger).toContainText(
+          stored.name,
+        );
+
+        const failed = await ssoSettingsPage.selectAutoRedirect(picked.name);
+
+        expect(failed.status()).toBe(status);
+        await ssoSettingsPage.waitForToast();
+        if (status === 422)
+          await expect(ssoSettingsPage.getToast()).toContainText(
+            'E2E invalid redirect',
+          );
+        await expect(ssoSettingsPage.autoRedirectTrigger).toContainText(
+          stored.name,
+        );
+        expect(await storedAutoRedirectProviderId(api)).toBe(stored.id);
+
+        await page.unroute('**/api/settings');
+
+        const saved = await ssoSettingsPage.selectAutoRedirect(picked.name);
+
+        expect(saved.ok()).toBe(true);
+        await expect
+          .poll(() => storedAutoRedirectProviderId(api))
+          .toBe(picked.id);
+        await expect(ssoSettingsPage.autoRedirectTrigger).toContainText(
+          picked.name,
+        );
+      },
     );
-
-    const failed = await ssoSettingsPage.selectAutoRedirect(picked.name);
-
-    expect(failed.status()).toBe(500);
-    await ssoSettingsPage.waitForToast();
-    await expect(ssoSettingsPage.autoRedirectTrigger).toContainText(
-      stored.name,
-    );
-    expect(await storedAutoRedirectProviderId(api)).toBe(stored.id);
-
-    await page.unroute('**/api/settings');
-
-    const saved = await ssoSettingsPage.selectAutoRedirect(picked.name);
-
-    expect(saved.ok()).toBe(true);
-    await expect.poll(() => storedAutoRedirectProviderId(api)).toBe(picked.id);
-    await expect(ssoSettingsPage.autoRedirectTrigger).toContainText(
-      picked.name,
-    );
-  });
+  }
 
   test('blocks a second pick while the save is in flight', async ({
     page,
