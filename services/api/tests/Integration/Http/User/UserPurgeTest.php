@@ -17,6 +17,7 @@ use Slink\User\Domain\ValueObject\DisplayName;
 use Slink\User\Domain\ValueObject\Email;
 use Slink\User\Domain\ValueObject\OAuth\OAuthIdentity;
 use Slink\User\Domain\ValueObject\OAuth\OAuthSubject;
+use Tests\Integration\Http\Double\RivalImageStore;
 use Tests\Integration\Http\Double\StubOAuthAdapter;
 use Tests\Integration\Http\HttpTestCase;
 
@@ -242,6 +243,35 @@ final class UserPurgeTest extends HttpTestCase {
     self::assertSame(204, $purgeStatus, 'Purge failed: ' . (string) $this->client->getResponse()->getContent());
 
     self::assertSame(404, $this->apiRequest('GET', \sprintf('/api/collection/%s', $memberCollection)));
+  }
+
+  #[Test]
+  public function purgeDeletesEveryImageWhenOneSaveRacesAnotherWrite(): void {
+    $this->setAccessSettings([]);
+    $this->adminToken = $this->bootAdmin();
+    $memberId = $this->createUser('member@local.test', 'memberuser', self::PASSWORD);
+    $memberToken = $this->login('memberuser', self::PASSWORD);
+
+    $images = [];
+    for ($index = 0; $index < 3; $index++) {
+      $image = $this->uploadImage($memberToken, true);
+      $this->publishShare($memberToken, $this->createImageShare($memberToken, $image));
+      self::assertSame(200, $this->apiRequest('GET', \sprintf('/api/image/%s.png', $image)));
+      $images[] = $image;
+    }
+
+    /** @var RivalImageStore $store */
+    $store = static::getContainer()->get(RivalImageStore::class);
+    $store->rival(1);
+
+    $purgeStatus = $this->purge($this->adminToken, $memberId);
+    self::assertSame(204, $purgeStatus, 'Purge failed: ' . (string) $this->client->getResponse()->getContent());
+
+    foreach ($images as $image) {
+      self::assertSame(404, $this->apiRequest('GET', \sprintf('/api/image/%s.png', $image)), 'Image still served: ' . $image);
+    }
+
+    self::assertSame(0, $this->countRowsByColumn('image', 'user_id', $memberId));
   }
 
   #[Test]
