@@ -7,6 +7,7 @@ namespace Slink\Image\Application\Command\BatchImages;
 use Slink\Image\Application\Command\BatchImages\Operation\BatchImageOperationInterface;
 use Slink\Image\Domain\Repository\ImageStoreRepositoryInterface;
 use Slink\Shared\Application\Command\CommandHandlerInterface;
+use Slink\Shared\Application\Command\Conflict;
 use Slink\Shared\Domain\Exception\ForbiddenException;
 use Slink\Shared\Domain\ValueObject\ID;
 use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
@@ -39,18 +40,19 @@ final readonly class BatchImagesHandler implements CommandHandlerInterface {
 
     foreach ($command->imageIds() as $imageId) {
       try {
-        $id = ID::fromString($imageId);
-        $image = $this->imageRepository->get($id);
+        Conflict::retry(function () use ($imageId, $userID, $command, $activeOperations): void {
+          $image = $this->imageRepository->get(ID::fromString($imageId));
 
-        if (!$image->isOwnedBy($userID)) {
-          throw new ForbiddenException();
-        }
+          if (!$image->isOwnedBy($userID)) {
+            throw new ForbiddenException();
+          }
 
-        foreach ($activeOperations as $operation) {
-          $operation->apply($image, $command, $userID);
-        }
+          foreach ($activeOperations as $operation) {
+            $operation->apply($image, $command, $userID);
+          }
 
-        $this->imageRepository->store($image);
+          $this->imageRepository->store($image);
+        });
 
         $processed[] = $imageId;
       } catch (\Throwable $e) {

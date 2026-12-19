@@ -121,8 +121,11 @@ abstract class HttpTestCase extends WebTestCase {
       return;
     }
 
-    @\unlink(self::$readModelDb);
-    @\unlink(self::$eventStoreDb);
+    foreach ([self::$readModelDb, self::$eventStoreDb] as $database) {
+      foreach (['', '-wal', '-shm'] as $suffix) {
+        @\unlink($database . $suffix);
+      }
+    }
     new Filesystem()->remove($projectDir . '/var/functional-test/storage');
 
     $eventStoreConfig = self::$readModelDb . '.es_migrations.yaml';

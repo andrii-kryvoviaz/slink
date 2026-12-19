@@ -24,7 +24,7 @@ services:
   event_sauce.id_encoder: '@EventSauce\IdEncoding\IdEncoder'
 
   EventSauce\EventSourcing\MessageRepository:
-    class: EventSauce\MessageRepository\DoctrineMessageRepository\DoctrineMessageRepository
+    class: Slink\Shared\Infrastructure\Persistence\EventStore\Repository\MessageRepository
     arguments:
       $connection: '@doctrine.dbal.event_store_connection'
       $tableName: '%event_sauce.table_name%'

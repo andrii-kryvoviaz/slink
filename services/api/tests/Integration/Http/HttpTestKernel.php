@@ -4,11 +4,14 @@ declare(strict_types=1);
 
 namespace Tests\Integration\Http;
 
+use Slink\Image\Domain\Repository\ImageStoreRepositoryInterface;
 use Slink\Shared\Infrastructure\Kernel;
 use Symfony\Component\DependencyInjection\Compiler\CompilerPassInterface;
 use Symfony\Component\DependencyInjection\Compiler\PassConfig;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
+use Symfony\Component\DependencyInjection\Reference;
 use Tests\Integration\Http\Double\NullServerSentEventPublisher;
+use Tests\Integration\Http\Double\RivalImageStore;
 use Tests\Integration\Http\Double\StubOAuthAdapter;
 
 final class HttpTestKernel extends Kernel implements CompilerPassInterface {
@@ -22,6 +25,10 @@ final class HttpTestKernel extends Kernel implements CompilerPassInterface {
     parent::build($container);
 
     $container->addCompilerPass($this, PassConfig::TYPE_BEFORE_REMOVING, -1000);
+    $container->register(RivalImageStore::class)
+      ->setDecoratedService(ImageStoreRepositoryInterface::class)
+      ->setArguments([new Reference('.inner')])
+      ->setPublic(true);
   }
 
   #[\Override]

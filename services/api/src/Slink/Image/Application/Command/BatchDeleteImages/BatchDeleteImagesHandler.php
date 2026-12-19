@@ -6,6 +6,7 @@ namespace Slink\Image\Application\Command\BatchDeleteImages;
 
 use Slink\Image\Domain\Repository\ImageStoreRepositoryInterface;
 use Slink\Shared\Application\Command\CommandHandlerInterface;
+use Slink\Shared\Application\Command\Conflict;
 use Slink\Shared\Domain\ValueObject\ID;
 
 final readonly class BatchDeleteImagesHandler implements CommandHandlerInterface {
@@ -23,11 +24,11 @@ final readonly class BatchDeleteImagesHandler implements CommandHandlerInterface
 
     foreach ($command->imageIds() as $imageId) {
       try {
-        $id = ID::fromString($imageId);
-        $image = $this->imageRepository->get($id);
-
-        $image->delete($userID, $command->preserveOnDisk());
-        $this->imageRepository->store($image);
+        Conflict::retry(function () use ($imageId, $userID, $command): void {
+          $image = $this->imageRepository->get(ID::fromString($imageId));
+          $image->delete($userID, $command->preserveOnDisk());
+          $this->imageRepository->store($image);
+        });
 
         $deleted[] = $imageId;
       } catch (\Throwable $e) {

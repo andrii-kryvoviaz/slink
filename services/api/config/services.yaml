@@ -18,6 +18,7 @@ parameters:
     Slink\User\Domain\Exception\ApiKeyNotFoundException: 404
     Slink\Shared\Infrastructure\Exception\NotFoundException: 404
     Slink\Shared\Domain\Exception\DemoForbiddenException: 403
+    Slink\Shared\Domain\Exception\ConflictException: 409
     Slink\User\Domain\Exception\OidcDiscoveryException: 502
     Slink\Image\Infrastructure\ChunkedUpload\Exception\InvalidUploadTokenException: 401
     Slink\Image\Infrastructure\ChunkedUpload\Exception\ExpiredUploadTokenException: 410
@@ -31,6 +32,7 @@ parameters:
     401: 'Unauthorized'
     403: 'Forbidden'
     404: 'Not Found'
+    409: 'Conflict'
     410: 'Gone'
     413: 'Payload Too Large'
     422: 'Unprocessable Entity'
