@@ -22,7 +22,7 @@ export function getLicenseLabels(id: string): Labels {
       };
     case 'cc0':
       return {
-        title: localize('CC0'),
+        title: /* @wc-ignore */ 'CC0',
         name: localize('Public Domain Dedication (CC0)'),
         description: localize(
           'The creator has waived all rights and dedicated this work to the public domain. You can use it for any purpose without restriction.',
@@ -30,7 +30,7 @@ export function getLicenseLabels(id: string): Labels {
       };
     case 'cc-by':
       return {
-        title: localize('CC BY'),
+        title: /* @wc-ignore */ 'CC BY',
         name: localize('Attribution'),
         description: localize(
           'You may distribute, remix, adapt, and build upon this work, even commercially, as long as you credit the creator.',
@@ -38,7 +38,7 @@ export function getLicenseLabels(id: string): Labels {
       };
     case 'cc-by-sa':
       return {
-        title: localize('CC BY-SA'),
+        title: /* @wc-ignore */ 'CC BY-SA',
         name: localize('Attribution-ShareAlike'),
         description: localize(
           'You may remix, adapt, and build upon this work even commercially, as long as you credit the creator and license new creations under identical terms.',
@@ -46,7 +46,7 @@ export function getLicenseLabels(id: string): Labels {
       };
     case 'cc-by-nc':
       return {
-        title: localize('CC BY-NC'),
+        title: /* @wc-ignore */ 'CC BY-NC',
         name: localize('Attribution-NonCommercial'),
         description: localize(
           'You may remix, adapt, and build upon this work non-commercially, as long as you credit the creator.',
@@ -54,7 +54,7 @@ export function getLicenseLabels(id: string): Labels {
       };
     case 'cc-by-nc-sa':
       return {
-        title: localize('CC BY-NC-SA'),
+        title: /* @wc-ignore */ 'CC BY-NC-SA',
         name: localize('Attribution-NonCommercial-ShareAlike'),
         description: localize(
           'You may remix, adapt, and build upon this work non-commercially, as long as you credit the creator and license new creations under identical terms.',
@@ -62,7 +62,7 @@ export function getLicenseLabels(id: string): Labels {
       };
     case 'cc-by-nd':
       return {
-        title: localize('CC BY-ND'),
+        title: /* @wc-ignore */ 'CC BY-ND',
         name: localize('Attribution-NoDerivs'),
         description: localize(
           'You may copy and distribute this work, but not adapt it, as long as you credit the creator.',
@@ -70,7 +70,7 @@ export function getLicenseLabels(id: string): Labels {
       };
     case 'cc-by-nc-nd':
       return {
-        title: localize('CC BY-NC-ND'),
+        title: /* @wc-ignore */ 'CC BY-NC-ND',
         name: localize('Attribution-NonCommercial-NoDerivs'),
         description: localize(
           'You may copy and distribute this work non-commercially, but not adapt it, as long as you credit the creator.',

@@ -69,7 +69,7 @@
   </div>
 {/snippet}
 
-<PageTitle name="FAQ" />
+<PageTitle name={/* @wc-include */ 'FAQ'} />
 
 <div class="min-h-full">
   <div

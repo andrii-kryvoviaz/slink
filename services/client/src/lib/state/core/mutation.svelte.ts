@@ -78,7 +78,9 @@ export function mutation<Value, Input = void>(
   const closed = AbortSignal.any([controller.signal, account]);
   const pending = new SvelteMap<unknown, number>();
   const cancelled = () =>
+    // @wc-ignore
     new DOMException('Mutation owner closed', 'AbortError');
+  // @wc-ignore
   const dropped = new DOMException('Mutation call cancelled', 'AbortError');
 
   const start: Run<Input, Value> = async ({ input, signal }) => {

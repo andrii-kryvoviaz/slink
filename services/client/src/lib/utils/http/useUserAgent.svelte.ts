@@ -1,3 +1,4 @@
+// @wc-ignore-file
 type OS = 'macOS' | 'Windows' | 'Linux' | 'Android' | 'iOS' | 'Unknown';
 type Browser = 'Chrome' | 'Firefox' | 'Safari' | 'Edge' | 'Opera' | 'Unknown';
 

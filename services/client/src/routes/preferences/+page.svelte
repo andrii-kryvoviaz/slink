@@ -74,16 +74,16 @@
   ];
 
   const localeOptions = [
-    { value: Locale.EN, label: 'English' },
-    { value: Locale.DE, label: 'Deutsch' },
-    { value: Locale.ES, label: 'Español' },
-    { value: Locale.FR, label: 'Français' },
-    { value: Locale.IT, label: 'Italiano' },
-    { value: Locale.PL, label: 'Polski' },
-    { value: Locale.UK, label: 'Українська' },
-    { value: Locale.JA, label: '日本語' },
-    { value: Locale.ZH, label: '中文' },
-    { value: Locale.AR, label: 'العربية' },
+    { value: Locale.EN, label: /* @wc-ignore */ 'English' },
+    { value: Locale.DE, label: /* @wc-ignore */ 'Deutsch' },
+    { value: Locale.ES, label: /* @wc-ignore */ 'Español' },
+    { value: Locale.FR, label: /* @wc-ignore */ 'Français' },
+    { value: Locale.IT, label: /* @wc-ignore */ 'Italiano' },
+    { value: Locale.PL, label: /* @wc-ignore */ 'Polski' },
+    { value: Locale.UK, label: /* @wc-ignore */ 'Українська' },
+    { value: Locale.JA, label: /* @wc-ignore */ '日本語' },
+    { value: Locale.ZH, label: /* @wc-ignore */ '中文' },
+    { value: Locale.AR, label: /* @wc-ignore */ 'العربية' },
   ];
 
   const licenseOptions = $derived(

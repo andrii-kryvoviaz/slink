@@ -26,7 +26,7 @@ export class TagManager {
 
   readonly feed: Feed<Tag, Filter>;
   readonly tree = new Tree((error) =>
-    this._notify(error, 'Failed to load child tags. Please try again.'),
+    this._notify(error, messages.tag.failedToLoadChildren),
   );
 
   constructor(data: Input) {

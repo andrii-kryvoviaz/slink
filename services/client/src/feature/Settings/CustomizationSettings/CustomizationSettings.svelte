@@ -51,7 +51,7 @@
       <Input
         name="customizationSiteName"
         bind:value={model.value.siteName}
-        placeholder="Slink"
+        placeholder={/* @wc-ignore */ 'Slink'}
         maxlength={64}
         variant="modern"
         size="md"

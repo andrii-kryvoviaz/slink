@@ -9,6 +9,7 @@ import { use } from '@slink/lib/state';
 import { mutation } from '@slink/lib/state/core/mutation.svelte';
 import { failure, ignore, success } from '@slink/lib/state/core/operation';
 import { Providers } from '@slink/lib/state/entity';
+import { messages } from '@slink/lib/utils/i18n/messages/toast.language';
 
 import { printErrorsAsToastMessage } from '@slink/utils/ui/printErrorsAsToastMessage';
 import { toast } from '@slink/utils/ui/toast-sonner.svelte';
@@ -64,7 +65,11 @@ export class OAuthProviderFormState {
   ).pipe(
     ignore(),
     success((_value, { id }) => {
-      toast.success(id ? 'Provider updated' : 'Provider created');
+      if (id) {
+        toast.success(messages.provider.updated);
+        return;
+      }
+      toast.success(messages.provider.created);
     }),
     failure((error) => {
       if (error instanceof ValidationException)

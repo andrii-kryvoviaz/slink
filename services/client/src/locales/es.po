@@ -88,22 +88,18 @@ msgstr "Los usuarios aparecerán aquí una vez que se unan"
 msgid "View all users"
 msgstr "Ver todos los usuarios"
 
-#. 0: $response.meta.total
+#. 0: listing.meta?.total
 #: src/feature/Analytics/LatestUsers.svelte
 msgid "{0} total"
 msgstr "{0} total"
 
 #: src/feature/Analytics/UserAnalytics.svelte
-msgid "No Data"
-msgstr "Sin datos"
-
-#: src/feature/Analytics/UserAnalytics.svelte
 #: src/feature/Navigation/Sidebar/config.ts
+#: src/routes/admin/user/+page.svelte
 #: src/routes/admin/user/+page.svelte
 msgid "Users"
 msgstr "Usuarios"
 
-#: src/feature/Notification/NotificationThread/NotificationThread.svelte
 #: src/feature/Text/EditableText/EditableText.svelte
 #: src/ui/components/picker/picker-create-row.svelte
 msgid "Enter"
@@ -145,7 +141,7 @@ msgstr "Esta acción no se puede deshacer"
 #: src/feature/Collection/CollectionDeletePopover/CollectionDeletePopover.svelte
 #: src/feature/Collection/RemoveFromCollectionPopover/RemoveFromCollectionPopover.svelte
 #: src/feature/Comment/CommentDeleteConfirmation.svelte
-#: src/feature/Image/History/Actions/BatchPickerAction.svelte
+#: src/feature/Image/History/Actions/Picker.svelte
 #: src/feature/Image/History/BatchActionConfirmation.svelte
 #: src/feature/Image/History/BatchActionConfirmation.svelte
 #: src/feature/Image/History/BulkDeleteConfirmation.svelte
@@ -215,21 +211,14 @@ msgid "Update your collection details"
 msgstr "Actualiza los detalles de tu colección"
 
 #: src/feature/Collection/CreateCollectionForm.svelte
-#: src/feature/Collection/CreateCollectionModal.svelte
 msgid "Organize your images into a shareable collection"
 msgstr "Organiza tus imágenes en una colección para compartir"
 
 #: src/feature/Collection/CreateCollectionForm.svelte
-#: src/feature/Collection/CreateCollectionModal.svelte
 msgid "Collection Name"
 msgstr "Nombre de la colección"
 
-#: src/feature/Collection/CreateCollectionModal.svelte
-msgid "Description (Optional)"
-msgstr "Descripción (opcional)"
-
 #: src/feature/Collection/CreateCollectionForm.svelte
-#: src/feature/Collection/CreateCollectionModal.svelte
 msgid "What's this collection about?"
 msgstr "¿De qué trata esta colección?"
 
@@ -242,8 +231,6 @@ msgstr "Guardar cambios"
 
 #: src/feature/Collection/CreateCollectionForm.svelte
 #: src/feature/Collection/CreateCollectionForm.svelte
-#: src/feature/Collection/CreateCollectionModal.svelte
-#: src/feature/Collection/CreateCollectionModal.svelte
 msgid "Create Collection"
 msgstr "Crear colección"
 
@@ -290,29 +277,29 @@ msgstr "Buscar usuarios..."
 msgid "Search options"
 msgstr "Opciones de búsqueda"
 
-#: src/feature/Comment/CommentList.svelte
+#: src/feature/Comment/List.svelte
 #: src/feature/Image/PostViewer/CommentsSkeleton.svelte
 #: src/lib/utils/notification/NotificationFilters.language.ts
 msgid "Comments"
 msgstr "Comentarios"
 
-#: src/feature/Comment/CommentList.svelte
+#: src/feature/Comment/List.svelte
 msgid "Oldest first"
 msgstr "Más antiguos primero"
 
-#: src/feature/Comment/CommentList.svelte
+#: src/feature/Comment/List.svelte
 msgid "Newest first"
 msgstr "Más recientes primero"
 
-#: src/feature/Comment/CommentList.svelte
+#: src/feature/Comment/List.svelte
 msgid "No comments yet"
 msgstr "Aún no hay comentarios"
 
-#: src/feature/Comment/CommentList.svelte
+#: src/feature/Comment/List.svelte
 msgid "Be the first to comment"
 msgstr "Sé el primero en comentar"
 
-#: src/feature/Comment/CommentList.svelte
+#: src/feature/Comment/List.svelte
 msgid "Sign in to comment"
 msgstr "Inicia sesión para comentar"
 
@@ -395,12 +382,9 @@ msgstr "<0/> Crear cuenta"
 msgid "<0/> View History"
 msgstr "<0/> Ver historial"
 
-#: src/routes/bookmarks/+page.svelte
-msgid "Bookmarks | Slink"
-msgstr "Marcadores | Slink"
-
 #: src/feature/Navigation/Sidebar/config.ts
 #: src/lib/utils/notification/NotificationFilters.language.ts
+#: src/routes/bookmarks/+page.svelte
 #: src/routes/bookmarks/+page.svelte
 msgid "Bookmarks"
 msgstr "Marcadores"
@@ -409,7 +393,6 @@ msgstr "Marcadores"
 msgid "Your saved images from the community"
 msgstr "Tus imágenes guardadas de la comunidad"
 
-#: src/feature/Image/BookmarkersPanel/BookmarkersPanel.svelte
 #: src/routes/bookmarks/+page.svelte
 msgid "No bookmarks yet"
 msgstr "Aún no hay marcadores"
@@ -424,17 +407,10 @@ msgid "Remove bookmark"
 msgstr "Quitar marcador"
 
 #: src/routes/explore/+page.svelte
-msgid "Explore Gallery | Slink"
-msgstr "Explorar galería | Slink"
-
-#: src/routes/explore/+page.svelte
 msgid "No images found"
 msgstr "No se encontraron imágenes"
 
 #: src/routes/integrations/+page.svelte
-msgid "Integrations | Slink"
-msgstr "Integraciones | Slink"
-
 #: src/routes/integrations/+page.svelte
 msgid "Integrations"
 msgstr "Integraciones"
@@ -443,16 +419,13 @@ msgstr "Integraciones"
 msgid "Connect Slink with ShareX and other tools via API keys"
 msgstr "Conecta Slink con ShareX y otras herramientas mediante claves API"
 
-#: src/routes/notifications/+page.svelte
-msgid "Notifications | Slink"
-msgstr "Notificaciones | Slink"
-
 #: src/feature/Navigation/Sidebar/config.ts
+#: src/routes/notifications/+page.svelte
 #: src/routes/notifications/+page.svelte
 msgid "Notifications"
 msgstr "Notificaciones"
 
-#. 0: notificationFeed.unreadCount
+#. 0: unread.count
 #: src/routes/notifications/+page.svelte
 msgid "{0} unread"
 msgstr "{0} sin leer"
@@ -465,13 +438,10 @@ msgstr "<0/> Marcar todo como leído"
 msgid "All caught up"
 msgstr "Todo al día"
 
-#: src/routes/collections/+page.svelte
-msgid "Collections | Slink"
-msgstr "Colecciones | Slink"
-
+#: src/feature/Collection/CollectionPicker/CollectionPicker.svelte
 #: src/feature/Navigation/Sidebar/config.ts
 #: src/feature/Share/MyShares/SharesFilterBar/SharesFilterBar.svelte
-#: src/feature/Upload/Options/Collections.svelte
+#: src/routes/collections/+page.svelte
 #: src/routes/collections/+page.svelte
 msgid "Collections"
 msgstr "Colecciones"
@@ -495,15 +465,6 @@ msgstr "Contraseña cambiada correctamente"
 #: src/lib/utils/i18n/messages/toast.language.ts
 msgid "Profile updated successfully"
 msgstr "Perfil actualizado correctamente"
-
-#. 0: itemsFeed.collection?.name ?? 'Collection'
-#. 0: data.status === 'active' ? 'Account Approved' \\: 'Awaiting Approval'
-#. 0: user.displayName
-#: src/routes/collection/[id]/+page.svelte
-#: src/routes/profile/(auth)/awaiting-approval/+page.svelte
-#: src/routes/profile/+page.svelte
-msgid "{0} | Slink"
-msgstr "{0} | Slink"
 
 #: src/routes/profile/+page.svelte
 msgid "Profile Settings"
@@ -610,6 +571,7 @@ msgstr "Explorar"
 
 #: src/feature/Navigation/Sidebar/config.ts
 #: src/routes/preferences/+page.svelte
+#: src/routes/upload/+page.svelte
 msgid "Upload"
 msgstr "Subir"
 
@@ -617,11 +579,8 @@ msgstr "Subir"
 msgid "Preferences updated successfully"
 msgstr "Preferencias actualizadas correctamente"
 
-#: src/routes/preferences/+page.svelte
-msgid "Preferences | Slink"
-msgstr "Preferencias | Slink"
-
 #: src/feature/Navigation/Sidebar/NavUser.svelte
+#: src/routes/preferences/+page.svelte
 #: src/routes/preferences/+page.svelte
 msgid "Preferences"
 msgstr "Preferencias"
@@ -692,10 +651,6 @@ msgstr "Sincronizar con imágenes existentes"
 msgid "Apply this license to all your existing images"
 msgstr "Aplica esta licencia a todas tus imágenes existentes"
 
-#: src/routes/upload/+page.svelte
-msgid "Upload | Slink"
-msgstr "Subir | Slink"
-
 #: src/feature/Settings/AccessSettings/AccessSettings.svelte
 #: src/feature/Upload/GuestBanner/GuestBanner.svelte
 msgid "Guest Upload"
@@ -708,6 +663,7 @@ msgstr "Puedes subir imágenes sin una cuenta, pero considera iniciar sesión pa
 #: src/feature/Navigation/Navbar/Navbar.svelte
 #: src/feature/Upload/GuestBanner/GuestBanner.svelte
 #: src/routes/profile/(auth)/awaiting-approval/+page.svelte
+#: src/routes/profile/(auth)/login/+page.svelte
 #: src/routes/profile/(auth)/login/+page.svelte
 #: src/routes/profile/(auth)/signup/+page.svelte
 msgid "Sign In"
@@ -726,9 +682,6 @@ msgid "Get Started"
 msgstr "Comenzar"
 
 #: src/routes/tags/+page.svelte
-msgid "My Tags | Slink"
-msgstr "Mis etiquetas | Slink"
-
 #: src/routes/tags/+page.svelte
 msgid "My Tags"
 msgstr "Mis etiquetas"
@@ -747,9 +700,6 @@ msgid "No tags found"
 msgstr "No se encontraron etiquetas"
 
 #: src/routes/history/+page.svelte
-msgid "Upload History | Slink"
-msgstr "Historial de subidas | Slink"
-
 #: src/routes/history/+page.svelte
 msgid "Upload History"
 msgstr "Historial de subidas"
@@ -762,20 +712,22 @@ msgstr "Visualiza y administra tus imágenes subidas"
 msgid "View More"
 msgstr "Ver más"
 
-#: src/routes/collection/[id]/+page.svelte
-#: src/routes/history/+page.svelte
+#: src/feature/Image/History/Actions/Collection.svelte
+#: src/routes/collection/[id]/Collection.svelte
+#: src/routes/collection/[id]/Collection.svelte
+#: src/routes/collection/[id]/Collection.svelte
 msgid "Collection"
 msgstr "Colección"
 
-#: src/routes/history/+page.svelte
+#: src/feature/Image/History/Actions/Collection.svelte
 msgid "Add to Collection"
 msgstr "Agregar a colección"
 
-#: src/routes/history/+page.svelte
+#: src/feature/Image/History/Actions/Tag.svelte
 msgid "Tag"
 msgstr "Etiqueta"
 
-#: src/routes/history/+page.svelte
+#: src/feature/Image/History/Actions/Tag.svelte
 msgid "Assign Tags"
 msgstr "Asignar etiquetas"
 
@@ -807,21 +759,16 @@ msgstr "Error al cargar las colecciones"
 msgid "Failed to load tags"
 msgstr "Error al cargar las etiquetas"
 
-#: src/lib/state/TagFeed.svelte.ts
-msgid "Failed to create tag. Please try again."
-msgstr "Error al crear la etiqueta. Por favor, inténtalo de nuevo."
-
-#: src/lib/state/TagFeed.svelte.ts
+#: src/lib/state/feed/tags.svelte.ts
 msgid "Failed to move tag. Please try again."
 msgstr "Error al mover la etiqueta. Por favor, inténtalo de nuevo."
 
-#: src/lib/state/TagFeed.svelte.ts
+#: src/lib/state/feed/tags.svelte.ts
 msgid "Failed to delete tag. Please try again."
 msgstr "Error al eliminar la etiqueta. Por favor, inténtalo de nuevo."
 
 #: src/feature/Upload/CollectionPrompt/CollectionPrompt.svelte
 #: src/feature/Upload/CollectionPrompt/CollectionPrompt.svelte
-#: src/lib/state/UploadPageState.svelte.ts
 msgid "Unnamed"
 msgstr "Sin nombre"
 
@@ -833,11 +780,12 @@ msgstr "Ocultar contraseña"
 msgid "Show password"
 msgstr "Mostrar contraseña"
 
-#: src/feature/Action/LoadMoreButton/LoadMoreButton.svelte
+#: src/feeds/core/layout/More.svelte
 msgid "Load More"
 msgstr "Cargar más"
 
 #: src/feature/Action/RefreshButton/RefreshButton.svelte
+#: src/feature/Comment/List.svelte
 msgid "Refresh"
 msgstr "Actualizar"
 
@@ -849,6 +797,7 @@ msgstr "Inicia sesión para agregar imágenes a colecciones"
 msgid "You can only add your own images to collections"
 msgstr "Solo puedes agregar tus propias imágenes a las colecciones"
 
+#: src/feature/Image/Actions/ImageCollectionAction/ImageCollectionAction.svelte
 #: src/feature/Image/Actions/ImageCollectionAction/ImageCollectionAction.svelte
 #: src/feature/Image/Actions/ImageCollectionAction/ImageCollectionAction.svelte
 #: src/feature/Image/History/HistoryActionsMenu.svelte
@@ -900,13 +849,11 @@ msgstr "La imagen permanecerá en tu biblioteca"
 
 #: src/feature/Image/Actions/DownloadZoneAction/DownloadZoneAction.svelte
 #: src/feature/Image/DownloadButton/DownloadButton.svelte
-#: src/feature/Image/DownloadButton/DownloadButton.svelte
 msgid "Download image"
 msgstr "Descargar imagen"
 
 #: src/feature/Image/Actions/DownloadZoneAction/DownloadZoneAction.svelte
 #: src/feature/Image/Actions/DownloadZoneAction/DownloadZoneAction.svelte
-#: src/feature/Image/DownloadButton/DownloadButton.svelte
 #: src/feature/Image/DownloadButton/DownloadButton.svelte
 #: src/feature/Image/History/Actions/DownloadAction.svelte
 #: src/feature/Image/History/HistoryActionsMenu.svelte
@@ -918,6 +865,7 @@ msgstr "Descargar"
 msgid "Delete image"
 msgstr "Eliminar imagen"
 
+#: src/feature/Image/Actions/ImageTagAction/ImageTagAction.svelte
 #: src/feature/Image/Actions/ImageTagAction/ImageTagAction.svelte
 #: src/feature/Image/Actions/ImageTagAction/ImageTagAction.svelte
 #: src/feature/Image/History/HistoryActionsMenu.svelte
@@ -998,17 +946,13 @@ msgstr "Guardar"
 msgid "Bookmarked"
 msgstr "En favoritos"
 
-#: src/feature/Image/BookmarkersPanel/BookmarkersPanel.svelte
-msgid "Failed to load bookmarks"
-msgstr "Error al cargar los favoritos"
-
 #: src/feature/Image/Description/ImageDescription.svelte
-#: src/routes/collection/[id]/+page.svelte
+#: src/routes/collection/[id]/Collection.svelte
 msgid "Add a description..."
 msgstr "Agregar una descripción..."
 
 #: src/feature/Image/Description/ImageDescription.svelte
-#: src/routes/collection/[id]/+page.svelte
+#: src/routes/collection/[id]/Collection.svelte
 msgid "Click to add a description..."
 msgstr "Haz clic para agregar una descripción..."
 
@@ -1081,11 +1025,13 @@ msgstr "Seleccionar todo"
 msgid "{0} selected"
 msgstr "{0} seleccionado(s)"
 
-#: src/routes/history/+page.svelte
+#: src/feature/Image/History/HistoryGridView/HistoryGridView.svelte
+#: src/feature/Image/History/HistoryListView/HistoryListView.svelte
 msgid "Deselect image"
 msgstr "Deseleccionar imagen"
 
-#: src/routes/history/+page.svelte
+#: src/feature/Image/History/HistoryGridView/HistoryGridView.svelte
+#: src/feature/Image/History/HistoryListView/HistoryListView.svelte
 msgid "Select image"
 msgstr "Seleccionar imagen"
 
@@ -1147,10 +1093,6 @@ msgid "Markdown"
 msgstr "Markdown"
 
 #: src/feature/Image/ShareFormat/shareFormats.language.ts
-msgid "BBCode"
-msgstr "BBCode"
-
-#: src/feature/Image/ShareFormat/shareFormats.language.ts
 msgid "Image Content"
 msgstr "Contenido de imagen"
 
@@ -1204,7 +1146,7 @@ msgid "New: {0} × {1}"
 msgstr "Nuevo: {0} × {1}"
 
 #: src/feature/Navigation/Sidebar/config.ts
-#: src/feature/Upload/Options/Tags.svelte
+#: src/feature/Tag/TagPicker/TagPicker.svelte
 msgid "Tags"
 msgstr "Etiquetas"
 
@@ -1232,7 +1174,7 @@ msgstr "Cerrar notificación"
 #: src/feature/User/ApiKey/CreatedKeyDisplay.svelte
 #: src/ui/components/action-popover/action-popover-content.svelte
 #: src/ui/components/dialog/dialog-content.svelte
-#: src/ui/components/picker/ImageItemPicker.svelte
+#: src/ui/components/picker/picker.svelte
 #: src/ui/components/sheet/sheet-content.svelte
 #: src/ui/components/sonner/toasts/BaseToast.svelte
 #: src/ui/components/sonner/toasts/ErrorToast.svelte
@@ -1255,7 +1197,7 @@ msgstr "Esta imagen es visible públicamente"
 msgid "This image is private"
 msgstr "Esta imagen es privada"
 
-#: src/feature/Settings/CustomizationSettings/CustomizationSettings.svelte
+#: src/lib/settings/Customization.svelte.ts
 msgid "Slink"
 msgstr "Slink"
 
@@ -1388,6 +1330,7 @@ msgstr "WEBP (Recomendado)"
 #: src/feature/Navigation/Sidebar/config.ts
 #: src/feature/Settings/ImageSettings/ImageSettings.svelte
 #: src/routes/admin/settings/+page.svelte
+#: src/routes/admin/settings/image/+page.svelte
 msgid "Image Settings"
 msgstr "Imágenes"
 
@@ -1471,7 +1414,7 @@ msgstr "Incluir imágenes animadas (GIF, WebP/AVIF animado) en la conversión"
 msgid "Processing animated images is CPU-intensive and may slow down uploads."
 msgstr "El procesamiento de imágenes animadas consume muchos recursos de CPU y puede ralentizar las cargas."
 
-#. 0: settings.targetFormat?.toUpperCase()
+#. 0: model.value.targetFormat?.toUpperCase()
 #: src/feature/Settings/ImageSettings/ImageSettings.svelte
 msgid "Converting to {0} will result in loss of animation."
 msgstr "Convertir a {0} resultará en la pérdida de la animación."
@@ -1515,7 +1458,6 @@ msgstr "Limpiando caché..."
 
 #: src/feature/Settings/ResetSettingConfirmation/ResetSettingConfirmation.svelte
 #: src/feature/Settings/ResetSettingConfirmation/ResetSettingPopover.svelte
-#: src/feature/Settings/SettingsPane/SettingItem.svelte
 msgid "Reset Setting"
 msgstr "Restablecer ajuste"
 
@@ -1551,11 +1493,11 @@ msgstr "¿Restablecer <0/> del valor actual al predeterminado?"
 msgid "Reset <0/> to its default value?"
 msgstr "¿Restablecer <0/> a su valor predeterminado?"
 
-#: src/feature/Settings/OAuthSettings/OAuthProviderFormState.svelte.ts
+#: src/lib/utils/i18n/messages/toast.language.ts
 msgid "Provider updated"
 msgstr "Proveedor actualizado"
 
-#: src/feature/Settings/OAuthSettings/OAuthProviderFormState.svelte.ts
+#: src/lib/utils/i18n/messages/toast.language.ts
 msgid "Provider created"
 msgstr "Proveedor creado"
 
@@ -1637,7 +1579,7 @@ msgstr "Actualizar proveedor"
 msgid "Add Provider"
 msgstr "Agregar proveedor"
 
-#: src/feature/Settings/OAuthSettings/OAuthProviderListState.svelte.ts
+#: src/lib/utils/i18n/messages/toast.language.ts
 msgid "Provider deleted"
 msgstr "Proveedor eliminado"
 
@@ -1664,7 +1606,7 @@ msgstr "Restablecer a <0/>"
 
 #: src/feature/Image/Share/Card.svelte
 #: src/feature/Settings/ShareSettings/ShareSettings.svelte
-#: src/routes/collection/[id]/+page.svelte
+#: src/routes/collection/[id]/Collection.svelte
 msgid "Share"
 msgstr "Publicar"
 
@@ -1897,11 +1839,6 @@ msgstr "Estás ejecutando la última versión de Slink. Aquí están las notas d
 msgid "Current Version"
 msgstr "Versión actual"
 
-#. 0: currentVersion
-#: src/feature/Settings/Version/ReleaseModal.svelte
-msgid "v{0}"
-msgstr "v{0}"
-
 #: src/feature/Settings/Version/ReleaseModal.svelte
 msgid "Up to date"
 msgstr "Actualizado"
@@ -1923,7 +1860,7 @@ msgstr "<0/> Ver en GitHub"
 msgid "Latest"
 msgstr "Más reciente"
 
-#. 0: UpdateCheckState.hasUpdate ? 'update details' \\: 'release notes'
+#. 0: update.hasUpdate ? 'update details' \\: 'release notes'
 #: src/feature/Settings/Version/Version.svelte
 msgid "Click to view {0}"
 msgstr "Haz clic para ver {0}"
@@ -2008,7 +1945,7 @@ msgstr "Acciones de etiqueta"
 msgid "Move"
 msgstr "Mover"
 
-#. 0: selectedCount === 1 ? 'Image' \\: 'Images'
+#. 0: batch.selectedItemCount === 1 ? 'Image' \\: 'Images'
 #: src/feature/Image/History/Actions/DeleteAction.svelte
 msgid "Delete {0}"
 msgstr "Eliminar {0}"
@@ -2070,7 +2007,7 @@ msgstr "<0/> — El proveedor y su configuración serán eliminados"
 msgid "Search and select tags"
 msgstr "Buscar y seleccionar etiquetas"
 
-#: src/feature/Tag/TagPicker/TagPickerList.svelte
+#: src/feature/Tag/TagPicker/TagPicker.svelte
 msgid "Root"
 msgstr "Raíz"
 
@@ -2120,17 +2057,13 @@ msgstr "Copiar al portapapeles"
 msgid "Click to add..."
 msgstr "Haz clic para agregar..."
 
-#: src/feature/Text/Heading/Heading.svelte
-msgid "Heading"
-msgstr "Encabezado"
-
 #. 0: segment.text
 #: src/feature/Text/HashtagText/HashtagText.svelte
 msgid "Click to search for {0}"
 msgstr "Haz clic para buscar {0}"
 
-#: src/feature/Upload/Options/Collections.svelte
-#: src/feature/Upload/Options/Tags.svelte
+#: src/feature/Collection/CollectionPicker/CollectionPicker.svelte
+#: src/feature/Tag/TagPicker/TagPicker.svelte
 msgid "Add more"
 msgstr "Agregar más"
 
@@ -2189,11 +2122,8 @@ msgstr "<0/> Usuario"
 msgid "<0/> You"
 msgstr "<0/> Tú"
 
-#: src/routes/admin/dashboard/+page.svelte
-msgid "Dashboard | Slink"
-msgstr "Panel | Slink"
-
 #: src/feature/Navigation/Sidebar/config.ts
+#: src/routes/admin/dashboard/+page.svelte
 #: src/routes/admin/dashboard/+page.svelte
 msgid "Dashboard"
 msgstr "Panel"
@@ -2208,6 +2138,7 @@ msgstr "Configura los proveedores de almacenamiento, la configuración de caché
 
 #: src/feature/Navigation/Sidebar/config.ts
 #: src/routes/admin/settings/+page.svelte
+#: src/routes/admin/settings/security/+page.svelte
 msgid "Security Settings"
 msgstr "Seguridad"
 
@@ -2224,11 +2155,8 @@ msgstr "Inicio de sesión único"
 msgid "Manage SSO/OIDC identity providers for external authentication"
 msgstr "Administra los proveedores de identidad SSO/OIDC para la autenticación externa"
 
-#: src/routes/admin/settings/+page.svelte
-msgid "Settings | Slink"
-msgstr "Configuración | Slink"
-
 #: src/feature/Navigation/Sidebar/config.ts
+#: src/routes/admin/settings/+page.svelte
 #: src/routes/admin/settings/+page.svelte
 msgid "Settings"
 msgstr "Configuración"
@@ -2236,10 +2164,6 @@ msgstr "Configuración"
 #: src/routes/admin/settings/+page.svelte
 msgid "Configure your application preferences and manage system behavior"
 msgstr "Configura las preferencias de tu aplicación y gestiona el comportamiento del sistema"
-
-#: src/routes/admin/user/+page.svelte
-msgid "Users | Slink Admin"
-msgstr "Usuarios | Slink Admin"
 
 #: src/routes/admin/user/+page.svelte
 msgid "Manage user accounts and permissions"
@@ -2265,18 +2189,6 @@ msgstr "Aún no hay claves de API"
 #: src/feature/User/ApiKey/ApiKeyList.svelte
 msgid "Create an API key to integrate with ShareX and other tools"
 msgstr "Crea una clave de API para integrar con ShareX y otras herramientas"
-
-#: src/feature/User/ApiKey/ApiKeyManager.svelte
-msgid "<0/> API Keys"
-msgstr "<0/> Claves de API"
-
-#: src/feature/User/ApiKey/ApiKeyManager.svelte
-msgid "Create API keys for ShareX and other third-party integrations"
-msgstr "Crea claves de API para ShareX y otras integraciones de terceros"
-
-#: src/feature/User/ApiKey/ApiKeyManager.svelte
-msgid "<0/> Create API Key"
-msgstr "<0/> Crear clave de API"
 
 #: src/feature/User/ApiKey/CreateApiKeyForm.svelte
 #: src/feature/User/ApiKey/CreateApiKeyForm.svelte
@@ -2331,47 +2243,43 @@ msgstr "Aviso importante"
 msgid "This key will not be shown again. Store it securely in your password manager or download the ShareX config file below."
 msgstr "Esta clave no se mostrará de nuevo. Guárdala de forma segura en tu gestor de contraseñas o descarga el archivo de configuración de ShareX a continuación."
 
-#: src/routes/collection/[id]/+page.svelte
+#: src/routes/collection/[id]/Collection.svelte
 msgid "Back to Collections"
 msgstr "Volver a colecciones"
 
-#: src/routes/collection/[id]/+page.svelte
+#: src/routes/collection/[id]/Collection.svelte
 msgid "Collection name..."
 msgstr "Nombre de la colección..."
 
-#: src/routes/collection/[id]/+page.svelte
+#: src/routes/collection/[id]/Collection.svelte
 msgid "Add a name..."
 msgstr "Agrega un nombre..."
 
-#. 0: itemsFeed.collection.itemCount ?? itemsFeed.items.length
-#: src/routes/collection/[id]/+page.svelte
+#. 0: feed.pages.total
+#: src/routes/collection/[id]/Collection.svelte
 msgid "{0} items"
 msgstr "{0} elementos"
 
-#: src/routes/collection/[id]/+page.svelte
-#: src/routes/collection/[id]/+page.svelte
+#: src/routes/collection/[id]/Collection.svelte
+#: src/routes/collection/[id]/Collection.svelte
 msgid "<0/> Add images"
 msgstr "<0/> Agregar imágenes"
 
-#: src/routes/collection/[id]/+page.svelte
+#: src/routes/collection/[id]/Collection.svelte
 msgid "Collection not found"
 msgstr "Colección no encontrada"
 
-#: src/routes/collection/[id]/+page.svelte
+#: src/routes/collection/[id]/Collection.svelte
 msgid "This collection doesn't exist or you don't have permission to view it."
 msgstr "Esta colección no existe o no tienes permiso para verla."
 
-#: src/routes/collection/[id]/+page.svelte
+#: src/routes/collection/[id]/Collection.svelte
 msgid "No items yet"
 msgstr "Sin elementos aún"
 
-#: src/routes/collection/[id]/+page.svelte
+#: src/routes/collection/[id]/Collection.svelte
 msgid "No items in this collection yet."
 msgstr "Aún no hay elementos en esta colección."
-
-#: src/routes/help/faq/+page.svelte
-msgid "FAQ | Slink"
-msgstr "FAQ | Slink"
 
 #: src/routes/help/faq/+page.svelte
 msgid "Frequently Asked Questions"
@@ -2396,10 +2304,6 @@ msgstr "<0/> Reportar un problema"
 #: src/routes/help/faq/+page.svelte
 msgid "<0/> View Documentation"
 msgstr "<0/> Ver documentación"
-
-#: src/routes/info/[id]/+page.svelte
-msgid "Image Details | Slink"
-msgstr "Detalles de imagen | Slink"
 
 #: src/feature/Image/License/LicenseCard.svelte
 msgid "License"
@@ -2575,11 +2479,11 @@ msgstr "Elementos"
 msgid "Created"
 msgstr "Creado"
 
-#: src/feature/Image/History/Actions/BatchPickerAction.svelte
+#: src/feature/Image/History/Actions/Picker.svelte
 msgid "Select items to apply"
 msgstr "Selecciona elementos para aplicar"
 
-#: src/feature/Image/History/Actions/BatchPickerAction.svelte
+#: src/feature/Image/History/Actions/Picker.svelte
 msgid "<0/> Apply"
 msgstr "<0/> Aplicar"
 
@@ -2605,16 +2509,8 @@ msgid "<0/> Make Private"
 msgstr "<0/> Hacer privado"
 
 #: src/routes/admin/settings/security/+page.svelte
-msgid "Security Settings | Slink"
-msgstr "Configuración de seguridad | Slink"
-
-#: src/routes/admin/settings/security/+page.svelte
 msgid "Manage access control and user authentication settings"
 msgstr "Administra el control de acceso y la configuración de autenticación de usuarios"
-
-#: src/routes/admin/settings/storage/+page.svelte
-msgid "Storage Settings | Slink"
-msgstr "Configuración de almacenamiento | Slink"
 
 #: src/routes/admin/settings/storage/+page.svelte
 msgid "Storage"
@@ -2635,20 +2531,12 @@ msgid "Default"
 msgstr "Predeterminado"
 
 #: src/routes/admin/settings/sso/+page.svelte
-msgid "SSO Settings | Slink"
-msgstr "Configuración de SSO | Slink"
-
-#: src/routes/admin/settings/sso/+page.svelte
 msgid "Back to Settings"
 msgstr "Volver a configuración"
 
 #: src/routes/admin/settings/sso/+page.svelte
 msgid "Failed to load SSO providers."
 msgstr "No se pudieron cargar los proveedores de SSO."
-
-#: src/routes/admin/settings/image/+page.svelte
-msgid "Image Settings | Slink"
-msgstr "Configuración de imágenes | Slink"
 
 #: src/routes/admin/settings/image/+page.svelte
 msgid "Configure image handling and sharing preferences"
@@ -2820,6 +2708,7 @@ msgstr "Registrarse"
 
 #: src/routes/profile/(auth)/signup/+page.svelte
 #: src/routes/profile/(auth)/signup/+page.svelte
+#: src/routes/profile/(auth)/signup/+page.svelte
 msgid "Create Account"
 msgstr "Crear cuenta"
 
@@ -2851,38 +2740,6 @@ msgstr "¿Ya tienes una cuenta?"
 msgid "Sign in to access your images"
 msgstr "Inicia sesión para acceder a tus imágenes"
 
-#: src/lib/utils/http/useUserAgent.svelte.ts
-msgid "Windows"
-msgstr "Windows"
-
-#: src/lib/utils/http/useUserAgent.svelte.ts
-msgid "Linux"
-msgstr "Linux"
-
-#: src/lib/utils/http/useUserAgent.svelte.ts
-msgid "Android"
-msgstr "Android"
-
-#: src/lib/utils/http/useUserAgent.svelte.ts
-msgid "Edge"
-msgstr "Edge"
-
-#: src/lib/utils/http/useUserAgent.svelte.ts
-msgid "Opera"
-msgstr "Opera"
-
-#: src/lib/utils/http/useUserAgent.svelte.ts
-msgid "Chrome"
-msgstr "Chrome"
-
-#: src/lib/utils/http/useUserAgent.svelte.ts
-msgid "Firefox"
-msgstr "Firefox"
-
-#: src/lib/utils/http/useUserAgent.svelte.ts
-msgid "Safari"
-msgstr "Safari"
-
 #: src/ui/components/sonner/toasts/DuplicateImageToast.svelte
 msgid "Image Already Exists"
 msgstr "La imagen ya existe"
@@ -2895,14 +2752,10 @@ msgstr "Duplicado"
 msgid "Select an identity provider to configure"
 msgstr "Selecciona un proveedor de identidad para configurar"
 
-#. 0: formState.provider?.name ?? ''
+#. 0: OAuthProviderConfig.resolve(preset).name
 #: src/routes/admin/settings/sso/new/+page.svelte
 msgid "Configure the {0} provider"
 msgstr "Configurar el proveedor {0}"
-
-#: src/routes/admin/settings/sso/new/+page.svelte
-msgid "Add SSO Provider | Slink"
-msgstr "Agregar proveedor SSO | Slink"
 
 #: src/routes/admin/settings/sso/[id]/edit/+page.svelte
 #: src/routes/admin/settings/sso/new/+page.svelte
@@ -2914,24 +2767,12 @@ msgid "Signing in..."
 msgstr "Iniciando sesión..."
 
 #: src/routes/admin/settings/sso/[id]/edit/+page.svelte
-msgid "Edit SSO Provider | Slink"
-msgstr "Editar proveedor SSO | Slink"
-
-#: src/routes/admin/settings/sso/[id]/edit/+page.svelte
 msgid "Edit Provider"
 msgstr "Editar proveedor"
 
 #: src/routes/admin/settings/sso/[id]/edit/+page.svelte
 msgid "Update the SSO provider configuration"
 msgstr "Actualizar la configuración del proveedor SSO"
-
-#: src/routes/preferences/+page.svelte
-msgid "English"
-msgstr "English"
-
-#: src/routes/preferences/+page.svelte
-msgid "Українська"
-msgstr "Українська"
 
 #: src/feature/Auth/PasswordStrength/PasswordStrength.labels.svelte.ts
 msgid "Weak"
@@ -2968,10 +2809,6 @@ msgstr "Sistema"
 #: src/feature/Navigation/Sidebar/config.ts
 msgid "Help & FAQ"
 msgstr "Ayuda & FAQ"
-
-#: src/feature/Navigation/Sidebar/config.ts
-msgid "GitHub"
-msgstr "GitHub"
 
 #: src/lib/utils/i18n/messages/api.language.ts
 msgid "Passwords do not match."
@@ -3438,17 +3275,9 @@ msgid_plural "Delete # images"
 msgstr[0] "Eliminar # imagen"
 msgstr[1] "Eliminar # imágenes"
 
-#: src/routes/preferences/+page.svelte
-msgid "Deutsch"
-msgstr "Deutsch"
-
 #: src/lib/utils/i18n/messages/api.language.ts
 msgid "Tag \"{name}\" already exists"
 msgstr "La etiqueta \"{name}\" ya existe"
-
-#: src/routes/preferences/+page.svelte
-msgid "中文"
-msgstr "中文"
 
 #: src/routes/preferences/+page.svelte
 msgid "Language"
@@ -3502,22 +3331,6 @@ msgstr "Elige tu idioma preferido para la interfaz"
 msgid "Hashtag"
 msgstr "Etiqueta"
 
-#: src/routes/preferences/+page.svelte
-msgid "Español"
-msgstr "Español"
-
-#: src/routes/preferences/+page.svelte
-msgid "Français"
-msgstr "Français"
-
-#: src/routes/preferences/+page.svelte
-msgid "Italiano"
-msgstr "Italiano"
-
-#: src/routes/preferences/+page.svelte
-msgid "Polski"
-msgstr "Polski"
-
 #: src/feature/Analytics/ImageAnalytics.svelte
 #: src/routes/history/+page.svelte
 msgid "No uploads yet"
@@ -3570,13 +3383,13 @@ msgstr "Revocar clave"
 msgid "Download ShareX Config"
 msgstr "Descargar configuración de ShareX"
 
-#: src/feature/Image/History/BatchContext.svelte.ts
+#: src/feature/Image/History/Batch.svelte.ts
 msgid "Successfully updated # image"
 msgid_plural "Successfully updated # images"
 msgstr[0] "# imagen actualizada correctamente"
 msgstr[1] "# imágenes actualizadas correctamente"
 
-#: src/feature/Image/History/BatchContext.svelte.ts
+#: src/feature/Image/History/Batch.svelte.ts
 msgid "Failed to update # image"
 msgid_plural "Failed to update # images"
 msgstr[0] "No se pudo actualizar # imagen"
@@ -3606,10 +3419,6 @@ msgid_plural "# more tags"
 msgstr[0] "# etiqueta más"
 msgstr[1] "# etiquetas más"
 
-#: src/routes/preferences/+page.svelte
-msgid "日本語"
-msgstr "日本語"
-
 #: src/feature/Image/License/license.language.ts
 #: src/feature/Image/License/license.language.ts
 msgid "All Rights Reserved"
@@ -3632,20 +3441,12 @@ msgid "This work is free of known copyright restrictions and can be used without
 msgstr "Esta obra está libre de restricciones conocidas de derechos de autor y puede usarse sin permiso."
 
 #: src/feature/Image/License/license.language.ts
-msgid "CC0"
-msgstr "CC0"
-
-#: src/feature/Image/License/license.language.ts
 msgid "Public Domain Dedication (CC0)"
 msgstr "Dedicación al dominio público (CC0)"
 
 #: src/feature/Image/License/license.language.ts
 msgid "The creator has waived all rights and dedicated this work to the public domain. You can use it for any purpose without restriction."
 msgstr "El creador ha renunciado a todos los derechos y ha dedicado esta obra al dominio público. Puede usarla para cualquier fin sin restricción."
-
-#: src/feature/Image/License/license.language.ts
-msgid "CC BY"
-msgstr "CC BY"
 
 #: src/feature/Image/License/license.language.ts
 msgid "Attribution"
@@ -3656,20 +3457,12 @@ msgid "You may distribute, remix, adapt, and build upon this work, even commerci
 msgstr "Puede distribuir, remezclar, adaptar y crear a partir de esta obra, incluso con fines comerciales, siempre que acredite al creador."
 
 #: src/feature/Image/License/license.language.ts
-msgid "CC BY-SA"
-msgstr "CC BY-SA"
-
-#: src/feature/Image/License/license.language.ts
 msgid "Attribution-ShareAlike"
 msgstr "Atribución-CompartirIgual"
 
 #: src/feature/Image/License/license.language.ts
 msgid "You may remix, adapt, and build upon this work even commercially, as long as you credit the creator and license new creations under identical terms."
 msgstr "Puede remezclar, adaptar y crear a partir de esta obra, incluso con fines comerciales, siempre que acredite al creador y licencie las nuevas creaciones bajo los mismos términos."
-
-#: src/feature/Image/License/license.language.ts
-msgid "CC BY-NC"
-msgstr "CC BY-NC"
 
 #: src/feature/Image/License/license.language.ts
 msgid "Attribution-NonCommercial"
@@ -3680,10 +3473,6 @@ msgid "You may remix, adapt, and build upon this work non-commercially, as long 
 msgstr "Puede remezclar, adaptar y crear a partir de esta obra de forma no comercial, siempre que acredite al creador."
 
 #: src/feature/Image/License/license.language.ts
-msgid "CC BY-NC-SA"
-msgstr "CC BY-NC-SA"
-
-#: src/feature/Image/License/license.language.ts
 msgid "Attribution-NonCommercial-ShareAlike"
 msgstr "Atribución-NoComercial-CompartirIgual"
 
@@ -3692,20 +3481,12 @@ msgid "You may remix, adapt, and build upon this work non-commercially, as long 
 msgstr "Puede remezclar, adaptar y crear a partir de esta obra de forma no comercial, siempre que acredite al creador y licencie las nuevas creaciones bajo los mismos términos."
 
 #: src/feature/Image/License/license.language.ts
-msgid "CC BY-ND"
-msgstr "CC BY-ND"
-
-#: src/feature/Image/License/license.language.ts
 msgid "Attribution-NoDerivs"
 msgstr "Atribución-SinDerivadas"
 
 #: src/feature/Image/License/license.language.ts
 msgid "You may copy and distribute this work, but not adapt it, as long as you credit the creator."
 msgstr "Puede copiar y distribuir esta obra, pero no adaptarla, siempre que acredite al creador."
-
-#: src/feature/Image/License/license.language.ts
-msgid "CC BY-NC-ND"
-msgstr "CC BY-NC-ND"
 
 #: src/feature/Image/License/license.language.ts
 msgid "Attribution-NonCommercial-NoDerivs"
@@ -3760,7 +3541,7 @@ msgstr "Requerir contraseña para ver"
 msgid "Back to options"
 msgstr "Volver a las opciones"
 
-#: src/routes/collection/[id]/+page.svelte
+#: src/routes/collection/[id]/Collection.svelte
 msgid "Manage share link"
 msgstr "Gestionar enlace compartido"
 
@@ -3768,20 +3549,20 @@ msgstr "Gestionar enlace compartido"
 msgid "Custom"
 msgstr "Personalizado"
 
-#: src/routes/collection/[id]/+page.svelte
+#: src/routes/collection/[id]/Collection.svelte
 msgid "Share collection"
 msgstr "Compartir colección"
 
-#: src/routes/collection/[id]/+page.svelte
-#: src/routes/collection/[id]/+page.svelte
+#: src/routes/collection/[id]/Collection.svelte
+#: src/routes/collection/[id]/Collection.svelte
 msgid "Share this collection"
 msgstr "Compartir esta colección"
 
-#: src/routes/collection/[id]/+page.svelte
+#: src/routes/collection/[id]/Collection.svelte
 msgid "Create a public link. Anyone with the link will be able to view this collection."
 msgstr "Crea un enlace público. Cualquiera con el enlace podrá ver esta colección."
 
-#: src/routes/collection/[id]/+page.svelte
+#: src/routes/collection/[id]/Collection.svelte
 msgid "Create share link"
 msgstr "Crear enlace compartido"
 
@@ -3854,7 +3635,7 @@ msgstr "Este contenido compartido está protegido"
 msgid "Enter the password below to unlock the shared content."
 msgstr "Introduce la contraseña a continuación para desbloquear el contenido compartido."
 
-#. 0: share.expiration.description.phrase
+#. 0: description.phrase
 #: src/feature/Share/Controls/List.svelte
 msgid "Expires {0}"
 msgstr "Caduca {0}"
@@ -3866,6 +3647,7 @@ msgid_plural "# characters"
 msgstr[0] "# carácter"
 msgstr[1] "# caracteres"
 
+#: src/routes/shares/+page.svelte
 #: src/routes/shares/+page.svelte
 msgid "My Shares"
 msgstr "Mis publicaciones"
@@ -3956,13 +3738,9 @@ msgstr "Cualquier protección"
 msgid "No password"
 msgstr "Sin contraseña"
 
-#: src/routes/collection/[id]/+page.svelte
+#: src/routes/collection/[id]/Collection.svelte
 msgid "Manage"
 msgstr "Administrar"
-
-#: src/routes/shares/+page.svelte
-msgid "My Shares | Slink"
-msgstr "Mis publicaciones | Slink"
 
 #. 0: plural(count, ['# active link', '# active links'])
 #: src/feature/Image/ImageSharesPanel/ImageSharesPanel.svelte
@@ -4081,7 +3859,7 @@ msgstr "Un enlace independiente y controlado creado sobre cualquier imagen, púb
 
 #: src/feature/Analytics/analytics.language.ts
 #: src/feature/Share/Chips/ShareAttributeChips.svelte
-#: src/routes/notifications/+page.svelte
+#: src/lib/utils/notification/day.language.ts
 msgid "Today"
 msgstr "Hoy"
 
@@ -4199,8 +3977,7 @@ msgstr "Copiar enlace de la imagen"
 msgid "Copy the share link"
 msgstr "Copiar enlace de publicación"
 
-#: src/feature/Collection/CollectionList/CollectionPickerList.svelte
-#: src/feature/Tag/TagPicker/TagPickerList.svelte
+#: src/ui/components/picker/picker.svelte
 msgid "Search"
 msgstr "Buscar"
 
@@ -4311,24 +4088,16 @@ msgid "View preferences"
 msgstr "Preferencias de vista"
 
 #: src/feature/Collection/CollectionViewPreferences/CollectionViewPreferences.svelte
+#: src/feature/Collection/CollectionViewPreferences/CollectionViewPreferences.svelte
 msgid "Items per page"
 msgstr "Elementos por página"
 
 #: src/feature/Collection/CollectionViewPreferences/CollectionViewPreferences.svelte
+#: src/feature/Collection/CollectionViewPreferences/CollectionViewPreferences.svelte
 msgid "Load strategy"
 msgstr "Estrategia de carga"
 
-#: src/feature/Collection/CollectionViewPreferences/CollectionViewPreferences.svelte
-#: src/feature/Collection/CollectionViewPreferences/CollectionViewPreferences.svelte
-msgid "<0/> Load more"
-msgstr "<0/> Cargar más"
-
-#: src/feature/Collection/CollectionViewPreferences/CollectionViewPreferences.svelte
-#: src/feature/Collection/CollectionViewPreferences/CollectionViewPreferences.svelte
-msgid "<0/> Infinite"
-msgstr "<0/> Infinito"
-
-#: src/routes/collection/[id]/+page.svelte
+#: src/routes/collection/[id]/Collection.svelte
 msgid "Loading more"
 msgstr "Cargando más"
 
@@ -4344,7 +4113,7 @@ msgstr "Formato de la imagen"
 msgid "Applied filter"
 msgstr "Filtro aplicado"
 
-#: src/lib/state/TagFeed.svelte.ts
+#: src/lib/utils/i18n/messages/toast.language.ts
 msgid "Failed to load child tags. Please try again."
 msgstr "Error al cargar las etiquetas secundarias. Por favor, inténtalo de nuevo."
 
@@ -4428,10 +4197,6 @@ msgstr "El tamaño del archivo ensamblado no coincide con el tamaño total decla
 #: src/lib/utils/i18n/messages/api.language.ts
 msgid "Missing chunks: {chunks}."
 msgstr "Faltan fragmentos: {chunks}."
-
-#: src/routes/info/[id]/+page.svelte
-msgid "Image preview"
-msgstr "Vista previa de la imagen"
 
 #: src/feature/Upload/CollectionPrompt/CollectionPrompt.svelte
 msgid "Collection created"
@@ -4525,6 +4290,7 @@ msgstr "Los metadatos se conservan"
 msgid "Don't show again"
 msgstr "No mostrar de nuevo"
 
+#: src/feature/Image/PostViewer/PostViewer.svelte
 #: src/feature/Layout/Banner/Banner.svelte
 msgid "Dismiss"
 msgstr "Descartar"
@@ -4649,6 +4415,7 @@ msgstr "{0} elementos seleccionados"
 msgid "This image was already uploaded {0}."
 msgstr "Esta imagen ya se subió {0}."
 
+#: src/feature/Image/Trigger.svelte
 #: src/ui/components/sonner/toasts/DuplicateImageToast.svelte
 msgid "View image"
 msgstr "Ver imagen"
@@ -4668,19 +4435,6 @@ msgstr "Crear <0/>"
 #: src/lib/utils/i18n/messages/toast.language.ts
 msgid "Failed to create collection"
 msgstr "Error al crear la colección"
-
-#: src/feature/Image/ShareFormat/shareFormats.language.ts
-msgid "MD"
-msgstr "MD"
-
-#: src/feature/Image/ShareFormat/shareFormats.language.ts
-msgid "BB"
-msgstr "BB"
-
-#: src/feature/Image/ShareFormat/shareFormats.language.ts
-#: src/feature/Image/ShareFormat/shareFormats.language.ts
-msgid "HTML"
-msgstr "HTML"
 
 #: src/feature/Image/Actions/CopyZoneAction/CopyZoneAction.svelte
 msgid "Copy link options"
@@ -4748,7 +4502,7 @@ msgstr "<0/> Subir una imagen"
 msgid "Uploads are private until you make them public"
 msgstr "Las subidas son privadas hasta que las hagas públicas"
 
-#. 0: publicFeedState.searchTerm
+#. 0: filter.current.searchTerm
 #: src/routes/explore/+page.svelte
 msgid "Nothing matches \"{0}\". Try a different search term."
 msgstr "Nada coincide con \"{0}\". Prueba con otro término de búsqueda."
@@ -4803,7 +4557,7 @@ msgstr "Etiqueta tus imágenes para filtrarlas y encontrarlas rápidamente."
 msgid "<0/> New tag"
 msgstr "<0/> Nueva etiqueta"
 
-#: src/routes/collection/[id]/+page.svelte
+#: src/routes/collection/[id]/Collection.svelte
 msgid "Add images to fill this collection."
 msgstr "Añade imágenes para completar esta colección."
 
@@ -4823,7 +4577,7 @@ msgid_plural "By # people"
 msgstr[0] "De # persona"
 msgstr[1] "De # personas"
 
-#. 0: remaining
+#. 0: feed.pages.total - feed.items.length
 #: src/feature/Image/BookmarkersPanel/BookmarkersPanel.svelte
 msgid "Show {0} more"
 msgstr "Mostrar {0} más"
@@ -4849,8 +4603,8 @@ msgstr "Eliminar filtro"
 msgid "Link expires <0/>"
 msgstr "El enlace caduca <0/>"
 
-#. 0: plural(share.password.minLength, [ '# character', '# characters', ])
-#. 0: plural(passwordState.minLength, [ '# character', '# characters', ])
+#. 0: plural(limits.password, [ '# character', '# characters', ])
+#. 0: plural(limits.password, ['# character', '# characters'])
 #: src/feature/Share/Chips/ShareAttributeChips.svelte
 #: src/feature/Share/Controls/PasswordDetail.svelte
 msgid "At least {0}"
@@ -4860,20 +4614,20 @@ msgstr "Al menos {0}"
 msgid "Set"
 msgstr "Establecer"
 
-#: src/feature/Collection/CollectionList/CollectionPickerList.svelte
+#: src/feature/Collection/CollectionPicker/CollectionPicker.svelte
 msgid "Your collections will appear here"
 msgstr "Tus colecciones aparecerán aquí"
 
-#: src/feature/Collection/CollectionList/CollectionPickerList.svelte
+#: src/feature/Collection/CollectionPicker/CollectionPicker.svelte
 msgid "Create collection"
 msgstr "Crear colección"
 
-#: src/feature/Tag/TagPicker/TagPickerList.svelte
+#: src/feature/Tag/TagPicker/TagPicker.svelte
 #: src/feature/Tag/TagSelector/TagSelector.svelte
 msgid "Your tags will appear here"
 msgstr "Tus etiquetas aparecerán aquí"
 
-#: src/feature/Tag/TagPicker/TagPickerList.svelte
+#: src/feature/Tag/TagPicker/TagPicker.svelte
 msgid "Create tag"
 msgstr "Crear etiqueta"
 
@@ -4898,18 +4652,17 @@ msgstr "Opcional"
 msgid "Parent Tag"
 msgstr "Etiqueta padre"
 
-#: src/feature/Comment/CommentList.svelte
+#: src/feature/Comment/List.svelte
 msgid "# more comment"
 msgid_plural "# more comments"
 msgstr[0] "# comentario más"
 msgstr[1] "# comentarios más"
 
-#: src/lib/state/SelectionState.svelte.ts
 #: src/ui/components/checkbox/selection-checkbox.svelte
 msgid "Select item"
 msgstr "Seleccionar elemento"
 
-#: src/lib/state/SelectionState.svelte.ts
+#: src/ui/components/checkbox/selection-checkbox.svelte
 msgid "Deselect item"
 msgstr "Deseleccionar elemento"
 
@@ -4919,6 +4672,7 @@ msgid "{0} of {1} files uploaded"
 msgstr "{0} de {1} archivos cargados"
 
 #: src/feature/Settings/CustomizationSettings/CustomizationSettings.svelte
+#: src/lib/settings/Customization.svelte.ts
 msgid "Fast and secure image sharing service"
 msgstr "Servicio de compartición de imágenes rápido y seguro"
 
@@ -4946,24 +4700,10 @@ msgstr "Nombre del sitio"
 msgid "Site Description"
 msgstr "Descripción del sitio"
 
-#: src/routes/admin/settings/customization/+page.svelte
-msgid "Customization Settings | Slink"
-msgstr "Configuración de personalización | Slink"
-
-#. 0: customization.siteName
-#: src/routes/profile/(auth)/login/+page.svelte
-msgid "Sign In | {0}"
-msgstr "Iniciar sesión | {0}"
-
 #. 0: customization.siteName
 #: src/routes/profile/(auth)/login/+page.svelte
 msgid "Sign in to continue to {0}"
 msgstr "Inicia sesión para continuar en {0}"
-
-#. 0: customization.siteName
-#: src/routes/profile/(auth)/signup/+page.svelte
-msgid "Create Account | {0}"
-msgstr "Crear cuenta | {0}"
 
 #. 0: customization.siteName
 #: src/routes/profile/(auth)/signup/+page.svelte
@@ -5051,34 +4791,6 @@ msgstr "Tema"
 msgid "Choose your preferred color theme for the interface"
 msgstr "Elige tu tema de color preferido para la interfaz"
 
-#: src/lib/settings/themes.svelte.ts
-msgid "Nord"
-msgstr "Nord"
-
-#: src/lib/settings/themes.svelte.ts
-msgid "Catppuccin"
-msgstr "Catppuccin"
-
-#: src/lib/settings/themes.svelte.ts
-msgid "Gruvbox"
-msgstr "Gruvbox"
-
-#: src/lib/settings/themes.svelte.ts
-msgid "Rosé Pine"
-msgstr "Rosé Pine"
-
-#: src/lib/settings/themes.svelte.ts
-msgid "Tokyo Night"
-msgstr "Tokyo Night"
-
-#: src/lib/settings/themes.svelte.ts
-msgid "Everforest"
-msgstr "Everforest"
-
-#: src/lib/settings/themes.svelte.ts
-msgid "Monochrome"
-msgstr "Monocromo"
-
 #: src/feature/Layout/ModeSwitch/ModeSwitchHoverCard.svelte
 msgid "Toggle light and dark mode."
 msgstr "Alternar entre modo claro y oscuro."
@@ -5129,7 +4841,7 @@ msgid_plural "# earlier comments"
 msgstr[0] "# comentario anterior"
 msgstr[1] "# comentarios anteriores"
 
-#: src/routes/notifications/+page.svelte
+#: src/lib/utils/notification/day.language.ts
 msgid "Yesterday"
 msgstr "Ayer"
 
@@ -5224,10 +4936,10 @@ msgstr[0] "y un visitante"
 msgstr[1] "y # visitantes"
 msgstr[2] "y # visitantes"
 
-#. 0: formattedDate
+#. 0: formatShortDate(saved)
 #: src/feature/Image/SavedDateBadge/SavedDateBadge.svelte
 msgid "Saved on {0}"
-msgstr ""
+msgstr "Guardado el {0}"
 
 #: src/feature/Settings/AutoRedirectSettings/AutoRedirectSettings.svelte
 msgid "None"
@@ -5278,6 +4990,7 @@ msgid "Download all as an archive"
 msgstr "Descargar todo como archivo"
 
 #: src/feature/Collection/CollectionDownloadButton/CollectionDownloadButton.svelte
+#: src/feature/Collection/CollectionDownloadButton/CollectionDownloadButton.svelte
 msgid "Download all"
 msgstr "Descargar todo"
 
@@ -5306,6 +5019,91 @@ msgstr "El texto alternativo es una breve descripción escrita de una imagen. Lo
 msgid "For good alt text: describe what the image shows in a sentence or two, starting with the most important detail. Include any important text that appears in the image, and skip “image of” or “picture of”, because screen readers already announce that it's an image."
 msgstr "Para un buen texto alternativo: describe lo que muestra la imagen en una o dos frases, empezando por el detalle más importante. Incluye cualquier texto importante que aparezca en la imagen y omite «imagen de» o «foto de», porque los lectores de pantalla ya anuncian que es una imagen."
 
-#: src/routes/preferences/+page.svelte
-msgid "العربية"
-msgstr "العربية"
+#: src/feature/Analytics/ImageAnalytics.svelte
+#: src/feature/Analytics/UserAnalytics.svelte
+msgid "Could not load analytics"
+msgstr "No se pudieron cargar las estadísticas"
+
+#: src/feature/Analytics/LatestUsers.svelte
+msgid "Could not load users"
+msgstr "No se pudieron cargar los usuarios"
+
+#: src/routes/explore/+page.svelte
+msgid "Explore Gallery"
+msgstr "Explorar galería"
+
+#: src/routes/upload/+page.svelte
+msgid "This collection is unavailable."
+msgstr "Esta colección no está disponible."
+
+#: src/feeds/core/layout/Failure.svelte
+#: src/routes/collection/[id]/Collection.svelte
+msgid "Could not load items"
+msgstr "No se pudieron cargar los elementos"
+
+#: src/feature/Image/PostViewer/PostViewer.svelte
+#: src/feature/Image/PostViewer/PostViewerNavigation.svelte
+#: src/feeds/core/layout/Failure.svelte
+#: src/routes/collection/[id]/Collection.svelte
+msgid "Retry"
+msgstr "Reintentar"
+
+#: src/feature/Collection/CollectionViewPreferences/CollectionViewPreferences.svelte
+msgid "Load more"
+msgstr "Cargar más"
+
+#: src/feature/Collection/CollectionViewPreferences/CollectionViewPreferences.svelte
+msgid "Infinite"
+msgstr "Infinito"
+
+#: src/feature/Image/BookmarkersPanel/BookmarkersPanel.svelte
+msgid "Failed to load bookmarks <0>Retry</0>"
+msgstr "Error al cargar los favoritos <0>Reintentar</0>"
+
+#: src/feature/Image/History/Batch.svelte.ts
+msgid "Failed to reassign tags. Please try again later."
+msgstr "Error al reasignar las etiquetas. Por favor, inténtalo más tarde."
+
+#: src/feature/Image/History/Batch.svelte.ts
+msgid "Failed to reassign collections. Please try again later."
+msgstr "Error al reasignar las colecciones. Por favor, inténtalo más tarde."
+
+#: src/feature/Image/PostViewer/PostViewer.svelte
+msgid "Image viewer"
+msgstr "Visor de imágenes"
+
+#: src/routes/collection/[id]/Collection.svelte
+msgid "Could not load collection"
+msgstr "No se pudo cargar la colección"
+
+#: src/routes/info/[id]/+page.svelte
+msgid "Image Details"
+msgstr "Detalles de imagen"
+
+#: src/feature/Image/History/Actions/Picker.svelte
+msgid "Unable to apply changes. Please try again."
+msgstr "No se pudieron aplicar los cambios. Inténtalo de nuevo."
+
+#: src/routes/admin/settings/customization/+page.svelte
+msgid "Customization Settings"
+msgstr "Configuración de personalización"
+
+#: src/routes/admin/settings/storage/+page.svelte
+msgid "Storage Settings"
+msgstr "Configuración de almacenamiento"
+
+#: src/routes/admin/settings/sso/+page.svelte
+msgid "SSO Settings"
+msgstr "Configuración de SSO"
+
+#: src/routes/admin/settings/sso/new/+page.svelte
+msgid "Add SSO Provider"
+msgstr "Agregar proveedor SSO"
+
+#: src/routes/admin/settings/sso/[id]/edit/+page.svelte
+msgid "Edit SSO Provider"
+msgstr "Editar proveedor SSO"
+
+#: src/routes/help/faq/+page.svelte
+msgid "FAQ"
+msgstr "FAQ"
