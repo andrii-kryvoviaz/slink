@@ -26,6 +26,7 @@ final readonly class Item implements CursorAwareInterface {
     public array|object|string $resource,
     public array               $relationships = [],
     ?CachePolicy               $cachePolicy = null,
+    private ?CursorAwareInterface $source = null,
   ) {
     $this->cachePolicy = $cachePolicy ?? CachePolicy::revocable();
   }
@@ -72,7 +73,7 @@ final readonly class Item implements CursorAwareInterface {
       throw new \RuntimeException($e->getMessage());
     }
 
-    return self::fromPayload(self::type($entity), [...$payload, ...$extra], $relations);
+    return new self(self::type($entity), [...$payload, ...$extra], $relations, source: self::source($entity));
   }
 
   /**
@@ -86,7 +87,15 @@ final readonly class Item implements CursorAwareInterface {
       throw new \RuntimeException($e->getMessage());
     }
 
-    return self::fromPayload(self::type($resource), $payload, $relations);
+    return new self(self::type($resource), $payload, $relations, source: self::source($resource));
+  }
+
+  private static function source(object $model): ?CursorAwareInterface {
+    if ($model instanceof CursorAwareInterface) {
+      return $model;
+    }
+
+    return null;
   }
 
   /**
@@ -112,6 +121,10 @@ final readonly class Item implements CursorAwareInterface {
    * @throws RandomException
    */
   public function getCursorId(): string {
+    if ($this->source !== null) {
+      return $this->source->getCursorId();
+    }
+
     if (is_array($this->resource)) {
       return $this->resource['id'] ?? random_bytes(16);
     }
@@ -123,6 +136,10 @@ final readonly class Item implements CursorAwareInterface {
    * @throws DateTimeException
    */
   public function getCursorTimestamp(): DateTimeInterface {
+    if ($this->source !== null) {
+      return $this->source->getCursorTimestamp();
+    }
+
     if (!is_array($this->resource)) {
       return new DateTime();
     }

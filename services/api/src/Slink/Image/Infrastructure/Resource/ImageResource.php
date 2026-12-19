@@ -4,17 +4,19 @@ declare(strict_types=1);
 
 namespace Slink\Image\Infrastructure\Resource;
 
+use DateTimeInterface;
 use Slink\Image\Domain\Enum\License;
 use Slink\Image\Infrastructure\ReadModel\View\ImageView;
 use Slink\Shared\Application\Resource\ResourceInterface;
 use Slink\Shared\Application\Security\Viewer;
+use Slink\Shared\Domain\Contract\CursorAwareInterface;
 use Slink\Shared\Domain\ValueObject\Date\DateTime;
 use Slink\Shared\Domain\ValueObject\ResourceData;
 use Slink\User\Domain\ValueObject\GuestUser;
 use Slink\User\Infrastructure\ReadModel\View\UserView;
 use Symfony\Component\Serializer\Attribute\Groups;
 
-final class ImageResource implements ResourceInterface {
+final class ImageResource implements ResourceInterface, CursorAwareInterface {
   public function __construct(
     private readonly ImageView    $image,
     private readonly ResourceData $data = new ResourceData(),
@@ -129,5 +131,13 @@ final class ImageResource implements ResourceInterface {
 
       return $this->image->getTags()->toArray();
     }
+  }
+
+  public function getCursorId(): string {
+    return $this->image->getCursorId();
+  }
+
+  public function getCursorTimestamp(): DateTimeInterface {
+    return $this->image->getCursorTimestamp();
   }
 }

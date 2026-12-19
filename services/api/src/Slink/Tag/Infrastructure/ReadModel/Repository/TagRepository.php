@@ -154,6 +154,8 @@ final class TagRepository extends AbstractRepository implements TagRepositoryInt
       $qb->orderBy("t.$orderBy", $order);
     }
 
+    $qb->addOrderBy('t.uuid', $order);
+
     return $qb;
   }
 

@@ -6,7 +6,6 @@ import { captureListingRequests } from '../helpers/listingRequests';
 import { provisionUser } from '../helpers/provisioning';
 import { signInContext } from '../helpers/session';
 import { beforeMount, inert, initial, live } from '../helpers/ssr';
-import { tick } from '../helpers/time';
 import { BookmarksPage } from '../pages/BookmarksPage';
 import { openers } from '../pages/MediaFeedPage';
 
@@ -37,7 +36,6 @@ test.describe('Bookmarks saved date', () => {
     const owner = await actor('owner');
     const imageId = await owner.content.uploadImage({ isPublic: true });
     await api.content.bookmarkImage(imageId);
-    await tick(api);
     for (let i = 0; i < limits.page; i++) {
       await api.content.bookmarkImage(
         await owner.content.uploadImage({ isPublic: true }),
@@ -215,11 +213,9 @@ test.describe('Bookmarks unavailable placeholder', () => {
       return id;
     };
     const last = await bookmark();
-    await tick(reader);
     const hidden = [];
     for (let i = 0; i < limits.page; i++) hidden.push(await bookmark());
     await owner.content.setMediaVisibility(hidden, false);
-    await tick(reader);
     for (let i = 0; i < limits.page; i++) await bookmark();
 
     await using context = await signInContext(browser, account);
@@ -249,7 +245,6 @@ test.describe('Bookmarks unavailable placeholder', () => {
     const unavailableId = await owner.content.uploadImage({ isPublic: true });
 
     for (const id of [firstId, secondId, unavailableId]) {
-      await tick(api);
       await api.content.bookmarkImage(id);
     }
     await owner.content.setMediaVisibility([unavailableId], false);

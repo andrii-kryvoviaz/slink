@@ -11,7 +11,6 @@ import { captureListingRequests, refresh } from '@e2e/helpers/listingRequests';
 import { provisionUser } from '@e2e/helpers/provisioning';
 import { signInContext } from '@e2e/helpers/session';
 import { beforeMount, initial } from '@e2e/helpers/ssr';
-import { tick } from '@e2e/helpers/time';
 import { ExplorePage } from '@e2e/pages/ExplorePage';
 import type { LayoutControls } from '@e2e/pages/LayoutControls';
 import { openers } from '@e2e/pages/MediaFeedPage';
@@ -145,7 +144,6 @@ test.describe('Public feed SSE', () => {
         await bookmark.click();
         await request;
         await expect(bookmark).toBeDisabled();
-        await tick(owner);
         const added = await owner.content.uploadImage({ isPublic: true });
         await observer.waitForEvent(TOPIC, isAdded(added));
         await expect(explorePage.rowFor(added)).toBeVisible();
@@ -165,14 +163,12 @@ test.describe('Public feed SSE', () => {
     { tag: '@serial' },
     async ({ page, actor, explorePage }) => {
       const owner = await actor('owner');
-      await tick(owner);
       const first = await owner.content.uploadImage({ isPublic: true });
       let added = '';
       await beforeMount(page, ExplorePage.URL, async () => {
         await expect(explorePage.cardFor(first)).toBeAttached();
         const observer = new SseRecorder(page);
         await observer.subscribe(TOPIC);
-        await tick(owner);
         added = await owner.content.uploadImage({ isPublic: true });
         await observer.waitForEvent(TOPIC, isAdded(added));
         expect(await owner.content.publicIds(limits.page)).toContain(added);
@@ -192,7 +188,6 @@ test.describe('Public feed SSE', () => {
       { tag: '@serial' },
       async ({ page, actor, explorePage, layoutControls }) => {
         const owner = await actor('owner');
-        await tick(owner);
         const { ordered, owned, hidden: outside } = await seed(owner);
         const hidden = ordered[limits.page - 1];
         if (overlap !== 'full displacement') {
@@ -228,7 +223,6 @@ test.describe('Public feed SSE', () => {
           await expect(explorePage.viewerClose).toBeFocused();
           const observer = new SseRecorder(page);
           await observer.subscribe(TOPIC);
-          await tick(owner);
           if (overlap !== 'full displacement') {
             arrivals.push(await owner.content.uploadImage({ isPublic: true }));
             await owner.content.setMediaVisibility([hidden], true);
@@ -288,7 +282,6 @@ test.describe('Public feed SSE', () => {
       await connected(explorePage);
       const observer = new SseRecorder(page);
       await observer.subscribe(TOPIC);
-      await tick(owner);
       await page.route(
         (url) =>
           url.pathname === '/api/images' && !url.searchParams.has('cursor'),
@@ -309,7 +302,6 @@ test.describe('Public feed SSE', () => {
     { tag: '@serial' },
     async ({ page, actor, explorePage, layoutControls }) => {
       const owner = await actor('owner');
-      await tick(owner);
       const { ordered } = await seed(owner);
       await layoutControls.setSettingCookie(
         'explore',
@@ -402,9 +394,7 @@ test.describe('Public feed SSE', () => {
       await page.goto('/history');
       const published = new SseRecorder(page);
       await published.subscribe(TOPIC);
-      await tick(owner);
       const unpublished = await owner.content.uploadImage({ isPublic: false });
-      await tick(owner);
       const { older, marker, ordered, owned } = await seed(owner);
       const events = await Promise.all(
         ordered
@@ -494,7 +484,6 @@ test.describe('Public feed SSE', () => {
         } else {
           await open();
           if (scenario === 'new upload') {
-            await tick(owner);
             await owner.content.uploadImage({ isPublic: true });
           }
           await release();
@@ -681,7 +670,6 @@ test.describe('Public feed SSE', () => {
       const older = await owner.content.uploadImage({ isPublic: true });
       await api.content.bookmarkImage(older);
       await owner.content.setMediaVisibility([older], false);
-      await tick(owner);
       const newer = [
         await owner.content.uploadImage({ isPublic: true }),
         await owner.content.uploadImage({ isPublic: true }),
@@ -742,8 +730,6 @@ test.describe('Public feed SSE', () => {
       { tag: ['@anonymous', '@serial'] },
       async ({ page, actor, explorePage, layoutControls }) => {
         const owner = await actor('owner');
-        const before = await owner.serverTime();
-        await expect.poll(() => owner.serverTime()).toBeGreaterThan(before);
         const { ordered, owned } = await seed(owner);
         const pair = ordered.slice(offset, offset + 2);
         expect(pair.every(owned)).toBe(true);
@@ -791,7 +777,6 @@ test.describe('Public feed SSE', () => {
         for (let i = 0; i < limits.page; i++) {
           await owner.content.uploadImage({ isPublic: true });
         }
-        await tick(owner);
         const { ordered, owned } = await seed(owner);
         const removed = ordered.filter(owned).slice(0, limits.burst);
         const held = Promise.withResolvers<Route>();

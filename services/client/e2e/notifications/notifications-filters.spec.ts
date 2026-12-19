@@ -5,7 +5,6 @@ import { type Account, unique } from '../helpers/accounts';
 import { provisionUser } from '../helpers/provisioning';
 import { signInContext } from '../helpers/session';
 import { initial } from '../helpers/ssr';
-import { tick } from '../helpers/time';
 import { NotificationsPage } from '../pages/NotificationsPage';
 
 const CHIPS = ['All', 'Unread', 'Comments', 'Replies', 'Bookmarks'] as const;
@@ -464,9 +463,7 @@ test.describe('Notification filters', () => {
     const limits = { page: 50, comments: 52 } as const;
     for (let index = 1; index <= limits.comments; index++) {
       if (index === limits.comments - limits.page + 1) {
-        await tick(ownerApi);
         await readerApi.content.bookmarkImage(bookmarkedImage);
-        await tick(ownerApi);
       }
       await commenterApi.content.createComment(
         commentedImage,

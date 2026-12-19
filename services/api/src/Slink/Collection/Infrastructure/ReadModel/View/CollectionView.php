@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace Slink\Collection\Infrastructure\ReadModel\View;
 
+use DateTimeInterface;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
 use Slink\Collection\Infrastructure\ReadModel\Repository\CollectionRepository;
+use Slink\Shared\Domain\Contract\CursorAwareInterface;
 use Slink\Shared\Domain\Contract\OwnerAwareInterface;
 use Slink\Shared\Domain\ValueObject\Date\DateTime;
 use Slink\Shared\Domain\ValueObject\ID;
@@ -19,7 +21,7 @@ use Symfony\Component\Serializer\Attribute\SerializedName;
 #[ORM\Table(name: '`collection`')]
 #[ORM\Entity(repositoryClass: CollectionRepository::class)]
 #[ORM\Index(columns: ['user_id', 'created_at'], name: 'idx_collection_user_created_at')]
-class CollectionView extends AbstractView implements OwnerAwareInterface {
+class CollectionView extends AbstractView implements OwnerAwareInterface, CursorAwareInterface {
   #[ORM\OneToMany(targetEntity: CollectionItemView::class, mappedBy: 'collection', cascade: ['remove'], orphanRemoval: true)]
   private Collection $items;
 
@@ -99,5 +101,13 @@ class CollectionView extends AbstractView implements OwnerAwareInterface {
     $this->name = $name;
     $this->description = $description;
     $this->updatedAt = $updatedAt;
+  }
+
+  public function getCursorId(): string {
+    return $this->uuid;
+  }
+
+  public function getCursorTimestamp(): DateTimeInterface {
+    return $this->createdAt;
   }
 }

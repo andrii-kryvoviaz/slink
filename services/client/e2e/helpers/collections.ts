@@ -1,5 +1,4 @@
 import type { ApiClient } from './api';
-import { tick } from './time';
 
 export const COLLECTIONS_AHEAD = 55;
 
@@ -19,7 +18,6 @@ export const seedCollectionsAhead = async (
   const olderId = await api.content.createCollection({
     name: OLDER_COLLECTION,
   });
-  await tick(api);
 
   const fillerIds: string[] = [];
   for (let index = 1; index <= count; index++) {

@@ -38,12 +38,22 @@ class DateTimeType extends DateTimeImmutableType {
         }
 
         if ($value instanceof DateTimeImmutable) {
-            return $value
-              ->setTimezone(new \DateTimeZone('UTC'))
-              ->format($platform->getDateTimeFormatString());
+            $utc = $value->setTimezone(new \DateTimeZone('UTC'));
+
+            return $utc->format($this->pattern($utc, $platform));
         }
 
         throw new \InvalidArgumentException(sprintf('Could not convert PHP value of type %s to type %s. Expected one of the following types: null, %s', get_debug_type($value), 'datetime_immutable', DateTime::class));
+    }
+
+    private function pattern(DateTimeImmutable $value, AbstractPlatform $platform): string {
+        $pattern = $platform->getDateTimeFormatString();
+
+        if ($value->format('u') === '000000') {
+            return $pattern;
+        }
+
+        return $pattern . '.u';
     }
   
   /**

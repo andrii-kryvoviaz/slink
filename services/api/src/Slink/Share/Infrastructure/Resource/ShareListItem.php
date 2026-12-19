@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace Slink\Share\Infrastructure\Resource;
 
+use DateTimeInterface;
 use Slink\Share\Domain\Enum\ShareableType;
 use Slink\Share\Infrastructure\ReadModel\View\ShareView;
+use Slink\Shared\Domain\Contract\CursorAwareInterface;
 use Slink\Shared\Domain\ValueObject\Date\DateTime;
 use Symfony\Component\Serializer\Attribute\Groups;
 
-final class ShareListItem {
+final class ShareListItem implements CursorAwareInterface {
   /**
    * @var array{width: ?int, height: ?int, filter: ?string, format: ?string}
    */
@@ -119,5 +121,13 @@ final class ShareListItem {
       'filter' => $filter,
       'format' => $format,
     ];
+  }
+
+  public function getCursorId(): string {
+    return $this->view->getCursorId();
+  }
+
+  public function getCursorTimestamp(): DateTimeInterface {
+    return $this->view->getCursorTimestamp();
   }
 }

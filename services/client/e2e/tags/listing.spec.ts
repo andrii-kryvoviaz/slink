@@ -6,7 +6,6 @@ import { captureListingRequests } from '../helpers/listingRequests';
 import { provisionUser } from '../helpers/provisioning';
 import { signInContext } from '../helpers/session';
 import { initial } from '../helpers/ssr';
-import { tick } from '../helpers/time';
 import { LayoutControls } from '../pages/LayoutControls';
 
 test('a completed move does not close a reopened tag dialog', async ({
@@ -61,7 +60,6 @@ test('preserves the selected tag order when a request refreshes the session', as
   const prefix = `Sort${Date.now()}`;
   const names = [`${prefix}Zulu`, `${prefix}Alpha`];
   await api.content.createTag(names[0]);
-  await tick(api);
   await api.content.createTag(names[1]);
   await initial(page, `/tags?search=${prefix}`, '/api/tags');
 

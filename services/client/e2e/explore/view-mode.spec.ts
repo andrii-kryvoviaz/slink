@@ -2,7 +2,6 @@ import { expect, test } from '@e2e/fixtures/auth.fixture';
 import { download } from '@e2e/helpers/download';
 import { captureListingRequests } from '@e2e/helpers/listingRequests';
 import { beforeMount, inert, live } from '@e2e/helpers/ssr';
-import { tick } from '@e2e/helpers/time';
 import { openers } from '@e2e/pages/MediaFeedPage';
 
 const limits = { page: 12 } as const;
@@ -41,7 +40,6 @@ test.describe('Explore view mode', () => {
 
     const ids: string[] = [];
     for (const png of images.reverse()) {
-      if (ids.length) await tick(owner);
       const bytes = Uint8Array.from(Buffer.from(png, 'base64'));
       const id = await owner.content.uploadImage({
         isPublic: true,

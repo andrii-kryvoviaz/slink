@@ -5,7 +5,6 @@ import { type Account, unique } from '../helpers/accounts';
 import type { ApiClient } from '../helpers/api';
 import { provisionUser } from '../helpers/provisioning';
 import { signInContext } from '../helpers/session';
-import { tick } from '../helpers/time';
 import { ExplorePage } from '../pages/ExplorePage';
 import { NotificationsPage } from '../pages/NotificationsPage';
 
@@ -130,7 +129,6 @@ test.describe('Notifications open post', () => {
     nonPublic = await seedOwnedNonPublicImage(readerApi);
     offFirstPage = await seedBookmarkedImage(readerApi);
     reopened = await seedBookmarkedImage(readerApi);
-    await tick(readerApi);
     for (let index = 0; index < limits.page; index++) {
       await readerApi.content.uploadImage({ isPublic: true });
     }
