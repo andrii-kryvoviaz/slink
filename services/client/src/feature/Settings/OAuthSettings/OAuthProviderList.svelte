@@ -31,6 +31,7 @@
 
   const providers = use(Providers);
   const list = providers.list(() => initial);
+  const rows = $derived(list.rows);
 
   const removal = use(Confirm<string | null>, {
     option: null,
@@ -38,7 +39,7 @@
   });
 </script>
 
-{#if list.rows.length === 0}
+{#if rows.length === 0}
   <div
     class="flex flex-col items-center justify-center py-12 text-center rounded-xl border border-dashed border-border"
   >
@@ -54,9 +55,9 @@
     class="rounded-xl bg-muted-soft/50 dark:bg-muted-soft/30 border border-muted overflow-hidden divide-y divide-muted"
   >
     <SortableList
-      items={list.rows}
+      items={rows}
       key={(provider) => provider.id}
-      onReorder={(id, index) => providers.item(id).move(index)}
+      onReorder={list.move}
       class="divide-y divide-muted"
     >
       {#snippet row({ item: provider, handle })}
@@ -66,7 +67,7 @@
           class="flex items-center justify-between gap-4 px-4 py-3.5 hover:bg-muted/50 dark:hover:bg-muted/30 transition-colors duration-150"
         >
           <div class="flex items-center gap-3 min-w-0">
-            {#if list.rows.length > 1}
+            {#if rows.length > 1}
               <button
                 type="button"
                 aria-label="Drag to reorder"
@@ -147,6 +148,6 @@
         </div>
       {/snippet}
     </SortableList>
-    {@render footer?.(list.rows)}
+    {@render footer?.(rows)}
   </div>
 {/if}

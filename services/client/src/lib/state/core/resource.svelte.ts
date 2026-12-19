@@ -47,6 +47,11 @@ export class Operation<V> {
     this.state = { phase: 'idle' };
   }
 
+  set(value: V) {
+    this.controller?.abort();
+    this.state = { phase: 'ready', value };
+  }
+
   get loading() {
     return this.state.phase === 'loading';
   }
@@ -110,6 +115,7 @@ export type Read<V> = {
   refresh(): Promise<Outcome<V>>;
   stop(): void;
   reset(): void;
+  set(value: V): void;
 };
 
 type Open<K, V> = Read<V> & {
@@ -183,6 +189,7 @@ export function resource<K, V>(
     refresh: run,
     stop: operation.stop,
     reset: () => operation.reset(),
+    set: (value) => operation.set(value),
   };
   function pipe<State extends object>(
     ...steps: Reader<K, V, State>[]

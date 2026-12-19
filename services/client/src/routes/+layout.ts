@@ -11,12 +11,11 @@ import type { LayoutLoad } from './$types';
 export const load: LayoutLoad = async ({ fetch, data }) => {
   const api = await Application.initialize(fetch, data.gatewayUrl);
 
-  let settings = new UserSettings(data.settings);
+  if (!browser)
+    return { ...data, api, settings: new UserSettings(data.settings) };
 
-  if (browser) {
-    settings = UserSettings.read();
-    await initLocale(settings.locale);
-  }
+  const settings = UserSettings.read();
+  await initLocale(settings.locale);
 
   return { ...data, api, settings };
 };

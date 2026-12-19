@@ -301,7 +301,8 @@ for (const method of Object.keys(failures)) {
         request.method() === method &&
         new URL(request.url()).pathname === endpoint.slice(2),
     );
-    await button(1).click();
+    await expect(button(1)).toBeEnabled();
+    await button(1).press('Enter');
     expect((await retry).postDataJSON()).toMatchObject({ imageIds: [second] });
     await expect(button(1)).toBeHidden();
     await expect(historyPage.actionBar).toBeHidden();

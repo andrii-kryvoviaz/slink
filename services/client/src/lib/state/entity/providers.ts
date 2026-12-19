@@ -22,7 +22,6 @@ type Provider = OAuthProviderDetails;
 
 export class Providers extends Scoped<Provider> {
   private readonly signal = signal();
-  private order: () => readonly Provider[] = () => [];
   private readonly details = this.commands.command(
     async ({ id, data }: { id: string; data: ProviderUpdate }) => {
       await ApiClient.oauth.update(id, data);
@@ -52,11 +51,12 @@ export class Providers extends Scoped<Provider> {
       this.apply(source.value?.data ?? []).toSorted(
         (left, right) => left.sortOrder - right.sortOrder,
       );
-    this.order = rows;
     return {
       get rows() {
         return rows();
       },
+      move: (id: string, position: number) =>
+        this.attempt(id, () => this.move(rows(), id, position)),
     };
   }
 
@@ -69,8 +69,6 @@ export class Providers extends Scoped<Provider> {
       enable: (value: boolean) =>
         this.attempt(id, () => this.enable(id, value)),
       remove: () => this.attempt(id, () => this.erase(id)),
-      move: (position: number) =>
-        this.attempt(id, () => this.move(id, position)),
     };
   }
 
@@ -95,8 +93,7 @@ export class Providers extends Scoped<Provider> {
     toast.success(messages.provider.deleted);
   }
 
-  private move(id: string, position: number) {
-    const rows = this.order();
+  private move(rows: readonly Provider[], id: string, position: number) {
     const ids = rows.map((row) => row.id);
     const from = ids.indexOf(id);
     if (from === -1 || from === position) return Promise.resolve();

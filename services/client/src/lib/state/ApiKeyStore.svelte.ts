@@ -3,6 +3,7 @@ import type { ApiKeyFormData } from '@slink/feature/User/ApiKey/types';
 
 import { ValidationException } from '@slink/api/Exceptions';
 import type {
+  ApiKeyResponse,
   CreateApiKeyRequest,
   CreateApiKeyResponse,
 } from '@slink/api/Resources/ApiKeyResource';
@@ -15,6 +16,8 @@ import { messages } from '@slink/lib/utils/i18n/messages/toast.language';
 
 import { toast } from '@slink/utils/ui/toast-sonner.svelte';
 
+type Change = (keys: ApiKeyResponse[]) => ApiKeyResponse[];
+
 export class Keys {
   private readonly listing = resource(
     () => undefined,
@@ -24,14 +27,28 @@ export class Keys {
     ApiClient.apiKey.createApiKey(data),
   ).pipe(
     key((data) => data),
-    success(() => this.listing.refresh()),
+    success((created, data) =>
+      this.apply((keys) => [
+        {
+          id: created.keyId,
+          name: created.name,
+          createdAt: new Date().toISOString(),
+          expiresAt: data.expiresAt ?? null,
+          lastUsedAt: null,
+          isExpired: false,
+        },
+        ...keys.filter((item) => item.id !== created.keyId),
+      ]),
+    ),
   );
   readonly revoke = mutation((id: string) =>
     ApiClient.apiKey.revokeApiKey(id),
   ).pipe(
     key((id) => id),
     ignore(),
-    success(() => this.listing.refresh()),
+    success((_value, id) =>
+      this.apply((keys) => keys.filter((item) => item.id !== id)),
+    ),
     success(() => toast.success(messages.apiKey.revoked)),
     failure(() => toast.error(messages.apiKey.failedToRevoke)),
   );
@@ -41,6 +58,11 @@ export class Keys {
   }
   get loading() {
     return this.listing.pending;
+  }
+
+  private async apply(change: Change) {
+    this.listing.set(change(this.items));
+    await this.listing.refresh();
   }
 }
 

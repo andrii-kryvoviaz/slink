@@ -102,23 +102,21 @@ function plug<T extends object, F, E extends object>(
 
 function bind<T extends object, F, E extends object>(
   binding: Binding<T, F, E> | undefined,
-): { stores: Shared<T>[]; extensions: Extension<T, F>[] } {
-  if (!binding) return { stores: [], extensions: [] };
+): { store?: Shared<T>; extensions: Extension<T, F>[] } {
+  if (!binding) return { extensions: [] };
   if (binding.read === undefined) {
     const store = binding.store();
     return {
-      stores: [
-        project(store, {
-          read: (value) => ({ kind: 'full', value }),
-          write: (value) => value,
-        }),
-      ],
+      store: project(store, {
+        read: (value) => ({ kind: 'full', value }),
+        write: (value) => value,
+      }),
       extensions: plug(store, binding.extensions),
     };
   }
   const store = binding.store();
   return {
-    stores: [project(store, binding)],
+    store: project(store, binding),
     extensions: plug(store, binding.extensions),
   };
 }
@@ -148,14 +146,14 @@ export function listing<T extends object, F, E extends object>(
 
   function build(data: Data<T>, filter: () => F | undefined) {
     const { table } = spec;
-    const { stores, extensions } = bind(spec.shared);
+    const { store, extensions } = bind(spec.shared);
     const feed = new Feed<T, F | undefined>(
       {
         key: spec.key,
         paging: spec.paging,
         load: (query, value, signal) =>
           spec.load(query, value, ApiClient, signal),
-        stores: () => stores,
+        store,
         after: spec.after,
       },
       data.listing,

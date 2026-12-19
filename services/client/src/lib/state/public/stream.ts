@@ -63,7 +63,7 @@ const catchup: Catchup<PublicImage, SearchFilter, PublicImage> = async (
     }
   }
   if (!sync && !arrivals.size) return;
-  const settle = feed.mark();
+  const { settle, close } = feed.mark();
   try {
     const batch = {
       rows,
@@ -82,7 +82,7 @@ const catchup: Catchup<PublicImage, SearchFilter, PublicImage> = async (
       if (arrivals.get(id) === image) arrivals.delete(id);
     }
   } finally {
-    settle.close();
+    close();
   }
 };
 

@@ -21,9 +21,6 @@ export function binding<T extends object, E extends object>(
   const query = new Query(store);
   return {
     mark: (initial) => query.read(initial),
-    get initial() {
-      return store.initial;
-    },
     view: (id, row) => {
       if (!store.has(id)) return;
       const source = projection.read(row);

@@ -36,7 +36,6 @@ export type Extension<T extends object, F> = (feed: Feed<T, F>) => () => void;
 
 export type Shared<T> = {
   mark(initial?: boolean): { at: number; close(): void };
-  readonly initial: number;
   view(id: string, row: T): T | undefined;
   accept(id: string, row: T, since: number): void;
   retain(ids: readonly string[]): void;
@@ -46,7 +45,7 @@ export type Source<T, F> = {
   key: (item: T) => string;
   paging: Paging;
   load: (query: Query, filter: F, signal: AbortSignal) => Promise<Listing<T>>;
-  stores?: () => Shared<T>[];
+  store?: Shared<T>;
   after?: number;
 };
 
@@ -74,7 +73,6 @@ export class Feed<T extends object, F = undefined> {
   private readonly entities: Entities<T>;
   private readonly delay: Reader<undefined, Chunk, Deferred>;
   private readonly local = new Overlay<T>();
-  private readonly stores: Shared<T>[];
   private readonly jobs = new SvelteSet<Promise<unknown>>();
   private readonly source: Source<T, F>;
   private readonly inputs: Inputs<T, F>;
@@ -106,9 +104,10 @@ export class Feed<T extends object, F = undefined> {
     if (this.fallback) return this.previous.pages;
     return this.shown.flatMap((chunk) => chunk.value ?? []);
   });
-  private readonly rows = $derived.by(() =>
-    this.entities.pick(this.loaded.flatMap((page) => page.ids)),
+  private readonly ids = $derived(
+    new Set(this.loaded.flatMap((page) => page.ids)),
   );
+  private readonly rows = $derived.by(() => this.entities.pick(this.ids));
   readonly items = $derived.by(() =>
     this.rows.flatMap((row) => this.view(row) ?? []),
   );
@@ -134,13 +133,17 @@ export class Feed<T extends object, F = undefined> {
     this.inputs = inputs;
     this.paging = source.paging;
     this.entities = new Entities(source.key);
-    this.stores = source.stores?.() ?? [];
     this.query = $state.raw({ filter: this.filter, size: this.size });
     this.delay = defer({ after: source.after, late: initial instanceof Late });
     if (initial instanceof Late) {
       this.wait(initial);
     } else if (initial) {
-      this.seed(initial, this.mark(true));
+      const { settle, close } = this.mark(true);
+      try {
+        this.seed(initial, settle);
+      } finally {
+        close();
+      }
     } else {
       this.mark(true).close();
     }
@@ -224,7 +227,7 @@ export class Feed<T extends object, F = undefined> {
   }
 
   has(id: string) {
-    return this.get(id) !== undefined;
+    return this.ids.has(id) && this.get(id) !== undefined;
   }
 
   update = (id: string, changes: DeepPartial<T>) =>
@@ -238,23 +241,18 @@ export class Feed<T extends object, F = undefined> {
 
   mark(initial = false) {
     const local = this.local.mark();
-    const marks = this.stores.map((store) => store.mark(initial));
+    const { store } = this.source;
+    const read = store?.mark(initial);
     const settle = (ids: readonly string[]) => {
       this.local.settle(ids, local);
-      for (const store of this.stores) store.retain(ids);
+      if (!store || !read) return;
+      store.retain(ids);
       for (const id of ids) {
         const row = this.entities.get(id);
-        if (!row) continue;
-        this.stores.forEach((store, index) =>
-          store.accept(id, row, marks[index].at),
-        );
+        if (row) store.accept(id, row, read.at);
       }
     };
-    return Object.assign(settle, {
-      close: () => {
-        for (const mark of marks) mark.close();
-      },
-    });
+    return { settle, close: () => read?.close() };
   }
 
   next = () => this.grow(this.query.size);
@@ -293,12 +291,11 @@ export class Feed<T extends object, F = undefined> {
 
   seed(
     listing: Listing<T>,
-    settle?: { (ids: readonly string[]): void; close(): void },
+    settle?: (ids: readonly string[]) => void,
     carried: readonly string[] = [],
   ) {
     const fresh = this.entities.merge(listing.data);
     settle?.(fresh);
-    settle?.close();
     const ids = [...new Set([...fresh, ...carried])];
     const limit = Math.max(ids.length, this.query.size);
     const chunk: Chunk = { query: { page: 1, limit }, meta: listing.meta, ids };
@@ -330,7 +327,7 @@ export class Feed<T extends object, F = undefined> {
     promise: Promise<Listing<T> | null>,
     signal: AbortSignal,
   ): Promise<Chunk | undefined> {
-    const settle = this.mark(true);
+    const { settle, close } = this.mark(true);
     try {
       const listing = await promise;
       signal.throwIfAborted();
@@ -340,7 +337,7 @@ export class Feed<T extends object, F = undefined> {
       const query = this.paging.query(1, undefined, this.query.size);
       return { query, meta: listing.meta, ids };
     } finally {
-      settle.close();
+      close();
     }
   }
 
@@ -369,10 +366,8 @@ export class Feed<T extends object, F = undefined> {
 
   private view(row: T) {
     const id = this.id(row);
-    const current = this.stores.reduce<T | undefined>(
-      (current, store) => current && store.view(id, current),
-      row,
-    );
+    const { store } = this.source;
+    const current = store ? store.view(id, row) : row;
     if (current) return this.local.view(id, current);
   }
 
@@ -387,7 +382,7 @@ export class Feed<T extends object, F = undefined> {
     signal: AbortSignal,
     limit = this.query.size,
   ): Promise<Chunk> {
-    const settle = this.mark();
+    const { settle, close } = this.mark();
     try {
       const { filter, size } = this.query;
       const before = this.chunks.get(number - 1)?.value;
@@ -402,7 +397,7 @@ export class Feed<T extends object, F = undefined> {
       }
       return { query, meta, ids };
     } finally {
-      settle.close();
+      close();
     }
   }
 }
