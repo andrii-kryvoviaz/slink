@@ -1,3 +1,7 @@
+import { unique } from '@e2e/helpers/accounts';
+import { provisionUser } from '@e2e/helpers/provisioning';
+import { signInContext } from '@e2e/helpers/session';
+
 import { expect, test } from '../fixtures/auth.fixture';
 
 test.describe('Admin navigation', () => {
@@ -10,43 +14,24 @@ test.describe('Admin navigation', () => {
     });
   });
 
-  test.describe('as regular user', { tag: '@anonymous' }, () => {
-    test.describe.configure({ mode: 'serial' });
+  test.describe('as regular user', () => {
+    test('hides admin navigation for a non-admin user', async ({ browser }) => {
+      const member = unique('member');
+      await provisionUser(member);
+      const context = await signInContext(browser, member);
 
-    test('hides admin navigation for a non-admin user', async ({
-      page,
-      signupPage,
-      loginPage,
-      api,
-    }) => {
-      const suffix = Date.now();
-      const username = `nonadmin${suffix}`;
-      const email = `${username}@example.com`;
-      const password = 'TestPass123!';
+      try {
+        const page = await context.newPage();
 
-      await signupPage.signup({
-        username,
-        email,
-        password,
-        confirm: password,
-      });
-      await expect(signupPage.page).not.toHaveURL(/\/profile\/signup/);
-
-      const user = await api.users.findUserByEmail(email);
-      await api.users.changeUserStatus(user.id, 'active');
-
-      await loginPage.login(username, password);
-      await loginPage.page.waitForURL(
-        (url) => !url.pathname.startsWith('/profile/login'),
-        { timeout: 30000 },
-      );
-
-      await page.goto('/');
-      await expect(page.getByRole('link', { name: 'Explore' })).toBeVisible();
-      await expect(page.getByRole('link', { name: 'Dashboard' })).toHaveCount(
-        0,
-      );
-      await expect(page.getByRole('link', { name: 'Users' })).toHaveCount(0);
+        await page.goto('/');
+        await expect(page.getByRole('link', { name: 'Explore' })).toBeVisible();
+        await expect(page.getByRole('link', { name: 'Dashboard' })).toHaveCount(
+          0,
+        );
+        await expect(page.getByRole('link', { name: 'Users' })).toHaveCount(0);
+      } finally {
+        await context.close();
+      }
     });
   });
 });

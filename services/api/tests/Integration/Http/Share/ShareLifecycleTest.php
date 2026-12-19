@@ -8,6 +8,8 @@ use PHPUnit\Framework\Attributes\Test;
 use Tests\Integration\Http\HttpTestCase;
 
 final class ShareLifecycleTest extends HttpTestCase {
+  private const int EXPIRY = 60;
+
   private string $ownerToken = '';
 
   private function bootOwner(): void {
@@ -18,8 +20,13 @@ final class ShareLifecycleTest extends HttpTestCase {
   /**
    * @return array<int, array<string, mixed>>
    */
-  private function listShares(): array {
-    $status = $this->apiRequest('GET', '/api/shares', $this->ownerToken);
+  private function listShares(?string $expiry = null): array {
+    $path = '/api/shares';
+    if ($expiry !== null) {
+      $path .= '?expiry=' . $expiry;
+    }
+
+    $status = $this->apiRequest('GET', $path, $this->ownerToken);
     self::assertSame(200, $status, 'List shares failed: ' . (string) $this->client->getResponse()->getContent());
 
     /** @var array{data?: array<int, array<string, mixed>>} $payload */
@@ -74,5 +81,27 @@ final class ShareLifecycleTest extends HttpTestCase {
       $this->findShare($shareId),
       'Unpublished share should be removed from the owner share list.',
     );
+  }
+
+  #[Test]
+  public function sharePastExpiryIsFlaggedExpiredAndListedByExpiredFilter(): void {
+    $clock = self::mockTime();
+    $this->bootOwner();
+
+    $imageId = $this->uploadImage($this->ownerToken, true);
+    $shareId = $this->createImageShare($this->ownerToken, $imageId);
+    $this->publishShare($this->ownerToken, $shareId);
+    $this->setShareExpiration($this->ownerToken, $shareId, $this->futureIso(self::EXPIRY));
+
+    self::assertFalse($this->findShare($shareId)['isExpired'] ?? null);
+    self::assertSame([], $this->listShares('expired'));
+
+    $clock->sleep(self::EXPIRY + 1);
+
+    self::assertTrue($this->findShare($shareId)['isExpired'] ?? null);
+    $expired = $this->listShares('expired');
+    self::assertCount(1, $expired);
+    self::assertSame($shareId, $expired[0]['shareId'] ?? null);
+    self::assertSame([], $this->listShares('hasExpiry'));
   }
 }

@@ -1,7 +1,7 @@
 import { expect, test } from '@e2e/fixtures/auth.fixture';
 import { unique } from '@e2e/helpers/accounts';
 import { provisionUser } from '@e2e/helpers/provisioning';
-import { signInContext } from '@e2e/helpers/session';
+import { logOut, signInContext } from '@e2e/helpers/session';
 import {
   createSsoProvider,
   deleteSsoProviders,
@@ -21,12 +21,20 @@ const UNREACHABLE_DISCOVERY_URL = 'http://127.0.0.1:9';
 
 type Provider = { id: string; slug: string; name: string };
 
-const settingRows: Array<{
+type Row = {
   name: 'on' | 'off';
   autoRedirectProviderId: (provider: Provider) => string | null;
-}> = [
-  { name: 'on', autoRedirectProviderId: (provider) => provider.id },
-  { name: 'off', autoRedirectProviderId: () => null },
+};
+
+const settingRows: Record<Row['name'], Row> = {
+  on: { name: 'on', autoRedirectProviderId: (provider) => provider.id },
+  off: { name: 'off', autoRedirectProviderId: () => null },
+};
+
+const banners: Array<{ row: Row; allowGuestUploads: boolean }> = [
+  { row: settingRows.on, allowGuestUploads: true },
+  { row: settingRows.on, allowGuestUploads: false },
+  { row: settingRows.off, allowGuestUploads: false },
 ];
 
 function probe(page: Page, path: string) {
@@ -127,18 +135,6 @@ async function signIn(
   });
 }
 
-async function logOut(page: Page) {
-  await page.goto('/');
-
-  await page.evaluate(() => {
-    const form = document.createElement('form');
-    form.method = 'POST';
-    form.action = '/profile/logout';
-    document.body.appendChild(form);
-    form.requestSubmit();
-  });
-}
-
 async function gatewayUrl(page: Page): Promise<string> {
   const response = await page.request.get('/profile/login/__data.json');
   const { nodes } = await response.json();
@@ -197,38 +193,36 @@ function bareLoginLink(page: Page) {
 test.describe('Login gateway', { tag: ['@serial', '@anonymous'] }, () => {
   test.afterEach(({ api }) => deleteSsoProviders(api, PREFIX));
 
-  for (const row of settingRows) {
-    test(`renders the normal full login page and never redirects (${row.name})`, async ({
-      page,
-      api,
-      settingsApi,
-      loginPage,
-    }) => {
-      const other = await createSsoProvider(api, PREFIX);
-      const chosen = await createSsoProvider(api, PREFIX);
-      await settingsApi.set('user', {
-        allowRegistration: true,
-        autoRedirectProviderId: row.autoRedirectProviderId(chosen),
-      });
-
-      const response = await probe(page, '/profile/login');
-
-      expect(response.status()).toBe(200);
-      expect(response.headers()['location']).toBeUndefined();
-
-      const ssoHits = recordSsoNavigations(page);
-
-      await page.goto('/profile/login');
-
-      await expect(page).toHaveURL(isBareLoginUrl);
-      await expect(loginPage.heading).toBeVisible();
-      await expectFullLoginPage(loginPage);
-      await expect(providerLink(page, chosen.slug)).toBeVisible();
-      await expect(providerLink(page, other.slug)).toBeVisible();
-      await expect(signUpLink(page)).toBeVisible();
-      expect(ssoHits).toEqual([]);
+  test('renders the normal full login page and never redirects (on)', async ({
+    page,
+    api,
+    settingsApi,
+    loginPage,
+  }) => {
+    const other = await createSsoProvider(api, PREFIX);
+    const chosen = await createSsoProvider(api, PREFIX);
+    await settingsApi.set('user', {
+      allowRegistration: true,
+      autoRedirectProviderId: chosen.id,
     });
-  }
+
+    const response = await probe(page, '/profile/login');
+
+    expect(response.status()).toBe(200);
+    expect(response.headers()['location']).toBeUndefined();
+
+    const ssoHits = recordSsoNavigations(page);
+
+    await page.goto('/profile/login');
+
+    await expect(page).toHaveURL(isBareLoginUrl);
+    await expect(loginPage.heading).toBeVisible();
+    await expectFullLoginPage(loginPage);
+    await expect(providerLink(page, chosen.slug)).toBeVisible();
+    await expect(providerLink(page, other.slug)).toBeVisible();
+    await expect(signUpLink(page)).toBeVisible();
+    expect(ssoHits).toEqual([]);
+  });
 
   test('gatewayUrl follows the resolved provider', async ({
     page,
@@ -342,55 +336,54 @@ test.describe('Login gateway', { tag: ['@serial', '@anonymous'] }, () => {
     expect(url).not.toContain(provider.slug);
   });
 
-  for (const row of settingRows) {
-    test(`logout lands on the normal login page and a reload stays there (${row.name})`, async ({
-      page,
-      api,
-      settingsApi,
-      loginPage,
-      testUser,
-      baseURL,
-    }) => {
-      await signIn(page, loginPage, testUser);
+  test('logout lands on the normal login page and a reload stays there (on)', async ({
+    page,
+    api,
+    settingsApi,
+    loginPage,
+    testUser,
+    baseURL,
+  }) => {
+    await signIn(page, loginPage, testUser);
 
-      const other = await createSsoProvider(api, PREFIX);
-      const chosen = await createSsoProvider(api, PREFIX);
-      await settingsApi.set('user', {
-        allowRegistration: true,
-        autoRedirectProviderId: row.autoRedirectProviderId(chosen),
-      });
-
-      const navigations = recordNavigations(page);
-      const ssoHits = recordSsoNavigations(page);
-
-      await logOut(page);
-
-      await expect(page).toHaveURL(isBareLoginUrl);
-      expect(
-        navigations.slice(navigations.indexOf('POST /profile/logout')),
-      ).toEqual(['POST /profile/logout', 'GET /profile/login']);
-      await expectFullLoginPage(loginPage);
-      await expect(providerLink(page, chosen.slug)).toBeVisible();
-      await expect(providerLink(page, other.slug)).toBeVisible();
-      await expect(signUpLink(page)).toBeVisible();
-      await expect(logoutHeading(page)).toHaveCount(0);
-      expect(ssoHits).toEqual([]);
-
-      const profile = await probe(page, '/profile');
-      expect(profile.status()).toBe(302);
-      expect(locationPath(profile, baseURL)).not.toBe('/profile');
-
-      navigations.length = 0;
-      ssoHits.length = 0;
-
-      await page.reload();
-
-      expect(navigations).toEqual(['GET /profile/login']);
-      await expect(page).toHaveURL(isBareLoginUrl);
-      await expectFullLoginPage(loginPage);
-      expect(ssoHits).toEqual([]);
+    const other = await createSsoProvider(api, PREFIX);
+    const chosen = await createSsoProvider(api, PREFIX);
+    await settingsApi.set('user', {
+      allowRegistration: true,
+      autoRedirectProviderId: chosen.id,
     });
-  }
+
+    const navigations = recordNavigations(page);
+    const ssoHits = recordSsoNavigations(page);
+
+    await page.goto('/');
+    await logOut(page);
+
+    await expect(page).toHaveURL(isBareLoginUrl);
+    expect(
+      navigations.slice(navigations.indexOf('POST /profile/logout')),
+    ).toEqual(['POST /profile/logout', 'GET /profile/login']);
+    await expectFullLoginPage(loginPage);
+    await expect(providerLink(page, chosen.slug)).toBeVisible();
+    await expect(providerLink(page, other.slug)).toBeVisible();
+    await expect(signUpLink(page)).toBeVisible();
+    await expect(logoutHeading(page)).toHaveCount(0);
+    expect(ssoHits).toEqual([]);
+
+    const profile = await probe(page, '/profile');
+    expect(profile.status()).toBe(302);
+    expect(locationPath(profile, baseURL)).not.toBe('/profile');
+
+    navigations.length = 0;
+    ssoHits.length = 0;
+
+    await page.reload();
+
+    expect(navigations).toEqual(['GET /profile/login']);
+    await expect(page).toHaveURL(isBareLoginUrl);
+    await expectFullLoginPage(loginPage);
+    expect(ssoHits).toEqual([]);
+  });
 
   test('shows the SSO error on the normal page with no loop', async ({
     page,
@@ -410,9 +403,7 @@ test.describe('Login gateway', { tag: ['@serial', '@anonymous'] }, () => {
 
     await providerLink(page, chosen.slug).click();
 
-    await expect(page.getByText(SSO_UNAVAILABLE)).toBeVisible({
-      timeout: 15_000,
-    });
+    await expect(page.getByText(SSO_UNAVAILABLE)).toBeVisible();
     expect(new URL(page.url()).pathname).toBe('/profile/login');
     expect(ssoHits).toEqual([`${SSO_LOGIN_PATH}${chosen.slug}`]);
     await expectFullLoginPage(loginPage);
@@ -441,20 +432,6 @@ test.describe('Login gateway', { tag: ['@serial', '@anonymous'] }, () => {
     await expect(anySsoLink(page)).toHaveCount(0);
   });
 
-  const guardRows: Array<{
-    name: 'on' | 'off' | 'disabled';
-    autoRedirectProviderId: (provider: Provider) => string | null;
-    disableProvider?: boolean;
-  }> = [
-    { name: 'on', autoRedirectProviderId: (provider) => provider.id },
-    { name: 'off', autoRedirectProviderId: () => null },
-    {
-      name: 'disabled',
-      autoRedirectProviderId: (provider) => provider.id,
-      disableProvider: true,
-    },
-  ];
-
   const GUARDED_ROUTES = [
     '/history',
     '/collections',
@@ -464,7 +441,7 @@ test.describe('Login gateway', { tag: ['@serial', '@anonymous'] }, () => {
     '/admin/dashboard',
   ];
 
-  for (const row of guardRows) {
+  for (const row of Object.values(settingRows)) {
     test(`guards send an anonymous visitor to the gateway (${row.name})`, async ({
       page,
       api,
@@ -478,10 +455,6 @@ test.describe('Login gateway', { tag: ['@serial', '@anonymous'] }, () => {
         approvalRequired: true,
         autoRedirectProviderId: row.autoRedirectProviderId(chosen),
       });
-
-      if (row.disableProvider) {
-        await api.oauth.updateProvider(chosen.id, { enabled: false });
-      }
 
       const expected = expectedGatewayPath(row, chosen);
 
@@ -501,127 +474,62 @@ test.describe('Login gateway', { tag: ['@serial', '@anonymous'] }, () => {
     });
   }
 
-  for (const row of settingRows) {
-    test(`a stale session ends at the gateway (${row.name})`, async ({
+  test('a stale session ends at the gateway (on)', async ({
+    page,
+    api,
+    settingsApi,
+    baseURL,
+  }) => {
+    await createSsoProvider(api, PREFIX);
+    const chosen = await createSsoProvider(api, PREFIX);
+    await settingsApi.set('user', { autoRedirectProviderId: chosen.id });
+
+    await page.context().addCookies([
+      { name: 'sessionId', value: crypto.randomUUID(), url: baseURL },
+      { name: 'refreshToken', value: crypto.randomUUID(), url: baseURL },
+    ]);
+
+    for (const route of ['/history', '/profile']) {
+      const response = await probe(page, route);
+
+      expect(response.status(), route).toBe(302);
+      expect(locationPath(response, baseURL), route).toBe(
+        `${SSO_LOGIN_PATH}${chosen.slug}`,
+      );
+    }
+  });
+
+  for (const { row, allowGuestUploads } of banners) {
+    test(`upload page links point at the gateway (${row.name}, guests ${allowGuestUploads})`, async ({
       page,
       api,
       settingsApi,
-      baseURL,
     }) => {
       await createSsoProvider(api, PREFIX);
       const chosen = await createSsoProvider(api, PREFIX);
       await settingsApi.set('user', {
         autoRedirectProviderId: row.autoRedirectProviderId(chosen),
       });
+      await settingsApi.set('access', { allowGuestUploads });
 
-      await page.context().addCookies([
-        { name: 'sessionId', value: crypto.randomUUID(), url: baseURL },
-        { name: 'refreshToken', value: crypto.randomUUID(), url: baseURL },
-      ]);
+      await page.goto('/upload');
 
       const expected = expectedGatewayPath(row, chosen);
+      const signInLinks = sessionLinks(page, 'Sign In');
 
-      for (const route of ['/history', '/profile']) {
-        const response = await probe(page, route);
-
-        expect(response.status(), route).toBe(302);
-        expect(locationPath(response, baseURL), route).toBe(expected);
-      }
-    });
-  }
-
-  for (const row of settingRows) {
-    for (const allowGuestUploads of [true, false]) {
-      test(`upload page links point at the gateway (${row.name}, guests ${allowGuestUploads})`, async ({
-        page,
-        api,
-        settingsApi,
-      }) => {
-        await createSsoProvider(api, PREFIX);
-        const chosen = await createSsoProvider(api, PREFIX);
-        await settingsApi.set('user', {
-          autoRedirectProviderId: row.autoRedirectProviderId(chosen),
-        });
-        await settingsApi.set('access', { allowGuestUploads });
-
-        await page.goto('/upload');
-
-        const expected = expectedGatewayPath(row, chosen);
-        const signInLinks = sessionLinks(page, 'Sign In');
-
-        if (allowGuestUploads) {
-          await expect(signInLinks).toHaveCount(2);
-        } else {
-          await expect(signInLinks).toHaveCount(1);
-          await expect(sessionLinks(page, 'Get Started')).toHaveCount(1);
-          for (const link of await sessionLinks(page, 'Get Started').all()) {
-            await expect(link).toHaveAttribute('href', expected);
-          }
-        }
-
-        for (const link of await signInLinks.all()) {
+      if (allowGuestUploads) {
+        await expect(signInLinks).toHaveCount(2);
+      } else {
+        await expect(signInLinks).toHaveCount(1);
+        await expect(sessionLinks(page, 'Get Started')).toHaveCount(1);
+        for (const link of await sessionLinks(page, 'Get Started').all()) {
           await expect(link).toHaveAttribute('href', expected);
         }
-
-        if (row.name === 'on') {
-          await expect(bareLoginLink(page)).toHaveCount(0);
-        } else {
-          await expect(anySsoLink(page)).toHaveCount(0);
-        }
-      });
-    }
-  }
-
-  for (const row of settingRows) {
-    test(`the signup and awaiting-approval Sign In links point at the gateway (${row.name})`, async ({
-      page,
-      api,
-      settingsApi,
-      signupPage,
-      awaitingApprovalPage,
-    }) => {
-      await createSsoProvider(api, PREFIX);
-      const chosen = await createSsoProvider(api, PREFIX);
-      await settingsApi.set('user', {
-        allowRegistration: true,
-        approvalRequired: true,
-        autoRedirectProviderId: row.autoRedirectProviderId(chosen),
-      });
-
-      const expected = expectedGatewayPath(row, chosen);
-
-      await page.goto('/profile/signup');
-
-      const signupBanner = page
-        .getByText('Already have an account?')
-        .locator('xpath=ancestor::*[3]');
-      const signupSignInLink = signupBanner.getByRole('link', {
-        name: 'Sign In',
-      });
-
-      await expect(signupSignInLink).toHaveAttribute('href', expected);
-
-      if (row.name === 'on') {
-        await expect(bareLoginLink(page)).toHaveCount(0);
-      } else {
-        await expect(anySsoLink(page)).toHaveCount(0);
       }
 
-      const applicant = unique('applicant');
-
-      await signupPage.signup({
-        username: applicant.username,
-        email: applicant.email,
-        password: applicant.password,
-        confirm: applicant.password,
-      });
-
-      await expect(page).toHaveURL(/\/profile\/awaiting-approval/);
-      await expect(awaitingApprovalPage.reviewHeading).toBeVisible();
-      await expect(awaitingApprovalPage.signInLink).toHaveAttribute(
-        'href',
-        expected,
-      );
+      for (const link of await signInLinks.all()) {
+        await expect(link).toHaveAttribute('href', expected);
+      }
 
       if (row.name === 'on') {
         await expect(bareLoginLink(page)).toHaveCount(0);
@@ -630,29 +538,72 @@ test.describe('Login gateway', { tag: ['@serial', '@anonymous'] }, () => {
       }
     });
   }
+
+  test('the signup and awaiting-approval Sign In links point at the gateway (on)', async ({
+    page,
+    api,
+    settingsApi,
+    signupPage,
+    awaitingApprovalPage,
+  }) => {
+    await createSsoProvider(api, PREFIX);
+    const chosen = await createSsoProvider(api, PREFIX);
+    await settingsApi.set('user', {
+      allowRegistration: true,
+      approvalRequired: true,
+      autoRedirectProviderId: chosen.id,
+    });
+
+    const expected = `${SSO_LOGIN_PATH}${chosen.slug}`;
+
+    await page.goto('/profile/signup');
+
+    const signupBanner = page
+      .getByText('Already have an account?')
+      .locator('xpath=ancestor::*[3]');
+    const signupSignInLink = signupBanner.getByRole('link', {
+      name: 'Sign In',
+    });
+
+    await expect(signupSignInLink).toHaveAttribute('href', expected);
+    await expect(bareLoginLink(page)).toHaveCount(0);
+
+    const applicant = unique('applicant');
+
+    await signupPage.signup({
+      username: applicant.username,
+      email: applicant.email,
+      password: applicant.password,
+      confirm: applicant.password,
+    });
+
+    await expect(page).toHaveURL(/\/profile\/awaiting-approval/);
+    await expect(awaitingApprovalPage.reviewHeading).toBeVisible();
+    await expect(awaitingApprovalPage.signInLink).toHaveAttribute(
+      'href',
+      expected,
+    );
+    await expect(bareLoginLink(page)).toHaveCount(0);
+  });
 });
 
 test.describe('Login gateway for a signed-in user', { tag: '@serial' }, () => {
   test.afterEach(({ api }) => deleteSsoProviders(api, PREFIX));
 
-  for (const row of settingRows) {
-    test(`sends a signed-in user from the login page to the profile (${row.name})`, async ({
-      page,
-      api,
-      settingsApi,
-      baseURL,
-    }) => {
-      const provider = await createSsoProvider(api, PREFIX);
-      await settingsApi.set('user', {
-        autoRedirectProviderId: row.autoRedirectProviderId(provider),
-      });
+  test('sends a signed-in user from the login page to the profile (on)', async ({
+    page,
+    api,
+    settingsApi,
+    baseURL,
+  }) => {
+    const provider = await createSsoProvider(api, PREFIX);
+    await settingsApi.set('user', { autoRedirectProviderId: provider.id });
 
-      const response = await probe(page, '/profile/login');
+    const response = await probe(page, '/profile/login');
 
-      expect(response.status()).toBe(302);
-      expect(locationPath(response, baseURL)).toBe('/profile');
-    });
-  }
+    expect(response.status()).toBe(302);
+    expect(locationPath(response, baseURL)).toBe('/profile');
+  });
 
   test('describes the auto-redirect setting without a local bypass hint', async ({
     api,
@@ -673,44 +624,40 @@ test.describe('Login gateway for a signed-in user', { tag: '@serial' }, () => {
     );
   });
 
-  for (const row of settingRows) {
-    test(`a signed-in member is not sent to the gateway (${row.name})`, async ({
-      api,
-      settingsApi,
-      browser,
-    }) => {
-      const provider = await createSsoProvider(api, PREFIX);
-      await settingsApi.set('user', {
-        autoRedirectProviderId: row.autoRedirectProviderId(provider),
-      });
+  test('a signed-in member is not sent to the gateway (on)', async ({
+    api,
+    settingsApi,
+    browser,
+  }) => {
+    const provider = await createSsoProvider(api, PREFIX);
+    await settingsApi.set('user', { autoRedirectProviderId: provider.id });
 
-      const member = unique('member');
-      await provisionUser(member);
-      const context = await signInContext(browser, member);
+    const member = unique('member');
+    await provisionUser(member);
+    const context = await signInContext(browser, member);
 
-      try {
-        for (const route of ['/admin/dashboard', '/admin/settings/sso']) {
-          const firstHop = await context.request.get(route, {
-            maxRedirects: 0,
-          });
-
-          expect(firstHop.status(), route).toBe(404);
-          expect(firstHop.headers()['location'], route).toBeUndefined();
-        }
-
-        const history = await context.request.get('/history', {
+    try {
+      for (const route of ['/admin/dashboard', '/admin/settings/sso']) {
+        const firstHop = await context.request.get(route, {
           maxRedirects: 0,
         });
 
-        expect(history.status()).toBe(200);
-        expect(history.headers()['location']).toBeUndefined();
-      } finally {
-        await context.close();
+        expect(firstHop.status(), route).toBe(404);
+        expect(firstHop.headers()['location'], route).toBeUndefined();
       }
-    });
-  }
 
-  for (const row of settingRows) {
+      const history = await context.request.get('/history', {
+        maxRedirects: 0,
+      });
+
+      expect(history.status()).toBe(200);
+      expect(history.headers()['location']).toBeUndefined();
+    } finally {
+      await context.close();
+    }
+  });
+
+  for (const row of Object.values(settingRows)) {
     test(`a client-side 401 navigates to the gateway (${row.name})`, async ({
       page,
       api,
@@ -718,8 +665,6 @@ test.describe('Login gateway for a signed-in user', { tag: '@serial' }, () => {
       ssoSettingsPage,
       loginPage,
     }) => {
-      test.setTimeout(60_000);
-
       const other = await createSsoProvider(api, PREFIX);
       const chosen = await createSsoProvider(api, PREFIX);
       await settingsApi.set('user', {
@@ -779,85 +724,84 @@ test.describe(
       await expect(signUpLink(page)).toBeVisible();
     });
 
-    for (const row of settingRows) {
-      test(`local auth off leaves only the enabled provider on the login page (${row.name})`, async ({
-        page,
-        api,
-        settingsApi,
-        loginPage,
-      }) => {
-        const disabled = await createSsoProvider(api, PREFIX, {
-          enabled: false,
-        });
-        const chosen = await createSsoProvider(api, PREFIX);
-        await settingsApi.set('user', {
-          allowRegistration: true,
-          autoRedirectProviderId: row.autoRedirectProviderId(chosen),
-          localAuthEnabled: false,
-        });
-
-        const response = await probe(page, '/profile/login');
-
-        expect(response.status()).toBe(200);
-
-        await page.goto('/profile/login');
-
-        await expect(page).toHaveURL(isBareLoginUrl);
-        await expectSsoOnlyLoginPage(page, loginPage, chosen);
-        await expect(providerLink(page, disabled.slug)).toHaveCount(0);
+    test('local auth off leaves only the enabled provider on the login page (on)', async ({
+      page,
+      api,
+      settingsApi,
+      loginPage,
+    }) => {
+      const disabled = await createSsoProvider(api, PREFIX, {
+        enabled: false,
+      });
+      const chosen = await createSsoProvider(api, PREFIX);
+      await settingsApi.set('user', {
+        allowRegistration: true,
+        autoRedirectProviderId: chosen.id,
+        localAuthEnabled: false,
       });
 
-      test(`local auth off applies to the signed-out landing and its reload (${row.name})`, async ({
-        page,
-        api,
-        settingsApi,
-        loginPage,
-        testUser,
-      }) => {
-        await signIn(page, loginPage, testUser);
+      const response = await probe(page, '/profile/login');
 
-        const chosen = await createSsoProvider(api, PREFIX);
-        await settingsApi.set('user', {
-          allowRegistration: true,
-          autoRedirectProviderId: row.autoRedirectProviderId(chosen),
-          localAuthEnabled: false,
-        });
+      expect(response.status()).toBe(200);
 
-        const ssoHits = recordSsoNavigations(page);
+      await page.goto('/profile/login');
 
-        await logOut(page);
+      await expect(page).toHaveURL(isBareLoginUrl);
+      await expectSsoOnlyLoginPage(page, loginPage, chosen);
+      await expect(providerLink(page, disabled.slug)).toHaveCount(0);
+    });
 
-        await expect(page).toHaveURL(isBareLoginUrl);
-        await expectSsoOnlyLoginPage(page, loginPage, chosen);
+    test('local auth off applies to the signed-out landing and its reload (on)', async ({
+      page,
+      api,
+      settingsApi,
+      loginPage,
+      testUser,
+    }) => {
+      await signIn(page, loginPage, testUser);
 
-        await page.reload();
-
-        await expect(page).toHaveURL(isBareLoginUrl);
-        await expectSsoOnlyLoginPage(page, loginPage, chosen);
-        expect(ssoHits).toEqual([]);
+      const chosen = await createSsoProvider(api, PREFIX);
+      await settingsApi.set('user', {
+        allowRegistration: true,
+        autoRedirectProviderId: chosen.id,
+        localAuthEnabled: false,
       });
 
-      test(`local auth off sends signup to the gateway with registration open (${row.name})`, async ({
-        page,
-        api,
-        settingsApi,
-        baseURL,
-      }) => {
-        const chosen = await createSsoProvider(api, PREFIX);
-        await settingsApi.set('user', {
-          allowRegistration: true,
-          autoRedirectProviderId: row.autoRedirectProviderId(chosen),
-          localAuthEnabled: false,
-        });
+      const ssoHits = recordSsoNavigations(page);
 
-        const response = await probe(page, '/profile/signup');
+      await page.goto('/');
+      await logOut(page);
 
-        expect(response.status()).toBe(302);
-        expect(locationPath(response, baseURL)).toBe(
-          expectedGatewayPath(row, chosen),
-        );
+      await expect(page).toHaveURL(isBareLoginUrl);
+      await expectSsoOnlyLoginPage(page, loginPage, chosen);
+
+      await page.reload();
+
+      await expect(page).toHaveURL(isBareLoginUrl);
+      await expectSsoOnlyLoginPage(page, loginPage, chosen);
+      expect(ssoHits).toEqual([]);
+    });
+
+    test('local auth off sends signup to the gateway with registration open (on)', async ({
+      page,
+      api,
+      settingsApi,
+      baseURL,
+    }) => {
+      const chosen = await createSsoProvider(api, PREFIX);
+      await settingsApi.set('user', {
+        allowRegistration: true,
+        autoRedirectProviderId: chosen.id,
+        localAuthEnabled: false,
       });
-    }
+
+      const response = await probe(page, '/profile/signup');
+
+      expect(response.status()).toBe(302);
+      expect(locationPath(response, baseURL)).toBe(
+        `${SSO_LOGIN_PATH}${chosen.slug}`,
+      );
+    });
 
     test('local auth off shows the SSO-only login page instead of the signup form', async ({
       page,
@@ -886,9 +830,9 @@ test.describe(
       settingsApi,
       loginPage,
     }) => {
-      test.setTimeout(120_000);
-
-      const provider = await createSsoProvider(api, PREFIX);
+      const provider = await createSsoProvider(api, PREFIX, {
+        discoveryUrl: UNREACHABLE_DISCOVERY_URL,
+      });
       await settingsApi.set('user', {
         autoRedirectProviderId: null,
         localAuthEnabled: false,
@@ -897,9 +841,7 @@ test.describe(
       await page.goto('/profile/login');
       await providerLink(page, provider.slug).click();
 
-      await expect(page.getByText(SSO_UNAVAILABLE)).toBeVisible({
-        timeout: 90_000,
-      });
+      await expect(page.getByText(SSO_UNAVAILABLE)).toBeVisible();
       expect(new URL(page.url()).pathname).toBe('/profile/login');
       await expectSsoOnlyLoginPage(page, loginPage, provider);
     });

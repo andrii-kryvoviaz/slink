@@ -10,8 +10,11 @@ use Slink\Share\Domain\AccessRule\ExpirationAware;
 use Slink\Share\Domain\AccessRule\NotExpiredRule;
 use Slink\Share\Domain\Exception\ShareExpiredException;
 use Slink\Shared\Domain\ValueObject\Date\DateTime;
+use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 
 final class NotExpiredRuleTest extends TestCase {
+  use ClockSensitiveTrait;
+
   #[Test]
   public function itAllowsWhenSubjectHasNoExpiration(): void {
     $rule = new NotExpiredRule();
@@ -42,8 +45,9 @@ final class NotExpiredRuleTest extends TestCase {
 
   #[Test]
   public function itThrowsWhenExpirationIsJustBeforeNow(): void {
+    self::mockTime(new \DateTimeImmutable('2024-01-01T00:00:00+00:00'));
     $rule = new NotExpiredRule();
-    $justBefore = DateTime::fromTimeStamp(\time() - 1);
+    $justBefore = DateTime::fromString('2023-12-31T23:59:59+00:00');
     $subject = $this->subject($justBefore);
 
     $this->expectException(ShareExpiredException::class);

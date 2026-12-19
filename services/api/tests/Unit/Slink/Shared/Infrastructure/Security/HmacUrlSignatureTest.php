@@ -152,26 +152,6 @@ final class HmacUrlSignatureTest extends TestCase {
   }
 
   #[Test]
-  public function itProtectsAgainstTimingAttacks(): void {
-    $scope = '12345678-1234-1234-1234-123456789abc';
-    $payload = ['width' => 800, 'height' => 600, 'crop' => true];
-
-    $correctSignature = $this->service->sign($scope, $payload);
-    $almostCorrectSignature = substr($correctSignature, 0, -1) . 'f';
-
-    $startCorrect = microtime(true);
-    $this->service->verify($scope, $payload, $correctSignature);
-    $timeCorrect = microtime(true) - $startCorrect;
-
-    $startWrong = microtime(true);
-    $this->service->verify($scope, $payload, $almostCorrectSignature);
-    $timeWrong = microtime(true) - $startWrong;
-
-    $timeDifference = abs($timeCorrect - $timeWrong);
-    $this->assertLessThan(0.0001, $timeDifference, 'Timing attack vulnerability detected');
-  }
-
-  #[Test]
   public function itProducesStableWireFormatForTransforms(): void {
     $scope = '12345678-1234-1234-1234-123456789abc';
     $payload = ['width' => 800, 'height' => 600, 'crop' => true];

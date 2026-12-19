@@ -2,9 +2,12 @@ import { expect, test } from '../fixtures/auth.fixture';
 
 const EXPIRY_LABEL = /^\s*(\d+h|\d+d|\d+w|\d+mo|\d+y|Expired|—)\s*$/;
 
-const TWELVE_DAYS_MS = 12 * 24 * 60 * 60 * 1000;
-const THREE_HOURS_MS = 3 * 60 * 60 * 1000;
-const SHORT_EXPIRY_MS = 3 * 1000;
+const timing = {
+  far: 12 * 24 * 60 * 60 * 1000,
+  soon: 3 * 60 * 60 * 1000,
+  near: 60 * 60 * 1000,
+  past: 2 * 60 * 60 * 1000,
+} as const;
 
 test.use({
   permissions: ['clipboard-read', 'clipboard-write'],
@@ -20,7 +23,7 @@ test.describe('Link-first shares table', () => {
     const share = await api.shares.publishImageShare(imageId);
     await api.shares.setShareExpiration(
       share.shareId,
-      new Date(Date.now() + TWELVE_DAYS_MS).toISOString(),
+      new Date(Date.now() + timing.far).toISOString(),
     );
 
     await sharesPage.goto();
@@ -53,7 +56,7 @@ test.describe('Link-first shares table', () => {
     const share = await api.shares.publishImageShare(imageId);
     await api.shares.setShareExpiration(
       share.shareId,
-      new Date(Date.now() + THREE_HOURS_MS).toISOString(),
+      new Date(Date.now() + timing.soon).toISOString(),
     );
 
     await sharesPage.goto();
@@ -67,26 +70,23 @@ test.describe('Link-first shares table', () => {
 
   test('marks an expired share and dims its row', async ({
     api,
+    page,
     sharesPage,
   }) => {
     const imageId = await api.content.uploadImage({ isPublic: true });
     const share = await api.shares.publishImageShare(imageId);
     await api.shares.setShareExpiration(
       share.shareId,
-      new Date(Date.now() + SHORT_EXPIRY_MS).toISOString(),
+      new Date(Date.now() + timing.near).toISOString(),
     );
+    await page.clock.setFixedTime(Date.now() + timing.past);
+
+    await sharesPage.goto();
+    await expect(sharesPage.heading).toBeVisible();
 
     const row = sharesPage.rowForImage(imageId);
-
-    await expect(async () => {
-      await sharesPage.goto();
-      await expect(sharesPage.heading).toBeVisible();
-      await expect(row).toHaveCount(1);
-      await expect(await sharesPage.expiresCell(row)).toHaveText('Expired', {
-        timeout: 2000,
-      });
-    }).toPass({ timeout: 60000 });
-
+    await expect(row).toHaveCount(1);
+    await expect(await sharesPage.expiresCell(row)).toHaveText('Expired');
     await expect(row).toHaveClass(/opacity-60/);
   });
 

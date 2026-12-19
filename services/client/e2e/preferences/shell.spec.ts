@@ -6,60 +6,59 @@ import { ExplorePage } from '@e2e/pages/ExplorePage';
 
 const timing = { dismiss: 1000 } as const;
 
-test('guests ignore a stale bookmark flag and keep the public count', async ({
-  actor,
-  api,
-  baseURL,
-  browser,
-}) => {
-  const settings = await api.settings.getSettings();
-  test.skip(
-    !settings.access?.allowUnauthenticatedAccess,
-    'Guest access must be enabled',
-  );
-  const owner = await actor('shell-guest');
-  const image = await owner.content.uploadImage({ isPublic: true });
-  const context = await browser.newContext({
-    baseURL,
-    storageState: { cookies: [], origins: [] },
-  });
-  try {
-    const page = await context.newPage();
-    const explore = new ExplorePage(page);
-    const count = 7;
-    await page.route(`**/api/image/${image}/public`, async (route) => {
-      const response = await route.fetch();
-      const body: {
-        data?: Record<string, unknown>;
-        isBookmarked?: boolean;
-        bookmarkCount?: number;
-      } = await response.json();
-      Object.assign(body.data ?? body, {
-        isBookmarked: true,
-        bookmarkCount: count,
-      });
-      await route.fulfill({ response, json: body });
+test(
+  'guests ignore a stale bookmark flag and keep the public count',
+  {
+    tag: '@serial',
+  },
+  async ({ actor, baseURL, browser, settingsApi }) => {
+    await settingsApi.set('access', { allowUnauthenticatedAccess: true });
+    const owner = await actor('shell-guest');
+    const image = await owner.content.uploadImage({ isPublic: true });
+    const context = await browser.newContext({
+      baseURL,
+      storageState: { cookies: [], origins: [] },
     });
-    const detail = page.waitForResponse(
-      (response) =>
-        new URL(response.url()).pathname === `/api/image/${image}/public` &&
-        response.ok(),
-      { timeout: 10000 },
-    );
-    const search = unique('absent').username;
-    await page.goto(`/explore?search=${search}&searchBy=user&post=${image}`);
-    await detail;
-    await expect(explore.viewer).toBeVisible();
-    await expect(page.locator('header a[href="/profile/login"]')).toBeVisible();
-    const bookmark = explore.viewer
-      .locator(`[data-post-id="${image}"]`)
-      .locator('button[aria-pressed]');
-    await expect(bookmark).toHaveText(String(count));
-    await expect(bookmark).toHaveAttribute('aria-pressed', 'false');
-  } finally {
-    await context.close();
-  }
-});
+    try {
+      const page = await context.newPage();
+      const explore = new ExplorePage(page);
+      const count = 7;
+      await page.route(`**/api/image/${image}/public`, async (route) => {
+        const response = await route.fetch();
+        const body: {
+          data?: Record<string, unknown>;
+          isBookmarked?: boolean;
+          bookmarkCount?: number;
+        } = await response.json();
+        Object.assign(body.data ?? body, {
+          isBookmarked: true,
+          bookmarkCount: count,
+        });
+        await route.fulfill({ response, json: body });
+      });
+      const detail = page.waitForResponse(
+        (response) =>
+          new URL(response.url()).pathname === `/api/image/${image}/public` &&
+          response.ok(),
+        { timeout: 10000 },
+      );
+      const search = unique('absent').username;
+      await page.goto(`/explore?search=${search}&searchBy=user&post=${image}`);
+      await detail;
+      await expect(explore.viewer).toBeVisible();
+      await expect(
+        page.locator('header a[href="/profile/login"]'),
+      ).toBeVisible();
+      const bookmark = explore.viewer
+        .locator(`[data-post-id="${image}"]`)
+        .locator('button[aria-pressed]');
+      await expect(bookmark).toHaveText(String(count));
+      await expect(bookmark).toHaveAttribute('aria-pressed', 'false');
+    } finally {
+      await context.close();
+    }
+  },
+);
 
 test('keeps the application frame when an expired session refreshes the current user', async ({
   browser,
