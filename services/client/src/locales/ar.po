@@ -24,10 +24,6 @@ msgstr "حدث خطأ. يُرجى المحاولة مرة أخرى لاحقًا.
 msgid "Something went wrong. Please try again later."
 msgstr "حدث خطأ ما. يُرجى المحاولة مرة أخرى لاحقًا."
 
-#: src/routes/profile/(auth)/sso/callback/+page.server.ts
-msgid "Missing authorization parameters"
-msgstr "معاملات التفويض مفقودة"
-
 #: src/lib/utils/i18n/messages/api.language.ts
 msgid "An unexpected error occurred"
 msgstr "حدث خطأ غير متوقع"
@@ -5216,3 +5212,8 @@ msgstr "تعديل مزوّد SSO"
 #: src/routes/help/faq/+page.svelte
 msgid "FAQ"
 msgstr "الأسئلة الشائعة"
+
+#: src/lib/utils/i18n/messages/api.language.ts
+#: src/routes/profile/(auth)/sso/callback/+page.server.ts
+msgid "Sign-in could not be completed. Please start again."
+msgstr "تعذّر إكمال تسجيل الدخول. يُرجى البدء من جديد."

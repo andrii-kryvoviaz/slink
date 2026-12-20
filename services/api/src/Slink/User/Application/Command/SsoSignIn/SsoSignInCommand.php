@@ -6,6 +6,7 @@ namespace Slink\User\Application\Command\SsoSignIn;
 
 use Slink\Shared\Application\Command\CommandInterface;
 use Slink\Shared\Infrastructure\MessageBus\EnvelopedMessage;
+use Symfony\Component\Serializer\Attribute\SerializedName;
 use Symfony\Component\Validator\Constraints as Assert;
 
 final readonly class SsoSignInCommand implements CommandInterface {
@@ -17,6 +18,13 @@ final readonly class SsoSignInCommand implements CommandInterface {
 
     #[Assert\NotBlank]
     private string $state,
+
+    #[Assert\NotBlank]
+    #[SerializedName('code_verifier')]
+    #[\SensitiveParameter]
+    private string $codeVerifier,
+
+    private ?string $iss = null,
   ) {}
 
   public function getCode(): string {
@@ -25,5 +33,13 @@ final readonly class SsoSignInCommand implements CommandInterface {
 
   public function getState(): string {
     return $this->state;
+  }
+
+  public function getCodeVerifier(): string {
+    return $this->codeVerifier;
+  }
+
+  public function getIss(): ?string {
+    return $this->iss;
   }
 }

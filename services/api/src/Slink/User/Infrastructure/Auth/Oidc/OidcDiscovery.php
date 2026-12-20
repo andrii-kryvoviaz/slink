@@ -57,6 +57,7 @@ final readonly class OidcDiscovery implements OidcDiscoveryInterface {
         'userinfoEndpoint' => $data['userinfo_endpoint'],
         'jwksUri' => $data['jwks_uri'],
         'issuer' => $data['issuer'],
+        'issuerParameter' => ($data['authorization_response_iss_parameter_supported'] ?? false) === true,
       ];
     });
 

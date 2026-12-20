@@ -24,10 +24,6 @@ msgstr "Wystąpił błąd. Spróbuj ponownie później."
 msgid "Something went wrong. Please try again later."
 msgstr "Coś poszło nie tak. Spróbuj ponownie później."
 
-#: src/routes/profile/(auth)/sso/callback/+page.server.ts
-msgid "Missing authorization parameters"
-msgstr "Brakuje parametrów autoryzacji"
-
 #: src/lib/utils/i18n/messages/api.language.ts
 msgid "An unexpected error occurred"
 msgstr "Wystąpił nieoczekiwany błąd"
@@ -5158,3 +5154,8 @@ msgstr "Edytuj dostawcę SSO"
 #: src/routes/help/faq/+page.svelte
 msgid "FAQ"
 msgstr "FAQ"
+
+#: src/lib/utils/i18n/messages/api.language.ts
+#: src/routes/profile/(auth)/sso/callback/+page.server.ts
+msgid "Sign-in could not be completed. Please start again."
+msgstr "Nie udało się dokończyć logowania. Zacznij od nowa."

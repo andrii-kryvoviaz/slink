@@ -24,10 +24,6 @@ msgstr "Сталася помилка. Спробуйте пізніше."
 msgid "Something went wrong. Please try again later."
 msgstr "Щось пішло не так. Спробуйте пізніше."
 
-#: src/routes/profile/(auth)/sso/callback/+page.server.ts
-msgid "Missing authorization parameters"
-msgstr "Відсутні параметри авторизації"
-
 #: src/lib/utils/i18n/messages/api.language.ts
 msgid "An unexpected error occurred"
 msgstr "Сталася непередбачена помилка"
@@ -5136,3 +5132,8 @@ msgstr "Редагувати SSO-провайдера"
 #: src/routes/help/faq/+page.svelte
 msgid "FAQ"
 msgstr "FAQ"
+
+#: src/lib/utils/i18n/messages/api.language.ts
+#: src/routes/profile/(auth)/sso/callback/+page.server.ts
+msgid "Sign-in could not be completed. Please start again."
+msgstr "Не вдалося завершити вхід. Почніть спочатку."

@@ -24,10 +24,6 @@ msgstr "Si è verificato un errore. Riprova più tardi."
 msgid "Something went wrong. Please try again later."
 msgstr "Qualcosa è andato storto. Riprova più tardi."
 
-#: src/routes/profile/(auth)/sso/callback/+page.server.ts
-msgid "Missing authorization parameters"
-msgstr "Parametri di autorizzazione mancanti"
-
 #: src/lib/utils/i18n/messages/api.language.ts
 msgid "An unexpected error occurred"
 msgstr "Si è verificato un errore imprevisto"
@@ -5107,3 +5103,8 @@ msgstr "Modifica provider SSO"
 #: src/routes/help/faq/+page.svelte
 msgid "FAQ"
 msgstr "FAQ"
+
+#: src/lib/utils/i18n/messages/api.language.ts
+#: src/routes/profile/(auth)/sso/callback/+page.server.ts
+msgid "Sign-in could not be completed. Please start again."
+msgstr "Impossibile completare l'accesso. Ricomincia."
