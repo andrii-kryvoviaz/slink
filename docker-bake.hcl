@@ -1,6 +1,6 @@
-variable "NODE_VERSION"                  { default = "26.14.0" }
-variable "PHP_VERSION"                   { default = "8.6" }
-variable "FRANKENPHP_VERSION"            { default = "1.14.1" }
+variable "NODE_VERSION"                  { default = "26.15.1" }
+variable "PHP_VERSION"                   { default = "8.6.1" }
+variable "FRANKENPHP_VERSION"            { default = "1.14.2" }
 variable "GO_OVERRIDES" {
   default = [
     "go.step.sm/crypto=go.step.sm/crypto@v0.92.1",
