@@ -175,13 +175,7 @@ final class LocalAuthDisabledTest extends HttpTestCase {
     self::assertSame(200, $this->apiRequest('GET', '/api/auth/sso/providers'));
     self::assertContains(self::PROVIDER_SLUG, \array_column($this->responsePayload()['data'] ?? [], 'slug'));
 
-    self::assertSame(200, $this->apiRequest(
-      'POST',
-      '/api/auth/sso/authorize',
-      null,
-      ['CONTENT_TYPE' => 'application/json'],
-      \json_encode(['provider' => self::PROVIDER_SLUG], JSON_THROW_ON_ERROR),
-    ));
+    self::assertSame(200, $this->ssoAuthorize(self::PROVIDER_SLUG));
     self::assertNotEmpty($this->responsePayload()['authorizationUrl'] ?? null);
   }
 
@@ -191,7 +185,7 @@ final class LocalAuthDisabledTest extends HttpTestCase {
     $this->stubIdentity(self::USER_EMAIL);
     $this->switchLocalAuthOff();
 
-    self::assertSame(200, $this->ssoToken());
+    self::assertSame(200, $this->ssoSignIn(self::PROVIDER_SLUG));
     self::assertNotEmpty($this->responsePayload()['access_token'] ?? null);
     self::assertSame(1, $this->countRowsByColumn('user', 'email', self::USER_EMAIL));
   }
@@ -201,7 +195,7 @@ final class LocalAuthDisabledTest extends HttpTestCase {
     $this->stubIdentity('sso-new@local.test');
     $this->switchLocalAuthOff();
 
-    self::assertSame(200, $this->ssoToken());
+    self::assertSame(200, $this->ssoSignIn(self::PROVIDER_SLUG));
     self::assertNotEmpty($this->responsePayload()['access_token'] ?? null);
     self::assertSame(1, $this->countRowsByColumn('user', 'email', 'sso-new@local.test'));
   }
@@ -384,16 +378,6 @@ final class LocalAuthDisabledTest extends HttpTestCase {
       DisplayName::fromString('Sso User ' . \substr(\md5($email), 0, 6)),
       true,
     ));
-  }
-
-  private function ssoToken(): int {
-    return $this->apiRequest(
-      'POST',
-      '/api/auth/sso/token',
-      null,
-      ['CONTENT_TYPE' => 'application/json'],
-      \json_encode(['code' => 'auth-code-123', 'state' => 'state-123'], JSON_THROW_ON_ERROR),
-    );
   }
 
   private function externalUpload(string $apiKey): int {

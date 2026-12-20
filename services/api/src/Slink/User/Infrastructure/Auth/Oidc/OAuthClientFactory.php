@@ -28,7 +28,6 @@ final readonly class OAuthClientFactory implements OAuthClientFactoryInterface {
       'urlAuthorize' => $discovery->getAuthorizationEndpoint(),
       'urlAccessToken' => $discovery->getTokenEndpoint(),
       'urlResourceOwnerDetails' => $discovery->getUserinfoEndpoint(),
-      'pkceMethod' => GenericProvider::PKCE_METHOD_S256,
       'scopes' => (string) $provider->getScopes(),
       'scopeSeparator' => ' ',
     ]);

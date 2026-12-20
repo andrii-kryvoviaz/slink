@@ -265,6 +265,48 @@ abstract class HttpTestCase extends WebTestCase {
 
   protected const string PASSWORD = 'Password123!';
   protected const string SHARE_PASSWORD = 'SharePw123!';
+  protected const string VERIFIER = 'dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk';
+  protected const string CHALLENGE = 'E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM';
+
+  protected function ssoAuthorize(string $provider, string $challenge = self::CHALLENGE): int {
+    return $this->apiRequest(
+      'POST',
+      '/api/auth/sso/authorize',
+      null,
+      ['CONTENT_TYPE' => 'application/json'],
+      \json_encode(['provider' => $provider, 'code_challenge' => $challenge], JSON_THROW_ON_ERROR),
+    );
+  }
+
+  protected function ssoState(string $provider): string {
+    $status = $this->ssoAuthorize($provider);
+    self::assertSame(200, $status, 'SSO authorize failed: ' . (string) $this->client->getResponse()->getContent());
+
+    $state = $this->responsePayload()['state'] ?? null;
+    self::assertIsString($state);
+
+    return $state;
+  }
+
+  protected function ssoToken(string $state, ?string $verifier = self::VERIFIER): int {
+    $body = ['code' => 'auth-code-123', 'state' => $state, 'iss' => null];
+
+    if ($verifier !== null) {
+      $body['code_verifier'] = $verifier;
+    }
+
+    return $this->apiRequest(
+      'POST',
+      '/api/auth/sso/token',
+      null,
+      ['CONTENT_TYPE' => 'application/json'],
+      \json_encode($body, JSON_THROW_ON_ERROR),
+    );
+  }
+
+  protected function ssoSignIn(string $provider): int {
+    return $this->ssoToken($this->ssoState($provider));
+  }
 
   protected function grantAdmin(string $userId): void {
     $this->commandBus()->handle(new GrantRoleCommand($userId, 'ROLE_ADMIN'));

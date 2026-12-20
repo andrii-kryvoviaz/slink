@@ -68,13 +68,7 @@ final class SsoDisplayNameUsernameTest extends HttpTestCase {
       self::INVALID_PREFERRED_USERNAME,
     ));
 
-    return $this->apiRequest(
-      'POST',
-      '/api/auth/sso/token',
-      null,
-      ['CONTENT_TYPE' => 'application/json'],
-      \json_encode(['code' => 'auth-code-123', 'state' => 'state-123'], JSON_THROW_ON_ERROR),
-    );
+    return $this->ssoSignIn(self::PROVIDER);
   }
 
   private function usernameOf(string $email): string {
