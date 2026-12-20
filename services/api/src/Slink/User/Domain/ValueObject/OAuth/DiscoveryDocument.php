@@ -13,10 +13,11 @@ final readonly class DiscoveryDocument extends AbstractCompoundValueObject {
     private string $userinfoEndpoint,
     private string $jwksUri,
     private string $issuer,
+    private bool $issuerParameter,
   ) {}
 
   /**
-   * @param array{authorizationEndpoint: string, tokenEndpoint: string, userinfoEndpoint: string, jwksUri: string, issuer: string} $payload
+   * @param array{authorizationEndpoint: string, tokenEndpoint: string, userinfoEndpoint: string, jwksUri: string, issuer: string, issuerParameter?: bool} $payload
    */
   public static function fromPayload(array $payload): static {
     return new self(
@@ -25,11 +26,12 @@ final readonly class DiscoveryDocument extends AbstractCompoundValueObject {
       $payload['userinfoEndpoint'],
       $payload['jwksUri'],
       $payload['issuer'],
+      $payload['issuerParameter'] ?? false,
     );
   }
 
   /**
-   * @return array{authorizationEndpoint: string, tokenEndpoint: string, userinfoEndpoint: string, jwksUri: string, issuer: string}
+   * @return array{authorizationEndpoint: string, tokenEndpoint: string, userinfoEndpoint: string, jwksUri: string, issuer: string, issuerParameter: bool}
    */
   public function toPayload(): array {
     return [
@@ -38,6 +40,7 @@ final readonly class DiscoveryDocument extends AbstractCompoundValueObject {
       'userinfoEndpoint' => $this->userinfoEndpoint,
       'jwksUri' => $this->jwksUri,
       'issuer' => $this->issuer,
+      'issuerParameter' => $this->issuerParameter,
     ];
   }
 
@@ -59,5 +62,13 @@ final readonly class DiscoveryDocument extends AbstractCompoundValueObject {
 
   public function getIssuer(): Issuer {
     return Issuer::fromString($this->issuer);
+  }
+
+  public function accepts(?Issuer $issuer): bool {
+    if ($issuer === null) {
+      return !$this->issuerParameter;
+    }
+
+    return $this->getIssuer()->equals($issuer);
   }
 }

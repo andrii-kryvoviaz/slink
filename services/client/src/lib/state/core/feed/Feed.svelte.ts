@@ -79,19 +79,13 @@ export class Feed<T extends object, F = undefined> {
   private readonly paging: Paging;
   private query: Settings<F>;
 
-  private range = $derived.by<Range>(() => {
-    void this.query;
-    return { from: 1, to: 1 };
-  });
-  private chunks = $derived.by(() => {
-    void this.query;
-    return new Map<number, Read<Chunk>>();
-  });
+  private range = $state.raw<Range>({ from: 1, to: 1 });
+  private chunks = $state.raw(new Map<number, Read<Chunk>>());
   private previous = $state.raw<Previous>({ pages: [], sticky: false });
   private filled = 0;
 
   readonly shown = $derived(
-    span(this.range).map((number) => this.chunk(number)),
+    span(this.range).flatMap((number) => this.chunks.get(number) ?? []),
   );
   readonly status = $derived(all(this.shown));
   readonly busy = $derived(this.status.loading || this.jobs.size > 0);
@@ -146,6 +140,7 @@ export class Feed<T extends object, F = undefined> {
       }
     } else {
       this.mark(true).close();
+      this.chunks = new Map([[1, this.deferred(1)]]);
     }
     watch(
       () => ({ filter: this.filter, size: this.size }),
@@ -186,7 +181,10 @@ export class Feed<T extends object, F = undefined> {
 
   connect() {
     const watching = $effect.root(() => {
-      $effect(() => void this.items);
+      $effect(() => {
+        for (const chunk of this.shown) void chunk.value;
+        void this.items;
+      });
     });
     const stops = (this.inputs.extensions ?? []).map((extension) =>
       extension(this),
@@ -278,7 +276,7 @@ export class Feed<T extends object, F = undefined> {
 
   clear() {
     this.previous = { pages: [], sticky: false };
-    this.query = { filter: this.filter, size: this.size };
+    this.restore({ filter: this.filter, size: this.size });
   }
 
   refresh = () => this.status.run();
@@ -343,7 +341,13 @@ export class Feed<T extends object, F = undefined> {
 
   private reset(query: Settings<F>) {
     this.previous = { pages: this.loaded, sticky: false };
+    this.restore(query);
+  }
+
+  private restore(query: Settings<F>) {
     this.query = query;
+    this.chunks = new Map([[1, this.deferred(1)]]);
+    this.range = { from: 1, to: 1 };
   }
 
   private fresh(number: number, value: Read<Chunk>) {
@@ -369,12 +373,6 @@ export class Feed<T extends object, F = undefined> {
     const { store } = this.source;
     const current = store ? store.view(id, row) : row;
     if (current) return this.local.view(id, current);
-  }
-
-  private chunk(number: number) {
-    const value = this.chunks.get(number) ?? this.deferred(number);
-    this.chunks.set(number, value);
-    return value;
   }
 
   private async read(

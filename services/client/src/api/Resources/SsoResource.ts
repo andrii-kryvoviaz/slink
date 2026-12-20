@@ -8,7 +8,10 @@ const provider = z.object({ id, name: z.string(), slug: z.string() });
 const providers = z
   .object({ data: z.array(provider) })
   .transform(({ data }) => data);
-const authorization = z.object({ authorizationUrl: z.string() });
+const authorization = z.object({
+  authorizationUrl: z.url(),
+  state: z.string(),
+});
 const approval = z.object({ approval_required: z.literal(true), userId: id });
 const token = z.union([login, approval]);
 
@@ -22,14 +25,19 @@ export class SsoResource extends AbstractResource {
     return this.get('/auth/sso/providers', { response: providers });
   }
 
-  public authorize(data: { provider: string }) {
+  public authorize(data: { provider: string; code_challenge: string }) {
     return this.post('/auth/sso/authorize', {
       response: authorization,
       json: data,
     });
   }
 
-  public token(data: { code: string; state: string }) {
+  public token(data: {
+    code: string;
+    state: string;
+    code_verifier: string;
+    iss: string | null;
+  }) {
     return this.post('/auth/sso/token', { response: token, json: data });
   }
 }

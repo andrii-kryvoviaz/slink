@@ -48,6 +48,10 @@ final readonly class TokenClaims extends AbstractCompoundValueObject {
     return $this->stringClaim('preferred_username');
   }
 
+  public function getNonce(): ?string {
+    return $this->stringClaim('nonce');
+  }
+
   public function hasAudience(ClientId $clientId): bool {
     return in_array((string) $clientId, (array) ($this->claims['aud'] ?? []), true);
   }

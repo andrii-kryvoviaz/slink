@@ -24,10 +24,6 @@ msgstr "エラーが発生しました。しばらくしてからもう一度お
 msgid "Something went wrong. Please try again later."
 msgstr "問題が発生しました。しばらくしてからもう一度お試しください。"
 
-#: src/routes/profile/(auth)/sso/callback/+page.server.ts
-msgid "Missing authorization parameters"
-msgstr "認証パラメータが不足しています"
-
 #: src/lib/utils/i18n/messages/api.language.ts
 msgid "An unexpected error occurred"
 msgstr "予期しないエラーが発生しました"
@@ -5075,3 +5071,8 @@ msgstr "よくある質問"
 #: src/lib/utils/i18n/messages/api.language.ts
 msgid "This was changed by someone else. Reload and try again."
 msgstr "他のユーザーによって変更されました。ページを再読み込みして、もう一度お試しください。"
+
+#: src/lib/utils/i18n/messages/api.language.ts
+#: src/routes/profile/(auth)/sso/callback/+page.server.ts
+msgid "Sign-in could not be completed. Please start again."
+msgstr "サインインを完了できませんでした。もう一度最初からやり直してください。"

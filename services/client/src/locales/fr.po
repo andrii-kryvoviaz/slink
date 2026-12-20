@@ -24,10 +24,6 @@ msgstr "Une erreur est survenue. Veuillez réessayer plus tard."
 msgid "Something went wrong. Please try again later."
 msgstr "Une erreur est survenue. Veuillez réessayer plus tard."
 
-#: src/routes/profile/(auth)/sso/callback/+page.server.ts
-msgid "Missing authorization parameters"
-msgstr "Paramètres d'autorisation manquants"
-
 #: src/lib/utils/i18n/messages/api.language.ts
 msgid "An unexpected error occurred"
 msgstr "Une erreur inattendue est survenue"
@@ -5111,3 +5107,8 @@ msgstr "FAQ"
 #: src/lib/utils/i18n/messages/api.language.ts
 msgid "This was changed by someone else. Reload and try again."
 msgstr "Quelqu'un d'autre a modifié cet élément. Rechargez la page et réessayez."
+
+#: src/lib/utils/i18n/messages/api.language.ts
+#: src/routes/profile/(auth)/sso/callback/+page.server.ts
+msgid "Sign-in could not be completed. Please start again."
+msgstr "La connexion n'a pas pu être finalisée. Veuillez recommencer."

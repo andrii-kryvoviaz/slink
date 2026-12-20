@@ -10,10 +10,12 @@ use League\OAuth2\Client\Provider\GenericProvider;
 use League\OAuth2\Client\Token\AccessToken;
 use Slink\User\Domain\Exception\IdTokenClaimValidationException;
 use Psr\Log\LoggerInterface;
+use Slink\User\Domain\Exception\InvalidCredentialsException;
 use Slink\User\Domain\Exception\InvalidJwsSignatureException;
 use Slink\User\Domain\Exception\MissingIdTokenException;
 use Slink\User\Domain\ValueObject\OAuth\IdToken;
 use Slink\User\Domain\ValueObject\OAuth\JwtHeader;
+use Slink\User\Domain\ValueObject\OAuth\Nonce;
 use Slink\User\Domain\ValueObject\OAuth\OAuthIdentity;
 use Slink\User\Domain\ValueObject\OAuth\TokenClaims;
 use Slink\User\Domain\Contracts\OAuthProviderProfile;
@@ -28,7 +30,7 @@ final readonly class OAuthClaimsResolver {
     private LoggerInterface $logger,
   ) {}
 
-  public function resolve(GenericProvider $client, AccessToken $accessToken, OAuthProviderProfile $provider): OAuthIdentity {
+  public function resolve(GenericProvider $client, AccessToken $accessToken, OAuthProviderProfile $provider, Nonce $nonce): OAuthIdentity {
     $idToken = IdToken::fromPayload($accessToken->getValues());
 
     if ($idToken === null) {
@@ -66,6 +68,14 @@ final readonly class OAuthClaimsResolver {
 
     if (!$claims->hasAudience($provider->getClientId())) {
       throw new IdTokenClaimValidationException('Invalid audience.');
+    }
+
+    if (!$nonce->matches($claims->getNonce())) {
+      $this->logger->warning('OIDC id_token nonce does not match the login, denying authentication', [
+        'provider' => $provider->getSlug()->toString(),
+      ]);
+
+      throw new InvalidCredentialsException();
     }
 
     return OAuthIdentity::fromTokenClaims($claims, $provider->getSlug());

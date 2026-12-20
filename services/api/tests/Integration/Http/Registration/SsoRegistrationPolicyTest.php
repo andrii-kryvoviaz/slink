@@ -105,18 +105,8 @@ final class SsoRegistrationPolicyTest extends HttpTestCase {
     return $displayName === false ? null : (string) $displayName;
   }
 
-  private function ssoToken(): int {
-    return $this->apiRequest(
-      'POST',
-      '/api/auth/sso/token',
-      null,
-      ['CONTENT_TYPE' => 'application/json'],
-      \json_encode(['code' => 'auth-code-123', 'state' => 'state-123'], JSON_THROW_ON_ERROR),
-    );
-  }
-
   private function assertSsoSignIn(): void {
-    self::assertSame(200, $this->ssoToken(), (string) $this->client->getResponse()->getContent());
+    self::assertSame(200, $this->ssoSignIn('acme'), (string) $this->client->getResponse()->getContent());
   }
 
   /**
@@ -138,7 +128,7 @@ final class SsoRegistrationPolicyTest extends HttpTestCase {
     $this->createProvider('acme', registrationPolicy: 'allowed');
     $this->stubIdentity('acme', 'sso-allowed@local.test');
 
-    $status = $this->ssoToken();
+    $status = $this->ssoSignIn('acme');
 
     self::assertSame(200, $status);
 
@@ -154,7 +144,7 @@ final class SsoRegistrationPolicyTest extends HttpTestCase {
     $this->createProvider('acme');
     $this->stubIdentity('acme', 'sso-inherit@local.test');
 
-    $status = $this->ssoToken();
+    $status = $this->ssoSignIn('acme');
 
     self::assertSame(400, $status);
     self::assertStringContainsStringIgnoringCase(
@@ -169,7 +159,7 @@ final class SsoRegistrationPolicyTest extends HttpTestCase {
     $this->createProvider('acme', registrationPolicy: 'blocked');
     $this->stubIdentity('acme', 'sso-blocked@local.test');
 
-    $status = $this->ssoToken();
+    $status = $this->ssoSignIn('acme');
 
     self::assertSame(400, $status);
   }
@@ -180,7 +170,7 @@ final class SsoRegistrationPolicyTest extends HttpTestCase {
     $this->createProvider('acme', registrationPolicy: 'allowed', approvalPolicy: 'required');
     $this->stubIdentity('acme', 'sso-approval@local.test');
 
-    $status = $this->ssoToken();
+    $status = $this->ssoSignIn('acme');
 
     self::assertSame(200, $status);
 
@@ -220,11 +210,11 @@ final class SsoRegistrationPolicyTest extends HttpTestCase {
     $providerId = $this->createProvider('acme', registrationPolicy: 'allowed');
     $this->stubIdentity('acme', 'sso-existing@local.test');
 
-    self::assertSame(200, $this->ssoToken());
+    self::assertSame(200, $this->ssoSignIn('acme'));
 
     $this->updateRegistrationPolicy($providerId, 'blocked');
 
-    $status = $this->ssoToken();
+    $status = $this->ssoSignIn('acme');
 
     self::assertSame(200, $status);
 
@@ -240,10 +230,10 @@ final class SsoRegistrationPolicyTest extends HttpTestCase {
     $this->createProvider('acme', registrationPolicy: 'allowed', approvalPolicy: 'required');
     $this->stubIdentity('acme', 'sso-pending@local.test');
 
-    self::assertSame(200, $this->ssoToken());
+    self::assertSame(200, $this->ssoSignIn('acme'));
     self::assertTrue($this->responsePayload()['approval_required'] ?? false);
 
-    self::assertSame(200, $this->ssoToken());
+    self::assertSame(200, $this->ssoSignIn('acme'));
     self::assertTrue($this->responsePayload()['approval_required'] ?? false);
 
     self::assertSame(1, $this->countUsersByEmail('sso-pending@local.test'));
@@ -255,7 +245,7 @@ final class SsoRegistrationPolicyTest extends HttpTestCase {
     $this->createProvider('acme', approvalPolicy: 'none');
     $this->stubIdentity('acme', 'sso-no-approval@local.test');
 
-    $status = $this->ssoToken();
+    $status = $this->ssoSignIn('acme');
 
     self::assertSame(200, $status);
 

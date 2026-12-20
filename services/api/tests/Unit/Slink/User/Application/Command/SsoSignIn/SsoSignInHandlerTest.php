@@ -7,11 +7,13 @@ namespace Unit\Slink\User\Application\Command\SsoSignIn;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
+use Psr\Log\LoggerInterface;
 use Slink\User\Application\Command\SsoSignIn\SsoSignInCommand;
 use Slink\User\Application\Command\SsoSignIn\SsoSignInHandler;
 use Slink\User\Application\Service\OAuthUserResolverInterface;
 use Slink\User\Domain\Contracts\AuthProviderInterface;
 use Slink\User\Domain\Contracts\OAuthAdapterInterface;
+use Slink\User\Domain\Contracts\OAuthStateManagerInterface;
 use Slink\User\Domain\Enum\UserStatus;
 use Slink\User\Domain\Exception\InvalidCredentialsException;
 use Slink\User\Domain\Exception\UserPendingApprovalException;
@@ -19,11 +21,19 @@ use Slink\User\Domain\RefreshTokenSet;
 use Slink\User\Domain\Repository\UserStoreRepositoryInterface;
 use Slink\User\Domain\User;
 use Slink\User\Domain\ValueObject\Auth\TokenPair;
+use Slink\User\Domain\ValueObject\OAuth\AuthorizationRequest;
+use Slink\User\Domain\ValueObject\OAuth\OAuthContext;
 use Slink\User\Domain\ValueObject\OAuth\OAuthIdentity;
+use Slink\User\Domain\ValueObject\OAuth\PkceChallenge;
+use Slink\User\Domain\ValueObject\OAuth\ProviderSlug;
+use Slink\User\Domain\ValueObject\OAuth\RedirectUri;
 use Tests\Traits\PrivatePropertyTrait;
 
 final class SsoSignInHandlerTest extends TestCase {
   use PrivatePropertyTrait;
+
+  private const string VERIFIER = 'dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk';
+  private const string CHALLENGE = 'E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM';
 
   #[Test]
   public function itAuthenticatesOnHappyPath(): void {
@@ -50,9 +60,9 @@ final class SsoSignInHandlerTest extends TestCase {
       ->with($user)
       ->willReturn($tokenPair);
 
-    $handler = new SsoSignInHandler($oauthAdapter, $userResolver, $userStore, $authProvider);
+    $handler = new SsoSignInHandler($oauthAdapter, $this->createStateManager(), $userResolver, $userStore, $authProvider, $this->createStub(LoggerInterface::class));
 
-    $command = new SsoSignInCommand('auth-code-xyz', 'state-abc');
+    $command = new SsoSignInCommand('auth-code-xyz', 'state-abc', self::VERIFIER);
 
     $result = $handler($command);
 
@@ -73,9 +83,9 @@ final class SsoSignInHandlerTest extends TestCase {
 
     $authProvider->expects($this->never())->method('generateTokenPair');
 
-    $handler = new SsoSignInHandler($oauthAdapter, $userResolver, $userStore, $authProvider);
+    $handler = new SsoSignInHandler($oauthAdapter, $this->createStateManager(), $userResolver, $userStore, $authProvider, $this->createStub(LoggerInterface::class));
 
-    $command = new SsoSignInCommand('auth-code-xyz', 'state-abc');
+    $command = new SsoSignInCommand('auth-code-xyz', 'state-abc', self::VERIFIER);
 
     $this->expectException(UserPendingApprovalException::class);
 
@@ -96,13 +106,22 @@ final class SsoSignInHandlerTest extends TestCase {
 
     $authProvider->expects($this->never())->method('generateTokenPair');
 
-    $handler = new SsoSignInHandler($oauthAdapter, $userResolver, $userStore, $authProvider);
+    $handler = new SsoSignInHandler($oauthAdapter, $this->createStateManager(), $userResolver, $userStore, $authProvider, $this->createStub(LoggerInterface::class));
 
-    $command = new SsoSignInCommand('auth-code-xyz', 'state-abc');
+    $command = new SsoSignInCommand('auth-code-xyz', 'state-abc', self::VERIFIER);
 
     $this->expectException(InvalidCredentialsException::class);
 
     $handler($command);
+  }
+
+  private function createStateManager(): OAuthStateManagerInterface {
+    $request = AuthorizationRequest::start(ProviderSlug::fromString('google'), RedirectUri::fromString('https://app.test/profile/sso/callback'));
+
+    $stateManager = $this->createStub(OAuthStateManagerInterface::class);
+    $stateManager->method('consume')->willReturn(OAuthContext::create($request, PkceChallenge::fromString(self::CHALLENGE)));
+
+    return $stateManager;
   }
 
   private function createMockIdentity(): OAuthIdentity {

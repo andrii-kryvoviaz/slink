@@ -7,10 +7,9 @@ namespace Tests\Integration\Http\Double;
 use Slink\User\Domain\Contracts\OAuthAdapterInterface;
 use Slink\User\Domain\Contracts\OAuthProviderProfile;
 use Slink\User\Domain\Exception\InvalidCredentialsException;
-use Slink\User\Domain\ValueObject\OAuth\AuthorizationCode;
+use Slink\User\Domain\ValueObject\OAuth\AuthorizationRequest;
+use Slink\User\Domain\ValueObject\OAuth\AuthorizationResponse;
 use Slink\User\Domain\ValueObject\OAuth\OAuthIdentity;
-use Slink\User\Domain\ValueObject\OAuth\OAuthState;
-use Slink\User\Domain\ValueObject\OAuth\RedirectUri;
 
 final class StubOAuthAdapter implements OAuthAdapterInterface {
   private static ?OAuthIdentity $identity = null;
@@ -24,12 +23,12 @@ final class StubOAuthAdapter implements OAuthAdapterInterface {
   }
 
   #[\Override]
-  public function getAuthorizationUrl(OAuthProviderProfile $provider, RedirectUri $redirectUri): string {
+  public function getAuthorizationUrl(OAuthProviderProfile $provider, AuthorizationRequest $request): string {
     return 'https://sso.test/authorize';
   }
 
   #[\Override]
-  public function exchangeCode(AuthorizationCode $code, OAuthState $state): OAuthIdentity {
+  public function exchangeCode(AuthorizationRequest $request, AuthorizationResponse $response): OAuthIdentity {
     return self::$identity ?? throw new InvalidCredentialsException();
   }
 }

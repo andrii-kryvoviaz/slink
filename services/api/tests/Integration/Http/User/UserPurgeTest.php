@@ -470,13 +470,7 @@ final class UserPurgeTest extends HttpTestCase {
 
     self::assertSame(204, $this->purge($this->adminToken, $memberId));
 
-    $status = $this->apiRequest(
-      'POST',
-      '/api/auth/sso/token',
-      null,
-      ['CONTENT_TYPE' => 'application/json'],
-      \json_encode(['code' => 'auth-code-123', 'state' => 'state-123'], JSON_THROW_ON_ERROR),
-    );
+    $status = $this->ssoSignIn('acme');
 
     self::assertSame(200, $status, 'SSO sign-in failed: ' . (string) $this->client->getResponse()->getContent());
 
@@ -582,13 +576,7 @@ final class UserPurgeTest extends HttpTestCase {
       true,
     ));
 
-    $registrationStatus = $this->apiRequest(
-      'POST',
-      '/api/auth/sso/token',
-      null,
-      ['CONTENT_TYPE' => 'application/json'],
-      \json_encode(['code' => 'auth-code-123', 'state' => 'state-123'], JSON_THROW_ON_ERROR),
-    );
+    $registrationStatus = $this->ssoSignIn('acme');
     self::assertSame(200, $registrationStatus, 'SSO registration failed: ' . (string) $this->client->getResponse()->getContent());
 
     $registrationPayload = $this->responsePayload();
@@ -603,13 +591,7 @@ final class UserPurgeTest extends HttpTestCase {
 
     self::assertSame(204, $this->purge($this->adminToken, $originalUserId));
 
-    $status = $this->apiRequest(
-      'POST',
-      '/api/auth/sso/token',
-      null,
-      ['CONTENT_TYPE' => 'application/json'],
-      \json_encode(['code' => 'auth-code-123', 'state' => 'state-123'], JSON_THROW_ON_ERROR),
-    );
+    $status = $this->ssoSignIn('acme');
 
     self::assertSame(200, $status, 'SSO sign-in failed: ' . (string) $this->client->getResponse()->getContent());
 

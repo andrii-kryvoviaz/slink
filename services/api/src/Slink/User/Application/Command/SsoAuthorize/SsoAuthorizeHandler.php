@@ -7,8 +7,12 @@ namespace Slink\User\Application\Command\SsoAuthorize;
 use Psr\Log\LoggerInterface;
 use Slink\Shared\Application\Command\CommandHandlerInterface;
 use Slink\User\Domain\Contracts\OAuthAdapterInterface;
+use Slink\User\Domain\Contracts\OAuthStateManagerInterface;
 use Slink\User\Domain\Exception\InvalidCredentialsException;
 use Slink\User\Domain\Repository\OAuthProviderRepositoryInterface;
+use Slink\User\Domain\ValueObject\OAuth\AuthorizationRequest;
+use Slink\User\Domain\ValueObject\OAuth\OAuthContext;
+use Slink\User\Domain\ValueObject\OAuth\PkceChallenge;
 use Slink\User\Domain\ValueObject\OAuth\ProviderSlug;
 use Slink\User\Domain\ValueObject\OAuth\RedirectUri;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
@@ -18,12 +22,13 @@ final readonly class SsoAuthorizeHandler implements CommandHandlerInterface {
   public function __construct(
     private OAuthProviderRepositoryInterface $providerRepository,
     private OAuthAdapterInterface $oauthAdapter,
+    private OAuthStateManagerInterface $stateManager,
     private LoggerInterface $logger,
     #[Autowire('%env(ORIGIN)%')]
     private string $origin,
   ) {}
 
-  public function __invoke(SsoAuthorizeCommand $command): string {
+  public function __invoke(SsoAuthorizeCommand $command): SsoAuthorization {
     $provider = $this->providerRepository->findByProvider(ProviderSlug::fromString($command->getProvider()));
 
     if (!$provider?->isEnabled()) {
@@ -31,12 +36,10 @@ final readonly class SsoAuthorizeHandler implements CommandHandlerInterface {
     }
 
     $redirectUri = RedirectUri::fromString(rtrim($this->origin, '/') . '/profile/sso/callback');
+    $request = AuthorizationRequest::start($provider->getSlug(), $redirectUri);
 
     try {
-      return $this->oauthAdapter->getAuthorizationUrl(
-        $provider,
-        $redirectUri
-      );
+      $url = $this->oauthAdapter->getAuthorizationUrl($provider, $request);
     } catch (Throwable $e) {
       $this->logger->error('Failed to build SSO authorization URL', [
         'provider' => $command->getProvider(),
@@ -46,5 +49,9 @@ final readonly class SsoAuthorizeHandler implements CommandHandlerInterface {
 
       throw new InvalidCredentialsException('SSO provider is currently unavailable. Please try again later.');
     }
+
+    $this->stateManager->store(OAuthContext::create($request, PkceChallenge::fromString($command->getCodeChallenge())));
+
+    return new SsoAuthorization($url, $request->getState());
   }
 }

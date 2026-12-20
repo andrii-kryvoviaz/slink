@@ -24,10 +24,6 @@ msgstr "An error occurred. Please try again later."
 msgid "Something went wrong. Please try again later."
 msgstr "Something went wrong. Please try again later."
 
-#: src/routes/profile/(auth)/sso/callback/+page.server.ts
-msgid "Missing authorization parameters"
-msgstr "Missing authorization parameters"
-
 #: src/lib/utils/i18n/messages/api.language.ts
 msgid "An unexpected error occurred"
 msgstr "An unexpected error occurred"
@@ -5104,3 +5100,8 @@ msgstr "FAQ"
 #: src/lib/utils/i18n/messages/api.language.ts
 msgid "This was changed by someone else. Reload and try again."
 msgstr "This was changed by someone else. Reload and try again."
+
+#: src/lib/utils/i18n/messages/api.language.ts
+#: src/routes/profile/(auth)/sso/callback/+page.server.ts
+msgid "Sign-in could not be completed. Please start again."
+msgstr "Sign-in could not be completed. Please start again."

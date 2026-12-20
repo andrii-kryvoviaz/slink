@@ -19,8 +19,11 @@ final class SsoAuthorizeController {
   public function __invoke(
     #[MapRequestPayload] SsoAuthorizeCommand $command,
   ): ApiResponse {
-    $authorizationUrl = $this->handleSync($command);
+    $authorization = $this->handleSync($command);
 
-    return ApiResponse::fromPayload(['authorizationUrl' => $authorizationUrl]);
+    return ApiResponse::fromPayload([
+      'authorizationUrl' => $authorization->getUrl(),
+      'state' => $authorization->getState()->toString(),
+    ]);
   }
 }

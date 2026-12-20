@@ -5,53 +5,51 @@ declare(strict_types=1);
 namespace Slink\User\Domain\ValueObject\OAuth;
 
 use Slink\Shared\Domain\ValueObject\AbstractValueObject;
+use Slink\User\Domain\Exception\OAuthStateExpiredException;
 
 final readonly class OAuthContext extends AbstractValueObject {
   private function __construct(
-    private ProviderSlug $provider,
-    private RedirectUri $redirectUri,
-    private ?PkceVerifier $pkceVerifier,
+    private AuthorizationRequest $request,
+    private PkceChallenge $challenge,
   ) {}
 
-  public static function create(
-    ProviderSlug $provider,
-    RedirectUri $redirectUri,
-    ?PkceVerifier $pkceVerifier,
-  ): self {
-    return new self($provider, $redirectUri, $pkceVerifier);
+  public static function create(AuthorizationRequest $request, PkceChallenge $challenge): self {
+    return new self($request, $challenge);
   }
 
   /**
-   * @param array{provider: string, redirectUri: string, pkceVerifier: ?string} $payload
+   * @param array{request?: array{state: string, provider: string, redirectUri: string, verifier: string, nonce: string}, challenge?: string} $payload
    */
   public static function fromPayload(array $payload): self {
+    if (!isset($payload['request'], $payload['challenge'])) {
+      throw new OAuthStateExpiredException();
+    }
+
     return new self(
-      ProviderSlug::fromString($payload['provider']),
-      RedirectUri::fromString($payload['redirectUri']),
-      PkceVerifier::fromString($payload['pkceVerifier']),
+      AuthorizationRequest::fromPayload($payload['request']),
+      PkceChallenge::fromString($payload['challenge']),
     );
   }
 
   /**
-   * @return array{provider: string, redirectUri: string, pkceVerifier: ?string}
+   * @return array{request: array{state: string, provider: string, redirectUri: string, verifier: string, nonce: string}, challenge: string}
    */
   public function toPayload(): array {
     return [
-      'provider' => $this->provider->toString(),
-      'redirectUri' => $this->redirectUri->toString(),
-      'pkceVerifier' => $this->pkceVerifier?->toString(),
+      'request' => $this->request->toPayload(),
+      'challenge' => $this->challenge->toString(),
     ];
   }
 
-  public function getProvider(): ProviderSlug {
-    return $this->provider;
+  public function isBoundTo(PkceVerifier $verifier): bool {
+    return $this->challenge->matches($verifier);
   }
 
-  public function getRedirectUri(): RedirectUri {
-    return $this->redirectUri;
+  public function getState(): OAuthState {
+    return $this->request->getState();
   }
 
-  public function getPkceVerifier(): ?PkceVerifier {
-    return $this->pkceVerifier;
+  public function getRequest(): AuthorizationRequest {
+    return $this->request;
   }
 }

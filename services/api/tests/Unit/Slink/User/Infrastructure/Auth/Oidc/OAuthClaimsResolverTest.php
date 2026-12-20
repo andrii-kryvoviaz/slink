@@ -5,13 +5,22 @@ declare(strict_types=1);
 namespace Unit\Slink\User\Infrastructure\Auth\Oidc;
 
 use Jose\Component\Checker\ClaimCheckerManager;
+use Jose\Component\Core\JWKSet;
+use Jose\Component\Signature\JWS;
 use Jose\Component\Signature\JWSVerifier;
+use Jose\Component\Signature\Signature;
 use League\OAuth2\Client\Provider\GenericProvider;
 use League\OAuth2\Client\Token\AccessToken;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
+use Slink\User\Domain\Exception\InvalidCredentialsException;
 use Slink\User\Domain\Exception\MissingIdTokenException;
+use Slink\User\Domain\ValueObject\OAuth\ClientId;
+use Slink\User\Domain\ValueObject\OAuth\DiscoveryDocument;
+use Slink\User\Domain\ValueObject\OAuth\DiscoveryUrl;
+use Slink\User\Domain\ValueObject\OAuth\Nonce;
+use Slink\User\Domain\ValueObject\OAuth\TokenClaims;
 use Slink\User\Infrastructure\Auth\Oidc\JwksProvider;
 use Slink\User\Infrastructure\Auth\Oidc\JwsParser;
 use Slink\User\Infrastructure\Auth\Oidc\OAuthClaimsResolver;
@@ -51,6 +60,89 @@ final class OAuthClaimsResolverTest extends TestCase {
 
     $this->expectException(MissingIdTokenException::class);
 
-    $resolver->resolve($client, $accessToken, $provider);
+    $resolver->resolve($client, $accessToken, $provider, Nonce::generate());
+  }
+
+  #[Test]
+  public function itResolvesTheIdentityWhenTheNonceMatches(): void {
+    $nonce = Nonce::generate();
+
+    $identity = $this->resolver(['nonce' => $nonce->toString()])->resolve(...$this->arguments($nonce));
+
+    $this->assertSame('user@local.test', (string) $identity->getEmail());
+  }
+
+  #[Test]
+  public function itRejectsANonceOfAnotherLogin(): void {
+    $this->expectException(InvalidCredentialsException::class);
+
+    $this->resolver(['nonce' => Nonce::generate()->toString()])->resolve(...$this->arguments(Nonce::generate()));
+  }
+
+  #[Test]
+  public function itRejectsAnIdTokenWithoutNonce(): void {
+    $this->expectException(InvalidCredentialsException::class);
+
+    $this->resolver([])->resolve(...$this->arguments(Nonce::generate()));
+  }
+
+  /**
+   * @param array<string, mixed> $claims
+   */
+  private function resolver(array $claims): OAuthClaimsResolver {
+    $signature = $this->createStub(Signature::class);
+    $signature->method('getProtectedHeader')->willReturn(['alg' => 'RS256', 'kid' => 'key-1']);
+
+    $jws = $this->createStub(JWS::class);
+    $jws->method('getSignature')->willReturn($signature);
+
+    $jwsParser = $this->createStub(JwsParser::class);
+    $jwsParser->method('parse')->willReturn($jws);
+    $jwsParser->method('extractClaims')->willReturn(TokenClaims::fromPayload([
+      'iss' => 'https://sso.test',
+      'aud' => 'client-id-123',
+      'sub' => 'subject-1',
+      'email' => 'user@local.test',
+      ...$claims,
+    ]));
+
+    $jwksProvider = $this->createStub(JwksProvider::class);
+    $jwksProvider->method('getKeySet')->willReturn(new JWKSet([]));
+
+    $jwsVerifier = $this->createStub(JWSVerifier::class);
+    $jwsVerifier->method('verifyWithKeySet')->willReturn(true);
+
+    $oidcDiscovery = $this->createStub(OidcDiscoveryInterface::class);
+    $oidcDiscovery->method('discover')->willReturn(DiscoveryDocument::fromPayload([
+      'authorizationEndpoint' => 'https://sso.test/auth',
+      'tokenEndpoint' => 'https://sso.test/token',
+      'userinfoEndpoint' => 'https://sso.test/userinfo',
+      'jwksUri' => 'https://sso.test/jwks',
+      'issuer' => 'https://sso.test',
+    ]));
+
+    return new OAuthClaimsResolver(
+      $jwsParser,
+      $jwksProvider,
+      $jwsVerifier,
+      $this->createStub(ClaimCheckerManager::class),
+      $oidcDiscovery,
+      $this->createStub(LoggerInterface::class),
+    );
+  }
+
+  /**
+   * @return array{GenericProvider, AccessToken, OAuthProviderView, Nonce}
+   */
+  private function arguments(Nonce $nonce): array {
+    $accessToken = $this->createStub(AccessToken::class);
+    $accessToken->method('getValues')->willReturn(['id_token' => 'header.payload.signature']);
+
+    $provider = $this->createStub(OAuthProviderView::class);
+    $provider->method('getSlug')->willReturn(ProviderSlug::fromString('google'));
+    $provider->method('getClientId')->willReturn(ClientId::fromString('client-id-123'));
+    $provider->method('getDiscoveryUrl')->willReturn(DiscoveryUrl::fromString('https://sso.test/.well-known/openid-configuration'));
+
+    return [$this->createStub(GenericProvider::class), $accessToken, $provider, $nonce];
   }
 }

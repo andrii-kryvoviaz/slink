@@ -1,7 +1,7 @@
 import { redirect } from '@sveltejs/kit';
 
 import { Auth } from '@slink/lib/auth/Auth';
-import { SsoError } from '@slink/lib/auth/sso';
+import { SsoError, SsoPkce } from '@slink/lib/auth/sso';
 import { policies } from '@slink/lib/server/access/policies';
 import { localize } from '@slink/lib/utils/i18n';
 
@@ -17,18 +17,28 @@ export const load: PageServerLoad = async (event) => {
   const error = url.searchParams.get('error');
   const errorDescription = url.searchParams.get('error_description');
 
+  let verifier: string | undefined;
+  if (state) {
+    verifier = await SsoPkce.consume(event, state);
+  }
+
   if (error) {
     SsoError.redirect(event, errorDescription || error);
   }
 
-  if (!code || !state) {
-    SsoError.redirect(event, localize('Missing authorization parameters'));
+  if (!code || !state || !verifier) {
+    SsoError.redirect(
+      event,
+      localize('Sign-in could not be completed. Please start again.'),
+    );
   }
 
   try {
     const response = await locals.api.sso.token({
-      code: code as string,
-      state: state as string,
+      code,
+      state,
+      code_verifier: verifier,
+      iss: url.searchParams.get('iss'),
     });
 
     if ('approval_required' in response) {

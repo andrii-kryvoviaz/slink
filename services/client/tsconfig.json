@@ -9,6 +9,9 @@
     "target": "ES2022",
     "module": "ESNext"
   },
+  "contentMappers": [
+    { "package": "@sveltejs/ts-content-mapper", "include": ["src/**/*"] }
+  ],
   "exclude": ["node_modules/**", "src/locales/**", "src/service-worker.ts"],
   "include": ["src", "vite.config.ts"]
 }

@@ -72,6 +72,12 @@ function errors(): ApiError[] {
         ),
     },
     {
+      match:
+        /* @wc-ignore */ 'Sign-in could not be completed. Please start again.',
+      translate: () =>
+        localize('Sign-in could not be completed. Please start again.'),
+    },
+    {
       match: /* @wc-ignore */ 'You must be logged in to change your password',
       translate: () =>
         localize('You must be logged in to change your password'),

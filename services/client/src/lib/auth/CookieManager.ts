@@ -38,12 +38,12 @@ export class CookieManager {
 
   public deleteCookie(
     name: string,
-    options: Pick<CookieOptions, 'path' | 'sameSite'> = {},
+    options: Pick<CookieOptions, 'path' | 'sameSite' | 'secure'> = {},
   ): void {
     const cookieOptions: Parameters<Cookies['delete']>[1] = {
       sameSite: options.sameSite ?? 'lax',
       path: options.path ?? '/',
-      secure: this.requireSsl,
+      secure: this.requireSsl || options.secure,
     };
 
     this._cookies.delete(name, cookieOptions);

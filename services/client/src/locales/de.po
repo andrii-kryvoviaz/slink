@@ -24,10 +24,6 @@ msgstr "Ein Fehler ist aufgetreten. Bitte versuchen Sie es später erneut."
 msgid "Something went wrong. Please try again later."
 msgstr "Etwas ist schiefgelaufen. Bitte versuchen Sie es später erneut."
 
-#: src/routes/profile/(auth)/sso/callback/+page.server.ts
-msgid "Missing authorization parameters"
-msgstr "Fehlende Autorisierungsparameter"
-
 #: src/lib/utils/i18n/messages/api.language.ts
 msgid "An unexpected error occurred"
 msgstr "Ein unerwarteter Fehler ist aufgetreten"
@@ -5104,3 +5100,8 @@ msgstr "FAQ"
 #: src/lib/utils/i18n/messages/api.language.ts
 msgid "This was changed by someone else. Reload and try again."
 msgstr "Dies wurde von jemand anderem geändert. Bitte laden Sie die Seite neu und versuchen Sie es erneut."
+
+#: src/lib/utils/i18n/messages/api.language.ts
+#: src/routes/profile/(auth)/sso/callback/+page.server.ts
+msgid "Sign-in could not be completed. Please start again."
+msgstr "Die Anmeldung konnte nicht abgeschlossen werden. Bitte beginnen Sie erneut."
