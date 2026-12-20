@@ -2,7 +2,9 @@ engineStrict: true
 minimumReleaseAgeExclude:
   - '@iconify/svelte@5.2.5'
   - '@lucide/svelte@1.88.0'
-  - bits-ui@2.24.0
+  - bits-ui@2.24.0 || 2.24.3
+  - crawler-user-agents@1.97.0
+  - lint-staged@17.7.1
 overrides:
   minimatch: '>=11.0.8'
   cross-spawn: '^7.1.1'
