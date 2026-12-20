@@ -1,4 +1,5 @@
 import { expect, test } from '../fixtures/auth.fixture';
+import { beforeMount, inert, live } from '../helpers/ssr';
 
 test.use({
   permissions: ['clipboard-read', 'clipboard-write'],
@@ -15,20 +16,22 @@ test.describe('Collection card copy link', () => {
     });
     await api.content.addImageToCollection(collectionId, imageId);
 
-    await page.goto(`/collection/${collectionId}`);
-
-    const card = page
-      .locator('main [role="button"][tabindex="0"]')
-      .filter({ has: page.locator('img') })
-      .first();
-    await card.waitFor({ state: 'visible' });
-    await card.hover();
-
+    const card = page.locator('main [data-slot="media-card"]').filter({
+      has: page.locator(`img[src*="${imageId}"]`),
+    });
     const copyButton = card.getByRole('button', {
       name: 'Copy link',
       exact: true,
     });
+    const format = card.getByRole('button', { name: 'Copy link format' });
+    const menu = card.getByRole('button', { name: 'Collection item actions' });
+    await beforeMount(page, `/collection/${collectionId}`, async () => {
+      await expect(card).toBeVisible();
+      await inert(page, copyButton, format, menu);
+    });
+    await card.hover();
     await expect(copyButton).toBeVisible();
+    await live(page, copyButton, format, menu);
 
     const shared = page.waitForResponse(
       (response) =>
@@ -47,6 +50,7 @@ test.describe('Collection card copy link', () => {
     await copyButton.click();
     await shared;
     await published;
+    await expect(page.getByRole('dialog')).toBeHidden();
 
     await expect
       .poll(() => page.evaluate(() => navigator.clipboard.readText()))

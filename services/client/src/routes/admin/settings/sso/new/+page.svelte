@@ -1,14 +1,15 @@
 <script lang="ts">
+  import { Title } from '@slink/feature/Layout';
   import { SettingsPageLayout } from '@slink/feature/Settings';
   import {
     OAuthProviderForm,
-    OAuthProviderFormState,
     OAuthProviderSelect,
-    OAuthProviderWizardState,
   } from '@slink/feature/Settings/OAuthSettings';
   import { BackLink } from '@slink/ui/components/back-link';
 
-  import { goto, invalidate } from '$app/navigation';
+  import { goto } from '$app/navigation';
+
+  import { OAuthProviderConfig } from '@slink/lib/auth/oauth';
 
   import type { PageData } from './$types';
 
@@ -18,36 +19,31 @@
 
   let { data }: Props = $props();
 
-  const formState = new OAuthProviderFormState();
-  const wizard = new OAuthProviderWizardState(formState);
-
-  let description = $derived(
-    wizard.step === 'select'
+  let preset = $state<string | null>(null);
+  const description = $derived(
+    preset === null
       ? 'Select an identity provider to configure'
-      : `Configure the ${formState.provider?.name ?? ''} provider`,
+      : `Configure the ${OAuthProviderConfig.resolve(preset).name} provider`,
   );
 </script>
 
-<svelte:head>
-  <title>Add SSO Provider | Slink</title>
-</svelte:head>
+<Title name="Add SSO Provider" />
 
-<SettingsPageLayout title="Add Provider" {description} isInitialized={true}>
+<SettingsPageLayout title="Add Provider" {description}>
   {#snippet navigation()}
     <BackLink href="/admin/settings/sso" class="mb-4">Back to SSO</BackLink>
   {/snippet}
-  {#if wizard.step === 'select'}
-    <OAuthProviderSelect onSelect={(slug) => wizard.selectProvider(slug)} />
+  {#if preset === null}
+    <OAuthProviderSelect onSelect={(slug) => (preset = slug)} />
   {:else}
-    <OAuthProviderForm
-      {formState}
-      globalUserSettings={data.adminSettings.user}
-      onChangeProvider={() => wizard.goBack()}
-      onCancel={() => goto('/admin/settings/sso')}
-      onSuccess={async () => {
-        await invalidate('app:sso-providers');
-        goto('/admin/settings/sso');
-      }}
-    />
+    {#key preset}
+      <OAuthProviderForm
+        {preset}
+        globalUserSettings={data.adminSettings.user}
+        onChangeProvider={() => (preset = null)}
+        onCancel={() => goto('/admin/settings/sso')}
+        onSuccess={() => goto('/admin/settings/sso')}
+      />
+    {/key}
   {/if}
 </SettingsPageLayout>

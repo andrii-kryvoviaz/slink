@@ -1,18 +1,17 @@
 import {
   type ColumnDef,
   type ColumnVisibilityState,
-  type PaginationState,
   type RowData,
   type SortingState,
   columnVisibilityFeature,
   createTable,
+  functionalUpdate,
   metaHelper,
-  rowPaginationFeature,
   rowSortingFeature,
   tableFeatures,
 } from '@tanstack/svelte-table';
 
-import type { TableSettingsState } from '@slink/lib/settings/composables/useTableSettings.svelte';
+import type { Table } from '@slink/lib/state/core/feed/Feed.svelte';
 
 interface DataTableColumnMeta {
   className?: string;
@@ -21,7 +20,6 @@ interface DataTableColumnMeta {
 
 const features = tableFeatures({
   rowSortingFeature,
-  rowPaginationFeature,
   columnVisibilityFeature,
   columnMeta: metaHelper<DataTableColumnMeta>(),
 });
@@ -31,140 +29,50 @@ export type DataTableFeatures = typeof features;
 interface UseDataTableOptions<TData extends RowData> {
   data: () => TData[];
   columns: ColumnDef<DataTableFeatures, TData>[];
-  initialVisibility?: ColumnVisibilityState;
   initialSorting?: SortingState;
-  currentPage: () => number;
-  pageSize?: () => number;
-  totalPages: () => number;
-  getRowId?: (row: TData) => string;
-  onPageChange?: (page: number) => void;
+  getRowId: (row: TData) => string;
   onSortingChange?: (orderBy: string | null, order: 'asc' | 'desc') => void;
-  onColumnVisibilityChange?: (visibility: ColumnVisibilityState) => void;
-  tableSettings?: TableSettingsState;
+  tableSettings?: Table;
 }
 
 export function useDataTable<TData extends RowData>(
   options: UseDataTableOptions<TData>,
 ) {
-  const resolvedPageSize = () => {
-    if (options.tableSettings) {
-      return options.tableSettings.pageSize;
-    }
-    return options.pageSize?.() ?? 20;
-  };
+  let sorting = $state.raw<SortingState>(options.initialSorting ?? []);
+  let local = $state.raw<ColumnVisibilityState>({});
+  const visibility = $derived(options.tableSettings?.columnVisibility ?? local);
 
-  let pagination = $state<PaginationState>({
-    pageIndex: 0,
-    pageSize: resolvedPageSize(),
-  });
-  let sorting = $state<SortingState>([...(options.initialSorting ?? [])]);
-  let columnVisibility = $state<ColumnVisibilityState>({
-    ...(options.initialVisibility ?? {}),
-  });
-
-  const table = createTable({
+  return createTable({
     features,
     get data() {
       return options.data();
     },
     columns: options.columns,
-    getRowId: options.getRowId ?? ((row: TData) => (row as { id: string }).id),
+    getRowId: options.getRowId,
     state: {
-      get pagination() {
-        return pagination;
-      },
       get sorting() {
         return sorting;
       },
       get columnVisibility() {
-        return columnVisibility;
+        return visibility;
       },
     },
-    manualPagination: true,
     manualSorting: true,
-    get pageCount() {
-      return options.totalPages();
-    },
-    onPaginationChange: (updater) => {
-      if (typeof updater === 'function') {
-        const newPagination = updater(pagination);
-        if (
-          newPagination.pageIndex !== pagination.pageIndex &&
-          options.onPageChange
-        ) {
-          options.onPageChange(newPagination.pageIndex + 1);
-        }
-        pagination = newPagination;
-      } else {
-        if (
-          updater.pageIndex !== pagination.pageIndex &&
-          options.onPageChange
-        ) {
-          options.onPageChange(updater.pageIndex + 1);
-        }
-        pagination = updater;
-      }
-    },
-    onSortingChange: (updater) => {
-      if (typeof updater === 'function') {
-        sorting = updater(sorting);
-      } else {
-        sorting = updater;
-      }
-
-      if (!options.onSortingChange) {
-        return;
-      }
-
-      if (sorting.length === 0) {
-        options.onSortingChange(null, 'asc');
-        return;
-      }
-
+    onSortingChange(updater) {
+      sorting = functionalUpdate(updater, sorting);
       const first = sorting[0];
-      if (first.desc) {
-        options.onSortingChange(first.id, 'desc');
-        return;
-      }
-      options.onSortingChange(first.id, 'asc');
+      options.onSortingChange?.(
+        first?.id ?? null,
+        first?.desc ? 'desc' : 'asc',
+      );
     },
-    onColumnVisibilityChange: (updater) => {
-      if (typeof updater === 'function') {
-        columnVisibility = updater(columnVisibility);
-      } else {
-        columnVisibility = updater;
-      }
-
+    onColumnVisibilityChange(updater) {
+      const next = functionalUpdate(updater, visibility);
       if (options.tableSettings) {
-        options.tableSettings.columnVisibility = columnVisibility;
+        options.tableSettings.columnVisibility = next;
       } else {
-        options.onColumnVisibilityChange?.(columnVisibility);
+        local = next;
       }
     },
   });
-
-  $effect(() => {
-    pagination = {
-      pageIndex: options.currentPage() - 1,
-      pageSize: resolvedPageSize(),
-    };
-  });
-
-  if (options.tableSettings) {
-    $effect(() => {
-      columnVisibility = { ...options.tableSettings!.columnVisibility };
-    });
-  }
-
-  const setColumnVisibility = (visibility: ColumnVisibilityState) => {
-    columnVisibility = visibility;
-  };
-
-  return {
-    table,
-    setColumnVisibility,
-    get pageSize() {
-      return resolvedPageSize();
-    },
-  };
 }

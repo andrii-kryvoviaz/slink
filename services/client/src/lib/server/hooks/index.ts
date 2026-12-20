@@ -4,7 +4,13 @@ import { type HookSettings, hookSettings } from './config';
 import type { HookDefinition } from './define';
 import type { HookId } from './manifest.gen';
 
-const STAGE_ORDER = ['request', 'locals', 'render', 'response'] as const;
+const STAGE_ORDER = [
+  'request',
+  'locals',
+  'access',
+  'render',
+  'response',
+] as const;
 
 type Stage = (typeof STAGE_ORDER)[number];
 

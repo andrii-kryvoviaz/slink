@@ -9,5 +9,9 @@ export const load: PageServerLoad = async ({
   depends('app:sso-providers');
   await untrack(() => parent());
 
-  return { providers: locals.api.oauth.list() };
+  try {
+    return { providers: await locals.api.oauth.list(), failed: false };
+  } catch {
+    return { providers: [], failed: true };
+  }
 };

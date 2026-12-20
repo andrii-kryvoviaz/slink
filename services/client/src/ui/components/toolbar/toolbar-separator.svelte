@@ -1,23 +1,22 @@
 <script lang="ts">
   import { Separator as SeparatorPrimitive } from 'bits-ui';
 
+  import { use } from '@slink/lib/state';
+
   import { cn } from '@slink/utils/ui/index.js';
 
-  import { getToolbarContext } from './context';
+  import { Toolbar } from './context';
   import { toolbarSeparatorVariants } from './toolbar.theme';
 
   let { class: className, ...restProps }: SeparatorPrimitive.RootProps =
     $props();
 
-  const context = getToolbarContext();
+  const toolbar = use(Toolbar);
 </script>
 
 <SeparatorPrimitive.Root
   orientation="vertical"
   decorative
-  class={cn(
-    toolbarSeparatorVariants({ tone: context?.tone ?? 'dark' }),
-    className,
-  )}
+  class={cn(toolbarSeparatorVariants({ tone: toolbar.tone }), className)}
   {...restProps}
 />

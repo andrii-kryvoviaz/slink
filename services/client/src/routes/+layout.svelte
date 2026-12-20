@@ -11,23 +11,35 @@
   import { Separator } from '@slink/ui/components/separator/index.js';
   import * as Sidebar from '@slink/ui/components/sidebar/index.js';
   import { Toaster } from '@slink/ui/components/sonner/index.js';
+  import { onMount } from 'svelte';
 
   import '@slink/app.css';
 
   import { afterNavigate } from '$app/navigation';
-  import { page } from '$app/state';
 
   import { mode } from '@slink/lib/actions/mode';
   import { theme } from '@slink/lib/actions/theme';
-  import { isAdmin } from '@slink/lib/auth/utils';
-  import { customization } from '@slink/lib/settings';
-  import { initResponsiveStore } from '@slink/lib/stores/responsive.svelte';
+  import { account } from '@slink/lib/auth/account.svelte';
+  import { customization, features } from '@slink/lib/settings';
+  import { StateProvider } from '@slink/lib/state';
+  import { Preferences } from '@slink/lib/state/Preferences.svelte';
+  import { watch } from '@slink/lib/state/core/watch.svelte';
 
-  const { settings } = page.data;
+  import { toast } from '@slink/utils/ui/toast-sonner.svelte';
+
+  import type { LayoutProps } from './$types';
 
   let scrollAreaRef = $state<HTMLElement | null>(null);
 
-  afterNavigate(() => {
+  onMount(() => document.documentElement.toggleAttribute('data-ready', true));
+
+  const moved = (from: URL, to: URL) =>
+    from.pathname !== to.pathname || from.search !== to.search;
+
+  afterNavigate(({ shallow, from, to }) => {
+    if (shallow) return;
+    if (to?.url.hash) return;
+    if (from && to && !moved(from.url, to.url)) return;
     const viewport = scrollAreaRef?.querySelector(
       '[data-slot="scroll-area-viewport"]',
     );
@@ -36,21 +48,15 @@
     }
   });
 
-  let { data, children } = $props();
-  let user = $derived(data.user);
-  let sidebarGroups = $derived(data.sidebarGroups || []);
-  let isDemoMode = $derived(!!data.globalSettings?.demo?.enabled);
-  let userIsAdmin = $derived(isAdmin(user));
-
-  let showSidebar = $derived(!!user);
-
-  let sidebarOpen = $state(settings.sidebar.expanded);
-
-  $effect(() => {
-    settings.sidebar = { expanded: sidebarOpen };
-  });
-
-  initResponsiveStore();
+  let { data, children }: LayoutProps = $props();
+  $effect(() => data.settings.persist());
+  watch(
+    () => data.user?.id,
+    () => {
+      toast.dismiss();
+    },
+    { lazy: true },
+  );
 </script>
 
 <svelte:head>
@@ -68,19 +74,18 @@
 
 <div
   class="relative flex h-screen"
-  use:mode={settings.mode.current}
-  use:theme={settings.theme.current}
+  use:mode={data.settings.mode}
+  use:theme={data.settings.theme}
 >
-  <Sidebar.Provider bind:open={sidebarOpen}>
-    {#if showSidebar}
+  <Sidebar.Provider bind:open={data.settings.sidebar.expanded}>
+    {#if account.signed}
       <AppSidebar
         config={{
-          user: user || undefined,
-          groups: sidebarGroups,
-          showAdmin: userIsAdmin,
+          user: account.user,
+          groups: data.sidebarGroups,
+          showAdmin: account.admin,
           showSystemItems: true,
-          showUploadItem:
-            !!user || !!data.globalSettings?.access?.allowGuestUploads,
+          showUploadItem: account.signed || features.guestUploads,
         }}
       />
     {/if}
@@ -88,7 +93,7 @@
       <header
         class="group-has-data-[collapsible=icon]/sidebar-wrapper:h-12 flex h-16 shrink-0 items-center justify-between gap-2 transition-[width,height] ease-linear border-b border-muted relative"
       >
-        {#if showSidebar}
+        {#if account.signed}
           <div class="flex items-center px-4 pr-0 sm:px-4">
             <Sidebar.Trigger />
             <Separator
@@ -98,25 +103,23 @@
           </div>
         {/if}
         <Navbar
-          user={user || undefined}
-          showLogo={!showSidebar}
-          showLoginButton={!user}
-          showUploadButton={!!user ||
-            !!data.globalSettings?.access?.allowGuestUploads}
+          showLogo={!account.signed}
+          showLoginButton={!account.signed}
+          showUploadButton={account.signed || features.guestUploads}
         >
           {#snippet modeSwitch()}
-            <ModeSwitchHoverCard showPreferencesLink={!!user}>
+            <ModeSwitchHoverCard showPreferencesLink={account.signed}>
               <ModeSwitch
-                checked={settings.mode.isDark}
+                checked={data.settings.dark}
                 variant="default"
                 animation="none"
-                on={{ change: (mode) => (settings.mode.current = mode) }}
+                on={{ change: (mode) => (data.settings.mode = mode) }}
               />
             </ModeSwitchHoverCard>
           {/snippet}
         </Navbar>
       </header>
-      {#if isDemoMode}
+      {#if features.demo?.enabled}
         <DemoNotice visible={true} />
       {/if}
       <div class="flex flex-1 flex-col min-h-0 relative">
@@ -126,7 +129,24 @@
           type="scroll"
           orientation="vertical"
         >
-          {@render children?.()}
+          <StateProvider
+            slices={{ Preferences }}
+            input={{
+              Preferences: {
+                get value() {
+                  return data.userPreferences;
+                },
+                get settings() {
+                  return data.settings;
+                },
+                get forced() {
+                  return features.publicOnly;
+                },
+              },
+            }}
+          >
+            {@render children?.()}
+          </StateProvider>
         </ScrollArea>
 
         <AppFooter />

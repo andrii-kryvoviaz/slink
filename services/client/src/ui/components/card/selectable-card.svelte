@@ -1,38 +1,27 @@
-<script lang="ts">
+<script lang="ts" generics="T extends { id: string }">
   import type { Snippet } from 'svelte';
 
   import { fade, fly } from 'svelte/transition';
 
-  import type { SelectionState } from '@slink/lib/state/SelectionState.svelte';
+  import type { Selection } from '@slink/lib/state/core/selection.svelte';
 
   import { Key, cn } from '@slink/utils/ui';
 
   interface Props {
-    id: string;
-    selectionState?: SelectionState;
-    onSelectionChange?: (id: string) => void;
+    item: T;
+    selection?: Selection<T>;
     cardClass: (isSelected: boolean) => string;
     flyDelay?: number;
     children: Snippet<[boolean]>;
   }
 
-  let {
-    id,
-    selectionState,
-    onSelectionChange,
-    cardClass,
-    flyDelay,
-    children,
-  }: Props = $props();
+  let { item, selection, cardClass, flyDelay, children }: Props = $props();
 
-  const isSelected = $derived(selectionState?.isSelected(id) ?? false);
+  const isSelected = $derived(selection?.has(item.id) ?? false);
 
   const select = (e: Event) => {
     e.preventDefault();
-    if (!selectionState) return;
-
-    selectionState.select(id);
-    onSelectionChange?.(id);
+    selection?.select(item.id);
   };
 
   const handleKeydown = (e: KeyboardEvent) => {

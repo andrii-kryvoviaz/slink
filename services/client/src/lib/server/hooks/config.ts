@@ -17,6 +17,7 @@ export const hookSettings: Record<HookId, HookSettings> = {
   'locals/uploadPolicy': { order: 70 },
   'locals/accountSettings': { order: 80 },
   'locals/settings': { order: 90 },
+  'access/route': { order: 10 },
   'render/shell': { order: 10 },
   'render/locale': { order: 20 },
   'response/linkHeader': { order: 10 },

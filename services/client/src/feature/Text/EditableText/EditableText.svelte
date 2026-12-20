@@ -4,7 +4,7 @@
 
   import Icon from '@iconify/svelte';
 
-  import { Key } from '@slink/utils/ui';
+  import { Key, focus } from '@slink/utils/ui';
 
   type InputType = 'input' | 'textarea';
 
@@ -34,10 +34,8 @@
     on,
   }: Props = $props();
 
-  let inputRef: HTMLInputElement | HTMLTextAreaElement | undefined = $state();
   let newValue = $state('');
   let editing = $state(false);
-  let saving = $state(false);
 
   const decodedValue = $derived(value.decodeHtmlEntities());
   const hasChanges = $derived(newValue.trim() !== decodedValue.trim());
@@ -45,21 +43,14 @@
   function startEditing() {
     newValue = decodedValue;
     editing = true;
-    saving = false;
   }
 
   function save() {
-    if (!hasChanges || saving) {
-      editing = false;
-      return;
-    }
-    saving = true;
     editing = false;
-    on?.change?.(newValue.trim());
+    if (hasChanges) on?.change?.(newValue.trim());
   }
 
   function cancel() {
-    newValue = decodedValue;
     editing = false;
   }
 
@@ -82,6 +73,7 @@
   };
 
   const handleBlur = (event: FocusEvent) => {
+    if (!editing) return;
     const relatedTarget = event.relatedTarget as HTMLElement | null;
     if (relatedTarget?.closest('[data-editable-actions]')) {
       return;
@@ -98,22 +90,6 @@
     textarea.style.height = Math.max(60, textarea.scrollHeight) + 'px';
   };
 
-  $effect(() => {
-    if (editing && inputRef) {
-      inputRef.focus();
-      inputRef.select();
-      if (type === 'textarea' && inputRef instanceof HTMLTextAreaElement) {
-        autoResize(inputRef);
-      }
-    }
-  });
-
-  $effect(() => {
-    if (!editing) {
-      newValue = decodedValue;
-    }
-  });
-
   const inputClasses =
     'w-full resize-none rounded-lg bg-muted-soft text-sm text-foreground placeholder-foreground-muted border border-border focus:border-info focus:ring-1 focus:ring-info/20 focus:outline-none transition-all py-2.5 px-3';
 </script>
@@ -128,7 +104,7 @@
         <input
           class={inputClasses}
           bind:value={newValue}
-          bind:this={inputRef}
+          {@attach focus({ select: true })}
           onkeydown={handleKeyDown}
           onblur={handleBlur}
           {placeholder}
@@ -137,7 +113,8 @@
         <textarea
           class={inputClasses}
           bind:value={newValue}
-          bind:this={inputRef}
+          {@attach focus({ select: true })}
+          {@attach autoResize}
           onkeydown={handleKeyDown}
           onblur={handleBlur}
           oninput={(e) =>

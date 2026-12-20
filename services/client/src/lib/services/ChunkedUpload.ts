@@ -14,7 +14,7 @@ import type {
 import { extractShortErrorMessage } from '@slink/lib/utils/error/extractErrorMessage';
 import { messages } from '@slink/lib/utils/i18n/messages/toast.language';
 
-const CHUNK_TIMEOUT_MS = 30_000;
+const timing = { chunk: 30_000 } as const;
 
 const FALLBACK_MIME_TYPES: Record<string, string> = {
   tga: 'image/x-tga',
@@ -60,7 +60,6 @@ interface UploadSession {
 export class ChunkedUpload {
   private _abortController: AbortController | null = null;
   private _session: UploadSession | null = null;
-  private _completedResult: UploadCompleteResponse | null = null;
   private _cancelled = false;
   private _timedOut = false;
 
@@ -71,7 +70,6 @@ export class ChunkedUpload {
     onProgress?: (item: UploadItem) => void,
   ): Promise<void> {
     this._abortController = new AbortController();
-    this._completedResult = null;
     this._cancelled = false;
     this._timedOut = false;
 
@@ -82,16 +80,20 @@ export class ChunkedUpload {
       onProgress?.(this.item);
 
       const session = await this._resolveSession(params, signal);
-
-      const result =
-        this._completedResult ??
-        (await this._uploadChunks(session, signal, onProgress));
+      signal.throwIfAborted();
+      if ('id' in session) {
+        this.item.result = session;
+      } else {
+        this.item.result = await this._uploadChunks(
+          session,
+          signal,
+          onProgress,
+        );
+      }
 
       this.item.status = 'completed';
       this.item.progress = 100;
-      this.item.result = result;
       this._session = null;
-      this._completedResult = null;
 
       onProgress?.(this.item);
     } catch (error: unknown) {
@@ -138,7 +140,7 @@ export class ChunkedUpload {
   private async _resolveSession(
     params: ChunkedUploadParams,
     signal: AbortSignal,
-  ): Promise<UploadSession> {
+  ): Promise<UploadSession | UploadCompleteResponse> {
     if (this._session) {
       const status = await ApiClient.image.getUploadStatus(
         this._session.uploadId,
@@ -146,10 +148,7 @@ export class ChunkedUpload {
         signal,
       );
 
-      if (status.complete && status.id) {
-        this._completedResult = { id: status.id };
-        return this._session;
-      }
+      if (status.complete) return { id: status.id };
 
       this._session.receivedChunks = new Set(status.receivedChunks);
       return this._session;
@@ -192,16 +191,10 @@ export class ChunkedUpload {
       }
     }
 
-    if (missing.length === 0) {
-      return this._completeUpload(session, totalChunks - 1, signal);
-    }
+    if (missing.length === 0) missing.push(totalChunks - 1);
 
-    let completeResult: UploadCompleteResponse | null = null;
-
-    for (let position = 0; position < missing.length; position++) {
-      const index = missing[position];
-      const isLast = position === missing.length - 1;
-
+    for (const index of missing) {
+      signal.throwIfAborted();
       const start = index * chunkSize;
       const end = Math.min(start + chunkSize, file.size);
       const blob = file.slice(start, end);
@@ -211,45 +204,19 @@ export class ChunkedUpload {
         index,
         blob,
         session.token,
-        { complete: isLast },
+        { complete: index === missing.at(-1) },
         signal,
       );
+      signal.throwIfAborted();
 
       session.receivedChunks.add(index);
 
-      if (isLast) {
-        completeResult = response as UploadCompleteResponse;
-      }
-
       this.item.progress = Math.round((end / file.size) * 100);
       onProgress?.(this.item);
+      if ('id' in response) return response;
     }
 
-    return completeResult as UploadCompleteResponse;
-  }
-
-  private async _completeUpload(
-    session: UploadSession,
-    index: number,
-    signal: AbortSignal,
-  ): Promise<UploadCompleteResponse> {
-    const { chunkSize } = session;
-    const { file } = this.item;
-
-    const start = index * chunkSize;
-    const end = Math.min(start + chunkSize, file.size);
-    const blob = file.slice(start, end);
-
-    const response = await this._putChunkWithTimeout(
-      session.uploadId,
-      index,
-      blob,
-      session.token,
-      { complete: true },
-      signal,
-    );
-
-    return response as UploadCompleteResponse;
+    throw new Error('Missing upload result');
   }
 
   private async _putChunkWithTimeout(
@@ -267,7 +234,7 @@ export class ChunkedUpload {
     const timeoutId = setTimeout(() => {
       this._timedOut = true;
       timeoutController.abort();
-    }, CHUNK_TIMEOUT_MS);
+    }, timing.chunk);
 
     try {
       return await ApiClient.image.putChunk(

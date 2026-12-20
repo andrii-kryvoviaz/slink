@@ -5,46 +5,30 @@
 
   import Icon from '@iconify/svelte';
 
-  import type { CustomizationSettings as CustomizationSettingsType } from '@slink/lib/settings/Type/CustomizationSettings';
-  import type { SettingCategory } from '@slink/lib/settings/Type/GlobalSettings';
+  import { use } from '@slink/lib/state';
+  import { Settings } from '@slink/lib/state/SettingsPage.svelte';
 
   import { LogoUpload } from './LogoUpload.svelte';
 
-  interface Props {
-    settings: CustomizationSettingsType;
-    defaultSettings?: CustomizationSettingsType;
-    loading?: boolean;
-    onSave: (event: {
-      category: SettingCategory;
-      data: Record<string, string | File>;
-    }) => void;
-  }
-
-  let {
-    settings = $bindable(),
-    defaultSettings,
-    loading = false,
-    onSave,
-  }: Props = $props();
+  const model = use(Settings).customization;
 
   const defaultLogoUrl = '/favicon.svg';
 
-  const logoUpload = new LogoUpload(settings.logoUrl || defaultLogoUrl);
-
-  const handlePick = async (file: File) => {
-    const url = await logoUpload.upload(file);
-
-    if (url) {
-      settings.logoUrl = url;
-    }
-  };
-
-  $effect(() => {
-    logoUpload.schedulePreview(settings.logoUrl || defaultLogoUrl);
+  const logo = use(LogoUpload, {
+    get url() {
+      return model.value.logoUrl || defaultLogoUrl;
+    },
+    set: (url) => (model.value.logoUrl = url),
   });
+
+  const read = () => model.value.logoUrl;
+  const write = (value: string) => {
+    model.value.logoUrl = value;
+    void logo.preview(value || defaultLogoUrl);
+  };
 </script>
 
-<SettingsPane category="customization" {loading} on={{ save: onSave }}>
+<SettingsPane {model}>
   {#snippet title()}
     Customization
   {/snippet}
@@ -55,11 +39,8 @@
   {#snippet children(errors)}
     <SettingItem
       layout="stacked"
-      defaultValue={defaultSettings?.siteName}
-      currentValue={settings.siteName}
-      reset={(value) => {
-        settings.siteName = value;
-      }}
+      defaultValue={model.defaults?.siteName}
+      bind:value={model.value.siteName}
     >
       {#snippet label()}
         Site Name
@@ -69,8 +50,8 @@
       {/snippet}
       <Input
         name="customizationSiteName"
-        bind:value={settings.siteName}
-        placeholder="Slink"
+        bind:value={model.value.siteName}
+        placeholder={/* @wc-ignore */ 'Slink'}
         maxlength={64}
         variant="modern"
         size="md"
@@ -81,11 +62,8 @@
 
     <SettingItem
       layout="stacked"
-      defaultValue={defaultSettings?.siteDescription}
-      currentValue={settings.siteDescription}
-      reset={(value) => {
-        settings.siteDescription = value;
-      }}
+      defaultValue={model.defaults?.siteDescription}
+      bind:value={model.value.siteDescription}
     >
       {#snippet label()}
         Site Description
@@ -95,7 +73,7 @@
       {/snippet}
       <Input
         name="customizationSiteDescription"
-        bind:value={settings.siteDescription}
+        bind:value={model.value.siteDescription}
         placeholder="Fast and secure image sharing service"
         maxlength={255}
         variant="modern"
@@ -107,11 +85,8 @@
 
     <SettingItem
       layout="stacked"
-      defaultValue={defaultSettings?.logoUrl}
-      currentValue={settings.logoUrl}
-      reset={(value) => {
-        settings.logoUrl = value;
-      }}
+      defaultValue={model.defaults?.logoUrl}
+      bind:value={read, write}
     >
       {#snippet label()}
         Logo URL
@@ -124,13 +99,13 @@
           <Input
             name="customizationLogoUrl"
             inputmode="url"
-            bind:value={settings.logoUrl}
+            bind:value={read, write}
             placeholder="https://example.com/logo.png"
             variant="modern"
             size="md"
             rounded="lg"
             class="pr-24"
-            error={logoUpload.error || errors['customization.logoUrl']}
+            error={logo.error || errors['customization.logoUrl']}
           >
             <div class="absolute inset-y-0 right-1 flex items-center">
               <FilePickerButton
@@ -138,8 +113,8 @@
                 size="xs"
                 rounded="md"
                 accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml"
-                disabled={logoUpload.uploading}
-                onPick={handlePick}
+                disabled={logo.uploading}
+                onPick={logo.pick}
               >
                 <Icon icon="ph:upload-simple" class="h-4 w-4" />
                 Upload
@@ -147,7 +122,7 @@
             </div>
           </Input>
         </div>
-        {#if logoUpload.previewError && !logoUpload.showLoader}
+        {#if logo.previewError && !logo.showLoader}
           <div
             class="flex h-9 shrink-0 items-center gap-1.5 rounded-lg border border-border bg-background px-3 text-xs text-foreground-muted"
           >
@@ -157,13 +132,13 @@
         {:else}
           <div class="relative h-9 w-9 shrink-0">
             <img
-              src={logoUpload.previewUrl}
+              src={logo.previewUrl}
               alt="Logo preview"
               class="h-9 w-9 rounded-lg border border-border bg-background object-contain p-1"
-              onload={() => logoUpload.onPreviewLoaded()}
-              onerror={() => logoUpload.onPreviewError()}
+              onload={() => logo.onPreviewLoaded()}
+              onerror={() => logo.onPreviewError()}
             />
-            {#if logoUpload.showLoader}
+            {#if logo.showLoader}
               <div
                 class="absolute inset-0 flex items-center justify-center rounded-lg border border-border bg-background"
               >

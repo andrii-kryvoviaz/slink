@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Slink\Shared\Infrastructure\MessageBus\Middleware;
 
+use Doctrine\DBAL\Exception\LockWaitTimeoutException;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\Persistence\ManagerRegistry;
 use Symfony\Component\Messenger\Envelope;
@@ -39,9 +40,11 @@ final readonly class Retry implements MiddlewareInterface {
 
   private function conflicts(\Throwable $failure): bool {
     if ($failure instanceof HandlerFailedException) {
-      return $failure->getWrappedExceptions(UniqueConstraintViolationException::class, true) !== [];
+      return $failure->getWrappedExceptions(UniqueConstraintViolationException::class, true) !== []
+        || $failure->getWrappedExceptions(LockWaitTimeoutException::class, true) !== [];
     }
 
-    return $failure instanceof UniqueConstraintViolationException;
+    return $failure instanceof UniqueConstraintViolationException
+      || $failure instanceof LockWaitTimeoutException;
   }
 }

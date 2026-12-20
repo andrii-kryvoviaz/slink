@@ -1,13 +1,17 @@
 <script lang="ts">
+  import ExpirationPicker from '@slink/feature/Share/Controls/ExpirationPicker/ExpirationPicker.svelte';
+  import PasswordPicker from '@slink/feature/Share/Controls/PasswordPicker/PasswordPicker.svelte';
+  import { controls } from '@slink/feature/Share/Controls/Popover.theme';
+  import { abbreviate, timestamp } from '@slink/feature/Share/Expiration';
+  import { limits } from '@slink/feature/Share/Password';
+  import { Share } from '@slink/feature/Share/State/Context';
   import { FormattedDate } from '@slink/feature/Text';
   import type { Snippet } from 'svelte';
 
   import { plural } from '#lib/utils/i18n/index.js';
 
-  import ExpirationPicker from '../Controls/ExpirationPicker/ExpirationPicker.svelte';
-  import PasswordPicker from '../Controls/PasswordPicker/PasswordPicker.svelte';
-  import { controls } from '../Controls/Popover.theme';
-  import { getShareControls } from '../State/Context';
+  import { use } from '@slink/lib/state';
+
   import ChipPopover from './ChipPopover.svelte';
 
   interface Props {
@@ -16,13 +20,10 @@
 
   let { prepend }: Props = $props();
 
-  const share = getShareControls();
+  const { expiration, password } = use(Share);
 
-  let expirationOpen = $state(false);
-  let passwordOpen = $state(false);
-
-  const expiration = $derived.by<{ set: boolean; label: string }>(() => {
-    const short = share.expiration.descriptionShort;
+  const chip = $derived.by<{ set: boolean; label: string }>(() => {
+    const short = abbreviate(expiration.value);
 
     if (short === null) {
       return { set: false, label: 'Expiration' };
@@ -39,17 +40,9 @@
     return { set: true, label: short.label };
   });
 
-  const passwordSet = $derived(share.password.isProtected);
+  const passwordSet = $derived(password.value);
 
-  const expiresTimestamp = $derived.by<number | null>(() => {
-    const date = share.expiration.date;
-
-    if (!share.expiration.enabled || date === null) {
-      return null;
-    }
-
-    return Math.floor(date.getTime() / 1000);
-  });
+  const expiresTimestamp = $derived(timestamp(expiration.value));
 
   const detail = controls.detail();
 </script>
@@ -58,43 +51,45 @@
   {@render prepend?.()}
 
   <ChipPopover
-    bind:open={expirationOpen}
-    state={expiration.set ? 'set' : 'ghost'}
-    label={expiration.label}
+    state={chip.set ? 'set' : 'ghost'}
+    label={chip.label}
     removeLabel="Remove expiration"
-    onRemove={() => share.expiration.toggle(false)}
+    onRemove={() => expiration.save(null)}
   >
-    <div class={detail.root()}>
-      <ExpirationPicker onApply={() => (expirationOpen = false)} />
-      {#if expiresTimestamp !== null}
-        <p class={detail.footerHint()}>
-          Link expires <FormattedDate
-            date={expiresTimestamp}
-            showTime={false}
-          />
-        </p>
-      {/if}
-    </div>
+    {#snippet children({ close })}
+      <div class={detail.root()}>
+        <ExpirationPicker onApply={close} />
+        {#if expiresTimestamp !== null}
+          <p class={detail.footerHint()}>
+            Link expires <FormattedDate
+              date={expiresTimestamp}
+              showTime={false}
+            />
+          </p>
+        {/if}
+      </div>
+    {/snippet}
   </ChipPopover>
 
   <ChipPopover
-    bind:open={passwordOpen}
     state={passwordSet ? 'set' : 'ghost'}
     label={passwordSet ? 'Protected' : 'Password'}
     removeLabel="Remove password"
-    onRemove={() => share.password.toggle(false)}
+    onRemove={() => password.save(null)}
   >
-    <div class={detail.root()}>
-      <PasswordPicker autofocus onApply={() => (passwordOpen = false)}>
-        {#snippet hint()}
-          <p class={detail.footerHint()}>
-            At least {plural(share.password.minLength, [
-              '# character',
-              '# characters',
-            ])}
-          </p>
-        {/snippet}
-      </PasswordPicker>
-    </div>
+    {#snippet children({ close })}
+      <div class={detail.root()}>
+        <PasswordPicker autofocus onApply={close}>
+          {#snippet hint()}
+            <p class={detail.footerHint()}>
+              At least {plural(limits.password, [
+                '# character',
+                '# characters',
+              ])}
+            </p>
+          {/snippet}
+        </PasswordPicker>
+      </div>
+    {/snippet}
   </ChipPopover>
 </div>

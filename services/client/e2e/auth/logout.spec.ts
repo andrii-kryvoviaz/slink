@@ -1,41 +1,72 @@
+import { type Account, unique } from '@e2e/helpers/accounts';
+import { provisionUser } from '@e2e/helpers/provisioning';
+import { logOut, signInContext } from '@e2e/helpers/session';
+import { LoginPage } from '@e2e/pages/LoginPage';
+import type { BrowserContext, Page } from '@playwright/test';
+
 import { expect, test } from '../fixtures/auth.fixture';
 
-test.describe('Logout', { tag: '@anonymous' }, () => {
-  test.describe.configure({ mode: 'serial' });
+test.describe('Logout', () => {
+  let member: Account;
+  let context: BrowserContext;
+  let page: Page;
+  let loginPage: LoginPage;
 
-  test.beforeEach(async ({ loginPage, testUser, page }) => {
-    await loginPage.login(testUser.username, testUser.password);
-    await page.waitForURL((url) => !url.pathname.startsWith('/profile/login'), {
-      timeout: 30000,
-    });
+  test.beforeAll(async () => {
+    member = unique('logout');
+    await provisionUser(member);
   });
 
-  test('logs out and redirects to login', async ({ page }) => {
+  test.beforeEach(async ({ browser }) => {
+    context = await signInContext(browser, member);
+    page = await context.newPage();
+    loginPage = new LoginPage(page);
+  });
+
+  test.afterEach(async () => {
+    await context?.close();
+  });
+
+  test('resets local settings when another account signs in', async () => {
+    const account = unique('settings');
+    await provisionUser(account);
+    await page.goto('/history');
+    const sidebar = page.locator('[data-slot="sidebar"][data-state]');
+    if ((await sidebar.getAttribute('data-state')) === 'expanded') {
+      await page.locator('[data-slot="sidebar-trigger"]').click();
+    }
+    await expect(sidebar).toHaveAttribute('data-state', 'collapsed');
+    await expect
+      .poll(
+        async () =>
+          (await context.cookies()).find(
+            ({ name }) => name === 'settings.sidebar',
+          )?.value,
+      )
+      .toContain('false');
+    await page.reload();
+    await expect(sidebar).toHaveAttribute('data-state', 'collapsed');
+
+    await logOut(page);
+    await expect(page).toHaveURL(/\/profile\/login/);
+    await loginPage.login(account.username, account.password);
+    await page.waitForURL((url) => !url.pathname.startsWith('/profile/login'));
+    await page.goto('/history');
+    await expect(sidebar).toHaveAttribute('data-state', 'expanded');
+  });
+
+  test('logs out and redirects to login', async () => {
     await page.goto('/');
 
-    await page.evaluate(() => {
-      const form = document.createElement('form');
-      form.method = 'POST';
-      form.action = '/profile/logout';
-      document.body.appendChild(form);
-      form.requestSubmit();
-    });
+    await logOut(page);
 
     await expect(page).toHaveURL(/\/profile\/login/);
   });
 
-  test('clears session and prevents accessing protected pages after logout', async ({
-    page,
-  }) => {
+  test('clears session and prevents accessing protected pages after logout', async () => {
     await page.goto('/');
 
-    await page.evaluate(() => {
-      const form = document.createElement('form');
-      form.method = 'POST';
-      form.action = '/profile/logout';
-      document.body.appendChild(form);
-      form.requestSubmit();
-    });
+    await logOut(page);
 
     await expect(page).toHaveURL(/\/profile\/login/);
 
@@ -43,18 +74,10 @@ test.describe('Logout', { tag: '@anonymous' }, () => {
     await expect(page).toHaveURL(/\/profile\/login/);
   });
 
-  test('shows login page after logout with heading visible', async ({
-    page,
-  }) => {
+  test('shows login page after logout with heading visible', async () => {
     await page.goto('/');
 
-    await page.evaluate(() => {
-      const form = document.createElement('form');
-      form.method = 'POST';
-      form.action = '/profile/logout';
-      document.body.appendChild(form);
-      form.requestSubmit();
-    });
+    await logOut(page);
 
     await expect(page).toHaveURL(/\/profile\/login/);
     await expect(
@@ -62,27 +85,14 @@ test.describe('Logout', { tag: '@anonymous' }, () => {
     ).toBeVisible();
   });
 
-  test('allows re-login after logout', async ({
-    page,
-    loginPage,
-    testUser,
-  }) => {
+  test('allows re-login after logout', async () => {
     await page.goto('/');
 
-    await page.evaluate(() => {
-      const form = document.createElement('form');
-      form.method = 'POST';
-      form.action = '/profile/logout';
-      document.body.appendChild(form);
-      form.requestSubmit();
-    });
+    await logOut(page);
 
     await expect(page).toHaveURL(/\/profile\/login/);
 
-    await loginPage.login(testUser.username, testUser.password);
-    await loginPage.page.waitForURL(
-      (url) => !url.pathname.startsWith('/profile/login'),
-      { timeout: 30000 },
-    );
+    await loginPage.login(member.username, member.password);
+    await page.waitForURL((url) => !url.pathname.startsWith('/profile/login'));
   });
 });

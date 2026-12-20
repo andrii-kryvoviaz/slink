@@ -2,7 +2,9 @@
   import { bytesToSize } from '#lib/utils/bytesConverter.js';
   import Icon from '@iconify/svelte';
 
-  import { useUploadProgress } from './context.svelte';
+  import { use } from '@slink/lib/state';
+
+  import { Progress } from './context.svelte';
 
   interface Props {
     onViewAll?: () => void;
@@ -10,7 +12,7 @@
 
   let { onViewAll }: Props = $props();
 
-  const progress = useUploadProgress();
+  const progress = use(Progress);
 </script>
 
 {#if progress.isCompleted && onViewAll}

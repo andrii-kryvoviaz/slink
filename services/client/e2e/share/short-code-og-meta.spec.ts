@@ -23,14 +23,11 @@ test.describe('Short code OG meta', { tag: '@serial' }, () => {
 
     await page.goto(`/i/${code}`);
 
-    const ogImage = await page
-      .locator('meta[property="og:image"]')
-      .getAttribute('content');
+    const meta = page.locator('meta[property="og:image"]');
+    await expect(meta).toHaveAttribute('content', /^https?:\/\//);
+    const ogImage = String(await meta.getAttribute('content'));
 
-    expect(ogImage).toBeTruthy();
-    expect(ogImage).toMatch(/^https?:\/\//);
-
-    const response = await page.request.get(ogImage!);
+    const response = await page.request.get(ogImage);
     expect(response.status()).toBe(200);
     expect(response.headers()['content-type']).toContain('image');
   });

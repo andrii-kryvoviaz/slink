@@ -11,11 +11,12 @@ use Slink\Shared\Infrastructure\Security\Voter\GuestAccessVoter;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Attribute\AsController;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Routing\Requirement\Requirement;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 use UI\Http\Rest\Response\ApiResponse;
 
 #[AsController]
-#[Route(path: '/upload/chunked/{uploadId}', name: 'abort_chunked_upload', methods: ['DELETE'])]
+#[Route(path: '/upload/chunked/{uploadId}', name: 'abort_chunked_upload', requirements: ['uploadId' => Requirement::UUID], methods: ['DELETE'])]
 #[IsGranted(GuestAccessVoter::GUEST_UPLOAD_ALLOWED)]
 final readonly class AbortController {
   public function __construct(

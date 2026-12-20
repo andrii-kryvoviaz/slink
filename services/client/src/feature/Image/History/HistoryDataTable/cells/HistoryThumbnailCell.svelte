@@ -26,7 +26,6 @@
     })}
     alt={item.attributes.alt}
     metadata={item.metadata}
-    uniqueId={item.id}
     showOpenInNewTab={false}
     showMetadata={false}
     keepAspectRatio={false}

@@ -3,85 +3,27 @@
 
   import Icon from '@iconify/svelte';
 
-  import type { CommentItem } from '@slink/api/Response';
+  import { use } from '@slink/lib/state';
+  import { Comments } from '@slink/lib/state/Comments.svelte';
 
-  import { Key } from '@slink/utils/ui';
-  import { printErrorsAsToastMessage } from '@slink/utils/ui/printErrorsAsToastMessage';
+  import { Key, focus } from '@slink/utils/ui';
 
-  interface Props {
-    replyingTo: CommentItem | null;
-    editingComment: CommentItem | null;
-    onSubmit: (content: string) => Promise<void>;
-    onSaveEdit: (content: string) => Promise<void>;
-    onCancelReply: () => void;
-    onCancelEdit: () => void;
-  }
+  const comments = use(Comments);
+  const replyingTo = $derived(comments.replyingTo);
+  const editingComment = $derived(comments.editingComment);
 
-  let {
-    replyingTo,
-    editingComment,
-    onSubmit,
-    onSaveEdit,
-    onCancelReply,
-    onCancelEdit,
-  }: Props = $props();
-
-  let content = $state('');
-  let isSubmitting = $state(false);
-  let textArea: HTMLTextAreaElement | undefined = $state();
-
-  let isEditing = $derived(editingComment !== null);
-  let activeRef = $derived(editingComment?.referencedComment ?? replyingTo);
-
-  async function handleSubmit() {
-    if (!content.trim() || isSubmitting) return;
-
-    isSubmitting = true;
-    try {
-      if (isEditing) {
-        await onSaveEdit(content.trim());
-      } else {
-        await onSubmit(content.trim());
-      }
-      content = '';
-    } catch (error) {
-      printErrorsAsToastMessage(error as Error);
-    } finally {
-      isSubmitting = false;
-    }
-  }
-
-  function handleCancel() {
-    if (isEditing) {
-      onCancelEdit();
-    } else {
-      onCancelReply();
-    }
-    content = '';
-  }
+  const isEditing = $derived(editingComment !== null);
+  const activeRef = $derived(editingComment?.referencedComment ?? replyingTo);
 
   function handleKeyDown(event: KeyboardEvent) {
     if (event.key === Key.Enter && (event.metaKey || event.ctrlKey)) {
       event.preventDefault();
-      handleSubmit();
+      void comments.submit();
     }
     if (event.key === Key.Escape && (replyingTo || isEditing)) {
-      handleCancel();
+      comments.cancel();
     }
   }
-
-  $effect(() => {
-    if (editingComment) {
-      content = editingComment.content.decodeHtmlEntities();
-      textArea?.focus();
-    }
-  });
-
-  $effect(() => {
-    if (replyingTo && textArea) {
-      textArea.focus();
-    }
-  });
 </script>
 
 {#snippet refAuthorName()}
@@ -110,7 +52,7 @@
           {/if}
         </span>
         <button
-          onclick={handleCancel}
+          onclick={() => comments.cancel()}
           class="p-1 text-on-surface-inverse/40 hover:text-on-surface-inverse/80 transition-colors"
         >
           <Icon icon="heroicons:x-mark" class="w-3 h-3" />
@@ -126,8 +68,8 @@
     class="relative flex items-center bg-on-surface-inverse/10 border border-on-surface-inverse/20 rounded-full transition-all duration-200 focus-within:ring-1 focus-within:ring-on-surface-inverse/30 focus-within:border-on-surface-inverse/30"
   >
     <textarea
-      bind:this={textArea}
-      bind:value={content}
+      bind:value={comments.text}
+      {@attach focus({ when: () => comments.draft })}
       onkeydown={handleKeyDown}
       class="flex-1 px-4 py-2.5 pr-12 text-sm bg-transparent text-on-surface-inverse/90 placeholder-on-surface-inverse/40 resize-none focus:outline-none"
       rows="1"
@@ -138,15 +80,15 @@
             ? `Reply to @${activeRef.author.displayName}...`
             : 'Reply...'
           : 'Write a comment...'}
-      disabled={isSubmitting}></textarea>
+      disabled={comments.saving}></textarea>
     <div class="absolute right-1.5 flex items-center gap-1">
       {#if isEditing}
         <Button
           variant="ghost"
           size="icon"
           rounded="full"
-          onclick={handleCancel}
-          disabled={isSubmitting}
+          onclick={() => comments.cancel()}
+          disabled={comments.saving}
           class="size-8! text-on-surface-inverse/40 hover:text-on-surface-inverse/80 hover:bg-on-surface-inverse/10"
         >
           <Icon icon="heroicons:x-mark" class="w-4 h-4" />
@@ -156,11 +98,11 @@
         variant="primary-dark"
         size="icon"
         rounded="full"
-        onclick={handleSubmit}
-        disabled={!content.trim() || isSubmitting}
+        onclick={() => comments.submit()}
+        disabled={!comments.text.trim() || comments.saving}
         class="size-8!"
       >
-        {#if isSubmitting}
+        {#if comments.saving}
           <Icon icon="heroicons:arrow-path" class="w-4 h-4 animate-spin" />
         {:else if isEditing}
           <Icon icon="heroicons:check" class="w-4 h-4" />

@@ -1,8 +1,10 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
 
-  import { useAutoReset } from '#lib/utils/time/useAutoReset.svelte.js';
   import { copyText } from '#lib/utils/ui/clipboard.js';
+
+  import { use } from '@slink/lib/state';
+  import { Copy } from '@slink/lib/state/core/copy.svelte';
 
   interface CopyState {
     copied: boolean;
@@ -17,33 +19,21 @@
 
   let { text, delay = 1500, children }: Props = $props();
 
-  const copied = useAutoReset(delay);
-
-  const resolveText = async (): Promise<string | void> => {
-    if (typeof text === 'string') {
-      return text;
-    }
-
-    return text();
-  };
-
-  const copy = async (): Promise<void> => {
-    const resolved = await resolveText().catch(() => undefined);
-
-    if (!resolved) {
-      return;
-    }
-
-    const isCopied = await copyText(resolved);
-
-    if (!isCopied) {
-      return;
-    }
-
-    copied.trigger();
-  };
-
-  const state = $derived<CopyState>({ copied: copied.active, copy });
+  const state = use(Copy<void>, {
+    write: async () => {
+      let resolved: string | void;
+      if (typeof text === 'string') {
+        resolved = text;
+      } else {
+        resolved = await text().catch(() => undefined);
+      }
+      if (!resolved) return false;
+      return copyText(resolved);
+    },
+    get delay() {
+      return delay;
+    },
+  });
 </script>
 
-{@render children(state)}
+{@render children({ copied: state.copied, copy: state.copy })}

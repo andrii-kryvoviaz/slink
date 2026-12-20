@@ -12,6 +12,7 @@ use Slink\Image\Application\Command\UploadImage\UploadImageHandler;
 use Slink\Image\Application\Command\UploadImage\UploadImageResult;
 use Slink\Image\Application\Service\Upload\UploadContext;
 use Slink\Image\Application\Service\Upload\UploadPipeline;
+use Slink\Shared\Domain\FileSystem\Storage\Key;
 use Slink\Shared\Domain\ValueObject\ID;
 use Symfony\Component\HttpFoundation\File\File;
 
@@ -37,7 +38,7 @@ class UploadImageHandlerTest extends TestCase {
     $command->method('getCollectionIds')->willReturn([]);
 
     $resolvedContext = $this->createStub(UploadContext::class);
-    $resolvedContext->method('fileName')->willReturn('resolved.webp');
+    $resolvedContext->method('key')->willReturn(Key::parse('resolved.webp'));
 
     $pipeline->expects($this->once())
       ->method('run')
@@ -75,7 +76,7 @@ class UploadImageHandlerTest extends TestCase {
     $command->method('getCollectionIds')->willReturn([]);
 
     $resolvedContext = $this->createStub(UploadContext::class);
-    $resolvedContext->method('fileName')->willReturn('guest.webp');
+    $resolvedContext->method('key')->willReturn(Key::parse('guest.webp'));
 
     $pipeline->expects($this->once())
       ->method('run')

@@ -2,7 +2,12 @@ import { MERCURE_HUB_URL } from '$app/env/private';
 
 import { HttpException, ServerException } from '@slink/api/Exceptions';
 
+import { policies } from '@slink/lib/server/access/policies';
+import { ready } from '@slink/lib/services/mercure.service';
+
 import type { RequestHandler } from './$types';
+
+export const _access = policies.open;
 
 const timing = { retry: 5000 } as const;
 
@@ -53,7 +58,20 @@ export const GET: RequestHandler = async ({ url, locals }) => {
     });
   }
 
-  return new Response(response.body, {
+  let stream = response.body;
+  if (stream && topic === 'public-feed') {
+    stream = stream.pipeThrough(
+      new TransformStream({
+        start(controller) {
+          controller.enqueue(
+            new TextEncoder().encode(`event: ${ready}\ndata: {}\n\n`),
+          );
+        },
+      }),
+    );
+  }
+
+  return new Response(stream, {
     headers: {
       'Content-Type': 'text/event-stream',
       'Cache-Control': 'no-cache',

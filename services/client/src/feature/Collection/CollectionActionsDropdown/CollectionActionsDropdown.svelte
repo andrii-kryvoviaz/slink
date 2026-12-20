@@ -10,15 +10,17 @@
   } from '@slink/ui/components';
   import { Dialog } from '@slink/ui/components/dialog';
 
-  import { toast } from '#lib/utils/ui/toast-sonner.svelte.js';
   import Icon from '@iconify/svelte';
 
-  import { ValidationException } from '@slink/api/Exceptions';
-  import { ReactiveState } from '@slink/api/ReactiveState';
+  import type { CreateCollectionRequest } from '@slink/api/Resources/CollectionResource';
   import type { CollectionResponse } from '@slink/api/Response';
 
-  import { useCollectionListFeed } from '@slink/lib/state/CollectionListFeed.svelte';
+  import { use } from '@slink/lib/state';
+  import { Confirm } from '@slink/lib/state/core/confirm.svelte';
+  import { Collections } from '@slink/lib/state/entity';
   import { messages } from '@slink/lib/utils/i18n/messages/toast.language';
+
+  import { toast } from '@slink/utils/ui/toast-sonner.svelte';
 
   interface Props {
     collection: CollectionResponse;
@@ -26,90 +28,35 @@
 
   let { collection }: Props = $props();
 
-  const collectionsFeed = useCollectionListFeed();
+  const item = use(Collections).item(() => collection.id);
 
-  let deleteConfirmOpen = $state(false);
-  let deleteImages = $state(false);
+  const removal = use(Confirm<boolean>, {
+    target: () => collection.id,
+    option: false,
+    run: item.remove,
+  });
+
   let editModalOpen = $state(false);
-  let editFormErrors = $state<Record<string, string>>({});
-  let isEditing = $state(false);
 
-  const {
-    isLoading: deleteIsLoading,
-    error: deleteError,
-    run: deleteCollection,
-  } = ReactiveState(
-    (collectionId: string, deleteImages: boolean) => {
-      return collectionsFeed.deleteCollection(collectionId, deleteImages);
-    },
-    { minExecutionTime: 300 },
-  );
-
-  const handleDeleteClick = () => {
-    deleteConfirmOpen = true;
-  };
-
-  const confirmDelete = async () => {
-    await deleteCollection(collection.id, deleteImages);
-
-    if ($deleteError) {
-      toast.error(messages.collection.failedToDelete);
-      return;
-    }
-
-    deleteConfirmOpen = false;
-    deleteImages = false;
-  };
-
-  const cancelDelete = () => {
-    deleteConfirmOpen = false;
-    deleteImages = false;
-  };
-
-  const handleEditClick = () => {
-    editModalOpen = true;
-    editFormErrors = {};
-  };
-
-  const handleEditSubmit = async (data: {
-    name: string;
-    description?: string;
-  }) => {
-    try {
-      isEditing = true;
-      editFormErrors = {};
-
-      await collectionsFeed.updateCollection(collection.id, data);
-      editModalOpen = false;
-      toast.success(messages.collection.updated);
-    } catch (error) {
-      if (error instanceof ValidationException && error.violations) {
-        editFormErrors = error.violations.reduce<Record<string, string>>(
-          (acc, violation) => {
-            acc[violation.property] = violation.message;
-            return acc;
-          },
-          {},
-        );
-      } else {
-        toast.error(messages.collection.failedToUpdate);
-      }
-    } finally {
-      isEditing = false;
-    }
-  };
-
-  const handleCloseEditModal = () => {
+  function close() {
     editModalOpen = false;
-    editFormErrors = {};
-  };
+  }
+
+  function save(fields: CreateCollectionRequest) {
+    return item.rename(fields);
+  }
+
+  function saved() {
+    close();
+    toast.success(messages.collection.updated);
+  }
 </script>
 
 <div class="relative">
   <ActionsMenu tone="surface" label="Collection actions">
     <DropdownSimpleGroup>
-      {#if !deleteConfirmOpen}
-        <DropdownSimpleItem on={{ click: handleEditClick }}>
+      {#if !removal.open}
+        <DropdownSimpleItem on={{ click: () => (editModalOpen = true) }}>
           {#snippet icon()}
             <Icon icon="ph:note-pencil" class="h-4 w-4" />
           {/snippet}
@@ -117,7 +64,7 @@
         </DropdownSimpleItem>
         <DropdownSimpleItem
           danger={true}
-          on={{ click: handleDeleteClick }}
+          on={{ click: () => removal.ask() }}
           closeOnSelect={false}
         >
           {#snippet icon()}
@@ -128,29 +75,39 @@
       {:else}
         <CollectionDeletePopover
           {collection}
-          loading={$deleteIsLoading}
-          {deleteImages}
-          onConfirm={confirmDelete}
-          onCancel={cancelDelete}
-          onDeleteImagesChange={(checked) => (deleteImages = checked)}
+          loading={removal.pending}
+          deleteImages={removal.option}
+          onConfirm={removal.accept}
+          onCancel={removal.cancel}
+          onDeleteImagesChange={(checked) => (removal.option = checked)}
         />
       {/if}
     </DropdownSimpleGroup>
   </ActionsMenu>
 </div>
 
-<Dialog bind:open={editModalOpen} size="md">
+<Dialog
+  open={editModalOpen}
+  onOpenChange={(open) => {
+    if (!open) close();
+  }}
+  size="md"
+>
   {#snippet children()}
-    <CreateCollectionForm
-      mode="edit"
-      initialData={{
-        name: collection.name,
-        description: collection.description ?? '',
-      }}
-      isSubmitting={isEditing}
-      errors={editFormErrors}
-      onSubmit={handleEditSubmit}
-      onCancel={handleCloseEditModal}
-    />
+    {#if editModalOpen}
+      {#key collection.id}
+        <CreateCollectionForm
+          mode="edit"
+          initialData={{
+            name: collection.name,
+            description: collection.description ?? '',
+          }}
+          onSubmit={save}
+          onCreated={saved}
+          onError={() => toast.error(messages.collection.failedToUpdate)}
+          onCancel={close}
+        />
+      {/key}
+    {/if}
   {/snippet}
 </Dialog>

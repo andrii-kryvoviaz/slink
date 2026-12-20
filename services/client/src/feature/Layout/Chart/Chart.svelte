@@ -7,6 +7,9 @@
 
   import { deepMerge } from '#lib/utils/object/deepMerge.js';
   import { page } from '$app/state';
+  import type { Attachment } from 'svelte/attachments';
+
+  import { UserSettings } from '@slink/lib/settings';
 
   interface Props {
     class?: string;
@@ -14,8 +17,6 @@
   }
 
   let { options, ...props }: Props = $props();
-
-  const { settings } = page.data;
 
   let defaultOptions: ChartOptions = {
     chart: {
@@ -131,34 +132,42 @@
     return colors;
   };
 
-  function initChart(node: HTMLElement, options: ChartOptions) {
-    let chart: ApexCharts;
+  const paint = (node: HTMLElement, value: ChartOptions): ApexOptions => ({
+    ...value,
+    colors: resolveSeriesColors(node, value.seriesClasses ?? SERIES_UTILITIES),
+  });
 
-    const withSeriesColors = (options: ChartOptions): ApexOptions => ({
-      ...options,
-      colors: resolveSeriesColors(
-        node,
-        options.seriesClasses ?? SERIES_UTILITIES,
-      ),
-    });
+  const chart: Attachment<HTMLElement> = (node) => {
+    let instance: ApexCharts | undefined;
+    let disposed = false;
 
-    async function asyncInitChart() {
-      const ApexCharts = (await import('apexcharts')).default;
-      chart = new ApexCharts(node, withSeriesColors(options));
-      await chart.render();
+    async function render() {
+      const Chart = (await import('apexcharts')).default;
+      if (disposed) return;
+      const options = chartOptions;
+      const current = new Chart(node, paint(node, options));
+      await current.render();
+      if (disposed) {
+        current.destroy();
+        return;
+      }
+      instance = current;
+      if (chartOptions !== options)
+        await current.updateOptions(paint(node, chartOptions));
     }
 
-    asyncInitChart();
+    void render();
 
-    return {
-      update(options: ChartOptions) {
-        chart && chart.updateOptions(withSeriesColors(options));
-      },
-      destroy() {
-        chart && chart.destroy();
-      },
+    $effect(() => {
+      const value = chartOptions;
+      void instance?.updateOptions(paint(node, value));
+    });
+
+    return () => {
+      disposed = true;
+      instance?.destroy();
     };
-  }
+  };
 
   const classes = twMerge('w-full', props.class ?? '');
 
@@ -182,9 +191,13 @@
     return chartOptions;
   };
 
+  const dark = $derived(
+    page.data.settings instanceof UserSettings && page.data.settings.dark,
+  );
+
   let chartOptions = $derived(
-    handleOptionsChange(options, settings.mode.isDark ? 'dark' : 'light'),
+    handleOptionsChange(options, dark ? 'dark' : 'light'),
   );
 </script>
 
-<div use:initChart={chartOptions} class={classes}></div>
+<div {@attach chart} class={classes}></div>

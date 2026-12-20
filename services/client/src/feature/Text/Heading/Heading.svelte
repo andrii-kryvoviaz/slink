@@ -43,7 +43,7 @@
 
 <div class={className(containerClasses)}>
   <h1 class={className(textClasses)}>
-    {#if children}{@render children()}{:else}Heading{/if}
+    {@render children?.()}
   </h1>
 
   <div>

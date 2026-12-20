@@ -10,9 +10,8 @@
   } from '@slink/ui/components/popover';
   import type { Snippet } from 'svelte';
 
-  import { browser } from '$app/env';
-
   import { cn } from '@slink/utils/ui/index.js';
+  import { Mounted } from '@slink/utils/ui/mounted.svelte';
 
   import {
     ChipPopoverSurface,
@@ -29,7 +28,7 @@
     leading?: Snippet;
     variant?: ChipPopoverVariant;
     contentClass?: string;
-    children: Snippet;
+    children: Snippet<[{ close: () => void }]>;
   }
 
   let {
@@ -44,9 +43,12 @@
     contentClass = 'w-max min-w-72 max-w-[22rem] p-2',
     children,
   }: Props = $props();
+
+  const mounted = new Mounted();
+  const close = () => (open = false);
 </script>
 
-{#if !browser}
+{#if !mounted.current}
   <AttributeChip
     {state}
     {label}
@@ -76,7 +78,7 @@
       sideOffset={8}
       class={cn(ChipPopoverSurface({ variant }), contentClass)}
     >
-      {@render children()}
+      {@render children({ close })}
     </PopoverContent>
   </PopoverRoot>
 {/if}

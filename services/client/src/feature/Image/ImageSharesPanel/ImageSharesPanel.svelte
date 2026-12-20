@@ -3,35 +3,34 @@
 
   import { plural } from '#lib/utils/i18n/index.js';
 
-  import type { SharesFeed } from '@slink/lib/state/SharesFeed.svelte';
+  import type { ShareListItemResponse } from '@slink/api/Response/Share/ShareListItemResponse';
 
   import { publishedLinks } from './ImageSharesPanel.theme';
   import PublishedLinkItem from './PublishedLinkItem.svelte';
 
   interface Props {
-    feed: SharesFeed;
+    items: ShareListItemResponse[];
   }
 
-  let { feed }: Props = $props();
+  let { items }: Props = $props();
 
-  const PAGE_SIZE = 10;
+  const limits = { page: 10 } as const;
 
   let requestedPage = $state(0);
 
-  const count = $derived(feed.items.length);
-  const hasLoaded = $derived(feed.isDirty);
-  const totalPages = $derived(Math.ceil(count / PAGE_SIZE));
+  const count = $derived(items.length);
+  const totalPages = $derived(Math.ceil(count / limits.page));
   const pageIndex = $derived(
     Math.min(requestedPage, Math.max(totalPages - 1, 0)),
   );
   const pageItems = $derived(
-    feed.items.slice(pageIndex * PAGE_SIZE, pageIndex * PAGE_SIZE + PAGE_SIZE),
+    items.slice(pageIndex * limits.page, pageIndex * limits.page + limits.page),
   );
 
   const theme = publishedLinks();
 </script>
 
-{#if hasLoaded && count > 0}
+{#if count > 0}
   <div>
     <div class={theme.header()}>
       <div>
@@ -50,7 +49,7 @@
             canPreviousPage={pageIndex > 0}
             canNextPage={pageIndex < totalPages - 1}
             totalItems={count}
-            pageSize={PAGE_SIZE}
+            pageSize={limits.page}
             onPageChange={(page) => (requestedPage = page - 1)}
           />
         </div>
@@ -59,10 +58,7 @@
 
     <div class={theme.list()}>
       {#each pageItems as share (share.shareId)}
-        <PublishedLinkItem
-          {share}
-          onUnpublished={(id) => feed.applyUnpublished(id)}
-        />
+        <PublishedLinkItem {share} />
       {/each}
     </div>
   </div>

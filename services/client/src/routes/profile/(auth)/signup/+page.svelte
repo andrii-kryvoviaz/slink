@@ -7,6 +7,7 @@
     BannerContent,
     BannerIcon,
     BrandLogo,
+    Title,
   } from '@slink/feature/Layout';
   import { Button } from '@slink/ui/components/button';
   import { Input } from '@slink/ui/components/input';
@@ -16,9 +17,9 @@
   import { fade, fly } from 'svelte/transition';
 
   import { customization } from '@slink/lib/settings';
+  import { action } from '@slink/lib/utils/form/action.svelte';
+  import { message } from '@slink/lib/utils/form/errors';
 
-  import { withLoadingState } from '@slink/utils/form/withLoadingState';
-  import { useWritable } from '@slink/utils/store/contextAwareStore';
   import { toast } from '@slink/utils/ui/toast-sonner.svelte';
 
   import type { ActionData, PageData } from './$types';
@@ -30,21 +31,22 @@
 
   let { form, data }: Props = $props();
 
-  let isLoading = useWritable('signUpFormLoadingState', false);
   let passwordValue = $state('');
+  let usernameValue = $derived(form?.username ?? '');
+  let emailValue = $derived(form?.email ?? '');
   let showPassword = $state(false);
   let showConfirmPassword = $state(false);
 
-  $effect(() => {
-    if (form?.errors?.message) {
-      toast.error(form.errors.message);
-    }
+  const submission = action({
+    initial: () => form,
+    failure: (data) => {
+      const text = message(data.errors, 'message');
+      if (text) toast.error(text);
+    },
   });
 </script>
 
-<svelte:head>
-  <title>Create Account | {customization.siteName}</title>
-</svelte:head>
+<Title name="Create Account" />
 
 <div
   class="w-full max-w-lg mx-auto px-6 py-8"
@@ -72,7 +74,7 @@
     <form
       class="space-y-5"
       method="POST"
-      use:enhance={withLoadingState(isLoading)}
+      use:enhance={submission}
       in:fade={{ duration: 400, delay: 200 }}
     >
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -82,8 +84,8 @@
           type="text"
           autocomplete="username"
           placeholder="Choose a username"
-          value={form?.username || ''}
-          error={form?.errors?.username}
+          bind:value={usernameValue}
+          error={submission.errors.username}
           variant="modern"
           size="lg"
           rounded="lg"
@@ -99,8 +101,8 @@
           type="email"
           autocomplete="email"
           placeholder="Enter your email"
-          value={form?.email || ''}
-          error={form?.errors?.email}
+          bind:value={emailValue}
+          error={submission.errors.email}
           variant="modern"
           size="lg"
           rounded="lg"
@@ -119,7 +121,7 @@
           autocomplete="new-password"
           placeholder="Create a strong password"
           bind:value={passwordValue}
-          error={form?.errors?.password}
+          error={submission.errors.password}
           variant="modern"
           size="lg"
           rounded="lg"
@@ -142,7 +144,7 @@
         type={showConfirmPassword ? 'text' : 'password'}
         autocomplete="new-password"
         placeholder="Confirm your password"
-        error={form?.errors?.confirm}
+        error={submission.errors.confirm}
         variant="modern"
         size="lg"
         rounded="lg"
@@ -161,7 +163,7 @@
         size="lg"
         class="w-full mt-2 group"
         type="submit"
-        loading={$isLoading}
+        loading={submission.pending}
       >
         Create Account
         {#snippet rightIcon()}

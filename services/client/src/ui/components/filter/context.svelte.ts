@@ -1,12 +1,11 @@
 // @wc-ignore-file
-import { getContext, setContext } from 'svelte';
+import type { Attachment } from 'svelte/attachments';
+
+import { context } from '@slink/lib/state';
 
 import { Key } from '@slink/utils/ui';
 
 import type { FilterSize, FilterVariant } from './filter.theme';
-
-const CONTAINER_KEY = Symbol('filter-container');
-const SEARCH_KEY = Symbol('filter-search');
 
 type KeyboardHandler = (event: KeyboardEvent) => void;
 
@@ -16,22 +15,7 @@ export interface FilterContainerContext {
   disabled: () => boolean;
 }
 
-export function setFilterContainerContext(
-  ctx: FilterContainerContext,
-): FilterContainerContext {
-  setContext(CONTAINER_KEY, ctx);
-  return ctx;
-}
-
-export function getFilterContainerContext(): FilterContainerContext {
-  const ctx = getContext<FilterContainerContext | undefined>(CONTAINER_KEY);
-  if (!ctx) {
-    throw new Error(
-      'getFilterContainerContext() must be called inside a <Filter.Container> or <Filter.Search> component',
-    );
-  }
-  return ctx;
-}
+export const Container = context<FilterContainerContext>();
 
 export interface FilterSearchAccessors {
   getSearchTerm: () => string;
@@ -46,15 +30,16 @@ export interface FilterSearchAccessors {
   onBackspaceEmpty?: () => KeyboardHandler | undefined;
 }
 
-export class FilterSearchState {
-  readonly autocomplete: boolean;
-
+export class Search {
   #accessors: FilterSearchAccessors;
   #input?: HTMLInputElement;
 
   constructor(accessors: FilterSearchAccessors) {
     this.#accessors = accessors;
-    this.autocomplete = accessors.autocomplete;
+  }
+
+  get autocomplete() {
+    return this.#accessors.autocomplete;
   }
 
   get searchTerm() {
@@ -73,9 +58,10 @@ export class FilterSearchState {
     this.#accessors.setOpen(value);
   }
 
-  registerInput(el: HTMLInputElement | undefined) {
-    this.#input = el;
-  }
+  input: Attachment<HTMLInputElement> = (element) => {
+    this.#input = element;
+    return () => (this.#input = undefined);
+  };
 
   focus() {
     this.#input?.focus();
@@ -114,13 +100,4 @@ export class FilterSearchState {
   }
 }
 
-export function setFilterSearchContext(
-  state: FilterSearchState,
-): FilterSearchState {
-  setContext(SEARCH_KEY, state);
-  return state;
-}
-
-export function getFilterSearchContext(): FilterSearchState | undefined {
-  return getContext<FilterSearchState | undefined>(SEARCH_KEY);
-}
+export const Current = context<Search | null>(null);

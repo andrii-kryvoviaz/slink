@@ -49,7 +49,8 @@ final class NotificationRepository extends AbstractRepository implements Notific
       ->addSelect('pc')
       ->where('u.uuid = :userId')
       ->setParameter('userId', $userId)
-      ->orderBy('n.createdAt', 'DESC');
+      ->orderBy('n.createdAt', 'DESC')
+      ->addOrderBy('n.uuid', 'DESC');
 
     $this->applyFilter($qb, $filter);
 

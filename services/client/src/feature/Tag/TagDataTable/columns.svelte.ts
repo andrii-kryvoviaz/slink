@@ -8,10 +8,7 @@ import type { ColumnDef } from '@tanstack/table-core';
 
 import type { Tag } from '@slink/api/Resources/TagResource';
 
-export function createTagColumns(options: {
-  onDelete: (tag: Tag) => Promise<void>;
-  onMove: (tagId: string, newParentId: string | null) => Promise<void>;
-}): ColumnDef<DataTableFeatures, Tag>[] {
+export function createTagColumns(): ColumnDef<DataTableFeatures, Tag>[] {
   return [
     {
       accessorKey: 'name',
@@ -71,8 +68,6 @@ export function createTagColumns(options: {
         const tag = row.original;
         return renderComponent(TagActionsCell, {
           tag,
-          onDelete: options.onDelete,
-          onMove: options.onMove,
         });
       },
     },

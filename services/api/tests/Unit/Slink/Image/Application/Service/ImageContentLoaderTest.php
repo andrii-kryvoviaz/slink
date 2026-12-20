@@ -12,7 +12,7 @@ use Slink\Image\Domain\Service\ImageAnalyzerInterface;
 use Slink\Image\Domain\Service\ImageRetrievalInterface;
 use Slink\Image\Domain\Service\ImageSanitizerInterface;
 use Slink\Image\Infrastructure\ReadModel\View\ImageView;
-use Slink\Shared\Domain\ValueObject\ImageOptions;
+use Slink\Image\Domain\ValueObject\ImageOptions;
 use Slink\Shared\Infrastructure\Exception\NotFoundException;
 
 final class ImageContentLoaderTest extends TestCase {

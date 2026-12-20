@@ -1,4 +1,6 @@
-import { getContext, setContext } from 'svelte';
+import { context } from '@slink/lib/state';
+
+import type { ToolbarButtonShape } from './toolbar.theme';
 
 export type ToolbarTone = 'dark';
 export type ToolbarSurface = 'toolbar' | 'floating';
@@ -7,12 +9,12 @@ export interface ToolbarContext {
   tone: ToolbarTone;
   surface: ToolbarSurface;
   withinRoot: boolean;
+  shape: ToolbarButtonShape;
 }
 
-const TOOLBAR_CONTEXT_KEY = Symbol('toolbar');
-
-export const setToolbarContext = (context: ToolbarContext): ToolbarContext =>
-  setContext(TOOLBAR_CONTEXT_KEY, context);
-
-export const getToolbarContext = (): ToolbarContext | undefined =>
-  getContext(TOOLBAR_CONTEXT_KEY);
+export const Toolbar = context<ToolbarContext>({
+  tone: 'dark',
+  surface: 'floating',
+  withinRoot: false,
+  shape: 'pill',
+});

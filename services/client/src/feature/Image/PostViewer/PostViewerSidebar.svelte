@@ -9,40 +9,34 @@
   import * as Collapsible from '@slink/ui/components/collapsible';
   import * as Toolbar from '@slink/ui/components/toolbar';
 
-  import { page } from '$app/state';
   import Icon from '@iconify/svelte';
 
-  import type { AuthenticatedUser } from '@slink/api/Response';
+  import { account } from '@slink/lib/auth/account.svelte';
+  import { features } from '@slink/lib/settings';
+  import { use } from '@slink/lib/state';
+  import {
+    type MediaItem,
+    Viewer,
+  } from '@slink/lib/state/PostViewerState.svelte';
 
-  import type { MediaItem } from '@slink/lib/state/MediaFeedAdapter';
-  import { usePostViewerState } from '@slink/lib/state/PostViewerState.svelte';
-
+  import CommentsSkeleton from './CommentsSkeleton.svelte';
   import PostViewerDescription from './PostViewerDescription.svelte';
 
   interface Props {
     image: MediaItem;
-    currentUser: AuthenticatedUser | null;
     isActive?: boolean;
-    onClose?: () => void;
   }
 
-  let {
-    image = $bindable(),
-    currentUser,
-    isActive = false,
-    onClose,
-  }: Props = $props();
+  let { image, isActive = false }: Props = $props();
 
-  const viewerState = usePostViewerState();
-  const licensingEnabled = $derived(
-    page.data.globalSettings?.image?.enableLicensing ?? false,
+  const viewer = use(Viewer);
+  const hasDescription = $derived(
+    Boolean(image.attributes.description?.trim()),
   );
 
-  let descriptionOpen = $state(true);
-  let hasDescription = $derived(!!image.attributes.description?.trim());
-
-  function handleBookmarkChange(isBookmarked: boolean, bookmarkCount: number) {
-    viewerState.updateCurrentItem({ isBookmarked, bookmarkCount });
+  function describe(open: boolean) {
+    if (open) viewer.collapsed.delete(image.id);
+    else viewer.collapsed.add(image.id);
   }
 </script>
 
@@ -95,7 +89,7 @@
             variant="toolbar"
             tooltipVariant="dark"
           />
-          {#if currentUser?.id === image.owner.id}
+          {#if account.is(image.owner.id)}
             <Toolbar.Separator />
             <CopyLinkButton
               image={{ id: image.id, fileName: image.attributes.fileName }}
@@ -112,30 +106,30 @@
               size="md"
               variant="toolbar"
               tooltipVariant="dark"
-              onBookmarkChange={handleBookmarkChange}
             />
           {/if}
         </Toolbar.Root>
       </div>
     </div>
 
-    {#if licensingEnabled && image.license}
+    {#if features.licensing && image.license}
       <div class="mt-4 text-right">
         <LicenseInfo license={image.license} size="sm" variant="text" />
       </div>
     {/if}
 
     {#if hasDescription}
-      <Collapsible.Root bind:open={descriptionOpen} class="mt-2 lg:mt-4">
+      <Collapsible.Root
+        bind:open={() => !viewer.collapsed.has(image.id), describe}
+        class="mt-2 lg:mt-4"
+      >
         <Collapsible.Trigger
           class="flex items-center justify-between w-full py-2 text-sm text-on-surface-inverse/70 hover:text-on-surface-inverse transition-colors group"
         >
           <span class="font-medium">Description</span>
           <Icon
             icon="heroicons:chevron-down"
-            class="w-4 h-4 transition-transform duration-200 {descriptionOpen
-              ? 'rotate-180'
-              : ''}"
+            class="w-4 h-4 transition-transform duration-200 group-data-[state=open]:rotate-180"
           />
         </Collapsible.Trigger>
         <Collapsible.Content
@@ -144,7 +138,7 @@
           <div class="pt-2 pb-1">
             <PostViewerDescription
               text={image.attributes.description}
-              {onClose}
+              onClose={viewer.dismiss}
             />
           </div>
         </Collapsible.Content>
@@ -153,12 +147,14 @@
   </div>
 
   <div class="flex-1 min-h-0">
-    <CommentList
-      imageId={image.id}
-      imageOwnerId={image.owner.id}
-      {currentUser}
-      {isActive}
-      {onClose}
-    />
+    {#if isActive}
+      <CommentList
+        imageId={image.id}
+        owner={image.owner.id}
+        onClose={viewer.dismiss}
+      />
+    {:else}
+      <CommentsSkeleton />
+    {/if}
   </div>
 </div>

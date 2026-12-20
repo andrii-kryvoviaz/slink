@@ -10,7 +10,7 @@
 
   interface Props {
     loading?: boolean;
-    onRemove: () => void;
+    onRemove: () => Promise<void>;
   }
 
   let { loading = false, onRemove }: Props = $props();
@@ -19,11 +19,6 @@
 
   const handleRemoveClick = () => {
     confirmOpen = true;
-  };
-
-  const handleConfirm = () => {
-    onRemove();
-    confirmOpen = false;
   };
 
   const handleCancel = () => {
@@ -49,7 +44,7 @@
         <RemoveFromCollectionPopover
           {loading}
           close={handleCancel}
-          confirm={handleConfirm}
+          confirm={onRemove}
         />
       {/if}
     </DropdownSimpleGroup>

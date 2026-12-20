@@ -1,8 +1,11 @@
 import { expect, test } from '../fixtures/auth.fixture';
-import { ssrViewModeChecked, stripSsrComments } from '../helpers/ssr';
+import {
+  initial,
+  ssrViewModeChecked,
+  stripSsrComments,
+  thumbnail,
+} from '../helpers/ssr';
 import { ExplorePage } from '../pages/ExplorePage';
-
-const IMAGES_ENDPOINT = /\/api\/images(\?|$)/;
 
 const lightCookieCases: Array<{ label: string; value: string }> = [
   { label: 'not-json', value: 'not-json' },
@@ -21,7 +24,9 @@ test.describe('Explore settings cookie fallback', () => {
     page,
   }) => {
     const publicImageOwner = await actor('publicImageOwner');
-    await publicImageOwner.content.uploadImage({ isPublic: true });
+    const image = await publicImageOwner.content.uploadImage({
+      isPublic: true,
+    });
 
     await layoutControls.setSettingCookie(
       'explore',
@@ -35,27 +40,18 @@ test.describe('Explore settings cookie fallback', () => {
     expect(ssrViewModeChecked(stripped, 'Grid')).toBe(true);
     expect(ssrViewModeChecked(stripped, 'List')).toBe(false);
 
-    const held = Promise.withResolvers<void>();
-
-    await page.route(IMAGES_ENDPOINT, async (route) => {
-      await held.promise;
-      await route.continue();
-    });
-
     const strayControl = explorePage.strayViewModeListbox;
     const gridRadio = explorePage.viewModeOption('Grid');
     const listRadio = explorePage.viewModeOption('List');
 
-    await page.goto(ExplorePage.URL);
+    const main = await initial(page, ExplorePage.URL);
+    expect(main).toMatch(thumbnail(image));
 
     await expect(gridRadio).toHaveAttribute('aria-checked', 'true');
     await expect(listRadio).toHaveAttribute('aria-checked', 'false');
     await expect(strayControl).toHaveCount(0);
 
-    held.resolve();
-
-    await expect(explorePage.feedItems.first()).toBeVisible();
-    await expect(strayControl).toHaveCount(0);
+    await expect(explorePage.mediaFor(image)).toBeVisible();
 
     await listRadio.click();
     await expect(listRadio).toHaveAttribute('aria-checked', 'true');

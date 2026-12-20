@@ -8,7 +8,7 @@ test.describe('Upload errors', () => {
     let uploadRequested = false;
     page.on('request', (request) => {
       if (
-        /\/api\/upload\/chunked$/.test(request.url()) &&
+        request.url().endsWith('/api/upload/chunked') &&
         request.method() === 'POST'
       ) {
         uploadRequested = true;
@@ -37,7 +37,7 @@ test.describe('Upload errors', () => {
     await expect(async () => {
       const requestPromise = page.waitForRequest(
         (request) =>
-          /\/api\/upload\/chunked$/.test(request.url()) &&
+          request.url().endsWith('/api/upload/chunked') &&
           request.method() === 'POST',
         { timeout: 1500 },
       );

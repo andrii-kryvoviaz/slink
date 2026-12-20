@@ -2,34 +2,49 @@
   import { CreateTagForm } from '@slink/feature/Tag';
   import { Dialog } from '@slink/ui/components/dialog';
 
-  import type { CreateTagModalState } from '@slink/lib/state/CreateTagModalState.svelte';
+  import type { Tag } from '@slink/api/Resources/TagResource';
+
+  import { use } from '@slink/lib/state';
+  import { Tags } from '@slink/lib/state/entity';
 
   interface Props {
-    modalState: CreateTagModalState;
+    open: boolean;
+    initialName?: string;
+    onCreated: (item: Tag) => void;
+    onClose?: () => void;
   }
 
-  let { modalState }: Props = $props();
+  let {
+    open = $bindable(),
+    initialName = '',
+    onCreated,
+    onClose,
+  }: Props = $props();
 
-  const handleOpenChange = (open: boolean) => {
-    if (!open && modalState.isOpen) {
-      modalState.close();
-    }
-  };
+  const tag = use(Tags);
+
+  function close(item?: Tag) {
+    if (!open) return;
+    open = false;
+    if (item) onCreated(item);
+    onClose?.();
+  }
 </script>
 
 <Dialog
-  open={modalState.isOpen}
-  onOpenChange={handleOpenChange}
-  size="md"
-  variant="blue"
+  {open}
+  onOpenChange={(value) => {
+    if (!value) close();
+  }}
 >
-  {#snippet children()}
-    <CreateTagForm
-      isCreating={modalState.isSubmitting}
-      initialData={{ name: modalState.initialName }}
-      errors={modalState.errors}
-      onSubmit={(data) => modalState.submit(data)}
-      onCancel={() => modalState.close()}
-    />
-  {/snippet}
+  {#if open}
+    {#key initialName}
+      <CreateTagForm
+        initialData={{ name: initialName }}
+        onSubmit={tag.create}
+        onCreated={close}
+        onCancel={() => close()}
+      />
+    {/key}
+  {/if}
 </Dialog>

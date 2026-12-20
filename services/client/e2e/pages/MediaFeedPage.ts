@@ -1,12 +1,16 @@
-import { type Page, expect } from '@playwright/test';
+import { type Locator, type Page, expect } from '@playwright/test';
 
 import { BasePage } from './BasePage';
+
+export function openers(scope: Page | Locator) {
+  return scope.getByRole('button', { name: /^View image / });
+}
 
 export class MediaFeedPage extends BasePage {
   readonly strayViewModeListbox = this.page.locator(
     'main [role="listbox"], main [aria-haspopup="listbox"]',
   );
-  readonly feedItems = this.page.locator('main [role="button"][tabindex="0"]');
+  readonly feedItems = this.page.locator('main [data-slot="media-card"]');
   readonly listRows = this.page.locator('main ul[role="list"] > li');
   readonly viewer = this.page.getByRole('dialog');
   readonly viewerClose = this.page.getByRole('button', {

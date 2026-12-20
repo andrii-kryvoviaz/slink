@@ -2,9 +2,10 @@
   import * as Card from '@slink/ui/components/card';
   import type { Snippet } from 'svelte';
 
-  import type { UploadItem } from '@slink/lib/services/upload.service';
+  import type { UploadItem } from '@slink/lib/services/ChunkedUpload';
+  import { use } from '@slink/lib/state';
 
-  import { setUploadProgress } from './context.svelte';
+  import { Progress } from './context.svelte';
 
   interface Props {
     items: UploadItem[];
@@ -13,8 +14,7 @@
   }
 
   let { items, class: className, children }: Props = $props();
-
-  setUploadProgress(() => items);
+  use(Progress, () => items);
 </script>
 
 <Card.Root fadeIn class={className}>

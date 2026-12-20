@@ -1,6 +1,14 @@
+import { visit } from '@e2e/helpers/ssr';
 import type { Page } from '@playwright/test';
 
 import { BasePage } from './BasePage';
+
+type Registration = {
+  username: string;
+  email: string;
+  password: string;
+  confirm: string;
+};
 
 export class SignupPage extends BasePage {
   static readonly URL = '/profile/signup';
@@ -26,17 +34,16 @@ export class SignupPage extends BasePage {
   }
 
   async goto() {
-    await this.page.goto(SignupPage.URL);
+    await visit(this.page, SignupPage.URL);
   }
 
-  async signup(data: {
-    username: string;
-    email: string;
-    password: string;
-    confirm: string;
-  }) {
+  async signup(data: Registration) {
     await this.goto();
     await this.heading.waitFor({ state: 'visible' });
+    return await this.enter(data);
+  }
+
+  async enter(data: Registration) {
     await this.usernameInput.fill(data.username);
     await this.emailInput.fill(data.email);
     await this.fillField(this.passwordInput, data.password);

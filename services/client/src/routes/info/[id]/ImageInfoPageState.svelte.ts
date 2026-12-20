@@ -1,12 +1,15 @@
-import { ApiClient } from '@slink/api';
 import type { ImageFilter, ImageParams } from '@slink/feature/Image';
 
-import { bindRequestState } from '#lib/utils/store/bindRequestState.svelte.js';
-import { printErrorsAsToastMessage } from '#lib/utils/ui/printErrorsAsToastMessage.js';
-
-import { ReactiveState } from '@slink/api/ReactiveState';
 import type { Tag } from '@slink/api/Resources/TagResource';
+import type { ImageListingItem } from '@slink/api/Response';
 import type { CollectionReference } from '@slink/api/Response/Collection/CollectionResponse';
+
+import { use } from '@slink/lib/state';
+import { mutation } from '@slink/lib/state/core/mutation.svelte';
+import { failure, key, report } from '@slink/lib/state/core/operation';
+import { watch } from '@slink/lib/state/core/watch.svelte';
+import { Images } from '@slink/lib/state/entity';
+import { Query } from '@slink/lib/state/entity/query';
 
 import { PreviewUrl } from '@slink/utils/url';
 
@@ -23,6 +26,8 @@ type ActionBarImage = {
   tagIds: string[];
   tags: Tag[];
 };
+
+type Text = { field: 'description' | 'alt'; value: string };
 
 export interface ImageInfoPageConfig {
   getData: () => PageData;
@@ -43,28 +48,39 @@ const buildActionBarImage = (
 });
 
 export class ImageInfoPageState {
-  private _config: ImageInfoPageConfig;
-  private _prevImageId: string;
+  private readonly _config: ImageInfoPageConfig;
+  private readonly _images = use(Images);
+  private readonly _query: Query<ImageListingItem>;
 
-  private _image: ImageData = $state()!;
-  private _imageTags: Tag[] = $state([]);
-  private _imageCollections: CollectionReference[] = $state([]);
+  private _image: ImageData = $derived.by(() => this._config.getData().image);
+  private readonly _imageTags: Tag[] = $derived.by(
+    () => this._config.getData().imageTags ?? [],
+  );
+  private readonly _imageCollections: CollectionReference[] = $derived.by(
+    () => this._config.getData().image.collections ?? [],
+  );
 
   private _unsignedParams: Partial<ImageParams> = $state({});
   private _selectedFilter: ImageFilter = $state('none');
 
-  private _actionBarImage: ActionBarImage = $state()!;
-
-  private _description = bindRequestState(
-    ReactiveState((imageId: string, description: string) =>
-      ApiClient.image.updateDetails(imageId, { description }),
-    ),
+  private readonly text = mutation(({ field, value }: Text) =>
+    this._images.update(this._image.id, { [field]: value }),
+  ).pipe(
+    key(({ field }) => field),
+    failure(report),
   );
 
-  private _alt = bindRequestState(
-    ReactiveState((imageId: string, alt: string) =>
-      ApiClient.image.updateDetails(imageId, { alt }),
-    ),
+  private readonly _tags = $derived.by(
+    () => this._query.store.edit(this._image.id)?.tags ?? this._imageTags,
+  );
+  private readonly _collections = $derived.by(
+    () =>
+      this._query.store.edit(this._image.id)?.collections ??
+      this._imageCollections,
+  );
+
+  readonly actionBarImage: ActionBarImage = $derived(
+    buildActionBarImage(this.image, this.imageTags, this.imageCollections),
   );
 
   readonly maxWidthClass: string = $derived.by(() => {
@@ -91,56 +107,44 @@ export class ImageInfoPageState {
 
   constructor(config: ImageInfoPageConfig) {
     this._config = config;
+    this._query = new Query(this._images.store);
 
-    const data = config.getData();
-    this._image = data.image;
-    this._imageTags = data.imageTags ?? [];
-    this._imageCollections = data.image.collections ?? [];
-    this._prevImageId = data.image.id;
-    this._actionBarImage = buildActionBarImage(
-      this._image,
-      this._imageTags,
-      this._imageCollections,
+    watch(
+      () => config.getData(),
+      (next) => this._receive(next),
     );
-
-    $effect(() => {
-      const next = this._config.getData();
-
-      if (next.image.id !== this._prevImageId) {
-        this._prevImageId = next.image.id;
-        this._image = next.image;
-        this._imageTags = next.imageTags ?? [];
-        this._imageCollections = next.image.collections ?? [];
-      }
-    });
-
-    $effect(() => {
-      this._actionBarImage = buildActionBarImage(
-        this._image,
-        this._imageTags,
-        this._imageCollections,
-      );
-    });
-
-    $effect(() => {
-      if (this._actionBarImage.isPublic !== this._image.isPublic) {
-        this._image = {
-          ...this._image,
-          isPublic: this._actionBarImage.isPublic,
-        };
-      }
-    });
-
-    $effect(() => {
-      return () => {
-        this._description.dispose();
-        this._alt.dispose();
-      };
-    });
   }
 
   get image(): ImageData {
-    return this._image;
+    const snapshot = this._query.store.snapshot(this._image.id);
+    const facts = snapshot ?? this._query.store.edit(this._image.id);
+    const attributes = facts?.attributes;
+    if (snapshot) {
+      return {
+        ...this._image,
+        description: attributes?.description ?? '',
+        alt: attributes?.alt ?? '',
+        isPublic: snapshot.attributes.isPublic,
+      };
+    }
+    return {
+      ...this._image,
+      description: attributes?.description ?? this._image.description,
+      alt: attributes?.alt ?? this._image.alt,
+      isPublic: attributes?.isPublic ?? this._image.isPublic,
+    };
+  }
+
+  private _receive(data: PageData) {
+    this._query.merge(data.image.id, {
+      tags: data.imageTags ?? [],
+      collections: data.image.collections ?? [],
+      attributes: {
+        description: data.image.description,
+        alt: data.image.alt,
+        isPublic: data.image.isPublic,
+      },
+    });
   }
 
   get displayPreview(): string {
@@ -160,11 +164,15 @@ export class ImageInfoPageState {
   }
 
   get imageTags(): Tag[] {
-    return this._imageTags;
+    return this._tags;
   }
 
   get imageCollections(): CollectionReference[] {
-    return this._imageCollections;
+    return this._collections;
+  }
+
+  get removed(): boolean {
+    return !this._query.store.has(this._image.id);
   }
 
   get selectedFilter(): ImageFilter {
@@ -175,32 +183,13 @@ export class ImageInfoPageState {
     return this._unsignedParams;
   }
 
-  get actionBarImage(): ActionBarImage {
-    return this._actionBarImage;
-  }
-
-  set actionBarImage(value: ActionBarImage) {
-    this._actionBarImage = value;
-  }
-
   get descriptionIsLoading(): boolean {
-    return this._description.isLoading;
+    return this.text.has('description');
   }
 
   get altIsLoading(): boolean {
-    return this._alt.isLoading;
+    return this.text.has('alt');
   }
-
-  handleTagChange = (_imageId: string, tags: Tag[]): void => {
-    this._imageTags = tags;
-  };
-
-  handleCollectionChange = (
-    _imageId: string,
-    collections: CollectionReference[],
-  ): void => {
-    this._imageCollections = collections;
-  };
 
   handleImageSizeChange = (value?: Partial<ImageParams>): void => {
     this._unsignedParams = value ?? {};
@@ -210,35 +199,15 @@ export class ImageInfoPageState {
     this._selectedFilter = filter;
   };
 
-  handleSaveDescription = async (description: string): Promise<void> => {
-    await this._description.run(this._image.id, description);
-
-    if (this._description.error) {
-      printErrorsAsToastMessage(this._description.error);
-      return;
-    }
-
-    this._image = { ...this._image, description };
+  handleSaveDescription = async (value: string): Promise<void> => {
+    await this.text({ field: 'description', value }).catch(() => {});
   };
 
-  handleSaveAlt = async (alt: string): Promise<void> => {
-    await this._alt.run(this._image.id, alt);
-
-    if (this._alt.error) {
-      printErrorsAsToastMessage(this._alt.error);
-      return;
-    }
-
-    this._image = { ...this._image, alt };
+  handleSaveAlt = async (value: string): Promise<void> => {
+    await this.text({ field: 'alt', value }).catch(() => {});
   };
 
   handleLicenseSaved = (license: string): void => {
     this._image = { ...this._image, license };
   };
-}
-
-export function createImageInfoPageState(
-  config: ImageInfoPageConfig,
-): ImageInfoPageState {
-  return new ImageInfoPageState(config);
 }

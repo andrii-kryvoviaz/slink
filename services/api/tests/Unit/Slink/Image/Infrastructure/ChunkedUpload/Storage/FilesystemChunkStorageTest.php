@@ -89,15 +89,36 @@ final class FilesystemChunkStorageTest extends TestCase {
     $tempDir = (string) \realpath(\sys_get_temp_dir());
     $before = \glob($tempDir . '/slink_chunked_*') ?: [];
 
-    $assembled = $storage->assemble('upload-5', [0, 1], 'image.png');
+    $assembled = $storage->assemble('upload-5', [0, 1]);
 
     $after = \glob($tempDir . '/slink_chunked_*') ?: [];
     $created = \array_values(\array_diff($after, $before));
 
     self::assertSame([$assembled->getPathname()], $created);
     self::assertSame('aabb', \file_get_contents($assembled->getPathname()));
+    self::assertSame($tempDir, \realpath($assembled->getPath()));
 
     \unlink($assembled->getPathname());
+  }
+
+  #[Test]
+  public function itLeavesNoTempFileWhenAChunkIsMissing(): void {
+    $storage = $this->storage();
+
+    $storage->writeChunk('upload-8', 0, 'aa');
+
+    $tempDir = (string) \realpath(\sys_get_temp_dir());
+    $before = \glob($tempDir . '/slink_chunked_*') ?: [];
+
+    try {
+      $storage->assemble('upload-8', [0, 1]);
+      self::fail('Expected a missing chunk to throw.');
+    } catch (\RuntimeException) {
+    }
+
+    $after = \glob($tempDir . '/slink_chunked_*') ?: [];
+
+    self::assertSame([], \array_values(\array_diff($after, $before)));
   }
 
   #[Test]

@@ -1,10 +1,15 @@
-export type ShareableType = 'image' | 'collection';
+import { z } from 'zod';
 
-export interface ShareResponse {
-  shareId: string;
-  shareUrl: string;
-  type: ShareableType;
-  created: boolean;
-  expiresAt: string | null;
-  requiresPassword: boolean;
-}
+import { id } from '@slink/api/Response/Common/Fields';
+
+export const share = z.object({
+  shareId: id,
+  shareUrl: z.string(),
+  type: z.enum(['image', 'collection']),
+  created: z.boolean(),
+  expiresAt: z.string().nullable(),
+  requiresPassword: z.boolean(),
+});
+
+export type ShareResponse = z.infer<typeof share>;
+export type ShareableType = ShareResponse['type'];

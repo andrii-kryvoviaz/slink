@@ -2,9 +2,11 @@
   import { Command as CommandPrimitive } from 'bits-ui';
   import type { Snippet } from 'svelte';
 
+  import { use } from '@slink/lib/state';
+
   import { cn } from '@slink/utils/ui/index.js';
 
-  import { getFilterContainerContext } from './context.svelte';
+  import { Container } from './context.svelte';
   import { filterItemVariants } from './filter.theme';
 
   interface Props {
@@ -25,7 +27,7 @@
     children,
   }: Props = $props();
 
-  const container = getFilterContainerContext();
+  const scope = use(Container);
 </script>
 
 <CommandPrimitive.Item
@@ -33,7 +35,7 @@
   {onSelect}
   {disabled}
   {keywords}
-  class={cn(filterItemVariants({ variant: container.variant }), className)}
+  class={cn(filterItemVariants({ variant: scope.variant }), className)}
 >
   {@render children?.()}
 </CommandPrimitive.Item>

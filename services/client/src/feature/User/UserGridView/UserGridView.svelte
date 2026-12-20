@@ -1,16 +1,15 @@
 <script lang="ts">
   import { UserCard } from '@slink/feature/User';
 
-  import type { User } from '#lib/auth/Type/User.js';
   import { fly } from 'svelte/transition';
 
+  import type { UserListingItem } from '@slink/api/Response';
+
   interface Props {
-    users: User[];
-    loggedInUser: User | null;
-    onDelete: (id: string) => void;
+    users: UserListingItem[];
   }
 
-  let { users, loggedInUser, onDelete }: Props = $props();
+  let { users }: Props = $props();
 </script>
 
 <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 auto-rows-fr">
@@ -23,7 +22,7 @@
         delay: Math.min(users.indexOf(user) * 30, 300),
       }}
     >
-      <UserCard {user} {loggedInUser} on={{ userDelete: onDelete }} />
+      <UserCard {user} />
     </div>
   {/each}
 </div>

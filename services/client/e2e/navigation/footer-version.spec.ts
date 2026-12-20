@@ -1,6 +1,7 @@
 import type { Page, PlaywrightWorkerArgs } from '@playwright/test';
 
 import { expect, test } from '../fixtures/auth.fixture';
+import { live } from '../helpers/ssr';
 
 const GITHUB_API = 'https://api.github.com/**';
 const SEMVER = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/;
@@ -64,7 +65,7 @@ test.describe('Footer version', { tag: ['@anonymous', '@sc-901'] }, () => {
     const footer = page.locator('footer');
 
     await page.goto('/explore');
-    await page.waitForLoadState('networkidle');
+    await live(page);
 
     await expect
       .soft(footer.getByText(stackVersion, { exact: true }))
@@ -81,12 +82,12 @@ test.describe('Footer version', { tag: ['@anonymous', '@sc-901'] }, () => {
     const footer = page.locator('footer');
 
     await page.goto('/explore');
-    await page.waitForLoadState('networkidle');
+    await live(page);
 
     await expect
       .soft(footer.getByText(`v${stackVersion}`, { exact: true }))
       .toBeVisible();
-    expect.soft(requests).toHaveLength(1);
+    await expect.soft.poll(() => requests.length).toBe(1);
     expect.soft(requests[0]).toMatch(/\/releases\/latest$/);
     await expect(footer.getByText('Update Available')).toHaveCount(0);
   });

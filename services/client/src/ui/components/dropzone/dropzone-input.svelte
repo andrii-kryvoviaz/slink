@@ -1,9 +1,11 @@
 <script lang="ts">
   import type { HTMLInputAttributes } from 'svelte/elements';
 
+  import { use } from '@slink/lib/state';
+
   import { Key, cn } from '@slink/utils/ui/index.js';
 
-  import { useDropzone } from './context.svelte.js';
+  import { Dropzone } from './context.svelte.js';
   import { dropzoneInputTheme } from './dropzone.theme';
 
   interface Props extends HTMLInputAttributes {
@@ -12,7 +14,7 @@
 
   let { class: className, children, ...restProps }: Props = $props();
 
-  const dropzone = useDropzone();
+  const current = use(Dropzone);
 
   let input: HTMLInputElement | undefined = $state();
 
@@ -33,8 +35,8 @@
   data-slot="dropzone-input"
   class={cn(dropzoneInputTheme(), className)}
   role="button"
-  tabindex={dropzone.disabled ? -1 : 0}
-  aria-disabled={dropzone.disabled}
+  tabindex={current.disabled ? -1 : 0}
+  aria-disabled={current.disabled}
   onkeydown={keydown}
   onclick={onClick}
 >
@@ -44,9 +46,9 @@
   <input
     {...restProps}
     bind:this={input}
-    onchange={dropzone.handleFileInput}
-    multiple={dropzone.multiple}
-    disabled={dropzone.disabled}
+    onchange={current.handleFileInput}
+    multiple={current.multiple}
+    disabled={current.disabled}
     class="absolute inset-0 block h-full w-full cursor-pointer opacity-0"
     type="file"
   />

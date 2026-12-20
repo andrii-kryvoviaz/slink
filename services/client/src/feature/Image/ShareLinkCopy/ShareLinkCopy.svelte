@@ -10,8 +10,9 @@
   import { scale } from 'svelte/transition';
 
   import type { ShareFormat } from '@slink/lib/settings';
+  import { use } from '@slink/lib/state';
+  import { Copy } from '@slink/lib/state/core/copy.svelte';
 
-  import { ShareFormatCopyState } from '../ShareFormat/ShareFormatCopyState.svelte';
   import ShareFormatMenu from '../ShareFormat/ShareFormatMenu.svelte';
   import { copyWithFormat } from '../ShareFormat/copyWithFormat';
   import {
@@ -35,13 +36,12 @@
     onBeforeCopy,
   }: Props = $props();
 
-  const { settings } = page.data;
   let displayValue = $derived(shareUrl ?? value);
 
-  let selectedFormat = $derived(settings.share.format);
+  const selectedFormat = $derived(page.data.settings.share.format);
 
   const setSelectedFormat = (format: ShareFormat) => {
-    settings.share = { format };
+    page.data.settings.share.format = format;
   };
 
   const getSelectedFormat = (): ShareFormatDescriptor =>
@@ -61,15 +61,14 @@
     throw new Error('Share link is not available');
   };
 
-  const formatCopy = new ShareFormatCopyState(
-    (format) =>
+  const formatCopy = use(Copy<ShareFormat>, {
+    write: (format) =>
       copyWithFormat(
         format,
         { content: () => value, share: resolveUrl },
         imageAlt,
       ),
-    2000,
-  );
+  });
 </script>
 
 {#snippet actions(loading: boolean)}

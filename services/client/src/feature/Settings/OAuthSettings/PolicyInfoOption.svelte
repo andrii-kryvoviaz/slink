@@ -2,7 +2,9 @@
   import { cva } from 'class-variance-authority';
   import type { Snippet } from 'svelte';
 
-  import { getPolicyInfoContext } from './PolicyInfo.context';
+  import { use } from '@slink/lib/state';
+
+  import { Policy } from './PolicyInfo.context';
 
   interface Props {
     value: string;
@@ -13,7 +15,7 @@
 
   let { value, icon, label, children }: Props = $props();
 
-  const context = getPolicyInfoContext();
+  const context = use(Policy);
   const isActive = $derived(context.value === value);
 
   const policyRow = cva(

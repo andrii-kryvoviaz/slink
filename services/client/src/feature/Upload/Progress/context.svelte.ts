@@ -1,10 +1,8 @@
-import { getContext, setContext } from 'svelte';
-
-import type { UploadItem } from '@slink/lib/services/upload.service';
+import type { UploadItem } from '@slink/lib/services/ChunkedUpload';
 
 type Getter<T> = () => T;
 
-export class ProgressState {
+export class Progress {
   private _items: Getter<UploadItem[]>;
 
   items = $derived.by(() => this._items());
@@ -38,14 +36,4 @@ export class ProgressState {
   constructor(items: Getter<UploadItem[]>) {
     this._items = items;
   }
-}
-
-const SYMBOL_KEY = 'slink-upload-progress';
-
-export function setUploadProgress(items: Getter<UploadItem[]>): ProgressState {
-  return setContext(Symbol.for(SYMBOL_KEY), new ProgressState(items));
-}
-
-export function useUploadProgress(): ProgressState {
-  return getContext(Symbol.for(SYMBOL_KEY));
 }

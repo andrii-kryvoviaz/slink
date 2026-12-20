@@ -1,179 +1,147 @@
-import { ApiClient } from '@slink/api';
-import {
-  ShareExpirationState,
-  SharePasswordState,
-  type ShareStateRegistry,
-} from '@slink/feature/Share';
-
-import { bindRequestState } from '#lib/utils/store/bindRequestState.svelte.js';
 import { printErrorsAsToastMessage } from '#lib/utils/ui/printErrorsAsToastMessage.js';
 import { routes } from '#lib/utils/url/routes/index.js';
 
-import { ReactiveState } from '@slink/api/ReactiveState';
 import type { ShareResponse } from '@slink/api/Response';
+import type { ShareListItemResponse } from '@slink/api/Response/Share/ShareListItemResponse';
+
+import { use } from '@slink/lib/state';
+import { type Read, resource } from '@slink/lib/state/core/resource.svelte';
+import { Query } from '@slink/lib/state/entity/query';
+import {
+  type Expiration,
+  type Password,
+  Shares,
+} from '@slink/lib/state/shares.svelte';
 
 export interface ShareStateConfig {
   fetchShare: () => Promise<ShareResponse>;
-  onEnsurePublished?: (shareId: string) => Promise<void>;
-  onUnpublished?: (shareId: string) => Promise<void> | void;
+  key?: () => string;
   initial?: ShareResponse | null;
-  registry?: ShareStateRegistry | null;
-  attributes?: {
-    expiration: ShareExpirationState;
-    password: SharePasswordState;
+  fields?: {
+    expiration: Expiration;
+    password: Password;
   };
 }
 
-export class ShareState {
-  private _config: ShareStateConfig;
+type Link = { id: string; url: string };
 
-  private _shareId: string | null = $state(null);
-  private _shareUrl: string | null = $state(null);
-
-  private _request = bindRequestState<ShareResponse>(
-    ReactiveState<ShareResponse>(() => this._config.fetchShare(), {
-      minExecutionTime: 200,
-    }),
+function toast(error: unknown) {
+  printErrorsAsToastMessage(
+    error instanceof Error ? error : new Error(String(error)),
   );
+}
 
-  private _expiration: ShareExpirationState;
-  private _password: SharePasswordState;
+export class Share {
+  private readonly shares = use(Shares);
+  private readonly query = new Query(this.shares.store);
+  private readonly config: ShareStateConfig;
+  private readonly request: Read<ShareResponse>;
+  private link = $state.raw<Link | null>(null);
+
+  readonly expiration: Expiration;
+  readonly password: Password;
 
   constructor(config: ShareStateConfig) {
-    this._config = config;
-
-    this._expiration = $state.raw(
-      config.attributes?.expiration ??
-        new ShareExpirationState({ getShareId: () => this._shareId }),
+    this.config = config;
+    this.request = resource(
+      () => config.key?.() ?? 'share',
+      () => this.fetch(),
     );
-    this._password = $state.raw(
-      config.attributes?.password ??
-        new SharePasswordState({ getShareId: () => this._shareId }),
-    );
+    this.expiration =
+      config.fields?.expiration ?? this.shares.expiration(() => this.shareId);
+    this.password =
+      config.fields?.password ?? this.shares.password(() => this.shareId);
 
     $effect(() => {
-      if (this._request.data) {
-        this._apply(this._request.data);
-      }
+      const error = this.request.error;
+      if (error) toast(error);
     });
 
-    $effect(() => {
-      if (this._request.error) {
-        printErrorsAsToastMessage(this._request.error);
-      }
-    });
-
-    $effect(() => {
-      return () => {
-        this._request.dispose();
-      };
-    });
+    if (config.initial) this.hydrate(config.initial);
   }
 
-  private _apply(response: ShareResponse): void {
-    const expiresAt = response.expiresAt ? new Date(response.expiresAt) : null;
-    this._shareId = response.shareId;
-    this._shareUrl = routes.share.fromResponse(response);
+  private async fetch(): Promise<ShareResponse> {
+    const { value } = await this.query.run(async () => {
+      const value = await this.config.fetchShare();
+      return { data: [{ ...value, id: value.shareId }], value };
+    });
+    return value;
+  }
 
-    if (this._config.attributes) {
-      return;
-    }
-
-    const registry = this._config.registry;
-
-    if (registry) {
-      this._expiration = registry.expiration(response.shareId, { expiresAt });
-      this._password = registry.password(response.shareId, {
-        requiresPassword: response.requiresPassword,
-      });
-      return;
-    }
-
-    this._expiration.rebindTo(response.shareId, expiresAt);
-    this._password.rebindTo(response.shareId, response.requiresPassword);
+  private apply(response: ShareResponse): void {
+    this.link = {
+      id: response.shareId,
+      url: routes.share.fromResponse(response),
+    };
   }
 
   get shareUrl(): string | null {
-    return this._shareUrl;
+    return this.link?.url ?? null;
   }
 
   get shareId(): string | null {
-    return this._shareId;
+    return this.link?.id ?? null;
   }
 
-  clear = (): void => {
-    this._shareId = null;
-    this._shareUrl = null;
-  };
-
   get isLoading(): boolean {
-    return this._request.isLoading;
+    return this.request.pending;
+  }
+
+  get unpublishing(): boolean {
+    const id = this.shareId;
+    return id !== null && this.shares.store.commands.pending(id);
   }
 
   get isInitialized(): boolean {
-    return this._shareId !== null;
+    const id = this.shareId;
+    return id !== null && this.shares.store.has(id);
   }
 
-  get expiration(): ShareExpirationState {
-    return this._expiration;
-  }
-
-  get password(): SharePasswordState {
-    return this._password;
-  }
-
-  load = async (): Promise<void> => {
-    await this._request.run();
+  load = async () => {
+    const key = this.config.key?.();
+    const outcome = await this.request.run();
+    if (outcome.kind === 'success' && key === this.config.key?.())
+      this.apply(outcome.value);
+    return outcome;
   };
 
   hydrate = (response: ShareResponse): void => {
-    this._apply(response);
+    const { shareId, expiresAt, requiresPassword } = response;
+    this.query.merge(shareId, { expiresAt, requiresPassword });
+    this.apply(response);
   };
-
-  hasPending(): boolean {
-    return this._expiration.hasPending();
-  }
 
   ensurePublished = async (): Promise<string | void> => {
     if (!this.isInitialized) {
-      await this.load();
+      const result = await this.load();
+      if (result.kind !== 'success') return;
     }
-
-    const shareId = this._shareId;
-
-    if (shareId === null) {
-      return;
-    }
-
-    await this._expiration.applyPending(shareId);
-    await this._config.onEnsurePublished?.(shareId);
-
-    return this._shareUrl ?? undefined;
+    return this.shareUrl ?? undefined;
   };
 
   unpublish = async (): Promise<void> => {
-    const shareId = this._shareId;
-
-    if (shareId === null) {
-      return;
-    }
-
+    const id = this.shareId;
+    if (id === null) return;
     try {
-      await ApiClient.share.unpublish(shareId);
-      this.clear();
-      await this._config.onUnpublished?.(shareId);
-    } catch (error: unknown) {
-      printErrorsAsToastMessage(error as Error);
+      await this.shares.unpublish(id);
+    } catch (error) {
+      if (this.shares.active) toast(error);
+      throw error;
     }
   };
 }
 
-export function createShare(config: ShareStateConfig): ShareState {
-  const share = new ShareState(config);
-
-  if (config.initial) {
-    share.hydrate(config.initial);
-  }
-
-  return share;
+export function item(value: ShareListItemResponse): ShareStateConfig {
+  const response: ShareResponse = {
+    shareId: value.shareId,
+    shareUrl: value.shareUrl,
+    type: value.type,
+    created: true,
+    expiresAt: value.expiresAt,
+    requiresPassword: value.requiresPassword,
+  };
+  return {
+    fetchShare: async () => response,
+    initial: response,
+  };
 }

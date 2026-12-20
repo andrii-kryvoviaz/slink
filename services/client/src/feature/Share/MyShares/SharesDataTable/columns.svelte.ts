@@ -3,12 +3,13 @@ import { FormattedDate } from '@slink/feature/Text';
 import {
   type DataTableFeatures,
   renderComponent,
+  renderSnippet,
 } from '@slink/ui/components/data-table';
 import type { ColumnDef } from '@tanstack/table-core';
+import type { Snippet } from 'svelte';
 
 import type { ShareListItemResponse } from '@slink/api/Response/Share/ShareListItemResponse';
 
-import ActionsCell from './cells/ActionsCell.svelte';
 import AttributesCell from './cells/AttributesCell.svelte';
 import ExpiresCell from './cells/ExpiresCell.svelte';
 import ShareableCell from './cells/ShareableCell.svelte';
@@ -16,10 +17,9 @@ import ShareableCell from './cells/ShareableCell.svelte';
 const toTimestamp = (iso: string): number =>
   Math.floor(new Date(iso).getTime() / 1000);
 
-export function createShareColumns(): ColumnDef<
-  DataTableFeatures,
-  ShareListItemResponse
->[] {
+export function columns(
+  actions: Snippet<[ShareListItemResponse]>,
+): ColumnDef<DataTableFeatures, ShareListItemResponse>[] {
   return [
     {
       id: 'shareable',
@@ -58,7 +58,7 @@ export function createShareColumns(): ColumnDef<
       header: 'Actions',
       meta: { className: 'text-right w-[64px]' },
       enableHiding: false,
-      cell: ({ row }) => renderComponent(ActionsCell, { share: row.original }),
+      cell: ({ row }) => renderSnippet(actions, row.original),
     },
   ];
 }

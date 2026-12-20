@@ -42,7 +42,8 @@ final class CommentRepository extends AbstractRepository implements CommentRepos
       ->join('c.image', 'i')
       ->where('i.uuid = :imageId')
       ->setParameter('imageId', $imageId)
-      ->orderBy('c.createdAt', 'DESC');
+      ->orderBy('c.createdAt', 'DESC')
+      ->addOrderBy('c.uuid', 'DESC');
 
     return $this->paginate($qb, $page, $limit);
   }

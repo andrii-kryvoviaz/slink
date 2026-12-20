@@ -1,8 +1,9 @@
 <script lang="ts">
   import { ImageDeletePopover } from '@slink/feature/Image';
+  import OverlayAction from '@slink/feature/Image/Actions/OverlayAction/OverlayAction.svelte';
+  import { Actions } from '@slink/feature/Image/Actions/context';
 
-  import OverlayAction from '../OverlayAction/OverlayAction.svelte';
-  import { getImageActionsContext } from '../context';
+  import { use } from '@slink/lib/state';
 
   interface Props {
     display?: 'button' | 'item';
@@ -10,7 +11,7 @@
 
   let { display = 'button' }: Props = $props();
 
-  const { actions } = getImageActionsContext();
+  const { actions } = use(Actions);
 </script>
 
 <OverlayAction
@@ -19,10 +20,10 @@
   label="Delete image"
   overlayKey="delete"
   variant="destructive"
-  disabled={actions.deleteIsLoading}
+  disabled={actions.removing}
 >
   <ImageDeletePopover
-    loading={actions.deleteIsLoading}
+    loading={actions.removing}
     close={() => (actions.overlays.delete = false)}
     confirm={({ preserveOnDiskAfterDeletion }) =>
       actions.handleDelete(preserveOnDiskAfterDeletion)}

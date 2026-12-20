@@ -1,7 +1,9 @@
 <script lang="ts">
-  import { useUploadProgress } from './context.svelte';
+  import { use } from '@slink/lib/state';
 
-  const progress = useUploadProgress();
+  import { Progress } from './context.svelte';
+
+  const progress = use(Progress);
 </script>
 
 <p class="text-sm text-foreground-muted">

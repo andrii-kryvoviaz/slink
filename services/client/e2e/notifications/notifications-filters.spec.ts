@@ -1,9 +1,10 @@
-import type { Browser, BrowserContext, Page } from '@playwright/test';
+import type { Browser, BrowserContext, Page, Route } from '@playwright/test';
 
 import { expect, test } from '../fixtures/auth.fixture';
 import { type Account, unique } from '../helpers/accounts';
 import { provisionUser } from '../helpers/provisioning';
 import { signInContext } from '../helpers/session';
+import { initial } from '../helpers/ssr';
 import { NotificationsPage } from '../pages/NotificationsPage';
 
 const CHIPS = ['All', 'Unread', 'Comments', 'Replies', 'Bookmarks'] as const;
@@ -44,18 +45,23 @@ async function seedMixed(): Promise<Account> {
 async function withFiltersPage(
   browser: Browser,
   owner: Account,
-  run: (notificationsPage: NotificationsPage, page: Page) => Promise<void>,
+  run: (
+    notificationsPage: NotificationsPage,
+    page: Page,
+    main: string,
+  ) => Promise<void>,
+  setup?: (page: Page) => Promise<void>,
 ) {
   let context: BrowserContext | undefined;
 
   try {
     context = await signInContext(browser, owner);
     const page = await context.newPage();
+    await setup?.(page);
     const notificationsPage = new NotificationsPage(page);
-    const listed = notificationsPage.waitForList();
-    await notificationsPage.goto();
-    await listed;
-    await run(notificationsPage, page);
+    const main = await initial(page, '/notifications', '/api/notifications');
+    await expect(notificationsPage.filterGroup).toBeVisible();
+    await run(notificationsPage, page, main);
   } finally {
     await context?.close();
   }
@@ -93,11 +99,101 @@ function entries(notificationsPage: NotificationsPage) {
   };
 }
 
+function delayedCount() {
+  const pending = Promise.withResolvers<void>();
+  const release = Promise.withResolvers<void>();
+  const setup = async (page: Page) => {
+    await page.route(
+      (url) => url.pathname === '/api/notifications/unread-count',
+      async (route) => {
+        const response = await route.fetch();
+        pending.resolve();
+        await release.promise;
+        await route.fulfill({ response });
+      },
+    );
+  };
+
+  return { setup, pending: pending.promise, release: release.resolve };
+}
+
 test.describe('Notification filters', () => {
   let mixed: Account;
 
   test.beforeAll(async () => {
     mixed = await seedMixed();
+  });
+
+  test('shows notifications while the unread count is pending', async ({
+    browser,
+  }) => {
+    const count = delayedCount();
+    await withFiltersPage(
+      browser,
+      mixed,
+      async (notificationsPage, _page, main) => {
+        expect(main).toContain('aria-label="Open post"');
+        await count.pending;
+        const { reply } = entries(notificationsPage);
+        await expect.soft(reply).toBeVisible();
+        count.release();
+        await expect(notificationsPage.unreadSubtitle).toHaveText('3 unread');
+        await expect(reply).toBeVisible();
+      },
+      count.setup,
+    );
+  });
+
+  test('shows a delayed unread count even when the selected filter fails', async ({
+    browser,
+  }) => {
+    const count = delayedCount();
+    await withFiltersPage(
+      browser,
+      mixed,
+      async (notificationsPage, page) => {
+        await count.pending;
+        await page.route(
+          (url) => url.pathname === '/api/notifications',
+          (route) => route.fulfill({ status: 503, json: {} }),
+          { times: 1 },
+        );
+        await notificationsPage.selectFilter('Comments');
+        const retry = page.getByRole('button', { name: 'Retry' });
+        await expect(retry).toBeVisible();
+        count.release();
+        await expect(notificationsPage.unreadSubtitle).toHaveText('3 unread');
+        await expect(retry).toBeVisible();
+      },
+      count.setup,
+    );
+  });
+
+  test('shows the unread count while a new filter is still pending', async ({
+    browser,
+  }) => {
+    const count = delayedCount();
+    await withFiltersPage(
+      browser,
+      mixed,
+      async (notificationsPage, page) => {
+        await count.pending;
+        const held = Promise.withResolvers<Route>();
+        await page.route(
+          (url) => url.pathname === '/api/notifications',
+          held.resolve,
+          { times: 1 },
+        );
+        await notificationsPage.filterChip('Comments').click();
+        const request = await held.promise;
+        count.release();
+        await expect(notificationsPage.unreadSubtitle).toHaveText('3 unread');
+        await request.fulfill({ response: await request.fetch() });
+        await expect(entries(notificationsPage).bookmark).toHaveCount(0);
+        await expect(entries(notificationsPage).comment).toBeVisible();
+      },
+      count.setup,
+    );
   });
 
   test('narrows the list per chip and restores everything under All', async ({
@@ -180,7 +276,7 @@ test.describe('Notification filters', () => {
     });
   });
 
-  test('applies a chip from the keyboard with a visible focus ring', async ({
+  test('Tab visits only the selected filter and arrows change it', async ({
     browser,
   }) => {
     await withFiltersPage(browser, mixed, async (notificationsPage, page) => {
@@ -188,18 +284,26 @@ test.describe('Notification filters', () => {
       const unreadChip = notificationsPage.filterChip('Unread');
 
       await allChip.focus();
-      await allChip.press('Tab');
-      await expect(unreadChip).toBeFocused();
-      await expect(unreadChip).not.toHaveCSS('box-shadow', 'none');
+      await page.keyboard.press('Tab');
+      const focused = notificationsPage.filterGroup.locator(':focus');
+      await expect(focused).toHaveCount(0);
+      await page.keyboard.press('Shift+Tab');
+      await expect(allChip).toBeFocused();
 
       const listedUnread = page.waitForResponse(
         (response) =>
           new URL(response.url()).searchParams.get('unread') === 'true',
       );
-      await unreadChip.press('Enter');
+      await page.keyboard.press('ArrowRight');
       await listedUnread;
 
       await expectOnlySelected(notificationsPage, 'Unread');
+      await expect(unreadChip).toBeFocused();
+      await expect(unreadChip).not.toHaveCSS('box-shadow', 'none');
+      await page.keyboard.press('Shift+Tab');
+      await expect(focused).toHaveCount(0);
+      await page.keyboard.press('Tab');
+      await expect(unreadChip).toBeFocused();
     });
   });
 
@@ -344,7 +448,7 @@ test.describe('Notification filters', () => {
     }
   });
 
-  test('pages within the filtered set', async ({ browser }) => {
+  async function paged() {
     const owner = unique('filter-paged');
     const ownerApi = await provisionUser(owner);
     const commenterApi = await provisionUser(unique('filter-commenter'));
@@ -356,14 +460,54 @@ test.describe('Notification filters', () => {
       isPublic: true,
     });
 
-    await readerApi.content.bookmarkImage(bookmarkedImage);
-    for (let index = 1; index <= 52; index++) {
+    const limits = { page: 50, comments: 52 } as const;
+    for (let index = 1; index <= limits.comments; index++) {
+      if (index === limits.comments - limits.page + 1) {
+        await readerApi.content.bookmarkImage(bookmarkedImage);
+      }
       await commenterApi.content.createComment(
         commentedImage,
         `c-${String(index).padStart(2, '0')}`,
       );
     }
 
+    return { owner, unread: `${limits.comments + 1} unread` };
+  }
+
+  test('marking all read covers an older page already in flight', async ({
+    browser,
+  }) => {
+    const { owner, unread } = await paged();
+    await withFiltersPage(browser, owner, async (timeline, page) => {
+      await expect(timeline.unreadSubtitle).toHaveText(unread);
+      const { bookmark } = entries(timeline);
+      await expect(bookmark).toHaveCount(0);
+      const pending = Promise.withResolvers<Route>();
+      await page.route(
+        (url) =>
+          url.pathname === '/api/notifications' &&
+          url.searchParams.get('page') === '2',
+        pending.resolve,
+        { times: 1 },
+      );
+      await timeline.loadMoreButton.click();
+      const route = await pending.promise;
+      const older = await route.fetch();
+      expect(older.ok()).toBe(true);
+
+      const marked = page.waitForResponse('**/api/notifications/mark-all-read');
+      await timeline.markAllReadButton.click();
+      expect((await marked).ok()).toBe(true);
+      await expect(timeline.unreadSubtitle).toBeHidden();
+      await route.fulfill({ response: older });
+      await expect(bookmark).toBeVisible();
+      await expect(timeline.markReadButtons).toHaveCount(0);
+      await expect(timeline.markAllReadButton).toBeHidden();
+    });
+  });
+
+  test('pages within the filtered set', async ({ browser }) => {
+    const { owner, unread } = await paged();
     await withFiltersPage(browser, owner, async (notificationsPage) => {
       const { bookmark } = entries(notificationsPage);
 
@@ -387,6 +531,15 @@ test.describe('Notification filters', () => {
       expect(allQuery.get('page')).toBe('1');
       expect(allQuery.has('type')).toBe(false);
       await expect(notificationsPage.loadMoreButton).toBeVisible();
+
+      await notificationsPage.selectFilter('Unread');
+      await expect(bookmark).toHaveCount(0);
+      await expect(notificationsPage.unreadSubtitle).toHaveText(unread);
+      const read = notificationsPage.markReadButtons.first();
+      await read.press('Enter');
+      await expect(notificationsPage.unreadSubtitle).not.toHaveText(unread);
+      await notificationsPage.loadMoreButton.click();
+      await expect(bookmark).toBeVisible();
     });
   });
 });

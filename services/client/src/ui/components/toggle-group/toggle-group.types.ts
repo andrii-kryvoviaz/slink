@@ -11,6 +11,8 @@ export interface ToggleGroupProps<T = string> {
   onValueChange: (value: T) => void;
   size?: 'sm' | 'md' | 'lg';
   rounded?: 'none' | 'sm' | 'md' | 'lg' | 'xl' | 'full';
+  variant?: 'muted' | 'primary';
+  fill?: boolean;
   orientation?: 'horizontal' | 'vertical';
   className?: string;
   'aria-label'?: string;

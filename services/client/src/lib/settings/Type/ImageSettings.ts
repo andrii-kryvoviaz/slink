@@ -1,15 +1,19 @@
-export type ImageSettings = {
-  maxSize: string;
-  chunkSize: string;
-  stripExifMetadata: boolean;
-  compressionQuality: number;
-  allowOnlyPublicImages: boolean;
-  enableDeduplication: boolean;
-  enableLicensing: boolean;
-  forceFormatConversion: boolean;
-  targetFormat: string | null;
-  convertAnimatedImages: boolean;
-  allowedFormats?: number;
-  allowedMimeTypes?: string[];
-  allowedFormatLabels?: string[];
-};
+import { z } from 'zod';
+
+export const image = z.object({
+  maxSize: z.string(),
+  chunkSize: z.string(),
+  stripExifMetadata: z.boolean(),
+  compressionQuality: z.number(),
+  allowOnlyPublicImages: z.boolean(),
+  enableDeduplication: z.boolean(),
+  enableLicensing: z.boolean(),
+  forceFormatConversion: z.boolean(),
+  targetFormat: z.string().nullable(),
+  convertAnimatedImages: z.boolean(),
+  allowedFormats: z.number().optional(),
+  allowedMimeTypes: z.array(z.string()).optional(),
+  allowedFormatLabels: z.array(z.string()).optional(),
+});
+
+export type ImageSettings = z.infer<typeof image>;

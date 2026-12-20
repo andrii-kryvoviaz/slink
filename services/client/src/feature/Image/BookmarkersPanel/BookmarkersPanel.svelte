@@ -1,19 +1,14 @@
 <script lang="ts">
-  import { ApiClient } from '@slink/api';
   import { AvatarStack, UserAvatar } from '@slink/feature/User';
+  import Root from '@slink/feeds/core/Root.svelte';
+  import Content from '@slink/feeds/core/layout/Content.svelte';
   import { ScrollArea } from '@slink/ui/components/scroll-area';
   import { StatDisclosure } from '@slink/ui/components/stat-disclosure';
-  import { onMount } from 'svelte';
 
   import { plural } from '#lib/utils/i18n/index.js';
   import Icon from '@iconify/svelte';
 
-  import { ReactiveState } from '@slink/api/ReactiveState';
-  import type {
-    BookmarkerItem,
-    BookmarkersResponse,
-  } from '@slink/api/Response';
-
+  import * as listings from '@slink/lib/state/feed/listings';
   import { formatDate } from '@slink/lib/utils/date.svelte';
 
   import {
@@ -31,108 +26,88 @@
     count: number;
   }
 
-  const ITEMS_PER_PAGE = 12;
-
   let { imageId, count }: Props = $props();
 
-  let items = $state<BookmarkerItem[]>([]);
-  let total = $state<number | undefined>(undefined);
-  let cursor = $state<string | undefined>(undefined);
-
-  const displayCount = $derived(total ?? count);
-  const remaining = $derived(total === undefined ? 0 : total - items.length);
-
-  const {
-    isLoading,
-    error,
-    data: response,
-    run: fetchBookmarkers,
-  } = ReactiveState<BookmarkersResponse>(
-    (cursorValue?: string) => {
-      return ApiClient.bookmark.getImageBookmarkers(
-        imageId,
-        ITEMS_PER_PAGE,
-        cursorValue,
-      );
-    },
-    { minExecutionTime: 200 },
+  const { feed } = listings.bookmarkers.open(
+    { listing: null },
+    { filter: () => imageId },
   );
-
-  const loadMore = async () => {
-    await fetchBookmarkers(cursor);
-
-    if (!$response) return;
-
-    items = [...items, ...$response.data];
-    total = $response.meta.total;
-    cursor = $response.meta.nextCursor;
-  };
-
-  onMount(() => {
-    if (count > 0) loadMore();
-  });
+  const displayCount = $derived(
+    feed.ready || feed.items.length > 0 ? feed.pages.total : count,
+  );
 </script>
 
-{#if displayCount > 0}
-  <StatDisclosure
-    icon="ph:bookmark-simple-fill"
-    label="Bookmarked"
-    value={plural(displayCount, ['By # person', 'By # people'])}
-  >
-    {#snippet trailing()}
-      {#if items.length > 0}
-        <AvatarStack
-          users={items}
-          ringClass="ring-accent-border/45 dark:ring-accent-border/14"
-        />
-      {/if}
-    {/snippet}
-
-    <ScrollArea maxHeight="lg" orientation="vertical" type="scroll">
-      <div class={bookmarkersPanelListTheme()}>
-        {#if $error}
-          <div class={bookmarkersPanelErrorTheme()}>
-            Failed to load bookmarks
-          </div>
-        {:else if $isLoading && items.length === 0}
-          <div class={bookmarkersPanelEmptyTheme()}>
-            <Icon icon="svg-spinners:ring-resize" class="w-4 h-4 inline" />
-          </div>
-        {:else if items.length === 0}
-          <div class={bookmarkersPanelEmptyTheme()}>No bookmarks yet</div>
-        {:else}
-          {#each items as bookmarker (bookmarker.id)}
-            <div class={bookmarkersPanelItemTheme()}>
-              <UserAvatar
-                user={{ displayName: bookmarker.displayName }}
-                size="sm"
-              />
-              <div class="flex flex-col min-w-0 flex-1">
-                <span class={bookmarkersPanelItemNameTheme()}>
-                  {bookmarker.displayName}
-                </span>
-                <span class={bookmarkersPanelItemDateTheme()}>
-                  {formatDate(bookmarker.bookmarkedAt.formattedDate)}
-                </span>
-              </div>
-            </div>
-          {/each}
-          {#if remaining > 0}
-            <button
-              type="button"
-              class={bookmarkersPanelMoreTheme()}
-              onclick={loadMore}
-              disabled={$isLoading}
-            >
-              {#if $isLoading}
-                <Icon icon="svg-spinners:ring-resize" class="w-4 h-4" />
-              {:else}
-                Show {remaining} more
-              {/if}
-            </button>
-          {/if}
+<Root {feed}>
+  {#if displayCount > 0}
+    <StatDisclosure
+      icon="ph:bookmark-simple-fill"
+      label="Bookmarked"
+      value={plural(displayCount, ['By # person', 'By # people'])}
+    >
+      {#snippet trailing()}
+        {#if feed.items.length > 0}
+          <AvatarStack
+            users={feed.items}
+            ringClass="ring-accent-border/45 dark:ring-accent-border/14"
+          />
         {/if}
-      </div>
-    </ScrollArea>
-  </StatDisclosure>
-{/if}
+      {/snippet}
+
+      <ScrollArea maxHeight="lg" orientation="vertical" type="scroll">
+        <div class={bookmarkersPanelListTheme()}>
+          <Content>
+            {#snippet loading()}
+              <div class={bookmarkersPanelEmptyTheme()}>
+                <Icon icon="svg-spinners:ring-resize" class="w-4 h-4 inline" />
+              </div>
+            {/snippet}
+            {#snippet failure()}
+              <div class={bookmarkersPanelErrorTheme()}>
+                Failed to load bookmarks
+                <button
+                  type="button"
+                  class={bookmarkersPanelMoreTheme()}
+                  onclick={feed.retry}
+                >
+                  Retry
+                </button>
+              </div>
+            {/snippet}
+            {#snippet children()}
+              {#each feed.items as bookmarker (bookmarker.id)}
+                <div class={bookmarkersPanelItemTheme()}>
+                  <UserAvatar
+                    user={{ displayName: bookmarker.displayName }}
+                    size="sm"
+                  />
+                  <div class="flex flex-col min-w-0 flex-1">
+                    <span class={bookmarkersPanelItemNameTheme()}>
+                      {bookmarker.displayName}
+                    </span>
+                    <span class={bookmarkersPanelItemDateTheme()}>
+                      {formatDate(bookmarker.bookmarkedAt.formattedDate)}
+                    </span>
+                  </div>
+                </div>
+              {/each}
+            {/snippet}
+            {#snippet more()}
+              <button
+                type="button"
+                class={bookmarkersPanelMoreTheme()}
+                onclick={() => void feed.next()}
+                disabled={feed.status.loading}
+              >
+                {#if feed.status.loading}
+                  <Icon icon="svg-spinners:ring-resize" class="w-4 h-4" />
+                {:else}
+                  Show {feed.pages.total - feed.items.length} more
+                {/if}
+              </button>
+            {/snippet}
+          </Content>
+        </div>
+      </ScrollArea>
+    </StatDisclosure>
+  {/if}
+</Root>

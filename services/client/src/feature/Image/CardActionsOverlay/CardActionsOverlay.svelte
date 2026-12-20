@@ -4,7 +4,7 @@
   import CopyLinkButton from '@slink/feature/Image/CopyLinkButton/CopyLinkButton.svelte';
   import DownloadButton from '@slink/feature/Image/DownloadButton/DownloadButton.svelte';
 
-  import { page } from '$app/state';
+  import { account } from '@slink/lib/auth/account.svelte';
 
   interface Props {
     image: {
@@ -16,17 +16,14 @@
     bookmark?: {
       isBookmarked?: boolean;
       count: number;
-      onChange: (isBookmarked: boolean, count: number) => void;
     };
   }
 
   let { image, bookmark }: Props = $props();
-
-  const isOwner = $derived(page.data.user?.id === image.ownerId);
 </script>
 
 <div
-  class="absolute top-2 right-2 flex items-center gap-1.5 opacity-0 group-hover:opacity-100 focus-within:opacity-100 pointer-coarse:opacity-100 has-[[data-state=open]]:opacity-100 transition-opacity duration-200"
+  class="absolute top-2 right-2 z-20 flex items-center gap-1.5 opacity-0 group-hover:opacity-100 focus-within:opacity-100 pointer-coarse:opacity-100 has-[[data-state=open]]:opacity-100 transition-opacity duration-200"
 >
   <StopPropagation>
     <DownloadButton
@@ -36,7 +33,7 @@
       variant="overlay"
     />
   </StopPropagation>
-  {#if isOwner}
+  {#if account.is(image.ownerId)}
     <StopPropagation>
       <CopyLinkButton
         image={{ id: image.id, fileName: image.fileName }}
@@ -52,7 +49,6 @@
         bookmarkCount={bookmark.count}
         size="sm"
         variant="overlay"
-        onBookmarkChange={bookmark.onChange}
       />
     </StopPropagation>
   {/if}

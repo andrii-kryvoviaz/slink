@@ -10,7 +10,7 @@
 
   import type { ViewMode } from '@slink/lib/settings';
 
-  import { className } from '@slink/utils/ui/className';
+  import { plain } from '@slink/utils/ui/keyboard';
   import { getNextRovingIndex } from '@slink/utils/ui/rovingFocus';
 
   import { viewModeRegistry } from './ViewModeToggle.language';
@@ -32,6 +32,7 @@
 
   const styles = $derived(viewModeSliderTheme({ size, rounded, labelMode }));
 
+  const buttons: HTMLButtonElement[] = [];
   const activeIndex = $derived(Math.max(0, modes.indexOf(value)));
   const stepCount = $derived(modes.length);
 
@@ -41,9 +42,7 @@
   };
 
   const handleKeydown = (event: KeyboardEvent) => {
-    if (disabled) {
-      return;
-    }
+    if (disabled || !plain(event)) return;
 
     const nextIndex = getNextRovingIndex(event.key, activeIndex, stepCount);
     if (nextIndex === null) {
@@ -52,16 +51,13 @@
 
     event.preventDefault();
     select(modes[nextIndex]);
+    buttons[nextIndex]?.focus();
   };
 </script>
 
 <TooltipProvider delayDuration={250} disableHoverableContent>
   <div
-    class={className(
-      styles.root(),
-      disabled && styles.disabled(),
-      customClassName,
-    )}
+    class={styles.root({ class: customClassName })}
     role="radiogroup"
     aria-label="View mode"
     aria-disabled={disabled}
@@ -86,6 +82,7 @@
           <TooltipTrigger>
             {#snippet child({ props })}
               <button
+                bind:this={buttons[index]}
                 {...props}
                 type="button"
                 role="radio"

@@ -1,9 +1,11 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
 
+  import { use } from '@slink/lib/state';
+
   import { cn } from '@slink/utils/ui/index.js';
 
-  import { getFilterContainerContext } from './context.svelte';
+  import { Container } from './context.svelte';
   import { filterItemCountVariants } from './filter.theme';
 
   interface Props {
@@ -13,11 +15,11 @@
 
   let { class: className, children }: Props = $props();
 
-  const container = getFilterContainerContext();
+  const scope = use(Container);
 </script>
 
 <span
-  class={cn(filterItemCountVariants({ variant: container.variant }), className)}
+  class={cn(filterItemCountVariants({ variant: scope.variant }), className)}
 >
   {@render children?.()}
 </span>

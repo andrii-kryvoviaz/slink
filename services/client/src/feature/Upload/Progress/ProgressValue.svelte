@@ -5,8 +5,10 @@
   import { cubicOut } from 'svelte/easing';
   import { Tween } from 'svelte/motion';
 
+  import { use } from '@slink/lib/state';
+
   import { UploadProgressNumberTheme } from './Progress.theme';
-  import { useUploadProgress } from './context.svelte';
+  import { Progress } from './context.svelte';
 
   interface Props {
     value?: number;
@@ -26,7 +28,7 @@
     class: className,
   }: Props = $props();
 
-  const progress = useUploadProgress();
+  const progress = use(Progress);
 
   let resolvedValue = $derived(value ?? progress.overallProgress);
   let percentage = $derived(Math.min(Math.max(resolvedValue, 0), 100));

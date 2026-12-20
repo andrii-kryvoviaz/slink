@@ -1,7 +1,7 @@
 <script lang="ts">
-  import { Button, type ButtonProps } from '@slink/ui/components/button';
+  import { Button, type ButtonAttributes } from '@slink/ui/components/button';
 
-  interface Props extends Omit<ButtonProps, 'onclick'> {
+  interface Props extends Omit<ButtonAttributes, 'onclick'> {
     accept?: string;
     onPick: (file: File) => void;
   }

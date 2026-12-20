@@ -88,17 +88,14 @@ msgstr "新用户加入后会在此显示"
 msgid "View all users"
 msgstr "查看全部用户"
 
-#. 0: $response.meta.total
+#. 0: listing.meta?.total
 #: src/feature/Analytics/LatestUsers.svelte
 msgid "{0} total"
 msgstr "共 {0} 个"
 
 #: src/feature/Analytics/UserAnalytics.svelte
-msgid "No Data"
-msgstr "暂无数据"
-
-#: src/feature/Analytics/UserAnalytics.svelte
 #: src/feature/Navigation/Sidebar/config.ts
+#: src/routes/admin/user/+page.svelte
 #: src/routes/admin/user/+page.svelte
 msgid "Users"
 msgstr "用户"
@@ -144,7 +141,7 @@ msgstr "此操作不可撤销"
 #: src/feature/Collection/CollectionDeletePopover/CollectionDeletePopover.svelte
 #: src/feature/Collection/RemoveFromCollectionPopover/RemoveFromCollectionPopover.svelte
 #: src/feature/Comment/CommentDeleteConfirmation.svelte
-#: src/feature/Image/History/Actions/BatchPickerAction.svelte
+#: src/feature/Image/History/Actions/Picker.svelte
 #: src/feature/Image/History/BatchActionConfirmation.svelte
 #: src/feature/Image/History/BatchActionConfirmation.svelte
 #: src/feature/Image/History/BulkDeleteConfirmation.svelte
@@ -214,21 +211,14 @@ msgid "Update your collection details"
 msgstr "更新合集详情"
 
 #: src/feature/Collection/CreateCollectionForm.svelte
-#: src/feature/Collection/CreateCollectionModal.svelte
 msgid "Organize your images into a shareable collection"
 msgstr "将你的图片整理至可分享的合集中"
 
 #: src/feature/Collection/CreateCollectionForm.svelte
-#: src/feature/Collection/CreateCollectionModal.svelte
 msgid "Collection Name"
 msgstr "合集名称"
 
-#: src/feature/Collection/CreateCollectionModal.svelte
-msgid "Description (Optional)"
-msgstr "描述（可选）"
-
 #: src/feature/Collection/CreateCollectionForm.svelte
-#: src/feature/Collection/CreateCollectionModal.svelte
 msgid "What's this collection about?"
 msgstr "这个合集是关于什么的？"
 
@@ -241,12 +231,10 @@ msgstr "保存更改"
 
 #: src/feature/Collection/CreateCollectionForm.svelte
 #: src/feature/Collection/CreateCollectionForm.svelte
-#: src/feature/Collection/CreateCollectionModal.svelte
-#: src/feature/Collection/CreateCollectionModal.svelte
 msgid "Create Collection"
 msgstr "新建合集"
 
-#: src/feature/Notification/NotificationListItem.svelte
+#: src/feature/Notification/NotificationEntry/NotificationEntry.svelte
 msgid "Mark as read"
 msgstr "标记为已读"
 
@@ -289,28 +277,29 @@ msgstr "搜索用户..."
 msgid "Search options"
 msgstr "搜索选项"
 
-#: src/feature/Comment/CommentList.svelte
+#: src/feature/Comment/List.svelte
 #: src/feature/Image/PostViewer/CommentsSkeleton.svelte
+#: src/lib/utils/notification/NotificationFilters.language.ts
 msgid "Comments"
 msgstr "评论"
 
-#: src/feature/Comment/CommentList.svelte
+#: src/feature/Comment/List.svelte
 msgid "Oldest first"
 msgstr "最早"
 
-#: src/feature/Comment/CommentList.svelte
+#: src/feature/Comment/List.svelte
 msgid "Newest first"
 msgstr "最新"
 
-#: src/feature/Comment/CommentList.svelte
+#: src/feature/Comment/List.svelte
 msgid "No comments yet"
 msgstr "还没有评论"
 
-#: src/feature/Comment/CommentList.svelte
+#: src/feature/Comment/List.svelte
 msgid "Be the first to comment"
 msgstr "成为第一个评论的人"
 
-#: src/feature/Comment/CommentList.svelte
+#: src/feature/Comment/List.svelte
 msgid "Sign in to comment"
 msgstr "登录后可评论"
 
@@ -393,11 +382,9 @@ msgstr "<0/> 创建账号"
 msgid "<0/> View History"
 msgstr "<0/> 查看历史"
 
-#: src/routes/bookmarks/+page.svelte
-msgid "Bookmarks | Slink"
-msgstr "书签 | Slink"
-
 #: src/feature/Navigation/Sidebar/config.ts
+#: src/lib/utils/notification/NotificationFilters.language.ts
+#: src/routes/bookmarks/+page.svelte
 #: src/routes/bookmarks/+page.svelte
 msgid "Bookmarks"
 msgstr "书签"
@@ -406,7 +393,6 @@ msgstr "书签"
 msgid "Your saved images from the community"
 msgstr "你收藏的社区图片"
 
-#: src/feature/Image/BookmarkersPanel/BookmarkersPanel.svelte
 #: src/routes/bookmarks/+page.svelte
 msgid "No bookmarks yet"
 msgstr "还没有收藏"
@@ -421,17 +407,10 @@ msgid "Remove bookmark"
 msgstr "移除收藏"
 
 #: src/routes/explore/+page.svelte
-msgid "Explore Gallery | Slink"
-msgstr "发现作品 | Slink"
-
-#: src/routes/explore/+page.svelte
 msgid "No images found"
 msgstr "未找到图片"
 
 #: src/routes/integrations/+page.svelte
-msgid "Integrations | Slink"
-msgstr "集成 | Slink"
-
 #: src/routes/integrations/+page.svelte
 msgid "Integrations"
 msgstr "集成"
@@ -440,16 +419,13 @@ msgstr "集成"
 msgid "Connect Slink with ShareX and other tools via API keys"
 msgstr "通过 API Key 将 Slink 连接到 ShareX 和其他工具"
 
-#: src/routes/notifications/+page.svelte
-msgid "Notifications | Slink"
-msgstr "通知 | Slink"
-
 #: src/feature/Navigation/Sidebar/config.ts
+#: src/routes/notifications/+page.svelte
 #: src/routes/notifications/+page.svelte
 msgid "Notifications"
 msgstr "通知"
 
-#. 0: notificationFeed.unreadCount
+#. 0: unread.count
 #: src/routes/notifications/+page.svelte
 msgid "{0} unread"
 msgstr "{0} 条未读"
@@ -462,13 +438,10 @@ msgstr "<0/> 全部标为已读"
 msgid "All caught up"
 msgstr "你已查看全部通知"
 
-#: src/routes/collections/+page.svelte
-msgid "Collections | Slink"
-msgstr "合集 | Slink"
-
+#: src/feature/Collection/CollectionPicker/CollectionPicker.svelte
 #: src/feature/Navigation/Sidebar/config.ts
 #: src/feature/Share/MyShares/SharesFilterBar/SharesFilterBar.svelte
-#: src/feature/Upload/Options/Collections.svelte
+#: src/routes/collections/+page.svelte
 #: src/routes/collections/+page.svelte
 msgid "Collections"
 msgstr "合集"
@@ -492,15 +465,6 @@ msgstr "密码修改成功"
 #: src/lib/utils/i18n/messages/toast.language.ts
 msgid "Profile updated successfully"
 msgstr "资料更新成功"
-
-#. 0: itemsFeed.collection?.name ?? 'Collection'
-#. 0: data.status === 'active' ? 'Account Approved' \\: 'Awaiting Approval'
-#. 0: user.displayName
-#: src/routes/collection/[id]/+page.svelte
-#: src/routes/profile/(auth)/awaiting-approval/+page.svelte
-#: src/routes/profile/+page.svelte
-msgid "{0} | Slink"
-msgstr "{0} | Slink"
 
 #: src/routes/profile/+page.svelte
 msgid "Profile Settings"
@@ -607,6 +571,7 @@ msgstr "发现"
 
 #: src/feature/Navigation/Sidebar/config.ts
 #: src/routes/preferences/+page.svelte
+#: src/routes/upload/+page.svelte
 msgid "Upload"
 msgstr "上传"
 
@@ -614,11 +579,8 @@ msgstr "上传"
 msgid "Preferences updated successfully"
 msgstr "偏好设置更新成功"
 
-#: src/routes/preferences/+page.svelte
-msgid "Preferences | Slink"
-msgstr "偏好设置 | Slink"
-
 #: src/feature/Navigation/Sidebar/NavUser.svelte
+#: src/routes/preferences/+page.svelte
 #: src/routes/preferences/+page.svelte
 msgid "Preferences"
 msgstr "偏好设置"
@@ -689,10 +651,6 @@ msgstr "同步到已有图片"
 msgid "Apply this license to all your existing images"
 msgstr "将该许可应用到你所有已有图片"
 
-#: src/routes/upload/+page.svelte
-msgid "Upload | Slink"
-msgstr "上传 | Slink"
-
 #: src/feature/Settings/AccessSettings/AccessSettings.svelte
 #: src/feature/Upload/GuestBanner/GuestBanner.svelte
 msgid "Guest Upload"
@@ -705,6 +663,7 @@ msgstr "无需账号也可上传图片，但建议登录以便管理图片"
 #: src/feature/Navigation/Navbar/Navbar.svelte
 #: src/feature/Upload/GuestBanner/GuestBanner.svelte
 #: src/routes/profile/(auth)/awaiting-approval/+page.svelte
+#: src/routes/profile/(auth)/login/+page.svelte
 #: src/routes/profile/(auth)/login/+page.svelte
 #: src/routes/profile/(auth)/signup/+page.svelte
 msgid "Sign In"
@@ -723,9 +682,6 @@ msgid "Get Started"
 msgstr "立即开始"
 
 #: src/routes/tags/+page.svelte
-msgid "My Tags | Slink"
-msgstr "我的标签 | Slink"
-
 #: src/routes/tags/+page.svelte
 msgid "My Tags"
 msgstr "我的标签"
@@ -744,9 +700,6 @@ msgid "No tags found"
 msgstr "未找到标签"
 
 #: src/routes/history/+page.svelte
-msgid "Upload History | Slink"
-msgstr "上传历史 | Slink"
-
 #: src/routes/history/+page.svelte
 msgid "Upload History"
 msgstr "上传历史"
@@ -759,20 +712,22 @@ msgstr "查看并管理你上传的图片"
 msgid "View More"
 msgstr "查看更多"
 
-#: src/routes/collection/[id]/+page.svelte
-#: src/routes/history/+page.svelte
+#: src/feature/Image/History/Actions/Collection.svelte
+#: src/routes/collection/[id]/Collection.svelte
+#: src/routes/collection/[id]/Collection.svelte
+#: src/routes/collection/[id]/Collection.svelte
 msgid "Collection"
 msgstr "合集"
 
-#: src/routes/history/+page.svelte
+#: src/feature/Image/History/Actions/Collection.svelte
 msgid "Add to Collection"
 msgstr "添加到合集"
 
-#: src/routes/history/+page.svelte
+#: src/feature/Image/History/Actions/Tag.svelte
 msgid "Tag"
 msgstr "标签"
 
-#: src/routes/history/+page.svelte
+#: src/feature/Image/History/Actions/Tag.svelte
 msgid "Assign Tags"
 msgstr "分配标签"
 
@@ -804,21 +759,16 @@ msgstr "加载合集失败"
 msgid "Failed to load tags"
 msgstr "加载标签失败"
 
-#: src/lib/state/TagFeed.svelte.ts
-msgid "Failed to create tag. Please try again."
-msgstr "创建标签失败，请重试。"
-
-#: src/lib/state/TagFeed.svelte.ts
+#: src/lib/state/feed/tags.svelte.ts
 msgid "Failed to move tag. Please try again."
 msgstr "移动标签失败，请重试。"
 
-#: src/lib/state/TagFeed.svelte.ts
+#: src/lib/state/feed/tags.svelte.ts
 msgid "Failed to delete tag. Please try again."
 msgstr "删除标签失败，请重试。"
 
 #: src/feature/Upload/CollectionPrompt/CollectionPrompt.svelte
 #: src/feature/Upload/CollectionPrompt/CollectionPrompt.svelte
-#: src/lib/state/UploadPageState.svelte.ts
 msgid "Unnamed"
 msgstr "未命名"
 
@@ -830,11 +780,12 @@ msgstr "隐藏密码"
 msgid "Show password"
 msgstr "显示密码"
 
-#: src/feature/Action/LoadMoreButton/LoadMoreButton.svelte
+#: src/feeds/core/layout/More.svelte
 msgid "Load More"
 msgstr "加载更多"
 
 #: src/feature/Action/RefreshButton/RefreshButton.svelte
+#: src/feature/Comment/List.svelte
 msgid "Refresh"
 msgstr "刷新"
 
@@ -846,15 +797,7 @@ msgstr "登录后可将图片添加到合集"
 msgid "You can only add your own images to collections"
 msgstr "你只能将自己的图片添加到合集"
 
-#: src/feature/Collection/AddToCollectionButton/AddToCollectionButton.svelte
-msgid "Sign in to add to collection"
-msgstr "登录后可添加到合集"
-
-#: src/feature/Collection/AddToCollectionButton/AddToCollectionButton.svelte
-msgid "Only own images can be added"
-msgstr "只能添加自己的图片"
-
-#: src/feature/Collection/AddToCollectionButton/AddToCollectionButton.svelte
+#: src/feature/Image/Actions/ImageCollectionAction/ImageCollectionAction.svelte
 #: src/feature/Image/Actions/ImageCollectionAction/ImageCollectionAction.svelte
 #: src/feature/Image/Actions/ImageCollectionAction/ImageCollectionAction.svelte
 #: src/feature/Image/History/HistoryActionsMenu.svelte
@@ -906,13 +849,11 @@ msgstr "图片仍会保留在你的库中"
 
 #: src/feature/Image/Actions/DownloadZoneAction/DownloadZoneAction.svelte
 #: src/feature/Image/DownloadButton/DownloadButton.svelte
-#: src/feature/Image/DownloadButton/DownloadButton.svelte
 msgid "Download image"
 msgstr "下载图片"
 
 #: src/feature/Image/Actions/DownloadZoneAction/DownloadZoneAction.svelte
 #: src/feature/Image/Actions/DownloadZoneAction/DownloadZoneAction.svelte
-#: src/feature/Image/DownloadButton/DownloadButton.svelte
 #: src/feature/Image/DownloadButton/DownloadButton.svelte
 #: src/feature/Image/History/Actions/DownloadAction.svelte
 #: src/feature/Image/History/HistoryActionsMenu.svelte
@@ -924,6 +865,7 @@ msgstr "下载"
 msgid "Delete image"
 msgstr "删除图片"
 
+#: src/feature/Image/Actions/ImageTagAction/ImageTagAction.svelte
 #: src/feature/Image/Actions/ImageTagAction/ImageTagAction.svelte
 #: src/feature/Image/Actions/ImageTagAction/ImageTagAction.svelte
 #: src/feature/Image/History/HistoryActionsMenu.svelte
@@ -1000,20 +942,17 @@ msgid "Save"
 msgstr "保存"
 
 #: src/feature/Image/BookmarkersPanel/BookmarkersPanel.svelte
+#: src/feature/Notification/NotificationActorCard/NotificationActorCard.svelte
 msgid "Bookmarked"
 msgstr "已收藏"
 
-#: src/feature/Image/BookmarkersPanel/BookmarkersPanel.svelte
-msgid "Failed to load bookmarks"
-msgstr "加载收藏失败"
-
 #: src/feature/Image/Description/ImageDescription.svelte
-#: src/routes/collection/[id]/+page.svelte
+#: src/routes/collection/[id]/Collection.svelte
 msgid "Add a description..."
 msgstr "添加描述..."
 
 #: src/feature/Image/Description/ImageDescription.svelte
-#: src/routes/collection/[id]/+page.svelte
+#: src/routes/collection/[id]/Collection.svelte
 msgid "Click to add a description..."
 msgstr "点击添加描述..."
 
@@ -1086,11 +1025,13 @@ msgstr "全选"
 msgid "{0} selected"
 msgstr "已选择 {0} 项"
 
-#: src/routes/history/+page.svelte
+#: src/feature/Image/History/HistoryGridView/HistoryGridView.svelte
+#: src/feature/Image/History/HistoryListView/HistoryListView.svelte
 msgid "Deselect image"
 msgstr "取消选择图片"
 
-#: src/routes/history/+page.svelte
+#: src/feature/Image/History/HistoryGridView/HistoryGridView.svelte
+#: src/feature/Image/History/HistoryListView/HistoryListView.svelte
 msgid "Select image"
 msgstr "选择图片"
 
@@ -1152,10 +1093,6 @@ msgid "Markdown"
 msgstr "Markdown"
 
 #: src/feature/Image/ShareFormat/shareFormats.language.ts
-msgid "BBCode"
-msgstr "BBCode"
-
-#: src/feature/Image/ShareFormat/shareFormats.language.ts
 msgid "Image Content"
 msgstr "图片内容"
 
@@ -1209,7 +1146,7 @@ msgid "New: {0} × {1}"
 msgstr "新尺寸：{0} × {1}"
 
 #: src/feature/Navigation/Sidebar/config.ts
-#: src/feature/Upload/Options/Tags.svelte
+#: src/feature/Tag/TagPicker/TagPicker.svelte
 msgid "Tags"
 msgstr "标签"
 
@@ -1237,7 +1174,7 @@ msgstr "关闭通知"
 #: src/feature/User/ApiKey/CreatedKeyDisplay.svelte
 #: src/ui/components/action-popover/action-popover-content.svelte
 #: src/ui/components/dialog/dialog-content.svelte
-#: src/ui/components/picker/ImageItemPicker.svelte
+#: src/ui/components/picker/picker.svelte
 #: src/ui/components/sheet/sheet-content.svelte
 #: src/ui/components/sonner/toasts/BaseToast.svelte
 #: src/ui/components/sonner/toasts/ErrorToast.svelte
@@ -1260,7 +1197,7 @@ msgstr "该图片公开可见"
 msgid "This image is private"
 msgstr "该图片为私密"
 
-#: src/feature/Settings/CustomizationSettings/CustomizationSettings.svelte
+#: src/lib/settings/Customization.svelte.ts
 msgid "Slink"
 msgstr "Slink"
 
@@ -1393,6 +1330,7 @@ msgstr "WEBP（推荐）"
 #: src/feature/Navigation/Sidebar/config.ts
 #: src/feature/Settings/ImageSettings/ImageSettings.svelte
 #: src/routes/admin/settings/+page.svelte
+#: src/routes/admin/settings/image/+page.svelte
 msgid "Image Settings"
 msgstr "图像设置"
 
@@ -1476,7 +1414,7 @@ msgstr "在转换中包含动态图片（GIF、动态 WebP/AVIF）"
 msgid "Processing animated images is CPU-intensive and may slow down uploads."
 msgstr "处理动态图片会占用较多 CPU，可能导致上传变慢。"
 
-#. 0: settings.targetFormat?.toUpperCase()
+#. 0: model.value.targetFormat?.toUpperCase()
 #: src/feature/Settings/ImageSettings/ImageSettings.svelte
 msgid "Converting to {0} will result in loss of animation."
 msgstr "转换为 {0} 会导致动画丢失。"
@@ -1520,7 +1458,6 @@ msgstr "正在清理缓存..."
 
 #: src/feature/Settings/ResetSettingConfirmation/ResetSettingConfirmation.svelte
 #: src/feature/Settings/ResetSettingConfirmation/ResetSettingPopover.svelte
-#: src/feature/Settings/SettingsPane/SettingItem.svelte
 msgid "Reset Setting"
 msgstr "重置设置"
 
@@ -1556,11 +1493,11 @@ msgstr "将 <0/> 从当前值重置为默认值？"
 msgid "Reset <0/> to its default value?"
 msgstr "将 <0/> 重置为默认值？"
 
-#: src/feature/Settings/OAuthSettings/OAuthProviderFormState.svelte.ts
+#: src/lib/utils/i18n/messages/toast.language.ts
 msgid "Provider updated"
 msgstr "提供方已更新"
 
-#: src/feature/Settings/OAuthSettings/OAuthProviderFormState.svelte.ts
+#: src/lib/utils/i18n/messages/toast.language.ts
 msgid "Provider created"
 msgstr "提供方已创建"
 
@@ -1642,7 +1579,7 @@ msgstr "更新提供方"
 msgid "Add Provider"
 msgstr "添加提供方"
 
-#: src/feature/Settings/OAuthSettings/OAuthProviderListState.svelte.ts
+#: src/lib/utils/i18n/messages/toast.language.ts
 msgid "Provider deleted"
 msgstr "提供方已删除"
 
@@ -1669,7 +1606,7 @@ msgstr "重置为 <0/>"
 
 #: src/feature/Image/Share/Card.svelte
 #: src/feature/Settings/ShareSettings/ShareSettings.svelte
-#: src/routes/collection/[id]/+page.svelte
+#: src/routes/collection/[id]/Collection.svelte
 msgid "Share"
 msgstr "发布"
 
@@ -1902,11 +1839,6 @@ msgstr "你正在使用最新版本，以下是发布说明："
 msgid "Current Version"
 msgstr "当前版本"
 
-#. 0: currentVersion
-#: src/feature/Settings/Version/ReleaseModal.svelte
-msgid "v{0}"
-msgstr "v{0}"
-
 #: src/feature/Settings/Version/ReleaseModal.svelte
 msgid "Up to date"
 msgstr "已是最新"
@@ -1928,7 +1860,7 @@ msgstr "<0/> 在 GitHub 查看"
 msgid "Latest"
 msgstr "最新"
 
-#. 0: UpdateCheckState.hasUpdate ? 'update details' \\: 'release notes'
+#. 0: update.hasUpdate ? 'update details' \\: 'release notes'
 #: src/feature/Settings/Version/Version.svelte
 msgid "Click to view {0}"
 msgstr "点击查看 {0}"
@@ -2013,7 +1945,7 @@ msgstr "标签操作"
 msgid "Move"
 msgstr "移动"
 
-#. 0: selectedCount === 1 ? 'Image' \\: 'Images'
+#. 0: batch.selectedItemCount === 1 ? 'Image' \\: 'Images'
 #: src/feature/Image/History/Actions/DeleteAction.svelte
 msgid "Delete {0}"
 msgstr "删除 {0}"
@@ -2075,7 +2007,7 @@ msgstr "<0/> — 提供方及其配置将被移除"
 msgid "Search and select tags"
 msgstr "搜索并选择标签"
 
-#: src/feature/Tag/TagPicker/TagPickerList.svelte
+#: src/feature/Tag/TagPicker/TagPicker.svelte
 msgid "Root"
 msgstr "根目录"
 
@@ -2125,17 +2057,13 @@ msgstr "复制到剪贴板"
 msgid "Click to add..."
 msgstr "点击添加..."
 
-#: src/feature/Text/Heading/Heading.svelte
-msgid "Heading"
-msgstr "标题"
-
 #. 0: segment.text
 #: src/feature/Text/HashtagText/HashtagText.svelte
 msgid "Click to search for {0}"
 msgstr "点击搜索 {0}"
 
-#: src/feature/Upload/Options/Collections.svelte
-#: src/feature/Upload/Options/Tags.svelte
+#: src/feature/Collection/CollectionPicker/CollectionPicker.svelte
+#: src/feature/Tag/TagPicker/TagPicker.svelte
 msgid "Add more"
 msgstr "继续添加"
 
@@ -2194,11 +2122,8 @@ msgstr "<0/> 用户"
 msgid "<0/> You"
 msgstr "<0/> 你"
 
-#: src/routes/admin/dashboard/+page.svelte
-msgid "Dashboard | Slink"
-msgstr "数据看板 | Slink"
-
 #: src/feature/Navigation/Sidebar/config.ts
+#: src/routes/admin/dashboard/+page.svelte
 #: src/routes/admin/dashboard/+page.svelte
 msgid "Dashboard"
 msgstr "数据看板"
@@ -2213,6 +2138,7 @@ msgstr "配置存储提供方、缓存设置与数据管理"
 
 #: src/feature/Navigation/Sidebar/config.ts
 #: src/routes/admin/settings/+page.svelte
+#: src/routes/admin/settings/security/+page.svelte
 msgid "Security Settings"
 msgstr "安全设置"
 
@@ -2229,11 +2155,8 @@ msgstr "单点登录"
 msgid "Manage SSO/OIDC identity providers for external authentication"
 msgstr "管理用于外部认证的 SSO/OIDC 身份提供方"
 
-#: src/routes/admin/settings/+page.svelte
-msgid "Settings | Slink"
-msgstr "设置 | Slink"
-
 #: src/feature/Navigation/Sidebar/config.ts
+#: src/routes/admin/settings/+page.svelte
 #: src/routes/admin/settings/+page.svelte
 msgid "Settings"
 msgstr "设置"
@@ -2241,10 +2164,6 @@ msgstr "设置"
 #: src/routes/admin/settings/+page.svelte
 msgid "Configure your application preferences and manage system behavior"
 msgstr "配置应用偏好并管理系统行为"
-
-#: src/routes/admin/user/+page.svelte
-msgid "Users | Slink Admin"
-msgstr "用户管理 | Slink Admin"
 
 #: src/routes/admin/user/+page.svelte
 msgid "Manage user accounts and permissions"
@@ -2270,18 +2189,6 @@ msgstr "还没有 API Key"
 #: src/feature/User/ApiKey/ApiKeyList.svelte
 msgid "Create an API key to integrate with ShareX and other tools"
 msgstr "创建 API Key 以集成 ShareX 和其他工具"
-
-#: src/feature/User/ApiKey/ApiKeyManager.svelte
-msgid "<0/> API Keys"
-msgstr "<0/> API Key"
-
-#: src/feature/User/ApiKey/ApiKeyManager.svelte
-msgid "Create API keys for ShareX and other third-party integrations"
-msgstr "为 ShareX 和其他第三方集成创建 API Key"
-
-#: src/feature/User/ApiKey/ApiKeyManager.svelte
-msgid "<0/> Create API Key"
-msgstr "<0/> 创建 API Key"
 
 #: src/feature/User/ApiKey/CreateApiKeyForm.svelte
 #: src/feature/User/ApiKey/CreateApiKeyForm.svelte
@@ -2336,47 +2243,43 @@ msgstr "重要提示"
 msgid "This key will not be shown again. Store it securely in your password manager or download the ShareX config file below."
 msgstr "该密钥不会再次显示。请妥善保存，或下载下方的 ShareX 配置文件。"
 
-#: src/routes/collection/[id]/+page.svelte
+#: src/routes/collection/[id]/Collection.svelte
 msgid "Back to Collections"
 msgstr "返回合集"
 
-#: src/routes/collection/[id]/+page.svelte
+#: src/routes/collection/[id]/Collection.svelte
 msgid "Collection name..."
 msgstr "合集名称..."
 
-#: src/routes/collection/[id]/+page.svelte
+#: src/routes/collection/[id]/Collection.svelte
 msgid "Add a name..."
 msgstr "添加名称..."
 
-#. 0: itemsFeed.collection.itemCount ?? itemsFeed.items.length
-#: src/routes/collection/[id]/+page.svelte
+#. 0: feed.pages.total
+#: src/routes/collection/[id]/Collection.svelte
 msgid "{0} items"
 msgstr "{0} 项"
 
-#: src/routes/collection/[id]/+page.svelte
-#: src/routes/collection/[id]/+page.svelte
+#: src/routes/collection/[id]/Collection.svelte
+#: src/routes/collection/[id]/Collection.svelte
 msgid "<0/> Add images"
 msgstr "<0/> 添加图片"
 
-#: src/routes/collection/[id]/+page.svelte
+#: src/routes/collection/[id]/Collection.svelte
 msgid "Collection not found"
 msgstr "未找到合集"
 
-#: src/routes/collection/[id]/+page.svelte
+#: src/routes/collection/[id]/Collection.svelte
 msgid "This collection doesn't exist or you don't have permission to view it."
 msgstr "该合集不存在，或你没有查看权限。"
 
-#: src/routes/collection/[id]/+page.svelte
+#: src/routes/collection/[id]/Collection.svelte
 msgid "No items yet"
 msgstr "暂无项目"
 
-#: src/routes/collection/[id]/+page.svelte
+#: src/routes/collection/[id]/Collection.svelte
 msgid "No items in this collection yet."
 msgstr "该合集暂时没有项目。"
-
-#: src/routes/help/faq/+page.svelte
-msgid "FAQ | Slink"
-msgstr "常见问题 | Slink"
 
 #: src/routes/help/faq/+page.svelte
 msgid "Frequently Asked Questions"
@@ -2401,10 +2304,6 @@ msgstr "<0/> 反馈问题"
 #: src/routes/help/faq/+page.svelte
 msgid "<0/> View Documentation"
 msgstr "<0/> 查看文档"
-
-#: src/routes/info/[id]/+page.svelte
-msgid "Image Details | Slink"
-msgstr "图片详情 | Slink"
 
 #: src/feature/Image/License/LicenseCard.svelte
 msgid "License"
@@ -2580,11 +2479,11 @@ msgstr "项目数"
 msgid "Created"
 msgstr "创建时间"
 
-#: src/feature/Image/History/Actions/BatchPickerAction.svelte
+#: src/feature/Image/History/Actions/Picker.svelte
 msgid "Select items to apply"
 msgstr "选择要应用的项目"
 
-#: src/feature/Image/History/Actions/BatchPickerAction.svelte
+#: src/feature/Image/History/Actions/Picker.svelte
 msgid "<0/> Apply"
 msgstr "<0/> 应用"
 
@@ -2610,16 +2509,8 @@ msgid "<0/> Make Private"
 msgstr "<0/> 设为私密"
 
 #: src/routes/admin/settings/security/+page.svelte
-msgid "Security Settings | Slink"
-msgstr "安全设置 | Slink"
-
-#: src/routes/admin/settings/security/+page.svelte
 msgid "Manage access control and user authentication settings"
 msgstr "管理访问控制与用户认证设置"
-
-#: src/routes/admin/settings/storage/+page.svelte
-msgid "Storage Settings | Slink"
-msgstr "存储设置 | Slink"
 
 #: src/routes/admin/settings/storage/+page.svelte
 msgid "Storage"
@@ -2640,20 +2531,12 @@ msgid "Default"
 msgstr "默认"
 
 #: src/routes/admin/settings/sso/+page.svelte
-msgid "SSO Settings | Slink"
-msgstr "SSO 设置 | Slink"
-
-#: src/routes/admin/settings/sso/+page.svelte
 msgid "Back to Settings"
 msgstr "返回设置"
 
 #: src/routes/admin/settings/sso/+page.svelte
 msgid "Failed to load SSO providers."
 msgstr "加载 SSO 提供方失败。"
-
-#: src/routes/admin/settings/image/+page.svelte
-msgid "Image Settings | Slink"
-msgstr "图像设置 | Slink"
 
 #: src/routes/admin/settings/image/+page.svelte
 msgid "Configure image handling and sharing preferences"
@@ -2825,6 +2708,7 @@ msgstr "注册"
 
 #: src/routes/profile/(auth)/signup/+page.svelte
 #: src/routes/profile/(auth)/signup/+page.svelte
+#: src/routes/profile/(auth)/signup/+page.svelte
 msgid "Create Account"
 msgstr "创建账号"
 
@@ -2856,38 +2740,6 @@ msgstr "已有账号？"
 msgid "Sign in to access your images"
 msgstr "登录以访问你的图片"
 
-#: src/lib/utils/http/useUserAgent.svelte.ts
-msgid "Windows"
-msgstr "Windows"
-
-#: src/lib/utils/http/useUserAgent.svelte.ts
-msgid "Linux"
-msgstr "Linux"
-
-#: src/lib/utils/http/useUserAgent.svelte.ts
-msgid "Android"
-msgstr "Android"
-
-#: src/lib/utils/http/useUserAgent.svelte.ts
-msgid "Edge"
-msgstr "Edge"
-
-#: src/lib/utils/http/useUserAgent.svelte.ts
-msgid "Opera"
-msgstr "Opera"
-
-#: src/lib/utils/http/useUserAgent.svelte.ts
-msgid "Chrome"
-msgstr "Chrome"
-
-#: src/lib/utils/http/useUserAgent.svelte.ts
-msgid "Firefox"
-msgstr "Firefox"
-
-#: src/lib/utils/http/useUserAgent.svelte.ts
-msgid "Safari"
-msgstr "Safari"
-
 #: src/ui/components/sonner/toasts/DuplicateImageToast.svelte
 msgid "Image Already Exists"
 msgstr "图片已存在"
@@ -2900,14 +2752,10 @@ msgstr "重复"
 msgid "Select an identity provider to configure"
 msgstr "选择要配置的身份提供方"
 
-#. 0: formState.provider?.name ?? ''
+#. 0: OAuthProviderConfig.resolve(preset).name
 #: src/routes/admin/settings/sso/new/+page.svelte
 msgid "Configure the {0} provider"
 msgstr "配置 {0} 提供方"
-
-#: src/routes/admin/settings/sso/new/+page.svelte
-msgid "Add SSO Provider | Slink"
-msgstr "添加 SSO 提供方 | Slink"
 
 #: src/routes/admin/settings/sso/[id]/edit/+page.svelte
 #: src/routes/admin/settings/sso/new/+page.svelte
@@ -2919,24 +2767,12 @@ msgid "Signing in..."
 msgstr "登录中..."
 
 #: src/routes/admin/settings/sso/[id]/edit/+page.svelte
-msgid "Edit SSO Provider | Slink"
-msgstr "编辑 SSO 提供方 | Slink"
-
-#: src/routes/admin/settings/sso/[id]/edit/+page.svelte
 msgid "Edit Provider"
 msgstr "编辑提供方"
 
 #: src/routes/admin/settings/sso/[id]/edit/+page.svelte
 msgid "Update the SSO provider configuration"
 msgstr "更新 SSO 提供方配置"
-
-#: src/routes/preferences/+page.svelte
-msgid "English"
-msgstr "English"
-
-#: src/routes/preferences/+page.svelte
-msgid "Українська"
-msgstr "Українська"
 
 #: src/feature/Auth/PasswordStrength/PasswordStrength.labels.svelte.ts
 msgid "Weak"
@@ -2973,10 +2809,6 @@ msgstr "系统"
 #: src/feature/Navigation/Sidebar/config.ts
 msgid "Help & FAQ"
 msgstr "帮助与常见问题"
-
-#: src/feature/Navigation/Sidebar/config.ts
-msgid "GitHub"
-msgstr "GitHub"
 
 #: src/lib/utils/i18n/messages/api.language.ts
 msgid "Passwords do not match."
@@ -3441,17 +3273,9 @@ msgid "Delete # image"
 msgid_plural "Delete # images"
 msgstr[0] "删除 # 张图片"
 
-#: src/routes/preferences/+page.svelte
-msgid "Deutsch"
-msgstr "Deutsch"
-
 #: src/lib/utils/i18n/messages/api.language.ts
 msgid "Tag \"{name}\" already exists"
 msgstr "标签“{name}”已存在"
-
-#: src/routes/preferences/+page.svelte
-msgid "中文"
-msgstr "中文"
 
 #: src/routes/preferences/+page.svelte
 msgid "Language"
@@ -3505,22 +3329,6 @@ msgstr "选择您首选的界面语言"
 msgid "Hashtag"
 msgstr "标签"
 
-#: src/routes/preferences/+page.svelte
-msgid "Español"
-msgstr "Español"
-
-#: src/routes/preferences/+page.svelte
-msgid "Français"
-msgstr "Français"
-
-#: src/routes/preferences/+page.svelte
-msgid "Italiano"
-msgstr "Italiano"
-
-#: src/routes/preferences/+page.svelte
-msgid "Polski"
-msgstr "Polski"
-
 #: src/feature/Analytics/ImageAnalytics.svelte
 #: src/routes/history/+page.svelte
 msgid "No uploads yet"
@@ -3573,12 +3381,12 @@ msgstr "撤销密钥"
 msgid "Download ShareX Config"
 msgstr "下载 ShareX 配置"
 
-#: src/feature/Image/History/BatchContext.svelte.ts
+#: src/feature/Image/History/Batch.svelte.ts
 msgid "Successfully updated # image"
 msgid_plural "Successfully updated # images"
 msgstr[0] "成功更新 # 张图片"
 
-#: src/feature/Image/History/BatchContext.svelte.ts
+#: src/feature/Image/History/Batch.svelte.ts
 msgid "Failed to update # image"
 msgid_plural "Failed to update # images"
 msgstr[0] "更新 # 张图片失败"
@@ -3603,10 +3411,6 @@ msgid "# more tag"
 msgid_plural "# more tags"
 msgstr[0] "还有 # 个标签"
 
-#: src/routes/preferences/+page.svelte
-msgid "日本語"
-msgstr "日本語"
-
 #: src/feature/Image/License/license.language.ts
 #: src/feature/Image/License/license.language.ts
 msgid "All Rights Reserved"
@@ -3629,20 +3433,12 @@ msgid "This work is free of known copyright restrictions and can be used without
 msgstr "本作品不受已知版权限制，可在无需许可的情况下使用。"
 
 #: src/feature/Image/License/license.language.ts
-msgid "CC0"
-msgstr "CC0"
-
-#: src/feature/Image/License/license.language.ts
 msgid "Public Domain Dedication (CC0)"
 msgstr "公有领域贡献 (CC0)"
 
 #: src/feature/Image/License/license.language.ts
 msgid "The creator has waived all rights and dedicated this work to the public domain. You can use it for any purpose without restriction."
 msgstr "创作者已放弃所有权利并将本作品贡献至公有领域。您可以无限制地将其用于任何目的。"
-
-#: src/feature/Image/License/license.language.ts
-msgid "CC BY"
-msgstr "CC BY"
 
 #: src/feature/Image/License/license.language.ts
 msgid "Attribution"
@@ -3653,20 +3449,12 @@ msgid "You may distribute, remix, adapt, and build upon this work, even commerci
 msgstr "您可以分发、混合、改编本作品并基于其创作，甚至用于商业用途，只需署名作者。"
 
 #: src/feature/Image/License/license.language.ts
-msgid "CC BY-SA"
-msgstr "CC BY-SA"
-
-#: src/feature/Image/License/license.language.ts
 msgid "Attribution-ShareAlike"
 msgstr "署名-相同方式共享"
 
 #: src/feature/Image/License/license.language.ts
 msgid "You may remix, adapt, and build upon this work even commercially, as long as you credit the creator and license new creations under identical terms."
 msgstr "您可以混合、改编本作品并基于其创作，甚至用于商业用途，只需署名作者并以相同方式许可新创作。"
-
-#: src/feature/Image/License/license.language.ts
-msgid "CC BY-NC"
-msgstr "CC BY-NC"
 
 #: src/feature/Image/License/license.language.ts
 msgid "Attribution-NonCommercial"
@@ -3677,10 +3465,6 @@ msgid "You may remix, adapt, and build upon this work non-commercially, as long 
 msgstr "您可以以非商业方式混合、改编本作品并基于其创作，只需署名作者。"
 
 #: src/feature/Image/License/license.language.ts
-msgid "CC BY-NC-SA"
-msgstr "CC BY-NC-SA"
-
-#: src/feature/Image/License/license.language.ts
 msgid "Attribution-NonCommercial-ShareAlike"
 msgstr "署名-非商业性使用-相同方式共享"
 
@@ -3689,20 +3473,12 @@ msgid "You may remix, adapt, and build upon this work non-commercially, as long 
 msgstr "您可以以非商业方式混合、改编本作品并基于其创作，只需署名作者并以相同方式许可新创作。"
 
 #: src/feature/Image/License/license.language.ts
-msgid "CC BY-ND"
-msgstr "CC BY-ND"
-
-#: src/feature/Image/License/license.language.ts
 msgid "Attribution-NoDerivs"
 msgstr "署名-禁止演绎"
 
 #: src/feature/Image/License/license.language.ts
 msgid "You may copy and distribute this work, but not adapt it, as long as you credit the creator."
 msgstr "您可以复制和分发本作品，但不得修改，只需署名作者。"
-
-#: src/feature/Image/License/license.language.ts
-msgid "CC BY-NC-ND"
-msgstr "CC BY-NC-ND"
 
 #: src/feature/Image/License/license.language.ts
 msgid "Attribution-NonCommercial-NoDerivs"
@@ -3757,7 +3533,7 @@ msgstr "查看时需要密码"
 msgid "Back to options"
 msgstr "返回选项"
 
-#: src/routes/collection/[id]/+page.svelte
+#: src/routes/collection/[id]/Collection.svelte
 msgid "Manage share link"
 msgstr "管理分享链接"
 
@@ -3765,20 +3541,20 @@ msgstr "管理分享链接"
 msgid "Custom"
 msgstr "自定义"
 
-#: src/routes/collection/[id]/+page.svelte
+#: src/routes/collection/[id]/Collection.svelte
 msgid "Share collection"
 msgstr "分享合集"
 
-#: src/routes/collection/[id]/+page.svelte
-#: src/routes/collection/[id]/+page.svelte
+#: src/routes/collection/[id]/Collection.svelte
+#: src/routes/collection/[id]/Collection.svelte
 msgid "Share this collection"
 msgstr "分享此合集"
 
-#: src/routes/collection/[id]/+page.svelte
+#: src/routes/collection/[id]/Collection.svelte
 msgid "Create a public link. Anyone with the link will be able to view this collection."
 msgstr "创建公开链接。任何拥有此链接的人都能查看该合集。"
 
-#: src/routes/collection/[id]/+page.svelte
+#: src/routes/collection/[id]/Collection.svelte
 msgid "Create share link"
 msgstr "创建分享链接"
 
@@ -3850,7 +3626,7 @@ msgstr "此分享受保护"
 msgid "Enter the password below to unlock the shared content."
 msgstr "请在下方输入密码以解锁分享的内容。"
 
-#. 0: share.expiration.description.phrase
+#. 0: description.phrase
 #: src/feature/Share/Controls/List.svelte
 msgid "Expires {0}"
 msgstr "{0}过期"
@@ -3861,6 +3637,7 @@ msgid "# character"
 msgid_plural "# characters"
 msgstr[0] "# 个字符"
 
+#: src/routes/shares/+page.svelte
 #: src/routes/shares/+page.svelte
 msgid "My Shares"
 msgstr "我的发布"
@@ -3951,13 +3728,9 @@ msgstr "任何保护"
 msgid "No password"
 msgstr "无密码"
 
-#: src/routes/collection/[id]/+page.svelte
+#: src/routes/collection/[id]/Collection.svelte
 msgid "Manage"
 msgstr "管理"
-
-#: src/routes/shares/+page.svelte
-msgid "My Shares | Slink"
-msgstr "我的发布 | Slink"
 
 #. 0: plural(count, ['# active link', '# active links'])
 #: src/feature/Image/ImageSharesPanel/ImageSharesPanel.svelte
@@ -4075,6 +3848,7 @@ msgstr "在任何图片（公开或私密）之上生成的独立、可控链接
 
 #: src/feature/Analytics/analytics.language.ts
 #: src/feature/Share/Chips/ShareAttributeChips.svelte
+#: src/lib/utils/notification/day.language.ts
 msgid "Today"
 msgstr "今天"
 
@@ -4189,8 +3963,7 @@ msgstr "复制图片链接"
 msgid "Copy the share link"
 msgstr "复制分享链接"
 
-#: src/feature/Collection/CollectionList/CollectionPickerList.svelte
-#: src/feature/Tag/TagPicker/TagPickerList.svelte
+#: src/ui/components/picker/picker.svelte
 msgid "Search"
 msgstr "搜索"
 
@@ -4301,24 +4074,16 @@ msgid "View preferences"
 msgstr "视图偏好"
 
 #: src/feature/Collection/CollectionViewPreferences/CollectionViewPreferences.svelte
+#: src/feature/Collection/CollectionViewPreferences/CollectionViewPreferences.svelte
 msgid "Items per page"
 msgstr "每页项目数"
 
 #: src/feature/Collection/CollectionViewPreferences/CollectionViewPreferences.svelte
+#: src/feature/Collection/CollectionViewPreferences/CollectionViewPreferences.svelte
 msgid "Load strategy"
 msgstr "加载策略"
 
-#: src/feature/Collection/CollectionViewPreferences/CollectionViewPreferences.svelte
-#: src/feature/Collection/CollectionViewPreferences/CollectionViewPreferences.svelte
-msgid "<0/> Load more"
-msgstr "<0/> 加载更多"
-
-#: src/feature/Collection/CollectionViewPreferences/CollectionViewPreferences.svelte
-#: src/feature/Collection/CollectionViewPreferences/CollectionViewPreferences.svelte
-msgid "<0/> Infinite"
-msgstr "<0/> 无限"
-
-#: src/routes/collection/[id]/+page.svelte
+#: src/routes/collection/[id]/Collection.svelte
 msgid "Loading more"
 msgstr "加载中"
 
@@ -4334,7 +4099,7 @@ msgstr "图像格式"
 msgid "Applied filter"
 msgstr "已应用滤镜"
 
-#: src/lib/state/TagFeed.svelte.ts
+#: src/lib/utils/i18n/messages/toast.language.ts
 msgid "Failed to load child tags. Please try again."
 msgstr "加载子标签失败，请重试。"
 
@@ -4418,10 +4183,6 @@ msgstr "组装后的文件大小与声明的总大小不一致。"
 #: src/lib/utils/i18n/messages/api.language.ts
 msgid "Missing chunks: {chunks}."
 msgstr "缺少分块：{chunks}。"
-
-#: src/routes/info/[id]/+page.svelte
-msgid "Image preview"
-msgstr "图片预览"
 
 #: src/feature/Upload/CollectionPrompt/CollectionPrompt.svelte
 msgid "Collection created"
@@ -4514,6 +4275,7 @@ msgstr "元数据将被保留"
 msgid "Don't show again"
 msgstr "不再显示"
 
+#: src/feature/Image/PostViewer/PostViewer.svelte
 #: src/feature/Layout/Banner/Banner.svelte
 msgid "Dismiss"
 msgstr "关闭"
@@ -4638,6 +4400,7 @@ msgstr "已选择 {0} 项"
 msgid "This image was already uploaded {0}."
 msgstr "此图片{0}已上传。"
 
+#: src/feature/Image/Trigger.svelte
 #: src/ui/components/sonner/toasts/DuplicateImageToast.svelte
 msgid "View image"
 msgstr "查看图片"
@@ -4657,19 +4420,6 @@ msgstr "创建 <0/>"
 #: src/lib/utils/i18n/messages/toast.language.ts
 msgid "Failed to create collection"
 msgstr "创建合集失败"
-
-#: src/feature/Image/ShareFormat/shareFormats.language.ts
-msgid "MD"
-msgstr "MD"
-
-#: src/feature/Image/ShareFormat/shareFormats.language.ts
-msgid "BB"
-msgstr "BB"
-
-#: src/feature/Image/ShareFormat/shareFormats.language.ts
-#: src/feature/Image/ShareFormat/shareFormats.language.ts
-msgid "HTML"
-msgstr "HTML"
 
 #: src/feature/Image/Actions/CopyZoneAction/CopyZoneAction.svelte
 msgid "Copy link options"
@@ -4737,7 +4487,7 @@ msgstr "<0/> 上传图片"
 msgid "Uploads are private until you make them public"
 msgstr "上传的图片默认私密，你可以随时将其设为公开"
 
-#. 0: publicFeedState.searchTerm
+#. 0: filter.current.searchTerm
 #: src/routes/explore/+page.svelte
 msgid "Nothing matches \"{0}\". Try a different search term."
 msgstr "没有找到与 \"{0}\" 匹配的内容，请尝试其他搜索词。"
@@ -4792,7 +4542,7 @@ msgstr "为图片添加标签，以便快速筛选和查找。"
 msgid "<0/> New tag"
 msgstr "<0/> 新建标签"
 
-#: src/routes/collection/[id]/+page.svelte
+#: src/routes/collection/[id]/Collection.svelte
 msgid "Add images to fill this collection."
 msgstr "添加图片，丰富这个合集。"
 
@@ -4810,7 +4560,7 @@ msgid "By # person"
 msgid_plural "By # people"
 msgstr[0] "#人收藏"
 
-#. 0: remaining
+#. 0: feed.pages.total - feed.items.length
 #: src/feature/Image/BookmarkersPanel/BookmarkersPanel.svelte
 msgid "Show {0} more"
 msgstr "显示更多{0}位"
@@ -4836,8 +4586,8 @@ msgstr "移除滤镜"
 msgid "Link expires <0/>"
 msgstr "链接将于 <0/> 过期"
 
-#. 0: plural(share.password.minLength, [ '# character', '# characters', ])
-#. 0: plural(passwordState.minLength, [ '# character', '# characters', ])
+#. 0: plural(limits.password, [ '# character', '# characters', ])
+#. 0: plural(limits.password, ['# character', '# characters'])
 #: src/feature/Share/Chips/ShareAttributeChips.svelte
 #: src/feature/Share/Controls/PasswordDetail.svelte
 msgid "At least {0}"
@@ -4847,20 +4597,20 @@ msgstr "至少 {0}"
 msgid "Set"
 msgstr "设置"
 
-#: src/feature/Collection/CollectionList/CollectionPickerList.svelte
+#: src/feature/Collection/CollectionPicker/CollectionPicker.svelte
 msgid "Your collections will appear here"
 msgstr "你的合集将显示在这里"
 
-#: src/feature/Collection/CollectionList/CollectionPickerList.svelte
+#: src/feature/Collection/CollectionPicker/CollectionPicker.svelte
 msgid "Create collection"
 msgstr "新建合集"
 
-#: src/feature/Tag/TagPicker/TagPickerList.svelte
+#: src/feature/Tag/TagPicker/TagPicker.svelte
 #: src/feature/Tag/TagSelector/TagSelector.svelte
 msgid "Your tags will appear here"
 msgstr "你的标签将显示在这里"
 
-#: src/feature/Tag/TagPicker/TagPickerList.svelte
+#: src/feature/Tag/TagPicker/TagPicker.svelte
 msgid "Create tag"
 msgstr "创建标签"
 
@@ -4885,17 +4635,16 @@ msgstr "可选"
 msgid "Parent Tag"
 msgstr "父标签"
 
-#: src/feature/Comment/CommentList.svelte
+#: src/feature/Comment/List.svelte
 msgid "# more comment"
 msgid_plural "# more comments"
 msgstr[0] "还有#条评论"
 
-#: src/lib/state/SelectionState.svelte.ts
 #: src/ui/components/checkbox/selection-checkbox.svelte
 msgid "Select item"
 msgstr "选择项目"
 
-#: src/lib/state/SelectionState.svelte.ts
+#: src/ui/components/checkbox/selection-checkbox.svelte
 msgid "Deselect item"
 msgstr "取消选择项目"
 
@@ -4905,6 +4654,7 @@ msgid "{0} of {1} files uploaded"
 msgstr "已上传 {1} 个文件中的 {0} 个"
 
 #: src/feature/Settings/CustomizationSettings/CustomizationSettings.svelte
+#: src/lib/settings/Customization.svelte.ts
 msgid "Fast and secure image sharing service"
 msgstr "快速、安全的图片分享服务"
 
@@ -4932,24 +4682,10 @@ msgstr "站点名称"
 msgid "Site Description"
 msgstr "站点描述"
 
-#: src/routes/admin/settings/customization/+page.svelte
-msgid "Customization Settings | Slink"
-msgstr "自定义设置 | Slink"
-
-#. 0: customization.siteName
-#: src/routes/profile/(auth)/login/+page.svelte
-msgid "Sign In | {0}"
-msgstr "登录 | {0}"
-
 #. 0: customization.siteName
 #: src/routes/profile/(auth)/login/+page.svelte
 msgid "Sign in to continue to {0}"
 msgstr "登录以继续使用 {0}"
-
-#. 0: customization.siteName
-#: src/routes/profile/(auth)/signup/+page.svelte
-msgid "Create Account | {0}"
-msgstr "创建账号 | {0}"
 
 #. 0: customization.siteName
 #: src/routes/profile/(auth)/signup/+page.svelte
@@ -5037,34 +4773,6 @@ msgstr "主题"
 msgid "Choose your preferred color theme for the interface"
 msgstr "选择您首选的界面配色主题"
 
-#: src/lib/settings/themes.svelte.ts
-msgid "Nord"
-msgstr "Nord"
-
-#: src/lib/settings/themes.svelte.ts
-msgid "Catppuccin"
-msgstr "Catppuccin"
-
-#: src/lib/settings/themes.svelte.ts
-msgid "Gruvbox"
-msgstr "Gruvbox"
-
-#: src/lib/settings/themes.svelte.ts
-msgid "Rosé Pine"
-msgstr "Rosé Pine"
-
-#: src/lib/settings/themes.svelte.ts
-msgid "Tokyo Night"
-msgstr "Tokyo Night"
-
-#: src/lib/settings/themes.svelte.ts
-msgid "Everforest"
-msgstr "Everforest"
-
-#: src/lib/settings/themes.svelte.ts
-msgid "Monochrome"
-msgstr "单色"
-
 #: src/feature/Layout/ModeSwitch/ModeSwitchHoverCard.svelte
 msgid "Toggle light and dark mode."
 msgstr "切换浅色和深色模式。"
@@ -5111,7 +4819,7 @@ msgid "# earlier comment"
 msgid_plural "# earlier comments"
 msgstr[0] "#条更早的评论"
 
-#: src/routes/notifications/+page.svelte
+#: src/lib/utils/notification/day.language.ts
 msgid "Yesterday"
 msgstr "昨天"
 
@@ -5149,7 +4857,7 @@ msgid "Open post"
 msgstr "打开帖子"
 
 #. 0: group.actorTotal
-#: src/feature/Notification/NotificationEntry/NotificationEntry.svelte
+#: src/feature/Notification/NotificationActorCard/NotificationActorCard.svelte
 msgid "See all {0}"
 msgstr "显示全部 {0} 个"
 
@@ -5186,15 +4894,16 @@ msgstr "你的评论："
 msgid "No notifications match this filter."
 msgstr "没有符合此筛选条件的通知。"
 
+#: src/feature/Notification/NotificationActorCard/NotificationActorCard.svelte
 #: src/feature/Notification/NotificationEntry/NotificationEntry.svelte
 msgid "and a visitor"
 msgid_plural "and # visitors"
 msgstr[0] "等#位访客"
 
-#. 0: formattedDate
+#. 0: formatShortDate(saved)
 #: src/feature/Image/SavedDateBadge/SavedDateBadge.svelte
 msgid "Saved on {0}"
-msgstr ""
+msgstr "保存于 {0}"
 
 #: src/feature/Settings/AutoRedirectSettings/AutoRedirectSettings.svelte
 msgid "None"
@@ -5240,6 +4949,15 @@ msgstr "允许使用电子邮件和密码登录。关闭后，仅可通过 SSO �
 msgid "No sign-in method is configured."
 msgstr "尚未配置任何登录方式。"
 
+#: src/feature/Collection/CollectionDownloadButton/CollectionDownloadButton.svelte
+msgid "Download all as an archive"
+msgstr "将全部内容下载为归档文件"
+
+#: src/feature/Collection/CollectionDownloadButton/CollectionDownloadButton.svelte
+#: src/feature/Collection/CollectionDownloadButton/CollectionDownloadButton.svelte
+msgid "Download all"
+msgstr "全部下载"
+
 #: src/feature/Image/AltText/ImageAltText.svelte
 msgid "Add alt text..."
 msgstr "添加替代文本..."
@@ -5264,3 +4982,96 @@ msgstr "替代文本是对图像的简短文字描述。屏幕阅读器会为看
 #: src/feature/Image/AltText/ImageAltText.svelte
 msgid "For good alt text: describe what the image shows in a sentence or two, starting with the most important detail. Include any important text that appears in the image, and skip “image of” or “picture of”, because screen readers already announce that it's an image."
 msgstr "写好替代文本的建议：用一两句话描述图像的内容，从最重要的细节开始。包含图像中出现的重要文字，并省略“……的图片”或“……的照片”之类的说法，因为屏幕阅读器已经会告知这是一张图片。"
+
+#: src/feature/Analytics/ImageAnalytics.svelte
+#: src/feature/Analytics/UserAnalytics.svelte
+msgid "Could not load analytics"
+msgstr "加载统计数据失败"
+
+#: src/feature/Analytics/LatestUsers.svelte
+msgid "Could not load users"
+msgstr "加载用户失败"
+
+#: src/routes/explore/+page.svelte
+msgid "Explore Gallery"
+msgstr "发现作品"
+
+#: src/routes/upload/+page.svelte
+msgid "This collection is unavailable."
+msgstr "此合集不可用。"
+
+#: src/feeds/core/layout/Failure.svelte
+#: src/routes/collection/[id]/Collection.svelte
+msgid "Could not load items"
+msgstr "加载项目失败"
+
+#: src/feature/Image/PostViewer/PostViewer.svelte
+#: src/feature/Image/PostViewer/PostViewerNavigation.svelte
+#: src/feeds/core/layout/Failure.svelte
+#: src/routes/collection/[id]/Collection.svelte
+msgid "Retry"
+msgstr "重试"
+
+#: src/feature/Collection/CollectionViewPreferences/CollectionViewPreferences.svelte
+msgid "Load more"
+msgstr "加载更多"
+
+#: src/feature/Collection/CollectionViewPreferences/CollectionViewPreferences.svelte
+msgid "Infinite"
+msgstr "无限"
+
+#: src/feature/Image/BookmarkersPanel/BookmarkersPanel.svelte
+msgid "Failed to load bookmarks <0>Retry</0>"
+msgstr "加载收藏失败 <0>重试</0>"
+
+#: src/feature/Image/History/Batch.svelte.ts
+msgid "Failed to reassign tags. Please try again later."
+msgstr "重新分配标签失败，请稍后再试。"
+
+#: src/feature/Image/History/Batch.svelte.ts
+msgid "Failed to reassign collections. Please try again later."
+msgstr "重新分配合集失败，请稍后再试。"
+
+#: src/feature/Image/PostViewer/PostViewer.svelte
+msgid "Image viewer"
+msgstr "图片查看器"
+
+#: src/routes/collection/[id]/Collection.svelte
+msgid "Could not load collection"
+msgstr "加载合集失败"
+
+#: src/routes/info/[id]/+page.svelte
+msgid "Image Details"
+msgstr "图片详情"
+
+#: src/feature/Image/History/Actions/Picker.svelte
+msgid "Unable to apply changes. Please try again."
+msgstr "无法应用更改，请重试。"
+
+#: src/routes/admin/settings/customization/+page.svelte
+msgid "Customization Settings"
+msgstr "自定义设置"
+
+#: src/routes/admin/settings/storage/+page.svelte
+msgid "Storage Settings"
+msgstr "存储设置"
+
+#: src/routes/admin/settings/sso/+page.svelte
+msgid "SSO Settings"
+msgstr "SSO 设置"
+
+#: src/routes/admin/settings/sso/new/+page.svelte
+msgid "Add SSO Provider"
+msgstr "添加 SSO 提供方"
+
+#: src/routes/admin/settings/sso/[id]/edit/+page.svelte
+msgid "Edit SSO Provider"
+msgstr "编辑 SSO 提供方"
+
+#: src/routes/help/faq/+page.svelte
+msgid "FAQ"
+msgstr "常见问题"
+
+#: src/lib/utils/i18n/messages/api.language.ts
+msgid "This was changed by someone else. Reload and try again."
+msgstr "此内容已被他人更改，请刷新页面后重试。"

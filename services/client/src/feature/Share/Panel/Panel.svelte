@@ -1,13 +1,14 @@
 <script lang="ts">
+  import { AccentIcon } from '@slink/feature/Share/AccentIcon';
+  import { Share } from '@slink/feature/Share/State/Context';
   import type { Snippet } from 'svelte';
 
-  import { AccentIcon } from '../AccentIcon';
-  import { setShareControls } from '../State/Context';
-  import type { ShareState } from '../State/State.svelte';
+  import { use } from '@slink/lib/state';
+
   import { panel } from './Panel.theme';
 
   interface Props {
-    state: ShareState;
+    state: Share;
     variant?: 'card' | 'plain';
     icon?: Snippet;
     title?: Snippet;
@@ -28,13 +29,12 @@
     footer,
   }: Props = $props();
 
-  setShareControls(state);
-
   const hasHeader = $derived(
     Boolean(icon) || Boolean(title) || Boolean(description) || Boolean(options),
   );
 
   const theme = $derived(panel({ variant }));
+  use.provide(Share, state);
 </script>
 
 <div class={theme.root()}>

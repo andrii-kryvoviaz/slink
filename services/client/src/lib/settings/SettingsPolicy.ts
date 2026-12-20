@@ -1,53 +1,28 @@
 import type { UserPreferencesResponse } from '@slink/api/Response/User/UserPreferencesResponse';
 
+import type { CookieManager } from '@slink/lib/auth/CookieManager';
 import type { CookiePolicy } from '@slink/lib/auth/CookiePolicy';
 import {
+  type Settings,
   type SettingsKey,
   defaultSettings,
-  defaultViewModes,
-  isViewModeSettingsKey,
+  fields,
+  settingsKeys,
+} from '@slink/lib/settings/Schema';
+import {
   resolveLocale,
   resolveTheme,
-  settingsKeys,
-  supportedViewModes,
 } from '@slink/lib/settings/Settings.enums';
 
-import { deepMerge, isObject } from '@slink/utils/object/deepMerge';
 import { tryJson } from '@slink/utils/string/json';
 
-function withSupportedViewMode(
-  key: SettingsKey,
-  merged: Record<string, unknown>,
-): Record<string, unknown> {
-  if (!isViewModeSettingsKey(key)) {
-    return merged;
-  }
+const timing = { cookie: 31536000 } as const;
 
-  if (supportedViewModes[key].some((mode) => mode === merged.viewMode)) {
-    return merged;
-  }
-
-  return { ...merged, viewMode: defaultViewModes[key] };
-}
-
-function decodeSetting(key: SettingsKey, raw: string | undefined): unknown {
-  const fallback = defaultSettings[key];
-
-  if (raw === undefined || raw === '') {
-    return fallback;
-  }
-
-  const parsed = tryJson(raw);
-
-  if (isObject(fallback) && isObject(parsed)) {
-    return withSupportedViewMode(key, deepMerge(fallback, parsed));
-  }
-
-  if (isObject(fallback)) {
-    return fallback;
-  }
-
-  return parsed;
+function decode<K extends SettingsKey>(
+  key: K,
+  raw: string | undefined,
+): Settings[K] {
+  return fields[key].parse(raw ? tryJson(raw) : undefined);
 }
 
 export const settingsPolicy: CookiePolicy<SettingsKey> = {
@@ -55,20 +30,30 @@ export const settingsPolicy: CookiePolicy<SettingsKey> = {
   name: (key) => `settings.${key}`,
   encode: (value) =>
     typeof value === 'string' ? value : JSON.stringify(value),
-  decode: decodeSetting,
-  options: { maxAge: 31536000, httpOnly: false, sameSite: 'strict' },
+  decode,
+  options: { maxAge: timing.cookie, httpOnly: false, sameSite: 'strict' },
 };
 
-export const resolveSettingsCookies = (
+export const origin = {
+  name: 'settings.account',
+  options: { ...settingsPolicy.options, httpOnly: true },
+} as const;
+
+export function reset(cookies: CookieManager): void {
+  cookies.use(settingsPolicy).clear();
+  cookies.deleteCookie(origin.name);
+}
+
+export function resolveSettingsCookies(
   reader: (name: string) => string | undefined,
-): Record<SettingsKey, unknown> =>
-  settingsKeys.reduce(
-    (acc, key) => {
-      acc[key] = settingsPolicy.decode(key, reader(settingsPolicy.name(key)));
-      return acc;
-    },
-    {} as Record<SettingsKey, unknown>,
-  );
+): Settings {
+  const values = { ...defaultSettings };
+  function read<K extends SettingsKey>(key: K) {
+    values[key] = decode(key, reader(settingsPolicy.name(key)));
+  }
+  settingsKeys.forEach(read);
+  return values;
+}
 
 type AccountSetting = {
   preference: keyof UserPreferencesResponse;

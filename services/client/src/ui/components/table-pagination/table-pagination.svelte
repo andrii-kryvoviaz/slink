@@ -8,10 +8,12 @@
 
   import Icon from '@iconify/svelte';
 
-  import { Key } from '@slink/utils/ui';
+  import { focus } from '@slink/utils/ui';
+  import { Key, blocked } from '@slink/utils/ui/keyboard';
 
   import {
     type TablePaginationVariant,
+    navigation,
     tablePaginationContainerTheme,
     tablePaginationPageButtonTheme,
     tablePaginationPageInputTheme,
@@ -47,8 +49,6 @@
 
   let pageInput = $state('');
   let isInputFocused = $state(false);
-  let hasError = $state(false);
-  let inputRef = $state<HTMLInputElement>();
   let triggerWidth = $state(0);
 
   const currentPage = $derived(currentPageIndex + 1);
@@ -96,13 +96,6 @@
     return 'transparent';
   });
 
-  const navButtonClass = $derived.by(() => {
-    if (variant === 'neutral') {
-      return 'h-8 px-2 text-xs border-0 hover:bg-muted-soft/80';
-    }
-    return 'h-8 px-2 text-xs border-0';
-  });
-
   const hoverCardVariant = $derived.by<'glass' | 'default'>(() => {
     if (variant === 'neutral') return 'default';
     return 'glass';
@@ -142,19 +135,13 @@
     return !isNaN(num) && num >= 1 && num <= totalPages;
   };
 
-  const handlePageInputChange = (e: Event) => {
-    const target = e.target as HTMLInputElement;
-    pageInput = target.value;
-    hasError = !validatePageNumber(target.value);
-  };
+  const hasError = $derived(!validatePageNumber(pageInput));
 
   const handlePageInputSubmit = (e: Event) => {
     e.preventDefault();
     const pageNumber = parseInt(pageInput, 10);
 
     if (isNaN(pageNumber) || pageNumber < 1 || pageNumber > totalPages) {
-      hasError = true;
-      inputRef?.focus();
       return;
     }
 
@@ -172,7 +159,6 @@
   const handleCancelInput = () => {
     pageInput = '';
     isInputFocused = false;
-    hasError = false;
   };
 
   const handleInputKeyDown = (e: KeyboardEvent) => {
@@ -192,25 +178,17 @@
     pageInput = currentPage.toString();
     isInputFocused = true;
   };
-
-  $effect(() => {
-    if (isInputFocused && inputRef) {
-      inputRef.focus();
-      inputRef.select();
-    }
-  });
 </script>
 
 <svelte:window
   onkeydown={(e) => {
-    if (!loading) {
-      if (e.key === Key.ArrowLeft) {
-        e.preventDefault();
-        handlePreviousPage();
-      } else if (e.key === Key.ArrowRight) {
-        e.preventDefault();
-        handleNextPage();
-      }
+    if (loading || blocked(e)) return;
+    if (e.key === Key.ArrowLeft) {
+      e.preventDefault();
+      handlePreviousPage();
+    } else if (e.key === Key.ArrowRight) {
+      e.preventDefault();
+      handleNextPage();
     }
   }}
 />
@@ -225,7 +203,7 @@
             size="sm"
             onclick={handlePreviousPage}
             disabled={!canPreviousPage || loading}
-            class="{navButtonClass} rounded-l-lg rounded-r-none"
+            class={navigation({ variant, side: 'left' })}
             title="Previous page"
           >
             <Icon icon="heroicons:chevron-left" class="h-4 w-4" />
@@ -239,12 +217,11 @@
               >
                 <div class="relative">
                   <input
-                    bind:this={inputRef}
+                    {@attach focus({ select: true })}
                     type="text"
                     inputmode="numeric"
                     pattern="[0-9]*"
                     bind:value={pageInput}
-                    oninput={handlePageInputChange}
                     onblur={handleInputBlur}
                     onkeydown={handleInputKeyDown}
                     class={inputClass}
@@ -295,7 +272,7 @@
             size="sm"
             onclick={handleNextPage}
             disabled={!canNextPage || loading}
-            class="{navButtonClass} rounded-r-lg rounded-l-none"
+            class={navigation({ variant, side: 'right' })}
             title="Next page"
           >
             <Icon icon="heroicons:chevron-right" class="h-4 w-4" />

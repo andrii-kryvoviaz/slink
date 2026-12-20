@@ -7,6 +7,7 @@ namespace Tests\Integration\Http\Collection;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\Test;
+use Slink\Shared\Domain\FileSystem\Storage\Key;
 use Slink\Shared\Domain\FileSystem\Storage\StorageInterface;
 use Tests\Integration\Http\HttpTestCase;
 
@@ -60,7 +61,7 @@ final class CollectionDeleteRerunTest extends HttpTestCase {
     $fileNames = [];
     foreach ($imageIds as $imageId) {
       $fileNames[$imageId] = (string) $connection->fetchOne('SELECT file_name FROM image WHERE uuid = ?', [$imageId]);
-      self::assertNotNull($this->storage()->readImage($fileNames[$imageId]), 'Precondition: the image file exists.');
+      self::assertNotNull($this->storage()->images()->read(Key::parse($fileNames[$imageId])), 'Precondition: the image file exists.');
     }
 
     $connection->executeStatement(
@@ -91,7 +92,7 @@ final class CollectionDeleteRerunTest extends HttpTestCase {
 
     foreach ($imageIds as $imageId) {
       self::assertSame(0, $this->countWhere('image', 'uuid', $imageId), 'Image row must be gone.');
-      self::assertNull($this->storage()->readImage($fileNames[$imageId]), 'Image file must be gone.');
+      self::assertNull($this->storage()->images()->read(Key::parse($fileNames[$imageId])), 'Image file must be gone.');
     }
   }
 }

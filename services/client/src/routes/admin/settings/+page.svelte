@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { Title as PageTitle } from '@slink/feature/Layout';
   import { Subtitle, Title } from '@slink/feature/Text';
 
   import Icon from '@iconify/svelte';
@@ -52,9 +53,7 @@
   ];
 </script>
 
-<svelte:head>
-  <title>Settings | Slink</title>
-</svelte:head>
+<PageTitle name="Settings" />
 
 <div class="flex flex-col w-full px-6 py-6" in:fade={{ duration: 300 }}>
   <div class="mb-8">

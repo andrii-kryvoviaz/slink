@@ -13,6 +13,9 @@ export class CollectionsPage extends BasePage {
   readonly nameInput = this.page.getByPlaceholder(
     'e.g., Summer Vacation, Portfolio',
   );
+  readonly description = this.page.getByPlaceholder(
+    "What's this collection about?",
+  );
   readonly submitButton = this.page.getByRole('button', {
     name: 'Create Collection',
   });
@@ -38,8 +41,8 @@ export class CollectionsPage extends BasePage {
       .getByPlaceholder('e.g., Summer Vacation, Portfolio');
   }
 
-  async openCreateDialog() {
-    await this.clickUntil(this.createButton, this.createDialog);
+  async openCreateDialog(trigger = this.createButton) {
+    await this.clickUntil(trigger, this.nameInput);
   }
 
   async openEditDialog(collectionId: string) {
@@ -57,7 +60,18 @@ export class CollectionsPage extends BasePage {
 
     await input.fill(name);
     await input.press('Enter');
-    await sent;
+    return sent;
+  }
+
+  async createIn(picker: Locator, name: string) {
+    await this.openCreateDialog(
+      picker.getByRole('button', { name: 'Create collection', exact: true }),
+    );
+    const response = await this.submitName(this.nameInput, name, 'POST');
+    expect(response.ok()).toBe(true);
+    await expect(this.nameInput).toBeHidden();
+    const { data }: { data: { id: string } } = await response.json();
+    return data.id;
   }
 
   get deleteMenuItem() {
@@ -87,8 +101,17 @@ export class CollectionsPage extends BasePage {
     });
   }
 
+  cardFor(collectionId: string) {
+    return this.page
+      .locator(`a[href="/collection/${collectionId}"]`)
+      .filter({ has: this.page.getByRole('heading', { level: 3 }) })
+      .locator('..');
+  }
+
   actionsTrigger(collectionId: string) {
-    return this.rowFor(collectionId).getByLabel('Collection actions');
+    return this.rowFor(collectionId)
+      .or(this.cardFor(collectionId))
+      .getByLabel('Collection actions');
   }
 
   async openDeleteConfirmation(collectionId: string) {
@@ -121,9 +144,7 @@ export class CollectionsPage extends BasePage {
     await this.openCreateDialog();
     await this.nameInput.fill(name);
     if (description) {
-      await this.page
-        .getByPlaceholder("What's this collection about?")
-        .fill(description);
+      await this.description.fill(description);
     }
 
     const created = this.page.waitForResponse(

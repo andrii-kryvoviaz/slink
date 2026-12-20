@@ -11,50 +11,36 @@ import type { ColumnDef } from '@tanstack/table-core';
 
 import { bytesToSize } from '#lib/utils/bytesConverter.js';
 
-import type { Tag } from '@slink/api/Resources/TagResource';
 import type { ImageListingItem } from '@slink/api/Response';
-import type { CollectionReference } from '@slink/api/Response/Collection/CollectionResponse';
 
-import type { SelectionState } from '@slink/lib/state/SelectionState.svelte';
+import type { Selection } from '@slink/lib/state/core/selection.svelte';
 
-import HistoryActionsCell from './cells/HistoryActionsCell.svelte';
+import HistoryItemActions from '../HistoryItemActions.svelte';
 import HistoryFileNameCell from './cells/HistoryFileNameCell.svelte';
 import HistorySelectCell from './cells/HistorySelectCell.svelte';
 import HistorySelectHeader from './cells/HistorySelectHeader.svelte';
 import HistoryThumbnailCell from './cells/HistoryThumbnailCell.svelte';
 import TagsCollectionsCell from './cells/TagsCollectionsCell.svelte';
 
-interface HistoryColumnCallbacks {
-  onDelete: (id: string) => void;
-  onCollectionChange: (
-    imageId: string,
-    collections: CollectionReference[],
-  ) => void;
-  onTagChange?: (imageId: string, tags: Tag[]) => void;
-}
-
 export function createHistoryColumns(
-  getSelectionState: () => SelectionState | undefined,
-  getAllItemIds: () => string[],
-  callbacks: HistoryColumnCallbacks,
+  selection: Selection<ImageListingItem>,
+  getItems: () => ImageListingItem[],
 ): ColumnDef<DataTableFeatures, ImageListingItem>[] {
   return [
     {
       id: 'select',
       header: () => {
         return renderComponent(HistorySelectHeader, {
-          get selectionState() {
-            return getSelectionState();
-          },
-          get allIds() {
-            return getAllItemIds();
+          selection,
+          get items() {
+            return getItems();
           },
         });
       },
       cell: ({ row }) => {
         return renderComponent(HistorySelectCell, {
-          itemId: row.original.id,
-          selectionState: getSelectionState(),
+          item: row.original,
+          selection,
         });
       },
       enableHiding: false,
@@ -206,16 +192,7 @@ export function createHistoryColumns(
         className: 'text-right w-[132px]',
       },
       cell: ({ row }) => {
-        return renderComponent(HistoryActionsCell, {
-          item: row.original,
-          onDelete: (id: string) => callbacks.onDelete(id),
-          onCollectionChange: (
-            imageId: string,
-            collections: CollectionReference[],
-          ) => callbacks.onCollectionChange(imageId, collections),
-          onTagChange: (imageId: string, tags: Tag[]) =>
-            callbacks.onTagChange?.(imageId, tags),
-        });
+        return renderComponent(HistoryItemActions, { item: row.original });
       },
     },
   ];

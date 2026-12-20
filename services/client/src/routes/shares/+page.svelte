@@ -1,111 +1,117 @@
 <script lang="ts">
-  import { EmptyState, GhostRows, ShareSkeleton } from '@slink/feature/Layout';
   import {
+    EmptyState,
+    GhostRows,
+    Title as PageTitle,
+    ShareSkeleton,
+  } from '@slink/feature/Layout';
+  import {
+    ActionsCell,
     SharesFilterBar,
-    createShareColumns,
+    columns,
     shareRowClass,
   } from '@slink/feature/Share/MyShares';
   import { Subtitle, Title } from '@slink/feature/Text';
+  import * as Feed from '@slink/feeds/core';
   import { Button } from '@slink/ui/components/button';
   import { DataTable } from '@slink/ui/components/data-table';
-  import { ViewModeLayout } from '@slink/ui/components/view-mode-layout';
 
   import { fade } from 'svelte/transition';
 
-  import { skeleton } from '@slink/lib/actions/skeleton';
-  import { provideSharesFeed } from '@slink/lib/state/SharesFeed.svelte';
+  import type { ShareListItemResponse } from '@slink/api/Response/Share/ShareListItemResponse';
 
-  import type { PageServerData } from './$types';
+  import * as listings from '@slink/lib/state/feed/listings';
+  import { Shares } from '@slink/lib/state/feed/shares.svelte';
 
-  interface Props {
-    data: PageServerData;
-  }
+  import type { PageProps } from './$types';
 
-  let { data }: Props = $props();
+  let { data }: PageProps = $props();
 
-  const feed = provideSharesFeed();
-
-  feed.setScope({});
-  feed.reset();
-  feed.hydrate({ hasItems: data.hasAny });
-
-  const shareColumns = createShareColumns();
+  const shares = new Shares();
+  const { feed } = listings.shares.open(data, { filter: () => shares.scope });
 </script>
 
-<svelte:head>
-  <title>My Shares | Slink</title>
-</svelte:head>
+<PageTitle name="My Shares" />
 
-<main in:fade={{ duration: 500 }} class="min-h-full">
-  <div
-    class="flex flex-col gap-5 px-4 py-6 sm:px-6 w-full"
-    use:skeleton={{ feed }}
-  >
-    <header in:fade={{ duration: 400, delay: 100 }} class="min-w-0">
-      <Title>My Shares</Title>
-      <Subtitle>
-        Manage links you have shared from images and collections
-      </Subtitle>
-    </header>
+{#snippet menu(share: ShareListItemResponse)}
+  <ActionsCell {share} />
+{/snippet}
 
-    <SharesFilterBar {feed} />
+<Feed.Root {feed}>
+  <main in:fade={{ duration: 500 }} class="min-h-full">
+    <div class="flex flex-col gap-5 px-4 py-6 sm:px-6 w-full">
+      <header in:fade={{ duration: 400, delay: 100 }} class="min-w-0">
+        <Title>My Shares</Title>
+        <Subtitle>
+          Manage links you have shared from images and collections
+        </Subtitle>
+      </header>
 
-    <ViewModeLayout
-      {feed}
-      mode="table"
-      pageSizeOptions={[10, 20, 50, 100]}
-      config={{
-        table: {
-          columns: shareColumns,
-        },
-      }}
-    >
-      {#snippet table({ table: sharesTable, feed: tableFeed })}
-        <DataTable
-          table={sharesTable!}
-          isLoading={tableFeed.isLoading}
-          rowClass={shareRowClass}
-        />
-      {/snippet}
-      {#snippet loading()}
-        <ShareSkeleton count={feed.meta.size} />
-      {/snippet}
-      {#snippet empty()}
-        {#if feed.hasActiveFilters}
-          <EmptyState
-            kind="no-results"
-            icon="heroicons:funnel"
-            title="No shares match these filters"
-            description="Try adjusting your filters or search term."
-          >
-            {#snippet action()}
-              <Button
-                variant="outline"
-                size="sm"
-                rounded="lg"
-                onclick={() => feed.resetFilters()}
+      <SharesFilterBar
+        filters={shares.filters}
+        active={shares.active}
+        onChange={shares.change}
+        onClear={() => shares.clear()}
+      />
+
+      <Feed.Layout mode="table">
+        <Feed.Table is="table" columns={columns(menu)}>
+          {#snippet children(sharesTable)}
+            <DataTable
+              table={sharesTable}
+              isLoading={feed.status.loading}
+              rowClass={shareRowClass}
+            />
+          {/snippet}
+        </Feed.Table>
+        <Feed.Toolbar sizes={[10, 20, 50, 100]} />
+        <Feed.Content>
+          {#snippet loading()}
+            <ShareSkeleton count={feed.pages.size} />
+          {/snippet}
+          {#snippet empty()}
+            {#if shares.active > 0}
+              <EmptyState
+                kind="no-results"
+                icon="heroicons:funnel"
+                title="No shares match these filters"
+                description="Try adjusting your filters or search term."
               >
-                Clear filters
-              </Button>
-            {/snippet}
-          </EmptyState>
-        {:else}
-          <EmptyState
-            kind="first-use"
-            title="No shares yet"
-            description="Publish a link from any image or collection to track it here."
-          >
-            {#snippet preview()}
-              <GhostRows />
-            {/snippet}
-            {#snippet action()}
-              <Button variant="primary" size="md" rounded="lg" href="/history">
-                Go to my images
-              </Button>
-            {/snippet}
-          </EmptyState>
-        {/if}
-      {/snippet}
-    </ViewModeLayout>
-  </div>
-</main>
+                {#snippet action()}
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    rounded="lg"
+                    onclick={() => shares.clear()}
+                  >
+                    Clear filters
+                  </Button>
+                {/snippet}
+              </EmptyState>
+            {:else}
+              <EmptyState
+                kind="first-use"
+                title="No shares yet"
+                description="Publish a link from any image or collection to track it here."
+              >
+                {#snippet preview()}
+                  <GhostRows />
+                {/snippet}
+                {#snippet action()}
+                  <Button
+                    variant="primary"
+                    size="md"
+                    rounded="lg"
+                    href="/history"
+                  >
+                    Go to my images
+                  </Button>
+                {/snippet}
+              </EmptyState>
+            {/if}
+          {/snippet}
+        </Feed.Content>
+      </Feed.Layout>
+    </div>
+  </main>
+</Feed.Root>

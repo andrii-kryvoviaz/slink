@@ -1,36 +1,30 @@
 import { AbstractResource } from '@slink/api/AbstractResource';
-import type {
-  BookmarkListingResponse,
-  BookmarkStatusResponse,
-  BookmarkersResponse,
-} from '@slink/api/Response';
+import {
+  type BookmarkStatusResponse,
+  bookmarked,
+  bookmarkers,
+  bookmarks,
+  removed,
+} from '@slink/api/Response/Bookmark/BookmarkResponse';
 
-export interface BookmarkToggleResponse {
-  isBookmarked: boolean;
-  bookmarkCount: number;
-}
+export type BookmarkToggleResponse = BookmarkStatusResponse;
 
 export class BookmarkResource extends AbstractResource {
-  public async addBookmark(imageId: string): Promise<BookmarkToggleResponse> {
-    return this.post(`/image/${imageId}/bookmark`);
+  public addBookmark(imageId: string) {
+    return this.post(`/image/${imageId}/bookmark`, { response: bookmarked });
   }
 
-  public async removeBookmark(
-    imageId: string,
-  ): Promise<BookmarkToggleResponse | undefined> {
-    return this.delete(`/image/${imageId}/bookmark`);
+  public removeBookmark(imageId: string) {
+    return this.delete(`/image/${imageId}/bookmark`, { response: removed });
   }
 
-  public async getBookmarkStatus(
-    imageId: string,
-  ): Promise<BookmarkStatusResponse> {
-    return this.get(`/image/${imageId}/bookmark/status`);
+  public getBookmarkStatus(imageId: string) {
+    return this.get(`/image/${imageId}/bookmark/status`, {
+      response: bookmarked,
+    });
   }
 
-  public async getUserBookmarks(
-    limit: number = 10,
-    cursor?: string,
-  ): Promise<BookmarkListingResponse> {
+  public getUserBookmarks(limit: number = 10, cursor?: string) {
     const searchParams = new URLSearchParams({
       limit: limit.toString(),
     });
@@ -39,19 +33,16 @@ export class BookmarkResource extends AbstractResource {
       searchParams.append('cursor', cursor);
     }
 
-    return this.get(`/bookmarks?${searchParams.toString()}`);
+    return this.get(`/bookmarks?${searchParams.toString()}`, {
+      response: bookmarks,
+    });
   }
 
-  public async exists(): Promise<boolean> {
-    const response = await this.get<{ exists: boolean }>('/bookmarks/exists');
-    return response.exists;
-  }
-
-  public async getImageBookmarkers(
+  public getImageBookmarkers(
     imageId: string,
     limit: number = 10,
     cursor?: string,
-  ): Promise<BookmarkersResponse> {
+  ) {
     const searchParams = new URLSearchParams({
       limit: limit.toString(),
     });
@@ -60,6 +51,9 @@ export class BookmarkResource extends AbstractResource {
       searchParams.append('cursor', cursor);
     }
 
-    return this.get(`/image/${imageId}/bookmarkers?${searchParams.toString()}`);
+    return this.get(
+      `/image/${imageId}/bookmarkers?${searchParams.toString()}`,
+      { response: bookmarkers },
+    );
   }
 }

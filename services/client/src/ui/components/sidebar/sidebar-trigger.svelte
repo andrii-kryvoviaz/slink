@@ -1,22 +1,24 @@
 <script lang="ts">
   import PanelLeftIcon from '@lucide/svelte/icons/panel-left';
-  import { Button } from '@slink/ui/components/button/index.js';
-  import type { ComponentProps } from 'svelte';
+  import {
+    Button,
+    type ButtonAttributes,
+  } from '@slink/ui/components/button/index.js';
+
+  import { use } from '@slink/lib/state';
 
   import { cn } from '@slink/utils/ui/index.js';
 
-  import { useSidebar } from './context.svelte.js';
+  import { Sidebar } from './context.svelte.js';
 
   let {
     ref = $bindable(null),
     class: className,
     onclick,
     ...restProps
-  }: ComponentProps<typeof Button> & {
-    onclick?: (e: MouseEvent) => void;
-  } = $props();
+  }: ButtonAttributes = $props();
 
-  const sidebar = useSidebar();
+  const current = use(Sidebar);
 </script>
 
 <Button
@@ -29,7 +31,7 @@
   type="button"
   onclick={(e) => {
     onclick?.(e);
-    sidebar.toggle();
+    current.toggle();
   }}
   {...restProps}
 >

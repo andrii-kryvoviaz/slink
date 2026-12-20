@@ -160,7 +160,7 @@ export const createAppSidebarItems = (options?: {
         },
         {
           id: 'github',
-          title: 'GitHub',
+          title: /* @wc-ignore */ 'GitHub',
           icon: 'ph:github-logo',
           href: `https://github.com/${GITHUB.REPO_OWNER}/${GITHUB.REPO_NAME}`,
         },

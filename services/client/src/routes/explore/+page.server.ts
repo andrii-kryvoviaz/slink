@@ -1,22 +1,23 @@
-import { graceful } from '@slink/utils/async/graceful';
-import { urlParamUtils } from '@slink/utils/url';
+import { policies } from '@slink/lib/server/access/policies';
+import { first } from '@slink/lib/server/listing';
+import { searchFilter } from '@slink/lib/state/core/url/search';
+import * as listings from '@slink/lib/state/feed/listings';
 
 import type { PageServerLoad } from './$types';
 
-export const load: PageServerLoad = async ({ parent, locals, url }) => {
-  await parent();
+export const _access = policies.open;
 
-  const hasAny = await graceful(
-    () =>
-      locals.api.image.existsPublicImages(
-        urlParamUtils.fromPage(url).searchFilter(),
-      ),
-    true,
-  );
-
-  return {
-    user: locals.user,
-    globalSettings: locals.globalSettings,
-    hasAny,
-  };
+export const load: PageServerLoad = async ({
+  parent,
+  locals,
+  url,
+  untrack,
+}) => {
+  const { user } = locals;
+  const filter = untrack(() => searchFilter.read(url));
+  const [, listing] = await Promise.all([
+    parent(),
+    first(listings.explore, filter),
+  ]);
+  return { user, listing, filter, globalSettings: locals.globalSettings };
 };

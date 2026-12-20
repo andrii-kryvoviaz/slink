@@ -1,83 +1,50 @@
 <script lang="ts">
-  import { ApiClient } from '@slink/api';
-  import { BannerContainer } from '@slink/feature/Layout';
-  import * as Share from '@slink/feature/Share';
-  import type { ShareState } from '@slink/feature/Share';
+  import { BannerContainer, Title } from '@slink/feature/Layout';
   import {
     CollectionPrompt,
     ExifBanner,
     GuestBanner,
     Success,
-    useExifNotice,
   } from '@slink/feature/Upload';
+  import Publication from '@slink/feature/Upload/CollectionPrompt/Publication.svelte';
+  import { Exif } from '@slink/feature/Upload/ExifBanner/ExifNoticeState.svelte';
   import * as UploadProgress from '@slink/feature/Upload/Progress';
-  import * as Uploader from '@slink/feature/Upload/Uploader';
+  import * as Picker from '@slink/feature/Upload/Uploader';
   import { Button } from '@slink/ui/components/button';
-  import { untrack } from 'svelte';
+  import { onMount } from 'svelte';
 
+  import { goto } from '$app/navigation';
   import { page } from '$app/state';
   import Icon from '@iconify/svelte';
   import { fade } from 'svelte/transition';
 
-  import { useUploadPageState } from '@slink/lib/state/UploadPageState.svelte';
+  import { account } from '@slink/lib/auth/account.svelte';
+  import { features } from '@slink/lib/settings';
+  import { use } from '@slink/lib/state';
+  import { Uploader } from '@slink/lib/state/upload/Uploader.svelte';
 
-  import type { PageData } from './$types';
+  import type { PageProps } from './$types';
 
-  interface Props {
-    data: PageData;
-  }
+  let props: PageProps = $props();
 
-  let { data }: Props = $props();
-
-  let canSignUp = $derived(
-    !!data.globalSettings?.user?.allowRegistration &&
-      !!data.globalSettings?.user?.localAuthEnabled,
-  );
-
-  const uploadState = useUploadPageState(data, new URL(page.url.href));
-
-  const exifNotice = useExifNotice();
-
-  let share: ShareState | null = $state(null);
-  let lastSharedCollectionId: string | null = $state(null);
-
-  $effect(() => {
-    const collection = uploadState.createdCollection;
-
-    untrack(() => {
-      if (!collection) {
-        share = null;
-        lastSharedCollectionId = null;
-        return;
-      }
-
-      if (collection.id === lastSharedCollectionId) {
-        return;
-      }
-
-      lastSharedCollectionId = collection.id;
-      share = Share.createShare({
-        fetchShare: () => ApiClient.collection.share(collection.id),
-      });
+  const upload = use(Uploader);
+  onMount(() => {
+    const target = upload.target;
+    if (target.kind === 'none') return;
+    const url = new URL(page.url.href);
+    if (url.searchParams.get('collection') !== target.id) return;
+    url.searchParams.delete('collection');
+    void goto(url, {
+      shallow: true,
+      replace: true,
+      state: { ...page.state, upload: target.id },
     });
   });
 
-  const completedCount = $derived(
-    uploadState.uploads.filter((upload) => upload.status === 'completed')
-      .length,
-  );
-  const failedCount = $derived(
-    uploadState.uploads.filter((upload) => upload.status === 'error').length,
-  );
-  const isCompleted = $derived(
-    completedCount + failedCount === uploadState.uploads.length,
-  );
-  const hasErrors = $derived(failedCount > 0);
+  const exifNotice = use(Exif);
 </script>
 
-<svelte:head>
-  <title>Upload | Slink</title>
-</svelte:head>
+<Title name="Upload" />
 
 <div class="min-h-full">
   <div class="container mx-auto p-6 pt-16">
@@ -85,46 +52,48 @@
       in:fade={{ duration: 500, delay: 100 }}
       class="w-full max-w-2xl mx-auto"
     >
-      {#if uploadState.showSuccess}
+      {#if upload.success}
         <Success
-          onUploadAnother={() => uploadState.dismissSuccess()}
-          isGuestUser={!data.user}
-          {canSignUp}
+          onUploadAnother={() => upload.reset()}
+          isGuestUser={!account.signed}
+          canSignUp={features.registration}
         />
       {:else}
-        {@const showGuestNotice = !data.user}
-        {#if showGuestNotice || exifNotice.visible}
+        {#if !account.signed || exifNotice.visible}
           <BannerContainer class="mb-8">
-            {#if showGuestNotice}
-              <GuestBanner
-                allowGuestUploads={data.globalSettings?.access
-                  ?.allowGuestUploads}
-              />
+            {#if !account.signed}
+              <GuestBanner />
             {/if}
 
             <ExifBanner />
           </BannerContainer>
         {/if}
 
-        {#if uploadState.isMultiUpload}
+        {#if upload.multiple}
           <div class="space-y-3">
-            {#if uploadState.showCollectionBanner}
-              <CollectionPrompt
-                count={completedCount}
-                created={uploadState.createdCollection}
-                pending={uploadState.collectionPending}
-                {share}
-                onCreate={(name) => uploadState.createCollection(name)}
-                onView={() => uploadState.handleViewCreatedCollection()}
-              />
+            {#if upload.banner}
+              {#if upload.collection}
+                {#key upload.collection.id}
+                  <Publication
+                    count={upload.completed}
+                    created={upload.collection}
+                    pending={upload.saving}
+                    onView={() => upload.open()}
+                  />
+                {/key}
+              {:else}
+                <CollectionPrompt
+                  count={upload.completed}
+                  pending={upload.saving}
+                  onCreate={(name) => upload.combine(name)}
+                  onView={() => upload.open()}
+                />
+              {/if}
             {/if}
-            <UploadProgress.Root
-              items={uploadState.uploads}
-              class="space-y-6 p-6"
-            >
+            <UploadProgress.Root items={upload.uploads} class="space-y-6 p-6">
               <UploadProgress.Header>
                 <UploadProgress.Title>
-                  {#if isCompleted}
+                  {#if upload.settled}
                     Complete
                   {:else}
                     Uploading
@@ -133,26 +102,27 @@
                 <UploadProgress.Summary />
 
                 {#snippet actions()}
-                  {#if isCompleted && hasErrors}
+                  {#if upload.settled && upload.failed > 0}
                     <Button
                       variant="soft-red"
                       size="sm"
                       rounded="full"
                       spacing="relaxed"
-                      onclick={() => uploadState.handleRetryFailedUploads()}
+                      disabled={upload.saving}
+                      onclick={() => upload.retry()}
                     >
                       <Icon icon="ph:arrow-clockwise" class="w-4 h-4" />
                       Retry Failed
                     </Button>
                   {/if}
 
-                  {#if !isCompleted}
+                  {#if !upload.settled}
                     <Button
                       variant="glass"
                       size="sm"
                       rounded="full"
                       spacing="relaxed"
-                      onclick={() => uploadState.handleCancelMultiUpload()}
+                      onclick={() => upload.cancel()}
                     >
                       <Icon icon="ph:x" class="w-4 h-4" />
                       Cancel
@@ -163,7 +133,7 @@
                       size="sm"
                       rounded="full"
                       spacing="relaxed"
-                      onclick={() => uploadState.handleGoBackToUploadForm()}
+                      onclick={() => upload.reset()}
                     >
                       <Icon icon="ph:upload-simple" class="w-4 h-4" />
                       Upload more
@@ -184,16 +154,14 @@
 
               <UploadProgress.List>
                 <UploadProgress.Footer
-                  onViewAll={uploadState.showViewUploads
-                    ? () => uploadState.handleViewUploads()
-                    : undefined}
+                  onViewAll={upload.history ? () => upload.view() : undefined}
                 />
               </UploadProgress.List>
             </UploadProgress.Root>
           </div>
-        {:else if uploadState.singleUploadItem}
+        {:else if upload.single}
           <UploadProgress.Root
-            items={[uploadState.singleUploadItem]}
+            items={[upload.single]}
             class="flex min-h-64 flex-col items-center justify-center p-6 text-center"
           >
             <div class="absolute top-4 right-4">
@@ -202,7 +170,7 @@
                 size="sm"
                 rounded="full"
                 spacing="relaxed"
-                onclick={() => uploadState.handleCancelSingleUpload()}
+                onclick={() => upload.cancel()}
               >
                 <Icon icon="ph:x" class="w-4 h-4" />
                 Cancel
@@ -219,27 +187,24 @@
           </UploadProgress.Root>
         {:else}
           <div class="space-y-4">
-            <Uploader.Root
-              disabled={uploadState.disabled}
+            {#if upload.target.kind === 'unavailable'}
+              <p role="alert">This collection is unavailable.</p>
+            {/if}
+            <Picker.Root
+              disabled={upload.disabled}
               allowMultiple={true}
-              allowedMimeTypes={data.uploadPolicy.allowedMimeTypes}
-              allowedFormats={data.uploadPolicy.allowedFormatLabels}
-              maxSize={data.uploadPolicy.maxSize}
-              onchange={(files) => uploadState.handleUpload(files)}
+              allowedMimeTypes={props.data.uploadPolicy.allowedMimeTypes}
+              allowedFormats={props.data.uploadPolicy.allowedFormatLabels}
+              maxSize={props.data.uploadPolicy.maxSize}
+              onchange={(files) => upload.start(files)}
             >
-              <Uploader.Idle />
-            </Uploader.Root>
+              <Picker.Idle />
+            </Picker.Root>
 
-            <Uploader.Toolbar
-              disabled={uploadState.disabled}
-              processing={uploadState.processing}
-              selectedTags={uploadState.selectedTags}
-              selectedCollections={uploadState.selectedCollections}
-              visibility={data.uploadPolicy.defaultVisibility ?? 'private'}
-              allowOnlyPublicImages={data.uploadPolicy.allowOnlyPublicImages}
-              onTagsChange={(tags) => uploadState.setSelectedTags(tags)}
-              onCollectionsChange={(collections) =>
-                uploadState.setSelectedCollections(collections)}
+            <Picker.Toolbar
+              disabled={upload.disabled}
+              bind:tags={upload.tags}
+              bind:collections={upload.collections}
             />
           </div>
         {/if}

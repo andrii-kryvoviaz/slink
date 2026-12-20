@@ -1,3 +1,4 @@
+import { live, visit } from '@e2e/helpers/ssr';
 import { type Page, type Response, expect } from '@playwright/test';
 
 import { BasePage } from './BasePage';
@@ -27,12 +28,17 @@ export class LoginPage extends BasePage {
   }
 
   async goto() {
-    await this.page.goto(LoginPage.URL);
+    await visit(this.page, LoginPage.URL);
   }
 
   async login(username: string, password: string) {
     await this.goto();
     await this.heading.waitFor({ state: 'visible' });
+    await live(this.page);
+    return await this.enter(username, password);
+  }
+
+  async enter(username: string, password: string) {
     await this.usernameInput.fill(username);
     await this.fillField(this.passwordInput, password);
     return await this.submit(this.submitButton);

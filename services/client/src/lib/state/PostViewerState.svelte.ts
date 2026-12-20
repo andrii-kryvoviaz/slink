@@ -1,248 +1,176 @@
 import { ApiClient } from '@slink/api';
 
-import { replaceState } from '$app/navigation';
+import { SvelteSet } from 'svelte/reactivity';
 
-import type { MediaItem } from '@slink/lib/state/MediaFeedAdapter';
-import { useState } from '@slink/lib/state/core/ContextAwareState';
+import type { ImageListingItem } from '@slink/api/Response';
 
-export interface PostViewerFeed {
-  items: MediaItem[];
-  hasMore: boolean;
-  isDirty: boolean;
-  isLoading: boolean;
-  updateItem(item: MediaItem, updates: Partial<MediaItem>): void;
-  nextPage(): Promise<void>;
+import { unavailable } from '@slink/lib/state/core/access';
+import type { Feed } from '@slink/lib/state/core/feed/Feed.svelte';
+import { close } from '@slink/lib/state/scope';
+import type { Link } from '@slink/lib/state/viewer/Link';
+
+import type { Direction } from '@slink/utils/ui/keyboard';
+
+export type MediaItem = ImageListingItem;
+
+export interface MediaFeed {
+  readonly media: MediaItem[];
+  readonly feed: Pick<
+    Feed<object, unknown>,
+    'ready' | 'more' | 'next' | 'retry' | 'status' | 'pages'
+  >;
+  readonly link: Link;
 }
-export type PostViewerSource = 'public' | 'collection';
 
-class PostViewerState {
-  private _isOpen: boolean = $state(false);
-  private _currentItemId: string | null = $state(null);
-  private _feed: PostViewerFeed | null = $state(null);
-  private _standaloneItem: MediaItem | null = $state(null);
-  private _lastFetchedPostId: string | null = null;
-  private _prefetchThreshold: number = 3;
-  private _prefetchCount: number = 2;
-  private _source: PostViewerSource = $state('public');
-  private _currentIndex: number = $derived(
-    this.items.findIndex((item) => item.id === this._currentItemId),
+type Source = Pick<MediaFeed, 'media'> & Partial<Pick<MediaFeed, 'feed'>>;
+
+function appendable(feed: MediaFeed['feed'] | undefined) {
+  return Boolean(feed?.ready && feed.more);
+}
+
+const limits = { render: 1, preload: 2, remaining: 3 } as const;
+
+export class Viewer {
+  private selection = $state.raw<{ source: Source; id: string }>();
+  private opened = $state(false);
+  private request = $state.raw<{ id: string; phase: 'loading' | 'failed' }>();
+  readonly failed = $derived(this.request?.phase === 'failed');
+
+  private readonly rows = $derived(this.selection?.source.media ?? []);
+  private readonly index = $derived(
+    this.rows.findIndex((item) => item.id === this.selection?.id),
+  );
+  readonly current = $derived(this.rows[this.index] ?? null);
+  readonly items = $derived(this.range(limits.render));
+  readonly collapsed = new SvelteSet<string>();
+  readonly selected = $derived(Boolean(this.selection));
+  readonly navigation = $derived(Boolean(this.selection?.source.feed));
+  readonly hasPrev = $derived(this.index > 0);
+  readonly hasNext = $derived(
+    this.index >= 0 &&
+      (this.index < this.rows.length - 1 ||
+        appendable(this.selection?.source.feed)),
   );
 
-  get isOpen(): boolean {
-    return this._isOpen;
+  readonly retry = $derived.by(() => {
+    const feed = this.selection?.source.feed;
+    if (this.hasNext || !feed || feed.status.error === undefined) return;
+    if (this.rows.length) return feed.retry;
+  });
+
+  readonly adjacent = $derived(
+    this.opened
+      ? this.range(limits.preload).filter(
+          (item) => item.id !== this.selection?.id,
+        )
+      : [],
+  );
+
+  constructor(private readonly input: MediaFeed) {
+    close(this.destroy);
   }
 
-  get currentIndex(): number {
-    return this._currentIndex;
+  get isOpen() {
+    return this.opened;
   }
 
-  get items(): MediaItem[] {
-    return this._feed?.items ?? [];
-  }
-
-  get currentItem(): MediaItem | null {
-    if (this._standaloneItem) return this._standaloneItem;
-    return this.items[this._currentIndex] ?? null;
-  }
-
-  get isStandaloneMode(): boolean {
-    return this._standaloneItem !== null;
-  }
-
-  get source(): PostViewerSource {
-    return this._source;
-  }
-
-  get isCollectionContext(): boolean {
-    return this._source === 'collection';
-  }
-
-  get hasNext(): boolean {
-    if (this._standaloneItem || this._currentIndex < 0) return false;
-    return (
-      this._currentIndex < this.items.length - 1 ||
-      (this._feed?.hasMore ?? false)
+  private range(radius: number) {
+    if (this.index < 0) return [];
+    return this.rows.slice(
+      Math.max(0, this.index - radius),
+      this.index + radius + 1,
     );
   }
 
-  get hasPrev(): boolean {
-    if (this._standaloneItem) return false;
-    return this._currentIndex > 0;
+  open(id: string) {
+    return this.select(
+      this.input,
+      this.input.media.findIndex((item) => item.id === id),
+    );
   }
 
-  get totalItems(): number {
-    return this.items.length;
-  }
-
-  setFeed(feed: PostViewerFeed, source: PostViewerSource = 'public'): void {
-    if (this._feed === feed) return;
-    this._feed = feed;
-    this._currentItemId = null;
-    this._lastFetchedPostId = null;
-    this._standaloneItem = null;
-    this._source = source;
-  }
-
-  updateCurrentItem(updates: Partial<MediaItem>): void {
-    if (!this._feed || !this.currentItem) return;
-    this._feed.updateItem(this.currentItem, updates);
-  }
-
-  open(index: number = 0): void {
-    this._standaloneItem = null;
-    this._lastFetchedPostId = null;
-    const currentIndex = Math.max(0, Math.min(index, this.items.length - 1));
-    this._currentItemId = this.items[currentIndex]?.id ?? null;
-    this._isOpen = true;
-    this.updateUrl();
-    this.prefetchAdjacent();
-    this.checkAndLoadMore();
-  }
-
-  close(): void {
-    this._isOpen = false;
-    this._currentItemId = null;
-    this._standaloneItem = null;
-    this._lastFetchedPostId = null;
-  }
-
-  goToIndex(index: number): void {
-    if (index < 0 || index >= this.items.length) return;
-    this._currentItemId = this.items[index].id;
-    this.updateUrl();
-    this.prefetchAdjacent();
-    this.checkAndLoadMore();
-  }
-
-  next(): void {
-    if (this.hasNext) this.goToIndex(this._currentIndex + 1);
-  }
-
-  prev(): void {
-    if (this.hasPrev) this.goToIndex(this._currentIndex - 1);
-  }
-
-  private updateUrl(): void {
-    const item = this.currentItem;
-    if (!item) return;
-
-    const url = new URL(window.location.href);
-    url.searchParams.set('post', item.id);
-    replaceState(url, {});
-  }
-
-  clearUrlParam(): Promise<void> {
-    const url = new URL(window.location.href);
-    url.searchParams.delete('post');
-    url.searchParams.delete('comment');
-    return replaceState(url, {});
-  }
-
-  openFromUrl(): boolean {
-    const url = new URL(window.location.href);
-    const postId = url.searchParams.get('post');
-    if (!postId) return false;
-
-    const index = this.items.findIndex((item) => item.id === postId);
-    if (index !== -1) {
-      this.open(index);
-      return true;
+  move(direction: Direction) {
+    if (!this.opened || !this.selection || this.index < 0) return false;
+    const step = direction === 'next' ? 1 : -1;
+    if (direction === 'next' && this.index === this.rows.length - 1) {
+      void this.advance(this.selection);
+      return false;
     }
-    return false;
+    return this.select(this.selection.source, this.index + step);
   }
 
-  async openFromUrlAsync(): Promise<boolean> {
-    const url = new URL(window.location.href);
-    const postId = url.searchParams.get('post');
-    const feedHasLoaded = this._feed?.isDirty ?? false;
-
-    if (!postId) return false;
-
-    const index = this.items.findIndex((item) => item.id === postId);
-
-    if (index !== -1) {
-      if (this._standaloneItem?.id === postId) {
-        this._standaloneItem = null;
-        this._lastFetchedPostId = null;
-      }
-      this.open(index);
-      return true;
+  private async advance(selection: NonNullable<typeof this.selection>) {
+    const { feed } = selection.source;
+    const visited = new Set<string>();
+    while (feed && appendable(feed)) {
+      const cursor = feed.pages.nextCursor;
+      if (!cursor || visited.has(cursor)) return;
+      visited.add(cursor);
+      await feed.next();
+      if (!this.opened || this.selection !== selection || this.index < 0)
+        return;
+      if (this.select(selection.source, this.index + 1)) return;
     }
-
-    if (this._standaloneItem?.id === postId) {
-      this._isOpen = true;
-      return true;
-    }
-
-    if (!feedHasLoaded) return false;
-
-    if (this._lastFetchedPostId === postId) return false;
-
-    this._lastFetchedPostId = postId;
-
-    const response = await this._fetchStandalone(postId);
-    if (response && response.id) {
-      this._standaloneItem = response;
-      this._isOpen = true;
-      return true;
-    }
-
-    this.clearUrlParam();
-    return false;
   }
 
-  private async _fetchStandalone(postId: string): Promise<MediaItem | null> {
+  private select(source: Source, index: number) {
+    const item = source.media[index];
+    if (!item) return false;
+
+    this.request = undefined;
+    this.selection = { source, id: item.id };
+    this.opened = true;
+    void this.input.link.write(item.id);
+
+    const remaining = source.media.length - index - 1;
+    if (remaining <= limits.remaining && appendable(source.feed)) {
+      void source.feed?.next();
+    }
+    return true;
+  }
+
+  dismiss = () => {
+    this.request = undefined;
+    this.opened = false;
+    return this.input.link.write();
+  };
+
+  clear() {
+    this.selection = undefined;
+    this.collapsed.clear();
+  }
+
+  destroy = () => {
+    this.input.link.cancel();
+    this.request = undefined;
+    this.opened = false;
+    this.clear();
+  };
+
+  retryLink = () => {
+    this.request = undefined;
+    return this.restore(this.input.link.post);
+  };
+
+  async restore(id: string | null, ready = true) {
+    if (this.request?.id === id) return;
+    this.request = undefined;
+    if (!id || !ready || this.input.link.post !== id) return;
+    if (this.open(id)) return;
+
+    const request = { id, phase: 'loading' } as const;
+    this.request = request;
+    const current = () =>
+      this.request === request && this.input.link.post === id;
     try {
-      return await ApiClient.image.getPublicImageById(postId);
-    } catch {
-      return null;
-    }
-  }
-
-  private prefetchAdjacent(): void {
-    for (let i = 1; i <= this._prefetchCount; i++) {
-      const nextIndex = this._currentIndex + i;
-      const prevIndex = this._currentIndex - i;
-
-      if (nextIndex < this.items.length) {
-        this.prefetchImage(this.items[nextIndex]);
-      }
-      if (prevIndex >= 0) {
-        this.prefetchImage(this.items[prevIndex]);
-      }
-    }
-  }
-
-  private prefetchImage(item: MediaItem): void {
-    const link = document.createElement('link');
-    link.rel = 'preload';
-    link.as = 'image';
-    link.href = item.url;
-
-    const existingLink = document.querySelector(`link[href="${link.href}"]`);
-    if (!existingLink) {
-      document.head.appendChild(link);
-    }
-  }
-
-  private async checkAndLoadMore(): Promise<void> {
-    if (!this._feed) return;
-
-    const remainingItems = this.items.length - this._currentIndex - 1;
-    if (
-      remainingItems <= this._prefetchThreshold &&
-      this._feed.hasMore &&
-      !this._feed.isLoading
-    ) {
-      await this._feed.nextPage();
+      const image = await ApiClient.image.getPublicImageById(id);
+      if (current()) this.select({ media: [image] }, 0);
+    } catch (cause) {
+      if (!current()) return;
+      if (unavailable(cause)) return this.input.link.write();
+      this.request = { id, phase: 'failed' };
+    } finally {
+      if (this.request === request) this.request = undefined;
     }
   }
 }
-
-const POST_VIEWER_STATE = Symbol('PostViewerState');
-
-const postViewerState = new PostViewerState();
-
-export const usePostViewerState = (): PostViewerState => {
-  return useState<PostViewerState>(POST_VIEWER_STATE, postViewerState);
-};

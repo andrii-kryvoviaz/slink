@@ -1,12 +1,14 @@
 import { page } from '$app/state';
 
-export class ExifNoticeState {
+import { account } from '@slink/lib/auth/account.svelte';
+
+export class Exif {
   get metadataKept(): boolean {
     return !(page.data.uploadPolicy?.stripExif ?? true);
   }
 
   get canAdjustPreferences(): boolean {
-    return Boolean(page.data.user);
+    return account.signed;
   }
 
   get visible(): boolean {
@@ -14,11 +16,6 @@ export class ExifNoticeState {
   }
 
   dismiss(): void {
-    const settings = page.data.settings;
-    settings.banners = { ...settings.banners, hideExifKeptNotice: true };
+    page.data.settings.banners.hideExifKeptNotice = true;
   }
 }
-
-const exifNotice = new ExifNoticeState();
-
-export const useExifNotice = (): ExifNoticeState => exifNotice;

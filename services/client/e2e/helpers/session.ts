@@ -1,6 +1,7 @@
 import {
   type Browser,
   type BrowserContext,
+  type Page,
   expect,
   test,
 } from '@playwright/test';
@@ -38,4 +39,14 @@ export async function signInContext(
   expect(cookieNames, `sign-in of ${account.username}`).toContain('sessionId');
 
   return context;
+}
+
+export async function logOut(page: Page) {
+  await page.evaluate(() => {
+    const form = document.createElement('form');
+    form.method = 'POST';
+    form.action = '/profile/logout';
+    document.body.appendChild(form);
+    form.requestSubmit();
+  });
 }

@@ -1,6 +1,11 @@
 <script lang="ts">
   import { getLicenseLabels } from '@slink/feature/Image';
-  import { Loader, ThemePicker, ThemePreview } from '@slink/feature/Layout';
+  import {
+    Loader,
+    Title as PageTitle,
+    ThemePicker,
+    ThemePreview,
+  } from '@slink/feature/Layout';
   import { SettingItem, SettingsSection } from '@slink/feature/Settings';
   import { Notice, Subtitle, Title } from '@slink/feature/Text';
   import { Select } from '@slink/ui/components';
@@ -8,7 +13,6 @@
   import { Switch } from '@slink/ui/components/switch';
 
   import { enhance } from '$app/forms';
-  import { page } from '$app/state';
   import Icon from '@iconify/svelte';
   import { fade } from 'svelte/transition';
 
@@ -17,43 +21,40 @@
   import type { User } from '@slink/lib/auth/Type/User';
   import { LandingPage } from '@slink/lib/enum/LandingPage';
   import type { License } from '@slink/lib/enum/License';
-  import { Locale, resolveTheme } from '@slink/lib/settings/Settings.enums';
+  import { features } from '@slink/lib/settings';
+  import { Locale } from '@slink/lib/settings/Settings.enums';
   import type { UploadPolicy } from '@slink/lib/settings/UploadPolicy';
   import { themes } from '@slink/lib/settings/themes.svelte';
-  import { applyLocale } from '@slink/lib/utils/i18n';
-  import { messages } from '@slink/lib/utils/i18n/messages/toast.language';
+  import { use } from '@slink/lib/state';
 
-  import { withLoadingState } from '@slink/utils/form/withLoadingState';
-  import { useWritable } from '@slink/utils/store/contextAwareStore';
-  import { toast } from '@slink/utils/ui/toast-sonner.svelte';
-
-  import { PreferencesPageState } from './PreferencesPageState.svelte';
+  import type { ActionData } from './$types';
+  import { Editor } from './Editor.svelte';
 
   interface PageData {
     user: User;
     preferences: UserPreferencesResponse | null;
     licenses: License[];
-    licensingEnabled: boolean;
     uploadPolicy: UploadPolicy;
   }
 
   interface Props {
+    form: ActionData;
     data: PageData;
   }
 
-  let { data }: Props = $props();
+  let { data, form }: Props = $props();
 
-  const { settings } = page.data;
-  const formState = new PreferencesPageState(data.preferences);
-
-  formState.onChanged('locale', (locale) =>
-    applyLocale(locale as Locale, settings),
-  );
-
-  let licenses = $derived(data.licenses);
+  const formState = use(Editor, {
+    get form() {
+      return form;
+    },
+    get preferences() {
+      return data.preferences;
+    },
+  });
 
   let selectedLicenseInfo = $derived(
-    licenses.find((l) => l.id === formState.license),
+    data.licenses.find((l) => l.id === formState.license),
   );
 
   const visibilityOptions = [
@@ -73,26 +74,20 @@
   ];
 
   const localeOptions = [
-    { value: Locale.EN, label: 'English' },
-    { value: Locale.DE, label: 'Deutsch' },
-    { value: Locale.ES, label: 'Español' },
-    { value: Locale.FR, label: 'Français' },
-    { value: Locale.IT, label: 'Italiano' },
-    { value: Locale.PL, label: 'Polski' },
-    { value: Locale.UK, label: 'Українська' },
-    { value: Locale.JA, label: '日本語' },
-    { value: Locale.ZH, label: '中文' },
+    { value: Locale.EN, label: /* @wc-ignore */ 'English' },
+    { value: Locale.DE, label: /* @wc-ignore */ 'Deutsch' },
+    { value: Locale.ES, label: /* @wc-ignore */ 'Español' },
+    { value: Locale.FR, label: /* @wc-ignore */ 'Français' },
+    { value: Locale.IT, label: /* @wc-ignore */ 'Italiano' },
+    { value: Locale.PL, label: /* @wc-ignore */ 'Polski' },
+    { value: Locale.UK, label: /* @wc-ignore */ 'Українська' },
+    { value: Locale.JA, label: /* @wc-ignore */ '日本語' },
+    { value: Locale.ZH, label: /* @wc-ignore */ '中文' },
+    { value: Locale.AR, label: /* @wc-ignore */ 'العربية' },
   ];
 
-  let isPreferencesFormLoading = useWritable(
-    'updatePreferencesFormLoadingState',
-    false,
-  );
-
-  let formError = $state<string | null>(null);
-
   const licenseOptions = $derived(
-    licenses.map((license) => ({
+    data.licenses.map((license) => ({
       value: license.id,
       label: getLicenseLabels(license.id).title,
     })),
@@ -103,9 +98,7 @@
   );
 </script>
 
-<svelte:head>
-  <title>Preferences | Slink</title>
-</svelte:head>
+<PageTitle name="Preferences" />
 
 <div
   class="flex flex-col w-full max-w-2xl px-6 py-8"
@@ -119,25 +112,11 @@
   <form
     action="?/updatePreferences"
     method="POST"
-    use:enhance={withLoadingState(isPreferencesFormLoading, {
-      reset: false,
-      onSubmit: () => {
-        formError = null;
-      },
-      onSuccess: async () => {
-        await formState.commit();
-        settings.theme.current = resolveTheme(formState.theme);
-        toast.success(messages.preferences.updated);
-      },
-      onError: (data) => {
-        const errors = data?.errors as Record<string, string> | undefined;
-        formError = errors?.message ?? messages.general.somethingWentWrong;
-      },
-    })}
+    use:enhance={formState.submit}
   >
-    {#if formError}
+    {#if formState.submit.message}
       <Notice variant="error" class="mb-5">
-        {formError}
+        {formState.submit.message}
       </Notice>
     {/if}
     <div class="space-y-8">
@@ -254,7 +233,7 @@
         </SettingItem>
       </SettingsSection>
 
-      {#if data.licensingEnabled}
+      {#if features.licensing}
         <SettingsSection>
           {#snippet title()}
             Image Licensing
@@ -325,7 +304,7 @@
     </div>
 
     <div class="flex items-center justify-end gap-3 pt-4">
-      {#if $isPreferencesFormLoading}
+      {#if formState.submit.pending}
         <div class="flex items-center gap-2 text-sm text-foreground-muted">
           <Loader variant="minimal" size="xs" />
           <span>Saving...</span>
@@ -337,7 +316,7 @@
         variant="soft-blue"
         rounded="full"
         size="sm"
-        disabled={$isPreferencesFormLoading}
+        disabled={formState.submit.pending}
       >
         Save Changes
       </Button>

@@ -35,13 +35,15 @@
 
   import type { HTMLButtonAttributes } from 'svelte/elements';
 
+  import { use } from '@slink/lib/state';
+
   import {
     type WithElementRef,
     type WithoutChildrenOrChild,
     cn,
   } from '@slink/utils/ui/index.js';
 
-  import { useSidebar } from './context.svelte.js';
+  import { Sidebar } from './context.svelte.js';
 
   let {
     ref = $bindable(null),
@@ -67,7 +69,7 @@
 
   type Props = Record<string, unknown>;
 
-  const sidebar = useSidebar();
+  const current = use(Sidebar);
 
   const buttonProps = $derived({
     class: cn(sidebarMenuButtonVariants({ variant, size }), className),
@@ -102,7 +104,7 @@
     <Tooltip.Content
       side="right"
       align="center"
-      hidden={sidebar.state !== 'collapsed' || sidebar.isMobile}
+      hidden={current.state !== 'collapsed' || current.isMobile}
       {...tooltipContentProps}
     >
       {#if typeof tooltipContent === 'string'}

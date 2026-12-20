@@ -1,34 +1,36 @@
-import { cva } from 'class-variance-authority';
+import { type VariantProps, cva } from 'class-variance-authority';
 import { tv } from 'tailwind-variants';
 
-export const downloadButtonTheme = cva(
-  'group/download relative inline-flex items-center select-none transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/85',
-  {
-    variants: {
-      size: {
-        sm: 'gap-1',
-        md: 'gap-1.5',
-        lg: 'gap-2',
-      },
-      variant: {
-        default: '',
-        subtle:
-          'rounded-md px-2 py-1 hover:bg-accent-wash/50 dark:hover:bg-accent-wash/10',
-        overlay: '',
-        toolbar: '',
-      },
-      loading: {
-        true: 'pointer-events-none opacity-70',
-        false: 'cursor-pointer',
-      },
+export const downloadButtonTheme = cva('group/download', {
+  variants: {
+    size: {
+      sm: 'gap-1',
+      md: 'gap-1.5',
+      lg: 'gap-2',
     },
-    defaultVariants: {
-      size: 'md',
-      variant: 'default',
-      loading: false,
+    variant: {
+      default: '',
+      subtle:
+        'rounded-md px-2 py-1 hover:bg-accent-wash/50 dark:hover:bg-accent-wash/10',
+      overlay: '',
+      toolbar: '',
     },
   },
-);
+  compoundVariants: [
+    {
+      variant: ['default', 'subtle'],
+      class:
+        'relative inline-flex cursor-pointer items-center select-none transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/85',
+    },
+  ],
+  defaultVariants: {
+    size: 'md',
+    variant: 'default',
+  },
+});
+
+const muted =
+  'group-hover/download:scale-110 text-foreground-subtle group-hover/download:text-accent';
 
 export const downloadIconTheme = tv({
   base: 'transition-all duration-200',
@@ -39,58 +41,19 @@ export const downloadIconTheme = tv({
       lg: 'w-6 h-6',
     },
     variant: {
-      default: '',
-      subtle: '',
-      overlay: '',
+      default: muted,
+      subtle: muted,
+      overlay:
+        'group-hover/download:scale-110 text-on-surface-inverse/80 group-hover/download:text-on-surface-inverse',
       toolbar: 'h-4 w-4',
     },
-    loading: {
-      true: '',
-      false: '',
-    },
   },
-  compoundVariants: [
-    {
-      variant: 'default',
-      loading: false,
-      class:
-        'group-hover/download:scale-110 text-foreground-subtle group-hover/download:text-accent',
-    },
-    {
-      variant: 'subtle',
-      loading: false,
-      class:
-        'group-hover/download:scale-110 text-foreground-subtle group-hover/download:text-accent',
-    },
-    {
-      variant: 'overlay',
-      loading: false,
-      class:
-        'group-hover/download:scale-110 text-on-surface-inverse/80 group-hover/download:text-on-surface-inverse',
-    },
-    {
-      variant: 'default',
-      loading: true,
-      class: 'text-foreground-subtle',
-    },
-    {
-      variant: 'subtle',
-      loading: true,
-      class: 'text-foreground-subtle',
-    },
-    {
-      variant: 'overlay',
-      loading: true,
-      class: 'text-on-surface-inverse/80',
-    },
-  ],
   defaultVariants: {
     size: 'md',
     variant: 'default',
-    loading: false,
   },
 });
 
-export type DownloadButtonSize = 'sm' | 'md' | 'lg';
-export type DownloadButtonVariant =
-  'default' | 'subtle' | 'overlay' | 'toolbar';
+type Variants = VariantProps<typeof downloadButtonTheme>;
+export type DownloadButtonSize = NonNullable<Variants['size']>;
+export type DownloadButtonVariant = NonNullable<Variants['variant']>;

@@ -1,3 +1,13 @@
+<script lang="ts" module>
+  import { context } from '@slink/lib/state';
+  import type { Model } from '@slink/lib/state/SettingsPage.svelte';
+
+  export const Form = context<Pick<Model, 'pending' | 'save'>>({
+    pending: false,
+    save: async () => true,
+  });
+</script>
+
 <script lang="ts" generics="T">
   import { Button } from '@slink/ui/components/button';
   import { Tooltip } from '@slink/ui/components/tooltip';
@@ -9,6 +19,8 @@
     sizeMatchingRegex,
   } from '#lib/utils/string/parseFileSize.js';
   import Icon from '@iconify/svelte';
+
+  import { use } from '@slink/lib/state';
 
   const settingItem = tv({
     slots: {
@@ -36,10 +48,9 @@
   });
 
   interface Props extends VariantProps<typeof settingItem> {
-    defaultValue?: T | null;
+    defaultValue?: T;
     defaultLabel?: string;
-    currentValue?: T | null;
-    reset?: (value: T) => void;
+    value?: T;
     label?: Snippet;
     hint?: Snippet;
     header?: Snippet;
@@ -48,10 +59,9 @@
   }
 
   let {
-    defaultValue = null,
+    defaultValue,
     defaultLabel,
-    currentValue = null,
-    reset = () => {},
+    value = $bindable(),
     layout,
     label,
     hint,
@@ -62,10 +72,10 @@
 
   const { container, labelArea, control } = $derived(settingItem({ layout }));
 
-  let triggerRef: HTMLButtonElement | undefined = $state();
+  const settings = use(Form);
   let showConfirm = $state(false);
 
-  const formatValue = (value: T | null) => {
+  const formatValue = (value: T | undefined) => {
     if (typeof value === 'boolean') {
       return value ? 'Enabled' : 'Disabled';
     }
@@ -77,10 +87,16 @@
     return value;
   };
 
-  const confirmReset = () => {
-    showConfirm = false;
-    reset(defaultValue as T);
-    triggerRef?.click();
+  const confirmReset = async () => {
+    const next = defaultValue;
+    if (next === undefined || settings.pending) return;
+    const previous = value;
+    value = next;
+    if (await settings.save()) {
+      showConfirm = false;
+    } else if (Object.is(value, next)) {
+      value = previous;
+    }
   };
 
   const cancelReset = () => {
@@ -89,17 +105,9 @@
 
   let displayValue = $derived(defaultLabel ?? formatValue(defaultValue));
   let shouldShowResetButton = $derived(
-    displayValue && currentValue !== null && currentValue !== defaultValue,
+    displayValue && value !== undefined && value !== defaultValue,
   );
 </script>
-
-<button
-  bind:this={triggerRef}
-  class="hidden"
-  type="submit"
-  aria-hidden="true"
-  aria-label="Reset Setting"
-></button>
 
 <div
   class="relative flex flex-col hover:bg-muted/50 dark:hover:bg-muted/30 transition-colors duration-150 overflow-hidden"
@@ -169,7 +177,13 @@
         </span>
       </div>
       <div class="flex items-center gap-2">
-        <Button variant="ghost" size="xs" rounded="lg" onclick={cancelReset}>
+        <Button
+          variant="ghost"
+          size="xs"
+          rounded="lg"
+          onclick={cancelReset}
+          disabled={settings?.pending}
+        >
           Cancel
         </Button>
         <Button
@@ -177,6 +191,7 @@
           size="xs"
           rounded="lg"
           onclick={confirmReset}
+          loading={settings?.pending}
         >
           <Icon icon="lucide:check" class="w-3.5 h-3.5 mr-1" />
           Confirm

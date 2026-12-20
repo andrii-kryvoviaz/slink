@@ -17,7 +17,6 @@ export { default as TagMatchModeToggle } from './TagMatchModeToggle/TagMatchMode
 export * from './TagMatchModeToggle/TagMatchModeToggle.theme';
 export { default as TagMoveDialog } from './TagMoveDialog/TagMoveDialog.svelte';
 export { default as TagPicker } from './TagPicker/TagPicker.svelte';
-export { default as TagPickerList } from './TagPicker/TagPickerList.svelte';
 export { default as TagSelector } from './TagSelector/TagSelector.svelte';
 export { default as TagTreeNode } from './TagTreeView/TagTreeNode.svelte';
 export { default as TagTreeRowMeta } from './TagTreeView/TagTreeRowMeta.svelte';

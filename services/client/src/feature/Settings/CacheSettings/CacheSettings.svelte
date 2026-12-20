@@ -1,51 +1,15 @@
 <script lang="ts">
-  import { ApiClient } from '@slink/api';
   import { Loader } from '@slink/feature/Layout';
   import { SettingItem } from '@slink/feature/Settings';
   import { Button } from '@slink/ui/components/button';
 
   import Icon from '@iconify/svelte';
 
-  import { ReactiveState } from '@slink/api/ReactiveState';
-  import type { ClearCacheResponse } from '@slink/api/Resources/StorageResource';
+  import { use } from '@slink/lib/state';
+  import { Storage } from '@slink/lib/state/StorageUsageStore.svelte';
+  import { Confirm } from '@slink/lib/state/core/confirm.svelte';
 
-  import { printErrorsAsToastMessage } from '@slink/utils/ui/printErrorsAsToastMessage';
-  import { toast } from '@slink/utils/ui/toast-sonner.svelte';
-
-  const {
-    run: clearCache,
-    isLoading,
-    error,
-    data,
-  } = ReactiveState<ClearCacheResponse>(
-    () => {
-      return ApiClient.storage.clearCache();
-    },
-    { minExecutionTime: 500 },
-  );
-
-  let showConfirmation = $state(false);
-
-  const handleClearCache = async () => {
-    await clearCache();
-
-    if (!$error) {
-      showConfirmation = false;
-    }
-  };
-
-  $effect(() => {
-    if ($data) {
-      toast.success($data.message);
-    }
-  });
-
-  $effect(() => {
-    if ($error) {
-      printErrorsAsToastMessage($error);
-      showConfirmation = false;
-    }
-  });
+  const clearing = use(Confirm, { option: undefined, run: use(Storage).clear });
 </script>
 
 <section class="space-y-1">
@@ -72,13 +36,13 @@
         regenerate files on next request.
       {/snippet}
       <div class="flex items-center gap-3">
-        {#if showConfirmation}
+        {#if clearing.open}
           <Button
             variant="ghost"
             size="sm"
             rounded="full"
-            onclick={() => (showConfirmation = false)}
-            disabled={$isLoading}
+            onclick={clearing.cancel}
+            disabled={clearing.pending}
           >
             Cancel
           </Button>
@@ -86,10 +50,10 @@
             variant="soft-red"
             size="sm"
             rounded="full"
-            onclick={handleClearCache}
-            disabled={$isLoading}
+            onclick={clearing.accept}
+            disabled={clearing.pending}
           >
-            {#if $isLoading}
+            {#if clearing.pending}
               <Icon
                 icon="ph:circle-notch-duotone"
                 class="w-4 h-4 mr-2 animate-spin"
@@ -105,8 +69,8 @@
             variant="soft-red"
             size="sm"
             rounded="full"
-            onclick={() => (showConfirmation = true)}
-            disabled={$isLoading}
+            onclick={() => clearing.ask()}
+            disabled={clearing.pending}
           >
             <Icon icon="ph:trash-duotone" class="w-4 h-4 mr-2" />
             Clear Cache
@@ -117,7 +81,7 @@
   </div>
 
   <div class="flex items-center justify-end gap-3 pt-4">
-    {#if $isLoading}
+    {#if clearing.pending}
       <div class="flex items-center gap-2 text-sm text-foreground-muted">
         <Loader variant="minimal" size="xs" />
         <span>Clearing cache...</span>

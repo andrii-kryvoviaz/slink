@@ -32,5 +32,5 @@ interface ChunkStorageInterface {
   /**
    * @param array<int> $indices
    */
-  public function assemble(string $uploadId, array $indices, string $fileName): File;
+  public function assemble(string $uploadId, array $indices): File;
 }

@@ -36,7 +36,7 @@ export const shareFormats: ShareFormatDescriptor[] = [
       return localize('Markdown');
     },
     get short() {
-      return localize('MD');
+      return /* @wc-ignore */ 'MD';
     },
     icon: 'ph:markdown-logo',
     copy: async (source, alt) => copyText(`![${alt}](${await source.share()})`),
@@ -44,10 +44,10 @@ export const shareFormats: ShareFormatDescriptor[] = [
   {
     id: 'bbcode',
     get label() {
-      return localize('BBCode');
+      return /* @wc-ignore */ 'BBCode';
     },
     get short() {
-      return localize('BB');
+      return /* @wc-ignore */ 'BB';
     },
     icon: 'ph:brackets-square',
     copy: async (source) => copyText(`[img]${await source.share()}[/img]`),
@@ -55,10 +55,10 @@ export const shareFormats: ShareFormatDescriptor[] = [
   {
     id: 'html',
     get label() {
-      return localize('HTML');
+      return /* @wc-ignore */ 'HTML';
     },
     get short() {
-      return localize('HTML');
+      return /* @wc-ignore */ 'HTML';
     },
     icon: 'ph:code',
     copy: async (source, alt) =>

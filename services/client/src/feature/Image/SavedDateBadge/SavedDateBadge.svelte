@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { Time } from '@slink/ui/components/time';
+
   import { formatShortDate } from '#lib/utils/date.svelte.js';
   import Icon from '@iconify/svelte';
 
@@ -16,19 +18,19 @@
 
   let { date, variant = 'overlay' }: Props = $props();
 
-  const formattedDate = $derived(formatShortDate(new Date(date * 1000)));
+  const saved = $derived(new Date(date * 1000));
 </script>
 
 <div
   role="img"
   class={overlayBadgeContainerTheme({ variant })}
-  aria-label={`Saved on ${formattedDate}`}
+  aria-label={`Saved on ${formatShortDate(saved)}`}
 >
   <Icon
     icon="ph:bookmark-simple-fill"
     class={overlayBadgeIconTheme({ variant })}
   />
   <span class={overlayBadgeValueTheme({ variant })}>
-    {formattedDate}
+    <Time date={saved} format={formatShortDate} />
   </span>
 </div>

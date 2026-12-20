@@ -6,7 +6,7 @@
   import { className as cn } from '#lib/utils/ui/className.js';
   import Icon from '@iconify/svelte';
 
-  import type { UploadItem } from '@slink/lib/services/upload.service';
+  import type { UploadItem } from '@slink/lib/services/ChunkedUpload';
 
   import { UploadProgressStatusIconTheme } from './Progress.theme';
 

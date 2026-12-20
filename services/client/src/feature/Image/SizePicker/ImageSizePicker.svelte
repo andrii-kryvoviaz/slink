@@ -19,13 +19,9 @@
 
   let { width, height, on }: Props = $props();
 
-  let calculatedWidth: number = $state(width);
-  let calculatedHeight: number = $state(height);
+  let calculatedWidth = $derived(width);
+  let calculatedHeight = $derived(height);
 
-  $effect(() => {
-    calculatedWidth = width;
-    calculatedHeight = height;
-  });
   let widthInput: HTMLInputElement | undefined = $state();
   let heightInput: HTMLInputElement | undefined = $state();
 

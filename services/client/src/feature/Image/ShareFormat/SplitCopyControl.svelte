@@ -31,11 +31,10 @@
     caret,
   }: Props = $props();
 
-  const { settings } = page.data;
-  const selectedFormat = $derived(settings.share.format);
+  const selectedFormat = $derived(page.data.settings.share.format);
 
   const select = (format: ShareFormat) => {
-    settings.share = { format };
+    page.data.settings.share.format = format;
     onCopy(format);
   };
 </script>

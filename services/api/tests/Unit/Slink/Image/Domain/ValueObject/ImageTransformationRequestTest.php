@@ -9,7 +9,7 @@ use PHPUnit\Framework\TestCase;
 use Slink\Image\Domain\ValueObject\ImageDimensions;
 use Slink\Image\Domain\ValueObject\ImageTransformationRequest;
 use Slink\Image\Domain\ValueObject\PartialImageDimensions;
-use Slink\Shared\Domain\ValueObject\ImageOptions;
+use Slink\Image\Domain\ValueObject\ImageOptions;
 
 final class ImageTransformationRequestTest extends TestCase {
     #[Test]
@@ -244,7 +244,7 @@ final class ImageTransformationRequestTest extends TestCase {
             'filter' => 'dramatic'
         ]);
 
-        $cacheFileName = $imageOptions->getCacheFileName();
+        $cacheFileName = $imageOptions->key()->toString();
 
         $this->assertStringContainsString('filterdramatic', $cacheFileName);
     }
@@ -259,7 +259,7 @@ final class ImageTransformationRequestTest extends TestCase {
             'filter' => 'noir'
         ]);
 
-        $cacheFileName = $imageOptions->getCacheFileName();
+        $cacheFileName = $imageOptions->key()->toString();
 
         $this->assertStringContainsString('w800', $cacheFileName);
         $this->assertStringContainsString('h600', $cacheFileName);
@@ -274,7 +274,7 @@ final class ImageTransformationRequestTest extends TestCase {
             'width' => 800,
         ]);
 
-        $cacheFileName = $imageOptions->getCacheFileName();
+        $cacheFileName = $imageOptions->key()->toString();
 
         $this->assertStringNotContainsString('filter', $cacheFileName);
     }

@@ -22,19 +22,16 @@ abstract class AbstractChunkStorage implements ChunkStorageInterface {
   /**
    * @param array<int> $indices
    */
-  public function assemble(string $uploadId, array $indices, string $fileName): File {
+  public function assemble(string $uploadId, array $indices): File {
     $temp = \tempnam(\sys_get_temp_dir(), 'slink_chunked_');
     if ($temp === false) {
       throw new \RuntimeException('Unable to create temporary file for chunk assembly.');
     }
 
-    $target = $temp . '-' . $fileName;
-    if (!\rename($temp, $target)) {
-      throw new \RuntimeException('Unable to prepare target file for chunk assembly.');
-    }
-
-    $handle = \fopen($target, 'wb');
+    $handle = \fopen($temp, 'wb');
     if ($handle === false) {
+      @\unlink($temp);
+
       throw new \RuntimeException('Unable to open target file for chunk assembly.');
     }
 
@@ -48,10 +45,15 @@ abstract class AbstractChunkStorage implements ChunkStorageInterface {
 
         \fwrite($handle, $chunk);
       }
-    } finally {
+    } catch (\Throwable $exception) {
       \fclose($handle);
+      @\unlink($temp);
+
+      throw $exception;
     }
 
-    return new File($target);
+    \fclose($handle);
+
+    return new File($temp);
   }
 }

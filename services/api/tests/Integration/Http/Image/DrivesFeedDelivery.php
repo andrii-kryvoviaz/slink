@@ -68,5 +68,6 @@ trait DrivesFeedDelivery {
     }
     self::assertSame(['event', 'image'], array_keys($message['data']));
     self::assertSame($imageId, $message['data']['image']['id']);
+    self::assertArrayHasKey('position', $message['data']['image']);
   }
 }

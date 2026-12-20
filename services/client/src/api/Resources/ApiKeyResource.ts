@@ -1,39 +1,38 @@
-import { AbstractResource } from '@slink/api/AbstractResource';
-import type { EmptyResponse } from '@slink/api/Response';
+import { z } from 'zod';
 
-export type ApiKeyResponse = {
-  id: string;
-  name: string;
-  createdAt: string;
-  expiresAt?: string;
-  lastUsedAt?: string;
-  isExpired: boolean;
-};
+import { AbstractResource } from '@slink/api/AbstractResource';
+import { id } from '@slink/api/Response/Common/Fields';
+
+const key = z.object({
+  id,
+  name: z.string(),
+  createdAt: z.string(),
+  expiresAt: z.string().nullish(),
+  lastUsedAt: z.string().nullish(),
+  isExpired: z.boolean(),
+});
+const keys = z.object({ data: z.array(key) }).transform(({ data }) => data);
+const created = z.object({ key: z.string(), keyId: id, name: z.string() });
+
+export type ApiKeyResponse = z.infer<typeof key>;
+export type CreateApiKeyResponse = z.infer<typeof created>;
 
 export type CreateApiKeyRequest = {
   name: string;
   expiresAt?: string;
 };
 
-export type CreateApiKeyResponse = {
-  key: string;
-  keyId: string;
-  name: string;
-};
-
 export class ApiKeyResource extends AbstractResource {
-  public async getApiKeys(): Promise<ApiKeyResponse[]> {
-    return this.get('/user/api-keys');
+  public getApiKeys() {
+    return this.get('/user/api-keys', { response: keys });
   }
 
-  public async createApiKey(
-    data: CreateApiKeyRequest,
-  ): Promise<CreateApiKeyResponse> {
-    return this.post('/user/api-keys', { json: data });
+  public createApiKey(data: CreateApiKeyRequest) {
+    return this.post('/user/api-keys', { response: created, json: data });
   }
 
-  public async revokeApiKey(keyId: string): Promise<EmptyResponse> {
-    return this.delete(`/user/api-keys/${keyId}`);
+  public async revokeApiKey(keyId: string): Promise<void> {
+    await this.delete(`/user/api-keys/${keyId}`);
   }
 
   public async getShareXConfig(

@@ -19,6 +19,7 @@ final readonly class InitUploadRequest {
   public function __construct(
     #[Assert\NotBlank]
     #[Assert\Length(max: 255)]
+    #[Assert\Regex(pattern: '/[\/\\\\\x00]|\.\./', match: false)]
     public string $fileName,
 
     #[Assert\Positive]

@@ -7,7 +7,7 @@
 
   interface Props {
     class?: string;
-    label: Snippet;
+    label?: Snippet;
     children: Snippet;
   }
 
@@ -16,7 +16,7 @@
   const theme = timeline();
 </script>
 
-<div class={cn(theme.group(), className)}>
-  <div class={theme.label()}>{@render label()}</div>
+<div data-label={!!label} class={cn(theme.group(), className)}>
+  {#if label}<div class={theme.label()}>{@render label()}</div>{/if}
   {@render children()}
 </div>

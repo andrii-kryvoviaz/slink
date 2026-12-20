@@ -8,12 +8,11 @@ use Psr\Container\ContainerExceptionInterface;
 use Psr\Container\ContainerInterface;
 use Psr\Container\NotFoundExceptionInterface;
 use Slink\Shared\Domain\Enum\StorageProvider;
-use Slink\Shared\Domain\FileSystem\Storage\StorageInterface;
 use Symfony\Component\DependencyInjection\Attribute\AutowireLocator;
 
 final readonly class StorageProviderLocator {
   public function __construct(
-    #[AutowireLocator(StorageInterface::class, defaultIndexMethod: 'getAlias')]
+    #[AutowireLocator(ProviderInterface::class, defaultIndexMethod: 'getAlias')]
     private ContainerInterface $locator
   ) {
   }
@@ -22,7 +21,13 @@ final readonly class StorageProviderLocator {
    * @throws ContainerExceptionInterface
    * @throws NotFoundExceptionInterface
    */
-  public function get(StorageProvider $provider): mixed {
-    return $this->locator->get($provider->value);
+  public function get(StorageProvider $provider): ProviderInterface {
+    $service = $this->locator->get($provider->value);
+
+    if (!$service instanceof ProviderInterface) {
+      throw new \LogicException(sprintf('Storage provider "%s" is misconfigured.', $provider->value));
+    }
+
+    return $service;
   }
 }

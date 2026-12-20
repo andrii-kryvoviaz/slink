@@ -3,28 +3,13 @@
   import { Notice } from '@slink/feature/Text';
   import { Switch } from '@slink/ui/components/switch';
 
-  import type { AccessSettings as AccessSettingsType } from '@slink/lib/settings/Type/AccessSettings';
-  import type { SettingCategory } from '@slink/lib/settings/Type/GlobalSettings';
+  import { use } from '@slink/lib/state';
+  import { Settings } from '@slink/lib/state/SettingsPage.svelte';
 
-  interface Props {
-    settings: AccessSettingsType;
-    defaultSettings?: AccessSettingsType;
-    loading?: boolean;
-    onSave: (event: {
-      category: SettingCategory;
-      data: Record<string, string | File>;
-    }) => void;
-  }
-
-  let {
-    settings = $bindable(),
-    defaultSettings,
-    loading = false,
-    onSave,
-  }: Props = $props();
+  const model = use(Settings).access;
 </script>
 
-<SettingsPane category="access" {loading} on={{ save: onSave }}>
+<SettingsPane {model}>
   {#snippet title()}
     Access Control
   {/snippet}
@@ -33,11 +18,8 @@
   {/snippet}
 
   <SettingItem
-    defaultValue={defaultSettings?.allowGuestUploads}
-    currentValue={settings.allowGuestUploads}
-    reset={(value) => {
-      settings.allowGuestUploads = value;
-    }}
+    defaultValue={model.defaults?.allowGuestUploads}
+    bind:value={model.value.allowGuestUploads}
   >
     {#snippet label()}
       Guest Upload
@@ -47,11 +29,11 @@
     {/snippet}
     <Switch
       name="accessAllowGuestUploads"
-      bind:checked={settings.allowGuestUploads}
+      bind:checked={model.value.allowGuestUploads}
     />
 
     {#snippet footer()}
-      {#if settings.allowGuestUploads}
+      {#if model.value.allowGuestUploads}
         <Notice variant="warning" appearance="subtle" size="sm" class="px-4">
           Anyone can upload without identifying themselves. This can lead to
           uncontrolled storage growth and exposure to illegal or abusive
@@ -62,11 +44,8 @@
   </SettingItem>
 
   <SettingItem
-    defaultValue={defaultSettings?.allowUnauthenticatedAccess}
-    currentValue={settings.allowUnauthenticatedAccess}
-    reset={(value) => {
-      settings.allowUnauthenticatedAccess = value;
-    }}
+    defaultValue={model.defaults?.allowUnauthenticatedAccess}
+    bind:value={model.value.allowUnauthenticatedAccess}
   >
     {#snippet label()}
       Guest Access (View-Only)
@@ -77,16 +56,13 @@
     {/snippet}
     <Switch
       name="accessAllowUnauthenticatedAccess"
-      bind:checked={settings.allowUnauthenticatedAccess}
+      bind:checked={model.value.allowUnauthenticatedAccess}
     />
   </SettingItem>
 
   <SettingItem
-    defaultValue={defaultSettings?.requireAuthForMediaShares}
-    currentValue={settings.requireAuthForMediaShares}
-    reset={(value) => {
-      settings.requireAuthForMediaShares = value;
-    }}
+    defaultValue={model.defaults?.requireAuthForMediaShares}
+    bind:value={model.value.requireAuthForMediaShares}
   >
     {#snippet label()}
       Media Share Access
@@ -96,7 +72,7 @@
     {/snippet}
     <Switch
       name="accessRequireAuthForMediaShares"
-      bind:checked={settings.requireAuthForMediaShares}
+      bind:checked={model.value.requireAuthForMediaShares}
     />
 
     {#snippet footer()}
@@ -107,11 +83,8 @@
   </SettingItem>
 
   <SettingItem
-    defaultValue={defaultSettings?.requireAuthForCollectionShares}
-    currentValue={settings.requireAuthForCollectionShares}
-    reset={(value) => {
-      settings.requireAuthForCollectionShares = value;
-    }}
+    defaultValue={model.defaults?.requireAuthForCollectionShares}
+    bind:value={model.value.requireAuthForCollectionShares}
   >
     {#snippet label()}
       Collection Share Access
@@ -121,7 +94,7 @@
     {/snippet}
     <Switch
       name="accessRequireAuthForCollectionShares"
-      bind:checked={settings.requireAuthForCollectionShares}
+      bind:checked={model.value.requireAuthForCollectionShares}
     />
   </SettingItem>
 </SettingsPane>

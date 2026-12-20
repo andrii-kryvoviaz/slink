@@ -3,12 +3,11 @@
 
   import Icon from '@iconify/svelte';
 
+  import { use } from '@slink/lib/state';
+
   import { cn } from '@slink/utils/ui/index.js';
 
-  import {
-    getFilterContainerContext,
-    getFilterSearchContext,
-  } from './context.svelte';
+  import { Container, Current } from './context.svelte';
   import {
     filterClearButtonVariants,
     filterFieldVariants,
@@ -37,35 +36,26 @@
     inputClass,
   }: Props = $props();
 
-  const container = getFilterContainerContext();
-  const search = getFilterSearchContext();
+  const scope = use(Container);
+  const current = use(Current);
 
-  let inputEl = $state<HTMLInputElement | null>(null);
-
-  $effect(() => {
-    if (search) {
-      search.registerInput(inputEl ?? undefined);
-      return () => search.registerInput(undefined);
-    }
-  });
-
-  const currentValue = $derived(search ? search.searchTerm : (value ?? ''));
-  const disabled = $derived(container.disabled());
+  const currentValue = $derived(current ? current.searchTerm : (value ?? ''));
+  const disabled = $derived(scope.disabled());
 
   const handleFocus = () => {
-    if (search?.autocomplete && !disabled) {
-      search.open = true;
+    if (current?.autocomplete && !disabled) {
+      current.open = true;
     }
   };
 
   const handleKeydown = (e: KeyboardEvent) => {
     if (disabled) return;
-    search?.handleKeydown(e);
+    current?.handleKeydown(e);
   };
 
   const applyValue = (next: string) => {
-    if (search) {
-      search.searchTerm = next;
+    if (current) {
+      current.searchTerm = next;
     } else {
       value = next;
       onValueChange?.(next);
@@ -73,8 +63,8 @@
   };
 
   const handleClear = () => {
-    if (search) {
-      search.clear();
+    if (current) {
+      current.clear();
     } else {
       value = '';
       onValueChange?.('');
@@ -84,7 +74,7 @@
 
   const inputClassName = $derived(
     cn(
-      filterFieldVariants({ variant: container.variant, size: container.size }),
+      filterFieldVariants({ variant: scope.variant, size: scope.size }),
       inputClass,
     ),
   );
@@ -95,15 +85,15 @@
     <Icon
       icon={leadingIcon}
       class={filterLeadingIconVariants({
-        variant: container.variant,
-        size: container.size,
+        variant: scope.variant,
+        size: scope.size,
       })}
     />
   {/if}
 
-  {#if search?.autocomplete}
+  {#if current?.autocomplete}
     <CommandPrimitive.Input
-      bind:ref={inputEl}
+      {@attach current?.input}
       bind:value={() => currentValue, applyValue}
       onkeydown={handleKeydown}
       onfocus={handleFocus}
@@ -115,7 +105,7 @@
     />
   {:else}
     <input
-      bind:this={inputEl}
+      {@attach current?.input}
       bind:value={() => currentValue, applyValue}
       onkeydown={handleKeydown}
       onfocus={handleFocus}
@@ -134,8 +124,8 @@
       onclick={handleClear}
       aria-label="Clear"
       class={filterClearButtonVariants({
-        variant: container.variant,
-        size: container.size,
+        variant: scope.variant,
+        size: scope.size,
       })}
     >
       <Icon icon="ph:x" class="w-3 h-3" />

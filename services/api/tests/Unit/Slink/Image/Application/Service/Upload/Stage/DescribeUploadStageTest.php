@@ -44,7 +44,7 @@ class DescribeUploadStageTest extends TestCase {
 
     $result = $stage->process($context);
 
-    $this->assertSame(sprintf('%s.webp', $id->toString()), $result->fileName());
+    $this->assertSame(sprintf('%s.webp', $id->toString()), $result->key()->toString());
     $this->assertSame($metadata, $result->metadata());
     $this->assertSame('/tmp/test.webp', $result->mediaFile()->getPathname());
   }

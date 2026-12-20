@@ -1,9 +1,11 @@
 <script lang="ts">
   import { Dialog as DialogPrimitive } from 'bits-ui';
 
+  import { use } from '@slink/lib/state';
+
   import { cn } from '@slink/utils/ui/index.js';
 
-  import { getModalAnimation, getModalBackdrop } from './modal-context.js';
+  import { Modal } from './modal-context.js';
   import {
     type ModalAnimation,
     type ModalBackdrop,
@@ -21,8 +23,9 @@
     animation?: ModalAnimation;
   } = $props();
 
-  const backdrop = $derived(backdropProp ?? getModalBackdrop());
-  const animation = $derived(animationProp ?? getModalAnimation());
+  const modal = use(Modal);
+  const backdrop = $derived(backdropProp ?? modal.backdrop);
+  const animation = $derived(animationProp ?? modal.animation);
 </script>
 
 <DialogPrimitive.Overlay

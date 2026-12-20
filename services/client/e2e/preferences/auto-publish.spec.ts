@@ -7,6 +7,71 @@ import { signInContext } from '../helpers/session';
 import { LayoutControls } from '../pages/LayoutControls';
 import { PreferencesPage } from '../pages/PreferencesPage';
 
+test(
+  'a failed live visibility update restores the saved upload default',
+  { tag: '@serial' },
+  async ({ page, settingsApi }) => {
+    await settingsApi.set('image', { allowOnlyPublicImages: false });
+    await page.goto('/upload');
+    const badge = page
+      .locator('button')
+      .and(page.getByRole('button', { name: /^(Public|Private)$/ }));
+    const original = await badge.innerText();
+    await page.route('**/api/user/preferences', (route) =>
+      route.fulfill({ status: 503, body: '{}' }),
+    );
+    await badge.click();
+    await expect(badge).toHaveText(original);
+    await expect(badge).toBeEnabled();
+    await page.unroute('**/api/user/preferences');
+    await page.reload();
+    await expect(
+      page
+        .locator('button')
+        .and(page.getByRole('button', { name: original.trim(), exact: true })),
+    ).toBeVisible();
+  },
+);
+
+test('a new account uses defaults and rejects a malformed preference switch', async ({
+  browser,
+}) => {
+  const account = unique('defaults');
+  await provisionUser(account);
+  const context = await signInContext(browser, account);
+  try {
+    const page = await context.newPage();
+    const preferences = new PreferencesPage(page);
+    await preferences.goto();
+    await expect(preferences.autoPublishSwitch).toHaveAttribute(
+      'aria-checked',
+      'false',
+    );
+    await expect(preferences.landingPageTrigger).toHaveText('Explore');
+    await expect(preferences.exifTrigger).toHaveText('Use server default');
+
+    await preferences.selectOption(preferences.landingPageTrigger, 'Upload');
+    const form = page.locator('form[action="?/updatePreferences"]');
+    await form.evaluate((element: HTMLFormElement) => {
+      element.addEventListener('formdata', (event) => {
+        event.formData.set('image.externalUploadAutoPublish', 'TRUE');
+      });
+    });
+    await page.getByRole('button', { name: 'Save Changes' }).click();
+    await expect(
+      form.getByText('Something went wrong', { exact: true }),
+    ).toBeVisible();
+    await page.reload();
+    await expect(preferences.landingPageTrigger).toHaveText('Explore');
+    await expect(preferences.autoPublishSwitch).toHaveAttribute(
+      'aria-checked',
+      'false',
+    );
+  } finally {
+    await context.close();
+  }
+});
+
 test.describe('Auto-publish preference', { tag: '@serial' }, () => {
   let context: BrowserContext;
   let page: Page;

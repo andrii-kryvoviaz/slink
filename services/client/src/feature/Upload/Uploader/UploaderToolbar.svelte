@@ -1,48 +1,35 @@
 <script lang="ts">
-  import { page } from '$app/state';
-
   import type { Tag } from '@slink/api/Resources/TagResource';
   import type { CollectionResponse } from '@slink/api/Response';
 
+  import { account } from '@slink/lib/auth/account.svelte';
+  import { features } from '@slink/lib/settings';
+
   import * as UploadOptions from '../Options';
-  import type { Visibility } from '../Options/VisibilityPreferenceState.svelte';
 
   interface Props {
     disabled?: boolean;
     processing?: boolean;
-    selectedTags?: Tag[];
-    selectedCollections?: CollectionResponse[];
-    visibility?: Visibility;
-    allowOnlyPublicImages?: boolean;
-    onTagsChange?: (tags: Tag[]) => void;
-    onCollectionsChange?: (collections: CollectionResponse[]) => void;
+    tags?: Tag[];
+    collections?: CollectionResponse[];
   }
 
   let {
     disabled = false,
     processing = false,
-    selectedTags = [],
-    selectedCollections = [],
-    visibility = 'private',
-    allowOnlyPublicImages = false,
-    onTagsChange,
-    onCollectionsChange,
+    tags = $bindable([]),
+    collections = $bindable([]),
   }: Props = $props();
 
-  const isUserAuthenticated = $derived(page.data.user);
-  const showOptions = $derived(!disabled && isUserAuthenticated);
+  const showOptions = $derived(!disabled && account.signed);
 </script>
 
 {#if showOptions}
   <div class="flex flex-wrap items-center gap-2">
-    {#if !allowOnlyPublicImages}
-      <UploadOptions.Visibility {visibility} disabled={processing} />
+    {#if !features.publicOnly}
+      <UploadOptions.Visibility disabled={processing} />
     {/if}
-    <UploadOptions.Tags {selectedTags} {onTagsChange} disabled={processing} />
-    <UploadOptions.Collections
-      {selectedCollections}
-      {onCollectionsChange}
-      disabled={processing}
-    />
+    <UploadOptions.Tags bind:value={tags} disabled={processing} />
+    <UploadOptions.Collections bind:value={collections} disabled={processing} />
   </div>
 {/if}

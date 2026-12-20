@@ -7,6 +7,7 @@
   import { className as cn } from '#lib/utils/ui/className.js';
   import { toast } from '#lib/utils/ui/toast-sonner.svelte.js';
 
+  import { use } from '@slink/lib/state';
   import { messages } from '@slink/lib/utils/i18n/messages/toast.language';
 
   import {
@@ -73,7 +74,7 @@
     });
   };
 
-  const fileDrop = Dropzone.createFileDropState({
+  const fileDrop = use(Dropzone.Dropzone, {
     disabled: () => disabled,
     multiple: () => allowMultiple,
     accept: isAcceptedMedia,
@@ -94,29 +95,27 @@
   class={UploaderContainerTheme({ state: containerState })}
   {...fileDrop.dragHandlers}
 >
-  <Dropzone.Root state={fileDrop}>
-    <div class={cn(cardTheme(), 'isolate transition-all duration-300')}>
-      <div class={UploaderSurfaceTheme()}>
-        <Dropzone.Input
-          accept={acceptAttribute}
-          class={cn(
-            UploaderHeroTheme({ disabled }),
-            'flex flex-col items-center px-4 pt-[38px] pb-[18px] text-center sm:px-[26px]',
-          )}
-        >
-          {@render children?.()}
+  <div class={cn(cardTheme(), 'isolate transition-all duration-300')}>
+    <div class={UploaderSurfaceTheme()}>
+      <Dropzone.Input
+        accept={acceptAttribute}
+        class={cn(
+          UploaderHeroTheme({ disabled }),
+          'flex flex-col items-center px-4 pt-[38px] pb-[18px] text-center sm:px-[26px]',
+        )}
+      >
+        {@render children?.()}
 
-          <div class="mt-6 hidden sm:block">
-            <UploaderQuickPaste />
-          </div>
+        <div class="mt-6 hidden sm:block">
+          <UploaderQuickPaste />
+        </div>
 
-          <div class="mt-3 w-full sm:mt-[26px]">
-            <UploaderConstraints {allowedFormats} {maxSize} />
-          </div>
-        </Dropzone.Input>
-      </div>
-
-      <UploaderDragOverlay />
+        <div class="mt-3 w-full sm:mt-[26px]">
+          <UploaderConstraints {allowedFormats} {maxSize} />
+        </div>
+      </Dropzone.Input>
     </div>
-  </Dropzone.Root>
+
+    <UploaderDragOverlay />
+  </div>
 </div>

@@ -1,6 +1,12 @@
 import { expect, test } from '../fixtures/auth.fixture';
 import { captureListingRequests } from '../helpers/listingRequests';
-import { ssrViewModeChecked, stripSsrComments } from '../helpers/ssr';
+import {
+  initial,
+  live,
+  ssrViewModeChecked,
+  stripSsrComments,
+  thumbnail,
+} from '../helpers/ssr';
 import { BookmarksPage } from '../pages/BookmarksPage';
 
 const BOOKMARKS_ENDPOINT = '/api/bookmarks';
@@ -168,11 +174,12 @@ test.describe('Bookmarks view mode', () => {
 
     const listings = captureListingRequests(page, BOOKMARKS_ENDPOINT);
 
-    await bookmarksPage.goto();
+    const main = await initial(page, BookmarksPage.URL);
+    expect(main).toMatch(thumbnail(imageId));
     await expect(bookmarksPage.cardFor(imageId)).toBeVisible();
-    await page.waitForLoadState('networkidle');
+    await live(page);
 
-    expect(listings).toHaveLength(1);
+    expect(listings).toEqual([]);
   });
 
   test('renders no page-size toolbar above the listing in either mode', async ({

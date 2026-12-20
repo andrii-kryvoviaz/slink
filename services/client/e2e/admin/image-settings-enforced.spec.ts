@@ -1,9 +1,10 @@
-import { expect, test } from '../fixtures/auth.fixture';
-import { createUniquePng } from '../helpers/uniqueImage';
-import { ImageSettingsPage } from '../pages/ImageSettingsPage';
+import { expect, test } from '@e2e/fixtures/auth.fixture';
+import { createUniquePng } from '@e2e/helpers/uniqueImage';
+import { ImageSettingsPage } from '@e2e/pages/ImageSettingsPage';
 
 const JPEG_ONLY_MASK = 1 << 1;
 const OVERSIZED_PADDING_BYTES = 3 * 1024 * 1024;
+const timing = { frame: 100, flush: 1_000 } as const;
 const INIT_UPLOAD_URL = /\/api\/upload\/chunked$/;
 
 const oversizedPng = () => {
@@ -17,6 +18,74 @@ const oversizedPng = () => {
 };
 
 test.describe('Image settings enforcement', { tag: '@serial' }, () => {
+  test('persists Save when leaving the settings layout immediately', async ({
+    page,
+    api,
+    settingsApi,
+  }) => {
+    const previous = (await api.settings.getSettings()).image.maxSize;
+    const amount = String(parseInt(previous, 10) + 1);
+    const unit = previous.replace(/[\d\s]/g, '');
+    const settings = new ImageSettingsPage(page);
+    try {
+      await settings.gotoWithPausedClock(() => settings.goto());
+      await settings.fillMaxSize(amount);
+      await settings.form.evaluate((form) =>
+        form.addEventListener(
+          'submit',
+          () => form.setAttribute('data-submitted', 'true'),
+          { once: true },
+        ),
+      );
+      await settings.saveButton.click({ force: true, noWaitAfter: true });
+      await expect(settings.form).toHaveAttribute('data-submitted', 'true');
+      await page
+        .getByRole('link', { name: 'Dashboard', exact: true })
+        .click({ force: true, noWaitAfter: true });
+      await page.clock.runFor(timing.frame);
+      await expect(page).toHaveURL(/\/admin\/dashboard$/);
+      await expect(settings.maxSizeInput).toHaveCount(0);
+      await page.clock.runFor(timing.flush);
+      await expect
+        .poll(async () => (await api.settings.getSettings()).image.maxSize)
+        .toBe(amount + unit);
+    } finally {
+      await settingsApi.set('image', { maxSize: previous });
+    }
+  });
+
+  test('keeps Save disabled through settings invalidation', async ({
+    page,
+    api,
+    settingsApi,
+  }) => {
+    const previous = (await api.settings.getSettings()).image.maxSize;
+    const settings = new ImageSettingsPage(page);
+    let entered = false;
+    const release = Promise.withResolvers<void>();
+    try {
+      await settings.goto();
+      await settings.fillMaxSize(String(parseInt(previous, 10) + 1));
+      await page.route(
+        '**/admin/settings/image/__data.json*',
+        async (route) => {
+          const response = await route.fetch();
+          entered = true;
+          await release.promise;
+          await route.fulfill({ response });
+        },
+      );
+      await settings.saveButton.click();
+      await expect.poll(() => entered).toBe(true);
+      await expect(settings.saveButton).toBeDisabled();
+      release.resolve();
+      await expect(settings.saveButton).toBeEnabled();
+    } finally {
+      release.resolve();
+      await settingsApi.set('image', { maxSize: previous });
+    }
+  });
+
   test('rejects an upload larger than the max size saved in the admin form', async ({
     page,
     api,

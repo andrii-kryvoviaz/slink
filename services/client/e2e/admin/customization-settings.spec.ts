@@ -1,9 +1,9 @@
+import { expect, test } from '@e2e/fixtures/auth.fixture';
+import { live } from '@e2e/helpers/ssr';
 import { type Page } from '@playwright/test';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-
-import { expect, test } from '../fixtures/auth.fixture';
 
 const API_URL = process.env.E2E_API_URL ?? 'http://localhost:8180';
 
@@ -41,6 +41,7 @@ function siteNameItem(page: Page) {
 async function gotoCustomization(page: Page) {
   await page.goto('/admin/settings/customization');
   await expect(siteNameInput(page)).toBeVisible();
+  await live(page);
 }
 
 async function fillSiteName(page: Page, value: string) {
@@ -85,6 +86,7 @@ test.describe('Admin customization settings', { tag: '@serial' }, () => {
     await fillSiteName(page, customName);
     await saveCustomization(page);
 
+    await expect(page).toHaveTitle(new RegExp(`\\| ${customName}$`));
     await expect(
       page.getByRole('link', { name: customName, exact: true }).first(),
     ).toBeVisible();
@@ -222,11 +224,17 @@ test.describe('Admin customization settings', { tag: '@serial' }, () => {
     expect(response.status).toBe(403);
   });
 
-  test('resets a changed site name back to its default value', async ({
+  test('retries a failed inline site name reset from its confirmation', async ({
+    api,
     page,
   }) => {
+    const siteName = 'Temporary Name';
+    await api.settings.updateSettings('customization', {
+      ...DEFAULT_CUSTOMIZATION,
+      siteName,
+    });
     await gotoCustomization(page);
-    await fillSiteName(page, 'Temporary Name');
+    await expect(siteNameInput(page)).toHaveValue(siteName);
 
     const row = siteNameItem(page);
     const resetTrigger = row.getByLabel('Reset to default value');
@@ -236,10 +244,102 @@ test.describe('Admin customization settings', { tag: '@serial' }, () => {
       await resetTrigger.click();
       await expect(confirmButton).toBeVisible({ timeout: 1000 });
     }).toPass({ timeout: 15000 });
+    const submission = () =>
+      page.waitForResponse(
+        (response) =>
+          response.url().endsWith('/api/settings') &&
+          response.request().method() === 'POST',
+      );
+    await page.route(
+      '**/api/settings',
+      (route) =>
+        route.fulfill({
+          status: 503,
+          json: { message: 'Temporary settings failure' },
+        }),
+      { times: 1 },
+    );
+    const failed = submission();
     await confirmButton.click();
+    expect((await failed).status()).toBe(503);
+    await expect(confirmButton).toBeEnabled();
+    await expect(
+      page.getByRole('link', { name: siteName, exact: true }).first(),
+    ).toBeVisible();
+
+    const saved = submission();
+    const reloaded = page.waitForEvent('load');
+    await confirmButton.click();
+    expect((await saved).ok()).toBe(true);
+    await reloaded;
+    await expect(confirmButton).toBeHidden();
 
     await expect(siteNameInput(page)).toHaveValue(
       DEFAULT_CUSTOMIZATION.siteName,
     );
+  });
+
+  test('a failed site name reset restores the editor after switching settings tabs', async ({
+    api,
+    page,
+  }) => {
+    const siteName = 'Saved Before Reset';
+    await api.settings.updateSettings('customization', {
+      ...DEFAULT_CUSTOMIZATION,
+      siteName,
+    });
+    await gotoCustomization(page);
+    await expect(siteNameInput(page)).toHaveValue(siteName);
+    const row = siteNameItem(page);
+    await row.getByLabel('Reset to default value').click();
+    const confirm = row.getByRole('button', { name: 'Confirm', exact: true });
+
+    const endpoint = '**/api/settings';
+    const started = Promise.withResolvers<void>();
+    const release = Promise.withResolvers<void>();
+    await page.route(
+      endpoint,
+      async (route) => {
+        started.resolve();
+        await release.promise;
+        await route.fulfill({
+          status: 503,
+          json: { message: 'Temporary settings failure' },
+        });
+      },
+      { times: 1 },
+    );
+
+    try {
+      await confirm.click();
+      await started.promise;
+      const document = await page.evaluate(() => performance.timeOrigin);
+      await page
+        .locator('a[href="/admin/settings/security"]:visible')
+        .first()
+        .click();
+      await expect(page).toHaveURL(/\/admin\/settings\/security$/);
+      await expect(siteNameInput(page)).toBeHidden();
+
+      const failed = page.waitForResponse(
+        (response) =>
+          response.url().endsWith('/api/settings') &&
+          response.request().method() === 'POST',
+      );
+      release.resolve();
+      const response = await failed;
+      expect(response.status()).toBe(503);
+      await response.finished();
+
+      await page
+        .locator('a[href="/admin/settings/customization"]:visible')
+        .first()
+        .click();
+      await expect(page).toHaveURL(/\/admin\/settings\/customization$/);
+      expect(await page.evaluate(() => performance.timeOrigin)).toBe(document);
+      await expect(siteNameInput(page)).toHaveValue(siteName);
+    } finally {
+      release.resolve();
+    }
   });
 });

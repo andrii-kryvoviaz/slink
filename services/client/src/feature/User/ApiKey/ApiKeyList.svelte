@@ -10,14 +10,12 @@
   interface Props {
     apiKeys: ApiKeyResponse[];
     isLoading: boolean;
-    onShareXClick: (apiKey: ApiKeyResponse) => void;
     onDeleteConfirm: (apiKey: ApiKeyResponse) => void;
     isRevoking: boolean;
     apiKeyCard: Snippet<
       [
         {
           apiKey: ApiKeyResponse;
-          onShareXClick: (apiKey: ApiKeyResponse) => void;
           onDeleteConfirm: (apiKey: ApiKeyResponse) => void;
           isRevoking: boolean;
         },
@@ -25,14 +23,8 @@
     >;
   }
 
-  let {
-    apiKeys,
-    isLoading,
-    onShareXClick,
-    onDeleteConfirm,
-    isRevoking,
-    apiKeyCard,
-  }: Props = $props();
+  let { apiKeys, isLoading, onDeleteConfirm, isRevoking, apiKeyCard }: Props =
+    $props();
 </script>
 
 <div class="space-y-3">
@@ -54,7 +46,6 @@
     {#each apiKeys as apiKey (apiKey.id)}
       {@render apiKeyCard({
         apiKey,
-        onShareXClick,
         onDeleteConfirm,
         isRevoking,
       })}

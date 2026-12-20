@@ -15,7 +15,7 @@ use Slink\Image\Domain\ValueObject\ImageConversionOptions;
 use Slink\Image\Domain\ValueObject\ImageTransformationRequest;
 use Slink\Image\Domain\ValueObject\Operation\ImageOperation;
 use Slink\Settings\Application\Service\SettingsService;
-use Slink\Shared\Domain\ValueObject\ImageOptions;
+use Slink\Image\Domain\ValueObject\ImageOptions;
 use SplFileInfo;
 use Symfony\Component\DependencyInjection\Attribute\AsAlias;
 use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;

@@ -1,9 +1,11 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
 
+  import { use } from '@slink/lib/state';
+
   import { cn } from '@slink/utils/ui/index.js';
 
-  import { getToolbarContext, setToolbarContext } from './context';
+  import { Toolbar } from './context';
   import { toolbarGroupVariants } from './toolbar.theme';
 
   interface Props {
@@ -13,13 +15,20 @@
 
   let { class: className, children }: Props = $props();
 
-  const parent = getToolbarContext();
-  const surface = parent?.surface ?? 'floating';
+  const parent = use(Toolbar);
+  const surface = $derived(parent.surface);
 
-  setToolbarContext({
-    tone: parent?.tone ?? 'dark',
-    surface,
-    withinRoot: parent?.withinRoot ?? false,
+  use.provide(Toolbar, {
+    get tone() {
+      return parent.tone;
+    },
+    get surface() {
+      return surface;
+    },
+    get withinRoot() {
+      return parent.withinRoot;
+    },
+    shape: 'segment',
   });
 </script>
 

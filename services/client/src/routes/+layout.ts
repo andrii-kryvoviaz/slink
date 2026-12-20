@@ -1,7 +1,7 @@
 import { Application } from '#lib/application/index.js';
 import { browser } from '$app/env';
 
-import { runtimeTranslator } from '@slink/lib/utils/i18n/RuntimeTranslator.svelte';
+import { UserSettings } from '@slink/lib/settings/UserSettings.svelte';
 import { initLocale } from '@slink/lib/utils/i18n/initLocale';
 
 import '@slink/utils/string/stringExtensions';
@@ -9,14 +9,13 @@ import '@slink/utils/string/stringExtensions';
 import type { LayoutLoad } from './$types';
 
 export const load: LayoutLoad = async ({ fetch, data }) => {
-  await Application.initialize(fetch, data.gatewayUrl);
+  const api = await Application.initialize(fetch, data.gatewayUrl);
 
-  const locale = data.settings.locale.current;
-  runtimeTranslator.locale = locale;
+  if (!browser)
+    return { ...data, api, settings: new UserSettings(data.settings) };
 
-  if (browser) {
-    await initLocale(locale);
-  }
+  const settings = UserSettings.read();
+  await initLocale(settings.locale);
 
-  return data;
+  return { ...data, api, settings };
 };

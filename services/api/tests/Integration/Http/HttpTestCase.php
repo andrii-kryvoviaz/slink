@@ -117,7 +117,9 @@ abstract class HttpTestCase extends WebTestCase {
       return;
     }
 
-    @\unlink(self::$readModelDb);
+    foreach (['', '-wal', '-shm'] as $suffix) {
+      @\unlink(self::$readModelDb . $suffix);
+    }
     new Filesystem()->remove($projectDir . '/var/functional-test/storage');
 
     self::runConsole([

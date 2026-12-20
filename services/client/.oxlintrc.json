@@ -15,7 +15,6 @@
     ".svelte-kit/",
     "dist/",
     "node_modules/",
-    "e2e/",
     "*.config.js",
     "*.config.ts",
     "src/locales/**"
@@ -31,5 +30,19 @@
     "unicorn/no-new-array": "off",
     "unicorn/no-empty-file": "off",
     "typescript/no-explicit-any": "warn"
-  }
+  },
+  "overrides": [
+    {
+      "files": ["e2e/**/*.ts"],
+      "jsPlugins": ["eslint-plugin-playwright"],
+      "rules": {
+        "playwright/no-wait-for-timeout": "error",
+        "playwright/no-wait-for-selector": "error",
+        "playwright/no-networkidle": "error",
+        "playwright/prefer-web-first-assertions": "error",
+        "playwright/missing-playwright-await": "error",
+        "no-empty-pattern": "off"
+      }
+    }
+  ]
 }

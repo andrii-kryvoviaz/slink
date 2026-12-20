@@ -1,20 +1,51 @@
-import type { AccessSettings } from '@slink/lib/settings/Type/AccessSettings';
-import type { CustomizationSettings } from '@slink/lib/settings/Type/CustomizationSettings';
-import type { DemoSettings } from '@slink/lib/settings/Type/DemoSettings';
-import type { ImageSettings } from '@slink/lib/settings/Type/ImageSettings';
-import type { ShareSettings } from '@slink/lib/settings/Type/ShareSettings';
-import type { StorageSettings } from '@slink/lib/settings/Type/StorageSettings';
-import type { UserSettings } from '@slink/lib/settings/Type/UserSettings';
+import { z } from 'zod';
 
-export type GlobalSettings = {
-  storage: StorageSettings;
-  user: UserSettings;
-  image: ImageSettings;
-  access: AccessSettings;
-  share: ShareSettings;
-  demo: DemoSettings;
-  customization: CustomizationSettings;
-};
+import { access } from '@slink/lib/settings/Type/AccessSettings';
+import { customization } from '@slink/lib/settings/Type/CustomizationSettings';
+import { demo } from '@slink/lib/settings/Type/DemoSettings';
+import { image } from '@slink/lib/settings/Type/ImageSettings';
+import { share } from '@slink/lib/settings/Type/ShareSettings';
+import { storage } from '@slink/lib/settings/Type/StorageSettings';
+import { user } from '@slink/lib/settings/Type/UserSettings';
 
+export const settings = z.object({
+  storage,
+  user,
+  image,
+  access,
+  share,
+  demo,
+  customization,
+});
+
+export const visible = z.object({
+  user: user
+    .pick({
+      allowRegistration: true,
+      localAuthEnabled: true,
+      autoRedirectProviderId: true,
+    })
+    .nullable(),
+  image: image
+    .pick({
+      maxSize: true,
+      chunkSize: true,
+      stripExifMetadata: true,
+      allowOnlyPublicImages: true,
+      enableLicensing: true,
+      allowedMimeTypes: true,
+      allowedFormatLabels: true,
+    })
+    .nullable(),
+  access: access.nullable(),
+  share: share.nullable(),
+  demo: demo
+    .pick({ enabled: true, demoUsername: true, demoPassword: true })
+    .nullable(),
+  customization: customization.nullable(),
+});
+
+export type PublicSettings = z.infer<typeof visible>;
+export type GlobalSettings = z.infer<typeof settings>;
 export type SettingCategory = keyof GlobalSettings;
-export type SettingCategoryData = GlobalSettings[keyof GlobalSettings];
+export type SettingCategoryData = GlobalSettings[SettingCategory];

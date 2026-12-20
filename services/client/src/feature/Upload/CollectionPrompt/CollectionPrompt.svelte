@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { ShareState } from '@slink/feature/Share';
+  import type { Share as Shared } from '@slink/feature/Share';
   import { CopyContainer } from '@slink/feature/Text';
   import { Button } from '@slink/ui/components/button';
   import { cardTheme, cardTitleTheme } from '@slink/ui/components/card';
@@ -8,12 +8,12 @@
     InputGroup,
     InputGroupField,
   } from '@slink/ui/components/input-group';
-  import { PrefersReducedMotion } from '@slink/ui/hooks/prefers-reduced-motion.svelte';
 
   import { plural } from '#lib/utils/i18n/index.js';
   import { className as cn } from '#lib/utils/ui/className.js';
   import Icon from '@iconify/svelte';
   import { cubicOut } from 'svelte/easing';
+  import { prefersReducedMotion } from 'svelte/motion';
   import { fade, fly } from 'svelte/transition';
 
   import { Key } from '@slink/utils/ui';
@@ -27,7 +27,7 @@
     count: number;
     created?: CreatedCollection | null;
     pending?: boolean;
-    share?: ShareState | null;
+    share?: Shared | null;
     onCreate?: (name: string) => void;
     onView?: () => void;
     class?: string;
@@ -46,8 +46,6 @@
   let name = $state('');
   let dismissed = $state(false);
 
-  const reducedMotion = new PrefersReducedMotion();
-
   type BannerStep = 'choose' | 'created' | 'published';
 
   const step = $derived.by<BannerStep>(() => {
@@ -63,13 +61,13 @@
   });
 
   const flyParams = $derived(
-    reducedMotion.current
+    prefersReducedMotion.current
       ? { duration: 0, y: 0 }
       : { duration: 240, y: 6, easing: cubicOut },
   );
 
   const fadeParams = $derived(
-    reducedMotion.current ? { duration: 0 } : { duration: 200 },
+    prefersReducedMotion.current ? { duration: 0 } : { duration: 200 },
   );
 
   const handleKeydown = (e: KeyboardEvent) => {

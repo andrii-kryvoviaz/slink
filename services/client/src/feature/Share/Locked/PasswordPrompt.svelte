@@ -2,12 +2,15 @@
   import { PasswordToggle } from '@slink/feature/Auth';
   import { Button } from '@slink/ui/components/button';
   import { Input } from '@slink/ui/components/input';
-  import { tick } from 'svelte';
 
   import Icon from '@iconify/svelte';
   import { fade, fly } from 'svelte/transition';
 
-  import { createShareUnlockState } from './State.svelte';
+  import { use } from '@slink/lib/state';
+
+  import { focus } from '@slink/utils/ui';
+
+  import { Unlock } from './State.svelte';
 
   interface Props {
     shareId: string;
@@ -17,18 +20,11 @@
 
   let inputRef: HTMLInputElement | null = $state(null);
 
-  const focusInput = async (): Promise<void> => {
-    await tick();
-    inputRef?.focus();
-  };
-
-  const unlock = createShareUnlockState({
-    shareId,
-    onFailure: focusInput,
-  });
-
-  $effect(() => {
-    void focusInput();
+  const unlock = use(Unlock, {
+    get shareId() {
+      return shareId;
+    },
+    onFailure: () => inputRef?.focus(),
   });
 
   const handleFormSubmit = (event: Event): void => {
@@ -80,6 +76,7 @@
     >
       <Input
         bind:ref={inputRef}
+        {@attach focus()}
         bind:value={unlock.password}
         type={unlock.revealed ? 'text' : 'password'}
         placeholder="Password"

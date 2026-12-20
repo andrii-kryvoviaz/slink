@@ -31,12 +31,13 @@ final class FileCleanupHandler extends AbstractEventConsumer {
         return;
       }
 
-      $fileName = $imageView->getFileName();
+      $key = $imageView->key();
       $attempts = 0;
 
       while ($attempts < 5) {
         try {
-          $this->storage->delete($fileName);
+          $this->storage->images()->delete($key);
+          $this->storage->cache()->purge($key);
           break;
         } catch (\Throwable) {
           $attempts++;

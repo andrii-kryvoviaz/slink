@@ -8,20 +8,22 @@
     BannerFooter,
     BannerIcon,
     BrandLogo,
+    Title,
   } from '@slink/feature/Layout';
   import { Notice } from '@slink/feature/Text';
   import { Button } from '@slink/ui/components/button';
   import { Input } from '@slink/ui/components/input';
+  import { flushSync } from 'svelte';
 
   import { enhance } from '$app/forms';
   import Icon from '@iconify/svelte';
   import { fade, fly } from 'svelte/transition';
 
   import { OAuthProviderConfig } from '@slink/lib/auth/oauth';
-  import { customization } from '@slink/lib/settings';
+  import { customization, features } from '@slink/lib/settings';
+  import { action } from '@slink/lib/utils/form/action.svelte';
+  import { message } from '@slink/lib/utils/form/errors';
 
-  import { withLoadingState } from '@slink/utils/form/withLoadingState';
-  import { useWritable } from '@slink/utils/store/contextAwareStore';
   import { toast } from '@slink/utils/ui/toast-sonner.svelte';
 
   import type { ActionData, PageData } from './$types';
@@ -33,21 +35,11 @@
 
   let { form, data }: Props = $props();
 
-  let isLoading = useWritable('loginFormLoadingState', false);
-  let usernameValue = $state('');
+  let usernameValue = $derived(form?.username ?? '');
   let passwordValue = $state('');
 
-  $effect(() => {
-    if (form?.username) {
-      usernameValue = form.username;
-    }
-  });
   let showPassword = $state(false);
   let formElement = $state<HTMLFormElement>();
-
-  let localAuthEnabled = $derived(
-    data.globalSettings?.user?.localAuthEnabled !== false,
-  );
 
   let providers = $derived(
     (data.sso?.providers ?? []).map((p) => ({
@@ -56,39 +48,29 @@
     })),
   );
 
-  let showDemoBanner = $derived(
-    localAuthEnabled && data.globalSettings?.demo?.enabled === true,
-  );
-
-  let noSignInMethod = $derived(!localAuthEnabled && providers.length === 0);
+  let noSignInMethod = $derived(!features.localAuth && providers.length === 0);
 
   function fillDemoCredentials() {
-    if (
-      data.globalSettings?.demo?.demoUsername &&
-      data.globalSettings?.demo?.demoPassword
-    ) {
-      usernameValue = data.globalSettings.demo.demoUsername;
-      passwordValue = data.globalSettings.demo.demoPassword;
-
-      setTimeout(() => {
-        formElement?.requestSubmit();
-      }, 100);
-    }
+    const demo = features.demo;
+    if (!demo?.demoUsername || !demo.demoPassword) return;
+    const { demoUsername, demoPassword } = demo;
+    flushSync(() => {
+      usernameValue = demoUsername;
+      passwordValue = demoPassword;
+    });
+    formElement?.requestSubmit();
   }
 
-  $effect(() => {
-    if (!form?.errors) return;
-
-    const errors = form.errors as Record<string, unknown>;
-    if (errors.credentials && typeof errors.credentials === 'string') {
-      toast.error(errors.credentials);
-    }
+  const submission = action({
+    initial: () => form,
+    failure: (data) => {
+      const text = message(data.errors, 'credentials');
+      if (text) toast.error(text);
+    },
   });
 </script>
 
-<svelte:head>
-  <title>Sign In | {customization.siteName}</title>
-</svelte:head>
+<Title name="Sign In" />
 
 <div
   class="w-full max-w-md mx-auto px-6 py-8"
@@ -123,12 +105,12 @@
       <Notice variant="warning">No sign-in method is configured.</Notice>
     {/if}
 
-    {#if localAuthEnabled}
+    {#if features.localAuth}
       <form
         bind:this={formElement}
         class="space-y-5"
         method="POST"
-        use:enhance={withLoadingState(isLoading)}
+        use:enhance={submission}
         in:fade={{ duration: 400, delay: 200 }}
       >
         <Input
@@ -138,9 +120,7 @@
           autocomplete="username"
           placeholder="Enter your email or username"
           bind:value={usernameValue}
-          error={typeof form?.errors === 'object' && 'username' in form.errors
-            ? form.errors.username
-            : undefined}
+          error={submission.errors.username}
           variant="modern"
           size="lg"
           rounded="lg"
@@ -158,9 +138,7 @@
             autocomplete="current-password"
             placeholder="Enter your password"
             bind:value={passwordValue}
-            error={typeof form?.errors === 'object' && 'password' in form.errors
-              ? form.errors.password
-              : undefined}
+            error={submission.errors.password}
             variant="modern"
             size="lg"
             rounded="lg"
@@ -180,7 +158,7 @@
           size="lg"
           class="w-full mt-2 group"
           type="submit"
-          loading={$isLoading}
+          loading={submission.pending}
         >
           Sign In
           {#snippet rightIcon()}
@@ -194,30 +172,26 @@
     {/if}
 
     {#if providers.length > 0}
-      <div class={localAuthEnabled ? 'mt-5' : ''}>
-        {#if localAuthEnabled}
-          <div class="relative flex items-center">
-            <div class="flex-grow border-t border-border/60"></div>
-            <span
-              class="mx-4 shrink-0 text-xs text-ring uppercase tracking-wide"
-            >
-              or continue with
-            </span>
-            <div class="flex-grow border-t border-border/60"></div>
-          </div>
-        {/if}
-
-        <div class={['space-y-3', localAuthEnabled && 'mt-4']}>
-          {#each providers as provider (provider.slug)}
-            <SsoProviderButton {provider} />
-          {/each}
+      {#if features.localAuth}
+        <div class="relative mt-5 mb-4 flex items-center">
+          <div class="flex-grow border-t border-border/60"></div>
+          <span class="mx-4 shrink-0 text-xs text-ring uppercase tracking-wide">
+            or continue with
+          </span>
+          <div class="flex-grow border-t border-border/60"></div>
         </div>
+      {/if}
+
+      <div class="space-y-3">
+        {#each providers as provider (provider.slug)}
+          <SsoProviderButton {provider} />
+        {/each}
       </div>
     {/if}
   </div>
 
   <BannerContainer class="mt-6">
-    {#if showDemoBanner}
+    {#if features.localAuth && features.demo?.enabled}
       <Banner variant="violet">
         {#snippet icon()}
           <BannerIcon variant="violet" icon="ph:flask" />
@@ -246,7 +220,7 @@
       </Banner>
     {/if}
 
-    {#if localAuthEnabled && data.globalSettings?.user?.allowRegistration}
+    {#if features.registration}
       <Banner variant="info">
         {#snippet icon()}
           <BannerIcon variant="info" icon="ph:user-plus" />

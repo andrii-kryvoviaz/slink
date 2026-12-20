@@ -1,9 +1,9 @@
 <script lang="ts">
   import { StopPropagation } from '@slink/feature/Action';
-  import { CollectionActionsDropdown } from '@slink/feature/Collection';
   import { Masonry } from '@slink/feature/Layout';
   import { FormattedDate } from '@slink/feature/Text';
   import { LazyImage } from '@slink/ui/components/lazy-image';
+  import type { Snippet } from 'svelte';
 
   import Icon from '@iconify/svelte';
   import { fly } from 'svelte/transition';
@@ -12,14 +12,14 @@
 
   interface Props {
     items: CollectionResponse[];
+    actions: Snippet<[CollectionResponse]>;
   }
 
-  let { items }: Props = $props();
+  let { items, actions }: Props = $props();
 </script>
 
 <Masonry
   {items}
-  class="gap-4"
   columns={{
     xs: 1,
     sm: 2,
@@ -79,7 +79,7 @@
           {/if}
         </a>
         <StopPropagation>
-          <CollectionActionsDropdown {collection} />
+          {@render actions(collection)}
         </StopPropagation>
       </div>
     </div>

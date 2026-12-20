@@ -10,7 +10,8 @@
 
   import type { Tag } from '@slink/api/Resources/TagResource';
 
-  import { TagListState } from '@slink/lib/state/TagListState.svelte';
+  import { use } from '@slink/lib/state';
+  import { Tags } from '@slink/lib/state/entity/tags';
 
   import {
     getTagDisplayName,
@@ -50,11 +51,11 @@
   const hasSelectedTags = $derived(selectedTags.length > 0);
   const selectedTagIds = $derived(new Set(selectedTags.map((t) => t.id)));
 
-  const tagList = TagListState.create();
+  const tagList = use(Tags).query(() => (isOpen ? searchTerm : null));
 
-  const availableTags = $derived(tagList?.tags ?? []);
+  const availableTags = $derived(tagList.items);
   const shouldShowLoader = $derived(
-    (tagList?.isLoading ?? false) && isOpen && !availableTags.length,
+    tagList.loading && isOpen && !availableTags.length,
   );
 
   const filteredTags = $derived(
@@ -97,14 +98,6 @@
       removeTag(selectedTags[selectedTags.length - 1].id);
     }
   };
-
-  $effect(() => {
-    if (isOpen) tagList?.load(searchTerm);
-  });
-
-  $effect(() => {
-    if (disabled) isOpen = false;
-  });
 </script>
 
 <Filter.Search
@@ -168,7 +161,7 @@
             </Filter.Item>
           {/each}
         </CommandPrimitive.Group>
-      {:else if tagList?.isLoading}
+      {:else if tagList.loading}
         <div class="flex items-center justify-center py-10">
           <Loader variant="minimal" size="sm" />
         </div>

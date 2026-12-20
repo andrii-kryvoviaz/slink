@@ -2,7 +2,9 @@
   import * as Dialog from '@slink/ui/components/dialog';
   import type { Snippet } from 'svelte';
 
-  import { getModalVariant } from './modal-context.js';
+  import { use } from '@slink/lib/state';
+
+  import { Modal } from './modal-context.js';
   import {
     type ModalVariant,
     modalHeaderIconContainerVariants,
@@ -18,7 +20,8 @@
 
   let { variant: variantProp, icon, title, description }: Props = $props();
 
-  const variant = $derived(variantProp ?? getModalVariant());
+  const modal = use(Modal);
+  const variant = $derived(variantProp ?? modal.variant);
 </script>
 
 <Dialog.Header

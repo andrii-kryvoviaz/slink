@@ -1,5 +1,6 @@
 import type { Handle } from '@sveltejs/kit/hooks';
 
+import { Auth } from '@slink/lib/auth/Auth';
 import { Session } from '@slink/lib/auth/Session';
 
 import { getResponseWithCookies } from '@slink/utils/http/cookie';
@@ -21,13 +22,11 @@ export const ApiProxy = (options: ApiOptions): Handle => {
     const { globalSettings } = locals;
 
     const session = await Session.get(cookies.get('sessionId'));
+    locals.user = session?.user ?? null;
 
     const pathRegex = new RegExp(`^(${options.registeredPaths.join('|')})`);
 
     if (!pathRegex.test(url.pathname)) {
-      if (session?.user) {
-        locals.user = session.user;
-      }
       return resolve(event);
     }
 
@@ -52,7 +51,8 @@ export const ApiProxy = (options: ApiOptions): Handle => {
 
     if (response.status === 401 && sessionId) {
       if (!refreshToken) {
-        await Session.destroy(cookies, locals.cookies);
+        locals.user = null;
+        await Auth.logout({ cookies, cookieManager: locals.cookies, fetch });
 
         return getResponseWithCookies({
           response,
@@ -73,8 +73,8 @@ export const ApiProxy = (options: ApiOptions): Handle => {
       } catch (error) {
         console.warn('Token refresh failed:', error);
 
-        locals.cookies.deleteCookie('refreshToken');
-        await Session.destroy(cookies, locals.cookies);
+        locals.user = null;
+        await Auth.logout({ cookies, cookieManager: locals.cookies, fetch });
 
         return getResponseWithCookies({
           response: new Response(null, {

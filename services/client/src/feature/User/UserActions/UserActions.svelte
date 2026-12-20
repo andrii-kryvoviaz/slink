@@ -1,219 +1,66 @@
 <script lang="ts">
-  import { ApiClient } from '@slink/api';
   import { UserDeleteConfirmation } from '@slink/feature/User';
   import {
     ActionsMenu,
     DropdownSimpleGroup,
     DropdownSimpleItem,
   } from '@slink/ui/components';
-  import { untrack } from 'svelte';
 
   import { type User, UserRole } from '#lib/auth/Type/User.js';
   import { UserStatus as UserStatusEnum } from '#lib/auth/Type/User.js';
-  import { printErrorsAsToastMessage } from '#lib/utils/ui/printErrorsAsToastMessage.js';
   import Icon from '@iconify/svelte';
 
-  import { ReactiveState } from '@slink/api/ReactiveState';
-  import type { EmptyResponse } from '@slink/api/Response';
-  import type { SingleUserResponse } from '@slink/api/Response/User/SingleUserResponse';
+  import { account } from '@slink/lib/auth/account.svelte';
+  import { isAdmin } from '@slink/lib/auth/utils';
+  import { use } from '@slink/lib/state';
+  import { Users } from '@slink/lib/state/entity';
 
   interface Props {
     user: User;
-    loggedInUser?: User | null;
-    onDelete?: (id: string) => void;
-    onUserUpdate?: (user: SingleUserResponse) => void;
   }
 
-  let { user, loggedInUser, onDelete, onUserUpdate }: Props = $props();
+  let { user }: Props = $props();
 
-  let dropdownRef: { close: () => void } | null = $state(null);
-  let showDeleteConfirmation = $state(false);
+  const item = use(Users).item(() => user.id);
 
-  const {
-    isLoading: userStatusChanging,
-    data: userResponse,
-    error: statusError,
-    run: changeUserStatus,
-  } = ReactiveState<SingleUserResponse>(
-    (status: UserStatusEnum) => {
-      statusToChange = status;
-      return ApiClient.user.changeUserStatus(user.id, status);
-    },
-    { minExecutionTime: 300 },
-  );
+  let menu = $state<{ id: string; confirming: boolean } | null>(null);
+  const active = $derived(menu?.id === user.id ? menu : null);
+  const admin = $derived(isAdmin(user));
+  const self = $derived(account.is(user.id));
 
-  const {
-    isLoading: userDeleteLoading,
-    error: userDeleteError,
-    run: deleteUser,
-  } = ReactiveState<SingleUserResponse>(
-    () => {
-      return ApiClient.user.changeUserStatus(user.id, UserStatusEnum.Deleted);
-    },
-    { minExecutionTime: 300 },
-  );
+  function change(next: boolean) {
+    if (!next) menu = null;
+    else if (!active) menu = { id: user.id, confirming: false };
+  }
 
-  const {
-    isLoading: userPurgeLoading,
-    error: userPurgeError,
-    run: purgeUser,
-  } = ReactiveState<EmptyResponse>(
-    () => {
-      return ApiClient.user.purgeUser(user.id);
-    },
-    { minExecutionTime: 300 },
-  );
-
-  const {
-    run: grantRole,
-    data: grantRoleResponse,
-    isLoading: grantRoleLoading,
-    error: grantRoleError,
-  } = ReactiveState<SingleUserResponse>(
-    (role: UserRole) => {
-      return ApiClient.user.grantRole(user.id, role);
-    },
-    { minExecutionTime: 300 },
-  );
-
-  const {
-    run: revokeRole,
-    data: revokeRoleResponse,
-    isLoading: revokeRoleLoading,
-    error: revokeRoleError,
-  } = ReactiveState<SingleUserResponse>(
-    (role: UserRole) => {
-      return ApiClient.user.revokeRole(user.id, role);
-    },
-    { minExecutionTime: 300 },
-  );
-
-  let statusToChange: UserStatusEnum | null = $state(null);
-  let isAdmin = $derived(user.roles?.includes(UserRole.Admin));
-  let isCurrentUser = $derived(user.id === loggedInUser?.id);
-
-  const closeDropdown = () => {
-    if (!dropdownRef) {
-      return;
-    }
-
-    showDeleteConfirmation = false;
-    dropdownRef.close();
+  const pending = $derived(item.pending);
+  const present = async (command: Promise<boolean>) => {
+    const opening = active;
+    if (!(await command) || !opening || active !== opening) return;
+    change(false);
   };
-
   const handleUserDeletion = () => {
-    showDeleteConfirmation = true;
+    if (active) active.confirming = true;
   };
-
-  const confirmUserDeletion = async (purge: boolean) => {
-    let error: Error | null;
-
-    if (purge) {
-      await purgeUser();
-      error = $userPurgeError;
-    } else {
-      await deleteUser();
-      error = $userDeleteError;
-    }
-
-    showDeleteConfirmation = false;
-
-    if (error) {
-      return;
-    }
-
-    onDelete?.(user.id);
-    closeDropdown();
-  };
-
   const cancelUserDeletion = () => {
-    showDeleteConfirmation = false;
+    if (active) active.confirming = false;
   };
-
-  const successHandler = (userResponse: SingleUserResponse | null): void => {
-    if (!userResponse) {
-      return;
-    }
-
-    untrack(() => {
-      onUserUpdate?.(userResponse);
-    });
-
-    statusToChange = null;
-    showDeleteConfirmation = false;
-    closeDropdown();
-  };
-
-  const errorHandler = (error: Error | null) => {
-    if (!error) {
-      return;
-    }
-
-    statusToChange = null;
-    showDeleteConfirmation = false;
-    printErrorsAsToastMessage(error);
-    closeDropdown();
-  };
-
-  let handledResponseIds = $state(new Set<string>());
-
-  const getResponseId = (response: SingleUserResponse) => {
-    const rolesString = Array.isArray(response.roles)
-      ? response.roles.join(',')
-      : '';
-    return `${response.id}-${response.status}-${rolesString}-${Date.now()}`;
-  };
-
-  $effect(() => {
-    if ($userResponse) {
-      const responseId = getResponseId($userResponse);
-      if (!handledResponseIds.has(responseId)) {
-        handledResponseIds.add(responseId);
-        successHandler($userResponse);
-      }
-    }
-  });
-
-  $effect(() => {
-    if ($grantRoleResponse) {
-      const responseId = getResponseId($grantRoleResponse);
-      if (!handledResponseIds.has(responseId)) {
-        handledResponseIds.add(responseId);
-        successHandler($grantRoleResponse);
-      }
-    }
-  });
-
-  $effect(() => {
-    if ($revokeRoleResponse) {
-      const responseId = getResponseId($revokeRoleResponse);
-      if (!handledResponseIds.has(responseId)) {
-        handledResponseIds.add(responseId);
-        successHandler($revokeRoleResponse);
-      }
-    }
-  });
-
-  $effect(() => errorHandler($statusError));
-  $effect(() => errorHandler($userDeleteError));
-  $effect(() => errorHandler($userPurgeError));
-  $effect(() => errorHandler($grantRoleError));
-  $effect(() => errorHandler($revokeRoleError));
 </script>
 
-{#if !isCurrentUser}
+{#if !self}
   <div class="flex items-center justify-end">
-    <ActionsMenu bind:this={dropdownRef} tone="surface" label="Actions">
-      {#if !showDeleteConfirmation}
+    <ActionsMenu
+      bind:open={() => active !== null, change}
+      tone="surface"
+      label="Actions"
+    >
+      {#if !active?.confirming}
         <DropdownSimpleGroup>
           {#if user.status === UserStatusEnum.Active}
             <DropdownSimpleItem
-              on={{
-                click: () => changeUserStatus(UserStatusEnum.Suspended),
-              }}
+              on={{ click: () => present(item.suspend()) }}
               closeOnSelect={false}
-              loading={userStatusChanging &&
-                statusToChange === UserStatusEnum.Suspended}
+              loading={item.suspend.pending}
             >
               {#snippet icon()}
                 <Icon icon="heroicons:no-symbol" class="h-4 w-4" />
@@ -222,12 +69,9 @@
             </DropdownSimpleItem>
           {:else}
             <DropdownSimpleItem
-              on={{
-                click: () => changeUserStatus(UserStatusEnum.Active),
-              }}
+              on={{ click: () => present(item.activate()) }}
               closeOnSelect={false}
-              loading={userStatusChanging &&
-                statusToChange === UserStatusEnum.Active}
+              loading={item.activate.pending}
             >
               {#snippet icon()}
                 <Icon icon="heroicons:check-circle" class="h-4 w-4" />
@@ -238,11 +82,11 @@
         </DropdownSimpleGroup>
 
         <DropdownSimpleGroup>
-          {#if !isAdmin}
+          {#if !admin}
             <DropdownSimpleItem
-              on={{ click: () => grantRole(UserRole.Admin) }}
+              on={{ click: () => present(item.grant(UserRole.Admin)) }}
               closeOnSelect={false}
-              loading={$grantRoleLoading}
+              loading={item.grant.pending}
             >
               {#snippet icon()}
                 <Icon icon="heroicons:key" class="h-4 w-4" />
@@ -251,9 +95,9 @@
             </DropdownSimpleItem>
           {:else}
             <DropdownSimpleItem
-              on={{ click: () => revokeRole(UserRole.Admin) }}
+              on={{ click: () => present(item.revoke(UserRole.Admin)) }}
               closeOnSelect={false}
-              loading={$revokeRoleLoading}
+              loading={item.revoke.pending}
             >
               {#snippet icon()}
                 <Icon icon="heroicons:lock-closed" class="h-4 w-4" />
@@ -265,9 +109,10 @@
       {/if}
 
       <DropdownSimpleGroup>
-        {#if !showDeleteConfirmation}
+        {#if !active?.confirming}
           <DropdownSimpleItem
             danger={true}
+            disabled={pending}
             on={{ click: handleUserDeletion }}
             closeOnSelect={false}
           >
@@ -279,8 +124,8 @@
         {:else}
           <UserDeleteConfirmation
             {user}
-            loading={$userDeleteLoading || $userPurgeLoading}
-            onConfirm={confirmUserDeletion}
+            loading={pending}
+            onConfirm={item.remove}
             onCancel={cancelUserDeletion}
           />
         {/if}

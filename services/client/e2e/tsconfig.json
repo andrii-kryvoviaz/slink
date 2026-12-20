@@ -1,0 +1,9 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "paths": {
+      "@e2e/*": ["./*"]
+    }
+  },
+  "include": ["**/*.ts"]
+}

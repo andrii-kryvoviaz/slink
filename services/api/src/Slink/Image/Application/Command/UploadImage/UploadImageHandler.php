@@ -25,6 +25,6 @@ final readonly class UploadImageHandler implements CommandHandlerInterface {
   public function __invoke(UploadImageCommand $command, ?string $userId = null): UploadImageResult {
     $context = $this->pipeline->run(UploadContext::fromCommand($command, $userId));
 
-    return new UploadImageResult($context->fileName());
+    return new UploadImageResult($context->key()->toString());
   }
 }

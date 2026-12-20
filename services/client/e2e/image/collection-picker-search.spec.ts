@@ -10,6 +10,8 @@ import {
 } from '../helpers/collections';
 import { provisionUser } from '../helpers/provisioning';
 import { signInContext } from '../helpers/session';
+import { CollectionsPage } from '../pages/CollectionsPage';
+import { HistoryPage } from '../pages/HistoryPage';
 import { ImageInfoPage } from '../pages/ImageInfoPage';
 
 const TARGET_COLLECTION = 'Harbor Archive';
@@ -54,6 +56,74 @@ test.describe(
     test.afterEach(async () => {
       await context?.close();
       context = undefined;
+    });
+
+    test('returns to the image picker with the new collection ready to select', async ({
+      browser,
+    }) => {
+      const { imageInfoPage } = await openAssignedScene(browser);
+      await imageInfoPage.openCollectionPicker();
+      const name = `Image ${Date.now()}`;
+      const id = await new CollectionsPage(imageInfoPage.page).createIn(
+        imageInfoPage.collectionPicker,
+        name,
+      );
+      const row = imageInfoPage.collectionPickerItem(name);
+      await expect(row).toHaveAttribute('aria-pressed', 'false');
+      await row.click();
+      await expect(imageInfoPage.collectionLink(id)).toBeVisible();
+      await expect(imageInfoPage.collectionLink(olderId)).toBeVisible();
+    });
+
+    test('reconciles omitted history collection memberships after assigning', async ({
+      browser,
+    }) => {
+      const imageId = await api.content.uploadImage();
+      await api.content.addImageToCollection(olderId, imageId);
+      context = await signInContext(browser, account);
+      const page = await context.newPage();
+      const history = new HistoryPage(page);
+      await history.useTableView();
+      await history.goto();
+
+      let omitted = false;
+      await page.route(
+        (url) => url.pathname === '/api/images/history',
+        async (route) => {
+          const response = await route.fetch();
+          const body: { data: { id: string; collections?: unknown[] }[] } =
+            await response.json();
+          const image = body.data.find(({ id }) => id === imageId);
+          if (image) delete image.collections;
+          await route.fulfill({ response, json: body });
+          if (image) omitted = true;
+        },
+      );
+
+      await history.pageSizeButton(12).click();
+      await page
+        .getByRole('option', { name: /\b24\b/ })
+        .click({ timeout: 5000 });
+      await expect.poll(() => omitted, { timeout: 5000 }).toBe(true);
+      const row = history.tableRowFor(imageId);
+      await expect(history.collectionBadgeIn(row, olderId)).toHaveCount(0);
+      await history.searchRowCollections(imageId, TARGET_COLLECTION);
+      const item = history.collectionPickerItem(TARGET_COLLECTION);
+      await expect(item).toHaveAttribute('aria-pressed', 'false');
+      await item.click();
+      await expect
+        .poll(async () =>
+          (await api.content.getCollectionItems(targetId)).map(
+            (item) => item.itemId,
+          ),
+        )
+        .toContain(imageId);
+      await expect(item).toHaveAttribute('aria-pressed', 'true');
+      await page.keyboard.press('Escape');
+      await expect(history.collectionPicker).toBeHidden();
+      await history.searchRowCollections(imageId, TARGET_COLLECTION);
+      await expect(item).toHaveAttribute('aria-pressed', 'true');
+      await expect(history.collectionBadgeIn(row, olderId)).toBeVisible();
     });
 
     test(

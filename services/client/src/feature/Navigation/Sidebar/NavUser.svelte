@@ -7,9 +7,11 @@
   import { UserAvatar } from '@slink/feature/User';
   import * as DropdownMenu from '@slink/ui/components/dropdown-menu/index.js';
   import * as Sidebar from '@slink/ui/components/sidebar/index.js';
-  import { useSidebar } from '@slink/ui/components/sidebar/index.js';
+  import { State as Model } from '@slink/ui/components/sidebar/index.js';
 
   import { enhance } from '$app/forms';
+
+  import { use } from '@slink/lib/state';
 
   let {
     user,
@@ -18,7 +20,7 @@
     user: { displayName: string; email: string; avatar?: string };
     onNavigate?: () => void;
   } = $props();
-  const sidebar = useSidebar();
+  const current = use(Model);
 
   let isDropdownOpen = $state(false);
 
@@ -56,7 +58,7 @@
       </DropdownMenu.Trigger>
       <DropdownMenu.Content
         class="w-(--bits-dropdown-menu-anchor-width) min-w-64 rounded-xl border shadow-lg"
-        side={sidebar.isMobile ? 'bottom' : 'right'}
+        side={current.isMobile ? 'bottom' : 'right'}
         align="end"
         sideOffset={8}
       >

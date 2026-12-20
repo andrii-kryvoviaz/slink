@@ -1,5 +1,6 @@
 import { expect, test } from '../fixtures/auth.fixture';
 import type { ApiClient } from '../helpers/api';
+import { initial } from '../helpers/ssr';
 
 function uniqueCollectionName(): string {
   return `e2e-delete-${Date.now()}-${Math.floor(Math.random() * 1e6)}`;
@@ -34,40 +35,61 @@ async function imageStatus(api: ApiClient, imageId: string): Promise<number> {
 }
 
 test.describe('Delete collection', () => {
-  test('deletes the collection from the list and keeps its images', async ({
-    api,
-    collectionsPage,
-    page,
-  }) => {
-    const { collectionId, imageIds } = await seedCollection(api, 2);
+  for (const mode of ['grid', 'table'] as const) {
+    test(`renames and deletes the collection in ${mode} view and keeps its images`, async ({
+      api,
+      collectionsPage,
+      layoutControls,
+      page,
+    }) => {
+      const { collectionId, imageIds } = await seedCollection(api, 2);
 
-    await collectionsPage.goto();
-    await expect(collectionsPage.heading).toBeVisible();
-    await collectionsPage.setViewMode('table');
+      await layoutControls.setSettingCookie(
+        'collections',
+        JSON.stringify({ viewMode: mode }),
+      );
+      const main = await initial(page, '/collections', '/api/collections');
+      expect(main).toContain(`href="/collection/${collectionId}"`);
+      await expect(collectionsPage.heading).toBeVisible();
 
-    const row = collectionsPage.rowFor(collectionId);
-    await expect(row).toHaveCount(1);
+      const entry =
+        mode === 'grid'
+          ? collectionsPage.cardFor(collectionId)
+          : collectionsPage.rowFor(collectionId);
+      await expect(entry).toHaveCount(1);
+      const name = uniqueCollectionName();
+      await collectionsPage.openEditDialog(collectionId);
+      await collectionsPage.submitName(
+        collectionsPage.editNameInput,
+        name,
+        'PATCH',
+      );
+      await expect(collectionsPage.createDialog).toBeHidden();
+      await expect(entry).toContainText(name);
 
-    await collectionsPage.openDeleteConfirmation(collectionId);
+      await collectionsPage.openDeleteConfirmation(collectionId);
 
-    await expect(collectionsPage.deleteImagesSwitch).toHaveAttribute(
-      'aria-checked',
-      'false',
-    );
-    await expect(
-      page.getByText(`Delete all ${imageIds.length} images in this collection`),
-    ).toBeVisible();
+      await expect(collectionsPage.deleteImagesSwitch).toHaveAttribute(
+        'aria-checked',
+        'false',
+      );
+      await expect(
+        page.getByText(
+          `Delete all ${imageIds.length} images in this collection`,
+        ),
+      ).toBeVisible();
 
-    await collectionsPage.confirmDelete();
+      await collectionsPage.confirmDelete();
 
-    await expect(row).toHaveCount(0);
+      await expect(entry).toHaveCount(0);
 
-    await expect.poll(() => collectionStatus(api, collectionId)).toBe(404);
+      await expect.poll(() => collectionStatus(api, collectionId)).toBe(404);
 
-    for (const imageId of imageIds) {
-      expect(await imageStatus(api, imageId)).toBe(200);
-    }
-  });
+      for (const imageId of imageIds) {
+        expect(await imageStatus(api, imageId)).toBe(200);
+      }
+    });
+  }
 
   test('deletes the collection and its images when delete images is enabled', async ({
     api,

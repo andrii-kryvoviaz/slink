@@ -5,6 +5,7 @@
     BannerContainer,
     BannerContent,
     BannerIcon,
+    Title,
   } from '@slink/feature/Layout';
   import { CopyableText } from '@slink/feature/Text';
 
@@ -21,11 +22,9 @@
   let { data }: Props = $props();
 </script>
 
-<svelte:head>
-  <title
-    >{data.status === 'active' ? 'Account Approved' : 'Awaiting Approval'} | Slink</title
-  >
-</svelte:head>
+<Title
+  name={data.status === 'active' ? 'Account Approved' : 'Awaiting Approval'}
+/>
 
 {#if data.status === 'inactive' || data.status === 'suspended'}
   <div

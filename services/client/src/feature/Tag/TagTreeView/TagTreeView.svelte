@@ -1,9 +1,8 @@
 <script lang="ts">
   import Icon from '@iconify/svelte';
 
-  import type { Tag } from '@slink/api/Resources/TagResource';
-
-  import type { TagFeed } from '@slink/lib/state/TagFeed.svelte';
+  import { use } from '@slink/lib/state';
+  import { TagManager } from '@slink/lib/state/feed/tags.svelte';
   import { getTagLastSegment, getTagParentPath } from '@slink/lib/utils/tag';
 
   import TagTreeNode from './TagTreeNode.svelte';
@@ -13,21 +12,15 @@
     tagTreeViewVariants,
   } from './TagTreeView.theme';
 
-  interface Props {
-    feed: TagFeed;
-    onDelete: (tag: Tag) => Promise<void>;
-    onMove: (tagId: string, newParentId: string | null) => Promise<void>;
-  }
-
-  let { feed, onDelete, onMove }: Props = $props();
+  const tags = use(TagManager);
 
   const containers = tagTreeViewVariants();
   const styles = tagTreeNodeVariants();
 </script>
 
-{#if feed.searching}
+{#if tags.searching}
   <div class={containers.flatList()}>
-    {#each feed.data as tag (tag.id)}
+    {#each tags.feed.items as tag (tag.id)}
       {@const parentPath = getTagParentPath(tag)}
       <div class={styles.row()}>
         <div class={styles.toggle()}>
@@ -38,14 +31,14 @@
             <span class={styles.path()}>{parentPath}</span>
           {/if}
         </div>
-        <TagTreeRowMeta {tag} {onDelete} {onMove} />
+        <TagTreeRowMeta {tag} />
       </div>
     {/each}
   </div>
 {:else}
   <div class={containers.root()}>
-    {#each feed.data as node (node.id)}
-      <TagTreeNode {node} depth={0} {feed} {onDelete} {onMove} />
+    {#each tags.feed.items as node (node.id)}
+      <TagTreeNode {node} depth={0} />
     {/each}
   </div>
 {/if}

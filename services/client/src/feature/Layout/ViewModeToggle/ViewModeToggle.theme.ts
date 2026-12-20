@@ -2,7 +2,7 @@ import { tv } from 'tailwind-variants';
 
 export const viewModeSliderTheme = tv({
   slots: {
-    root: 'inline-flex shrink-0 select-none',
+    root: 'inline-flex shrink-0 select-none aria-disabled:pointer-events-none aria-disabled:opacity-60',
     track:
       'relative isolate flex items-stretch bg-gradient-to-br from-muted/60 to-muted/70 border border-border p-0.5',
     thumb:
@@ -11,7 +11,6 @@ export const viewModeSliderTheme = tv({
     icon: 'shrink-0 motion-safe:transition-colors motion-safe:duration-200',
     dot: 'block rounded-full bg-ring/60 dark:bg-ring/70 motion-safe:transition-[transform,background-color] motion-safe:duration-200 group-hover:scale-125 group-hover:bg-foreground-muted dark:group-hover:bg-foreground-soft',
     label: 'whitespace-nowrap',
-    disabled: 'pointer-events-none opacity-60',
   },
   variants: {
     size: {

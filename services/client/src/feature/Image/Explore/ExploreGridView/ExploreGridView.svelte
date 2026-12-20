@@ -8,15 +8,13 @@
     LicenseInfo,
     ViewCountBadge,
   } from '@slink/feature/Image';
-  import { calculateImageCardWeight } from '@slink/feature/Image/utils/calculateImageCardWeight';
+  import MediaTrigger from '@slink/feature/Image/Trigger.svelte';
   import { Masonry } from '@slink/feature/Layout';
   import { ExpandableText, FormattedDate } from '@slink/feature/Text';
   import { UserAvatar } from '@slink/feature/User';
 
   import Icon from '@iconify/svelte';
   import { fly } from 'svelte/transition';
-
-  import { Key } from '@slink/utils/ui';
 
   import { exploreCardTheme } from '../ExploreView.theme';
   import { hasMedia } from '../ExploreView.types';
@@ -28,26 +26,22 @@
     userIsAdmin,
     badge,
     unavailable,
-    on,
   }: ExploreViewProps = $props();
 
   const theme = exploreCardTheme();
 </script>
 
-<Masonry {items} class="gap-4" getItemWeight={calculateImageCardWeight}>
+<Masonry {items}>
   {#snippet itemTemplate(image)}
     {#if hasMedia(image)}
       <div
         in:fly={{ y: 20, duration: 300, delay: Math.random() * 100 }}
         class={theme.root()}
-        onclick={() => on.open(image)}
-        onkeydown={(e) => e.key === Key.Enter && on.open(image)}
-        role="button"
-        tabindex="0"
+        data-slot="media-card"
       >
+        <MediaTrigger {image} />
         <div class={theme.imageWrapper()}>
           <ImagePlaceholder
-            uniqueId={image.id}
             src={image.url}
             alt={image.attributes.alt}
             metadata={image.metadata}
@@ -97,9 +91,6 @@
             bookmark={{
               isBookmarked: image.isBookmarked,
               count: image.bookmarkCount,
-              onChange: (isBookmarked, count) => {
-                on.bookmarkChange(image, isBookmarked, count);
-              },
             }}
           />
         </div>
@@ -116,25 +107,19 @@
               </div>
             </div>
             {#if userIsAdmin}
-              <StopPropagation>
-                <AdminImageDropdown
-                  {image}
-                  on={{
-                    imageUpdate: on.imageUpdate,
-                    imageDelete: on.imageDelete,
-                  }}
-                />
+              <StopPropagation class="relative z-20">
+                <AdminImageDropdown {image} />
               </StopPropagation>
             {/if}
           </div>
 
           {#if image.attributes.description?.trim()}
-            <p class={theme.description()}>
+            <div class={theme.description()}>
               <ExpandableText
                 maxLines={2}
                 text={image.attributes.description}
               />
-            </p>
+            </div>
           {/if}
         </div>
       </div>

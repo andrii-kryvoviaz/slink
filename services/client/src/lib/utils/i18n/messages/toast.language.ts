@@ -27,6 +27,9 @@ export const messages = {
     get failedToLoad() {
       return localize('Failed to load tags');
     },
+    get failedToLoadChildren() {
+      return localize('Failed to load child tags. Please try again.');
+    },
   },
   collection: {
     get updated() {
@@ -127,6 +130,17 @@ export const messages = {
     },
     get cancelled() {
       return localize('Upload cancelled');
+    },
+  },
+  provider: {
+    get created() {
+      return localize('Provider created');
+    },
+    get updated() {
+      return localize('Provider updated');
+    },
+    get deleted() {
+      return localize('Provider deleted');
     },
   },
   general: {

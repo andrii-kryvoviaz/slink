@@ -1,30 +1,33 @@
 import { AbstractResource } from '@slink/api/AbstractResource';
-import type { CommentItem, CommentListingResponse } from '@slink/api/Response';
+import { item, listing } from '@slink/api/Response/Comment/CommentResponse';
+
+const limits = { comments: 20 } as const;
 
 export class CommentResource extends AbstractResource {
-  public async getComments(
+  public getComments(
     imageId: string,
     page: number = 1,
-    limit: number = 20,
-  ): Promise<CommentListingResponse> {
-    const searchParams = new URLSearchParams({
-      page: page.toString(),
-      limit: limit.toString(),
+    limit: number = limits.comments,
+  ) {
+    return this.get(`/image/${imageId}/comments`, {
+      query: { page, limit },
+      response: listing,
+      invalid: 'Invalid comment listing',
     });
-
-    return this.get(`/image/${imageId}/comments?${searchParams.toString()}`);
   }
 
-  public async createComment(
+  public createComment(
     imageId: string,
     content: string,
     referencedCommentId?: string,
-  ): Promise<CommentItem> {
+  ) {
     return this.post(`/image/${imageId}/comments`, {
       json: {
         content,
         ...(referencedCommentId && { referencedCommentId }),
       },
+      response: item,
+      invalid: 'Invalid comment response',
     });
   }
 
@@ -32,12 +35,12 @@ export class CommentResource extends AbstractResource {
     commentId: string,
     content: string,
   ): Promise<void> {
-    return this.patch(`/comment/${commentId}`, {
+    await this.patch(`/comment/${commentId}`, {
       json: { content },
     });
   }
 
   public async deleteComment(commentId: string): Promise<void> {
-    return this.delete(`/comment/${commentId}`);
+    await this.delete(`/comment/${commentId}`);
   }
 }

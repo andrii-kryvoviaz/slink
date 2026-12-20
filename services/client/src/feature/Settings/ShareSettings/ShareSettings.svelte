@@ -3,28 +3,13 @@
   import { NumberInput } from '@slink/ui/components/input';
   import { Switch } from '@slink/ui/components/switch';
 
-  import type { SettingCategory } from '@slink/lib/settings/Type/GlobalSettings';
-  import type { ShareSettings as ShareSettingsType } from '@slink/lib/settings/Type/ShareSettings';
+  import { use } from '@slink/lib/state';
+  import { Settings } from '@slink/lib/state/SettingsPage.svelte';
 
-  interface Props {
-    settings: ShareSettingsType;
-    defaultSettings?: ShareSettingsType;
-    loading?: boolean;
-    onSave: (event: {
-      category: SettingCategory;
-      data: Record<string, string | File>;
-    }) => void;
-  }
-
-  let {
-    settings = $bindable(),
-    defaultSettings,
-    loading = false,
-    onSave,
-  }: Props = $props();
+  const model = use(Settings).share;
 </script>
 
-<SettingsPane category="share" {loading} on={{ save: onSave }}>
+<SettingsPane {model}>
   {#snippet title()}
     Share
   {/snippet}
@@ -34,11 +19,8 @@
 
   {#snippet children(errors)}
     <SettingItem
-      defaultValue={defaultSettings?.enableUrlShortening}
-      currentValue={settings.enableUrlShortening}
-      reset={(value) => {
-        settings.enableUrlShortening = value;
-      }}
+      defaultValue={model.defaults?.enableUrlShortening}
+      bind:value={model.value.enableUrlShortening}
     >
       {#snippet label()}
         URL Shortening
@@ -48,17 +30,14 @@
       {/snippet}
       <Switch
         name="shareEnableUrlShortening"
-        bind:checked={settings.enableUrlShortening}
+        bind:checked={model.value.enableUrlShortening}
       />
     </SettingItem>
 
-    {#if settings.enableUrlShortening}
+    {#if model.value.enableUrlShortening}
       <SettingItem
-        defaultValue={defaultSettings?.shortUrlLength}
-        currentValue={settings.shortUrlLength}
-        reset={(value) => {
-          settings.shortUrlLength = value;
-        }}
+        defaultValue={model.defaults?.shortUrlLength}
+        bind:value={model.value.shortUrlLength}
       >
         {#snippet label()}
           Short URL Length
@@ -70,7 +49,7 @@
           name="shareShortUrlLength"
           min={4}
           max={32}
-          bind:value={settings.shortUrlLength}
+          bind:value={model.value.shortUrlLength}
           error={errors['share.shortUrlLength']}
           variant="input"
           size="md"

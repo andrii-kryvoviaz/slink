@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { TagDeletePopover, TagMoveDialog } from '@slink/feature/Tag';
+  import { TagMoveDialog } from '@slink/feature/Tag';
   import {
     ActionsMenu,
     DropdownSimpleGroup,
@@ -9,48 +9,24 @@
 
   import Icon from '@iconify/svelte';
 
-  import { ReactiveState } from '@slink/api/ReactiveState';
   import type { Tag } from '@slink/api/Resources/TagResource';
+
+  import Delete from './Delete.svelte';
 
   interface Props {
     tag: Tag;
-    onDelete: (tag: Tag) => Promise<void>;
-    onMove: (tagId: string, newParentId: string | null) => Promise<void>;
     tone?: ActionsMenuTone;
     triggerClass?: string;
   }
 
-  let {
-    tag,
-    onDelete,
-    onMove,
-    tone = 'surface',
-    triggerClass,
-  }: Props = $props();
+  let { tag, tone = 'surface', triggerClass }: Props = $props();
 
   let deleteConfirmOpen = $state(false);
   let moveDialogOpen = $state(false);
   let dropdownOpen = $state(false);
 
-  const {
-    isLoading: deleteIsLoading,
-    error: deleteError,
-    run: deleteTag,
-  } = ReactiveState((t: Tag) => onDelete(t), { minExecutionTime: 300 });
-
   const handleDeleteClick = () => {
     deleteConfirmOpen = true;
-  };
-
-  const confirmDelete = async () => {
-    await deleteTag(tag);
-
-    if ($deleteError) {
-      return;
-    }
-
-    deleteConfirmOpen = false;
-    dropdownOpen = false;
   };
 
   const cancelDelete = () => {
@@ -65,7 +41,13 @@
 
 <div class="flex items-center justify-end">
   <ActionsMenu
-    bind:open={dropdownOpen}
+    bind:open={
+      () => dropdownOpen,
+      (value) => {
+        dropdownOpen = value;
+        if (!value) deleteConfirmOpen = false;
+      }
+    }
     {tone}
     {triggerClass}
     label="Tag actions"
@@ -88,21 +70,28 @@
           {/snippet}
           <span>Delete</span>
         </DropdownSimpleItem>
-      {:else}
-        <TagDeletePopover
-          {tag}
-          loading={$deleteIsLoading}
-          onConfirm={confirmDelete}
-          onCancel={cancelDelete}
-        />
+      {:else if dropdownOpen}
+        {#key tag.id}
+          <Delete
+            {tag}
+            onConfirm={() => {
+              deleteConfirmOpen = false;
+              dropdownOpen = false;
+            }}
+            onCancel={cancelDelete}
+          />
+        {/key}
       {/if}
     </DropdownSimpleGroup>
   </ActionsMenu>
 </div>
 
-<TagMoveDialog
-  {tag}
-  bind:open={moveDialogOpen}
-  onOpenChange={(o) => (moveDialogOpen = o)}
-  {onMove}
-/>
+{#if moveDialogOpen}
+  {#key tag.id}
+    <TagMoveDialog
+      {tag}
+      bind:open={moveDialogOpen}
+      onOpenChange={(o) => (moveDialogOpen = o)}
+    />
+  {/key}
+{/if}

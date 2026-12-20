@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { Time } from '@slink/ui/components/time';
+
   import { getLocale } from '#lib/utils/date.svelte.js';
 
   interface Props {
@@ -8,10 +10,10 @@
 
   let { date, showTime = true }: Props = $props();
 
-  let formattedDate: string = $derived.by(() => {
-    const locale = getLocale();
-    const dateObj = new Date(date * 1000);
-    const isSameYear = dateObj.getFullYear() === new Date().getFullYear();
+  const stamp = $derived(new Date(date * 1000));
+
+  const format = (value: Date) => {
+    const isSameYear = value.getFullYear() === new Date().getFullYear();
 
     const options: Intl.DateTimeFormatOptions = {
       month: 'short',
@@ -20,10 +22,10 @@
       ...(showTime && { hour: 'numeric', minute: 'numeric' }),
     };
 
-    return dateObj.toLocaleDateString(locale, options);
-  });
+    return value.toLocaleDateString(getLocale(), options);
+  };
 </script>
 
 <span>
-  {formattedDate}
+  <Time date={stamp} {format} />
 </span>

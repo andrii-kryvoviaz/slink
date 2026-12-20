@@ -1,4 +1,5 @@
 import { expect, test } from '../fixtures/auth.fixture';
+import { live } from '../helpers/ssr';
 
 test.use({
   permissions: ['clipboard-read', 'clipboard-write'],
@@ -113,7 +114,7 @@ test.describe('Post viewer copy link', () => {
 
     await explorePage.gotoWithPausedClock(async () => {
       await explorePage.page.goto(`/explore?post=${imageId}`);
-      await expect(copyButton).toBeEnabled();
+      await live(page, copyButton);
     });
 
     await copyButton.click();
@@ -153,7 +154,7 @@ test.describe('Post viewer copy link', () => {
 
     await explorePage.gotoWithPausedClock(async () => {
       await explorePage.page.goto(`/explore?post=${imageId}`);
-      await expect(copyButton).toBeEnabled();
+      await live(page, copyButton);
     });
 
     await copyButton.click();

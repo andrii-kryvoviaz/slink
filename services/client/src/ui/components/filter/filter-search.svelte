@@ -2,15 +2,12 @@
   import { Command as CommandPrimitive, Popover } from 'bits-ui';
   import type { Snippet } from 'svelte';
 
-  import { debounce } from '#lib/utils/time/debounce.js';
+  import { use } from '@slink/lib/state';
+  import { watch } from '@slink/lib/state/core/watch.svelte';
 
   import { Key, cn } from '@slink/utils/ui/index.js';
 
-  import {
-    FilterSearchState,
-    setFilterContainerContext,
-    setFilterSearchContext,
-  } from './context.svelte';
+  import { Container, Current, Search } from './context.svelte';
   import FilterContainer from './filter-container.svelte';
   import FilterField from './filter-field.svelte';
   import {
@@ -34,7 +31,6 @@
     autocomplete?: boolean;
     shouldFilter?: boolean;
     wrap?: boolean;
-    debounceMs?: number;
     class?: string;
     contentClass?: string;
     shellClass?: string;
@@ -64,7 +60,6 @@
     autocomplete = false,
     shouldFilter = false,
     wrap = false,
-    debounceMs = 0,
     class: className,
     contentClass,
     shellClass,
@@ -82,15 +77,22 @@
     field,
   }: Props = $props();
 
-  setFilterContainerContext({
-    variant,
-    size,
+  use.provide(Container, {
+    get variant() {
+      return variant;
+    },
+    get size() {
+      return size;
+    },
     disabled: () => disabled,
   });
 
-  const state = setFilterSearchContext(
-    new FilterSearchState({
-      autocomplete,
+  const state = use.provide(
+    Current,
+    new Search({
+      get autocomplete() {
+        return autocomplete;
+      },
       getSearchTerm: () => searchTerm,
       setSearchTerm: (v) => (searchTerm = v),
       getOpen: () => open,
@@ -107,26 +109,14 @@
   export const blur = () => state.blur();
   export const clear = () => state.clear();
 
-  const debouncedSearch = $derived(
-    debounceMs > 0
-      ? debounce((value: string) => onSearch?.(value), debounceMs)
-      : null,
+  watch(
+    () => searchTerm.trim(),
+    (term, last = '') => {
+      if (term === last) return;
+      if (term) onSearch?.(term);
+      else onClear?.();
+    },
   );
-
-  let previousTerm = '';
-  $effect(() => {
-    const term = searchTerm;
-    if (term === previousTerm) return;
-    previousTerm = term;
-
-    if (term.trim()) {
-      if (debouncedSearch) debouncedSearch(term.trim());
-      else onSearch?.(term.trim());
-    } else {
-      debouncedSearch?.cancel();
-      onClear?.();
-    }
-  });
 
   $effect(() => {
     if (disabled) state.open = false;

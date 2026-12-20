@@ -10,7 +10,7 @@
 </script>
 
 <Sonner
-  theme={page.data.settings.mode.current}
+  theme={page.data.settings.mode}
   class="toaster group"
   style="--normal-bg: var(--color-popover); --normal-text: var(--color-on-popover); --normal-border: var(--color-border); --width: auto;"
   toastOptions={{

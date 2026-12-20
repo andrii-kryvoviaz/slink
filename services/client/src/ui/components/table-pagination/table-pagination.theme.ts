@@ -1,4 +1,4 @@
-import { tv } from 'tailwind-variants';
+import { type VariantProps, tv } from 'tailwind-variants';
 
 export const tablePaginationContainerTheme = tv({
   base: 'flex items-center gap-1 rounded-lg border',
@@ -10,6 +10,20 @@ export const tablePaginationContainerTheme = tv({
   },
   defaultVariants: {
     variant: 'default',
+  },
+});
+
+export const navigation = tv({
+  base: 'h-8 px-2 text-xs border-0',
+  variants: {
+    variant: {
+      default: '',
+      neutral: 'hover:bg-muted-soft/80',
+    },
+    side: {
+      left: 'rounded-l-lg rounded-r-none',
+      right: 'rounded-r-lg rounded-l-none',
+    },
   },
 });
 
@@ -70,4 +84,6 @@ export const tablePaginationPageButtonTheme = tv({
   },
 });
 
-export type TablePaginationVariant = 'default' | 'neutral';
+export type TablePaginationVariant = NonNullable<
+  VariantProps<typeof tablePaginationContainerTheme>['variant']
+>;

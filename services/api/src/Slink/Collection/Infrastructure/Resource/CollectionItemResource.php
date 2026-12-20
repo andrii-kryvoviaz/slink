@@ -4,15 +4,17 @@ declare(strict_types=1);
 
 namespace Slink\Collection\Infrastructure\Resource;
 
+use DateTimeInterface;
 use Slink\Collection\Infrastructure\ReadModel\View\CollectionItemView;
 use Slink\Shared\Application\Http\Item;
 use Slink\Shared\Application\Resource\ResourceInterface;
+use Slink\Shared\Domain\Contract\CursorAwareInterface;
 use Slink\Shared\Domain\ValueObject\Date\DateTime;
 use Slink\Shared\Domain\ValueObject\ResourceData;
 use Symfony\Component\Serializer\Attribute\Groups;
 use Symfony\Component\Serializer\Attribute\SerializedName;
 
-final class CollectionItemResource implements ResourceInterface {
+final class CollectionItemResource implements ResourceInterface, CursorAwareInterface {
   public function __construct(
     private readonly CollectionItemView $item,
     private readonly ResourceData $data = new ResourceData(),
@@ -70,5 +72,13 @@ final class CollectionItemResource implements ResourceInterface {
 
       return is_string($url) ? $url : null;
     }
+  }
+
+  public function getCursorId(): string {
+    return $this->item->getCursorId();
+  }
+
+  public function getCursorTimestamp(): DateTimeInterface {
+    return $this->item->getCursorTimestamp();
   }
 }

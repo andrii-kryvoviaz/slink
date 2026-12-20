@@ -11,6 +11,7 @@ use Slink\Comment\Domain\Comment;
 use Slink\Comment\Domain\Event\CommentWasDeleted;
 use Slink\Comment\Domain\Event\CommentWasEdited;
 use Slink\Comment\Domain\Exception\CommentEditWindowExpiredException;
+use Slink\Comment\Domain\Event\CommentWasCreated;
 use Slink\Comment\Domain\Exception\InvalidReferenceException;
 use Slink\Comment\Domain\ValueObject\CommentContent;
 use Slink\Comment\Infrastructure\ReadModel\View\CommentView;
@@ -92,6 +93,24 @@ final class CommentTest extends TestCase {
 
     $this->assertEquals('Updated content', $comment->getContent()->toString());
     $this->assertNotNull($comment->getUpdatedAt());
+  }
+
+  #[Test]
+  public function itRefusesEditAfterEditWindowExpires(): void {
+    $id = ID::generate();
+    $createdAt = DateTime::fromDateTimeImmutable(DateTime::now()->modify('-25 hours'));
+    $comment = Comment::reconstituteFromEvents($id, $this->events(new CommentWasCreated(
+      $id,
+      ID::generate(),
+      ID::generate(),
+      null,
+      CommentContent::fromString('Old content'),
+      $createdAt,
+    )));
+
+    $this->expectException(CommentEditWindowExpiredException::class);
+
+    $comment->edit(CommentContent::fromString('Too late'));
   }
 
   #[Test]
@@ -308,6 +327,15 @@ final class CommentTest extends TestCase {
       $status,
       null,
     );
+  }
+
+  /**
+   * @return \Generator<int, object, void, int>
+   */
+  private function events(object ...$events): \Generator {
+    yield from \array_values($events);
+
+    return \count($events);
   }
 
   private function createComment(): Comment {

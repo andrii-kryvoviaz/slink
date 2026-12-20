@@ -5,6 +5,7 @@ import { type Account, unique } from '../helpers/accounts';
 import { provisionUser } from '../helpers/provisioning';
 import { signInContext } from '../helpers/session';
 import { createSsoProvider, deleteSsoProviders } from '../helpers/ssoProviders';
+import { hold, live, visit } from '../helpers/ssr';
 import { LoginPage } from '../pages/LoginPage';
 import { ProfilePage } from '../pages/ProfilePage';
 
@@ -75,6 +76,70 @@ test.describe('Change password', { tag: '@anonymous' }, () => {
     const response = await staleLogin.login(user.username, user.password);
     await staleLogin.expectRejected(response);
     await staleContext.close();
+  });
+});
+
+test.describe('Profile forms submitted before hydration', () => {
+  test('toasts the saved profile once the page hydrates', async ({
+    browser,
+  }) => {
+    const user = unique('profile-early');
+    await provisionUser(user);
+    const context = await signInContext(browser, user);
+    const page = await context.newPage();
+    const profilePage = new ProfilePage(page);
+
+    const release = await hold(page);
+    await visit(page, ProfilePage.URL);
+    await profilePage.displayNameInput.fill(
+      `Early ${user.username.slice(-10)}`,
+    );
+    const saved = page.waitForResponse(
+      (response) =>
+        response.request().method() === 'POST' &&
+        response.url().includes('?/updateProfile'),
+    );
+    await profilePage.displayNameInput.press('Enter');
+    expect((await saved).ok()).toBe(true);
+    release();
+
+    await live(page);
+    await expect(profilePage.toastMessages()).toHaveText([
+      'Profile updated successfully',
+    ]);
+
+    await context.close();
+  });
+
+  test('toasts the changed password once the page hydrates', async ({
+    browser,
+  }) => {
+    const user = unique('pwd-early');
+    await provisionUser(user);
+    const context = await signInContext(browser, user);
+    const page = await context.newPage();
+    const profilePage = new ProfilePage(page);
+
+    const release = await hold(page);
+    await visit(page, ProfilePage.URL);
+    await profilePage.oldPasswordInput.fill(user.password);
+    await profilePage.newPasswordInput.fill(NEW_PASSWORD);
+    await profilePage.confirmPasswordInput.fill(NEW_PASSWORD);
+    const changed = page.waitForResponse(
+      (response) =>
+        response.request().method() === 'POST' &&
+        response.url().includes('?/changePassword'),
+    );
+    await profilePage.confirmPasswordInput.press('Enter');
+    expect((await changed).ok()).toBe(true);
+    release();
+
+    await live(page);
+    await expect(profilePage.toastMessages()).toHaveText([
+      'Password changed successfully',
+    ]);
+
+    await context.close();
   });
 });
 

@@ -1,5 +1,4 @@
 import { browser } from '$app/env';
-import { refreshAll } from '$app/navigation';
 
 import {
   BadRequestException,
@@ -13,7 +12,6 @@ import {
   UnauthorizedException,
   ValidationException,
 } from '@slink/api/Exceptions';
-import type { LockedExceptionPayload } from '@slink/api/Exceptions/LockedException';
 import { HttpStatus } from '@slink/api/Http/HttpStatus';
 import { JsonMapper } from '@slink/api/Mapper/JsonMapper';
 import {
@@ -34,18 +32,12 @@ import { OAuthResource } from '@slink/api/Resources/OAuthResource';
 import { SsoResource } from '@slink/api/Resources/SsoResource';
 import { StorageResource } from '@slink/api/Resources/StorageResource';
 import { UserResource } from '@slink/api/Resources/UserResource';
-import type { Violation } from '@slink/api/Response/Error/ViolationResponse';
+import { locked } from '@slink/api/Response/Error/Locked';
+import { failure } from '@slink/api/Response/Error/ViolationResponse';
 import type { RequestMapper } from '@slink/api/Type/RequestMapper';
 import type { RequestOptions } from '@slink/api/Type/RequestOptions';
 
-type ErrorPayload = {
-  title?: string;
-  message?: string;
-  violations?: Violation[];
-};
-
-const errorOf = (body: unknown): ErrorPayload =>
-  (body as { error?: ErrorPayload } | undefined)?.error ?? {};
+import { refresh } from '@slink/lib/routing/refresh';
 
 const RESOURCES = {
   image: ImageResource,
@@ -133,7 +125,7 @@ const STATUS_EXCEPTIONS: Record<number, ExceptionResolver> = {
   }),
   [HttpStatus.Gone]: (body) => ({
     event: 'gone',
-    exception: new GoneException(errorOf(body)),
+    exception: new GoneException(failure.parse(body)),
   }),
   [HttpStatus.PayloadTooLarge]: () => ({
     event: 'payload-too-large',
@@ -141,10 +133,10 @@ const STATUS_EXCEPTIONS: Record<number, ExceptionResolver> = {
   }),
   [HttpStatus.Locked]: (body) => ({
     event: 'locked',
-    exception: new LockedException((body ?? {}) as LockedExceptionPayload),
+    exception: new LockedException(locked.parse(body)),
   }),
   [HttpStatus.BadRequest]: (body) => {
-    const error = errorOf(body);
+    const error = failure.parse(body);
     if (error.violations !== undefined) {
       return { event: 'validation', exception: new ValidationException(error) };
     }
@@ -152,7 +144,7 @@ const STATUS_EXCEPTIONS: Record<number, ExceptionResolver> = {
   },
   [HttpStatus.UnprocessableEntity]: (body) => ({
     event: 'validation',
-    exception: new ValidationException(errorOf(body)),
+    exception: new ValidationException(failure.parse(body)),
   }),
 };
 
@@ -225,7 +217,7 @@ export class Client {
 
     if (browser && response.headers.has('x-auth-refreshed')) {
       this.emit({ event: 'auth-refreshed' });
-      refreshAll();
+      refresh();
     }
 
     if (response.status === HttpStatus.NoContent) {
@@ -242,9 +234,9 @@ export class Client {
       throw exception;
     }
 
-    if (response.status >= HttpStatus.InternalServerError) {
+    if (!response.ok) {
       const body = await this.safeJson(response);
-      const { message, title } = errorOf(body);
+      const { message, title } = failure.parse(body);
       const detail = message ?? title ?? response.statusText;
 
       this.emit<EventContext>({ event: 'error', data: { url, method, body } });
@@ -252,19 +244,13 @@ export class Client {
       throw new ServerException(detail || 'Request failed', response.status);
     }
 
-    const responseBody = await response.json();
-
-    if (response.ok && response.status < HttpStatus.BadRequest) {
-      const parsedBody = this.parseBody(responseBody);
-      return {
-        ...(typeof parsedBody === 'object' && parsedBody !== null
-          ? parsedBody
-          : {}),
-        ...((options as RequestOptions)?.includeResponseHeaders
-          ? { headers: response.headers }
-          : {}),
-      };
-    }
+    const parsedBody = this.parseBody(await response.json());
+    return {
+      ...(typeof parsedBody === 'object' && parsedBody !== null
+        ? parsedBody
+        : {}),
+      ...(options?.includeResponseHeaders ? { headers: response.headers } : {}),
+    };
   }
 
   private async safeJson(response: Response): Promise<unknown> {

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Slink\Image\Domain\Service;
 
-use Slink\Shared\Domain\ValueObject\ImageOptions;
+use Slink\Image\Domain\ValueObject\ImageOptions;
 
 interface ImageTransformerInterface {
   public function transform(

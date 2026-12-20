@@ -2,9 +2,7 @@
   import { StopPropagation } from '@slink/feature/Action';
   import { HistoryActionsToolbar } from '@slink/feature/Image';
 
-  import type { Tag } from '@slink/api/Resources/TagResource';
   import type { ImageListingItem } from '@slink/api/Response';
-  import type { CollectionReference } from '@slink/api/Response/Collection/CollectionResponse';
 
   import HistoryActionsMenu from './HistoryActionsMenu.svelte';
   import {
@@ -17,14 +15,6 @@
     layout?: 'table' | 'list';
     hoverReveal?: boolean;
     selectionMode?: boolean;
-    on: {
-      imageDelete?: (imageId: string) => void;
-      collectionChange?: (
-        imageId: string,
-        collections: CollectionReference[],
-      ) => void;
-      tagChange?: (imageId: string, tags: Tag[]) => void;
-    };
   }
 
   let {
@@ -32,7 +22,6 @@
     layout = 'table',
     hoverReveal = false,
     selectionMode = false,
-    on,
   }: Props = $props();
 
   const image = $derived(createActionBarImage(item));
@@ -43,11 +32,11 @@
 
 <StopPropagation>
   <div class={theme.bar()}>
-    <HistoryActionsToolbar {image} {on} responsive={layout === 'table'} />
+    <HistoryActionsToolbar {image} responsive={layout === 'table'} />
   </div>
   {#if layout === 'list'}
     <div class={theme.menu()}>
-      <HistoryActionsMenu {image} {on} />
+      <HistoryActionsMenu {image} />
     </div>
   {/if}
 </StopPropagation>

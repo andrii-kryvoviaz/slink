@@ -24,13 +24,22 @@ use Slink\Image\Domain\ValueObject\ImageFile;
 use Slink\Image\Domain\ValueObject\ImageMetadata;
 use Slink\Image\Infrastructure\ReadModel\View\ImageView;
 use Slink\Shared\Domain\Exception\Date\DateTimeException;
+use Slink\Shared\Domain\FileSystem\Storage\Key;
 use Slink\Shared\Domain\FileSystem\Storage\StorageInterface;
+use Slink\Shared\Domain\FileSystem\Storage\StoreInterface;
 use Slink\Shared\Domain\ValueObject\ID;
 use Symfony\Component\HttpFoundation\File\File;
 use Tests\Unit\Slink\Image\Application\Service\Upload\UploadContextFactoryTrait;
 
 class CommitUploadStageTest extends TestCase {
   use UploadContextFactoryTrait;
+
+  private function storage(StoreInterface $images): StorageInterface {
+    $storage = $this->createStub(StorageInterface::class);
+    $storage->method('images')->willReturn($images);
+
+    return $storage;
+  }
 
   /**
    * @throws Exception
@@ -43,7 +52,7 @@ class CommitUploadStageTest extends TestCase {
     return $this
       ->uploadContext($file, userId: $userId ?? ID::generate(), description: 'desc')
       ->withDescribed(
-        '123.webp',
+        Key::parse('123.webp'),
         new ImageFile('/tmp/test.webp', 'image/webp', 'webp', 512),
         new ImageMetadata(512, 'image/webp', 800, 600, 'hash'),
       )
@@ -77,10 +86,11 @@ class CommitUploadStageTest extends TestCase {
       $calls[] = 'tags';
     });
 
-    $storage = $this->createMock(StorageInterface::class);
-    $storage->expects($this->once())->method('upload')->willReturnCallback(static function () use (&$calls): void {
+    $images = $this->createMock(StoreInterface::class);
+    $images->expects($this->once())->method('put')->with(Key::parse('123.webp'))->willReturnCallback(static function () use (&$calls): void {
       $calls[] = 'storage';
     });
+    $storage = $this->storage($images);
 
     $imageRepository = $this->createMock(ImageStoreRepositoryInterface::class);
     $imageRepository->expects($this->once())->method('store')->willReturnCallback(static function () use (&$calls): void {
@@ -140,8 +150,9 @@ class CommitUploadStageTest extends TestCase {
       new UnauthorizedTagAccessException(ID::generate(), $userId),
     );
 
-    $storage = $this->createMock(StorageInterface::class);
-    $storage->expects($this->never())->method('upload');
+    $images = $this->createMock(StoreInterface::class);
+    $images->expects($this->never())->method('put');
+    $storage = $this->storage($images);
 
     $imageRepository = $this->createMock(ImageStoreRepositoryInterface::class);
     $imageRepository->expects($this->never())->method('store');
@@ -162,8 +173,9 @@ class CommitUploadStageTest extends TestCase {
    */
   #[Test]
   public function itAbortsBeforeStoreWhenStorageFails(): void {
-    $storage = $this->createMock(StorageInterface::class);
-    $storage->expects($this->once())->method('upload')->willThrowException(new \RuntimeException('disk full'));
+    $images = $this->createMock(StoreInterface::class);
+    $images->expects($this->once())->method('put')->willThrowException(new \RuntimeException('disk full'));
+    $storage = $this->storage($images);
 
     $imageRepository = $this->createMock(ImageStoreRepositoryInterface::class);
     $imageRepository->expects($this->never())->method('store');
@@ -200,8 +212,9 @@ class CommitUploadStageTest extends TestCase {
     $tagAssigner = $this->createMock(ImageTagAssigner::class);
     $tagAssigner->expects($this->never())->method('assign');
 
-    $storage = $this->createMock(StorageInterface::class);
-    $storage->expects($this->never())->method('upload');
+    $images = $this->createMock(StoreInterface::class);
+    $images->expects($this->never())->method('put');
+    $storage = $this->storage($images);
 
     $imageRepository = $this->createMock(ImageStoreRepositoryInterface::class);
     $imageRepository->expects($this->never())->method('store');

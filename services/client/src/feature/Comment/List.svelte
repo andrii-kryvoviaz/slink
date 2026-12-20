@@ -1,0 +1,150 @@
+<script lang="ts">
+  import { CommentsSkeleton } from '@slink/feature/Image';
+  import { Button } from '@slink/ui/components/button';
+  import { ScrollArea } from '@slink/ui/components/scroll-area/index.js';
+  import { Skeleton } from '@slink/ui/components/skeleton';
+  import { Tooltip } from '@slink/ui/components/tooltip';
+
+  import { plural } from '#lib/utils/i18n/index.js';
+  import Icon from '@iconify/svelte';
+
+  import { account } from '@slink/lib/auth/account.svelte';
+  import { SortOrder } from '@slink/lib/enum/SortOrder';
+  import { use } from '@slink/lib/state';
+  import { Comments } from '@slink/lib/state/Comments.svelte';
+  import { messages } from '@slink/lib/utils/i18n/messages/toast.language';
+
+  import CommentInput from './CommentInput.svelte';
+  import CommentListItem from './CommentListItem.svelte';
+
+  interface Props {
+    onClose?: () => void;
+  }
+
+  let { onClose }: Props = $props();
+
+  const state = use(Comments);
+</script>
+
+{#snippet failure(retry: () => void)}
+  <div class="flex flex-col items-center justify-center gap-3 py-4">
+    <p role="alert" class="text-sm text-on-surface-inverse/80">
+      {messages.general.somethingWentWrong}
+    </p>
+    <Button variant="glass-dark" onclick={retry}>Refresh</Button>
+  </div>
+{/snippet}
+
+{#snippet loadMoreDivider()}
+  {#if state.hasError}
+    {@render failure(() => state.loadMore())}
+  {:else if state.isLoadingMore}
+    {#each Array(2) as _}
+      <div class="flex gap-3">
+        <Skeleton
+          class="w-8 h-8 rounded-full shrink-0 bg-on-surface-inverse/10"
+        />
+        <div class="flex-1 space-y-2">
+          <Skeleton class="h-3 w-24 bg-on-surface-inverse/10" />
+          <Skeleton class="h-3 w-3/4 bg-on-surface-inverse/10" />
+        </div>
+      </div>
+    {/each}
+  {:else}
+    <button
+      onclick={() => state.loadMore()}
+      class="flex w-full items-center gap-3 py-1 rounded text-[11.5px] text-on-surface-inverse/45 hover:text-on-surface-inverse/80 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-surface-inverse/30"
+    >
+      <span class="h-px flex-1 bg-on-surface-inverse/12"></span>
+      <span>
+        {plural(state.remaining, ['# more comment', '# more comments'])}
+      </span>
+      <span class="h-px flex-1 bg-on-surface-inverse/12"></span>
+    </button>
+  {/if}
+{/snippet}
+
+{#if !state.hasLoaded && state.hasError}
+  {@render failure(() => state.load())}
+{:else if !state.hasLoaded}
+  <CommentsSkeleton />
+{:else}
+  <div
+    class="flex flex-col w-full h-full bg-on-surface-inverse/5 backdrop-blur-sm rounded-2xl p-4"
+  >
+    <div class="flex items-center justify-between mb-4">
+      <h3 class="text-sm font-medium text-on-surface-inverse/80">Comments</h3>
+      <div class="flex items-center gap-1">
+        {#if state.count > 0}
+          <Tooltip side="bottom" size="xs" variant="dark">
+            {#snippet trigger()}
+              <button
+                onclick={state.sort}
+                class="flex items-center justify-center w-6 h-6 rounded hover:bg-on-surface-inverse/10 transition-colors"
+              >
+                <Icon
+                  icon={state.order === SortOrder.Asc
+                    ? 'heroicons:bars-arrow-up'
+                    : 'heroicons:bars-arrow-down'}
+                  class="w-4 h-4 text-on-surface-inverse/40 hover:text-on-surface-inverse/60"
+                />
+              </button>
+            {/snippet}
+            {state.order === SortOrder.Asc ? 'Oldest first' : 'Newest first'}
+          </Tooltip>
+          <span class="text-xs text-on-surface-inverse/40 leading-6">
+            {state.count}
+          </span>
+        {/if}
+      </div>
+    </div>
+
+    <ScrollArea
+      class="flex-1 min-h-0 [&_[data-slot=scroll-area-thumb]]:bg-on-surface-inverse/20"
+      orientation="vertical"
+      type="scroll"
+      onwheel={(e) => e.stopPropagation()}
+    >
+      {#if state.isEmpty}
+        <div
+          class="flex flex-col items-center justify-center py-8 text-on-surface-inverse/40"
+        >
+          <Icon
+            icon="heroicons:chat-bubble-left-right"
+            class="w-10 h-10 mb-3 text-on-surface-inverse/20"
+          />
+          <p class="text-sm">No comments yet</p>
+          <p class="text-xs mt-1">Be the first to comment</p>
+        </div>
+      {:else}
+        <div class="space-y-3 pr-2">
+          {#if state.hasMore && state.order === SortOrder.Asc}
+            {@render loadMoreDivider()}
+          {/if}
+          {#each state.comments as comment (comment.id)}
+            <CommentListItem
+              {comment}
+              editingCommentId={state.editingComment?.id ?? null}
+              onReply={() => state.startReply(comment)}
+              onEdit={() => state.startEdit(comment)}
+              deleting={state.deleting(comment.id)}
+              onDelete={() => state.deleteComment(comment.id)}
+              onHashtagClick={onClose}
+            />
+          {/each}
+          {#if state.hasMore && state.order === SortOrder.Desc}
+            {@render loadMoreDivider()}
+          {/if}
+        </div>
+      {/if}
+    </ScrollArea>
+
+    {#if account.signed}
+      <CommentInput />
+    {:else}
+      <div class="mt-4 pt-4 border-t border-on-surface-inverse/10 text-center">
+        <p class="text-sm text-on-surface-inverse/50">Sign in to comment</p>
+      </div>
+    {/if}
+  </div>
+{/if}

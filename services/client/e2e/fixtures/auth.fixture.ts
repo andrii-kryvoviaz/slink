@@ -2,6 +2,7 @@ import { Locale } from '../helpers/Locale';
 import { type Account, unique } from '../helpers/accounts';
 import { ApiClient } from '../helpers/api';
 import { provisionUser } from '../helpers/provisioning';
+import { hold } from '../helpers/ssr';
 import { AdminSettingsPage } from '../pages/AdminSettingsPage';
 import { AdminUsersPage } from '../pages/AdminUsersPage';
 import { AwaitingApprovalPage } from '../pages/AwaitingApprovalPage';
@@ -71,6 +72,7 @@ type AuthFixtures = {
   actor: (label?: string) => Promise<ApiClient>;
   localeHelper: Locale;
   settingsApi: SettingsApi;
+  hold: () => Promise<() => void>;
 };
 
 export const test = base.extend<AuthFixtures>({
@@ -162,6 +164,18 @@ export const test = base.extend<AuthFixtures>({
 
   localeHelper: async ({ page, api }, use) => {
     await use(new Locale(page, api));
+  },
+
+  hold: async ({ page }, use) => {
+    const releases: Array<() => void> = [];
+
+    await use(async () => {
+      const release = await hold(page);
+      releases.push(release);
+      return release;
+    });
+
+    for (const release of releases) release();
   },
 
   settingsApi: async ({ api }, use) => {

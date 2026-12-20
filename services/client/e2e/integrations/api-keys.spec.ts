@@ -1,7 +1,7 @@
+import { expect, test } from '@e2e/fixtures/auth.fixture';
+import { IntegrationsPage } from '@e2e/pages/IntegrationsPage';
+import type { Page } from '@playwright/test';
 import { deflateSync } from 'zlib';
-
-import { expect, test } from '../fixtures/auth.fixture';
-import { IntegrationsPage } from '../pages/IntegrationsPage';
 
 const API_URL = process.env.E2E_API_URL ?? 'http://localhost:8180';
 
@@ -59,7 +59,7 @@ async function externalUpload(apiKey: string): Promise<number> {
   const form = new FormData();
   form.append(
     'image',
-    new Blob([uniquePng()], { type: 'image/png' }),
+    new Blob([Uint8Array.from(uniquePng())], { type: 'image/png' }),
     'pixel.png',
   );
 
@@ -70,6 +70,19 @@ async function externalUpload(apiKey: string): Promise<number> {
   });
 
   return response.status;
+}
+
+async function failListing(page: Page) {
+  const failed = Promise.withResolvers<void>();
+  await page.route(
+    (url) => url.pathname === '/api/user/api-keys',
+    async (route) => {
+      if (route.request().method() !== 'GET') return route.fallback();
+      await route.fulfill({ status: 503, json: { message: 'Unavailable' } });
+      failed.resolve();
+    },
+  );
+  return { failed: failed.promise };
 }
 
 test.describe('API key management', () => {
@@ -166,5 +179,50 @@ test.describe('API key management', () => {
     await expect(integrationsPage.card(keyName)).toBeVisible();
 
     expect(await externalUpload(rawKey)).toBe(201);
+  });
+
+  test('lists a created key when the listing refresh fails', async ({
+    page,
+  }) => {
+    const integrationsPage = new IntegrationsPage(page);
+    const keyName = `e2e-create-offline-${Date.now()}`;
+
+    const loaded = page.waitForResponse(
+      (response) =>
+        new URL(response.url()).pathname === '/api/user/api-keys' &&
+        response.request().method() === 'GET',
+    );
+    await integrationsPage.goto();
+    await loaded;
+
+    const listing = await failListing(page);
+    await integrationsPage.createApiKey(keyName);
+    await listing.failed;
+    await integrationsPage.closeCreatedKeyDialog();
+
+    await expect(integrationsPage.card(keyName)).toBeVisible();
+  });
+
+  test('drops a revoked key when the listing refresh fails', async ({
+    page,
+  }) => {
+    const integrationsPage = new IntegrationsPage(page);
+    const keyName = `e2e-revoke-offline-${Date.now()}`;
+
+    await integrationsPage.goto();
+    await integrationsPage.createApiKey(keyName);
+    await integrationsPage.closeCreatedKeyDialog();
+    await expect(integrationsPage.card(keyName)).toBeVisible();
+
+    const listing = await failListing(page);
+    await integrationsPage.revoke(keyName);
+    await listing.failed;
+
+    await expect(
+      integrationsPage.toastMessages().filter({
+        hasText: 'API key revoked successfully',
+      }),
+    ).toHaveCount(1);
+    await expect(integrationsPage.card(keyName)).toHaveCount(0);
   });
 });

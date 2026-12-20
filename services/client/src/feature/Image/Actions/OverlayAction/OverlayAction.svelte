@@ -1,12 +1,17 @@
 <script lang="ts">
+  import {
+    actionButtonVariants,
+    iconSizeVariants,
+  } from '@slink/feature/Image/Actions/actions.theme';
+  import { Actions } from '@slink/feature/Image/Actions/context';
   import { ButtonGroupItem, DropdownSimpleItem } from '@slink/ui/components';
   import { Overlay } from '@slink/ui/components/popover';
   import type { ComponentProps, Snippet } from 'svelte';
 
   import Icon from '@iconify/svelte';
+  import type { HTMLButtonAttributes } from 'svelte/elements';
 
-  import { actionButtonVariants, iconSizeVariants } from '../actions.theme';
-  import { getImageActionsContext } from '../context';
+  import { use } from '@slink/lib/state';
 
   interface Props {
     display?: 'button' | 'item';
@@ -30,7 +35,7 @@
     children,
   }: Props = $props();
 
-  const context = getImageActionsContext();
+  const context = use(Actions);
   const { actions } = context;
 
   const openFromMenu = () => {
@@ -49,28 +54,28 @@
     <span>{label}</span>
   </DropdownSimpleItem>
 {:else}
+  {#snippet trigger({ props }: { props: HTMLButtonAttributes })}
+    <ButtonGroupItem
+      {...props}
+      {variant}
+      class={actionButtonVariants({ layout: context.layout, variant })}
+      aria-label={label}
+      tooltip={label}
+      disableTooltip={actions.overlays[overlayKey]}
+    >
+      <Icon
+        icon={iconName}
+        class={iconSizeVariants({ layout: context.layout })}
+      />
+    </ButtonGroupItem>
+  {/snippet}
   <Overlay
     bind:open={actions.overlays[overlayKey]}
     variant="floating"
     {size}
+    triggerProps={{ child: trigger, disabled }}
     contentProps={context.overlayContentProps}
   >
-    {#snippet trigger()}
-      <ButtonGroupItem
-        {variant}
-        size="md"
-        class={actionButtonVariants({ layout: context.layout, variant })}
-        aria-label={label}
-        {disabled}
-        tooltip={label}
-        disableTooltip={actions.overlays[overlayKey]}
-      >
-        <Icon
-          icon={iconName}
-          class={iconSizeVariants({ layout: context.layout })}
-        />
-      </ButtonGroupItem>
-    {/snippet}
     {@render children()}
   </Overlay>
 {/if}

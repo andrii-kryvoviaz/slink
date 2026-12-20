@@ -11,15 +11,17 @@ use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Slink\Image\Application\Service\ImageRetrievalService;
 use Slink\Image\Domain\Service\ImageTransformerInterface;
-use Slink\Shared\Domain\ValueObject\ImageOptions;
+use Slink\Image\Domain\ValueObject\ImageOptions;
 use Slink\Shared\Domain\FileSystem\FileSource;
 use Slink\Shared\Domain\FileSystem\FileStream;
-use Slink\Shared\Domain\FileSystem\Storage\StorageCacheInterface;
+use Slink\Shared\Domain\FileSystem\Storage\Key;
 use Slink\Shared\Domain\FileSystem\Storage\StorageInterface;
+use Slink\Shared\Domain\FileSystem\Storage\StoreInterface;
 
 final class ImageRetrievalServiceTest extends TestCase {
   private StorageInterface&MockObject $storage;
-  private StorageCacheInterface&MockObject $cache;
+  private StoreInterface&MockObject $images;
+  private StoreInterface&MockObject $cache;
   private ImageTransformerInterface&MockObject $transformer;
   private ImageRetrievalService $service;
 
@@ -29,11 +31,14 @@ final class ImageRetrievalServiceTest extends TestCase {
   protected function setUp(): void {
     parent::setUp();
 
+    $this->images = $this->createMock(StoreInterface::class);
+    $this->cache = $this->createMock(StoreInterface::class);
     $this->storage = $this->createMock(StorageInterface::class);
-    $this->cache = $this->createMock(StorageCacheInterface::class);
+    $this->storage->method('images')->willReturn($this->images);
+    $this->storage->method('cache')->willReturn($this->cache);
     $this->transformer = $this->createMock(ImageTransformerInterface::class);
 
-    $this->service = new ImageRetrievalService($this->storage, $this->cache, $this->transformer);
+    $this->service = new ImageRetrievalService($this->storage, $this->transformer);
   }
 
   #[Test]
@@ -44,10 +49,10 @@ final class ImageRetrievalServiceTest extends TestCase {
       'mimeType' => 'image/jpeg',
     ]);
 
-    $this->storage
+    $this->images
       ->expects($this->once())
-      ->method('readImage')
-      ->with('test.jpg')
+      ->method('read')
+      ->with(Key::parse('test.jpg'))
       ->willReturn('raw bytes');
 
     $this->transformer
@@ -65,12 +70,12 @@ final class ImageRetrievalServiceTest extends TestCase {
       'mimeType' => 'image/jpeg',
       'width' => 400,
     ]);
-    $cacheName = $imageOptions->getCacheFileName();
+    $key = Key::parse('test-w400.jpg');
 
     $this->cache
       ->expects($this->once())
-      ->method('existsInCache')
-      ->with($cacheName)
+      ->method('has')
+      ->with($key)
       ->willReturn(true);
 
     $this->transformer
@@ -79,8 +84,8 @@ final class ImageRetrievalServiceTest extends TestCase {
 
     $this->cache
       ->expects($this->once())
-      ->method('readFromCache')
-      ->with($cacheName)
+      ->method('read')
+      ->with($key)
       ->willReturn('cached bytes');
 
     $this->assertSame('cached bytes', $this->service->getImage($imageOptions));
@@ -93,7 +98,7 @@ final class ImageRetrievalServiceTest extends TestCase {
       'mimeType' => 'image/jpeg',
       'width' => 400,
     ]);
-    $cacheName = $imageOptions->getCacheFileName();
+    $key = Key::parse('test-w400.jpg');
 
     $resource = fopen('php://temp', 'r+b');
     $this->assertIsResource($resource);
@@ -102,14 +107,14 @@ final class ImageRetrievalServiceTest extends TestCase {
 
     $this->cache
       ->expects($this->once())
-      ->method('existsInCache')
-      ->with($cacheName)
+      ->method('has')
+      ->with($key)
       ->willReturn(false);
 
-    $this->storage
+    $this->images
       ->expects($this->once())
-      ->method('readSource')
-      ->with('test.jpg')
+      ->method('source')
+      ->with(Key::parse('test.jpg'))
       ->willReturn($source);
 
     $this->transformer
@@ -120,12 +125,12 @@ final class ImageRetrievalServiceTest extends TestCase {
 
     $this->cache
       ->expects($this->once())
-      ->method('writeToCache')
-      ->with($cacheName, 'transformed bytes');
+      ->method('write')
+      ->with($key, 'transformed bytes');
 
     $this->cache
       ->expects($this->never())
-      ->method('readFromCache');
+      ->method('read');
 
     $this->assertSame('transformed bytes', $this->service->getImage($imageOptions));
   }

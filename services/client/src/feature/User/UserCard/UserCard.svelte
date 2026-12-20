@@ -4,27 +4,15 @@
   import { UserStatusCell } from '@slink/feature/User';
   import { UserRoleCell } from '@slink/feature/User';
 
-  import { type User } from '#lib/auth/Type/User.js';
+  import type { UserListingItem } from '@slink/api/Response';
+
+  import { account } from '@slink/lib/auth/account.svelte';
 
   interface Props {
-    user?: User;
-    loggedInUser?: User | null;
-    on?: {
-      userDelete: (id: string) => void;
-    };
+    user: UserListingItem;
   }
 
-  let {
-    user = $bindable({} as User),
-    loggedInUser = null,
-    on,
-  }: Props = $props();
-
-  let isCurrentUser = $derived(user.id === loggedInUser?.id);
-
-  const handleUserUpdate = (updatedUser: User) => {
-    user = updatedUser;
-  };
+  let { user }: Props = $props();
 </script>
 
 <div
@@ -55,17 +43,12 @@
 
           <div class="flex items-center gap-2 flex-wrap">
             <UserRoleCell {user} />
-            <UserStatusCell {user} {isCurrentUser} />
+            <UserStatusCell {user} isCurrentUser={account.is(user.id)} />
           </div>
         </div>
 
         <div class="flex-shrink-0 ml-3 relative">
-          <UserActions
-            {user}
-            {loggedInUser}
-            onDelete={on?.userDelete}
-            onUserUpdate={handleUserUpdate}
-          />
+          <UserActions {user} />
         </div>
       </div>
     </div>

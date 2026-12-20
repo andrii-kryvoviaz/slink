@@ -1,5 +1,4 @@
 <script lang="ts">
-  import { ApiClient } from '@slink/api';
   import { ImageDeleteConfirmation } from '@slink/feature/Image';
   import {
     ActionsMenu,
@@ -7,99 +6,41 @@
     DropdownSimpleItem,
   } from '@slink/ui/components';
 
-  import { toast } from '#lib/utils/ui/toast-sonner.svelte.js';
   import Icon from '@iconify/svelte';
 
-  import { ReactiveState } from '@slink/api/ReactiveState';
   import type { ImageListingItem } from '@slink/api/Response';
 
-  import { messages } from '@slink/lib/utils/i18n/messages/toast.language';
+  import { use } from '@slink/lib/state';
+  import { Confirm } from '@slink/lib/state/core/confirm.svelte';
+  import { Images } from '@slink/lib/state/entity';
 
   interface Props {
     image: ImageListingItem;
-    on?: {
-      imageUpdate?: (updatedImage: ImageListingItem) => void;
-      imageDelete?: (imageId: string) => void;
-    };
   }
 
-  let { image = $bindable(), on }: Props = $props();
+  let { image = $bindable() }: Props = $props();
 
-  let deleteConfirmOpen = $state(false);
-  let preserveOnDiskAfterDeletion = $state(false);
+  const item = use(Images).item(() => image.id);
 
-  const isGuestImage = $derived(image.owner.id === 'guest');
-
-  const {
-    isLoading: visibilityIsLoading,
-    error: updateVisibilityError,
-    run: updateVisibility,
-  } = ReactiveState(
-    (imageId: string, isPublic: boolean) => {
-      return ApiClient.image.adminUpdateDetails(imageId, {
-        isPublic,
-      });
-    },
-    { minExecutionTime: 300 },
-  );
-
-  const {
-    isLoading: deleteImageIsLoading,
-    error: deleteImageError,
-    run: deleteImage,
-  } = ReactiveState((imageId: string, preserveOnDisk: boolean) => {
-    return ApiClient.image.adminRemove(imageId, preserveOnDisk);
+  const removal = use(Confirm<boolean>, {
+    target: () => image.id,
+    option: false,
+    run: item.admin.remove,
   });
 
-  const handleVisibilityChange = async (isPublic: boolean) => {
-    await updateVisibility(image.id, isPublic);
-
-    if ($updateVisibilityError) {
-      toast.error(messages.image.failedToUpdateVisibility);
-      return;
-    }
-
-    const updatedImage = {
-      ...image,
-      attributes: { ...image.attributes, isPublic },
-    };
-
-    image = updatedImage;
-    on?.imageUpdate?.(updatedImage);
-  };
-
-  const handleImageDeletion = () => {
-    deleteConfirmOpen = true;
-  };
-
-  const confirmImageDeletion = async () => {
-    await deleteImage(image.id, preserveOnDiskAfterDeletion);
-
-    if ($deleteImageError) {
-      toast.error(messages.image.failedToDelete);
-      return;
-    }
-
-    deleteConfirmOpen = false;
-    on?.imageDelete?.(image.id);
-  };
-
-  const cancelImageDeletion = () => {
-    deleteConfirmOpen = false;
-    preserveOnDiskAfterDeletion = false;
-  };
+  const isGuestImage = $derived(image.owner.id === 'guest');
 </script>
 
 <div class="relative -mr-1.5">
   <ActionsMenu tone="ghost" label="Image actions">
     <DropdownSimpleGroup>
-      {#if !deleteConfirmOpen}
+      {#if !removal.open}
         <DropdownSimpleItem
           on={{
-            click: () => handleVisibilityChange(!image.attributes.isPublic),
+            click: () => item.admin.setPublic(!image.attributes.isPublic),
           }}
           closeOnSelect={false}
-          loading={$visibilityIsLoading}
+          loading={item.admin.setPublic.pending}
           disabled={isGuestImage}
         >
           {#snippet icon()}
@@ -116,10 +57,10 @@
     </DropdownSimpleGroup>
 
     <DropdownSimpleGroup>
-      {#if !deleteConfirmOpen}
+      {#if !removal.open}
         <DropdownSimpleItem
           danger={true}
-          on={{ click: handleImageDeletion }}
+          on={{ click: () => removal.ask() }}
           closeOnSelect={false}
         >
           {#snippet icon()}
@@ -129,12 +70,12 @@
         </DropdownSimpleItem>
       {:else}
         <ImageDeleteConfirmation
-          loading={$deleteImageIsLoading}
-          preserveOnDisk={preserveOnDiskAfterDeletion}
-          onConfirm={confirmImageDeletion}
-          onCancel={cancelImageDeletion}
+          loading={removal.pending}
+          preserveOnDisk={removal.option}
+          onConfirm={removal.accept}
+          onCancel={removal.cancel}
           onPreserveOnDiskChange={(checked: boolean) =>
-            (preserveOnDiskAfterDeletion = checked)}
+            (removal.option = checked)}
         />
       {/if}
     </DropdownSimpleGroup>

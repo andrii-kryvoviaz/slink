@@ -2,28 +2,29 @@
   import { dismiss } from '#lib/utils/time/dismiss.svelte.js';
   import Icon from '@iconify/svelte';
 
-  import type { ShareStatusKind } from '../share.theme';
-  import { statusIconName, status as statusTheme } from '../share.theme';
+  import type { Status } from '@slink/lib/state/entity/writer.svelte';
+
+  import { icons, status as statusTheme } from '../share.theme';
 
   interface Props {
-    kind: ShareStatusKind | null;
-    title: string;
+    status: Status;
+    titles: Record<NonNullable<Status>, string>;
   }
 
-  let { kind, title }: Props = $props();
+  let { status, titles }: Props = $props();
 
-  const saved = dismiss(() => kind === 'saved', 2000);
+  const saved = dismiss(() => status === 'saved', 2000);
 
   const theme = $derived(
     statusTheme({
-      kind: kind ?? undefined,
-      spinning: kind === 'saving',
+      kind: status ?? undefined,
+      spinning: status === 'saving',
     }),
   );
 </script>
 
-{#if kind !== null && !saved.done}
-  <span class={theme.line()} aria-live="polite" {title}>
-    <Icon icon={statusIconName(kind)} class={theme.icon()} />
+{#if status !== null && !saved.done}
+  <span class={theme.line()} aria-live="polite" title={titles[status]}>
+    <Icon icon={icons[status]} class={theme.icon()} />
   </span>
 {/if}

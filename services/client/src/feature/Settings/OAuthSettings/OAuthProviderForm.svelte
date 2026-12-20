@@ -12,18 +12,21 @@
 
   import type {
     OAuthApprovalPolicy,
+    OAuthProviderDetails,
     OAuthRegistrationPolicy,
   } from '@slink/api/Resources/OAuthResource';
 
   import type { UserSettings } from '@slink/lib/settings/Type/UserSettings';
+  import { use } from '@slink/lib/state';
 
   import CallbackUrlChip from './CallbackUrlChip/CallbackUrlChip.svelte';
-  import { type OAuthProviderFormState } from './OAuthProviderFormState.svelte';
+  import { OAuthProviderFormState } from './OAuthProviderFormState.svelte';
   import PolicyInfo from './PolicyInfo.svelte';
   import PolicyInfoOption from './PolicyInfoOption.svelte';
 
   interface Props {
-    formState: OAuthProviderFormState;
+    provider?: OAuthProviderDetails;
+    preset?: string;
     globalUserSettings: UserSettings;
     onChangeProvider?: () => void;
     onCancel: () => void;
@@ -31,12 +34,22 @@
   }
 
   let {
-    formState,
+    provider,
+    preset,
     globalUserSettings,
     onChangeProvider,
     onCancel,
     onSuccess,
   }: Props = $props();
+
+  const formState = use(OAuthProviderFormState, {
+    get provider() {
+      return provider;
+    },
+    get preset() {
+      return preset;
+    },
+  });
 
   const registrationOptions: ToggleGroupOption<OAuthRegistrationPolicy>[] = [
     { value: 'inherit', label: 'Inherit' },
@@ -96,6 +109,7 @@
                 type="button"
                 class="text-info hover:text-info-text"
                 onclick={onChangeProvider}
+                disabled={formState.isSubmitting}
               >
                 Change
               </button>

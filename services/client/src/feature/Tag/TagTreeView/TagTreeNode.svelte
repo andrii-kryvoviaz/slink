@@ -9,7 +9,8 @@
 
   import type { Tag } from '@slink/api/Resources/TagResource';
 
-  import type { TagFeed } from '@slink/lib/state/TagFeed.svelte';
+  import { use } from '@slink/lib/state';
+  import { TagManager } from '@slink/lib/state/feed/tags.svelte';
   import { getTagLastSegment } from '@slink/lib/utils/tag';
 
   import Self from './TagTreeNode.svelte';
@@ -19,32 +20,30 @@
   interface Props {
     node: Tag;
     depth: number;
-    feed: TagFeed;
-    onDelete: (tag: Tag) => Promise<void>;
-    onMove: (tagId: string, newParentId: string | null) => Promise<void>;
   }
 
-  let { node, depth, feed, onDelete, onMove }: Props = $props();
+  let { node, depth }: Props = $props();
+  const tags = use(TagManager);
 
   const styles = $derived(tagTreeNodeVariants());
 
   const hasChildren = $derived(node.childCount > 0);
-  const expanded = $derived(feed.isExpanded(node.id));
-  const nodeLoading = $derived(feed.isNodeLoading(node.id));
-  const children = $derived(feed.getChildren(node.id));
+  const expanded = $derived(tags.tree.expanded(node.id));
+  const nodeLoading = $derived(tags.tree.loading(node.id));
+  const children = $derived(tags.tree.children(node.id));
   const label = $derived(getTagLastSegment(node));
 
   const indent = $derived(`${depth * 1.25 + 0.25}rem`);
 </script>
 
 {#snippet meta()}
-  <TagTreeRowMeta tag={node} {onDelete} {onMove} />
+  <TagTreeRowMeta tag={node} />
 {/snippet}
 
 {#if hasChildren}
   <Collapsible
     open={expanded}
-    onOpenChange={() => feed.toggle(node)}
+    onOpenChange={() => tags.tree.toggle(node.id)}
     class={styles.node()}
   >
     <div class={styles.row()} style:padding-left={indent}>
@@ -67,7 +66,7 @@
 
     <CollapsibleContent>
       {#each children as child (child.id)}
-        <Self node={child} depth={depth + 1} {feed} {onDelete} {onMove} />
+        <Self node={child} depth={depth + 1} />
       {/each}
     </CollapsibleContent>
   </Collapsible>

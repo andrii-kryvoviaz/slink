@@ -6,6 +6,8 @@
 
   import { cn } from '@slink/utils/ui/index.js';
 
+  import { status } from './status';
+
   const imageVariants = tv({
     base: 'transition-opacity duration-300',
     variants: {
@@ -16,8 +18,6 @@
       },
     },
   });
-
-  type LoadingStatus = 'loading' | 'loaded' | 'error';
 
   interface Props extends Omit<HTMLImgAttributes, 'placeholder'> {
     ref?: HTMLImageElement | null;
@@ -35,43 +35,35 @@
     ...restProps
   }: Props = $props();
 
-  let _loadedSrc = $state<typeof src>();
-
-  let status: LoadingStatus = $derived.by(() => {
-    if (!src) return 'error';
-    if (_loadedSrc === src) return 'loaded';
-    return 'loading';
-  });
-
-  let showImage = $derived(src && status !== 'error');
-  let showPlaceholder = $derived(status !== 'loaded');
-
-  function handleLoad() {
-    _loadedSrc = src;
-  }
-
-  function handleError() {
-    _loadedSrc = undefined;
-  }
+  let phase: ReturnType<typeof status> = $derived(status(ref, src));
 </script>
 
 <div class={cn('relative', containerClass)}>
-  {#if showPlaceholder}
+  {#if phase === 'loading' || phase === 'error'}
     <div class="absolute inset-0 flex items-center justify-center">
       {#if placeholder}
         {@render placeholder()}
       {/if}
     </div>
   {/if}
-  {#if showImage}
+  {#if src}
     <img
       bind:this={ref}
       {src}
       {alt}
-      class={imageVariants({ status, class: className as string })}
-      onload={handleLoad}
-      onerror={handleError}
+      class={imageVariants({
+        status: phase ?? 'loaded',
+        class: className as string,
+      })}
       {...restProps}
+      onload={(event) => {
+        phase = 'loaded';
+        restProps.onload?.(event);
+      }}
+      onerror={(event) => {
+        phase = 'error';
+        restProps.onerror?.(event);
+      }}
     />
   {/if}
 </div>

@@ -1,69 +1,59 @@
 <script lang="ts">
+  import { limits } from '@slink/feature/Share/Password';
+  import { Share } from '@slink/feature/Share/State/Context';
+  import StatusIndicator from '@slink/feature/Share/StatusIndicator/StatusIndicator.svelte';
+
   import { plural } from '#lib/utils/i18n/index.js';
   import Icon from '@iconify/svelte';
   import { fly } from 'svelte/transition';
 
-  import { getShareControls } from '../State/Context';
-  import StatusIndicator from '../StatusIndicator/StatusIndicator.svelte';
-  import type { ShareStatusKind } from '../share.theme';
+  import { use } from '@slink/lib/state';
+  import { submission } from '@slink/lib/state/core/submit.svelte';
+
   import PasswordPicker from './PasswordPicker/PasswordPicker.svelte';
   import { controls } from './Popover.theme';
+  import { Panel } from './panel.svelte';
 
-  interface Props {
-    onBack?: () => void;
-    onApply?: () => void;
-  }
+  const { password } = use(Share);
+  const panel = use(Panel);
 
-  let { onBack, onApply }: Props = $props();
-
-  const passwordState = getShareControls().password;
-
-  const statusKind = $derived<ShareStatusKind | null>(passwordState.status);
-
-  const statusTitle = $derived.by<string>(() => {
-    if (statusKind === 'saving') {
-      return 'Saving password';
-    }
-
-    if (statusKind === 'error') {
-      return 'Failed to save password';
-    }
-
-    return 'Saved';
+  const remove = submission(() => password.save(null), {
+    success: panel.back,
   });
-
-  const handleRemove = (): void => {
-    passwordState.toggle(false);
-    onApply?.();
-  };
 
   const detail = controls.detail();
 </script>
 
 <div in:fly|local={{ x: 6, duration: 120 }} class={detail.root()}>
   <div class={detail.header()}>
-    {#if onBack}
-      <button
-        type="button"
-        class={detail.back()}
-        onclick={onBack}
-        aria-label="Back to options"
-      >
-        <Icon icon="ph:caret-left" class={detail.backIcon()} />
-      </button>
-    {/if}
+    <button
+      type="button"
+      class={detail.back()}
+      onclick={panel.back}
+      aria-label="Back to options"
+    >
+      <Icon icon="ph:caret-left" class={detail.backIcon()} />
+    </button>
 
     <div class={detail.labels()}>
       <div class={detail.titleRow()}>
         <div class={detail.titleGroup()}>
           <span class={detail.title()}>Password</span>
-          <StatusIndicator kind={statusKind} title={statusTitle} />
+          <StatusIndicator
+            status={password.status}
+            titles={{
+              saving: 'Saving password',
+              error: 'Failed to save password',
+              saved: 'Saved',
+            }}
+          />
         </div>
-        {#if passwordState.isProtected}
+        {#if password.value}
           <button
             type="button"
             class={detail.removeAction()}
-            onclick={handleRemove}
+            onclick={() => remove()}
+            disabled={password.status === 'saving'}
           >
             Remove
           </button>
@@ -72,13 +62,10 @@
     </div>
   </div>
 
-  <PasswordPicker autofocus {onApply}>
+  <PasswordPicker autofocus onApply={panel.back}>
     {#snippet hint()}
       <p class={detail.footerHint()}>
-        At least {plural(passwordState.minLength, [
-          '# character',
-          '# characters',
-        ])}
+        At least {plural(limits.password, ['# character', '# characters'])}
       </p>
     {/snippet}
   </PasswordPicker>

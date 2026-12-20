@@ -10,4 +10,6 @@
   let { data }: Props = $props();
 </script>
 
-<Share.PasswordPrompt shareId={data.shareId} />
+{#key data.shareId}
+  <Share.PasswordPrompt shareId={data.shareId} />
+{/key}

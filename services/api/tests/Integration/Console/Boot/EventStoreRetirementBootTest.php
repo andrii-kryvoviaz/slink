@@ -143,7 +143,10 @@ final class EventStoreRetirementBootTest extends HttpTestCase {
     $files = \scandir($this->freshInstallDirectory);
     self::assertIsArray($files);
 
-    return \array_values(\array_diff($files, ['.', '..']));
+    return \array_values(\array_filter(
+      \array_diff($files, ['.', '..']),
+      static fn (string $file): bool => \preg_match('/-(wal|shm)$/', $file) !== 1,
+    ));
   }
 
   private function deleteCollection(string $token, string $collectionId): int {

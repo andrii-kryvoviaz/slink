@@ -7,10 +7,6 @@ import type { PageServerLoad } from './$types';
 export const load: PageServerLoad = async ({ params, locals, parent }) => {
   const parentData = await parent();
 
-  if (!locals.user) {
-    return locals.gateway.redirect();
-  }
-
   const licensingEnabled =
     parentData.globalSettings?.image?.enableLicensing ?? false;
 
@@ -28,7 +24,6 @@ export const load: PageServerLoad = async ({ params, locals, parent }) => {
       image,
       imageTags: imageTags.data,
       licenses: licenses.licenses,
-      licensingEnabled,
     };
   } catch (e: unknown) {
     if (e instanceof NotFoundException) {

@@ -1,10 +1,3 @@
-import type { PageServerLoad } from './$types';
+import { policies } from '@slink/lib/server/access/policies';
 
-export const load: PageServerLoad = async ({ locals }) => {
-  const { user, uploadPolicy } = locals;
-
-  return {
-    user,
-    uploadPolicy,
-  };
-};
+export const _access = policies.open;

@@ -1,23 +1,24 @@
-import type { CollectionReference } from '@slink/api/Response/Collection/CollectionResponse';
+import { z } from 'zod';
 
-export type ImageDetailsResponse = {
-  id: string;
-  fileName: string;
-  description: string;
-  alt: string;
-  isPublic: boolean;
-  createdAt: string;
-  updatedAt: string;
-  mimeType: string;
-  size: number;
-  width: number;
-  height: number;
-  views: number;
-  src: string;
-  supportsResize: boolean;
-  supportsFormatConversion: boolean;
-  isAnimated: boolean;
-  bookmarkCount: number;
-  license: string | null;
-  collections?: CollectionReference[];
-};
+import { reference } from '@slink/api/Response/Common/Fields';
+import {
+  attributes,
+  dimensions,
+  embedded,
+} from '@slink/api/Response/Image/ImageListingResponse';
+
+export const details = z.object({
+  ...embedded.pick({ id: true, bookmarkCount: true }).shape,
+  ...attributes.shape,
+  ...dimensions.shape,
+  createdAt: z.string(),
+  updatedAt: z.string().nullable(),
+  src: z.string(),
+  supportsResize: z.boolean(),
+  supportsFormatConversion: z.boolean(),
+  isAnimated: z.boolean(),
+  license: z.string().nullable(),
+  collections: z.array(reference).optional(),
+});
+
+export type ImageDetailsResponse = z.infer<typeof details>;

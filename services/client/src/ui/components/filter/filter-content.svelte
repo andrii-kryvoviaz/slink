@@ -2,9 +2,11 @@
   import { Command as CommandPrimitive } from 'bits-ui';
   import type { Snippet } from 'svelte';
 
+  import { use } from '@slink/lib/state';
+
   import { cn } from '@slink/utils/ui/index.js';
 
-  import { getFilterSearchContext } from './context.svelte';
+  import { Current } from './context.svelte';
   import {
     type FilterScrollMaxHeight,
     filterScrollVariants,
@@ -18,14 +20,14 @@
 
   let { class: className, maxHeight = 'lg', children }: Props = $props();
 
-  const search = getFilterSearchContext();
+  const current = use(Current);
 
   const scrollClass = $derived(
     cn(filterScrollVariants({ maxHeight }), className),
   );
 </script>
 
-{#if search?.autocomplete}
+{#if current?.autocomplete}
   <CommandPrimitive.List class={scrollClass}>
     {@render children?.()}
   </CommandPrimitive.List>

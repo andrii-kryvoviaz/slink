@@ -24,12 +24,6 @@
   const theme = notificationThread();
   const latest = $derived(group.items[0]);
   const earlier = $derived(group.items.slice(1));
-
-  function handleKeydown(event: KeyboardEvent, item: NotificationItem) {
-    if (event.key !== 'Enter') return;
-
-    onOpenItem(item);
-  }
 </script>
 
 {#snippet authorName(item: NotificationItem)}
@@ -43,13 +37,11 @@
 {#snippet row(item: NotificationItem, { latest }: { latest: boolean })}
   <div class={theme.row()}>
     <div class={theme.flow()}>
-      <span
-        role="button"
-        tabindex="0"
-        class={theme.target()}
-        aria-describedby={item.relatedComment ? `${uid}-${item.id}` : undefined}
+      <button
+        type="button"
         onclick={() => onOpenItem(item)}
-        onkeydown={(event) => handleKeydown(event, item)}
+        class={theme.target({ single: group.hasSingleAuthor })}
+        aria-describedby={item.relatedComment ? `${uid}-${item.id}` : undefined}
       >
         {#if group.hasSingleAuthor}
           <span class={theme.hiddenAuthor()}>{@render authorName(item)}</span>
@@ -58,7 +50,7 @@
             {@render authorName(item)}
           </NotificationActorName>
         {/if}
-      </span>{#if item.relatedComment}{' '}<span
+      </button>{#if item.relatedComment}{' '}<span
           id={`${uid}-${item.id}`}
           class={theme.text()}
         >

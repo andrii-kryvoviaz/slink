@@ -32,6 +32,10 @@ export const toggleGroupTheme = cva(
 
 export const toggleGroupInnerTheme = cva('flex overflow-hidden', {
   variants: {
+    fill: {
+      true: 'w-full',
+      false: '',
+    },
     orientation: {
       horizontal: 'flex-row',
       vertical: 'flex-col',
@@ -46,34 +50,48 @@ export const toggleGroupInnerTheme = cva('flex overflow-hidden', {
     },
   },
   defaultVariants: {
+    fill: false,
     orientation: 'horizontal',
     rounded: 'md',
   },
 });
 
 export const toggleGroupItemTheme = cva(
-  'flex items-center justify-center text-sm font-medium transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50',
+  [
+    'flex items-center justify-center text-sm font-medium transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50',
+    'data-[state=unchecked]:text-foreground-muted data-[state=unchecked]:hover:text-foreground-soft data-[state=unchecked]:hover:bg-hover',
+  ],
   {
     variants: {
-      variant: {
-        active: 'bg-muted text-foreground',
-        inactive:
-          'text-foreground-muted hover:text-foreground-soft hover:bg-hover',
-      },
       size: {
         sm: 'px-2 py-0.5 text-xs',
         md: 'px-2.5 py-1 text-xs',
         lg: 'px-3 py-1.5 text-sm',
       },
-      orientation: {
-        horizontal: '',
-        vertical: '',
+      variant: {
+        muted:
+          'data-[state=checked]:bg-muted data-[state=checked]:text-foreground',
+        primary:
+          'data-[state=checked]:bg-primary-solid/80 data-[state=checked]:hover:bg-primary-solid/100 data-[state=checked]:text-on-primary-solid',
+      },
+      fill: {
+        true: 'flex-1 whitespace-nowrap',
+        false: '',
+      },
+      rounded: {
+        none: 'rounded-none',
+        sm: 'rounded-sm',
+        md: 'rounded-md',
+        lg: 'rounded-lg',
+        xl: 'rounded-xl',
+        full: 'rounded-full',
       },
     },
     defaultVariants: {
-      variant: 'inactive',
       size: 'md',
-      orientation: 'horizontal',
+      variant: 'muted',
+      fill: false,
+      rounded: 'md',
     },
   },
 );

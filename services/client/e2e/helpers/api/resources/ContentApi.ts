@@ -1,5 +1,5 @@
-import { createUniquePng } from '../../uniqueImage';
-import type { HttpClient } from '../HttpClient';
+import type { HttpClient } from '@e2e/helpers/api/HttpClient';
+import { createUniquePng } from '@e2e/helpers/uniqueImage';
 
 export interface ImageDetail {
   id: string;
@@ -62,14 +62,20 @@ export class ContentApi {
     }));
   }
 
-  async listHistoryIds(limit = 100): Promise<string[]> {
-    const data = await this.http.request(
-      'GET',
-      `/api/images/history?limit=${limit}`,
-    );
-    const items = (data?.data ?? []) as Array<{ id: unknown }>;
+  listHistoryIds(limit = 100): Promise<string[]> {
+    return this.ids(`/api/images/history?limit=${limit}`);
+  }
 
-    return items.map((item) => String(item.id));
+  publicIds(limit: number): Promise<string[]> {
+    return this.ids(`/api/images?limit=${limit}&orderBy=attributes.createdAt`);
+  }
+
+  private async ids(path: string): Promise<string[]> {
+    const listing: { data: Array<{ id: string }> } = await this.http.request(
+      'GET',
+      path,
+    );
+    return listing.data.map((item) => item.id);
   }
 
   async getImage(imageId: string): Promise<{ status: number; data: unknown }> {
@@ -156,7 +162,7 @@ export class ContentApi {
 
     const blob =
       options.file ??
-      new Blob([unique.buffer], {
+      new Blob([Uint8Array.from(unique.buffer)], {
         type: 'image/png',
       });
 
@@ -226,6 +232,10 @@ export class ContentApi {
 
   async tagImage(imageId: string, tagId: string): Promise<void> {
     await this.http.request('POST', `/api/images/${imageId}/tags/${tagId}`);
+  }
+
+  async untagImage(imageId: string, tagId: string): Promise<void> {
+    await this.http.request('DELETE', `/api/images/${imageId}/tags/${tagId}`);
   }
 
   async createComment(imageId: string, content: string): Promise<string> {

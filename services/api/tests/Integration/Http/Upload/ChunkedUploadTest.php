@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Integration\Http\Upload;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Slink\Image\Infrastructure\ChunkedUpload\UploadToken;
 use Slink\Image\Infrastructure\ChunkedUpload\UploadTokenCodec;
@@ -380,7 +381,7 @@ final class ChunkedUploadTest extends HttpTestCase {
     $this->bootUser();
 
     $expired = $this->codec()->encode(UploadToken::create(
-      uploadId: 'expired-upload',
+      uploadId: '0b8f3a52-6d41-4c1e-9a77-2f5d1c3e8a01',
       ownerId: 'owner',
       isGuest: false,
       fileName: 'sample.png',
@@ -394,7 +395,7 @@ final class ChunkedUploadTest extends HttpTestCase {
       expiresAt: \time() - 10,
     ));
 
-    self::assertSame(410, $this->putChunk('expired-upload', 0, 'data', $expired));
+    self::assertSame(410, $this->putChunk('0b8f3a52-6d41-4c1e-9a77-2f5d1c3e8a01', 0, 'data', $expired));
   }
 
   #[Test]
@@ -402,7 +403,7 @@ final class ChunkedUploadTest extends HttpTestCase {
     $this->bootUser();
 
     $foreign = $this->codec()->encode(UploadToken::create(
-      uploadId: 'foreign-upload',
+      uploadId: '5c2d7e19-83a4-4f60-b1d2-7a9e4c06f312',
       ownerId: 'someone-else',
       isGuest: false,
       fileName: 'sample.png',
@@ -416,7 +417,7 @@ final class ChunkedUploadTest extends HttpTestCase {
       expiresAt: \time() + UploadTokenCodec::TTL,
     ));
 
-    self::assertSame(403, $this->putChunk('foreign-upload', 0, 'data', $foreign));
+    self::assertSame(403, $this->putChunk('5c2d7e19-83a4-4f60-b1d2-7a9e4c06f312', 0, 'data', $foreign));
   }
 
   #[Test]
@@ -424,7 +425,7 @@ final class ChunkedUploadTest extends HttpTestCase {
     $this->setAccessSettings(['allowGuestUploads' => true]);
 
     $owned = $this->codec()->encode(UploadToken::create(
-      uploadId: 'owned-upload',
+      uploadId: 'a41e9c07-2b58-4d93-8e6f-13c7d5b2a940',
       ownerId: 'owner',
       isGuest: false,
       fileName: 'sample.png',
@@ -438,7 +439,7 @@ final class ChunkedUploadTest extends HttpTestCase {
       expiresAt: \time() + UploadTokenCodec::TTL,
     ));
 
-    self::assertSame(403, $this->putChunk('owned-upload', 0, 'data', $owned));
+    self::assertSame(403, $this->putChunk('a41e9c07-2b58-4d93-8e6f-13c7d5b2a940', 0, 'data', $owned));
   }
 
   #[Test]
@@ -517,6 +518,93 @@ final class ChunkedUploadTest extends HttpTestCase {
     ]);
 
     self::assertSame(422, $status);
+  }
+
+  /**
+   * @return iterable<string, array{string}>
+   */
+  public static function separatedFileNames(): iterable {
+    yield 'nested parent' => ['x/../y.png'];
+    yield 'leading parent' => ['../y.png'];
+    yield 'backslash' => ['a\\b.png'];
+    yield 'slash' => ['a/b.png'];
+  }
+
+  /**
+   * @return iterable<string, array{string}>
+   */
+  public static function ordinaryFileNames(): iterable {
+    yield 'spaces and brackets' => ['IMG 2024 (1).HEIC'];
+    yield 'multiple dots' => ['photo.final.png'];
+    yield 'unicode' => ['ünïcødé.jpg'];
+  }
+
+  #[Test]
+  #[DataProvider('separatedFileNames')]
+  public function itRejectsFileNamesWithPathSeparators(string $fileName): void {
+    $this->bootUser();
+
+    [$status] = $this->init([
+      'fileName' => $fileName,
+      'totalSize' => 1024,
+      'mimeType' => 'image/png',
+    ]);
+
+    self::assertSame(422, $status);
+  }
+
+  #[Test]
+  #[DataProvider('ordinaryFileNames')]
+  public function itAcceptsOrdinaryFileNames(string $fileName): void {
+    $this->bootUser();
+
+    [$status] = $this->init([
+      'fileName' => $fileName,
+      'totalSize' => 1024,
+      'mimeType' => 'image/png',
+    ]);
+
+    self::assertSame(201, $status);
+  }
+
+  /**
+   * @return iterable<string, array{string}>
+   */
+  public static function methods(): iterable {
+    yield 'status' => ['GET'];
+    yield 'abort' => ['DELETE'];
+  }
+
+  #[Test]
+  #[DataProvider('methods')]
+  public function itReturnsNotFoundForNonUuidUploadId(string $method): void {
+    $this->bootUser();
+
+    $this->client->request(
+      $method,
+      '/api/upload/chunked/not-a-uuid',
+      [],
+      [],
+      ['HTTP_AUTHORIZATION' => 'Bearer ' . $this->authToken, 'HTTP_X_UPLOAD_TOKEN' => 'token'],
+    );
+
+    self::assertSame(404, $this->client->getResponse()->getStatusCode());
+  }
+
+  #[Test]
+  public function itReturnsNotFoundForChunkWithNonUuidUploadId(): void {
+    $this->bootUser();
+
+    $this->client->request(
+      'PUT',
+      '/api/upload/chunked/not-a-uuid/0',
+      [],
+      [],
+      ['HTTP_AUTHORIZATION' => 'Bearer ' . $this->authToken, 'HTTP_X_UPLOAD_TOKEN' => 'token'],
+      'aa',
+    );
+
+    self::assertSame(404, $this->client->getResponse()->getStatusCode());
   }
 
   #[Test]

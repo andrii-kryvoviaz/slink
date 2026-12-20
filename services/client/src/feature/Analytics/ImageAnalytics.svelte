@@ -1,85 +1,57 @@
 <script lang="ts">
   import { ApiClient } from '@slink/api';
   import { RefreshButton } from '@slink/feature/Action';
-  import { Card } from '@slink/feature/Layout';
+  import { Card, Loader } from '@slink/feature/Layout';
   import { Chart, type ChartOptions } from '@slink/feature/Layout';
   import { Select } from '@slink/ui/components';
-  import { onMount } from 'svelte';
 
   import Icon from '@iconify/svelte';
   import { fade } from 'svelte/transition';
 
-  import { ReactiveState } from '@slink/api/ReactiveState';
-  import type { ImageAnalyticsResponse } from '@slink/api/Response';
+  import { resource } from '@slink/lib/state/core/resource.svelte';
 
   import { getIntervalLabel } from './analytics.language';
 
-  const {
-    run,
-    data: response,
-    isLoading,
-  } = ReactiveState<ImageAnalyticsResponse>(
-    ({ dateInterval }: { dateInterval?: string }) => {
-      return ApiClient.analytics.getImageAnalytics({ dateInterval });
-    },
-    { minExecutionTime: 1000 },
+  let interval = $state('current_year');
+  const analytics = resource(
+    () => interval,
+    (_signal, dateInterval) =>
+      ApiClient.analytics.getImageAnalytics({ dateInterval }),
   );
 
-  let options: ChartOptions = $state({
-    chart: {
-      type: 'area',
-      height: '98%',
-    },
-    series: [],
-  });
-
-  let interval: string = $state('current_year');
-
-  $effect(() => {
-    if (interval) {
-      handleFetch();
-    }
+  const options: ChartOptions | undefined = $derived.by(() => {
+    const item = analytics.value;
+    if (!item) return;
+    return {
+      series: [
+        { name: 'Uploads', data: item.data.map((entry) => entry.count) },
+      ],
+      xaxis: {
+        categories: item.data.map((entry) => entry.date),
+        tickAmount: 10,
+      },
+    };
   });
 
   const handleFetch = () => {
-    run({ dateInterval: interval });
+    void analytics.refresh();
   };
 
-  let isEmpty: boolean = $state(false);
-  let availableIntervals: Record<string, string> | null = $state(null);
-
-  onMount(() => {
-    handleFetch();
-
-    return response.subscribe((item) => {
-      if (!item) {
-        return;
-      }
-
-      availableIntervals = item.availableIntervals;
-      isEmpty = item.data.length === 0;
-
-      options = {
-        series: [
-          {
-            name: 'Uploads',
-            data: item.data.map((item) => item.count),
-          },
-        ],
-        xaxis: {
-          categories: item.data.map((item) => item.date),
-          tickAmount: 10,
-        },
-      };
-    });
-  });
+  const isEmpty = $derived(analytics.value?.data.length === 0);
+  const availableIntervals = $derived(
+    analytics.value?.availableIntervals ?? null,
+  );
 </script>
 
 <Card class="h-full" variant="enhanced" rounded="xl" shadow="lg">
   <div class="flex items-center justify-between">
     <p class="text-lg font-semibold text-foreground">Uploads</p>
     <div class="flex items-center gap-2">
-      <RefreshButton size="sm" loading={$isLoading} onclick={handleFetch} />
+      <RefreshButton
+        size="sm"
+        loading={analytics.pending}
+        onclick={handleFetch}
+      />
       {#if availableIntervals}
         <Select
           type="single"
@@ -95,7 +67,7 @@
     </div>
   </div>
 
-  {#if isEmpty && !$isLoading}
+  {#if isEmpty}
     <div
       class="flex flex-col items-center justify-center py-12 text-center"
       in:fade={{ duration: 200 }}
@@ -113,7 +85,11 @@
         Upload data will appear here once images are added
       </p>
     </div>
-  {:else}
+  {:else if options}
     <Chart {options} />
+  {:else if analytics.failed}
+    <p role="alert">Could not load analytics</p>
+  {:else}
+    <Loader variant="minimal" size="sm" />
   {/if}
 </Card>

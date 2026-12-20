@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>%sveltekit.status% | Slink</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --background: #ffffff;
+        --foreground: #111827;
+        --primary: #3b82f6;
+        --on-primary: #ffffff;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --background: #09090b;
+          --foreground: #fafafa;
+          --primary: #60a5fa;
+          --on-primary: #09090b;
+        }
+      }
+      html,
+      body {
+        height: 100%;
+        margin: 0;
+      }
+      body {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        background: var(--background);
+        color: var(--foreground);
+        font-family:
+          ui-sans-serif,
+          system-ui,
+          -apple-system,
+          'Segoe UI',
+          Roboto,
+          sans-serif;
+      }
+      .code {
+        margin: 0;
+        padding: 3rem 3rem 0;
+        font-size: 8rem;
+        font-weight: 200;
+        line-height: 1;
+      }
+      .message {
+        margin: 0;
+        padding: 1rem 3rem 3rem;
+        font-size: 1.5rem;
+        font-weight: 300;
+        text-align: center;
+      }
+      .home {
+        display: inline-block;
+        padding: 0.625rem 1.5rem;
+        border-radius: 0.5rem;
+        background: var(--primary);
+        color: var(--on-primary);
+        font-weight: 500;
+        text-decoration: none;
+      }
+    </style>
+  </head>
+  <body>
+    <h1 class="code">%sveltekit.status%</h1>
+    <h2 class="message">%sveltekit.error.message%</h2>
+    <a class="home" href="/">Take me Home</a>
+  </body>
+</html>

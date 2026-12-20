@@ -51,12 +51,9 @@ test.describe('Admin route guard', () => {
 
     for (const route of ADMIN_ROUTES) {
       test(`keeps a non-admin user out of ${route}`, async () => {
-        await page.goto(route);
+        const response = await page.goto(route);
 
-        await expect(page).toHaveURL(/\/profile$/);
-        await expect(
-          page.getByRole('heading', { name: 'Profile Settings' }),
-        ).toBeVisible();
+        expect(response?.status()).toBe(404);
       });
     }
   });

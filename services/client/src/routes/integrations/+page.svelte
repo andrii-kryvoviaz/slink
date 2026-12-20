@@ -1,82 +1,25 @@
 <script lang="ts">
+  import { Title as PageTitle } from '@slink/feature/Layout';
   import { Notice, Subtitle, Title } from '@slink/feature/Text';
-  import type { ApiKeyFormData, ApiKeyManagerState } from '@slink/feature/User';
-  import {
-    ApiKeyCard,
-    ApiKeyList,
-    ApiKeyService,
-    CreateApiKeyForm,
-    CreatedKeyDisplay,
-  } from '@slink/feature/User';
-  import { Dialog } from '@slink/ui/components/dialog';
+  import { ApiKeyCard, ApiKeyList } from '@slink/feature/User';
   import { SplitButton } from '@slink/ui/components/split-button';
-  import { onMount } from 'svelte';
 
-  import { useApiKeyStore } from '#lib/state/ApiKeyStore.svelte.js';
   import Icon from '@iconify/svelte';
   import { fade } from 'svelte/transition';
 
-  import { HttpException } from '@slink/api/Exceptions';
-  import type { ApiKeyResponse } from '@slink/api/Resources/ApiKeyResource';
+  import { use } from '@slink/lib/state';
+  import { Keys } from '@slink/lib/state/ApiKeyStore.svelte';
 
-  interface PageData {
-    externalUploadAutoPublish: boolean;
-  }
+  import type { PageProps } from './$types';
+  import Create from './Create.svelte';
 
-  let { data }: { data: PageData } = $props();
+  let { data }: PageProps = $props();
 
-  const apiKeyStore = useApiKeyStore();
-  const apiKeyService = new ApiKeyService();
-
-  let state: ApiKeyManagerState = $state({
-    createModalOpen: false,
-    createdKeyModalOpen: false,
-    formData: { name: '', expiresAt: null },
-    errors: {},
-  });
-
-  function handleCreateClick() {
-    state.errors = {};
-    state.createModalOpen = true;
-  }
-
-  onMount(async () => {
-    await apiKeyStore.load();
-  });
-
-  $effect(() => {
-    if (apiKeyStore.downloadCompleted) {
-      handleCreatedKeyClose();
-    }
-  });
-
-  async function handleCreateApiKey(formData: ApiKeyFormData) {
-    try {
-      state.errors = {};
-      await apiKeyService.createApiKey(formData);
-      state.formData = { name: '', expiresAt: null };
-      state.createModalOpen = false;
-      state.createdKeyModalOpen = true;
-    } catch (error) {
-      if (error instanceof HttpException) {
-        state.errors = error.errors as Record<string, string>;
-      }
-    }
-  }
-
-  async function handleDeleteApiKey(apiKey: ApiKeyResponse) {
-    await apiKeyService.revokeApiKey(apiKey.id);
-  }
-
-  function handleCreatedKeyClose() {
-    state.createdKeyModalOpen = false;
-    apiKeyStore.clearCreatedKey();
-  }
+  const keys = use(Keys);
+  let session = $state.raw<object | null>(null);
 </script>
 
-<svelte:head>
-  <title>Integrations | Slink</title>
-</svelte:head>
+<PageTitle name="Integrations" />
 
 <section in:fade={{ duration: 300 }}>
   <div class="flex flex-col px-4 py-6 sm:px-6 w-full max-w-4xl">
@@ -88,7 +31,7 @@
             Connect Slink with ShareX and other tools via API keys
           </Subtitle>
         </div>
-        <SplitButton onclick={handleCreateClick}>
+        <SplitButton onclick={() => (session = {})}>
           Create
           {#snippet aside()}
             <Icon icon="lucide:plus" class="w-3.5 h-3.5" />
@@ -112,11 +55,10 @@
     {/if}
 
     <ApiKeyList
-      apiKeys={apiKeyStore.apiKeys}
-      isLoading={apiKeyStore.isLoading}
-      onShareXClick={() => {}}
-      onDeleteConfirm={handleDeleteApiKey}
-      isRevoking={apiKeyStore.isRevoking}
+      apiKeys={keys.items}
+      isLoading={keys.loading}
+      onDeleteConfirm={(key) => keys.revoke(key.id)}
+      isRevoking={keys.revoke.pending}
     >
       {#snippet apiKeyCard({ apiKey, onDeleteConfirm, isRevoking })}
         <ApiKeyCard {apiKey} {isRevoking} {onDeleteConfirm} />
@@ -125,30 +67,11 @@
   </div>
 </section>
 
-<Dialog bind:open={state.createModalOpen} size="md" variant="purple">
-  {#snippet children()}
-    <CreateApiKeyForm
-      bind:formData={state.formData}
-      isCreating={apiKeyStore.isCreating}
-      errors={state.errors}
-      onSubmit={handleCreateApiKey}
-      onCancel={() => {
-        state.errors = {};
-        state.createModalOpen = false;
-      }}
-    />
-  {/snippet}
-</Dialog>
-
-<Dialog bind:open={state.createdKeyModalOpen} size="md" variant="green">
-  {#snippet children()}
-    {#if apiKeyStore.createdKey}
-      <CreatedKeyDisplay
-        createdKey={apiKeyStore.createdKey}
-        isDownloadingConfig={apiKeyStore.isDownloadingConfig}
-        onDownloadConfig={() => apiKeyService.downloadShareXConfig()}
-        onClose={handleCreatedKeyClose}
-      />
-    {/if}
-  {/snippet}
-</Dialog>
+{#each session ? [session] : [] as request (request)}
+  <Create
+    open={() => session === request}
+    dismiss={() => {
+      if (session === request) session = null;
+    }}
+  />
+{/each}

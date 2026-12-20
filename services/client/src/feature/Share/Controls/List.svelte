@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { describe } from '@slink/feature/Share/Expiration';
+  import { Share } from '@slink/feature/Share/State/Context';
   import { Copyable } from '@slink/ui/components/copyable';
   import type { Snippet } from 'svelte';
 
@@ -6,20 +8,21 @@
   import { cubicOut } from 'svelte/easing';
   import { fly, scale } from 'svelte/transition';
 
-  import { getShareControls } from '../State/Context';
+  import { use } from '@slink/lib/state';
+
   import { controls } from './Popover.theme';
+  import { Panel } from './panel.svelte';
 
   interface Props {
     header?: Snippet;
-    onOpenExpiration: () => void;
-    onOpenPassword: () => void;
-    onOpenUnpublish?: () => void;
   }
 
-  let { header, onOpenExpiration, onOpenPassword, onOpenUnpublish }: Props =
-    $props();
+  let { header }: Props = $props();
 
-  const share = getShareControls();
+  const share = use(Share);
+  const panel = use(Panel);
+  const { expiration, password } = share;
+  const description = $derived(describe(expiration.value));
   const list = controls.list();
 </script>
 
@@ -62,30 +65,38 @@
     {/snippet}
   </Copyable>
 
-  <button type="button" class={list.item()} onclick={onOpenExpiration}>
+  <button
+    type="button"
+    class={list.item()}
+    onclick={() => panel.show('expiration')}
+  >
     <Icon icon="ph:clock" class={list.icon()} />
     <div class={list.labels()}>
       <span class={list.label()}>Expiration</span>
-      {#if share.expiration.description === null}
+      {#if description === null}
         <span class={list.sublabel()}>Not set</span>
-      {:else if share.expiration.description.kind === 'expired'}
+      {:else if description.kind === 'expired'}
         <span class={list.sublabel()}>Expired</span>
-      {:else if share.expiration.description.kind === 'today'}
+      {:else if description.kind === 'today'}
         <span class={list.sublabel()}>Expires today</span>
       {:else}
         <span class={list.sublabel()}>
-          Expires {share.expiration.description.phrase}
+          Expires {description.phrase}
         </span>
       {/if}
     </div>
     <Icon icon="ph:caret-right" class={list.chevron()} />
   </button>
 
-  <button type="button" class={list.item()} onclick={onOpenPassword}>
+  <button
+    type="button"
+    class={list.item()}
+    onclick={() => panel.show('password')}
+  >
     <Icon icon="ph:lock-simple" class={list.icon()} />
     <div class={list.labels()}>
       <span class={list.label()}>Password</span>
-      {#if share.password.isProtected}
+      {#if password.value}
         <span class={list.sublabel()}>Protected</span>
       {:else}
         <span class={list.sublabel()}>Require a password to view</span>
@@ -94,12 +105,12 @@
     <Icon icon="ph:caret-right" class={list.chevron()} />
   </button>
 
-  {#if onOpenUnpublish}
+  {#if panel.unpublishable}
     <div class={list.separator()}></div>
     <button
       type="button"
       class={list.item({ tone: 'danger' })}
-      onclick={onOpenUnpublish}
+      onclick={() => panel.show('unpublish')}
     >
       <Icon icon="ph:eye-slash" class={list.icon({ tone: 'danger' })} />
       <div class={list.labels()}>

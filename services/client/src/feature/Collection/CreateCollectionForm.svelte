@@ -1,29 +1,40 @@
-<script lang="ts">
+<script lang="ts" generics="Value">
   import { Modal } from '@slink/ui/components/dialog';
   import { Input } from '@slink/ui/components/input';
   import { Label } from '@slink/ui/components/label';
 
   import Icon from '@iconify/svelte';
 
+  import type { CreateCollectionRequest } from '@slink/api/Resources/CollectionResource';
+
+  import { submission } from '@slink/lib/state/core/submit.svelte';
+
   import { Key } from '@slink/utils/ui';
 
   interface Props {
     mode?: 'create' | 'edit';
     initialData?: { name: string; description?: string };
-    isSubmitting?: boolean;
-    errors?: Record<string, string>;
-    onSubmit: (data: { name: string; description?: string }) => void;
+    onSubmit: (data: CreateCollectionRequest) => Promise<Value>;
+    onCreated: (item: Value) => void | Promise<void>;
+    onError?: (error: Error | undefined) => void;
     onCancel: () => void;
   }
 
   let {
     mode = 'create',
     initialData,
-    isSubmitting = false,
-    errors = {},
     onSubmit,
+    onCreated,
+    onError,
     onCancel,
   }: Props = $props();
+
+  const submit = submission((data: CreateCollectionRequest) => onSubmit(data), {
+    success: (item) => onCreated(item),
+    get failure() {
+      return onError;
+    },
+  });
 
   let formData = $state({
     name: initialData?.name ?? '',
@@ -32,14 +43,14 @@
 
   function handleSubmit(event: Event) {
     event.preventDefault();
-    onSubmit({
+    void submit({
       name: formData.name.trim(),
       description: formData.description.trim() || undefined,
     });
   }
 
   function handleKeydown(event: KeyboardEvent) {
-    if (event.key === Key.Enter && !event.shiftKey && !isSubmitting) {
+    if (event.key === Key.Enter && !event.shiftKey && !submit.pending) {
       event.preventDefault();
       handleSubmit(event);
     }
@@ -72,7 +83,7 @@
         label="Collection Name"
         bind:value={formData.name}
         placeholder="e.g., Summer Vacation, Portfolio"
-        error={errors?.name}
+        error={submit.errors.name}
         maxlength={100}
         size="md"
         rounded="lg"
@@ -97,9 +108,12 @@
           maxlength={500}
           rows={3}
           class="border-border bg-background dark:bg-input/30 placeholder:text-foreground-muted shadow-xs flex w-full min-w-0 rounded-lg border px-4 py-2.5 text-base outline-none transition-[color,box-shadow] focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] resize-none md:text-sm"
-          aria-invalid={errors?.description ? true : undefined}></textarea>
-        {#if errors?.description}
-          <p class="mt-1.5 text-xs text-accent-strong">{errors.description}</p>
+          aria-invalid={submit.errors.description ? true : undefined}
+        ></textarea>
+        {#if submit.errors.description}
+          <p class="mt-1.5 text-xs text-accent-strong">
+            {submit.errors.description}
+          </p>
         {/if}
       </div>
     </div>
@@ -117,7 +131,7 @@
     {/if}
 
     <Modal.Footer
-      {isSubmitting}
+      isSubmitting={submit.pending}
       submitText={mode === 'edit' ? 'Save Changes' : 'Create Collection'}
       submitDisabled={!formData.name.trim()}
       {onCancel}

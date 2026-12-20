@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { Title } from '@slink/feature/Layout';
   import {
     AutoRedirectSettings,
     SettingsPageLayout,
@@ -6,7 +7,6 @@
   import {
     CallbackUrlChip,
     OAuthProviderList,
-    OAuthProviderListSkeleton,
   } from '@slink/feature/Settings/OAuthSettings';
   import { Notice } from '@slink/feature/Text';
   import { BackLink } from '@slink/ui/components/back-link';
@@ -15,8 +15,6 @@
   import { goto } from '$app/navigation';
   import Icon from '@iconify/svelte';
 
-  import { useSettingsPage } from '@slink/lib/state/SettingsPage.svelte';
-
   import type { PageData } from './$types';
 
   interface Props {
@@ -24,20 +22,13 @@
   }
 
   let { data }: Props = $props();
-
-  const page = useSettingsPage();
-
-  let providerRequest = $derived(data.providers);
 </script>
 
-<svelte:head>
-  <title>SSO Settings | Slink</title>
-</svelte:head>
+<Title name="SSO Settings" />
 
 <SettingsPageLayout
   title="Single sign-on"
   description="Identity providers your users can sign in with"
-  isInitialized={true}
 >
   {#snippet navigation()}
     <BackLink href="/admin/settings" class="mb-4">Back to Settings</BackLink>
@@ -56,26 +47,16 @@
     </SplitButton>
   {/snippet}
 
-  {#await providerRequest}
-    <OAuthProviderListSkeleton />
-  {:then providers}
-    {#key providers}
-      <OAuthProviderList
-        {providers}
-        onEdit={(provider) => goto(`/admin/settings/sso/${provider.id}/edit`)}
-      >
-        {#snippet footer(listProviders)}
-          <AutoRedirectSettings
-            bind:settings={page.settings.user}
-            providers={listProviders}
-            saving={page.isLoadingCategory('user')}
-            failed={page.error !== null && page.categoryBeingSaved === 'user'}
-            onSave={() => page.handleSave({ category: 'user' })}
-          />
-        {/snippet}
-      </OAuthProviderList>
-    {/key}
-  {:catch}
+  {#if data.failed}
     <Notice variant="error">Failed to load SSO providers.</Notice>
-  {/await}
+  {:else}
+    <OAuthProviderList
+      initial={data.providers}
+      onEdit={(provider) => goto(`/admin/settings/sso/${provider.id}/edit`)}
+    >
+      {#snippet footer(listProviders)}
+        <AutoRedirectSettings providers={listProviders} />
+      {/snippet}
+    </OAuthProviderList>
+  {/if}
 </SettingsPageLayout>

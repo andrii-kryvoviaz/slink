@@ -1,21 +1,6 @@
-import { getContext, setContext } from 'svelte';
+import type * as State from '@slink/feature/Share/State/State.svelte';
 
-import type { ShareState } from './State.svelte';
+import { context } from '@slink/lib/state';
 
-const SHARE_CONTROLS_KEY = Symbol('share.controls');
-
-export function setShareControls(state: ShareState): void {
-  setContext(SHARE_CONTROLS_KEY, state);
-}
-
-export function getShareControls(): ShareState {
-  const state = getContext<ShareState | undefined>(SHARE_CONTROLS_KEY);
-
-  if (state === undefined) {
-    throw new Error(
-      'getShareControls() must be used within a <Share.Provider> (or <Share.Panel>).',
-    );
-  }
-
-  return state;
-}
+export type Share = State.Share;
+export const Share = context<Share>();

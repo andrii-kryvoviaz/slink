@@ -6,6 +6,7 @@ namespace Slink\Image\Domain\ValueObject;
 
 use Doctrine\ORM\Mapping as ORM;
 use Slink\Shared\Domain\Exception\Date\DateTimeException;
+use Slink\Shared\Domain\FileSystem\Storage\Key;
 use Slink\Shared\Domain\ValueObject\AbstractCompoundValueObject;
 use Slink\Shared\Domain\ValueObject\Date\DateTime;
 use Slink\Shared\Domain\ValueObject\EscapedString;
@@ -92,6 +93,10 @@ final readonly class ImageAttributes extends AbstractCompoundValueObject impleme
    */
   public function getFileName(): string {
     return $this->fileName;
+  }
+
+  public function key(): Key {
+    return Key::parse($this->fileName);
   }
   
   /**

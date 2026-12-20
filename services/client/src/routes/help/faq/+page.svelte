@@ -1,45 +1,27 @@
 <script lang="ts">
   import { InfoCard } from '@slink/feature/Feedback/InfoCard';
+  import { Title as PageTitle } from '@slink/feature/Layout';
   import { Subtitle, Title } from '@slink/feature/Text';
-  import { type Snippet, onMount } from 'svelte';
+  import { type Snippet } from 'svelte';
 
   import { GITHUB } from '#lib/constants/app.js';
-  import { browser } from '$app/env';
+  import { goto } from '$app/navigation';
   import { page } from '$app/state';
   import Icon from '@iconify/svelte';
   import { fade, slide } from 'svelte/transition';
 
-  let openedQuestion: string | undefined = $state();
+  const opened = $derived(page.url.hash.slice(1));
 
   const toggleQuestion = (slug: string) => {
-    openedQuestion = openedQuestion === slug ? undefined : slug;
-
-    if (browser && openedQuestion) {
-      window.location.hash = openedQuestion;
-    } else if (browser) {
-      history.replaceState(null, '', window.location.pathname);
-    }
-  };
-
-  const scrollToQuestion = (hash: string) => {
-    if (!browser) return;
-    setTimeout(() => {
-      document.getElementById(hash)?.scrollIntoView({
-        behavior: 'smooth',
-        block: 'start',
+    if (opened === slug) {
+      void goto(page.url.pathname, { replace: true, reset: false });
+    } else {
+      void goto(`${page.url.pathname}#${slug}`, {
+        replace: true,
+        reset: false,
       });
-    }, 30);
-  };
-
-  onMount(() => {
-    const slug = page.url.hash?.slice(1);
-    if (!slug) return;
-
-    if (document.getElementById(slug)) {
-      openedQuestion = slug;
-      scrollToQuestion(slug);
     }
-  });
+  };
 </script>
 
 {#snippet faqItem(slug: string, title: string, content: Snippet)}
@@ -50,7 +32,7 @@
     <button
       class="w-full px-6 py-5 text-left focus:outline-none transition-all duration-200 hover:bg-muted"
       onclick={() => toggleQuestion(slug)}
-      aria-expanded={openedQuestion === slug}
+      aria-expanded={opened === slug}
       aria-controls={`answer-${slug}`}
     >
       <div class="flex items-center justify-between">
@@ -59,8 +41,7 @@
         </h3>
         <div class="flex-shrink-0">
           <div
-            class="transform transition-transform duration-200 {openedQuestion ===
-            slug
+            class="transform transition-transform duration-200 {opened === slug
               ? 'rotate-45'
               : ''}"
           >
@@ -70,7 +51,7 @@
       </div>
     </button>
 
-    {#if openedQuestion === slug}
+    {#if opened === slug}
       <div
         id={`answer-${slug}`}
         class="px-6 pb-6"
@@ -88,9 +69,7 @@
   </div>
 {/snippet}
 
-<svelte:head>
-  <title>FAQ | Slink</title>
-</svelte:head>
+<PageTitle name={/* @wc-include */ 'FAQ'} />
 
 <div class="min-h-full">
   <div

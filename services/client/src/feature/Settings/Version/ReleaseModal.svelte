@@ -91,6 +91,7 @@
       >
         <div>
           <div class="text-sm text-foreground-muted">Current Version</div>
+          <!-- @wc-ignore -->
           <div class="font-mono font-medium">v{currentVersion}</div>
         </div>
         {#if hasUpdate}

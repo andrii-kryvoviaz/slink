@@ -19,6 +19,7 @@ trait RollsBackToPreviousRelease {
 
     $database = $this->databasePath();
     $this->previousSchemaBackup = $database . '.before-version-rollback';
+    $this->connection()->executeStatement('PRAGMA wal_checkpoint(TRUNCATE)');
     \copy($database, $this->previousSchemaBackup);
 
     $this->connection()->executeStatement('DROP TABLE IF EXISTS messenger_messages');
@@ -59,6 +60,9 @@ trait RollsBackToPreviousRelease {
 
     $database = $this->databasePath();
     $this->connection()->close();
+    foreach (['-wal', '-shm'] as $suffix) {
+      @\unlink($database . $suffix);
+    }
     \rename($this->previousSchemaBackup, $database);
   }
 

@@ -8,83 +8,58 @@
     UserRoleBadge,
     UserStatus as UserStatusBadge,
   } from '@slink/feature/User';
-  import { onMount } from 'svelte';
+  import { onDestroy } from 'svelte';
 
   import { formatDate } from '#lib/utils/date.svelte.js';
   import Icon from '@iconify/svelte';
   import { fade, fly } from 'svelte/transition';
 
-  import { ReactiveState } from '@slink/api/ReactiveState';
   import type { UserListFilter } from '@slink/api/Request/UserRequest';
-  import type {
-    UserListingItem,
-    UserListingResponse,
-  } from '@slink/api/Response';
 
-  const {
-    run: fetchUsers,
-    data: response,
-    isLoading,
-    status,
-  } = ReactiveState<UserListingResponse>(
-    (filter: UserListFilter) => {
-      return ApiClient.user.getUsers(1, filter);
-    },
-    { debounce: 300 },
+  import { use } from '@slink/lib/state';
+  import { mutation } from '@slink/lib/state/core/mutation.svelte';
+  import { debounce, key } from '@slink/lib/state/core/operation';
+  import { Users } from '@slink/lib/state/entity';
+
+  const users = use(Users);
+  const timing = { search: 300 } as const;
+  const limits = { users: 6 } as const;
+
+  let searchValue = $state('');
+  let term = $state('');
+
+  const listing = users.query(
+    (): UserListFilter => ({
+      orderBy: 'createdAt',
+      order: 'desc',
+      limit: limits.users,
+      searchTerm: term,
+    }),
+    (_signal, filter) => ApiClient.user.getUsers(1, filter),
   );
 
-  let filterParams: UserListFilter = $state({
-    orderBy: 'createdAt',
-    order: 'desc',
-    limit: 6,
-  });
-
-  onMount(() => {
-    fetchUsers(filterParams);
-  });
-
-  const handleSearch = (event: Event) => {
-    const target = event.target as HTMLInputElement;
-    searchValue = target.value;
-
-    filterParams = {
-      ...filterParams,
-      searchTerm: target.value,
-    };
-
-    fetchUsers(filterParams);
-  };
+  const search = mutation((value: string) => {
+    term = value;
+  }).pipe(
+    key(() => 'search'),
+    debounce(timing.search),
+  );
+  onDestroy(() => search.cancel());
 
   const clearSearch = () => {
+    search.cancel();
     searchValue = '';
-    filterParams = {
-      ...filterParams,
-      searchTerm: '',
-    };
-    fetchUsers(filterParams);
+    term = '';
   };
 
-  let isEmpty = $derived(!$response?.data.length);
-  let isLoaded = $derived($status === 'finished' && !isEmpty);
-  let isInitialLoading = $derived(
-    $status === 'idle' || ($isLoading && !$response),
-  );
-  let searchValue = $state('');
+  let isEmpty = $derived(listing.empty);
+  let isLoaded = $derived(!listing.loading && !listing.error && !isEmpty);
+  let isInitialLoading = $derived(listing.loading);
 
-  let users = $state<UserListingItem[]>([]);
+  const shown = $derived(listing.items);
 
-  $effect(() => {
-    if ($response?.data) {
-      users = [...$response.data];
-    }
-  });
-
-  const handleUserUpdate = (updatedUser: UserListingItem) => {
-    users = users.map((u) => (u.id === updatedUser.id ? updatedUser : u));
-  };
-
-  const handleUserDelete = (id: string) => {
-    users = users.filter((u) => u.id !== id);
+  const fetchUsers = () => {
+    void listing.refresh();
   };
 </script>
 
@@ -103,8 +78,8 @@
       <div class="flex items-center gap-2">
         <RefreshButton
           size="sm"
-          loading={$isLoading}
-          onclick={() => fetchUsers(filterParams)}
+          loading={listing.loading || listing.refreshing}
+          onclick={() => fetchUsers()}
         />
         <div class="relative">
           <div
@@ -118,9 +93,14 @@
           <input
             type="text"
             placeholder="Search..."
-            bind:value={searchValue}
+            bind:value={
+              () => searchValue,
+              (value) => {
+                searchValue = value;
+                void search(value);
+              }
+            }
             class="w-36 sm:w-44 pl-9 pr-8 py-1.5 text-sm border border-border/60 dark:border-border-strong/60 rounded-full bg-input dark:bg-input/80 text-foreground placeholder-foreground-subtle focus:outline-none focus:ring-2 focus:ring-ring/20 focus:border-ring transition-all duration-200"
-            oninput={handleSearch}
             aria-label="Search users"
           />
           {#if searchValue}
@@ -157,6 +137,8 @@
             </div>
           {/each}
         </div>
+      {:else if listing.error}
+        <p role="alert">Could not load users</p>
       {:else if isEmpty}
         <div
           class="flex flex-col items-center justify-center py-12 text-center"
@@ -174,14 +156,14 @@
             No users found
           </h3>
           <p class="text-sm text-foreground-muted max-w-xs">
-            {filterParams.searchTerm
+            {term
               ? 'Try adjusting your search terms'
               : 'Users will appear here once they join'}
           </p>
         </div>
-      {:else if isLoaded && $response}
+      {:else if isLoaded}
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          {#each users as user, index (user.id)}
+          {#each shown as user, index (user.id)}
             <div
               class="group flex items-center gap-3 p-3 rounded-lg bg-muted-soft/50 dark:bg-muted/30 hover:bg-muted/80 dark:hover:bg-muted/60 transition-all duration-200"
               in:fly={{ y: 10, duration: 200, delay: index * 30 }}
@@ -202,11 +184,7 @@
                   <div
                     class="shrink-0 opacity-0 group-hover:opacity-100 transition-opacity"
                   >
-                    <UserActions
-                      {user}
-                      onUserUpdate={handleUserUpdate}
-                      onDelete={handleUserDelete}
-                    />
+                    <UserActions {user} />
                   </div>
                 </div>
                 <div class="flex items-center gap-1.5 mt-1">
@@ -224,7 +202,7 @@
           {/each}
         </div>
 
-        {#if $response.meta.total > (filterParams.limit || 6)}
+        {#if (listing.meta?.total ?? 0) > limits.users}
           <div class="pt-4 mt-4 border-t border-border/60 dark:border-border">
             <a
               href="/admin/user"
@@ -233,7 +211,7 @@
               <span class="font-medium">View all users</span>
               <div class="flex items-center gap-2">
                 <span class="text-foreground-subtle">
-                  {$response.meta.total} total
+                  {listing.meta?.total} total
                 </span>
                 <Icon
                   icon="heroicons:arrow-right"

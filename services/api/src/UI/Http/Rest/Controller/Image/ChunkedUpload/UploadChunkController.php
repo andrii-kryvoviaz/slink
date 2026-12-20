@@ -16,6 +16,7 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Attribute\AsController;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Routing\Requirement\Requirement;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 use UI\Http\Rest\Response\ApiResponse;
 
@@ -23,7 +24,7 @@ use UI\Http\Rest\Response\ApiResponse;
 #[Route(
   path: '/upload/chunked/{uploadId}/{index}',
   name: 'upload_chunk',
-  requirements: ['index' => '\d+'],
+  requirements: ['uploadId' => Requirement::UUID, 'index' => '\d+'],
   methods: ['PUT'],
 )]
 #[IsGranted(GuestAccessVoter::GUEST_UPLOAD_ALLOWED)]

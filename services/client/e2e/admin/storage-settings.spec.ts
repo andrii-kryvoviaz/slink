@@ -22,6 +22,94 @@ const restoreToLocal = async (api: {
   });
 };
 
+const S3_CREDENTIALS = {
+  region: 'us-east-1',
+  bucket: 'e2e-bucket',
+  key: 'e2e-key',
+  secret: 'e2e-secret',
+  endpoint: '',
+  useCustomProvider: false,
+  forcePathStyle: false,
+  useIamRole: false,
+};
+
+test(
+  'the usage widget shows for local storage and hides when usage metrics are disabled',
+  { tag: '@serial' },
+  async ({ api, page }) => {
+    const provider = page.getByText('Amazon S3', { exact: true });
+    const usage = page
+      .locator('[data-slot="sidebar"]')
+      .getByText('Images', { exact: true });
+
+    try {
+      await page.goto('/history');
+      await expect(usage).toBeVisible();
+
+      const current = await api.settings.getSettings();
+      const storage = current.storage ?? {};
+      await api.settings.updateSettings('storage', {
+        ...storage,
+        provider: 's3',
+        adapter: { ...storage.adapter, s3: S3_CREDENTIALS },
+      });
+
+      await page.goto('/history');
+      await expect(page.locator('html')).toHaveAttribute('data-ready', '');
+      await expect(usage).toHaveCount(0);
+      await expect(provider).toHaveCount(0);
+      await expect(
+        page.getByText('Failed to load storage usage', { exact: true }),
+      ).toHaveCount(0);
+    } finally {
+      await restoreToLocal(api);
+    }
+  },
+);
+
+test(
+  'the sidebar storage widget stays mounted while the root load reruns',
+  { tag: '@serial' },
+  async ({ page, api, adminSettingsPage }) => {
+    await adminSettingsPage.gotoSecurity();
+    await expect(adminSettingsPage.heading).toBeVisible();
+    const widget = page
+      .locator('[data-slot="sidebar"]')
+      .getByText('Local Storage', { exact: true });
+    await expect(widget).toBeVisible();
+    await widget.evaluate((element) => {
+      const state = window as unknown as { detached: boolean };
+      state.detached = false;
+      new MutationObserver(() => {
+        if (!element.isConnected) state.detached = true;
+      }).observe(document.body, { childList: true, subtree: true });
+    });
+    try {
+      const rerun = page.waitForResponse(
+        (response) => response.url().includes('__data.json') && response.ok(),
+      );
+      await adminSettingsPage.toggleSetting('accessAllowGuestUploads');
+      await adminSettingsPage.saveAccessSettings();
+      await rerun;
+      await page.evaluate(() => new Promise<number>(requestAnimationFrame));
+      await page.evaluate(() => new Promise<number>(requestAnimationFrame));
+      expect(
+        await page.evaluate(
+          () => (window as unknown as { detached: boolean }).detached,
+        ),
+      ).toBe(false);
+    } finally {
+      await api.settings.updateSettings('access', {
+        allowGuestUploads: false,
+        allowUnauthenticatedAccess: true,
+        requireAuthForMediaShares: false,
+        requireAuthForCollectionShares: false,
+        requireSsl: false,
+      });
+    }
+  },
+);
+
 test.describe('Admin storage settings', { tag: '@serial' }, () => {
   test.beforeEach(async ({ storageSettingsPage }) => {
     await storageSettingsPage.goto();

@@ -10,10 +10,4 @@ import Value from './ProgressValue.svelte';
 
 export { Root, Header, Title, Summary, Value, Meter, List, Item, Footer };
 
-export {
-  ProgressState,
-  setUploadProgress,
-  useUploadProgress,
-} from './context.svelte';
-
 export * from './Progress.theme';

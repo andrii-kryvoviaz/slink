@@ -6,33 +6,35 @@
 
   import Icon from '@iconify/svelte';
 
-  import { TagListState } from '@slink/lib/state/TagListState.svelte';
+  import type { CreateTagRequest, Tag } from '@slink/api/Resources/TagResource';
+
+  import { use } from '@slink/lib/state';
+  import { submission } from '@slink/lib/state/core/submit.svelte';
+  import { Tags } from '@slink/lib/state/entity/tags';
 
   import { Key } from '@slink/utils/ui';
 
   interface Props {
-    isCreating: boolean;
-    onSubmit: (data: { name: string; parentId?: string }) => void;
+    onSubmit: (data: CreateTagRequest) => Promise<Tag>;
+    onCreated: (item: Tag) => void | Promise<void>;
     onCancel: () => void;
-    errors?: Record<string, string>;
     initialData?: { name?: string };
   }
 
-  let {
-    isCreating,
-    onSubmit,
-    onCancel,
-    errors = {},
-    initialData,
-  }: Props = $props();
+  let { onSubmit, onCreated, onCancel, initialData }: Props = $props();
+
+  const submit = submission((data: CreateTagRequest) => onSubmit(data), {
+    success: (item) => onCreated(item),
+  });
 
   let name = $state(initialData?.name ?? '');
   let selectedParentTagId = $state('');
 
-  const tagList = TagListState.create();
+  let term = $state<string | null>(null);
+  const tagList = use(Tags).query(() => term);
 
   const tagItems = $derived<ComboboxItem[]>(
-    (tagList?.tags ?? []).map((tag) => ({
+    tagList.items.map((tag) => ({
       value: tag.id,
       label: tag.name,
       description: tag.path,
@@ -40,7 +42,7 @@
   );
 
   const handleTagSearch = (query: string) => {
-    tagList?.load(query);
+    term = query;
   };
 
   function handleSubmit(event: Event) {
@@ -49,11 +51,11 @@
       name: name.trim(),
       parentId: selectedParentTagId || undefined,
     };
-    onSubmit(data);
+    void submit(data);
   }
 
   function handleKeydown(event: KeyboardEvent) {
-    if (event.key === Key.Enter && !isCreating) {
+    if (event.key === Key.Enter && !submit.pending) {
       event.preventDefault();
       handleSubmit(event);
     }
@@ -75,7 +77,7 @@
         label="Tag Name"
         bind:value={name}
         placeholder="e.g., Nature, Photography, Art"
-        error={errors?.name}
+        error={submit.errors.name}
         size="md"
         rounded="lg"
         required
@@ -106,7 +108,7 @@
           bind:value={selectedParentTagId}
           placeholder="Search for parent tag..."
           onSearch={handleTagSearch}
-          loading={tagList?.isLoading ?? false}
+          loading={tagList.loading}
           clearable={true}
           emptyMessage="No matching tags found."
         />
@@ -124,8 +126,8 @@
     </Modal.Notice>
 
     <Modal.Footer
-      isSubmitting={isCreating}
-      submitText={isCreating ? 'Creating...' : 'Create Tag'}
+      isSubmitting={submit.pending}
+      submitText={submit.pending ? 'Creating...' : 'Create Tag'}
       submitDisabled={!name.trim()}
       {onCancel}
     />

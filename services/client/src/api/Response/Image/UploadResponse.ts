@@ -1,22 +1,30 @@
-export type UploadInitResponse = {
-  uploadId: string;
-  token: string;
-  chunkSize: number;
-};
+import { z } from 'zod';
 
-export type UploadChunkResponse = {
-  index: number;
-};
+const id = z.uuid();
+const index = z.int().nonnegative();
 
-export type UploadCompleteResponse = {
-  id: string;
-};
+export const init = z.object({
+  uploadId: id,
+  token: z.string().min(1),
+  chunkSize: z.int().positive(),
+});
 
-export type UploadStatusResponse = {
-  uploadId: string;
-  fileName: string;
-  totalSize: number;
-  receivedChunks: number[];
-  complete: boolean;
-  id?: string;
-};
+export const chunk = z.object({ index });
+export const complete = z.object({ id });
+
+const session = z.object({
+  uploadId: id,
+  fileName: z.string(),
+  totalSize: z.int().nonnegative(),
+  receivedChunks: z.array(index),
+});
+
+export const status = z.discriminatedUnion('complete', [
+  session.extend({ complete: z.literal(false) }),
+  session.extend({ complete: z.literal(true), ...complete.shape }),
+]);
+
+export type UploadInitResponse = z.infer<typeof init>;
+export type UploadChunkResponse = z.infer<typeof chunk>;
+export type UploadCompleteResponse = z.infer<typeof complete>;
+export type UploadStatusResponse = z.infer<typeof status>;

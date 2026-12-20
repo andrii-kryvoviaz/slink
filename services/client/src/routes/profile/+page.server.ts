@@ -1,9 +1,8 @@
-import { fail } from '@sveltejs/kit';
+import { error, fail } from '@sveltejs/kit';
 
 import { HttpException } from '@slink/api/Exceptions';
 
 import { Session } from '@slink/lib/auth/Session';
-import type { User } from '@slink/lib/auth/Type/User';
 
 import { formData } from '@slink/utils/form/formData';
 
@@ -13,15 +12,15 @@ import type { PageServerLoad } from './$types';
 export const load: PageServerLoad = async ({ locals, parent }) => {
   await parent();
 
-  const { user, globalSettings } = locals;
+  const { user } = locals;
 
   if (!user) {
-    return locals.gateway.redirect();
+    error(401);
   }
 
   return {
     user,
-    globalSettings,
+    globalSettings: locals.globalSettings,
   };
 };
 
@@ -38,30 +37,39 @@ export const actions: Actions = {
     } catch (e) {
       if (e instanceof HttpException) {
         return fail(422, {
+          section: 'password',
           errors: e.errors,
         });
       }
 
       return fail(500, {
+        section: 'password',
         errors: { message: 'Something went wrong. Please try again later.' },
       });
     }
 
     return {
+      section: 'password',
       passwordWasChanged: true,
     };
   },
   updateProfile: async ({ request, locals, cookies }) => {
     const { user } = locals;
+
+    if (!user) {
+      return fail(401);
+    }
+
     const { display_name } = await formData(request);
 
-    if (user?.displayName === display_name) {
-      return {
+    if (user.displayName === display_name) {
+      return fail(422, {
+        section: 'profile',
         errors: {
           display_name: 'Display name is the same as the current one.',
         },
         displayName: display_name,
-      };
+      });
     }
 
     try {
@@ -71,24 +79,27 @@ export const actions: Actions = {
     } catch (e) {
       if (e instanceof HttpException) {
         return fail(422, {
+          section: 'profile',
           errors: e.errors,
           displayName: display_name,
         });
       }
 
       return fail(500, {
+        section: 'profile',
         errors: { message: 'Something went wrong. Please try again later.' },
       });
     }
 
     await Session.set(cookies.get('sessionId'), {
       user: {
-        ...(user as User),
+        ...user,
         displayName: display_name,
       },
     });
 
     return {
+      section: 'profile',
       profileWasUpdated: true,
       displayName: display_name,
     };

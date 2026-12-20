@@ -2,9 +2,12 @@ import { redirect } from '@sveltejs/kit';
 
 import { Auth } from '@slink/lib/auth/Auth';
 import { SsoError } from '@slink/lib/auth/sso';
+import { policies } from '@slink/lib/server/access/policies';
 import { localize } from '@slink/lib/utils/i18n';
 
 import type { PageServerLoad } from './$types';
+
+export const _access = policies.open;
 
 export const load: PageServerLoad = async (event) => {
   const { url, locals, cookies, fetch } = event;
