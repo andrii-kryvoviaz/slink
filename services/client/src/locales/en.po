@@ -5097,7 +5097,20 @@ msgstr "Edit SSO Provider"
 msgid "FAQ"
 msgstr "FAQ"
 
+#: src/lib/auth/sso.language.ts
 #: src/lib/utils/i18n/messages/api.language.ts
 #: src/routes/profile/(auth)/sso/callback/+page.server.ts
 msgid "Sign-in could not be completed. Please start again."
 msgstr "Sign-in could not be completed. Please start again."
+
+#: src/lib/auth/sso.language.ts
+msgid "Sign-in was cancelled or refused by the provider."
+msgstr "Sign-in was cancelled or refused by the provider."
+
+#: src/lib/auth/sso.language.ts
+msgid "Sign in with the provider, then try again."
+msgstr "Sign in with the provider, then try again."
+
+#: src/lib/auth/sso.language.ts
+msgid "Access wasn't granted. Please try again and allow access."
+msgstr "Access wasn't granted. Please try again and allow access."

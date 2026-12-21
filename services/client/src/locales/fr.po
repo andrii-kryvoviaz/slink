@@ -5104,7 +5104,20 @@ msgstr "Modifier le fournisseur SSO"
 msgid "FAQ"
 msgstr "FAQ"
 
+#: src/lib/auth/sso.language.ts
 #: src/lib/utils/i18n/messages/api.language.ts
 #: src/routes/profile/(auth)/sso/callback/+page.server.ts
 msgid "Sign-in could not be completed. Please start again."
 msgstr "La connexion n'a pas pu être finalisée. Veuillez recommencer."
+
+#: src/lib/auth/sso.language.ts
+msgid "Sign-in was cancelled or refused by the provider."
+msgstr "La connexion a été annulée ou le fournisseur l'a refusée."
+
+#: src/lib/auth/sso.language.ts
+msgid "Sign in with the provider, then try again."
+msgstr "Connectez-vous auprès du fournisseur, puis réessayez."
+
+#: src/lib/auth/sso.language.ts
+msgid "Access wasn't granted. Please try again and allow access."
+msgstr "L'accès n'a pas été accordé. Veuillez réessayer et autoriser l'accès."

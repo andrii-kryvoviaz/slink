@@ -76,6 +76,16 @@ final class OAuthAdapterTest extends TestCase {
     $this->assertRejectedWithoutRedeeming($request, $this->response($request, null));
   }
 
+  #[Test]
+  public function itRejectsACodeTheProviderRefuses(): void {
+    $request = $this->request();
+    $adapter = $this->adapter(new Response(400, ['Content-Type' => 'application/json'], '{"error":"invalid_grant"}'));
+
+    $this->expectException(InvalidCredentialsException::class);
+
+    $adapter->exchangeCode($request, $this->response($request, Issuer::fromString(self::ISSUER)));
+  }
+
   private function assertRejectedWithoutRedeeming(AuthorizationRequest $request, AuthorizationResponse $response): void {
     try {
       $this->adapter()->exchangeCode($request, $response);
@@ -85,7 +95,9 @@ final class OAuthAdapterTest extends TestCase {
     }
   }
 
-  private function adapter(): OAuthAdapter {
+  private function adapter(
+    Response $token = new Response(200, ['Content-Type' => 'application/json'], '{"access_token":"access","token_type":"Bearer","id_token":"id"}'),
+  ): OAuthAdapter {
     $document = DiscoveryDocument::fromPayload([
       'authorizationEndpoint' => 'https://sso.test/auth',
       'tokenEndpoint' => 'https://sso.test/token',
@@ -99,7 +111,7 @@ final class OAuthAdapterTest extends TestCase {
     $discovery->method('discover')->willReturn($document);
 
     $factory = $this->createStub(OAuthClientFactoryInterface::class);
-    $factory->method('create')->willReturnCallback(fn ($provider, RedirectUri $redirectUri): GenericProvider => $this->client($document, $redirectUri));
+    $factory->method('create')->willReturnCallback(fn ($provider, RedirectUri $redirectUri): GenericProvider => $this->client($document, $redirectUri, $token));
 
     $repository = $this->createStub(OAuthProviderRepositoryInterface::class);
     $repository->method('findByProvider')->willReturn($this->provider());
@@ -110,12 +122,12 @@ final class OAuthAdapterTest extends TestCase {
     return new OAuthAdapter($factory, $resolver, $repository, $discovery, $this->createStub(LoggerInterface::class));
   }
 
-  private function client(DiscoveryDocument $document, RedirectUri $redirectUri): GenericProvider {
+  private function client(DiscoveryDocument $document, RedirectUri $redirectUri, Response $token): GenericProvider {
     $stack = HandlerStack::create(new MockHandler([
-      function (RequestInterface $request): Response {
+      function (RequestInterface $request) use ($token): Response {
         $this->sent = $request;
 
-        return new Response(200, ['Content-Type' => 'application/json'], '{"access_token":"access","token_type":"Bearer","id_token":"id"}');
+        return $token;
       },
     ]));
 

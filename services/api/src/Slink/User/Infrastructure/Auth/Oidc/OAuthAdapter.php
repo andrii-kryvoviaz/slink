@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Slink\User\Infrastructure\Auth\Oidc;
 
+use League\OAuth2\Client\Provider\Exception\IdentityProviderException;
 use League\OAuth2\Client\Provider\GenericProvider;
 use League\OAuth2\Client\Token\AccessToken;
 use Psr\Log\LoggerInterface;
@@ -53,10 +54,19 @@ final readonly class OAuthAdapter implements OAuthAdapterInterface {
 
     $oauthClient = $this->clientFactory->create($provider, $request->getRedirectUri());
 
-    $accessToken = $oauthClient->getAccessToken('authorization_code', [
-      'code' => $response->getCode()->toString(),
-      'code_verifier' => $request->getVerifier()->toString(),
-    ]);
+    try {
+      $accessToken = $oauthClient->getAccessToken('authorization_code', [
+        'code' => $response->getCode()->toString(),
+        'code_verifier' => $request->getVerifier()->toString(),
+      ]);
+    } catch (IdentityProviderException $exception) {
+      $this->logger->warning('SSO token exchange rejected', [
+        'error' => $exception->getMessage(),
+        'response' => $exception->getResponseBody(),
+      ]);
+
+      throw new InvalidCredentialsException();
+    }
 
     if (!$accessToken instanceof AccessToken) {
       throw new InvalidCredentialsException();

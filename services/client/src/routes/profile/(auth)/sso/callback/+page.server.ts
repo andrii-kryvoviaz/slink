@@ -15,7 +15,6 @@ export const load: PageServerLoad = async (event) => {
   const code = url.searchParams.get('code');
   const state = url.searchParams.get('state');
   const error = url.searchParams.get('error');
-  const errorDescription = url.searchParams.get('error_description');
 
   let verifier: string | undefined;
   if (state) {
@@ -23,7 +22,7 @@ export const load: PageServerLoad = async (event) => {
   }
 
   if (error) {
-    SsoError.redirect(event, errorDescription || error);
+    SsoError.redirect(event, SsoError.reason(error));
   }
 
   if (!code || !state || !verifier) {
