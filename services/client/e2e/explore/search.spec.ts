@@ -7,6 +7,9 @@ import type { Page } from '@playwright/test';
 const HOLD_WINDOW_MS = 5000;
 const timing = { navigation: 600 } as const;
 
+const stream = (url: URL) =>
+  url.pathname === '/sse' && url.searchParams.get('topic') === 'public-feed';
+
 test('a queued Explore search cannot rewrite History after navigation', async ({
   page,
   explorePage,
@@ -37,8 +40,6 @@ async function unfiltered(explore: ExplorePage, url: string, image: string) {
   const { page } = explore;
   const listings = captureFeedLoads(page);
   const release = Promise.withResolvers<void>();
-  const stream = (url: URL) =>
-    url.pathname === '/sse' && url.searchParams.get('topic') === 'public-feed';
   const opened = page.waitForResponse((reply) => stream(new URL(reply.url())));
   await page.route(
     stream,
@@ -70,7 +71,9 @@ async function unfiltered(explore: ExplorePage, url: string, image: string) {
 async function arrival(page: Page, explorePage: ExplorePage) {
   const term = 'zzznonexistentqueryzzz';
   const listings = captureFeedLoads(page);
+  const opened = page.waitForResponse((reply) => stream(new URL(reply.url())));
   const main = await initial(page, `/explore?search=${term}&searchBy=user`);
+  expect((await opened).status()).toBe(200);
   expect(main).toContain('No images found');
   await expect(explorePage.searchInput).toHaveValue(term);
   await expect(explorePage.emptyState('no-results')).toBeVisible();
