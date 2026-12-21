@@ -56,7 +56,7 @@ abstract class AbstractSnapshotStoreRepository {
     $latestSnapshot = $this->snapshotRepository->retrieve($aggregateRootId);
 
     if ($latestSnapshot === null) {
-      return $currentVersion >= $this->snapshotFrequency;
+      return $currentVersion >= $this->snapshotFrequency; // @phpstan-ignore greaterOrEqual.alwaysTrue
     }
     
     return $currentVersion % $this->snapshotFrequency === 0;
