@@ -130,7 +130,7 @@
 
   {#if loading}
     <div
-      class="absolute inset-0 flex items-center justify-center bg-muted animate-pulse"
+      class="pointer-events-none absolute inset-0 flex items-center justify-center bg-muted animate-pulse"
     >
       <svg
         class="h-6 w-6 @[6rem]:h-8 @[6rem]:w-8 @[12rem]:h-12 @[12rem]:w-12 text-foreground-muted"
