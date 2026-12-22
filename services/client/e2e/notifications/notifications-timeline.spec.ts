@@ -1147,3 +1147,87 @@ test.describe('Notifications parent comment quote', () => {
     });
   });
 });
+
+interface RepliedComment {
+  owner: Account;
+  ownerApi: ApiClient;
+  commenter: Account;
+  imageId: string;
+}
+
+async function seedRepliedComment(): Promise<RepliedComment> {
+  const owner = unique('notif-owner');
+  const commenter = unique('notif-commenter');
+  const ownerApi = await provisionUser(owner);
+  const commenterApi = await provisionUser(commenter);
+
+  const imageId = await ownerApi.content.uploadImage({ isPublic: true });
+  const commentId = await commenterApi.content.createComment(
+    imageId,
+    'a plain comment',
+  );
+  await ownerApi.content.createReply(imageId, commentId, 'owner reply');
+
+  return { owner, ownerApi, commenter, imageId };
+}
+
+async function expectLoadedThumbnail(
+  notificationsPage: NotificationsPage,
+  entry: Locator,
+) {
+  const thumbnail = notificationsPage.thumbnail(entry);
+
+  await expect(thumbnail).toBeVisible();
+  await expect
+    .poll(() => thumbnail.evaluate((img: HTMLImageElement) => img.naturalWidth))
+    .toBeGreaterThan(0);
+  await expect(notificationsPage.thumbnailSkeleton(entry)).toHaveCount(0);
+}
+
+test.describe('Notifications thumbnail', () => {
+  test("loads the owner's public image for a commenter who got a reply", async ({
+    browser,
+  }) => {
+    const { commenter } = await seedRepliedComment();
+
+    await withTimelinePage(browser, commenter, async (notificationsPage) => {
+      const replyEntry = notificationsPage.entryByText(
+        'replied to your comment',
+      );
+
+      await expect(replyEntry).toHaveCount(1);
+      await expectLoadedThumbnail(notificationsPage, replyEntry);
+    });
+  });
+
+  test('loads the image for its owner on a comment', async ({ browser }) => {
+    const { owner } = await seedRepliedComment();
+
+    await withTimelinePage(browser, owner, async (notificationsPage) => {
+      const commentEntry = notificationsPage.entryByText(/\bcommented\b/);
+
+      await expect(commentEntry).toHaveCount(1);
+      await expectLoadedThumbnail(notificationsPage, commentEntry);
+    });
+  });
+
+  test('shows a static icon to the commenter once the image is non-public', async ({
+    browser,
+  }) => {
+    const { ownerApi, commenter, imageId } = await seedRepliedComment();
+    await ownerApi.content.setMediaVisibility([imageId], false);
+
+    await withTimelinePage(browser, commenter, async (notificationsPage) => {
+      const replyEntry = notificationsPage.entryByText(
+        'replied to your comment',
+      );
+
+      await expect(notificationsPage.openPostButton(replyEntry)).toBeVisible();
+      await expect.soft(notificationsPage.thumbnail(replyEntry)).toHaveCount(0);
+      await expect
+        .soft(notificationsPage.thumbnailSkeleton(replyEntry))
+        .toHaveCount(0);
+      await expect(notificationsPage.thumbnailIcons(replyEntry)).toHaveCount(2);
+    });
+  });
+});

@@ -7,15 +7,25 @@ namespace Tests\Unit\Slink\Notification\Application\Query\GetNotifications;
 use Doctrine\ORM\Tools\Pagination\Paginator;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+use Slink\Image\Domain\Service\PublicImageUrlBuilderInterface;
 use Slink\Notification\Application\Query\GetNotifications\GetNotificationsHandler;
 use Slink\Notification\Application\Query\GetNotifications\GetNotificationsQuery;
 use Slink\Notification\Domain\Enum\NotificationType;
 use Slink\Notification\Domain\Filter\NotificationListFilter;
 use Slink\Notification\Domain\Repository\NotificationRepositoryInterface;
 use Slink\Notification\Infrastructure\ReadModel\View\NotificationView;
+use Slink\Share\Domain\Service\ShareUrlBuilderInterface;
 use Slink\Shared\Application\Http\Collection;
 
 final class GetNotificationsHandlerTest extends TestCase {
+  private function handler(NotificationRepositoryInterface $notificationRepository): GetNotificationsHandler {
+    return new GetNotificationsHandler(
+      $notificationRepository,
+      $this->createStub(ShareUrlBuilderInterface::class),
+      $this->createStub(PublicImageUrlBuilderInterface::class),
+    );
+  }
+
   #[Test]
   public function itReturnsNotificationsCollection(): void {
     $notificationRepository = $this->createMock(NotificationRepositoryInterface::class);
@@ -30,7 +40,7 @@ final class GetNotificationsHandlerTest extends TestCase {
       ->with($userId, $this->isInstanceOf(NotificationListFilter::class), 1, 20)
       ->willReturn($paginator);
 
-    $handler = new GetNotificationsHandler($notificationRepository);
+    $handler = $this->handler($notificationRepository);
 
     $query = new GetNotificationsQuery();
 
@@ -55,7 +65,7 @@ final class GetNotificationsHandlerTest extends TestCase {
       ->with($userId, $this->isInstanceOf(NotificationListFilter::class), $page, $limit)
       ->willReturn($paginator);
 
-    $handler = new GetNotificationsHandler($notificationRepository);
+    $handler = $this->handler($notificationRepository);
 
     $query = new GetNotificationsQuery(page: $page, limit: $limit);
 
@@ -77,7 +87,7 @@ final class GetNotificationsHandlerTest extends TestCase {
       ->with($userId, $this->identicalTo($filter), 1, 20)
       ->willReturn($paginator);
 
-    $handler = new GetNotificationsHandler($notificationRepository);
+    $handler = $this->handler($notificationRepository);
 
     $result = $handler(new GetNotificationsQuery($filter), $userId);
 
@@ -96,7 +106,7 @@ final class GetNotificationsHandlerTest extends TestCase {
 
     $notificationRepository->method('findByUserId')->willReturn($paginator);
 
-    $handler = new GetNotificationsHandler($notificationRepository);
+    $handler = $this->handler($notificationRepository);
 
     $query = new GetNotificationsQuery();
 
@@ -119,7 +129,7 @@ final class GetNotificationsHandlerTest extends TestCase {
 
     $notificationRepository->method('findByUserId')->willReturn($paginator);
 
-    $handler = new GetNotificationsHandler($notificationRepository);
+    $handler = $this->handler($notificationRepository);
 
     $query = new GetNotificationsQuery();
 
@@ -139,7 +149,7 @@ final class GetNotificationsHandlerTest extends TestCase {
 
     $notificationRepository->method('findByUserId')->willReturn($paginator);
 
-    $handler = new GetNotificationsHandler($notificationRepository);
+    $handler = $this->handler($notificationRepository);
 
     $query = new GetNotificationsQuery();
 

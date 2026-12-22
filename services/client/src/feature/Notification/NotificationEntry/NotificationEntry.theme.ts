@@ -7,6 +7,8 @@ export const notificationEntry = tv({
       'relative size-10 rounded-lg outline-none transition-opacity motion-reduce:transition-none focus-visible:ring-2 focus-visible:ring-ring/50 before:absolute before:-inset-0.5 before:content-[""]',
     thumb: 'size-10 overflow-hidden rounded-lg',
     image: 'h-10 w-10 object-cover',
+    fallback: 'grid size-10 place-items-center rounded-lg bg-muted',
+    fallbackIcon: 'size-5 text-ring',
     badge:
       'absolute -right-[5px] -bottom-[5px] grid size-[18px] place-items-center rounded-full border border-border-strong bg-background',
     unreadDot:

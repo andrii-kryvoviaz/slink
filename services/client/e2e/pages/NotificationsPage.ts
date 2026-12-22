@@ -1,5 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 
+import { live } from '../helpers/ssr';
 import { BasePage } from './BasePage';
 
 export class NotificationsPage extends BasePage {
@@ -37,6 +38,7 @@ export class NotificationsPage extends BasePage {
 
   async goto() {
     await this.page.goto(NotificationsPage.URL);
+    await live(this.page);
   }
 
   async reload() {
@@ -86,6 +88,18 @@ export class NotificationsPage extends BasePage {
 
   openPostButton(entry: Locator) {
     return entry.getByRole('button', { name: 'Open post' });
+  }
+
+  thumbnail(entry: Locator) {
+    return this.openPostButton(entry).locator('img');
+  }
+
+  thumbnailSkeleton(entry: Locator) {
+    return this.openPostButton(entry).locator('.animate-pulse');
+  }
+
+  thumbnailIcons(entry: Locator) {
+    return this.openPostButton(entry).locator('svg');
   }
 
   markReadButton(entry: Locator) {
