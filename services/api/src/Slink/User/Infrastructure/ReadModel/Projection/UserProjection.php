@@ -125,6 +125,7 @@ final class UserProjection extends AbstractProjection {
     }
     
     $user->addRole($roleReference);
+    $user->touch();
     $this->repository->save($user);
     
     $this->userRoleManager->storePermissionsVersion($event->id->toString(), PermissionsVersion::bumpedAt(time()));
@@ -148,6 +149,7 @@ final class UserProjection extends AbstractProjection {
     }
     
     $user->removeRole($roleReference);
+    $user->touch();
     $this->repository->save($user);
     
     $this->userRoleManager->storePermissionsVersion($event->id->toString(), PermissionsVersion::bumpedAt(time()));

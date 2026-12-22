@@ -140,6 +140,10 @@ class UserView extends AbstractView {
     return $this->createdAt;
   }
   
+  public function touch(): void {
+    $this->updatedAt = DateTime::now();
+  }
+
   /**
    * @return DateTime|null
    */
