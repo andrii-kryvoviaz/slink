@@ -64,6 +64,23 @@ final class ContentResponseTest extends TestCase {
   }
 
   #[Test]
+  public function svgResponseCarriesContentSecurityPolicy(): void {
+    $response = ContentResponse::file(Item::fromContent('<svg/>', 'image/svg+xml'));
+
+    $this->assertSame(
+      "default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:; sandbox",
+      $response->headers->get('Content-Security-Policy'),
+    );
+  }
+
+  #[Test]
+  public function rasterResponseCarriesNoContentSecurityPolicy(): void {
+    $response = ContentResponse::file(Item::fromContent('bytes', 'image/png'));
+
+    $this->assertFalse($response->headers->has('Content-Security-Policy'));
+  }
+
+  #[Test]
   public function publicImmutablePolicyEmitsPublicImmutableLongMaxAge(): void {
     $response = ContentResponse::file(Item::fromContent('bytes', 'image/png', CachePolicy::publicImmutable()));
 

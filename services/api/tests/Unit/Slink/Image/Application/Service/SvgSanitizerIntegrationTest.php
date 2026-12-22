@@ -33,7 +33,6 @@ class SvgSanitizerIntegrationTest extends TestCase {
         $this->assertStringNotContainsString('javascript:', $sanitized);
         $this->assertStringNotContainsString('http://evil.com', $sanitized);
         $this->assertStringNotContainsString('@import', $sanitized);
-        $this->assertStringNotContainsString('expression(', $sanitized);
         $this->assertStringNotContainsString('<foreignObject>', $sanitized);
         $this->assertStringNotContainsString('data:text/html', $sanitized);
         $this->assertStringNotContainsString('<!DOCTYPE', $sanitized);

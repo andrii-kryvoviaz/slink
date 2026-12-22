@@ -199,7 +199,7 @@ class SvgSanitizerTest extends TestCase {
     }
     
     #[Test]
-    public function itRemovesCssBasedInjection(): void {
+    public function itRemovesScriptElementsInsideStyle(): void {
         $sanitizer = new SvgSanitizer();
         
         $maliciousSvg = '<?xml version="1.0" encoding="UTF-8"?>
@@ -216,10 +216,8 @@ class SvgSanitizerTest extends TestCase {
         
         $sanitizedSvg = $sanitizer->sanitize($maliciousSvg);
         
-        $this->assertStringNotContainsString('javascript:', $sanitizedSvg);
-        $this->assertStringNotContainsString('expression(', $sanitizedSvg);
-        $this->assertStringNotContainsString('data:text/html', $sanitizedSvg);
-        $this->assertStringNotContainsString('alert(', $sanitizedSvg);
+        $this->assertStringNotContainsString('<script', $sanitizedSvg);
+        $this->assertStringContainsString('<rect', $sanitizedSvg);
     }
     
     #[Test]
@@ -462,6 +460,36 @@ class SvgSanitizerTest extends TestCase {
         $this->assertStringContainsString('<circle', $sanitizedContent);
         
         fclose($tempFile);
+    }
+    
+    #[Test]
+    public function itPreservesEscapedCharactersInText(): void {
+        $sanitizer = new SvgSanitizer();
+        
+        $svg = '<svg xmlns="http://www.w3.org/2000/svg"><text x="10" y="20">Salt &amp; Pepper, 1 &lt; 2</text></svg>';
+        
+        $this->assertStringContainsString('Salt &amp; Pepper, 1 &lt; 2', $sanitizer->sanitize($svg));
+    }
+    
+    #[Test]
+    public function itReturnsIdenticalOutputWhenSanitizedTwice(): void {
+        $sanitizer = new SvgSanitizer();
+        
+        $svg = '<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="200" height="100">
+  <title>Graph of the expression (x + 1) &amp; its slope</title>
+  <g id="expression(x)">
+    <path d="M10 90 L190 10" stroke="green" />
+    <text x="10" y="20">JavaScript: the first chapter</text>
+  </g>
+</svg>';
+        
+        $sanitizedSvg = $sanitizer->sanitize($svg);
+        
+        $this->assertStringContainsString('Graph of the expression (x + 1) &amp; its slope', $sanitizedSvg);
+        $this->assertStringContainsString('id="expression(x)"', $sanitizedSvg);
+        $this->assertStringContainsString('JavaScript: the first chapter', $sanitizedSvg);
+        $this->assertSame($sanitizedSvg, $sanitizer->sanitize($sanitizedSvg));
     }
     
     #[Test]
