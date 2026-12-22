@@ -16,7 +16,7 @@ async function resolveShortCode(
   apiUrl: string,
   fetch: typeof globalThis.fetch,
 ): Promise<ResolveResult> {
-  const response = await fetch(`${apiUrl}/c/${code}`, {
+  const response = await fetch(`${apiUrl}/c/${encodeURIComponent(code)}`, {
     redirect: 'manual',
   });
 

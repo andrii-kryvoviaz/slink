@@ -126,4 +126,33 @@ test.describe('Short code resolution', { tag: '@anonymous' }, () => {
       page.getByRole('heading', { name: collectionName }),
     ).toBeVisible();
   });
+
+  test('rejects an image short code with path separators', async ({
+    request,
+  }) => {
+    const response = await request.get('/i/..%2Fapi%2Fhealth', {
+      maxRedirects: 0,
+    });
+
+    expect(response.url()).toContain('/i/..%2Fapi%2Fhealth');
+    expect(response.status()).toBe(400);
+  });
+
+  test('does not redirect a collection short code with path separators', async ({
+    api,
+    request,
+  }) => {
+    const imageId = await api.content.uploadImage({ isPublic: true });
+    const share = await api.shares.publishImageShare(imageId);
+    const code = api.shares.getShortCode(share);
+    expect(code).not.toBeNull();
+
+    const response = await request.get(`/c/..%2Fi%2F${code}`, {
+      maxRedirects: 0,
+    });
+
+    expect(response.url()).toContain(`/c/..%2Fi%2F${code}`);
+    expect(response.status()).toBe(200);
+    expect(response.headers()['location']).toBeUndefined();
+  });
 });
