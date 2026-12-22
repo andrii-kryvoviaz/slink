@@ -46,16 +46,18 @@ final readonly class SsoSignInHandler implements CommandHandlerInterface {
     $identity = $this->oauthAdapter->exchangeCode($context->getRequest(), $response);
 
     $user = $this->userResolver->resolve($identity);
+    $status = $user->getStatus();
+
+    if ($status->isRestricted() && !$status->isInactive()) {
+      throw new InvalidCredentialsException();
+    }
+
     $user->link($identity);
 
     $this->userStore->store($user);
 
-    if ($user->getStatus()->isInactive()) {
+    if ($status->isInactive()) {
       throw new UserPendingApprovalException($user->getIdentifier());
-    }
-
-    if ($user->getStatus()->isRestricted()) {
-      throw new InvalidCredentialsException();
     }
 
     $tokenPair = $this->authProvider->generateTokenPair($user);

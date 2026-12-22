@@ -102,7 +102,7 @@ final class SsoSignInHandlerTest extends TestCase {
 
     [$oauthAdapter, $userResolver, $userStore, $authProvider] = $this->createMockDependencies($identity, $user);
 
-    $userStore->expects($this->once())->method('store')->with($user);
+    $userStore->expects($this->never())->method('store');
 
     $authProvider->expects($this->never())->method('generateTokenPair');
 

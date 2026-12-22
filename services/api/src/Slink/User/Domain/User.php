@@ -243,6 +243,18 @@ final class User extends AbstractAggregateRoot implements UserInterface {
   }
 
   /**
+   * @param HashedPassword $password
+   * @return void
+   */
+  public function claim(HashedPassword $password): void {
+    if (!$this->linkedOAuthSubjects->isEmpty()) {
+      return;
+    }
+
+    $this->resetPassword($password);
+  }
+
+  /**
    * @param string $password
    * @return void
    */

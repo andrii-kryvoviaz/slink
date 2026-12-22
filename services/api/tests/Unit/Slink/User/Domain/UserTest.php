@@ -40,6 +40,8 @@ use Slink\User\Domain\ValueObject\Auth\Credentials;
 use Slink\User\Domain\ValueObject\Auth\HashedPassword;
 use Slink\User\Domain\ValueObject\DisplayName;
 use Slink\User\Domain\ValueObject\Email;
+use Slink\User\Domain\ValueObject\OAuth\OAuthIdentity;
+use Slink\User\Domain\ValueObject\OAuth\OAuthSubject;
 use Slink\User\Domain\ValueObject\Role;
 use Slink\User\Domain\ValueObject\Username;
 use Tests\Traits\PrivatePropertyTrait;
@@ -124,6 +126,37 @@ final class UserTest extends TestCase {
     $events = $user->releaseEvents();
     $this->assertCount(1, $events);
     $this->assertInstanceOf(UserPasswordWasReset::class, $events[0]);
+  }
+
+  #[Test]
+  public function itResetsPasswordWhenClaimedWithoutALink(): void {
+    $user = $this->createUser();
+
+    $user->claim(HashedPassword::encode(self::NEW_PASSWORD));
+
+    $events = $user->releaseEvents();
+    $this->assertCount(1, $events);
+    $this->assertInstanceOf(UserPasswordWasReset::class, $events[0]);
+
+    $this->expectException(InvalidCredentialsException::class);
+    $user->signIn(self::VALID_PASSWORD);
+  }
+
+  #[Test]
+  public function itKeepsPasswordWhenClaimedWithALink(): void {
+    $user = $this->createUser();
+    $user->link(new OAuthIdentity(
+      OAuthSubject::fromPrimitives('acme', 'subject-owner'),
+      Email::fromString(self::VALID_EMAIL),
+      DisplayName::fromString(self::VALID_DISPLAY_NAME),
+      true,
+    ));
+    $user->releaseEvents();
+
+    $user->claim(HashedPassword::encode(self::NEW_PASSWORD));
+
+    $this->assertSame([], $user->releaseEvents());
+    $user->signIn(self::VALID_PASSWORD);
   }
 
   #[Test]

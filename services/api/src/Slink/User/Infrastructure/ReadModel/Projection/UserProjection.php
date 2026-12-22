@@ -79,6 +79,7 @@ final class UserProjection extends AbstractProjection {
 
     $this->repository->save($user);
     $this->revokeSessions($event->id);
+    $this->apiKeyRepository->deleteByUserId($event->id);
   }
 
   /**

@@ -13,6 +13,7 @@ use Slink\User\Domain\Repository\UserStoreRepositoryInterface;
 use Slink\User\Domain\Exception\OAuthEmailNotVerifiedException;
 use Slink\User\Domain\Exception\OAuthEmailRequiredException;
 use Slink\User\Domain\User;
+use Slink\User\Domain\ValueObject\Auth\HashedPassword;
 use Slink\User\Domain\ValueObject\OAuth\OAuthIdentity;
 
 final readonly class OAuthUserResolver implements OAuthUserResolverInterface {
@@ -48,6 +49,9 @@ final readonly class OAuthUserResolver implements OAuthUserResolverInterface {
       return $this->oauthUserFactory->create($identity, $provider);
     }
 
-    return $this->userStore->get(ID::fromString((string) $existingUserId));
+    $user = $this->userStore->get(ID::fromString((string) $existingUserId));
+    $user->claim(HashedPassword::random());
+
+    return $user;
   }
 }

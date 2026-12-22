@@ -158,19 +158,21 @@ final class UserProjectionTest extends TestCase {
   }
 
   #[Test]
-  public function itEndsSessionsOnPasswordChanged(): void {
+  public function itEndsSessionsAndKeepsApiKeysOnPasswordChanged(): void {
     $id = ID::generate();
     $password = HashedPassword::encode('newPassword123');
     $this->expectEndedSessions($id, $password);
+    $this->apiKeyRepository->expects($this->never())->method('deleteByUserId');
 
     $this->createProjection()->handleUserPasswordWasChanged(new UserPasswordWasChanged($id, $password));
   }
 
   #[Test]
-  public function itEndsSessionsOnPasswordReset(): void {
+  public function itEndsSessionsAndDeletesApiKeysOnPasswordReset(): void {
     $id = ID::generate();
     $password = HashedPassword::encode('newPassword123');
     $this->expectEndedSessions($id, $password);
+    $this->apiKeyRepository->expects($this->once())->method('deleteByUserId')->with($id);
 
     $this->createProjection()->handleUserPasswordWasReset(new UserPasswordWasReset($id, $password));
   }
@@ -188,7 +190,6 @@ final class UserProjectionTest extends TestCase {
     $this->repository->expects($this->once())->method('save')->with($user);
 
     $this->refreshTokenRepository->expects($this->once())->method('deleteByUserId')->with($userId);
-    $this->apiKeyRepository->expects($this->never())->method('deleteByUserId');
     $this->oauthLinkRepository->expects($this->never())->method('deleteByUserId');
     $this->preferencesRepository->expects($this->never())->method('deleteByUserId');
     $this->userRoleManager->expects($this->once())

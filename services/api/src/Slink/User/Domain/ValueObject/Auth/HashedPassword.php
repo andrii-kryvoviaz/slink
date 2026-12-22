@@ -23,6 +23,13 @@ final readonly class HashedPassword extends AbstractValueObject {
   }
   
   /**
+   * @return self
+   */
+  public static function random(): self {
+    return self::encode(bin2hex(random_bytes(32)));
+  }
+  
+  /**
    * @param string $hashedPassword
    * @return self
    */
