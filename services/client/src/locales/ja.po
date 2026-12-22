@@ -5068,6 +5068,7 @@ msgstr "SSOプロバイダーの編集"
 msgid "FAQ"
 msgstr "よくある質問"
 
+#: src/lib/auth/sso.language.ts
 #: src/lib/utils/i18n/messages/api.language.ts
 msgid "This was changed by someone else. Reload and try again."
 msgstr "他のユーザーによって変更されました。ページを再読み込みして、もう一度お試しください。"
@@ -5076,3 +5077,15 @@ msgstr "他のユーザーによって変更されました。ページを再読
 #: src/routes/profile/(auth)/sso/callback/+page.server.ts
 msgid "Sign-in could not be completed. Please start again."
 msgstr "サインインを完了できませんでした。もう一度最初からやり直してください。"
+
+#: src/lib/auth/sso.language.ts
+msgid "Sign-in was cancelled or refused by the provider."
+msgstr "サインインがキャンセルされたか、プロバイダーに拒否されました。"
+
+#: src/lib/auth/sso.language.ts
+msgid "Sign in with the provider, then try again."
+msgstr "プロバイダーにサインインしてから、もう一度お試しください。"
+
+#: src/lib/auth/sso.language.ts
+msgid "Access wasn't granted. Please try again and allow access."
+msgstr "アクセスが許可されませんでした。もう一度お試しのうえ、アクセスを許可してください。"

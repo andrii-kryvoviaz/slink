@@ -5133,6 +5133,7 @@ msgstr "Редагувати SSO-провайдера"
 msgid "FAQ"
 msgstr "FAQ"
 
+#: src/lib/auth/sso.language.ts
 #: src/lib/utils/i18n/messages/api.language.ts
 msgid "This was changed by someone else. Reload and try again."
 msgstr "Хтось інший уже це змінив. Оновіть сторінку і спробуйте ще раз."
@@ -5141,3 +5142,15 @@ msgstr "Хтось інший уже це змінив. Оновіть стор�
 #: src/routes/profile/(auth)/sso/callback/+page.server.ts
 msgid "Sign-in could not be completed. Please start again."
 msgstr "Не вдалося завершити вхід. Почніть спочатку."
+
+#: src/lib/auth/sso.language.ts
+msgid "Sign-in was cancelled or refused by the provider."
+msgstr "Вхід скасовано, або провайдер його відхилив."
+
+#: src/lib/auth/sso.language.ts
+msgid "Sign in with the provider, then try again."
+msgstr "Увійдіть через провайдера, а потім спробуйте ще раз."
+
+#: src/lib/auth/sso.language.ts
+msgid "Access wasn't granted. Please try again and allow access."
+msgstr "Доступ не надано. Спробуйте ще раз і дозвольте доступ."

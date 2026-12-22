@@ -5097,6 +5097,7 @@ msgstr "SSO-Anbieter bearbeiten"
 msgid "FAQ"
 msgstr "FAQ"
 
+#: src/lib/auth/sso.language.ts
 #: src/lib/utils/i18n/messages/api.language.ts
 msgid "This was changed by someone else. Reload and try again."
 msgstr "Dies wurde von jemand anderem geändert. Bitte laden Sie die Seite neu und versuchen Sie es erneut."
@@ -5105,3 +5106,15 @@ msgstr "Dies wurde von jemand anderem geändert. Bitte laden Sie die Seite neu u
 #: src/routes/profile/(auth)/sso/callback/+page.server.ts
 msgid "Sign-in could not be completed. Please start again."
 msgstr "Die Anmeldung konnte nicht abgeschlossen werden. Bitte beginnen Sie erneut."
+
+#: src/lib/auth/sso.language.ts
+msgid "Sign-in was cancelled or refused by the provider."
+msgstr "Die Anmeldung wurde abgebrochen oder vom Anbieter abgelehnt."
+
+#: src/lib/auth/sso.language.ts
+msgid "Sign in with the provider, then try again."
+msgstr "Melden Sie sich beim Anbieter an und versuchen Sie es dann erneut."
+
+#: src/lib/auth/sso.language.ts
+msgid "Access wasn't granted. Please try again and allow access."
+msgstr "Der Zugriff wurde nicht gewährt. Bitte versuchen Sie es erneut und erlauben Sie den Zugriff."

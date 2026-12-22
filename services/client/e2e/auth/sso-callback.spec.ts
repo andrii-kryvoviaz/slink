@@ -4,6 +4,7 @@ import type { Page } from '@playwright/test';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 
 const RESTART = 'Sign-in could not be completed. Please start again.';
+const DENIED = 'Sign-in was cancelled or refused by the provider.';
 
 function cookieName(state: string) {
   const id = createHash('sha256').update(state).digest('hex').slice(0, 16);
@@ -97,8 +98,24 @@ test.describe('SSO callback binding', { tag: '@anonymous' }, () => {
       state,
     });
 
-    await expectLogin(page, loginPage, 'The user denied access');
+    await expectLogin(page, loginPage, DENIED);
     expect(await verifiers(page)).toEqual([]);
+  });
+
+  test('a provider error never shows its description', async ({
+    page,
+    loginPage,
+  }) => {
+    const description = 'Your account is locked, call +1 555 0100 to unlock';
+
+    await callback(page, {
+      error: 'server_error',
+      error_description: description,
+      state: randomUUID(),
+    });
+
+    await expectLogin(page, loginPage, RESTART);
+    await expect(page.getByText(description)).toHaveCount(0);
   });
 
   test('a callback for a login the API does not know consumes its cookie', async ({

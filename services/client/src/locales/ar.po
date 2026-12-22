@@ -5213,6 +5213,7 @@ msgstr "تعديل مزوّد SSO"
 msgid "FAQ"
 msgstr "الأسئلة الشائعة"
 
+#: src/lib/auth/sso.language.ts
 #: src/lib/utils/i18n/messages/api.language.ts
 msgid "This was changed by someone else. Reload and try again."
 msgstr "قام شخص آخر بتغيير هذا. يُرجى إعادة تحميل الصفحة والمحاولة مرة أخرى."
@@ -5221,3 +5222,15 @@ msgstr "قام شخص آخر بتغيير هذا. يُرجى إعادة تحمي
 #: src/routes/profile/(auth)/sso/callback/+page.server.ts
 msgid "Sign-in could not be completed. Please start again."
 msgstr "تعذّر إكمال تسجيل الدخول. يُرجى البدء من جديد."
+
+#: src/lib/auth/sso.language.ts
+msgid "Sign-in was cancelled or refused by the provider."
+msgstr "أُلغي تسجيل الدخول أو رفضه المزوّد."
+
+#: src/lib/auth/sso.language.ts
+msgid "Sign in with the provider, then try again."
+msgstr "سجّل الدخول لدى المزوّد، ثم حاول مرة أخرى."
+
+#: src/lib/auth/sso.language.ts
+msgid "Access wasn't granted. Please try again and allow access."
+msgstr "لم يُمنح الإذن بالوصول. يُرجى المحاولة مرة أخرى والسماح بالوصول."

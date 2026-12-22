@@ -1,5 +1,6 @@
 import { type RequestEvent, isRedirect, redirect } from '@sveltejs/kit';
 
+import { reasons, restart } from '@slink/lib/auth/sso.language';
 import { extractShortErrorMessage } from '@slink/lib/utils/error/extractErrorMessage';
 import { t } from '@slink/lib/utils/i18n';
 
@@ -37,6 +38,14 @@ export class SsoError {
     });
 
     redirect(302, authRoutes.login);
+  }
+
+  public static reason(code: string): string {
+    if (Object.hasOwn(reasons, code)) {
+      return reasons[code as keyof typeof reasons]();
+    }
+
+    return restart();
   }
 
   public static consume({ cookies, locals }: RequestEvent): string | null {
