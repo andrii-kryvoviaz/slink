@@ -18,7 +18,6 @@ final class GetImageContentQueryTest extends TestCase {
 
     $this->assertNull($query->getWidth());
     $this->assertNull($query->getHeight());
-    $this->assertNull($query->getQuality());
     $this->assertFalse($query->isCropped());
     $this->assertNull($query->getFormat());
     $this->assertNull($query->getFilter());
@@ -47,7 +46,6 @@ final class GetImageContentQueryTest extends TestCase {
     $query = new GetImageContentQuery(
       width: 200,
       height: 100,
-      quality: 80,
       crop: true,
       filter: 'blur',
     );
@@ -56,7 +54,6 @@ final class GetImageContentQueryTest extends TestCase {
       [
         'width' => 200,
         'height' => 100,
-        'quality' => 80,
         'crop' => true,
         'filter' => 'blur',
       ],

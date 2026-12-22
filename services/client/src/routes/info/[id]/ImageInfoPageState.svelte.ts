@@ -150,7 +150,6 @@ export class ImageInfoPageState {
   get displayPreview(): string {
     return PreviewUrl.image(this._image.fileName, {
       width: 1600,
-      quality: 82,
       format: 'webp',
     });
   }
@@ -158,7 +157,6 @@ export class ImageInfoPageState {
   get thumbnailPreview(): string {
     return PreviewUrl.image(this._image.fileName, {
       width: 320,
-      quality: 50,
       format: 'webp',
     });
   }

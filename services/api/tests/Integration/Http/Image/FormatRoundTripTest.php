@@ -41,6 +41,13 @@ final class FormatRoundTripTest extends HttpTestCase {
   }
 
   /**
+   * @return array<int, array{0: string, 1: string}>
+   */
+  public static function animatedConversionProvider(): array {
+    return [['gif', 'webp'], ['webp', 'gif']];
+  }
+
+  /**
    * @return array<int, array{0: string}>
    */
   public static function forcedConversionProvider(): array {
@@ -429,14 +436,14 @@ final class FormatRoundTripTest extends HttpTestCase {
   }
 
   #[Test]
-  public function itKeepsAnimatedWebpAnimatedThroughWidthAndQualityPreview(): void {
+  public function itKeepsAnimatedWebpAnimatedThroughWidthPreview(): void {
     $this->bootOwner();
 
     $bytes = $this->animatedImageBytes('webp', 3);
     $imageId = $this->uploadOrSkip($this->ownerToken, 'webp', false, $bytes);
 
     [$status, $contentType, $body] = $this->fetchAsOwner(
-      \sprintf('/api/image/%s.webp?width=1600&quality=82', $imageId),
+      \sprintf('/api/image/%s.webp?width=1600', $imageId),
     );
 
     self::assertSame(200, $status, \sprintf('Owner could not read animated webp preview: %s', $body));
@@ -446,35 +453,49 @@ final class FormatRoundTripTest extends HttpTestCase {
     self::assertGreaterThanOrEqual(
       2,
       (int) $decoded->get('n-pages'),
-      'Animation lost through width-only quality preview.',
+      'Animation lost through width-only preview.',
     );
   }
 
   #[Test]
-  #[DataProvider('animatedFormatProvider')]
-  public function itPreservesAnimationForQualityOnlyRequest(string $format): void {
+  #[DataProvider('animatedConversionProvider')]
+  public function itPreservesAnimationThroughFormatConversion(string $format, string $target): void {
     $this->bootOwner();
 
     $bytes = $this->animatedImageBytes($format, 3);
     $imageId = $this->uploadOrSkip($this->ownerToken, $format, false, $bytes);
-    $extension = self::formatExtension($format);
+    $extension = self::formatExtension($target);
 
     [$status, $contentType, $body] = $this->fetchAsOwner(
-      \sprintf('/api/image/%s.%s?quality=50', $imageId, $extension),
+      \sprintf('/api/image/%s.%s', $imageId, $extension),
     );
 
-    self::assertSame(200, $status, \sprintf('Owner could not read quality-only animated %s: %s', $format, $body));
+    self::assertSame(200, $status, \sprintf('Owner could not read animated %s as %s: %s', $format, $target, $body));
     self::assertSame(
-      self::formatMimeType($format),
+      self::formatMimeType($target),
       $contentType,
-      \sprintf('Quality-only request changed content type for animated %s.', $format),
+      \sprintf('Animated %s was not served as %s.', $format, $target),
     );
 
     $decoded = VipsImage::newFromBuffer($body, '', ['n' => -1]);
     self::assertGreaterThanOrEqual(
       2,
       (int) $decoded->get('n-pages'),
-      \sprintf('Animation lost through quality-only request for %s.', $format),
+      \sprintf('Animation lost converting %s to %s.', $format, $target),
     );
+  }
+
+  #[Test]
+  public function itIgnoresQualityQueryParameter(): void {
+    $this->bootOwner();
+
+    $imageId = $this->uploadOrSkip($this->ownerToken, 'jpeg', false);
+
+    [$plainStatus, , $plainBody] = $this->fetchAsOwner(\sprintf('/api/image/%s.jpg?width=16', $imageId));
+    [$status, , $body] = $this->fetchAsOwner(\sprintf('/api/image/%s.jpg?width=16&quality=10', $imageId));
+
+    self::assertSame(200, $plainStatus);
+    self::assertSame(200, $status);
+    self::assertSame(\md5($plainBody), \md5($body), 'The quality parameter changed the served bytes.');
   }
 }

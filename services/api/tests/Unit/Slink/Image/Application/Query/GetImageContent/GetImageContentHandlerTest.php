@@ -277,39 +277,6 @@ final class GetImageContentHandlerTest extends TestCase {
   }
 
   #[Test]
-  public function itPassesQualityOnlyTransformsWithoutSignature(): void {
-    $fileName = 'transform-test';
-
-    $image = $this->createStub(ImageView::class);
-    $image->method('getFileName')->willReturn($fileName);
-    $image->method('getMimeType')->willReturn('image/jpeg');
-    $image->method('getAttributes')->willReturn(ImageAttributes::create($fileName, '', true));
-
-    $this->repository->method('oneById')->willReturn($image);
-
-    $loader = $this->createMock(ImageContentLoader::class);
-    $loader
-      ->expects($this->once())
-      ->method('load')
-      ->with(
-        $image,
-        null,
-        $this->callback(static fn (array $params): bool => ($params['quality'] ?? null) === 80),
-      )
-      ->willReturn(new ImageContent('bytes', 'image/jpeg'));
-
-    $handler = new GetImageContentHandler(
-      $this->repository,
-      $this->access,
-      $this->shareUrlBuilder,
-      $loader,
-      $this->signature,
-    );
-
-    $handler(new GetImageContentQuery(quality: 80)->withImageId($fileName));
-  }
-
-  #[Test]
   public function itSelectsRevocableCacheForPublicImageViewedByGuest(): void {
     $result = $this->serveForCache(isPublic: true);
 
