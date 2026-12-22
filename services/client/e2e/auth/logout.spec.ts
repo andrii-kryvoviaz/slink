@@ -6,6 +6,8 @@ import type { BrowserContext, Page } from '@playwright/test';
 
 import { expect, test } from '../fixtures/auth.fixture';
 
+const API_URL = process.env.E2E_API_URL ?? 'http://localhost:8180';
+
 test.describe('Logout', () => {
   let member: Account;
   let context: BrowserContext;
@@ -63,8 +65,13 @@ test.describe('Logout', () => {
     await expect(page).toHaveURL(/\/profile\/login/);
   });
 
-  test('clears session and prevents accessing protected pages after logout', async () => {
+  test('clears session and prevents accessing protected pages after logout', async ({
+    request,
+  }) => {
     await page.goto('/');
+    const { value: refreshToken } = (await context.cookies()).find(
+      ({ name }) => name === 'refreshToken',
+    )!;
 
     await logOut(page);
 
@@ -72,6 +79,11 @@ test.describe('Logout', () => {
 
     await page.goto('/profile');
     await expect(page).toHaveURL(/\/profile\/login/);
+
+    const refreshed = await request.post(`${API_URL}/api/auth/refresh`, {
+      data: { refresh_token: refreshToken },
+    });
+    expect(refreshed.status()).toBe(400);
   });
 
   test('shows login page after logout with heading visible', async () => {
