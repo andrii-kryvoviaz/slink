@@ -64,6 +64,7 @@ final class UserProjection extends AbstractProjection {
     $user->setPassword($event->password);
 
     $this->repository->save($user);
+    $this->revokeSessions($event->id);
   }
 
   /**
@@ -77,6 +78,7 @@ final class UserProjection extends AbstractProjection {
     $user->setPassword($event->password);
 
     $this->repository->save($user);
+    $this->revokeSessions($event->id);
   }
 
   /**
@@ -184,6 +186,13 @@ final class UserProjection extends AbstractProjection {
     $user->revokeIdentity();
 
     $this->userRoleManager->storePermissionsVersion($userId, PermissionsVersion::terminal());
+  }
+
+  private function revokeSessions(ID $id): void {
+    $userId = $id->toString();
+
+    $this->refreshTokenRepository->deleteByUserId($userId);
+    $this->userRoleManager->storePermissionsVersion($userId, PermissionsVersion::bumpedAt(time()));
   }
 
   /**

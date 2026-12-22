@@ -13,6 +13,8 @@ use Slink\Shared\Domain\ValueObject\Date\DateTime;
 use Slink\Shared\Domain\ValueObject\ID;
 use Slink\User\Application\Service\UserRoleManagerInterface;
 use Slink\User\Domain\Enum\UserStatus;
+use Slink\User\Domain\Event\UserPasswordWasChanged;
+use Slink\User\Domain\Event\UserPasswordWasReset;
 use Slink\User\Domain\Event\UserStatusWasChanged;
 use Slink\User\Domain\Event\UserWasPurged;
 use Slink\User\Domain\Repository\ApiKeyRepositoryInterface;
@@ -153,6 +155,51 @@ final class UserProjectionTest extends TestCase {
     self::assertNull($user->getUsername());
     self::assertSame('Member', $user->getDisplayName());
     self::assertSame([], $user->getRoles());
+  }
+
+  #[Test]
+  public function itEndsSessionsOnPasswordChanged(): void {
+    $id = ID::generate();
+    $password = HashedPassword::encode('newPassword123');
+    $this->expectEndedSessions($id, $password);
+
+    $this->createProjection()->handleUserPasswordWasChanged(new UserPasswordWasChanged($id, $password));
+  }
+
+  #[Test]
+  public function itEndsSessionsOnPasswordReset(): void {
+    $id = ID::generate();
+    $password = HashedPassword::encode('newPassword123');
+    $this->expectEndedSessions($id, $password);
+
+    $this->createProjection()->handleUserPasswordWasReset(new UserPasswordWasReset($id, $password));
+  }
+
+  private function expectEndedSessions(ID $id, HashedPassword $password): void {
+    $userId = $id->toString();
+    $now = time();
+
+    $user = $this->createMock(UserView::class);
+    $user->expects($this->once())->method('setPassword')->with($password);
+    $user->expects($this->never())->method('clearRoles');
+    $user->expects($this->never())->method('revokeIdentity');
+
+    $this->repository->expects($this->once())->method('one')->with($id)->willReturn($user);
+    $this->repository->expects($this->once())->method('save')->with($user);
+
+    $this->refreshTokenRepository->expects($this->once())->method('deleteByUserId')->with($userId);
+    $this->apiKeyRepository->expects($this->never())->method('deleteByUserId');
+    $this->oauthLinkRepository->expects($this->never())->method('deleteByUserId');
+    $this->preferencesRepository->expects($this->never())->method('deleteByUserId');
+    $this->userRoleManager->expects($this->once())
+      ->method('storePermissionsVersion')
+      ->with(
+        $userId,
+        $this->callback(
+          static fn (PermissionsVersion $version): bool => $version->invalidates($now - 1)
+            && !$version->invalidates($now + 3600),
+        ),
+      );
   }
 
   private function createRealUser(ID $id): UserView {

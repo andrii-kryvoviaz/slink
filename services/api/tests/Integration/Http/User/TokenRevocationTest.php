@@ -8,10 +8,13 @@ use Lexik\Bundle\JWTAuthenticationBundle\Encoder\JWTEncoderInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Psr\Cache\CacheItemPoolInterface;
+use Slink\User\Application\Command\ResetPassword\ResetPasswordCommand;
 use Slink\User\Domain\Enum\UserStatus;
 use Tests\Integration\Http\HttpTestCase;
 
 final class TokenRevocationTest extends HttpTestCase {
+  private const string NEW_PASSWORD = 'NewPassword456!';
+
   private function changeStatus(string $adminToken, string $userId, UserStatus $status): void {
     $responseStatus = $this->apiRequest(
       'PATCH',
@@ -45,6 +48,26 @@ final class TokenRevocationTest extends HttpTestCase {
       'iat' => $issuedAt,
       'exp' => $issuedAt + 3600,
     ]);
+  }
+
+  private function changePassword(): void {
+    $status = $this->apiRequest(
+      'POST',
+      '/api/user/change-password',
+      $this->login('memberuser', self::PASSWORD),
+      ['CONTENT_TYPE' => 'application/json'],
+      \json_encode([
+        'old_password' => self::PASSWORD,
+        'password' => self::NEW_PASSWORD,
+        'confirm' => self::NEW_PASSWORD,
+      ], JSON_THROW_ON_ERROR),
+    );
+
+    self::assertSame(204, $status, 'Password change failed: ' . (string) $this->client->getResponse()->getContent());
+  }
+
+  private function resetPassword(): void {
+    $this->commandBus()->handleSync(new ResetPasswordCommand('member@local.test', self::NEW_PASSWORD));
   }
 
   private function forgetPermissionsVersions(): void {
@@ -147,5 +170,63 @@ final class TokenRevocationTest extends HttpTestCase {
     $this->forgetPermissionsVersions();
 
     self::assertSame(200, $this->apiRequest('GET', '/api/users/1', $adminToken));
+  }
+
+  /**
+   * @return iterable<string, array{\Closure(self): void}>
+   */
+  public static function passwordReplacementProvider(): iterable {
+    yield 'changed by the owner' => [static fn (self $test) => $test->changePassword()];
+    yield 'reset without the old password' => [static fn (self $test) => $test->resetPassword()];
+  }
+
+  /**
+   * @param \Closure(self): void $replacePassword
+   */
+  #[Test]
+  #[DataProvider('passwordReplacementProvider')]
+  public function refreshTokensOfEveryLoginAreRejectedAfterThePasswordIsReplaced(\Closure $replacePassword): void {
+    $this->createUser('member@local.test', 'memberuser', self::PASSWORD);
+    $first = $this->authenticateWithRefreshToken('memberuser', self::PASSWORD);
+    $second = $this->authenticateWithRefreshToken('memberuser', self::PASSWORD);
+
+    $replacePassword($this);
+
+    self::assertSame(
+      [400, 400],
+      [$this->refreshStatus($first['refresh_token']), $this->refreshStatus($second['refresh_token'])],
+    );
+  }
+
+  /**
+   * @param \Closure(self): void $replacePassword
+   */
+  #[Test]
+  #[DataProvider('passwordReplacementProvider')]
+  public function tokenIssuedBeforeThePasswordIsReplacedIsRejected(\Closure $replacePassword): void {
+    $memberId = $this->createUser('member@local.test', 'memberuser', self::PASSWORD);
+    $memberToken = $this->forgeToken($memberId, \time() - 1);
+
+    self::assertSame(200, $this->apiRequest('GET', '/api/user', $memberToken));
+
+    $replacePassword($this);
+
+    self::assertSame(401, $this->apiRequest('GET', '/api/user', $memberToken));
+  }
+
+  /**
+   * @param \Closure(self): void $replacePassword
+   */
+  #[Test]
+  #[DataProvider('passwordReplacementProvider')]
+  public function signingInWithTheNewPasswordStartsAWorkingSession(\Closure $replacePassword): void {
+    $this->createUser('member@local.test', 'memberuser', self::PASSWORD);
+
+    $replacePassword($this);
+
+    $session = $this->authenticateWithRefreshToken('memberuser', self::NEW_PASSWORD);
+
+    self::assertSame(200, $this->apiRequest('GET', '/api/user', $session['access_token']));
+    self::assertSame(200, $this->refreshStatus($session['refresh_token']));
   }
 }

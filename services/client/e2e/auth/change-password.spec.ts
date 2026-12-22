@@ -11,6 +11,7 @@ import { ProfilePage } from '../pages/ProfilePage';
 
 const NEW_PASSWORD = 'NewE2ePass456!';
 const PREFIX = 'e2e-pwd-local-auth';
+const TOKEN_PRECISION = 1000;
 
 test.describe('Change password', { tag: '@anonymous' }, () => {
   test.describe.configure({ mode: 'serial' });
@@ -76,6 +77,36 @@ test.describe('Change password', { tag: '@anonymous' }, () => {
     const response = await staleLogin.login(user.username, user.password);
     await staleLogin.expectRejected(response);
     await staleContext.close();
+  });
+
+  test('signs the user out of a second browser', async ({ browser }) => {
+    const user = unique('pwd-second');
+    await provisionUser(user);
+    const context = await signInContext(browser, user);
+    const secondContext = await signInContext(browser, user);
+    const signedIn = Date.now();
+
+    const secondPage = await secondContext.newPage();
+    await secondPage.goto(ProfilePage.URL);
+    await expect(secondPage).toHaveURL(ProfilePage.URL);
+
+    const profilePage = new ProfilePage(await context.newPage());
+    await profilePage.goto();
+    await expect
+      .poll(() => Date.now() - signedIn)
+      .toBeGreaterThan(TOKEN_PRECISION);
+    await profilePage.changePassword(user.password, NEW_PASSWORD);
+    await expect(await profilePage.waitForToast()).toContainText(
+      'Password changed successfully',
+    );
+
+    await expect(async () => {
+      await secondPage.goto(ProfilePage.URL);
+      expect(new URL(secondPage.url()).pathname).toBe(LoginPage.URL);
+    }).toPass({ timeout: 10000 });
+
+    await context.close();
+    await secondContext.close();
   });
 });
 
