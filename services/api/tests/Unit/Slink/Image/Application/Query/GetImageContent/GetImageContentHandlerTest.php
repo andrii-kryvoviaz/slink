@@ -216,7 +216,7 @@ final class GetImageContentHandlerTest extends TestCase {
   }
 
   #[Test]
-  public function itDropsTransformsWhenSignatureMissing(): void {
+  public function itThrowsNotFoundWhenSignatureMissing(): void {
     $fileName = 'transform-test';
 
     $image = $this->createStub(ImageView::class);
@@ -227,11 +227,7 @@ final class GetImageContentHandlerTest extends TestCase {
     $this->repository->method('oneById')->willReturn($image);
 
     $loader = $this->createMock(ImageContentLoader::class);
-    $loader
-      ->expects($this->once())
-      ->method('load')
-      ->with($image, null, [])
-      ->willReturn(new ImageContent('bytes', 'image/jpeg'));
+    $loader->expects($this->never())->method('load');
 
     $handler = new GetImageContentHandler(
       $this->repository,
@@ -241,11 +237,12 @@ final class GetImageContentHandlerTest extends TestCase {
       $this->signature,
     );
 
+    $this->expectException(NotFoundException::class);
     $handler(new GetImageContentQuery(width: 100)->withImageId($fileName));
   }
 
   #[Test]
-  public function itDropsTransformsWhenSignatureInvalid(): void {
+  public function itThrowsNotFoundWhenSignatureInvalid(): void {
     $fileName = 'transform-test';
 
     $image = $this->createStub(ImageView::class);
@@ -259,11 +256,7 @@ final class GetImageContentHandlerTest extends TestCase {
     $signature->method('verify')->willReturn(false);
 
     $loader = $this->createMock(ImageContentLoader::class);
-    $loader
-      ->expects($this->once())
-      ->method('load')
-      ->with($image, null, [])
-      ->willReturn(new ImageContent('bytes', 'image/jpeg'));
+    $loader->expects($this->never())->method('load');
 
     $handler = new GetImageContentHandler(
       $this->repository,
@@ -273,6 +266,7 @@ final class GetImageContentHandlerTest extends TestCase {
       $signature,
     );
 
+    $this->expectException(NotFoundException::class);
     $handler(new GetImageContentQuery(width: 100, s: 'bad-sig')->withImageId($fileName));
   }
 
