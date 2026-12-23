@@ -2053,7 +2053,7 @@ msgstr "Copy to clipboard"
 msgid "Click to add..."
 msgstr "Click to add..."
 
-#. 0: segment.text
+#. 0: part
 #: src/feature/Text/HashtagText/HashtagText.svelte
 msgid "Click to search for {0}"
 msgstr "Click to search for {0}"

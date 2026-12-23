@@ -10,7 +10,7 @@ interface CommentEvent {
   commentId?: string;
   comment?: {
     id?: string;
-    content?: string;
+    text?: string;
     author?: { displayName?: string };
     editable?: unknown;
   };
@@ -65,7 +65,7 @@ test.describe('Comment SSE authorization', () => {
       );
       expect(await sse.events(topicFor(imageId))).toHaveLength(1);
       expect(event.comment?.id).toBeTruthy();
-      expect(event.comment?.content).toBe(content);
+      expect(event.comment?.text).toBe(content);
       expect(event.comment?.author).toBeTruthy();
       expect(event.comment).toHaveProperty('editable');
     },
@@ -108,7 +108,7 @@ test.describe('Comment SSE authorization', () => {
         (received) => received.event === 'comment_created',
       );
       expect(await sse.events(topicFor(imageId))).toHaveLength(1);
-      expect(event.comment?.content).toBe(content);
+      expect(event.comment?.text).toBe(content);
     },
   );
 
@@ -132,7 +132,7 @@ test.describe('Comment SSE authorization', () => {
           received.event === 'comment_edited' &&
           received.comment?.id === commentId,
       );
-      expect(event.comment?.content).toBe(edited);
+      expect(event.comment?.text).toBe(edited);
     },
   );
 

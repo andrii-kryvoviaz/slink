@@ -81,7 +81,7 @@ async function buildOgMeta(
       return {
         ...defaults,
         title: data.attributes.fileName || code,
-        description: data.attributes.description || '',
+        description: data.attributes.caption || '',
         mimeType: data.metadata.mimeType || defaults.mimeType,
         width: data.metadata.width ? String(data.metadata.width) : '',
         height: data.metadata.height ? String(data.metadata.height) : '',

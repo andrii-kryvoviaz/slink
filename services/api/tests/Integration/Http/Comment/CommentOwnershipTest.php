@@ -55,8 +55,7 @@ final class CommentOwnershipTest extends HttpTestCase {
 
     self::assertCount(1, $comments);
     self::assertTrue($comments[0]['isDeleted']);
-    self::assertSame('', $comments[0]['content']);
-    self::assertSame('[deleted]', $comments[0]['displayContent']);
+    self::assertSame('[deleted]', $comments[0]['text']);
   }
 
   #[Test]
@@ -74,16 +73,16 @@ final class CommentOwnershipTest extends HttpTestCase {
   }
 
   #[Test]
-  #[TestWith(['"', '&quot;'], 'quotes')]
-  #[TestWith(['&', '&amp;'], 'ampersands')]
-  public function authorEditsAndDeletesACommentFullOfSpecialCharacters(string $character, string $escaped): void {
+  #[TestWith(['"'], 'quotes')]
+  #[TestWith(['&'], 'ampersands')]
+  public function authorEditsAndDeletesACommentFullOfSpecialCharacters(string $character): void {
     $this->bootActors();
     $imageId = $this->uploadImage($this->ownerToken, true);
     $commentId = $this->postComment($this->authorToken, $imageId, \str_repeat($character, 2000));
 
-    self::assertSame(\str_repeat($escaped, 2000), $this->fetchComments($imageId, $this->authorToken)[0]['content']);
+    self::assertSame(\str_repeat($character, 2000), $this->fetchComments($imageId, $this->authorToken)[0]['text']);
     self::assertSame(204, $this->editComment($this->authorToken, $commentId, \str_repeat($character, 1999)), (string) $this->client->getResponse()->getContent());
-    self::assertSame(\str_repeat($escaped, 1999), $this->fetchComments($imageId, $this->authorToken)[0]['content']);
+    self::assertSame(\str_repeat($character, 1999), $this->fetchComments($imageId, $this->authorToken)[0]['text']);
     self::assertSame(204, $this->deleteComment($this->authorToken, $commentId));
   }
 }

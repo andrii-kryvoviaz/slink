@@ -37,7 +37,7 @@ final class CreateCommentControllerTest extends TestCase {
     $mock = $this->createStub(CommentView::class);
     $mock->method('getId')->willReturn('comment-123');
     $mock->method('getContent')->willReturn('Test content');
-    $mock->method('getDisplayContent')->willReturn('Test content');
+    $mock->method('getText')->willReturn('Test content');
     $mock->method('getCreatedAt')->willReturn(DateTime::now());
     $mock->method('getUpdatedAt')->willReturn(null);
     $mock->method('getDeletedAt')->willReturn(null);

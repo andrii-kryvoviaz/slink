@@ -151,14 +151,14 @@ class NotificationView extends AbstractView {
 
     return [
       'id' => $this->relatedComment->getId(),
-      'content' => $this->relatedComment->getDisplayContent(),
+      'text' => $this->relatedComment->getText(),
       'isDeleted' => $this->relatedComment->isDeleted(),
       'referencedComment' => $this->referencedCommentSummary($this->relatedComment),
     ];
   }
 
   /**
-   * @return array{id: string, content: string}|null
+   * @return array{id: string, text: string}|null
    */
   private function referencedCommentSummary(CommentView $comment): ?array {
     $parent = $comment->getReferencedComment();
@@ -167,7 +167,7 @@ class NotificationView extends AbstractView {
       return null;
     }
 
-    return ['id' => $parent->getId(), 'content' => $parent->getDisplayContent()];
+    return ['id' => $parent->getId(), 'text' => $parent->getText()];
   }
 
   public function getActor(): ?UserView {

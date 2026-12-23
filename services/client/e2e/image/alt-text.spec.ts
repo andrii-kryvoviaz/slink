@@ -9,6 +9,7 @@ type InjectedWindow = Window & { __altInjected?: boolean };
 interface Seed {
   ids: { plain: string; described: string; captioned: string };
   alt: string;
+  description: string;
 }
 
 const historyViews = {
@@ -27,16 +28,15 @@ async function seed(api: ApiClient, isPublic: boolean): Promise<Seed> {
     api.content.uploadImage({ isPublic }),
   ]);
   const alt = `Fishing boats moored at a pier ${suffix}`;
+  const description = `Don't <b>miss</b> the harbour ${suffix}`;
 
-  await api.content.updateImage(described, {
-    description: `Harbour at dusk ${suffix}`,
-  });
+  await api.content.updateImage(described, { description });
   await api.content.updateImage(captioned, {
     description: `Overridden description ${suffix}`,
     alt,
   });
 
-  return { ids: { plain, described, captioned }, alt };
+  return { ids: { plain, described, captioned }, alt, description };
 }
 
 async function expectAlt(page: Page, imageId: string, alt: string) {
@@ -67,7 +67,7 @@ async function expectInert(page: Page, payload: string) {
 
 test.describe('Image alt text', () => {
   for (const view of ['grid', 'list'] as const) {
-    test(`explore ${view} renders the stored alt`, async ({
+    test(`explore ${view} renders the stored alt and description`, async ({
       page,
       actor,
       layoutControls,
@@ -83,6 +83,9 @@ test.describe('Image alt text', () => {
       await page.goto(`/explore?search=${displayName}&searchBy=user`);
 
       await expectRawAlt(page, seeded);
+      await expect(
+        page.getByText(seeded.description, { exact: true }),
+      ).toBeVisible();
     });
   }
 
@@ -123,28 +126,34 @@ test.describe('Image alt text', () => {
     await expect(preview(alt)).toBeVisible();
   });
 
-  test('markup saved as alt text is shown as text and never rendered', async ({
-    api,
-    page,
-    imageInfoPage,
-  }) => {
-    const imageId = await api.content.uploadImage();
-    const payload =
-      '<img src="x" alt="injected" onerror="window.__altInjected = true">';
+  for (const field of ['alt', 'description'] as const) {
+    test(`markup saved as ${field} is shown as text and never rendered`, async ({
+      api,
+      page,
+      imageInfoPage,
+    }) => {
+      const imageId = await api.content.uploadImage();
+      const payload =
+        '<img src="x" alt="injected" onerror="window.__altInjected = true">';
+      const save = {
+        alt: () => imageInfoPage.saveAlt(payload),
+        description: () => imageInfoPage.saveDescription(payload),
+      }[field];
 
-    await imageInfoPage.goto(imageId);
+      await imageInfoPage.goto(imageId);
 
-    const patched = page.waitForResponse(
-      (response) =>
-        new URL(response.url()).pathname === `/api/image/${imageId}` &&
-        response.request().method() === 'PATCH',
-    );
-    await imageInfoPage.saveAlt(payload);
-    expect((await patched).ok()).toBe(true);
+      const patched = page.waitForResponse(
+        (response) =>
+          new URL(response.url()).pathname === `/api/image/${imageId}` &&
+          response.request().method() === 'PATCH',
+      );
+      await save();
+      expect((await patched).ok()).toBe(true);
 
-    await expectInert(page, payload);
+      await expectInert(page, payload);
 
-    await page.reload();
-    await expectInert(page, payload);
-  });
+      await page.reload();
+      await expectInert(page, payload);
+    });
+  }
 });

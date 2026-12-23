@@ -48,6 +48,8 @@ final class PublicImageByIdAccessTest extends HttpTestCase {
     self::assertArrayNotHasKey('tags', $data);
     self::assertFalse($data['isBookmarked']);
     self::assertSame('A public cat', $data['attributes']['alt'] ?? null);
+    self::assertSame('public caption', $data['attributes']['caption'] ?? null);
+    self::assertArrayNotHasKey('description', $data['attributes']);
   }
 
   #[Test]

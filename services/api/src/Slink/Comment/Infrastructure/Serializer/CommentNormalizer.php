@@ -33,10 +33,6 @@ final class CommentNormalizer implements NormalizerInterface, NormalizerAwareInt
       $context,
     );
 
-    if ($data->isDeleted()) {
-      $normalized['content'] = '';
-    }
-
     return $normalized;
   }
 

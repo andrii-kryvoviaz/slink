@@ -2053,7 +2053,7 @@ msgstr "In die Zwischenablage kopieren"
 msgid "Click to add..."
 msgstr "Zum Hinzufügen klicken..."
 
-#. 0: segment.text
+#. 0: part
 #: src/feature/Text/HashtagText/HashtagText.svelte
 msgid "Click to search for {0}"
 msgstr "Klicken, um nach {0} zu suchen"

@@ -27,7 +27,7 @@ type ActionBarImage = {
   tags: Tag[];
 };
 
-type Text = { field: 'description' | 'alt'; value: string };
+type Text = { field: 'caption' | 'alt'; value: string };
 
 export interface ImageInfoPageConfig {
   getData: () => PageData;
@@ -122,14 +122,14 @@ export class ImageInfoPageState {
     if (snapshot) {
       return {
         ...this._image,
-        description: attributes?.description ?? '',
+        caption: attributes?.caption ?? '',
         alt: attributes?.alt ?? '',
         isPublic: snapshot.attributes.isPublic,
       };
     }
     return {
       ...this._image,
-      description: attributes?.description ?? this._image.description,
+      caption: attributes?.caption ?? this._image.caption,
       alt: attributes?.alt ?? this._image.alt,
       isPublic: attributes?.isPublic ?? this._image.isPublic,
     };
@@ -140,7 +140,7 @@ export class ImageInfoPageState {
       tags: data.imageTags ?? [],
       collections: data.image.collections ?? [],
       attributes: {
-        description: data.image.description,
+        caption: data.image.caption,
         alt: data.image.alt,
         isPublic: data.image.isPublic,
       },
@@ -182,7 +182,7 @@ export class ImageInfoPageState {
   }
 
   get descriptionIsLoading(): boolean {
-    return this.text.has('description');
+    return this.text.has('caption');
   }
 
   get altIsLoading(): boolean {
@@ -198,7 +198,7 @@ export class ImageInfoPageState {
   };
 
   handleSaveDescription = async (value: string): Promise<void> => {
-    await this.text({ field: 'description', value }).catch(() => {});
+    await this.text({ field: 'caption', value }).catch(() => {});
   };
 
   handleSaveAlt = async (value: string): Promise<void> => {

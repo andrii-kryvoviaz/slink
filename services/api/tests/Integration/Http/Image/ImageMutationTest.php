@@ -26,6 +26,7 @@ final class ImageMutationTest extends HttpTestCase {
   #[Test]
   public function ownerCanUpdateVisibilityAndDescription(): void {
     $this->ownerToken = $this->actor('owner');
+    $text = 'Don\'t <b>"x"</b> &lt; &amp;';
 
     $imageId = $this->uploadImage($this->ownerToken, false);
 
@@ -34,7 +35,7 @@ final class ImageMutationTest extends HttpTestCase {
       \sprintf('/api/image/%s', $imageId),
       $this->ownerToken,
       ['CONTENT_TYPE' => 'application/json'],
-      \json_encode(['description' => 'updated caption', 'isPublic' => true, 'alt' => 'A red bicycle'], JSON_THROW_ON_ERROR),
+      \json_encode(['description' => $text, 'isPublic' => true, 'alt' => $text], JSON_THROW_ON_ERROR),
     );
 
     self::assertContains($status, [200, 204], 'Update failed: ' . (string) $this->client->getResponse()->getContent());
@@ -42,8 +43,9 @@ final class ImageMutationTest extends HttpTestCase {
     $detail = $this->getImageDetail($this->ownerToken, $imageId);
 
     self::assertTrue($detail['isPublic'] ?? null);
-    self::assertSame('updated caption', $detail['description'] ?? null);
-    self::assertSame('A red bicycle', $detail['alt'] ?? null);
+    self::assertSame($text, $detail['caption'] ?? null);
+    self::assertArrayNotHasKey('description', $detail);
+    self::assertSame($text, $detail['alt'] ?? null);
   }
 
   #[Test]
@@ -64,7 +66,7 @@ final class ImageMutationTest extends HttpTestCase {
     $detail = $this->getImageDetail($this->ownerToken, $imageId);
 
     self::assertSame('A red bicycle', $detail['alt'] ?? null);
-    self::assertSame('', $detail['description'] ?? null);
+    self::assertSame('', $detail['caption'] ?? null);
     self::assertFalse($detail['isPublic'] ?? null);
 
     $status = $this->apiRequest(
@@ -79,7 +81,7 @@ final class ImageMutationTest extends HttpTestCase {
     $detail = $this->getImageDetail($this->ownerToken, $imageId);
 
     self::assertSame('A red bicycle', $detail['alt'] ?? null);
-    self::assertSame('updated caption', $detail['description'] ?? null);
+    self::assertSame('updated caption', $detail['caption'] ?? null);
     self::assertTrue($detail['isPublic'] ?? null);
   }
 
@@ -108,7 +110,7 @@ final class ImageMutationTest extends HttpTestCase {
 
     $detail = $this->getImageDetail($this->ownerToken, $imageId);
 
-    self::assertSame('x', $detail['description'] ?? null);
+    self::assertSame('x', $detail['caption'] ?? null);
     self::assertTrue($detail['isPublic'] ?? null);
   }
 
@@ -125,7 +127,7 @@ final class ImageMutationTest extends HttpTestCase {
     $detail = $this->getImageDetail($this->ownerToken, $imageId);
 
     self::assertTrue($detail['isPublic'] ?? null);
-    self::assertSame('kept caption', $detail['description'] ?? null);
+    self::assertSame('kept caption', $detail['caption'] ?? null);
   }
 
   #[Test]
@@ -141,7 +143,7 @@ final class ImageMutationTest extends HttpTestCase {
     $detail = $this->getImageDetail($this->ownerToken, $imageId);
 
     self::assertTrue($detail['isPublic'] ?? null);
-    self::assertSame('kept caption', $detail['description'] ?? null);
+    self::assertSame('kept caption', $detail['caption'] ?? null);
   }
 
   #[Test]

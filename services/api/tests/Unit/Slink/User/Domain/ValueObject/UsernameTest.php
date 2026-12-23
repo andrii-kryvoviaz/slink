@@ -114,23 +114,6 @@ final class UsernameTest extends TestCase {
 
   #[Test]
   #[Group('sc-1142')]
-  public function itSanitizesMaximumLengthUsernameWithSpecialCharacterToItsEscapedForm(): void {
-    $sanitized = Username::fromString(str_repeat('a', 29) . '<')->sanitize();
-
-    $this->assertInstanceOf(Username::class, $sanitized);
-    $this->assertSame('aaaaaaaaaaaaaaaaaaaaaaaaaaaaa&lt;', $sanitized->toString());
-  }
-
-  #[Test]
-  #[Group('sc-1142')]
-  public function itSanitizesUsernameWithoutSpecialCharactersToAnEqualValue(): void {
-    $sanitized = Username::fromString('user_123.test-name')->sanitize();
-
-    $this->assertSame('user_123.test-name', $sanitized->toString());
-  }
-
-  #[Test]
-  #[Group('sc-1142')]
   public function itKeepsStrictLengthCheckOnRawInputThatLooksEscaped(): void {
     $this->expectException(InvalidUsernameException::class);
     $this->expectExceptionMessage('Username must be at most 30 characters long');
@@ -141,10 +124,8 @@ final class UsernameTest extends TestCase {
   #[Test]
   #[Group('sc-1142')]
   #[DataProvider('provideShortMultibyteValues')]
-  public function itSanitizesShortMultibyteUsernameToAnEqualValue(string $value): void {
-    $sanitized = Username::fromString($value)->sanitize();
-
-    $this->assertSame($value, $sanitized->toString());
+  public function itAcceptsShortMultibyteUsername(string $value): void {
+    $this->assertSame($value, Username::fromString($value)->toString());
   }
 
   #[Test]

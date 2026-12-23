@@ -1,3 +1,5 @@
+import type { Locator } from '@playwright/test';
+
 import { expect, test } from '../fixtures/auth.fixture';
 import { SseRecorder } from '../helpers/SseRecorder';
 import { CommentSection } from '../pages/CommentSection';
@@ -61,6 +63,105 @@ test.describe('Comment CRUD', () => {
     await expect(comments.row(updated)).toBeVisible();
     await expect(comments.row(updated).getByText('(edited)')).toBeVisible();
     await expect(comments.root.getByText(original)).toHaveCount(0);
+  });
+
+  test('typed markup stays text and only bold, italic and hashtags are formatted', async ({
+    api,
+    page,
+    explorePage,
+  }) => {
+    const imageId = await api.content.uploadImage({ isPublic: true });
+    const image = `<img src=x onerror="document.title = 'injected'">`;
+    const typed = `Don't <b>x</b> **bold** *it* #tag &lt; 5 * 3 #size 4 * 2 ${image}`;
+    const shown = `Don't <b>x</b> bold it #tag &lt; 5 * 3 #size 4 * 2 ${image}`;
+    const expectFormatted = async (scope: Locator, text: string) => {
+      await expect(scope).toContainText(text);
+      await expect(scope.locator('strong')).toHaveText('bold');
+      await expect(scope.locator('em')).toHaveText('it');
+      await expect(scope.locator('b, img[src="x"]')).toHaveCount(0);
+      await expect(page).not.toHaveTitle('injected');
+    };
+
+    await page.route(
+      (url) => url.pathname === '/sse',
+      (route) => route.abort(),
+    );
+    await page.goto(`/explore?post=${imageId}`);
+    await expect(explorePage.viewer).toBeVisible();
+    const comments = new CommentSection(page, imageId);
+    await comments.waitForLoaded();
+
+    const created = await comments.post(typed);
+    expect(created.ok()).toBe(true);
+    const row = comments.row(shown);
+    const expectHashtags = async () => {
+      for (const name of ['#tag', '#size']) {
+        await expect(
+          row.getByRole('button', { name, exact: true }),
+        ).toBeVisible();
+      }
+    };
+    await expectFormatted(row, shown);
+    await expectHashtags();
+
+    const saved = await comments.edit(shown, `${typed} again`);
+    expect(saved.ok()).toBe(true);
+    await expect(comments.row('(edited)')).toBeVisible();
+    await expectFormatted(row, `${shown} again`);
+    await expectHashtags();
+
+    await comments.startEdit(shown);
+    await expect(comments.editInput).toHaveValue(`${typed} again`);
+
+    await page.reload();
+    await comments.waitForLoaded();
+    await expectFormatted(row, `${shown} again`);
+    await expectHashtags();
+
+    await comments.startReply(shown);
+    await expectFormatted(comments.replyPreview, `${shown} again`);
+  });
+
+  test('nested bold and italic text is formatted without stray asterisks', async ({
+    api,
+    page,
+  }) => {
+    const imageId = await api.content.uploadImage({ isPublic: true });
+    const typed = [
+      '***both***',
+      '**C# rocks**',
+      '**a *b* c**',
+      '*d **e** f*',
+      '* **Fix**: the bug',
+      '2 * **3** = 6',
+    ].join('\n');
+    const shown = [
+      'both',
+      'C# rocks',
+      'a b c',
+      'd e f',
+      '* Fix: the bug',
+      '2 * 3 = 6',
+    ].join('\n');
+    await api.content.createComment(imageId, typed);
+
+    await page.goto(`/explore?post=${imageId}`);
+    const comments = new CommentSection(page, imageId);
+    await comments.waitForLoaded();
+
+    const text = comments.row('C# rocks').locator('p.whitespace-pre-wrap');
+    await expect.poll(() => text.textContent()).toBe(shown);
+    await expect(text.locator('strong')).toHaveText([
+      'both',
+      'C# rocks',
+      'a b c',
+      'e',
+      'Fix',
+      '3',
+    ]);
+    await expect(text.locator('em')).toHaveText(['both', 'b', 'd e f']);
+    await expect(text.locator('strong em')).toHaveText(['both', 'b']);
+    await expect(text.locator('em strong')).toHaveText(['e']);
   });
 
   test('keeps the selected post and comment edit draft when another public image arrives', async ({

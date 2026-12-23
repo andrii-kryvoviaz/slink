@@ -202,7 +202,7 @@ final class UserPurgeTest extends HttpTestCase {
 
     $comments = $this->fetchComments($otherImage, $nonOwnerToken);
     self::assertCount(1, $comments);
-    self::assertSame('member comment on other image', $comments[0]['displayContent'] ?? null);
+    self::assertSame('member comment on other image', $comments[0]['text'] ?? null);
     self::assertArrayHasKey('author', $comments[0]);
     self::assertNull($comments[0]['author']);
 

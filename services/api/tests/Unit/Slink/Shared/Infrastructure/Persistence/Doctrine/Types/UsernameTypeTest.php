@@ -17,22 +17,11 @@ final class UsernameTypeTest extends TestCase {
   /**
    * @return array<string, array{string}>
    */
-  public static function provideStoredEscapedValuesInvalidOnceUnescaped(): array {
+  public static function provideInvalidStoredValues(): array {
     return [
-      'Too long - 31 chars unescaped' => [str_repeat('a', 30) . '&lt;'],
-      'Too short - 2 chars unescaped' => ['&lt;&gt;'],
+      'Too long - 31 chars' => [str_repeat('a', 31)],
+      'Too short - 2 chars' => ['ab'],
     ];
-  }
-
-  #[Test]
-  #[Group('sc-1142')]
-  public function itLoadsStoredEscapedMaximumLengthUsernameAsItsEscapedValue(): void {
-    $type = new UsernameType();
-
-    $username = $type->convertToPHPValue('aaaaaaaaaaaaaaaaaaaaaaaaaaaaa&lt;', $this->createStub(AbstractPlatform::class));
-
-    $this->assertInstanceOf(Username::class, $username);
-    $this->assertSame('aaaaaaaaaaaaaaaaaaaaaaaaaaaaa&lt;', $username->toString());
   }
 
   #[Test]
@@ -48,8 +37,8 @@ final class UsernameTypeTest extends TestCase {
 
   #[Test]
   #[Group('sc-1142')]
-  #[DataProvider('provideStoredEscapedValuesInvalidOnceUnescaped')]
-  public function itRejectsStoredEscapedValueInvalidOnceUnescaped(string $storedValue): void {
+  #[DataProvider('provideInvalidStoredValues')]
+  public function itRejectsInvalidStoredValue(string $storedValue): void {
     $this->expectException(\InvalidArgumentException::class);
 
     (new UsernameType())->convertToPHPValue($storedValue, $this->createStub(AbstractPlatform::class));

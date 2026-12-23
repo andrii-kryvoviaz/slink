@@ -97,9 +97,9 @@
               {/if}
             </div>
 
-            {#if image.attributes.description?.trim()}
+            {#if image.attributes.caption?.trim()}
               <p class={theme.description()}>
-                {image.attributes.description}
+                {image.attributes.caption}
               </p>
             {:else}
               <p class={theme.noDescription()}>No description</p>

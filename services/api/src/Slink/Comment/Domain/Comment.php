@@ -165,7 +165,7 @@ final class Comment extends AbstractAggregateRoot {
     $comment->referencedCommentId = isset($state['referencedCommentId'])
       ? ID::fromString($state['referencedCommentId'])
       : null;
-    $comment->content = CommentContent::fromStored($state['content']);
+    $comment->content = CommentContent::fromString($state['content']);
     $comment->createdAt = DateTime::fromString($state['createdAt']);
     $comment->updatedAt = isset($state['updatedAt'])
       ? DateTime::fromString($state['updatedAt'])

@@ -23,7 +23,7 @@
   </div>
   <div class="flex-1 min-w-0">
     <p class="text-sm">
-      {@html message}
+      {message}
     </p>
   </div>
   <button

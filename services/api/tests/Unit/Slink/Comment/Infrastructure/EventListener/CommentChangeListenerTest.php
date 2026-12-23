@@ -19,7 +19,7 @@ use Slink\Shared\Domain\Service\ServerSentEventPublisherInterface;
 use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
 
 final class CommentChangeListenerTest extends TestCase {
-  private const array NORMALIZED_COMMENT = ['id' => 'comment-1', 'content' => 'Hello'];
+  private const array NORMALIZED_COMMENT = ['id' => 'comment-1', 'text' => 'Hello'];
 
   #[Test]
   #[Group('sc-887')]

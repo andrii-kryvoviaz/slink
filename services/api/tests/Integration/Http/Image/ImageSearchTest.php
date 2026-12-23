@@ -64,6 +64,7 @@ final class ImageSearchTest extends HttpTestCase {
   #[TestWith(['user', 'sunset', []], 'user search skips descriptions')]
   #[TestWith(['description', 'SUNSET', ['tagged', 'plain']], 'description')]
   #[TestWith(['description', 'harbor', ['mention']], 'description search skips users')]
+  #[TestWith(['description', "don't", ['mention']], 'description with an apostrophe')]
   #[TestWith(['hashtag', 'sunset', ['tagged']], 'hashtag')]
   #[TestWith(['hashtag', '#SUNSET', ['tagged']], 'hashtag with prefix')]
   #[TestWith([null, 'harbor', ['tagged', 'plain', 'mention']], 'anywhere by username or description')]
@@ -73,7 +74,7 @@ final class ImageSearchTest extends HttpTestCase {
     $images = [
       'tagged' => $this->uploadDescribed($this->ownerToken, 'evening #sunset'),
       'plain' => $this->uploadDescribed($this->ownerToken, 'a sunset'),
-      'mention' => $this->uploadDescribed($this->nonOwnerToken, 'boats in the harbor'),
+      'mention' => $this->uploadDescribed($this->nonOwnerToken, "boats don't leave the harbor"),
     ];
     $query = \array_filter(['searchTerm' => $searchTerm, 'searchBy' => $searchBy]);
 

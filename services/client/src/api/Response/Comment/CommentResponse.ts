@@ -9,11 +9,10 @@ const reference = z.object({
   id,
   author: actor.nullable(),
   isDeleted: z.boolean(),
-  displayContent: z.string(),
+  text: z.string(),
 });
 
 export const item = reference.extend({
-  content: z.string(),
   referencedComment: reference.nullable(),
   createdAt: date,
   updatedAt: date.nullable(),

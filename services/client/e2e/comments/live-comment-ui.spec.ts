@@ -165,14 +165,14 @@ test.describe('Live comment UI', () => {
 
     await page.goto(`/explore?post=${imageId}`);
     const comments = new CommentSection(page, imageId);
-    await expect(comments.row(first.content)).toBeVisible();
+    await expect(comments.row(first.text)).toBeVisible();
     await comments.root.getByRole('button', { name: '1 more comment' }).click();
     const retry = comments.root.getByRole('button', { name: 'Refresh' });
     await expect(retry).toBeVisible();
-    await expect(comments.row(first.content)).toBeVisible();
+    await expect(comments.row(first.text)).toBeVisible();
     await retry.click();
-    await expect(comments.row(second.content)).toBeVisible();
-    await expect(comments.row(first.content)).toBeVisible();
+    await expect(comments.row(second.text)).toBeVisible();
+    await expect(comments.row(first.text)).toBeVisible();
     await expect(retry).toHaveCount(0);
   });
 
@@ -191,15 +191,14 @@ test.describe('Live comment UI', () => {
     const events = [
       {
         event: 'comment_edited',
-        comment: { ...comment, editable: null, displayContent: 'Invalid edit' },
+        comment: { ...comment, editable: null, text: 'Invalid edit' },
       },
       {
         event: 'comment_created',
         comment: {
           ...comment,
           id: crypto.randomUUID(),
-          content: marker,
-          displayContent: marker,
+          text: marker,
         },
       },
     ];

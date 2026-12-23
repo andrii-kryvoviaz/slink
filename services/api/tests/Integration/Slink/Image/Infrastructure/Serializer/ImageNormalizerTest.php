@@ -27,7 +27,7 @@ final class ImageNormalizerTest extends KernelTestCase {
       'url' => '/api/image/public/af6068e7-90a1-4de0-9710-bf941ece5dde.png',
       'attributes' => [
         'fileName' => 'photo.png',
-        'description' => 'Public caption',
+        'caption' => 'Public caption',
         'alt' => 'A scenic view',
         'isPublic' => true,
         'createdAt' => ['formattedDate' => '2026-01-15 12:00:00', 'timestamp' => 1768478400],

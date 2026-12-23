@@ -2053,7 +2053,7 @@ msgstr "Копіювати в буфер обміну"
 msgid "Click to add..."
 msgstr "Натисніть, щоб додати..."
 
-#. 0: segment.text
+#. 0: part
 #: src/feature/Text/HashtagText/HashtagText.svelte
 msgid "Click to search for {0}"
 msgstr "Натисніть для пошуку {0}"

@@ -122,7 +122,7 @@ final class UserSoftDeleteAnonymizationTest extends HttpTestCase {
 
     $comments = $this->fetchComments($adminImage, $adminToken);
     self::assertCount(1, $comments);
-    self::assertSame('member comment on admin image', $comments[0]['displayContent'] ?? null);
+    self::assertSame('member comment on admin image', $comments[0]['text'] ?? null);
     self::assertArrayHasKey('author', $comments[0]);
     self::assertNull($comments[0]['author']);
 

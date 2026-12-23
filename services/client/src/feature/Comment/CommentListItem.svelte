@@ -180,7 +180,7 @@
         {:else}
           <p class="mt-0.5 line-clamp-1">
             <HashtagText
-              text={comment.referencedComment.displayContent}
+              text={comment.referencedComment.text}
               variant="glass"
               size="sm"
               onBeforeNavigate={onHashtagClick}
@@ -193,7 +193,7 @@
     {#if comment.isDeleted}
       <p class="text-sm text-on-surface-inverse/80">
         <CommentText
-          content={comment.displayContent}
+          content={comment.text}
           isDeleted={true}
           variant="glass"
           size="sm"
@@ -205,7 +205,7 @@
         class="text-sm text-on-surface-inverse/80 whitespace-pre-wrap wrap-break-word"
       >
         <CommentText
-          content={comment.displayContent}
+          content={comment.text}
           variant="glass"
           size="sm"
           onBeforeNavigate={onHashtagClick}

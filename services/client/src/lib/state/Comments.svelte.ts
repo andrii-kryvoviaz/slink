@@ -44,11 +44,7 @@ export class Comments {
   ).pipe(
     key(({ id }) => id),
     success((_value, { id, content }) => {
-      this._list.patch(id, {
-        content,
-        displayContent: content,
-        isEdited: true,
-      });
+      this._list.patch(id, { text: content, isEdited: true });
     }),
     failure(report),
   );
@@ -210,7 +206,7 @@ export class Comments {
 
   startEdit(comment: CommentItem): void {
     this._draft = { kind: 'edit', comment };
-    this.text = comment.content.decodeHtmlEntities();
+    this.text = comment.text;
   }
 
   private clear(): void {

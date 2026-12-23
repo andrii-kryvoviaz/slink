@@ -5,12 +5,10 @@ declare(strict_types=1);
 namespace Slink\User\Domain\ValueObject;
 
 use Slink\Shared\Domain\ValueObject\AbstractValueObject;
-use Slink\Shared\Domain\ValueObject\EscapedString;
-use Slink\Shared\Domain\ValueObject\SanitizableValueObject;
 use Slink\User\Domain\Contracts\SuffixableName;
 use Slink\User\Domain\Exception\InvalidDisplayNameException;
 
-final readonly class DisplayName extends AbstractValueObject implements SanitizableValueObject, SuffixableName {
+final readonly class DisplayName extends AbstractValueObject implements SuffixableName {
   use FitsNumericSuffix;
 
   public const int MIN_LENGTH = 3;
@@ -75,14 +73,6 @@ final readonly class DisplayName extends AbstractValueObject implements Sanitiza
     return $this->displayName ?? $this->getReservedName();
   }
 
-  public function sanitize(): static {
-    if ($this->displayName === null) {
-      return $this;
-    }
-
-    return clone($this, ['displayName' => EscapedString::fromString($this->displayName)->getValue()]);
-  }
-  
   /**
    * @param string $displayName
    * @return void

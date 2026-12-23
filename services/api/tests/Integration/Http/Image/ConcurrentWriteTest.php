@@ -30,7 +30,7 @@ final class ConcurrentWriteTest extends HttpTestCase {
     $this->_store->rival(1);
 
     self::assertContains($this->update(['description' => 'mine']), [200, 204]);
-    self::assertSame('mine', $this->detail()['description'] ?? null);
+    self::assertSame('mine', $this->detail()['caption'] ?? null);
   }
 
   #[Test]
@@ -55,7 +55,7 @@ final class ConcurrentWriteTest extends HttpTestCase {
     $this->_store->rival(\PHP_INT_MAX);
 
     self::assertSame(409, $this->update(['description' => 'mine']));
-    self::assertNotSame('mine', $this->detail()['description'] ?? null);
+    self::assertNotSame('mine', $this->detail()['caption'] ?? null);
   }
 
   /**

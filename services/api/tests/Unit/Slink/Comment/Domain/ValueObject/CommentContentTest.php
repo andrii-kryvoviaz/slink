@@ -42,22 +42,6 @@ final class CommentContentTest extends TestCase {
   }
 
   #[Test]
-  public function itEscapesHtmlContent(): void {
-    $content = CommentContent::fromString('<script>alert("xss")</script>');
-
-    $this->assertStringNotContainsString('<script>', $content->toString());
-    $this->assertStringContainsString('&lt;script&gt;', $content->toString());
-  }
-
-  #[Test]
-  public function itEscapesQuotes(): void {
-    $content = CommentContent::fromString('He said "hello" and \'goodbye\'');
-
-    $this->assertStringContainsString('&quot;', $content->toString());
-    $this->assertStringContainsString('&apos;', $content->toString());
-  }
-
-  #[Test]
   public function itHandlesUnicodeContent(): void {
     $content = CommentContent::fromString('Hello 世界 🎉');
 

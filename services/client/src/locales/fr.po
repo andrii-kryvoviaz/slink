@@ -2053,7 +2053,7 @@ msgstr "Copier dans le presse-papiers"
 msgid "Click to add..."
 msgstr "Cliquez pour ajouter..."
 
-#. 0: segment.text
+#. 0: part
 #: src/feature/Text/HashtagText/HashtagText.svelte
 msgid "Click to search for {0}"
 msgstr "Cliquez pour rechercher {0}"

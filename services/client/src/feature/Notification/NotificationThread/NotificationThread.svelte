@@ -55,7 +55,7 @@
           class={theme.text()}
         >
           <CommentText
-            content={item.relatedComment.content}
+            content={item.relatedComment.text}
             isDeleted={item.relatedComment.isDeleted}
           />
         </span>{/if}
@@ -97,7 +97,7 @@
         />
       </span>
       <span>your comment:</span>
-      {group.quotedComment.content.decodeHtmlEntities()}
+      {group.quotedComment.text}
     </div>
   {/if}
 {/snippet}

@@ -5,7 +5,7 @@ import { page } from '@slink/api/Response/Common/ListingMetadata';
 
 const type = z.enum(['comment', 'comment_reply', 'added_to_bookmarks']);
 const reference = z.object({ id, previewUrl: z.string().nullable() });
-const comment = z.object({ id, content: z.string() });
+const comment = z.object({ id, text: z.string() });
 const related = comment.extend({
   isDeleted: z.boolean(),
   referencedComment: comment.nullable(),

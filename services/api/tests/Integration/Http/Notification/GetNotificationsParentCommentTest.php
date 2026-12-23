@@ -56,11 +56,11 @@ final class GetNotificationsParentCommentTest extends HttpTestCase {
 
     $item = $this->fetchItem('comment_reply', $replyId);
 
-    self::assertSame(['id' => $parentId, 'content' => 'owner original words'], $item['relatedComment']['referencedComment']);
+    self::assertSame(['id' => $parentId, 'text' => 'owner original words'], $item['relatedComment']['referencedComment']);
   }
 
   #[Test]
-  public function quotedParentMatchesTheCommentsApiDisplayContent(): void {
+  public function quotedParentMatchesTheCommentsApi(): void {
     $this->seedActors();
     $parentId = $this->postComment($this->ownerToken, $this->imageId, 'Tom & "Jerry" <3');
     $replyId = $this->postComment($this->nonOwnerToken, $this->imageId, 'reply text', $parentId);
@@ -68,12 +68,12 @@ final class GetNotificationsParentCommentTest extends HttpTestCase {
     $item = $this->fetchItem('comment_reply', $replyId);
 
     self::assertSame(
-      $this->fetchCommentsApiParentContent($replyId),
-      $item['relatedComment']['referencedComment']['content'],
+      $this->fetchCommentsApiParentText($replyId),
+      $item['relatedComment']['referencedComment']['text'],
     );
   }
 
-  private function fetchCommentsApiParentContent(string $replyId): string {
+  private function fetchCommentsApiParentText(string $replyId): string {
     $status = $this->apiRequest('GET', \sprintf('/api/image/%s/comments?limit=100', $this->imageId), $this->ownerToken);
     self::assertSame(200, $status, 'Fetch comments failed: ' . (string) $this->client->getResponse()->getContent());
 
@@ -85,10 +85,10 @@ final class GetNotificationsParentCommentTest extends HttpTestCase {
         continue;
       }
 
-      /** @var array{displayContent: string} $parent */
+      /** @var array{text: string} $parent */
       $parent = $comment['referencedComment'];
 
-      return $parent['displayContent'];
+      return $parent['text'];
     }
 
     self::fail(\sprintf('No comment %s in the comments API.', $replyId));
@@ -131,7 +131,7 @@ final class GetNotificationsParentCommentTest extends HttpTestCase {
     $page = $this->fetchNotifications('?page=2&limit=1');
 
     self::assertCount(1, $page);
-    self::assertSame(['id' => $parentId, 'content' => 'owner original words'], $page[0]['relatedComment']['referencedComment']);
+    self::assertSame(['id' => $parentId, 'text' => 'owner original words'], $page[0]['relatedComment']['referencedComment']);
   }
 
   #[Test]

@@ -8,7 +8,6 @@ use Doctrine\ORM\Mapping as ORM;
 use Slink\Comment\Infrastructure\ReadModel\Repository\CommentRepository;
 use Slink\Image\Infrastructure\ReadModel\View\ImageView;
 use Slink\Shared\Domain\ValueObject\Date\DateTime;
-use Slink\Shared\Infrastructure\Attribute\Sanitize;
 use Slink\Shared\Infrastructure\Persistence\ReadModel\AbstractView;
 use Slink\User\Infrastructure\ReadModel\View\UserView;
 use Symfony\Component\Serializer\Attribute\Groups;
@@ -40,8 +39,6 @@ class CommentView extends AbstractView {
     private readonly UserView $user,
 
     #[ORM\Column(type: 'text')]
-    #[Groups(['public'])]
-    #[Sanitize]
     private string $content,
 
     #[ORM\Column(type: 'datetime_immutable')]
@@ -110,7 +107,7 @@ class CommentView extends AbstractView {
         'displayName' => $author->getDisplayName(),
       ],
       'isDeleted' => $this->referencedComment->isDeleted(),
-      'displayContent' => $this->referencedComment->getDisplayContent(),
+      'text' => $this->referencedComment->getText(),
     ];
   }
 
@@ -119,8 +116,8 @@ class CommentView extends AbstractView {
   }
 
   #[Groups(['public'])]
-  #[SerializedName('displayContent')]
-  public function getDisplayContent(): string {
+  #[SerializedName('text')]
+  public function getText(): string {
     if ($this->isDeleted()) {
       return '[deleted]';
     }

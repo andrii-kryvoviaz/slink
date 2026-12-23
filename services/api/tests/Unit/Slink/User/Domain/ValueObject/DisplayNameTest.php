@@ -120,23 +120,6 @@ final class DisplayNameTest extends TestCase {
 
   #[Test]
   #[Group('sc-1142')]
-  public function itSanitizesMaximumLengthDisplayNameWithApostropheToItsEscapedForm(): void {
-    $sanitized = DisplayName::fromString("Siobhan O'Callaghan-Fitzgerald")->sanitize();
-
-    $this->assertInstanceOf(DisplayName::class, $sanitized);
-    $this->assertSame('Siobhan O&apos;Callaghan-Fitzgerald', $sanitized->toString());
-  }
-
-  #[Test]
-  #[Group('sc-1142')]
-  public function itSanitizesDisplayNameWithoutSpecialCharactersToAnEqualValue(): void {
-    $sanitized = DisplayName::fromString('Jean-Claude Van Damme')->sanitize();
-
-    $this->assertSame('Jean-Claude Van Damme', $sanitized->toString());
-  }
-
-  #[Test]
-  #[Group('sc-1142')]
   public function itKeepsStrictLengthCheckOnRawInputThatLooksEscaped(): void {
     $this->expectException(InvalidDisplayNameException::class);
     $this->expectExceptionMessage('Display name must be at most 30 characters long');
@@ -147,10 +130,8 @@ final class DisplayNameTest extends TestCase {
   #[Test]
   #[Group('sc-1142')]
   #[DataProvider('provideShortMultibyteValues')]
-  public function itSanitizesShortMultibyteDisplayNameToAnEqualValue(string $value): void {
-    $sanitized = DisplayName::fromString($value)->sanitize();
-
-    $this->assertSame($value, $sanitized->toString());
+  public function itAcceptsShortMultibyteDisplayName(string $value): void {
+    $this->assertSame($value, DisplayName::fromString($value)->toString());
   }
 
   /**

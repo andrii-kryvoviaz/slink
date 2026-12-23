@@ -53,8 +53,6 @@ declare global {
 
   interface String {
     capitalizeFirstLetter(): string;
-    toFormattedHtml(): string;
-    decodeHtmlEntities(): string;
   }
 }
 

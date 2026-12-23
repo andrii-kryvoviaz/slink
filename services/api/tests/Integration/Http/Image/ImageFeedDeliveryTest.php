@@ -11,8 +11,6 @@ use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Slink\Image\Domain\ValueObject\ImageAttributes;
 use Slink\Image\Infrastructure\ReadModel\View\ImageView;
-use Slink\Shared\Domain\Contract\TopicInterface;
-use Slink\Shared\Domain\Service\ServerSentEventPublisherInterface;
 use Slink\Shared\Infrastructure\Service\MercureServerSentEventPublisher;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Component\Console\Input\ArrayInput;
@@ -21,6 +19,7 @@ use Symfony\Component\Messenger\Envelope;
 use Symfony\Component\Messenger\Transport\Serialization\SerializerInterface;
 use Symfony\Component\Messenger\Transport\TransportFactoryInterface;
 use Symfony\Component\Messenger\Transport\TransportInterface;
+use Tests\Integration\Http\Double\RecordingFeedPublisher;
 use Tests\Integration\Http\HttpTestCase;
 
 #[Group('feed-delivery')]
@@ -72,7 +71,9 @@ final class ImageFeedDeliveryTest extends HttpTestCase {
     self::assertStringNotContainsString('current caption', (string) $this->connection()->fetchOne('SELECT body FROM message_queue'));
     $this->consumeOne();
     $this->assertPublished('image_updated', $imageId);
-    self::assertStringContainsString('current caption', json_encode($this->publisher->messages, JSON_THROW_ON_ERROR));
+    $published = json_encode($this->publisher->messages, JSON_THROW_ON_ERROR);
+    self::assertStringContainsString('current caption', $published);
+    self::assertStringNotContainsString('description', $published);
 
     $this->change($imageId, false);
     $this->consumeOne();
@@ -612,28 +613,6 @@ final class ImageFeedDeliveryTest extends HttpTestCase {
     self::assertArrayHasKey('position', $message['data']['image']);
   }
 
-}
-
-final class RecordingFeedPublisher implements ServerSentEventPublisherInterface {
-  /** @var list<array{topic: string, data: array<string, mixed>, private: bool}> */
-  public array $messages = [];
-  public bool $fail = false;
-  public bool $killAfterPublish = false;
-  public ?string $journal = null;
-
-  public function publish(TopicInterface $topic, array $data, bool $private = false): void {
-    if ($this->fail) {
-      throw new \RuntimeException('Mercure unavailable');
-    }
-    $message = ['topic' => (string) $topic, 'data' => $data, 'private' => $private];
-    $this->messages[] = $message;
-    if ($this->journal !== null) {
-      file_put_contents($this->journal, json_encode($message, JSON_THROW_ON_ERROR));
-    }
-    if ($this->killAfterPublish) {
-      posix_kill(posix_getpid(), SIGKILL);
-    }
-  }
 }
 
 final class FiniteQueueWriter {

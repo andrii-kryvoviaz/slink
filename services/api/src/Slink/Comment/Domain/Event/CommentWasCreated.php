@@ -29,7 +29,7 @@ final readonly class CommentWasCreated implements SerializablePayload {
       'image' => $this->imageId->toString(),
       'user' => $this->userId->toString(),
       'referencedCommentId' => $this->referencedCommentId?->toString(),
-      'content' => $this->content->toString(),
+      'text' => $this->content->toString(),
       'createdAt' => $this->createdAt->toString(),
     ];
   }
@@ -43,7 +43,7 @@ final readonly class CommentWasCreated implements SerializablePayload {
       ID::fromString($payload['image']),
       ID::fromString($payload['user']),
       isset($payload['referencedCommentId']) ? ID::fromString($payload['referencedCommentId']) : null,
-      CommentContent::fromStored($payload['content']),
+      CommentContent::fromString($payload['text']),
       DateTime::fromString($payload['createdAt']),
     );
   }
