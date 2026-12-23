@@ -97,7 +97,7 @@
         />
       </span>
       <span>your comment:</span>
-      {group.quotedComment.content}
+      {group.quotedComment.content.decodeHtmlEntities()}
     </div>
   {/if}
 {/snippet}

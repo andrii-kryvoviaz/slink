@@ -43,7 +43,7 @@ final readonly class CommentWasCreated implements SerializablePayload {
       ID::fromString($payload['image']),
       ID::fromString($payload['user']),
       isset($payload['referencedCommentId']) ? ID::fromString($payload['referencedCommentId']) : null,
-      CommentContent::fromString($payload['content']),
+      CommentContent::fromStored($payload['content']),
       DateTime::fromString($payload['createdAt']),
     );
   }

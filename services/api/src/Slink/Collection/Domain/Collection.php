@@ -103,7 +103,10 @@ final class Collection extends AbstractAggregateRoot implements OwnerAwareInterf
   public function reorderItems(array $orderedItemIds): void {
     $this->recordThat(new CollectionItemsWereReordered(
       $this->aggregateRootId(),
-      $orderedItemIds,
+      array_map(
+        static fn(CollectionItem $item): string => $item->getItemId()->toString(),
+        $this->items->reorder($orderedItemIds)->getItems(),
+      ),
     ));
   }
 

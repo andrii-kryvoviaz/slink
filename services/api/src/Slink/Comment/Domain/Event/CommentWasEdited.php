@@ -34,7 +34,7 @@ final readonly class CommentWasEdited implements SerializablePayload {
   public static function fromPayload(array $payload): static {
     return new self(
       ID::fromString($payload['id']),
-      CommentContent::fromString($payload['content']),
+      CommentContent::fromStored($payload['content']),
       DateTime::fromString($payload['updatedAt']),
     );
   }

@@ -21,7 +21,7 @@ final readonly class CollectionName extends AbstractValueObject {
   public static function fromString(string $name): self {
     $trimmed = trim($name);
 
-    if (empty($trimmed)) {
+    if ($trimmed === '') {
       throw new InvalidArgumentException('Collection name cannot be empty', 'name');
     }
 
@@ -30,6 +30,13 @@ final readonly class CollectionName extends AbstractValueObject {
     }
 
     return new self($trimmed);
+  }
+
+  public function withSuffix(int $suffix): self {
+    $tail = sprintf(' (%d)', $suffix);
+    $head = mb_substr($this->value, 0, self::MAX_LENGTH - mb_strlen($tail));
+
+    return new self(rtrim($head) . $tail);
   }
 
   public function getValue(): string {

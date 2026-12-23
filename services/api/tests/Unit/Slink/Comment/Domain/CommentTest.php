@@ -142,6 +142,16 @@ final class CommentTest extends TestCase {
     $this->assertFalse($comment->isOwnedBy($differentUserId));
   }
 
+  #[Test]
+  public function itKeepsSpecialCharactersWhenRestoredFromASnapshot(): void {
+    $content = CommentContent::fromString(\str_repeat('&', 2000));
+    $comment = Comment::create(ID::generate(), ID::generate(), ID::generate(), null, $content);
+
+    $restored = Comment::reconstituteFromSnapshotAndEvents($comment->createSnapshot(), $this->noEvents());
+
+    $this->assertTrue($restored->getContent()->equals($content));
+  }
+
   /**
    * @return \Generator<int, object, void, int<0, max>>
    */
