@@ -110,6 +110,58 @@ test.describe('Explore admin image actions', () => {
     await expect(confirm).toBeHidden();
   });
 
+  test('a live description update keeps the delete confirmation and its choice', async ({
+    page,
+    explorePage,
+    actor,
+  }) => {
+    const owner = await actor('owner');
+    const image = await owner.content.uploadImage({ isPublic: true });
+    const { displayName } = (await owner.users.getMe()).data;
+    const stream = page.waitForResponse((response) => {
+      const url = new URL(response.url());
+      return (
+        url.pathname === '/sse' &&
+        url.searchParams.get('topic') === 'public-feed'
+      );
+    });
+    await page.goto(
+      `/explore?search=${encodeURIComponent(displayName)}&searchBy=user`,
+    );
+    expect((await stream).status()).toBe(200);
+    await expect(explorePage.cardFor(image)).toBeVisible();
+    await explorePage.switchViewMode('List');
+    const row = explorePage.rowFor(image);
+    const remove = page.getByRole('menuitem', { name: 'Delete', exact: true });
+    await explorePage.clickUntil(row.getByLabel('Image actions'), remove);
+    await remove.click();
+    const confirm = page.getByRole('button', {
+      name: 'Delete Image',
+      exact: true,
+    });
+    const erase = page
+      .locator('label', { hasText: 'Remove from storage' })
+      .getByRole('switch');
+    await expect(erase).toHaveAttribute('aria-checked', 'true');
+    await erase.click();
+    await expect(erase).toHaveAttribute('aria-checked', 'false');
+
+    const description = `Changed elsewhere ${Date.now()}`;
+    await owner.content.updateImage(image, { description });
+    await expect(row).toContainText(description);
+
+    await expect(confirm).toBeVisible();
+    await expect(erase).toHaveAttribute('aria-checked', 'false');
+    const deleted = page.waitForRequest(
+      (request) =>
+        request.method() === 'DELETE' &&
+        new URL(request.url()).pathname === `/api/admin/image/${image}`,
+    );
+    await confirm.click();
+    expect((await deleted).postDataJSON()).toEqual({ preserveOnDisk: true });
+    await expect(row).toBeHidden();
+  });
+
   test('an admin makes another user image private', async ({
     page,
     explorePage,

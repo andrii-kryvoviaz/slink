@@ -1,4 +1,4 @@
-import type { Page, Route } from '@playwright/test';
+import type { Page } from '@playwright/test';
 
 import { expect, test } from '../fixtures/auth.fixture';
 import { type Account, unique } from '../helpers/accounts';
@@ -281,7 +281,8 @@ test('removing a shared tag preserves each image’s other assignments', async (
   expect(items.map((item) => item.itemId)).toEqual([second]);
 });
 
-test('batch tag assignment preserves a pending row tag addition', async ({
+test('a batch tag assignment waits for pending row writes and keeps the saved row tag', async ({
+  hold,
   api,
   page,
   historyPage,
@@ -289,7 +290,8 @@ test('batch tag assignment preserves a pending row tag addition', async ({
   const suffix = Date.now();
   const row = `row${suffix}`;
   const batch = `batch${suffix}`;
-  const [image, first, second] = await Promise.all([
+  const [saved, failed, first, second] = await Promise.all([
+    api.content.uploadImage(),
     api.content.uploadImage(),
     api.content.createTag(row),
     api.content.createTag(batch),
@@ -297,36 +299,62 @@ test('batch tag assignment preserves a pending row tag addition', async ({
   await historyPage.useTableView();
   await historyPage.goto();
 
-  const pending = Promise.withResolvers<Route>();
-  const endpoint = `**/api/images/${image}/tags/${first}`;
-  await page.route(endpoint, pending.resolve, { times: 1 });
-  await historyPage.searchRowTags(image, row);
-  await historyPage.rowTagPickerItem(row).click();
-  const route = await pending.promise;
-  let response: ReturnType<typeof waitForReassign>;
-
-  try {
-    expect(route.request().method()).toBe('POST');
+  const tagRow = async (image: string) => {
+    const write = await hold(`**/api/images/${image}/tags/${first}`, 'POST');
+    await historyPage.searchRowTags(image, row);
+    await historyPage.rowTagPickerItem(row).click();
+    await write.started;
     await page.keyboard.press('Escape');
     await expect(historyPage.rowTagPicker).toBeHidden();
-    await historyPage.selectTableRows([image]);
-    await historyPage.searchTagPicker(batch);
-    await historyPage.tagPickerItem(batch).click();
-    response = waitForReassign(page);
-    await historyPage.tagPickerApplyButton.click();
-    await expect(historyPage.tagPickerApplyButton).toBeDisabled();
-  } finally {
-    await route.continue();
-  }
+    return write;
+  };
+  const success = await tagRow(saved);
+  const failure = await tagRow(failed);
+
+  const sent: string[] = [];
+  page.on('request', (request) => {
+    if (
+      request.method() === 'PUT' &&
+      new URL(request.url()).pathname === '/api/images/batch'
+    )
+      sent.push(request.url());
+  });
+  const settled = () =>
+    page.evaluate(() => new Promise<number>(requestAnimationFrame));
+
+  await historyPage.selectTableRows([saved, failed]);
+  await historyPage.searchTagPicker(batch);
+  await historyPage.tagPickerItem(batch).click();
+  const response = waitForReassign(page);
+  await historyPage.tagPickerApplyButton.click();
+  await expect(historyPage.tagPickerApplyButton).toBeDisabled();
+  await settled();
+  expect(sent).toHaveLength(0);
+
+  const rejected = page.waitForResponse(
+    (result) => result.url().includes(failed) && result.status() === 503,
+  );
+  failure.release((route) =>
+    route.fulfill({ status: 503, json: { message: 'Temporary tag failure' } }),
+  );
+  await (await rejected).finished();
+  await settled();
+  expect(sent).toHaveLength(0);
+  success.release();
 
   expect((await response).ok()).toBe(true);
+  expect(sent).toHaveLength(1);
   await expect(historyPage.actionBar).toBeHidden();
-  const table = historyPage.tableRowFor(image);
-  await expect(historyPage.tagBadgeIn(table, row)).toBeVisible();
-  await expect(historyPage.tagBadgeIn(table, batch)).toBeVisible();
-  expect((await api.content.getImageTagIds(image)).sort()).toEqual(
+  const kept = historyPage.tableRowFor(saved);
+  const other = historyPage.tableRowFor(failed);
+  await expect(historyPage.tagBadgeIn(kept, row)).toBeVisible();
+  await expect(historyPage.tagBadgeIn(kept, batch)).toBeVisible();
+  await expect(historyPage.tagBadgeIn(other, batch)).toBeVisible();
+  await expect(historyPage.tagBadgeIn(other, row)).toBeHidden();
+  expect((await api.content.getImageTagIds(saved)).sort()).toEqual(
     [first, second].sort(),
   );
+  expect(await api.content.getImageTagIds(failed)).toEqual([second]);
 });
 
 test.describe('History batch picker drafts', () => {
