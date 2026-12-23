@@ -20,6 +20,9 @@ test.describe('Upload errors', () => {
 
     await uploadPage.uploadNonImageFile();
 
+    await expect(await uploadPage.waitForToast()).toContainText(
+      'Unsupported file format',
+    );
     await expect(uploadPage.successHeading).toBeHidden();
     await expect(uploadPage.multiUploadHeading).toBeHidden();
     await expect(uploadPage.heading).toBeVisible();

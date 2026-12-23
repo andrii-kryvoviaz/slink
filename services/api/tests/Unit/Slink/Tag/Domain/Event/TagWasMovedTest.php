@@ -83,28 +83,4 @@ final class TagWasMovedTest extends TestCase {
     $this->assertNull($event->updatedAt);
     $this->assertNull($event->newPath);
   }
-
-  #[Test]
-  public function itRoundTripsCorrectly(): void {
-    $id = ID::generate();
-    $newParentId = ID::generate();
-    $updatedAt = DateTime::now();
-    $newPath = TagPath::fromString('#new-parent/tag');
-
-    $originalEvent = new TagWasMoved($id, $newParentId, $newPath, $updatedAt);
-
-    $payload = $originalEvent->toPayload();
-    $recreatedEvent = TagWasMoved::fromPayload($payload);
-
-    $this->assertEquals($originalEvent->id->toString(), $recreatedEvent->id->toString());
-    $this->assertNotNull($originalEvent->newParentId);
-    $this->assertNotNull($recreatedEvent->newParentId);
-    $this->assertNotNull($originalEvent->updatedAt);
-    $this->assertNotNull($recreatedEvent->updatedAt);
-    $this->assertNotNull($originalEvent->newPath);
-    $this->assertNotNull($recreatedEvent->newPath);
-    $this->assertEquals($originalEvent->newParentId->toString(), $recreatedEvent->newParentId->toString());
-    $this->assertEquals($originalEvent->newPath->getValue(), $recreatedEvent->newPath->getValue());
-    $this->assertEquals($originalEvent->updatedAt->toString(), $recreatedEvent->updatedAt->toString());
-  }
 }

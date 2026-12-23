@@ -1,7 +1,7 @@
 import { expect, test } from '@e2e/fixtures/auth.fixture';
 import { unique } from '@e2e/helpers/accounts';
 import { provisionUser } from '@e2e/helpers/provisioning';
-import { logOut, signInContext } from '@e2e/helpers/session';
+import { logOut } from '@e2e/helpers/session';
 import {
   createSsoProvider,
   deleteSsoProviders,
@@ -16,7 +16,6 @@ const PREFIX = 'e2e-login-redirect';
 const SSO_LOGIN_PATH = '/profile/sso/login/';
 const SSO_UNAVAILABLE =
   'SSO provider is currently unavailable. Please try again later.';
-const LOGOUT_PATH = '/profile/logout';
 const UNREACHABLE_DISCOVERY_URL = 'http://127.0.0.1:9';
 
 type Provider = { id: string; slug: string; name: string };
@@ -100,6 +99,7 @@ async function expectFullLoginPage(loginPage: LoginPage) {
   await expect(loginPage.usernameInput).toBeVisible();
   await expect(loginPage.passwordInput).toBeVisible();
   await expect(loginPage.submitButton).toBeVisible();
+  await expect(loginPage.noSignInMethodNotice).toHaveCount(0);
 }
 
 function continueWithDivider(page: Page) {
@@ -122,9 +122,10 @@ async function expectSsoOnlyLoginPage(
   await expect(continueWithDivider(page)).toHaveCount(0);
   await expect(signupBanner(page)).toHaveCount(0);
   await expect(signUpLink(page)).toHaveCount(0);
+  await expect(loginPage.noSignInMethodNotice).toHaveCount(0);
 }
 
-async function signIn(
+async function authenticate(
   page: Page,
   loginPage: LoginPage,
   account: { username: string; password: string },
@@ -344,7 +345,7 @@ test.describe('Login gateway', { tag: ['@serial', '@anonymous'] }, () => {
     testUser,
     baseURL,
   }) => {
-    await signIn(page, loginPage, testUser);
+    await authenticate(page, loginPage, testUser);
 
     const other = await createSsoProvider(api, PREFIX);
     const chosen = await createSsoProvider(api, PREFIX);
@@ -416,20 +417,6 @@ test.describe('Login gateway', { tag: ['@serial', '@anonymous'] }, () => {
     expect(new URL(page.url()).pathname).toBe('/profile/login');
     expect(ssoHits).toHaveLength(1);
     await expectFullLoginPage(loginPage);
-  });
-
-  test('the dedicated logout page is gone', async ({
-    page,
-    api,
-    settingsApi,
-  }) => {
-    const chosen = await createSsoProvider(api, PREFIX);
-    await settingsApi.set('user', { autoRedirectProviderId: chosen.id });
-
-    await page.goto(LOGOUT_PATH);
-
-    await expect(logoutHeading(page)).toHaveCount(0);
-    await expect(anySsoLink(page)).toHaveCount(0);
   });
 
   const GUARDED_ROUTES = [
@@ -605,56 +592,33 @@ test.describe('Login gateway for a signed-in user', { tag: '@serial' }, () => {
     expect(locationPath(response, baseURL)).toBe('/profile');
   });
 
-  test('describes the auto-redirect setting without a local bypass hint', async ({
-    api,
-    settingsApi,
-    ssoSettingsPage,
-  }) => {
-    await settingsApi.set('user', { autoRedirectProviderId: null });
-    await createSsoProvider(api, PREFIX);
-
-    await ssoSettingsPage.gotoList();
-
-    await expect(ssoSettingsPage.autoRedirectRow).toContainText(
-      'Skip the login page and send visitors to this provider',
-    );
-    await expect(ssoSettingsPage.autoRedirectRow).not.toContainText('?local');
-    await expect(ssoSettingsPage.autoRedirectRow).not.toContainText(
-      '/profile/login',
-    );
-  });
-
   test('a signed-in member is not sent to the gateway (on)', async ({
     api,
     settingsApi,
-    browser,
+    signIn,
   }) => {
     const provider = await createSsoProvider(api, PREFIX);
     await settingsApi.set('user', { autoRedirectProviderId: provider.id });
 
     const member = unique('member');
     await provisionUser(member);
-    const context = await signInContext(browser, member);
+    const { request } = await signIn(member);
 
-    try {
-      for (const route of ['/admin/dashboard', '/admin/settings/sso']) {
-        const firstHop = await context.request.get(route, {
-          maxRedirects: 0,
-        });
-
-        expect(firstHop.status(), route).toBe(404);
-        expect(firstHop.headers()['location'], route).toBeUndefined();
-      }
-
-      const history = await context.request.get('/history', {
+    for (const route of ['/admin/dashboard', '/admin/settings/sso']) {
+      const firstHop = await request.get(route, {
         maxRedirects: 0,
       });
 
-      expect(history.status()).toBe(200);
-      expect(history.headers()['location']).toBeUndefined();
-    } finally {
-      await context.close();
+      expect(firstHop.status(), route).toBe(404);
+      expect(firstHop.headers()['location'], route).toBeUndefined();
     }
+
+    const history = await request.get('/history', {
+      maxRedirects: 0,
+    });
+
+    expect(history.status()).toBe(200);
+    expect(history.headers()['location']).toBeUndefined();
   });
 
   for (const row of Object.values(settingRows)) {
@@ -758,7 +722,7 @@ test.describe(
       loginPage,
       testUser,
     }) => {
-      await signIn(page, loginPage, testUser);
+      await authenticate(page, loginPage, testUser);
 
       const chosen = await createSsoProvider(api, PREFIX);
       await settingsApi.set('user', {

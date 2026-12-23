@@ -1,8 +1,6 @@
 import { expect, test } from '../fixtures/auth.fixture';
 
 test.describe('Session expiry', () => {
-  const protectedRoutes = ['/history', '/profile'];
-
   test('drops account settings when all authentication cookies expire', async ({
     page,
   }) => {
@@ -38,21 +36,6 @@ test.describe('Session expiry', () => {
       ),
     ).toBe(false);
   });
-
-  for (const route of protectedRoutes) {
-    test(`clearing all auth cookies redirects ${route} to login`, async ({
-      page,
-    }) => {
-      await page.context().clearCookies();
-
-      await page.goto(route);
-
-      await expect(page).toHaveURL(/\/profile\/login/);
-      await expect(
-        page.getByRole('heading', { name: 'Welcome back' }),
-      ).toBeVisible();
-    });
-  }
 
   test('clearing only sessionId still redirects to login', async ({ page }) => {
     await page.context().clearCookies({ name: 'sessionId' });

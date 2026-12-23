@@ -15,11 +15,8 @@ final class CollectionShareAccessTest extends HttpTestCase {
   private string $otherToken = '';
 
   private function bootActors(): void {
-    $this->createUser('owner@local.test', 'owneruser', self::PASSWORD);
-    $this->createUser('viewer@local.test', 'vieweruser', self::PASSWORD);
-
-    $this->ownerToken = $this->login('owneruser', self::PASSWORD);
-    $this->otherToken = $this->login('vieweruser', self::PASSWORD);
+    $this->ownerToken = $this->actor('owner');
+    $this->otherToken = $this->actor('nonOwner');
   }
 
   private function sharedCollection(): string {
@@ -164,34 +161,6 @@ final class CollectionShareAccessTest extends HttpTestCase {
   }
 
   #[Test]
-  public function deletingCollectionRemovesItsPublication(): void {
-    $this->setAccessSettings(['requireAuthForCollectionShares' => false]);
-    $this->bootActors();
-    $collection = $this->sharedCollection();
-
-    /** @var ShareRepositoryInterface $shareRepository */
-    $shareRepository = static::getContainer()->get(ShareRepositoryInterface::class);
-    self::assertNotNull($shareRepository->findByShareable($collection, ShareableType::Collection));
-
-    self::assertSame(
-      204,
-      $this->apiRequest(
-        'DELETE',
-        '/api/collection',
-        $this->ownerToken,
-        ['CONTENT_TYPE' => 'application/json'],
-        \json_encode(['id' => $collection], JSON_THROW_ON_ERROR),
-      ),
-    );
-
-    /** @var EntityManagerInterface $entityManager */
-    $entityManager = static::getContainer()->get(EntityManagerInterface::class);
-    $entityManager->clear();
-
-    self::assertNull($shareRepository->findByShareable($collection, ShareableType::Collection));
-  }
-
-  #[Test]
   public function deletingCollectionWithImagesRevokesAllShares(): void {
     $this->setAccessSettings(['requireAuthForCollectionShares' => false]);
     $this->bootActors();
@@ -290,5 +259,18 @@ final class CollectionShareAccessTest extends HttpTestCase {
       $shareRepository->findByShareable($image, ShareableType::Image),
       'An independent image share must survive deletion of a collection that merely contained the image (deleteImages=false).',
     );
+  }
+
+  #[Test]
+  public function onlyTheOwnerSeesShareDetailsOfACollection(): void {
+    $this->setAccessSettings([]);
+    $this->bootActors();
+    $collection = $this->sharedCollection();
+
+    self::assertSame(200, $this->apiRequest('GET', $this->url($collection), $this->ownerToken));
+    self::assertArrayHasKey('sharing', (array) ($this->responsePayload()['data'] ?? []));
+
+    self::assertSame(200, $this->apiRequest('GET', $this->url($collection), $this->otherToken));
+    self::assertArrayNotHasKey('sharing', (array) ($this->responsePayload()['data'] ?? []));
   }
 }

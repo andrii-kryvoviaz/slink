@@ -68,17 +68,9 @@ final class FormatRoundTripTest extends HttpTestCase {
     return [['svg'], ['ico']];
   }
 
-  private function bootOwner(): void {
-    $this->createUser('format-owner@local.test', 'formatowner', self::PASSWORD);
-    $this->ownerToken = $this->login('formatowner', self::PASSWORD);
-  }
-
   private function bootActors(): void {
-    $this->createUser('format-owner@local.test', 'formatowner', self::PASSWORD);
-    $this->createUser('format-other@local.test', 'formatother', self::PASSWORD);
-
-    $this->ownerToken = $this->login('formatowner', self::PASSWORD);
-    $this->nonOwnerToken = $this->login('formatother', self::PASSWORD);
+    $this->ownerToken = $this->actor('owner');
+    $this->nonOwnerToken = $this->actor('nonOwner');
   }
 
   private function signature(): UrlSignatureInterface {
@@ -218,7 +210,7 @@ final class FormatRoundTripTest extends HttpTestCase {
   #[Test]
   #[DataProvider('allFormatProvider')]
   public function itUploadsEverySupportedFormat(string $format): void {
-    $this->bootOwner();
+    $this->ownerToken = $this->actor('owner');
 
     [$status] = $this->tryUpload($this->ownerToken, $format, false);
 
@@ -235,7 +227,7 @@ final class FormatRoundTripTest extends HttpTestCase {
   #[Test]
   #[DataProvider('forcedConversionProvider')]
   public function itForcesHeicAndTiffToJpegOnUpload(string $format): void {
-    $this->bootOwner();
+    $this->ownerToken = $this->actor('owner');
 
     $imageId = $this->uploadOrSkip($this->ownerToken, $format, false);
     $detail = $this->imageDetail($this->ownerToken, $imageId);
@@ -255,7 +247,7 @@ final class FormatRoundTripTest extends HttpTestCase {
   #[Test]
   #[DataProvider('preservedFormatProvider')]
   public function itStoresOtherFormatsWithoutForcedConversion(string $format): void {
-    $this->bootOwner();
+    $this->ownerToken = $this->actor('owner');
 
     $imageId = $this->uploadOrSkip($this->ownerToken, $format, false);
     $detail = $this->imageDetail($this->ownerToken, $imageId);
@@ -331,7 +323,7 @@ final class FormatRoundTripTest extends HttpTestCase {
   #[DataProvider('passThroughFormatProvider')]
   public function itServesSvgIcoTgaAsPassThrough(string $format): void {
     $this->setAccessSettings(['allowUnauthenticatedAccess' => true]);
-    $this->bootOwner();
+    $this->ownerToken = $this->actor('owner');
 
     [$uploadStatus, , $originalBytes] = $this->tryUpload($this->ownerToken, $format, true);
 
@@ -414,7 +406,7 @@ final class FormatRoundTripTest extends HttpTestCase {
 
   #[Test]
   public function itServesOwnerCroppedAnimatedImageAsWebp(): void {
-    $this->bootOwner();
+    $this->ownerToken = $this->actor('owner');
 
     $bytes = $this->animatedImageBytes('gif', 3, 800, 600);
     $imageId = $this->uploadOrSkip($this->ownerToken, 'gif', false, $bytes);
@@ -437,7 +429,7 @@ final class FormatRoundTripTest extends HttpTestCase {
 
   #[Test]
   public function itKeepsAnimatedWebpAnimatedThroughWidthPreview(): void {
-    $this->bootOwner();
+    $this->ownerToken = $this->actor('owner');
 
     $bytes = $this->animatedImageBytes('webp', 3);
     $imageId = $this->uploadOrSkip($this->ownerToken, 'webp', false, $bytes);
@@ -460,7 +452,7 @@ final class FormatRoundTripTest extends HttpTestCase {
   #[Test]
   #[DataProvider('animatedConversionProvider')]
   public function itPreservesAnimationThroughFormatConversion(string $format, string $target): void {
-    $this->bootOwner();
+    $this->ownerToken = $this->actor('owner');
 
     $bytes = $this->animatedImageBytes($format, 3);
     $imageId = $this->uploadOrSkip($this->ownerToken, $format, false, $bytes);
@@ -487,7 +479,7 @@ final class FormatRoundTripTest extends HttpTestCase {
 
   #[Test]
   public function itIgnoresQualityQueryParameter(): void {
-    $this->bootOwner();
+    $this->ownerToken = $this->actor('owner');
 
     $imageId = $this->uploadOrSkip($this->ownerToken, 'jpeg', false);
 

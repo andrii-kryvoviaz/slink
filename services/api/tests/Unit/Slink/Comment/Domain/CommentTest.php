@@ -142,26 +142,8 @@ final class CommentTest extends TestCase {
     $this->assertFalse($comment->isOwnedBy($differentUserId));
   }
 
-  #[Test]
-  public function itHasCreatedAtTimestamp(): void {
-    $comment = $this->createComment();
-
-    $this->assertInstanceOf(DateTime::class, $comment->getCreatedAt());
-  }
-
-  #[Test]
-  public function itUpdatesContentOnEdit(): void {
-    $comment = $this->createComment();
-    $originalContent = $comment->getContent()->toString();
-
-    $comment->edit(CommentContent::fromString('New content'));
-
-    $this->assertNotEquals($originalContent, $comment->getContent()->toString());
-    $this->assertEquals('New content', $comment->getContent()->toString());
-  }
-
   /**
-   * @return \Generator<int, object, void, int>
+   * @return \Generator<int, object, void, int<0, max>>
    */
   private function noEvents(): \Generator {
     yield from [];

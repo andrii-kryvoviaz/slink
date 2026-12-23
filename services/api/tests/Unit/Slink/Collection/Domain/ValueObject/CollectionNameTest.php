@@ -11,13 +11,6 @@ use Slink\Shared\Domain\Exception\InvalidArgumentException;
 
 final class CollectionNameTest extends TestCase {
   #[Test]
-  public function itCreatesFromString(): void {
-    $name = CollectionName::fromString('My Collection');
-    
-    $this->assertEquals('My Collection', $name->toString());
-  }
-
-  #[Test]
   public function itThrowsExceptionForEmptyName(): void {
     $this->expectException(InvalidArgumentException::class);
     
@@ -52,15 +45,5 @@ final class CollectionNameTest extends TestCase {
     
     $tooLongName = str_repeat('a', 101);
     CollectionName::fromString($tooLongName);
-  }
-
-  #[Test]
-  public function itChecksEquality(): void {
-    $name1 = CollectionName::fromString('My Collection');
-    $name2 = CollectionName::fromString('My Collection');
-    $name3 = CollectionName::fromString('Other Collection');
-    
-    $this->assertTrue($name1->equals($name2));
-    $this->assertFalse($name1->equals($name3));
   }
 }

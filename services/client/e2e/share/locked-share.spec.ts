@@ -44,6 +44,7 @@ test.describe('Password protected share', { tag: '@anonymous' }, () => {
   for (const valid of [true, false]) {
     const result = valid ? 'successful' : 'failed';
     test(`ignores a late ${result} unlock after leaving the locked share`, async ({
+      hold,
       page,
       sharePage,
       api,
@@ -53,42 +54,31 @@ test.describe('Password protected share', { tag: '@anonymous' }, () => {
       await api.shares.setSharePassword(shareId, password);
       await api.shares.publishShare(shareId);
       const endpoint = `**/api/share/${shareId}/unlock`;
-      const held = Promise.withResolvers<void>();
-      const captured = Promise.withResolvers<void>();
-      await page.route(endpoint, async (route) => {
-        const response = await route.fetch();
-        captured.resolve();
-        await held.promise;
-        await route.fulfill({ response });
-      });
+      const unlock = await hold(endpoint, 'POST', { fetched: true });
 
-      try {
-        await sharePage.gotoLocked(shareId);
-        await sharePage.unlock(valid ? password : 'WrongPassword1!');
-        await captured.promise;
+      await sharePage.gotoLocked(shareId);
+      await sharePage.unlock(valid ? password : 'WrongPassword1!');
+      await unlock.started;
 
-        const origin = await page.evaluate(() => performance.timeOrigin);
-        await page.locator('header a[href="/profile/login"]').click();
-        await expect(
-          page.getByRole('heading', { name: 'Welcome back' }),
-        ).toBeVisible();
-        expect(await page.evaluate(() => performance.timeOrigin)).toBe(origin);
+      const origin = await page.evaluate(() => performance.timeOrigin);
+      await page.locator('header a[href="/profile/login"]').click();
+      await expect(
+        page.getByRole('heading', { name: 'Welcome back' }),
+      ).toBeVisible();
+      expect(await page.evaluate(() => performance.timeOrigin)).toBe(origin);
 
-        const completed = page.waitForResponse(endpoint);
-        held.resolve();
-        await (await completed).finished();
-        await page.evaluate(
-          () =>
-            new Promise<void>((resolve) =>
-              requestAnimationFrame(() => resolve()),
-            ),
-        );
-        await expect(page).toHaveURL(/\/profile\/login/);
-        expect(await page.evaluate(() => performance.timeOrigin)).toBe(origin);
-        await expect(page.locator('[data-sonner-toast]')).toHaveCount(0);
-      } finally {
-        held.resolve();
-      }
+      const completed = page.waitForResponse(endpoint);
+      unlock.release();
+      await (await completed).finished();
+      await page.evaluate(
+        () =>
+          new Promise<void>((resolve) =>
+            requestAnimationFrame(() => resolve()),
+          ),
+      );
+      await expect(page).toHaveURL(/\/profile\/login/);
+      expect(await page.evaluate(() => performance.timeOrigin)).toBe(origin);
+      await expect(page.locator('[data-sonner-toast]')).toHaveCount(0);
     });
   }
 });

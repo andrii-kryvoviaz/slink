@@ -86,12 +86,4 @@ class HashMap {
   public function values(): array {
     return array_values($this->_values);
   }
-  
-  /**
-   * @param HashMap $map
-   * @return void
-   */
-  public function merge(HashMap $map): void {
-    $this->_values = array_merge($this->_values, $map->toArray());
-  }
 }

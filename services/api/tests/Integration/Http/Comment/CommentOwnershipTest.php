@@ -14,13 +14,9 @@ final class CommentOwnershipTest extends HttpTestCase {
 
   private function bootActors(): void {
     $this->setAccessSettings([]);
-    $this->createUser('owner@local.test', 'owneruser', self::PASSWORD);
-    $this->createUser('author@local.test', 'authoruser', self::PASSWORD);
-    $this->createUser('nonowner@local.test', 'nonowneruser', self::PASSWORD);
-
-    $this->ownerToken = $this->login('owneruser', self::PASSWORD);
-    $this->authorToken = $this->login('authoruser', self::PASSWORD);
-    $this->nonOwnerToken = $this->login('nonowneruser', self::PASSWORD);
+    $this->ownerToken = $this->actor('owner');
+    $this->authorToken = $this->actor('author');
+    $this->nonOwnerToken = $this->actor('nonOwner');
   }
 
   private function editComment(string $token, string $commentId): int {

@@ -95,14 +95,6 @@ final class Image extends AbstractAggregateRoot implements OwnerAwareInterface {
   }
 
   /**
-   * @param string $extension
-   * @return bool
-   */
-  public function hasExtension(string $extension): bool {
-    return $this->getAttributes()->getExtension() === $extension;
-  }
-
-  /**
    * @return bool
    */
   public function isDeleted(): bool {

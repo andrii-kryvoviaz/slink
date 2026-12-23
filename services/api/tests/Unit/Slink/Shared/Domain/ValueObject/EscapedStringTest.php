@@ -66,25 +66,6 @@ final class EscapedStringTest extends TestCase {
   }
 
   #[Test]
-  public function itHandlesMultipleEncodingAttempts(): void {
-    $original = '<script>alert("xss")</script>';
-    $escaped1 = EscapedString::fromString($original);
-    $escaped2 = EscapedString::fromString($escaped1->getValue());
-    $escaped3 = EscapedString::fromString($escaped2->getValue());
-
-    $this->assertSame($escaped1->getValue(), $escaped2->getValue());
-    $this->assertSame($escaped2->getValue(), $escaped3->getValue());
-  }
-
-  #[Test]
-  public function itPreservesNormalText(): void {
-    $text = 'This is a normal description with some punctuation: Hello, World!';
-    $escaped = EscapedString::fromString($text);
-
-    $this->assertSame($text, $escaped->getValue());
-  }
-
-  #[Test]
   public function itPreservesUnicodeCharacters(): void {
     $text = 'Hello 世界 🌍 Привет';
     $escaped = EscapedString::fromString($text);

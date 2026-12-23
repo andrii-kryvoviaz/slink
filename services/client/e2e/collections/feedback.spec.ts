@@ -1,4 +1,5 @@
 import { expect, test } from '@e2e/fixtures/auth.fixture';
+import type { Route } from '@playwright/test';
 
 test('a failed collection item removal can be retried from the same confirmation', async ({
   api,
@@ -79,8 +80,18 @@ test('a collection item removal succeeds when the follow-up image read fails', a
   expect(await api.content.getCollectionItems(collection)).toEqual([]);
 });
 
+const answers = {
+  success: undefined,
+  failure: (route: Route) =>
+    route.fulfill({
+      status: 503,
+      json: { message: 'Temporary collection failure' },
+    }),
+} as const;
+
 for (const outcome of ['success', 'failure'] as const) {
   test(`a late collection edit ${outcome} cannot notify a reopened editor for the same collection`, async ({
+    hold,
     api,
     page,
     collectionsPage,
@@ -92,54 +103,32 @@ for (const outcome of ['success', 'failure'] as const) {
     await expect(page.locator('html')).toHaveAttribute('data-ready', '');
     await collectionsPage.setViewMode('table');
     await collectionsPage.openEditDialog(id);
-    const release = Promise.withResolvers<void>();
-    const started = Promise.withResolvers<void>();
-    await page.route(
-      '**/api/collection',
-      async (route) => {
-        if (route.request().method() !== 'PATCH') return route.fallback();
-        started.resolve();
-        await release.promise;
-        if (outcome === 'failure') {
-          await route.fulfill({
-            status: 503,
-            json: { message: 'Temporary collection failure' },
-          });
-        } else {
-          await route.continue();
-        }
-      },
-      { times: 1 },
+    const edit = await hold('**/api/collection', 'PATCH');
+    await collectionsPage.editNameInput.fill(`Submitted ${id}`);
+    await collectionsPage.editNameInput.press('Enter');
+    await edit.started;
+    await page
+      .getByRole('dialog')
+      .getByRole('button', { name: 'Close', exact: true })
+      .click();
+    await expect(page.getByRole('dialog')).toBeHidden();
+    await collectionsPage.openEditDialog(id);
+    const draft = `New draft ${id}`;
+    await collectionsPage.editNameInput.fill(draft);
+    const completed = page.waitForResponse(
+      (response) =>
+        new URL(response.url()).pathname === '/api/collection' &&
+        response.request().method() === 'PATCH',
     );
-    try {
-      await collectionsPage.editNameInput.fill(`Submitted ${id}`);
-      await collectionsPage.editNameInput.press('Enter');
-      await started.promise;
+    edit.release(answers[outcome]);
+    await (await completed).finished();
+    await page.evaluate(() => new Promise<number>(requestAnimationFrame));
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await expect(collectionsPage.editNameInput).toHaveValue(draft);
+    expect(
       await page
-        .getByRole('dialog')
-        .getByRole('button', { name: 'Close', exact: true })
-        .click();
-      await expect(page.getByRole('dialog')).toBeHidden();
-      await collectionsPage.openEditDialog(id);
-      const draft = `New draft ${id}`;
-      await collectionsPage.editNameInput.fill(draft);
-      const completed = page.waitForResponse(
-        (response) =>
-          new URL(response.url()).pathname === '/api/collection' &&
-          response.request().method() === 'PATCH',
-      );
-      release.resolve();
-      await (await completed).finished();
-      await page.evaluate(() => new Promise<number>(requestAnimationFrame));
-      await expect(page.getByRole('dialog')).toBeVisible();
-      await expect(collectionsPage.editNameInput).toHaveValue(draft);
-      expect(
-        await page
-          .locator('[data-sonner-toast]:not([data-removed="true"])')
-          .count(),
-      ).toBe(0);
-    } finally {
-      release.resolve();
-    }
+        .locator('[data-sonner-toast]:not([data-removed="true"])')
+        .count(),
+    ).toBe(0);
   });
 }

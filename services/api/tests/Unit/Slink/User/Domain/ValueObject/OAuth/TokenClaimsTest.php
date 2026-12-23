@@ -39,14 +39,6 @@ final class TokenClaimsTest extends TestCase {
 
   #[Test]
   #[Group('sc-1129')]
-  public function itExposesPreferredUsernameClaim(): void {
-    $claims = TokenClaims::fromPayload(['name' => 'Andrii Kryvoviaz', 'preferred_username' => 'andy']);
-
-    $this->assertSame('andy', $claims->getPreferredUsername());
-  }
-
-  #[Test]
-  #[Group('sc-1129')]
   public function itReturnsNullPreferredUsernameWhenClaimIsMissing(): void {
     $claims = TokenClaims::fromPayload(['name' => 'Andrii Kryvoviaz']);
 

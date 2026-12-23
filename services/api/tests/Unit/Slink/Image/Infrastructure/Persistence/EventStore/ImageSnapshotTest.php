@@ -157,30 +157,4 @@ final class ImageSnapshotTest extends TestCase {
     $this->assertEquals($image->aggregateRootId(), $restoredImage->aggregateRootId());
     $this->assertEquals($image->getAttributes()->getViews(), $restoredImage->getAttributes()->getViews());
   }
-
-  #[Test]
-  public function itHandlesUpdatedAttributes(): void {
-    $imageId = ID::generate();
-    $userId = ID::generate();
-    $originalAttributes = ImageAttributes::create('original.jpg', 'Original', true);
-    $metadata = new ImageMetadata(1024, 'image/jpeg', 800, 600);
-
-    $image = Image::create($imageId, $userId, $originalAttributes, $metadata);
-    
-    $updatedAttributes = ImageAttributes::create('updated.jpg', 'Updated description', false);
-    $image->updateAttributes($updatedAttributes);
-
-    $reflection = new \ReflectionClass($image);
-    $createMethod = $reflection->getMethod('createSnapshotState');
-
-    $snapshotState = $createMethod->invoke($image);
-    
-    $restoreMethod = $reflection->getMethod('reconstituteFromSnapshotState');
-
-    $restoredImage = $restoreMethod->invoke(null, $imageId, $snapshotState);
-
-    $this->assertEquals('updated.jpg', $restoredImage->getAttributes()->getFilename());
-    $this->assertEquals('Updated description', $restoredImage->getAttributes()->getDescription());
-    $this->assertFalse($restoredImage->getAttributes()->isPublic());
-  }
 }

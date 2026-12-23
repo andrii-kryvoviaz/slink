@@ -11,13 +11,6 @@ use Slink\Shared\Domain\ValueObject\Date\DateTime;
 
 final class CommentEditPolicyTest extends TestCase {
   #[Test]
-  public function itAllowsEditWithin24Hours(): void {
-    $createdAt = DateTime::now();
-
-    $this->assertTrue(CommentEditPolicy::canEdit($createdAt));
-  }
-
-  #[Test]
   public function itAllowsEditAt23Hours(): void {
     $createdAt = DateTime::now()->modify('-23 hours');
 

@@ -6,7 +6,6 @@ namespace Unit\UI\Http\Rest\EventSubscriber;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
-use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Slink\Settings\Domain\Provider\ConfigurationProviderInterface;
 use Slink\Shared\Domain\Exception\DemoForbiddenException;
@@ -14,6 +13,7 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Event\RequestEvent;
 use Symfony\Component\HttpKernel\HttpKernelInterface;
 use Symfony\Component\HttpKernel\KernelEvents;
+use Tests\Support\MemoryProvider;
 use UI\Http\Rest\EventSubscriber\DemoProtectionSubscriber;
 
 final class DemoProtectionSubscriberTest extends TestCase {
@@ -48,12 +48,7 @@ final class DemoProtectionSubscriberTest extends TestCase {
   #[Test]
   #[DataProvider('forbiddenMethodsProvider')]
   public function itThrowsExceptionForForbiddenMethodsInDemoMode(string $method): void {
-    $configurationProvider = $this->createMock(ConfigurationProviderInterface::class);
-    $configurationProvider
-      ->expects($this->once())
-      ->method('get')
-      ->with('demo.enabled')
-      ->willReturn(true);
+    $configurationProvider = new MemoryProvider(['demo.enabled' => true]);
 
     $subscriber = new DemoProtectionSubscriber($configurationProvider);
 

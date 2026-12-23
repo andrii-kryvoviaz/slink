@@ -12,14 +12,6 @@ use Slink\User\Domain\ValueObject\OAuth\SubjectId;
 final class SubjectIdTest extends TestCase {
 
   #[Test]
-  public function itCreatesFromValidString(): void {
-    $subjectId = SubjectId::fromString('abc-123');
-
-    $this->assertInstanceOf(SubjectId::class, $subjectId);
-    $this->assertSame('abc-123', $subjectId->toString());
-  }
-
-  #[Test]
   public function itThrowsOnEmptyString(): void {
     $this->expectException(InvalidValueObjectException::class);
     $this->expectExceptionMessage('Invalid SubjectId: cannot be empty');

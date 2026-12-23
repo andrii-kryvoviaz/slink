@@ -32,12 +32,6 @@ final class ShareXConfigTest extends HttpTestCase {
     return $this->client->getResponse()->getStatusCode();
   }
 
-  private function bootOwner(): string {
-    $this->createUser('sharex-config-owner@local.test', 'sharexconfigowner', self::PASSWORD);
-
-    return $this->login('sharexconfigowner', self::PASSWORD);
-  }
-
   #[Test]
   public function anonymousRequestIsRejected(): void {
     self::assertSame(401, $this->requestConfig(null, ['apiKey' => 'sk_anonymous']));
@@ -45,21 +39,21 @@ final class ShareXConfigTest extends HttpTestCase {
 
   #[Test]
   public function missingApiKeyFailsValidation(): void {
-    $token = $this->bootOwner();
+    $token = $this->actor('owner');
 
     self::assertSame(422, $this->requestConfig($token, []));
   }
 
   #[Test]
   public function overlongApiKeyFailsValidation(): void {
-    $token = $this->bootOwner();
+    $token = $this->actor('owner');
 
     self::assertSame(422, $this->requestConfig($token, ['apiKey' => \str_repeat('a', 256)]));
   }
 
   #[Test]
   public function overlongBaseUrlFailsValidation(): void {
-    $token = $this->bootOwner();
+    $token = $this->actor('owner');
     $apiKey = $this->createApiKey($token);
 
     self::assertSame(422, $this->requestConfig($token, [
@@ -70,18 +64,17 @@ final class ShareXConfigTest extends HttpTestCase {
 
   #[Test]
   public function unknownApiKeyIsNotFound(): void {
-    $token = $this->bootOwner();
+    $token = $this->actor('owner');
 
     self::assertSame(404, $this->requestConfig($token, ['apiKey' => 'sk_unknown_key']));
   }
 
   #[Test]
   public function apiKeyOfAnotherUserIsNotFound(): void {
-    $ownerToken = $this->bootOwner();
+    $ownerToken = $this->actor('owner');
     $ownerKey = $this->createApiKey($ownerToken);
 
-    $this->createUser('sharex-config-other@local.test', 'sharexconfigother', self::PASSWORD);
-    $otherToken = $this->login('sharexconfigother', self::PASSWORD);
+    $otherToken = $this->actor('nonOwner');
 
     self::assertSame(404, $this->requestConfig($otherToken, ['apiKey' => $ownerKey['key']]));
   }
@@ -89,7 +82,7 @@ final class ShareXConfigTest extends HttpTestCase {
   #[Test]
   public function expiredApiKeyIsNotFound(): void {
     $clock = self::mockTime();
-    $token = $this->bootOwner();
+    $token = $this->actor('owner');
     $apiKey = $this->createApiKey($token, $this->futureIso(1));
 
     $clock->sleep(2);
@@ -99,7 +92,7 @@ final class ShareXConfigTest extends HttpTestCase {
 
   #[Test]
   public function generatedConfigMatchesShareXContract(): void {
-    $token = $this->bootOwner();
+    $token = $this->actor('owner');
     $apiKey = $this->createApiKey($token);
 
     $status = $this->requestConfig($token, ['apiKey' => $apiKey['key'], 'baseUrl' => self::BASE_URL]);

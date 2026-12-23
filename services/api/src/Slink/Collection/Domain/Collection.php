@@ -152,10 +152,6 @@ final class Collection extends AbstractAggregateRoot implements OwnerAwareInterf
     return $this->items;
   }
 
-  public function getItemCount(): int {
-    return $this->items->count();
-  }
-
   public function getCreatedAt(): DateTime {
     return $this->createdAt;
   }

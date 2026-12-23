@@ -39,28 +39,4 @@ final class GetApiKeysControllerTest extends TestCase {
     $this->assertInstanceOf(ApiResponse::class, $response);
     $this->assertEquals(200, $response->getStatusCode());
   }
-
-  public function testItReturnsEmptyApiKeysArray(): void {
-    $userId = 'user-456';
-    
-    $queryBus = $this->createMock(QueryBusInterface::class);
-    $queryBus->expects($this->once())
-      ->method('ask')
-      ->willReturn([]);
-    
-    $controller = new GetApiKeysController();
-    
-    $reflection = new \ReflectionClass($controller);
-    $property = $reflection->getProperty('queryBus');
-
-    $property->setValue($controller, $queryBus);
-    
-    $user = $this->createStub(JwtUser::class);
-    $user->method('getIdentifier')->willReturn($userId);
-    
-    $response = $controller->__invoke($user);
-    
-    $this->assertInstanceOf(ApiResponse::class, $response);
-    $this->assertEquals(200, $response->getStatusCode());
-  }
 }

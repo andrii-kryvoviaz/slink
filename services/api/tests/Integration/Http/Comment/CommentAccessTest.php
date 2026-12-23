@@ -14,13 +14,9 @@ final class CommentAccessTest extends HttpTestCase {
   private string $shareViewerToken = '';
 
   private function bootActors(): void {
-    $this->createUser('owner@local.test', 'owneruser', self::PASSWORD);
-    $this->createUser('nonowner@local.test', 'nonowneruser', self::PASSWORD);
-    $this->createUser('shareviewer@local.test', 'shareviewer', self::PASSWORD);
-
-    $this->ownerToken = $this->login('owneruser', self::PASSWORD);
-    $this->nonOwnerToken = $this->login('nonowneruser', self::PASSWORD);
-    $this->shareViewerToken = $this->login('shareviewer', self::PASSWORD);
+    $this->ownerToken = $this->actor('owner');
+    $this->nonOwnerToken = $this->actor('nonOwner');
+    $this->shareViewerToken = $this->actor('shareViewer');
   }
 
   private function commentsUrl(string $imageId): string {

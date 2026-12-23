@@ -10,12 +10,6 @@ use Tests\Integration\Http\HttpTestCase;
 final class PublicImageByIdAccessTest extends HttpTestCase {
   private string $ownerToken = '';
 
-  private function bootActors(): void {
-    $this->createUser('owner@local.test', 'owneruser', self::PASSWORD);
-
-    $this->ownerToken = $this->login('owneruser', self::PASSWORD);
-  }
-
   private function url(string $imageId): string {
     return \sprintf('/api/image/%s/public', $imageId);
   }
@@ -34,7 +28,7 @@ final class PublicImageByIdAccessTest extends HttpTestCase {
       'allowUnauthenticatedAccess' => true,
       'requireAuthForMediaShares' => false,
     ]);
-    $this->bootActors();
+    $this->ownerToken = $this->actor('owner');
     $image = $this->uploadImage($this->ownerToken, true);
 
     $status = $this->apiRequest(
@@ -62,7 +56,7 @@ final class PublicImageByIdAccessTest extends HttpTestCase {
       'allowUnauthenticatedAccess' => true,
       'requireAuthForMediaShares' => false,
     ]);
-    $this->bootActors();
+    $this->ownerToken = $this->actor('owner');
     $image = $this->sharedImage();
 
     self::assertSame(404, $this->apiRequest('GET', $this->url($image)));
@@ -74,7 +68,7 @@ final class PublicImageByIdAccessTest extends HttpTestCase {
       'allowUnauthenticatedAccess' => false,
       'requireAuthForMediaShares' => false,
     ]);
-    $this->bootActors();
+    $this->ownerToken = $this->actor('owner');
     $image = $this->sharedImage();
 
     self::assertSame(401, $this->apiRequest('GET', $this->url($image)));
@@ -86,7 +80,7 @@ final class PublicImageByIdAccessTest extends HttpTestCase {
       'allowUnauthenticatedAccess' => true,
       'requireAuthForMediaShares' => false,
     ]);
-    $this->bootActors();
+    $this->ownerToken = $this->actor('owner');
     $image = $this->uploadImage($this->ownerToken, false);
 
     self::assertSame(404, $this->apiRequest('GET', $this->url($image)));
@@ -98,7 +92,7 @@ final class PublicImageByIdAccessTest extends HttpTestCase {
       'allowUnauthenticatedAccess' => true,
       'requireAuthForMediaShares' => false,
     ]);
-    $this->bootActors();
+    $this->ownerToken = $this->actor('owner');
 
     $image = $this->uploadImage($this->ownerToken, false);
     $this->createImageShare($this->ownerToken, $image);
@@ -112,7 +106,7 @@ final class PublicImageByIdAccessTest extends HttpTestCase {
       'allowUnauthenticatedAccess' => false,
       'requireAuthForMediaShares' => false,
     ]);
-    $this->bootActors();
+    $this->ownerToken = $this->actor('owner');
     $image = $this->uploadImage($this->ownerToken, true);
 
     self::assertSame(200, $this->apiRequest('GET', $this->url($image), $this->ownerToken));

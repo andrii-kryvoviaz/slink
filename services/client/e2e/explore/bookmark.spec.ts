@@ -1,9 +1,16 @@
 import { expect, test } from '@e2e/fixtures/auth.fixture';
 import { openers } from '@e2e/pages/MediaFeedPage';
+import type { Route } from '@playwright/test';
+
+const answers = {
+  success: undefined,
+  failure: (route: Route) => route.fulfill({ status: 500, body: '{}' }),
+} as const;
 
 test.describe('Explore bookmark', () => {
   for (const outcome of ['success', 'failure'] as const) {
     test(`a fresh description survives a pending bookmark ${outcome}`, async ({
+      hold,
       actor,
       explorePage,
       page,
@@ -29,40 +36,23 @@ test.describe('Explore bookmark', () => {
       await openers(explorePage.cardFor(imageId)).click();
       const post = explorePage.viewer.locator(`[data-post-id="${imageId}"]`);
       const bookmark = post.locator('button[aria-pressed]');
-      const path = `**/api/image/${imageId}/bookmark`;
-      const release = Promise.withResolvers<void>();
-      await page.route(
-        path,
-        async (route) => {
-          await release.promise;
-          if (outcome === 'failure') {
-            await route.fulfill({ status: 500, body: '{}' });
-            return;
-          }
-          await route.continue();
-        },
-        { times: 1 },
-      );
+      const save = await hold(`**/api/image/${imageId}/bookmark`, 'POST');
 
-      try {
-        const request = page.waitForRequest(path);
-        await bookmark.click();
-        await request;
-        await owner.content.updateImage(imageId, {
-          description: description.after,
-        });
-        await explorePage.closeViewer();
-        await page.getByRole('link', { name: 'History', exact: true }).click();
-        await page.waitForURL('**/history');
-        await page.goBack();
-        await expect(page).toHaveURL(/[?&]searchBy=user\b/);
-        await openers(explorePage.cardFor(imageId)).click();
-        await expect(
-          post.getByText(description.after, { exact: true }),
-        ).toBeVisible();
-      } finally {
-        release.resolve();
-      }
+      await bookmark.click();
+      await save.started;
+      await owner.content.updateImage(imageId, {
+        description: description.after,
+      });
+      await explorePage.closeViewer();
+      await page.getByRole('link', { name: 'History', exact: true }).click();
+      await page.waitForURL('**/history');
+      await page.goBack();
+      await expect(page).toHaveURL(/[?&]searchBy=user\b/);
+      await openers(explorePage.cardFor(imageId)).click();
+      await expect(
+        post.getByText(description.after, { exact: true }),
+      ).toBeVisible();
+      save.release(answers[outcome]);
 
       await expect(bookmark).toBeEnabled();
       await expect(bookmark).toHaveAttribute(
@@ -76,6 +66,7 @@ test.describe('Explore bookmark', () => {
   }
 
   test('shares an optimistic bookmark and pending state between card and viewer', async ({
+    hold,
     actor,
     explorePage,
     page,
@@ -91,27 +82,14 @@ test.describe('Explore bookmark', () => {
     const viewer = explorePage.viewer
       .locator(`[data-post-id="${imageId}"]`)
       .locator('button[aria-pressed]');
-    const path = `**/api/image/${imageId}/bookmark`;
-    const release = Promise.withResolvers<void>();
-    await page.route(
-      path,
-      async (route) => {
-        await release.promise;
-        await route.continue();
-      },
-      { times: 1 },
-    );
+    const save = await hold(`**/api/image/${imageId}/bookmark`, 'POST');
 
-    try {
-      const request = page.waitForRequest(path);
-      await viewer.click();
-      await request;
-      await expect(card).toBeDisabled();
-      await expect(card).toHaveAttribute('aria-pressed', 'true');
-      await expect(viewer).toBeDisabled();
-    } finally {
-      release.resolve();
-    }
+    await viewer.click();
+    await save.started;
+    await expect(card).toBeDisabled();
+    await expect(card).toHaveAttribute('aria-pressed', 'true');
+    await expect(viewer).toBeDisabled();
+    save.release();
 
     await expect(card).toBeEnabled();
     await expect(viewer).toBeEnabled();
@@ -119,6 +97,7 @@ test.describe('Explore bookmark', () => {
   });
 
   test('a delayed save stays with its original post after navigating', async ({
+    hold,
     actor,
     explorePage,
     page,
@@ -134,25 +113,12 @@ test.describe('Explore bookmark', () => {
     const first = explorePage.currentPost();
     if (!first) throw new Error('Expected an open post');
     const save = page.locator(`[data-post-id="${first}"] button[aria-pressed]`);
-    const path = `**/api/image/${first}/bookmark`;
-    const release = Promise.withResolvers<void>();
-    await page.route(
-      path,
-      async (route) => {
-        await release.promise;
-        await route.continue();
-      },
-      { times: 1 },
-    );
+    const pending = await hold(`**/api/image/${first}/bookmark`, 'POST');
 
-    try {
-      const request = page.waitForRequest(path);
-      await save.click();
-      expect((await request).method()).toBe('POST');
-      await explorePage.nextItem();
-    } finally {
-      release.resolve();
-    }
+    await save.click();
+    await pending.started;
+    await explorePage.nextItem();
+    pending.release();
 
     await expect(save).toBeEnabled();
     await expect(save).toHaveAttribute('aria-pressed', 'true');

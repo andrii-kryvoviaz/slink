@@ -81,65 +81,7 @@ final class DeleteImageHandlerTest extends TestCase {
   }
 
   #[Test]
-  public function itThrowsNotFoundExceptionForDeletedImage(): void {
-    $this->expectException(NotFoundException::class);
-
-    $userId = '123e4567-e89b-12d3-a456-426614174000';
-    $command = new DeleteImageCommand(false);
-
-    $image = $this->createStub(Image::class);
-    $image->method('aggregateRootVersion')->willReturn(0);
-
-    $imageRepository = $this->createStub(ImageStoreRepositoryInterface::class);
-    $imageRepository->method('get')->willReturn($image);
-
-    $access = $this->createStub(AuthorizationCheckerInterface::class);
-
-    $handler = new DeleteImageHandler($imageRepository, $access);
-    $handler($command, $userId, '123');
-  }
-
-  #[Test]
-  public function itThrowsAccessDeniedForGuestUser(): void {
-    $this->expectException(ForbiddenException::class);
-
-    $command = new DeleteImageCommand(false);
-
-    $image = $this->createStub(Image::class);
-    $image->method('aggregateRootVersion')->willReturn(1);
-
-    $imageRepository = $this->createStub(ImageStoreRepositoryInterface::class);
-    $imageRepository->method('get')->willReturn($image);
-
-    $access = $this->createStub(AuthorizationCheckerInterface::class);
-    $access->method('isGranted')->willReturn(false);
-
-    $handler = new DeleteImageHandler($imageRepository, $access);
-    $handler($command, '', '123');
-  }
-
-  #[Test]
   public function itThrowsAccessDeniedForDifferentUser(): void {
-    $this->expectException(ForbiddenException::class);
-
-    $userId = '123e4567-e89b-12d3-a456-426614174000';
-    $command = new DeleteImageCommand(false);
-
-    $image = $this->createStub(Image::class);
-    $image->method('aggregateRootVersion')->willReturn(1);
-
-    $imageRepository = $this->createStub(ImageStoreRepositoryInterface::class);
-    $imageRepository->method('get')->willReturn($image);
-
-    $access = $this->createStub(AuthorizationCheckerInterface::class);
-    $access->method('isGranted')->willReturn(false);
-
-    $handler = new DeleteImageHandler($imageRepository, $access);
-    $handler($command, $userId, '123');
-  }
-
-  #[Test]
-  public function itThrowsAccessDeniedForImageWithNullUserId(): void {
     $this->expectException(ForbiddenException::class);
 
     $userId = '123e4567-e89b-12d3-a456-426614174000';

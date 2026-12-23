@@ -19,17 +19,9 @@ final class TransformSignatureTest extends HttpTestCase {
   private string $token = '';
   private string $nonOwnerToken = '';
 
-  private function bootUser(): void {
-    $this->createUser('transform-owner@local.test', 'transformowner', self::PASSWORD);
-    $this->token = $this->login('transformowner', self::PASSWORD);
-  }
-
   private function bootActors(): void {
-    $this->createUser('transform-owner@local.test', 'transformowner', self::PASSWORD);
-    $this->createUser('transform-other@local.test', 'transformother', self::PASSWORD);
-
-    $this->token = $this->login('transformowner', self::PASSWORD);
-    $this->nonOwnerToken = $this->login('transformother', self::PASSWORD);
+    $this->token = $this->actor('owner');
+    $this->nonOwnerToken = $this->actor('nonOwner');
   }
 
   private function signature(): UrlSignatureInterface {
@@ -93,22 +85,8 @@ final class TransformSignatureTest extends HttpTestCase {
   }
 
   #[Test]
-  public function signedTransformIsApplied(): void {
-    $this->bootUser();
-    $image = $this->uploadSizedPng($this->token);
-
-    $valid = $this->signature()->sign($image, ['width' => self::TARGET_WIDTH]);
-    $served = $this->fetchContentWithToken(
-      \sprintf('/api/image/%s.png?width=%d&s=%s', $image, self::TARGET_WIDTH, $valid),
-      $this->token,
-    );
-
-    self::assertSame(self::TARGET_WIDTH, $this->decodedWidth($served));
-  }
-
-  #[Test]
   public function ownerUnsignedTransformIsApplied(): void {
-    $this->bootUser();
+    $this->token = $this->actor('owner');
     $image = $this->uploadSizedPng($this->token);
 
     $served = $this->fetchContentWithToken(\sprintf('/api/image/%s.png?width=%d', $image, self::TARGET_WIDTH), $this->token);
@@ -148,7 +126,7 @@ final class TransformSignatureTest extends HttpTestCase {
   #[Test]
   public function guestUnsignedTransformIsNotFound(): void {
     $this->setAccessSettings(['allowUnauthenticatedAccess' => true, 'requireAuthForMediaShares' => false]);
-    $this->bootUser();
+    $this->token = $this->actor('owner');
     $image = $this->uploadSizedPng($this->token);
     $this->publishImageShareWithWidth($image, self::TARGET_WIDTH);
 

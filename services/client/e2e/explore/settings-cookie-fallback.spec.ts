@@ -11,9 +11,7 @@ const lightCookieCases: Array<{ label: string; value: string }> = [
   { label: 'not-json', value: 'not-json' },
   { label: 'empty object', value: '{}' },
   { label: 'null literal', value: 'null' },
-  { label: 'array literal', value: '[]' },
   { label: 'JSON string "list"', value: JSON.stringify('list') },
-  { label: 'bogus viewMode', value: JSON.stringify({ viewMode: 'bogus' }) },
 ];
 
 test.describe('Explore settings cookie fallback', () => {

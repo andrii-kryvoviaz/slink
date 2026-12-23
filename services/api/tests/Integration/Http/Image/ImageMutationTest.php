@@ -10,11 +10,6 @@ use Tests\Integration\Http\HttpTestCase;
 final class ImageMutationTest extends HttpTestCase {
   private string $ownerToken = '';
 
-  private function bootOwner(): void {
-    $this->createUser('mutation-owner@local.test', 'mutationowner', self::PASSWORD);
-    $this->ownerToken = $this->login('mutationowner', self::PASSWORD);
-  }
-
   /**
    * @return array<string, mixed>
    */
@@ -30,7 +25,7 @@ final class ImageMutationTest extends HttpTestCase {
 
   #[Test]
   public function ownerCanUpdateVisibilityAndDescription(): void {
-    $this->bootOwner();
+    $this->ownerToken = $this->actor('owner');
 
     $imageId = $this->uploadImage($this->ownerToken, false);
 
@@ -53,7 +48,7 @@ final class ImageMutationTest extends HttpTestCase {
 
   #[Test]
   public function partialUpdatePreservesUntouchedFields(): void {
-    $this->bootOwner();
+    $this->ownerToken = $this->actor('owner');
 
     $imageId = $this->uploadImage($this->ownerToken, false);
 
@@ -105,7 +100,7 @@ final class ImageMutationTest extends HttpTestCase {
 
   #[Test]
   public function descriptionOnlyUpdateKeepsVisibility(): void {
-    $this->bootOwner();
+    $this->ownerToken = $this->actor('owner');
 
     $imageId = $this->uploadImage($this->ownerToken, true);
 
@@ -119,7 +114,7 @@ final class ImageMutationTest extends HttpTestCase {
 
   #[Test]
   public function visibilityOnlyUpdateKeepsDescription(): void {
-    $this->bootOwner();
+    $this->ownerToken = $this->actor('owner');
 
     $imageId = $this->uploadImage($this->ownerToken, false);
     $path = \sprintf('/api/image/%s', $imageId);
@@ -135,7 +130,7 @@ final class ImageMutationTest extends HttpTestCase {
 
   #[Test]
   public function adminVisibilityOnlyUpdateKeepsDescription(): void {
-    $this->bootOwner();
+    $this->ownerToken = $this->actor('owner');
     $adminToken = $this->bootAdmin();
 
     $imageId = $this->uploadImage($this->ownerToken, false);
@@ -151,7 +146,7 @@ final class ImageMutationTest extends HttpTestCase {
 
   #[Test]
   public function emptyStringClearsAlt(): void {
-    $this->bootOwner();
+    $this->ownerToken = $this->actor('owner');
 
     $imageId = $this->uploadImage($this->ownerToken, true);
 
@@ -180,7 +175,7 @@ final class ImageMutationTest extends HttpTestCase {
 
   #[Test]
   public function ownerCanDeleteImageThenDetailReturnsNotFound(): void {
-    $this->bootOwner();
+    $this->ownerToken = $this->actor('owner');
 
     $imageId = $this->uploadImage($this->ownerToken, true);
 
@@ -188,5 +183,27 @@ final class ImageMutationTest extends HttpTestCase {
     self::assertContains($status, [200, 204], 'Delete failed: ' . (string) $this->client->getResponse()->getContent());
 
     self::assertSame(404, $this->apiRequest('GET', \sprintf('/api/image/%s/detail', $imageId), $this->ownerToken));
+  }
+
+  #[Test]
+  public function updateForcesImagePublicWhenOnlyPublicImagesAreAllowed(): void {
+    $this->ownerToken = $this->actor('owner');
+    $imageId = $this->uploadImage($this->ownerToken, false);
+    $this->saveSettings('image', [
+      'maxSize' => '15M',
+      'stripExifMetadata' => true,
+      'compressionQuality' => 80,
+      'allowOnlyPublicImages' => true,
+    ]);
+
+    self::assertSame(204, $this->apiRequest(
+      'PATCH',
+      \sprintf('/api/image/%s', $imageId),
+      $this->ownerToken,
+      ['CONTENT_TYPE' => 'application/json'],
+      \json_encode(['isPublic' => false], JSON_THROW_ON_ERROR),
+    ));
+
+    self::assertTrue($this->getImageDetail($this->ownerToken, $imageId)['isPublic'] ?? null);
   }
 }

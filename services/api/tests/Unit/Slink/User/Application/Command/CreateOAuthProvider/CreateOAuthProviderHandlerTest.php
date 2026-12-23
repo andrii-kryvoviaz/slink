@@ -6,6 +6,7 @@ namespace Unit\Slink\User\Application\Command\CreateOAuthProvider;
 
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+use Slink\Shared\Domain\ValueObject\ID;
 use Slink\User\Application\Command\CreateOAuthProvider\CreateOAuthProviderCommand;
 use Slink\User\Application\Command\CreateOAuthProvider\CreateOAuthProviderHandler;
 use Slink\User\Domain\Enum\ApprovalPolicy;
@@ -16,6 +17,13 @@ use Slink\User\Domain\OAuthProvider;
 use Slink\User\Domain\Repository\OAuthProviderRepositoryInterface;
 use Slink\User\Domain\Repository\OAuthProviderStoreRepositoryInterface;
 use Slink\User\Domain\Specification\UniqueOAuthProviderSpecificationInterface;
+use Slink\User\Domain\ValueObject\OAuth\ClientId;
+use Slink\User\Domain\ValueObject\OAuth\ClientSecret;
+use Slink\User\Domain\ValueObject\OAuth\DiscoveryUrl;
+use Slink\User\Domain\ValueObject\OAuth\OAuthScopes;
+use Slink\User\Domain\ValueObject\OAuth\OAuthType;
+use Slink\User\Domain\ValueObject\OAuth\ProviderName;
+use Slink\User\Domain\ValueObject\OAuth\ProviderSlug;
 
 final class CreateOAuthProviderHandlerTest extends TestCase {
 
@@ -28,10 +36,11 @@ final class CreateOAuthProviderHandlerTest extends TestCase {
     $repository = $this->createStub(OAuthProviderRepositoryInterface::class);
     $repository->method('getMaxSortOrder')->willReturn(2.0);
 
-    $providerStore = $this->createMock(OAuthProviderStoreRepositoryInterface::class);
-    $providerStore->expects($this->once())
-      ->method('store')
-      ->with($this->isInstanceOf(OAuthProvider::class));
+    $stored = [];
+    $providerStore = $this->createStub(OAuthProviderStoreRepositoryInterface::class);
+    $providerStore->method('store')->willReturnCallback(function (OAuthProvider $provider) use (&$stored): void {
+      $stored = [...$stored, ...$provider->releaseEvents()];
+    });
 
     $handler = new CreateOAuthProviderHandler($providerStore, $uniqueSpec, $repository);
 
@@ -46,9 +55,22 @@ final class CreateOAuthProviderHandlerTest extends TestCase {
       enabled: true,
     );
 
-    $result = $handler($command);
+    $id = $handler($command);
 
-    $this->assertNotEmpty($result);
+    $this->assertEquals([new OAuthProviderWasCreated(
+      id: ID::fromString($id),
+      name: ProviderName::fromString('Google'),
+      slug: ProviderSlug::fromString('google'),
+      type: OAuthType::fromString('oidc'),
+      clientId: ClientId::fromString('client-id-123'),
+      clientSecret: ClientSecret::fromString('client-secret-456'),
+      discoveryUrl: DiscoveryUrl::fromString('https://accounts.google.com/.well-known/openid-configuration'),
+      scopes: OAuthScopes::fromString('openid email profile'),
+      registrationPolicy: RegistrationPolicy::Inherit,
+      approvalPolicy: ApprovalPolicy::Inherit,
+      enabled: true,
+      sortOrder: 3.0,
+    )], $stored);
   }
 
   #[Test]

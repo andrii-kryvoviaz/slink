@@ -4,7 +4,6 @@ import { expect, test } from '../fixtures/auth.fixture';
 import { unique } from '../helpers/accounts';
 import { captureListingRequests } from '../helpers/listingRequests';
 import { provisionUser } from '../helpers/provisioning';
-import { signInContext } from '../helpers/session';
 import { initial } from '../helpers/ssr';
 import { LayoutControls } from '../pages/LayoutControls';
 
@@ -191,7 +190,7 @@ test('a failed tree request never presents a child tag as a root', async ({
 });
 
 test('makes the last tree search result reachable beyond fifty matches', async ({
-  browser,
+  signIn,
 }) => {
   const account = unique('tree');
   const api = await provisionUser(account);
@@ -200,8 +199,7 @@ test('makes the last tree search result reachable beyond fifty matches', async (
   for (let i = 0; i <= limits.page; i++) {
     await api.content.createTag(`${prefix}${String(i).padStart(2, '0')}`);
   }
-  await using context = await signInContext(browser, account);
-  const page = await context.newPage();
+  const page = await signIn(account);
   const layoutControls = new LayoutControls(page);
   await layoutControls.setSettingCookie(
     'table',

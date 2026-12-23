@@ -39,17 +39,4 @@ final class BookmarkWasRemovedTest extends TestCase {
     $this->assertEquals($id->toString(), $event->id->toString());
     $this->assertEquals($removedAt->toString(), $event->removedAt->toString());
   }
-
-  #[Test]
-  public function itRoundTripsPayloadSerialization(): void {
-    $original = new BookmarkWasRemoved(
-      ID::generate(),
-      DateTime::now(),
-    );
-
-    $restored = BookmarkWasRemoved::fromPayload($original->toPayload());
-
-    $this->assertEquals($original->id->toString(), $restored->id->toString());
-    $this->assertEquals($original->removedAt->toString(), $restored->removedAt->toString());
-  }
 }

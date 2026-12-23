@@ -77,29 +77,6 @@ final class GetNotificationsFilterTest extends HttpTestCase {
   }
 
   #[Test]
-  public function typeTotalsAddUpToTheUnfilteredTotal(): void {
-    $this->seedOwnerNotifications();
-
-    $sum = 0;
-    foreach (self::typeTotals() as [$type]) {
-      $sum += $this->fetchPage('?limit=100&type=' . $type)['meta']['total'];
-    }
-
-    self::assertSame(self::NOTIFICATION_COUNT, $sum);
-  }
-
-  #[Test]
-  public function keepsNewestFirstWithinAType(): void {
-    $this->seedOwnerNotifications();
-
-    $timestamps = \array_column(\array_column($this->fetchPage('?limit=100&type=comment_reply')['data'], 'createdAt'), 'timestamp');
-    $sorted = $timestamps;
-    \rsort($sorted);
-
-    self::assertSame($sorted, $timestamps);
-  }
-
-  #[Test]
   public function unreadOnlyExcludesReadNotifications(): void {
     $this->seedOwnerNotifications();
 
@@ -195,16 +172,6 @@ final class GetNotificationsFilterTest extends HttpTestCase {
     self::assertSame(3, $secondPage['meta']['total']);
     self::assertCount(1, $secondPage['data']);
     self::assertCount(3, \array_unique($ids));
-  }
-
-  #[Test]
-  public function noFiltersReturnEverything(): void {
-    $this->seedOwnerNotifications();
-
-    $page = $this->fetchPage('');
-
-    self::assertSame(['page' => 1, 'size' => 20, 'total' => self::NOTIFICATION_COUNT], $this->pagination($page['meta']));
-    self::assertCount(self::NOTIFICATION_COUNT, $page['data']);
   }
 
   /**

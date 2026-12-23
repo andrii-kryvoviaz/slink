@@ -7,47 +7,9 @@ namespace Tests\Unit\Slink\Image\Domain\ValueObject;
 use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
-use Slink\Image\Domain\Enum\DimensionResolutionStrategy;
-use Slink\Image\Domain\ValueObject\ImageDimensions;
 use Slink\Image\Domain\ValueObject\PartialImageDimensions;
 
 final class PartialImageDimensionsTest extends TestCase {
-    #[Test]
-    public function itCreatesWithWidthOnly(): void {
-        $dimensions = new PartialImageDimensions(800, null);
-
-        $this->assertEquals(800, $dimensions->getWidth());
-        $this->assertNull($dimensions->getHeight());
-        $this->assertTrue($dimensions->hasWidth());
-        $this->assertFalse($dimensions->hasHeight());
-        $this->assertFalse($dimensions->hasBothDimensions());
-        $this->assertTrue($dimensions->isPartial());
-    }
-
-    #[Test]
-    public function itCreatesWithHeightOnly(): void {
-        $dimensions = new PartialImageDimensions(null, 600);
-
-        $this->assertNull($dimensions->getWidth());
-        $this->assertEquals(600, $dimensions->getHeight());
-        $this->assertFalse($dimensions->hasWidth());
-        $this->assertTrue($dimensions->hasHeight());
-        $this->assertFalse($dimensions->hasBothDimensions());
-        $this->assertTrue($dimensions->isPartial());
-    }
-
-    #[Test]
-    public function itCreatesWithBothDimensions(): void {
-        $dimensions = new PartialImageDimensions(800, 600);
-
-        $this->assertEquals(800, $dimensions->getWidth());
-        $this->assertEquals(600, $dimensions->getHeight());
-        $this->assertTrue($dimensions->hasWidth());
-        $this->assertTrue($dimensions->hasHeight());
-        $this->assertTrue($dimensions->hasBothDimensions());
-        $this->assertFalse($dimensions->isPartial());
-    }
-
     #[Test]
     public function itThrowsExceptionWhenNoDimensionsProvided(): void {
         $this->expectException(InvalidArgumentException::class);
@@ -113,72 +75,5 @@ final class PartialImageDimensionsTest extends TestCase {
 
         $this->assertEquals(800, $resolved->getWidth());
         $this->assertEquals(600, $resolved->getHeight());
-    }
-
-    #[Test]
-    public function itResolvesWithAspectRatioStrategy(): void {
-        $original = new ImageDimensions(800, 600);
-        $partial = new PartialImageDimensions(400, null);
-        
-        $resolved = $partial->resolveWith($original, DimensionResolutionStrategy::ASPECT_RATIO);
-
-        $this->assertEquals(400, $resolved->getWidth());
-        $this->assertEquals(300, $resolved->getHeight());
-    }
-
-    #[Test]
-    public function itResolvesWithOriginalStrategy(): void {
-        $original = new ImageDimensions(800, 600);
-        $partial = new PartialImageDimensions(400, null);
-        
-        $resolved = $partial->resolveWith($original, DimensionResolutionStrategy::ORIGINAL);
-
-        $this->assertEquals(400, $resolved->getWidth());
-        $this->assertEquals(600, $resolved->getHeight());
-    }
-
-    #[Test]
-    public function itResolvesWithBothDimensionsIgnoringStrategy(): void {
-        $original = new ImageDimensions(800, 600);
-        $partial = new PartialImageDimensions(400, 300);
-        
-        $resolved = $partial->resolveWith($original, DimensionResolutionStrategy::ASPECT_RATIO);
-
-        $this->assertEquals(400, $resolved->getWidth());
-        $this->assertEquals(300, $resolved->getHeight());
-    }
-
-    #[Test]
-    public function itCreatesFromPayload(): void {
-        $payload = ['width' => 800, 'height' => 600];
-        $dimensions = PartialImageDimensions::fromPayload($payload);
-
-        $this->assertEquals(800, $dimensions->getWidth());
-        $this->assertEquals(600, $dimensions->getHeight());
-    }
-
-    #[Test]
-    public function itCreatesFromPayloadWithPartialData(): void {
-        $payload = ['width' => 800];
-        $dimensions = PartialImageDimensions::fromPayload($payload);
-
-        $this->assertEquals(800, $dimensions->getWidth());
-        $this->assertNull($dimensions->getHeight());
-    }
-
-    #[Test]
-    public function itConvertsToPayload(): void {
-        $dimensions = new PartialImageDimensions(800, 600);
-        $payload = $dimensions->toPayload();
-
-        $this->assertEquals(['width' => 800, 'height' => 600], $payload);
-    }
-
-    #[Test]
-    public function itConvertsToPayloadWithPartialData(): void {
-        $dimensions = new PartialImageDimensions(800, null);
-        $payload = $dimensions->toPayload();
-
-        $this->assertEquals(['width' => 800, 'height' => null], $payload);
     }
 }

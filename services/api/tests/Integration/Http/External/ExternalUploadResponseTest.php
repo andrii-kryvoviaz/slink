@@ -10,10 +10,7 @@ use Tests\Integration\Http\HttpTestCase;
 
 final class ExternalUploadResponseTest extends HttpTestCase {
   private function bootOwnerApiKey(): string {
-    $this->createUser('external-upload-owner@local.test', 'externaluploadowner', self::PASSWORD);
-    $token = $this->login('externaluploadowner', self::PASSWORD);
-
-    return $this->createApiKey($token)['key'];
+    return $this->createApiKey($this->actor('owner'))['key'];
   }
 
   /**

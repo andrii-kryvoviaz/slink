@@ -14,21 +14,6 @@ use stdClass;
 final class AbstractEventSourcedAggregateTest extends TestCase {
 
   #[Test]
-  public function itCanRecordMultipleEvents(): void {
-    $aggregate = new ConcreteEventSourcedAggregateForEventTest();
-    $eventRecorder = $this->createMock(EventRecorder::class);
-    $event1 = new stdClass();
-    $event2 = new stdClass();
-
-    $eventRecorder->expects($this->exactly(2))
-      ->method('recordThat');
-
-    $aggregate->setEventRecorder($eventRecorder);
-    $aggregate->testRecordThat($event1);
-    $aggregate->testRecordThat($event2);
-  }
-
-  #[Test]
   public function itRecordsEvents(): void {
     $aggregate = new ConcreteEventSourcedAggregateForEventTest();
     $eventRecorder = $this->createMock(EventRecorder::class);
@@ -40,16 +25,6 @@ final class AbstractEventSourcedAggregateTest extends TestCase {
 
     $aggregate->setEventRecorder($eventRecorder);
     $aggregate->testRecordThat($event);
-  }
-
-  #[Test]
-  public function itSetsEventRecorder(): void {
-    $aggregate = new ConcreteEventSourcedAggregateForEventTest();
-    $eventRecorder = $this->createStub(EventRecorder::class);
-
-    $aggregate->setEventRecorder($eventRecorder);
-
-    $this->assertTrue($aggregate->hasEventRecorder());
   }
 
   #[Test]

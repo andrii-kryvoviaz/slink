@@ -2,7 +2,6 @@
 
 namespace Unit\Slink\User\Domain\ValueObject\Auth;
 
-use DateInterval;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -17,21 +16,14 @@ final class HashedRefreshTokenTest extends TestCase {
    * @throws DateTimeException
    */
   #[Test]
-  public function itCreatesFromHashed(): void {
-    $plainRefreshToken = Uuid::uuid4();
-    $expiresAt = DateTime::now()->add(new DateInterval('PT1H'));
-
-    $hashedRefreshToken = HashedRefreshToken::createFromHashed($plainRefreshToken, $expiresAt->toString());
-    $this->assertInstanceOf(HashedRefreshToken::class, $hashedRefreshToken);
-  }
-
-  /**
-   * @throws DateTimeException
-   */
-  #[Test]
   public function itEncodes(): void {
-    $hashedRefreshToken = $this->createValidHashedRefreshToken();
-    $this->assertInstanceOf(HashedRefreshToken::class, $hashedRefreshToken);
+    $expiresAt = time() + 3600;
+    $token = sprintf('%s.%s', Uuid::uuid4(), $expiresAt);
+
+    $hashedRefreshToken = HashedRefreshToken::encode($token);
+
+    $this->assertSame(hash('sha256', $token), $hashedRefreshToken->toString());
+    $this->assertSame($expiresAt, $hashedRefreshToken->getExpiresAt()->getTimestamp());
   }
 
   /**

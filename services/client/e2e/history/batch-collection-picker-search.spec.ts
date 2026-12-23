@@ -1,11 +1,10 @@
-import type { Browser, BrowserContext, Locator, Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 
-import { expect, test } from '../fixtures/auth.fixture';
+import { type SignIn, expect, test } from '../fixtures/auth.fixture';
 import { type Account, unique } from '../helpers/accounts';
 import type { ApiClient } from '../helpers/api';
 import { FILLER_PATTERN, seedCollectionsAhead } from '../helpers/collections';
 import { provisionUser } from '../helpers/provisioning';
-import { signInContext } from '../helpers/session';
 import { beforeMount, inert, live } from '../helpers/ssr';
 import { CollectionsPage } from '../pages/CollectionsPage';
 import { HistoryPage } from '../pages/HistoryPage';
@@ -31,7 +30,6 @@ const collectionItemIds = async (api: ApiClient, collectionId: string) =>
   );
 
 test.describe('History collection picker search', { tag: '@sc-1000' }, () => {
-  let context: BrowserContext | undefined;
   let account: Account;
   let api: ApiClient;
   let targetId: string;
@@ -46,23 +44,17 @@ test.describe('History collection picker search', { tag: '@sc-1000' }, () => {
     ));
   });
 
-  const openScene = async (browser: Browser): Promise<Scene> => {
+  const openScene = async (signIn: SignIn): Promise<Scene> => {
     const imageId = await api.content.uploadImage();
 
-    context = await signInContext(browser, account);
-    const page = await context.newPage();
+    const page = await signIn(account);
     const historyPage = new HistoryPage(page);
 
     return { page, historyPage, imageId };
   };
 
-  test.afterEach(async () => {
-    await context?.close();
-    context = undefined;
-  });
-
-  const batch = async (browser: Browser) => {
-    const scene = await openScene(browser);
+  const batch = async (signIn: SignIn) => {
+    const scene = await openScene(signIn);
     const { historyPage, imageId } = scene;
     await historyPage.useGridView();
     await historyPage.goto();
@@ -76,9 +68,9 @@ test.describe('History collection picker search', { tag: '@sc-1000' }, () => {
   };
 
   test('reports a failed collection list instead of a failed creation', async ({
-    browser,
+    signIn,
   }) => {
-    const scene = await openScene(browser);
+    const scene = await openScene(signIn);
     const { page, historyPage, imageId } = scene;
     await page.route(
       (url) => url.pathname === '/api/collections',
@@ -103,9 +95,9 @@ test.describe('History collection picker search', { tag: '@sc-1000' }, () => {
   });
 
   test('returns to the batch picker with the new collection available to apply', async ({
-    browser,
+    signIn,
   }) => {
-    const { page, historyPage, imageId } = await batch(browser);
+    const { page, historyPage, imageId } = await batch(signIn);
     const name = `Batch ${Date.now()}`;
     const id = await new CollectionsPage(page).createIn(
       historyPage.collectionPicker,
@@ -121,11 +113,17 @@ test.describe('History collection picker search', { tag: '@sc-1000' }, () => {
   });
 
   test('keeps staged searched collections through the create dialog detour', async ({
-    browser,
+    signIn,
   }) => {
-    const { page, historyPage, imageId } = await batch(browser);
-    await historyPage.searchCollectionPicker(TARGET_COLLECTION);
+    const { page, historyPage, imageId } = await batch(signIn);
     const target = historyPage.collectionPickerItem(TARGET_COLLECTION);
+    await expect(
+      historyPage.collectionPicker
+        .getByRole('button', { name: FILLER_PATTERN })
+        .first(),
+    ).toBeVisible();
+    await expect(target).toHaveCount(0);
+    await historyPage.searchCollectionPicker(TARGET_COLLECTION);
     await expect(target).toHaveAttribute('aria-pressed', 'false');
     await target.click();
     await expect(target).toHaveAttribute('aria-pressed', 'true');
@@ -155,41 +153,10 @@ test.describe('History collection picker search', { tag: '@sc-1000' }, () => {
     expect(await collectionItemIds(api, id)).toContain(imageId);
   });
 
-  test('adds the selected image to a collection found past the first fifty', async ({
-    browser,
-  }) => {
-    const { page, historyPage, imageId } = await batch(browser);
-    await expect(
-      historyPage.collectionPicker
-        .getByRole('button', { name: FILLER_PATTERN })
-        .first(),
-    ).toBeVisible();
-    await expect(
-      historyPage.collectionPickerItem(TARGET_COLLECTION),
-    ).toHaveCount(0);
-
-    await historyPage.searchCollectionPicker(TARGET_COLLECTION);
-
-    const row = historyPage.collectionPickerItem(TARGET_COLLECTION);
-    await expect(row).toBeVisible();
-    await expect(row).toHaveAttribute('aria-pressed', 'false');
-    await expect(
-      historyPage.collectionPicker.getByText('No matches found'),
-    ).toHaveCount(0);
-
-    await row.click();
-
-    const reassign = waitForReassign(page);
-    await historyPage.applyCollectionPicker();
-    expect((await reassign).ok()).toBe(true);
-
-    expect(await collectionItemIds(api, targetId)).toContain(imageId);
-  });
-
   test('keeps failed batch reassignment picks open and retryable after HTTP success', async ({
-    browser,
+    signIn,
   }) => {
-    const { page, historyPage, imageId } = await batch(browser);
+    const { page, historyPage, imageId } = await batch(signIn);
     await historyPage.searchCollectionPicker(TARGET_COLLECTION);
     const row = historyPage.collectionPickerItem(TARGET_COLLECTION);
     await row.click();
@@ -227,9 +194,9 @@ test.describe('History collection picker search', { tag: '@sc-1000' }, () => {
   });
 
   test('lists every collection of the image in the history row after adding a searched one from the row menu', async ({
-    browser,
+    signIn,
   }) => {
-    const { page, historyPage, imageId } = await openScene(browser);
+    const { page, historyPage, imageId } = await openScene(signIn);
     await api.content.addImageToCollection(olderId, imageId);
 
     await historyPage.useTableView();
@@ -265,9 +232,9 @@ test.describe('History collection picker search', { tag: '@sc-1000' }, () => {
   });
 
   test('keeps partially failed batch reassignment picks retryable', async ({
-    browser,
+    signIn,
   }) => {
-    const { page, historyPage, imageId } = await openScene(browser);
+    const { page, historyPage, imageId } = await openScene(signIn);
     const other = await api.content.uploadImage();
     await historyPage.useGridView();
     await historyPage.goto();
@@ -316,9 +283,9 @@ test.describe('History collection picker search', { tag: '@sc-1000' }, () => {
   });
 
   test('insets the batch collection and tag panels from the popover edges', async ({
-    browser,
+    signIn,
   }) => {
-    const { page, historyPage } = await batch(browser);
+    const { page, historyPage } = await batch(signIn);
     const inset = 12;
 
     const smallestInset = async (

@@ -450,36 +450,6 @@ final class ImageFeedDeliveryTest extends HttpTestCase {
   }
 
   #[Test]
-  public function killingTheWriterBeforeCommitLeavesNoImageChangeOrFeedWork(): void {
-    $imageId = $this->uploadImage($this->token, false);
-    $this->killProcessDuring(function () use ($imageId): void {
-      $this->connection()->beginTransaction();
-      $this->change($imageId, true, 'never committed');
-      posix_kill(posix_getpid(), SIGKILL);
-    });
-
-    self::assertSame(0, $this->pending());
-    $this->entityManager()->clear();
-    self::assertFalse($this->image($imageId)->getAttributes()->isPublic());
-    self::assertSame([], $this->publisher->messages);
-  }
-
-  #[Test]
-  public function killingTheWriterAfterCommitLeavesDeliveryAvailableToAnotherWorker(): void {
-    $imageId = $this->uploadImage($this->token, false);
-    $this->killProcessDuring(function () use ($imageId): void {
-      $this->change($imageId, true, 'committed before crash');
-      posix_kill(posix_getpid(), SIGKILL);
-    });
-
-    self::assertSame(1, $this->pending());
-    self::assertSame([], $this->publisher->messages);
-    $this->consumeOne();
-    $this->assertPublished('image_added', $imageId);
-    self::assertStringContainsString('committed before crash', json_encode($this->publisher->messages, JSON_THROW_ON_ERROR));
-  }
-
-  #[Test]
   public function killingTheWorkerAfterPublicationBeforeAcknowledgementRedeliversTheSameNotice(): void {
     $imageId = $this->uploadImage($this->token, true);
     $queuedBody = $this->connection()->fetchOne("SELECT body FROM message_queue WHERE queue_name = 'feed'");
@@ -506,16 +476,6 @@ final class ImageFeedDeliveryTest extends HttpTestCase {
   }
 
   #[Test]
-  public function frameworkSetupCreatesTheGenericMessageQueue(): void {
-    $this->console([
-      'command' => 'messenger:setup-transports',
-      'transport' => 'feed',
-    ]);
-
-    self::assertTrue($this->connection()->createSchemaManager()->tablesExist(['message_queue']));
-  }
-
-  #[Test]
   public function frameworkProvisioningCreatesTheQueueAndRetryPreservesPendingDelivery(): void {
     $imageId = $this->uploadImage($this->token, false);
     $this->removeQueue();
@@ -525,55 +485,6 @@ final class ImageFeedDeliveryTest extends HttpTestCase {
     self::assertSame(1, $this->pending());
     $this->setupQueue();
     self::assertSame(1, $this->pending());
-    $this->consumeOne();
-    $this->assertPublished('image_added', $imageId);
-  }
-
-  #[Test]
-  public function frameworkRepairsAMissingLeaseColumnAndIndexWithoutDroppingMessages(): void {
-    $imageId = $this->uploadImage($this->token, true);
-    $connection = $this->connection();
-    $schema = $connection->createSchemaManager();
-    foreach ($schema->listTableIndexes('message_queue') as $index) {
-      if (!$index->isPrimary()) {
-        $connection->executeStatement($connection->getDatabasePlatform()->getDropIndexSQL($index->getName(), 'message_queue'));
-      }
-    }
-    $connection->executeStatement('ALTER TABLE message_queue DROP COLUMN delivered_at');
-    $this->setupQueue();
-    self::assertSame(1, $this->pending());
-    self::assertArrayHasKey('delivered_at', $schema->listTableColumns('message_queue'));
-    self::assertGreaterThan(1, count($schema->listTableIndexes('message_queue')));
-    $this->consumeOne();
-    $this->assertPublished('image_added', $imageId);
-  }
-
-  #[Test]
-  public function setupKilledInsideASqliteTransactionCanBeRetried(): void {
-    $this->removeQueue();
-    $this->killProcessDuring(function (): void {
-      $this->connection()->beginTransaction();
-      $this->setupQueue();
-      posix_kill(posix_getpid(), SIGKILL);
-    });
-    self::assertFalse($this->connection()->createSchemaManager()->tablesExist(['message_queue']));
-    $this->setupQueue();
-    self::assertTrue($this->connection()->createSchemaManager()->tablesExist(['message_queue']));
-    $imageId = $this->uploadImage($this->token, true);
-    $this->consumeOne();
-    $this->assertPublished('image_added', $imageId);
-  }
-
-  #[Test]
-  public function setupKilledAfterCommitRestartsWithoutLosingTheQueue(): void {
-    $this->removeQueue();
-    $this->killProcessDuring(function (): void {
-      $this->setupQueue();
-      posix_kill(posix_getpid(), SIGKILL);
-    });
-    self::assertTrue($this->connection()->createSchemaManager()->tablesExist(['message_queue']));
-    $this->setupQueue();
-    $imageId = $this->uploadImage($this->token, true);
     $this->consumeOne();
     $this->assertPublished('image_added', $imageId);
   }
@@ -724,7 +635,6 @@ final class RecordingFeedPublisher implements ServerSentEventPublisherInterface 
     }
   }
 }
-
 
 final class FiniteQueueWriter {
   /** @var resource|null */

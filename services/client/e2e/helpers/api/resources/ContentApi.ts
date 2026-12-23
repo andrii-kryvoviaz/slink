@@ -16,6 +16,7 @@ export interface TagNode {
 
 export interface CollectionSummary {
   id: string;
+  name: string;
 }
 
 export interface CollectionItemSummary {
@@ -28,9 +29,15 @@ export class ContentApi {
 
   async listCollections(): Promise<CollectionSummary[]> {
     const data = await this.http.request('GET', '/api/collections');
-    const items = (data?.data ?? data ?? []) as Array<{ id: unknown }>;
+    const items = (data?.data ?? data ?? []) as Array<{
+      id: unknown;
+      name: unknown;
+    }>;
 
-    return items.map((item) => ({ id: String(item.id) }));
+    return items.map(({ id, name }) => ({
+      id: String(id),
+      name: String(name),
+    }));
   }
 
   async getCollection(id: string): Promise<{ status: number; data: unknown }> {
@@ -208,13 +215,6 @@ export class ContentApi {
     return this.http.requestRaw('POST', '/api/tags', body);
   }
 
-  async moveTag(
-    id: string,
-    newParentId: string | null,
-  ): Promise<{ status: number; data: unknown }> {
-    return this.http.requestRaw('PATCH', '/api/tags/move', { id, newParentId });
-  }
-
   async getTagTree(): Promise<TagNode[]> {
     const data = await this.http.request(
       'GET',
@@ -222,12 +222,6 @@ export class ContentApi {
     );
 
     return (data?.data ?? data ?? []) as TagNode[];
-  }
-
-  async getTag(id: string): Promise<TagNode> {
-    const data = await this.http.request('GET', `/api/tags/${id}`);
-
-    return (data?.data ?? data) as TagNode;
   }
 
   async tagImage(imageId: string, tagId: string): Promise<void> {

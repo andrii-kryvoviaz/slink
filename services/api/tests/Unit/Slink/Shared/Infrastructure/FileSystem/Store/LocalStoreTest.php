@@ -133,9 +133,10 @@ final class LocalStoreTest extends TestCase {
   }
 
   #[Test]
-  public function itPurgesWithoutADirectory(): void {
+  public function itPurgesAndClearsWithoutADirectory(): void {
     $this->cache->purge(Key::parse('test-image.jpg'));
 
+    $this->assertSame(0, $this->cache->clear());
     $this->assertDirectoryDoesNotExist($this->cacheDir);
   }
 
@@ -162,11 +163,6 @@ final class LocalStoreTest extends TestCase {
     $this->assertSame(0, $this->cache->clear());
     $this->assertDirectoryExists($this->cacheDir . '/nested');
     $this->assertFileExists($image);
-  }
-
-  #[Test]
-  public function itClearsZeroWithoutADirectory(): void {
-    $this->assertSame(0, $this->cache->clear());
   }
 
   #[Test]

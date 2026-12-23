@@ -10,11 +10,6 @@ use Tests\Integration\Http\HttpTestCase;
 final class ShareUnlockTest extends HttpTestCase {
   private string $ownerToken = '';
 
-  private function bootOwner(): void {
-    $this->createUser('owner@local.test', 'owneruser', self::PASSWORD);
-    $this->ownerToken = $this->login('owneruser', self::PASSWORD);
-  }
-
   /**
    * @return array{0: string, 1: string}
    */
@@ -44,7 +39,7 @@ final class ShareUnlockTest extends HttpTestCase {
   #[Test]
   public function anonymousImageShareUnlockIsHiddenWhenMediaShareFlagOn(): void {
     $this->setAccessSettings(['requireAuthForMediaShares' => true]);
-    $this->bootOwner();
+    $this->ownerToken = $this->actor('owner');
     [$share, $image] = $this->passwordImageShare();
 
     [$unlockStatus, $cookies] = $this->unlockShare($share, self::SHARE_PASSWORD);
@@ -55,7 +50,7 @@ final class ShareUnlockTest extends HttpTestCase {
   #[Test]
   public function anonymousCollectionShareUnlockIsHiddenWhenFlagOn(): void {
     $this->setAccessSettings(['requireAuthForCollectionShares' => true]);
-    $this->bootOwner();
+    $this->ownerToken = $this->actor('owner');
     [$share, $collection] = $this->passwordCollectionShare();
 
     [$unlockStatus, $cookies] = $this->unlockShare($share, self::SHARE_PASSWORD);

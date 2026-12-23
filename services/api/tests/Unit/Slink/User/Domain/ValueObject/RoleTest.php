@@ -32,22 +32,6 @@ final class RoleTest extends TestCase {
   }
 
   #[Test]
-  public function itCreatesRoleFromString(): void {
-    $role = Role::fromString('ADMIN');
-
-    $this->assertInstanceOf(Role::class, $role);
-    $this->assertSame('ROLE_ADMIN', $role->getRole());
-  }
-
-  #[Test]
-  public function itCreatesRoleFromStringWithRolePrefix(): void {
-    $role = Role::fromString('ROLE_ADMIN');
-
-    $this->assertInstanceOf(Role::class, $role);
-    $this->assertSame('ROLE_ADMIN', $role->getRole());
-  }
-
-  #[Test]
   #[DataProvider('provideRoleStrings')]
   public function itFormatsRoleCorrectly(string $input, string $expected): void {
     $role = Role::fromString($input);
@@ -56,56 +40,9 @@ final class RoleTest extends TestCase {
   }
 
   #[Test]
-  public function itHandlesComplexRoleNames(): void {
-    $role = Role::fromString('CONTENT_MODERATOR');
-
-    $this->assertSame('ROLE_CONTENT_MODERATOR', $role->getRole());
-  }
-
-  #[Test]
   public function itHandlesEmptyRoleGracefully(): void {
     $role = Role::fromString('');
 
     $this->assertSame('ROLE_', $role->getRole());
-  }
-
-  #[Test]
-  public function itHandlesLowercaseRoles(): void {
-    $role = Role::fromString('admin');
-
-    $this->assertSame('ROLE_ADMIN', $role->getRole());
-  }
-
-  #[Test]
-  public function itHandlesMixedCaseRoles(): void {
-    $role = Role::fromString('AdMiN');
-
-    $this->assertSame('ROLE_ADMIN', $role->getRole());
-  }
-
-  #[Test]
-  public function itHandlesNumericRoles(): void {
-    $role = Role::fromString('LEVEL_1');
-
-    $this->assertSame('ROLE_LEVEL_1', $role->getRole());
-  }
-
-  #[Test]
-  public function itHandlesRoleEquality(): void {
-    $role1 = Role::fromString('ADMIN');
-    $role2 = Role::fromString('admin');
-    $role3 = Role::fromString('ROLE_ADMIN');
-    $role4 = Role::fromString('USER');
-
-    $this->assertSame($role1->getRole(), $role2->getRole());
-    $this->assertSame($role1->getRole(), $role3->getRole());
-    $this->assertNotSame($role1->getRole(), $role4->getRole());
-  }
-
-  #[Test]
-  public function itHandlesRoleWithUnderscores(): void {
-    $role = Role::fromString('SUPER_ADMIN');
-
-    $this->assertSame('ROLE_SUPER_ADMIN', $role->getRole());
   }
 }

@@ -1,9 +1,8 @@
-import type { Browser, BrowserContext, Page, Route } from '@playwright/test';
+import type { Page, Route } from '@playwright/test';
 
-import { expect, test } from '../fixtures/auth.fixture';
+import { type SignIn, expect, test } from '../fixtures/auth.fixture';
 import { type Account, unique } from '../helpers/accounts';
 import { provisionUser } from '../helpers/provisioning';
-import { signInContext } from '../helpers/session';
 import { initial } from '../helpers/ssr';
 import { NotificationsPage } from '../pages/NotificationsPage';
 
@@ -43,7 +42,7 @@ async function seedMixed(): Promise<Account> {
 }
 
 async function withFiltersPage(
-  browser: Browser,
+  signIn: SignIn,
   owner: Account,
   run: (
     notificationsPage: NotificationsPage,
@@ -52,19 +51,12 @@ async function withFiltersPage(
   ) => Promise<void>,
   setup?: (page: Page) => Promise<void>,
 ) {
-  let context: BrowserContext | undefined;
-
-  try {
-    context = await signInContext(browser, owner);
-    const page = await context.newPage();
-    await setup?.(page);
-    const notificationsPage = new NotificationsPage(page);
-    const main = await initial(page, '/notifications', '/api/notifications');
-    await expect(notificationsPage.filterGroup).toBeVisible();
-    await run(notificationsPage, page, main);
-  } finally {
-    await context?.close();
-  }
+  const page = await signIn(owner);
+  await setup?.(page);
+  const notificationsPage = new NotificationsPage(page);
+  const main = await initial(page, '/notifications', '/api/notifications');
+  await expect(notificationsPage.filterGroup).toBeVisible();
+  await run(notificationsPage, page, main);
 }
 
 function collectPageErrors(page: Page): string[] {
@@ -125,11 +117,11 @@ test.describe('Notification filters', () => {
   });
 
   test('shows notifications while the unread count is pending', async ({
-    browser,
+    signIn,
   }) => {
     const count = delayedCount();
     await withFiltersPage(
-      browser,
+      signIn,
       mixed,
       async (notificationsPage, _page, main) => {
         expect(main).toContain('aria-label="Open post"');
@@ -145,11 +137,11 @@ test.describe('Notification filters', () => {
   });
 
   test('shows a delayed unread count even when the selected filter fails', async ({
-    browser,
+    signIn,
   }) => {
     const count = delayedCount();
     await withFiltersPage(
-      browser,
+      signIn,
       mixed,
       async (notificationsPage, page) => {
         await count.pending;
@@ -170,11 +162,11 @@ test.describe('Notification filters', () => {
   });
 
   test('shows the unread count while a new filter is still pending', async ({
-    browser,
+    signIn,
   }) => {
     const count = delayedCount();
     await withFiltersPage(
-      browser,
+      signIn,
       mixed,
       async (notificationsPage, page) => {
         await count.pending;
@@ -197,9 +189,9 @@ test.describe('Notification filters', () => {
   });
 
   test('narrows the list per chip and restores everything under All', async ({
-    browser,
+    signIn,
   }) => {
-    await withFiltersPage(browser, mixed, async (notificationsPage, page) => {
+    await withFiltersPage(signIn, mixed, async (notificationsPage, page) => {
       const errors = collectPageErrors(page);
       const failed: string[] = [];
       page.on('response', (response) => {
@@ -255,8 +247,8 @@ test.describe('Notification filters', () => {
     });
   });
 
-  test('ignores a click on the already selected chip', async ({ browser }) => {
-    await withFiltersPage(browser, mixed, async (notificationsPage, page) => {
+  test('ignores a click on the already selected chip', async ({ signIn }) => {
+    await withFiltersPage(signIn, mixed, async (notificationsPage, page) => {
       await notificationsPage.selectFilter('Comments');
       const listedTypes: Array<string | null> = [];
       page.on('request', (request) => {
@@ -277,9 +269,9 @@ test.describe('Notification filters', () => {
   });
 
   test('Tab visits only the selected filter and arrows change it', async ({
-    browser,
+    signIn,
   }) => {
-    await withFiltersPage(browser, mixed, async (notificationsPage, page) => {
+    await withFiltersPage(signIn, mixed, async (notificationsPage, page) => {
       const allChip = notificationsPage.filterChip('All');
       const unreadChip = notificationsPage.filterChip('Unread');
 
@@ -308,18 +300,16 @@ test.describe('Notification filters', () => {
   });
 
   test('drops a stale response when the chip changes mid-flight', async ({
-    browser,
+    hold,
+    signIn,
   }) => {
-    await withFiltersPage(browser, mixed, async (notificationsPage, page) => {
+    await withFiltersPage(signIn, mixed, async (notificationsPage, page) => {
       await expect(notificationsPage.unreadSubtitle).toHaveText('3 unread');
 
-      const staleGate = Promise.withResolvers<void>();
-      await page.route(
+      const older = await hold(
         /\/notifications\?.*type=added_to_bookmarks/,
-        async (route) => {
-          await staleGate.promise;
-          await route.continue();
-        },
+        'GET',
+        { page },
       );
       const { bookmark, comment, reply } = entries(notificationsPage);
 
@@ -330,11 +320,12 @@ test.describe('Notification filters', () => {
       );
 
       await notificationsPage.filterChip('Bookmarks').click();
+      await older.started;
       await expect(comment).toHaveCount(0);
       await expect(reply).toHaveCount(0);
 
       await notificationsPage.selectFilter('Replies');
-      staleGate.resolve();
+      older.release();
       const stale = await staleLanded;
       await stale.finished();
 
@@ -345,11 +336,11 @@ test.describe('Notification filters', () => {
   });
 
   test('keeps the unread count global and hides entries read before filtering', async ({
-    browser,
+    signIn,
   }) => {
     const owner = await seedMixed();
 
-    await withFiltersPage(browser, owner, async (notificationsPage) => {
+    await withFiltersPage(signIn, owner, async (notificationsPage) => {
       const { bookmark, comment, reply } = entries(notificationsPage);
 
       await comment.hover();
@@ -372,11 +363,11 @@ test.describe('Notification filters', () => {
   });
 
   test('marks everything read under Unread and empties the filter on reload', async ({
-    browser,
+    signIn,
   }) => {
     const owner = await seedMixed();
 
-    await withFiltersPage(browser, owner, async (notificationsPage, page) => {
+    await withFiltersPage(signIn, owner, async (notificationsPage, page) => {
       const { bookmark, comment, reply } = entries(notificationsPage);
       await notificationsPage.selectFilter('Unread');
 
@@ -404,7 +395,7 @@ test.describe('Notification filters', () => {
   });
 
   test('shows an empty filter state and keeps the chips usable', async ({
-    browser,
+    signIn,
   }) => {
     const owner = unique('filter-bookmarks-only');
     const ownerApi = await provisionUser(owner);
@@ -412,7 +403,7 @@ test.describe('Notification filters', () => {
     const imageId = await ownerApi.content.uploadImage({ isPublic: true });
     await readerApi.content.bookmarkImage(imageId);
 
-    await withFiltersPage(browser, owner, async (notificationsPage) => {
+    await withFiltersPage(signIn, owner, async (notificationsPage) => {
       const { bookmark } = entries(notificationsPage);
 
       for (const label of ['Replies', 'Comments'] as const) {
@@ -432,20 +423,14 @@ test.describe('Notification filters', () => {
   });
 
   test('hides the chips for a user without notifications', async ({
-    browser,
+    signIn,
   }) => {
     const owner = unique('filter-empty');
     await provisionUser(owner);
-    const context = await signInContext(browser, owner);
-
-    try {
-      const notificationsPage = new NotificationsPage(await context.newPage());
-      await notificationsPage.goto();
-      await expect(notificationsPage.emptyHeading).toBeVisible();
-      await expect(notificationsPage.filterGroup).toHaveCount(0);
-    } finally {
-      await context.close();
-    }
+    const notificationsPage = new NotificationsPage(await signIn(owner));
+    await notificationsPage.goto();
+    await expect(notificationsPage.emptyHeading).toBeVisible();
+    await expect(notificationsPage.filterGroup).toHaveCount(0);
   });
 
   async function paged() {
@@ -475,10 +460,10 @@ test.describe('Notification filters', () => {
   }
 
   test('marking all read covers an older page already in flight', async ({
-    browser,
+    signIn,
   }) => {
     const { owner, unread } = await paged();
-    await withFiltersPage(browser, owner, async (timeline, page) => {
+    await withFiltersPage(signIn, owner, async (timeline, page) => {
       await expect(timeline.unreadSubtitle).toHaveText(unread);
       const { bookmark } = entries(timeline);
       await expect(bookmark).toHaveCount(0);
@@ -506,9 +491,9 @@ test.describe('Notification filters', () => {
     });
   });
 
-  test('pages within the filtered set', async ({ browser }) => {
+  test('pages within the filtered set', async ({ signIn }) => {
     const { owner, unread } = await paged();
-    await withFiltersPage(browser, owner, async (notificationsPage) => {
+    await withFiltersPage(signIn, owner, async (notificationsPage) => {
       const { bookmark } = entries(notificationsPage);
 
       await notificationsPage.selectFilter('Bookmarks');

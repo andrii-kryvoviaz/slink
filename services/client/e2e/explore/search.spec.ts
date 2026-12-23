@@ -1,4 +1,5 @@
 import { expect, test } from '@e2e/fixtures/auth.fixture';
+import { gate } from '@e2e/helpers/gate';
 import { captureFeedLoads } from '@e2e/helpers/listingRequests';
 import { beforeMount, initial, thumbnail } from '@e2e/helpers/ssr';
 import { ExplorePage } from '@e2e/pages/ExplorePage';
@@ -39,29 +40,15 @@ test('a queued Explore search cannot rewrite History after navigation', async ({
 async function unfiltered(explore: ExplorePage, url: string, image: string) {
   const { page } = explore;
   const listings = captureFeedLoads(page);
-  const release = Promise.withResolvers<void>();
   const opened = page.waitForResponse((reply) => stream(new URL(reply.url())));
-  await page.route(
-    stream,
-    async (route) => {
-      await release.promise;
-      await route.continue();
-    },
-    { times: 1 },
-  );
+  const connection = await gate(page, stream, 'GET');
 
-  try {
-    const connecting = page.waitForRequest((request) =>
-      stream(new URL(request.url())),
-    );
-    const main = await initial(page, url);
-    await connecting;
-    expect(main).toMatch(thumbnail(image));
-    await expect(explore.mediaFor(image)).toBeVisible();
-    expect(listings).toEqual([]);
-  } finally {
-    release.resolve();
-  }
+  const main = await initial(page, url);
+  await connection.started;
+  expect(main).toMatch(thumbnail(image));
+  await expect(explore.mediaFor(image)).toBeVisible();
+  expect(listings).toEqual([]);
+  connection.release();
   expect((await opened).status()).toBe(200);
   await expect.poll(() => listings.length).toBe(1);
   expect(new URL(listings[0]).searchParams.has('searchTerm')).toBe(false);
@@ -133,16 +120,6 @@ test.describe('Explore search', () => {
     expect(listings).toEqual([]);
   });
 
-  test('shows the empty state for a term that matches nothing', async ({
-    explorePage,
-  }) => {
-    await explorePage.goto();
-    await explorePage.search('zzznonexistentqueryzzz');
-
-    await expect(explorePage.feedItems).toHaveCount(0);
-    await expect(explorePage.emptyState('no-results')).toBeVisible();
-  });
-
   test('a search arrival loads the feed exactly once', async ({
     page,
     explorePage,
@@ -206,60 +183,39 @@ test.describe('Explore search', () => {
     expect(listings).toEqual([]);
   });
 
-  test(
-    'clearing a search from the url empties the field and the params and does not refilter',
-    { tag: '@serial' },
-    async ({ page, explorePage, api }) => {
-      await api.content.uploadImage({ isPublic: true });
+  for (const { label, button } of [
+    { label: 'field', button: 'clearSearchButton' },
+    { label: 'empty state', button: 'emptyStateClearButton' },
+  ] as const) {
+    test(
+      `the ${label} clear button empties the field and the params and does not refilter`,
+      { tag: '@serial' },
+      async ({ page, explorePage, api }) => {
+        await api.content.uploadImage({ isPublic: true });
 
-      await page.clock.install();
-      const listings = await arrival(page, explorePage);
-      await explorePage.clearSearchButton.click();
+        await page.clock.install();
+        const listings = await arrival(page, explorePage);
+        await explorePage[button].click();
 
-      await expect.poll(() => listings.length).toBe(1);
-      await expect(explorePage.feedItems.first()).toBeVisible();
-      await expect(explorePage.searchInput).toHaveValue('');
-      await expect(explorePage.emptyState('no-results')).toHaveCount(0);
+        await expect.poll(() => listings.length).toBe(1);
+        await expect(explorePage.feedItems.first()).toBeVisible();
+        await expect(explorePage.searchInput).toHaveValue('');
+        await expect(explorePage.emptyState('no-results')).toHaveCount(0);
 
-      await expect
-        .poll(() => {
-          const params = new URL(page.url()).searchParams;
-          return [params.get('search'), params.get('searchBy')];
-        })
-        .toEqual([null, null]);
+        await expect
+          .poll(() => {
+            const params = new URL(page.url()).searchParams;
+            return [params.get('search'), params.get('searchBy')];
+          })
+          .toEqual([null, null]);
 
-      await expectClearHolds(page, explorePage, listings);
-    },
-  );
-
-  test(
-    'the empty state clear button empties the field and the params and does not refilter',
-    { tag: '@serial' },
-    async ({ page, explorePage, api }) => {
-      await api.content.uploadImage({ isPublic: true });
-
-      await page.clock.install();
-      const listings = await arrival(page, explorePage);
-      await explorePage.emptyStateClearButton.click();
-
-      await expect.poll(() => listings.length).toBe(1);
-      await expect(explorePage.feedItems.first()).toBeVisible();
-      await expect(explorePage.searchInput).toHaveValue('');
-      await expect(explorePage.emptyState('no-results')).toHaveCount(0);
-
-      await expect
-        .poll(() => {
-          const params = new URL(page.url()).searchParams;
-          return [params.get('search'), params.get('searchBy')];
-        })
-        .toEqual([null, null]);
-
-      await expectClearHolds(page, explorePage, listings);
-    },
-  );
+        await expectClearHolds(page, explorePage, listings);
+      },
+    );
+  }
 
   test(
-    'clearing a typed search restores the feed and drops the params',
+    'a typed search writes the url and clearing it restores the feed',
     { tag: '@serial' },
     async ({ page, explorePage, api }) => {
       await api.content.uploadImage({ isPublic: true });
@@ -275,6 +231,8 @@ test.describe('Explore search', () => {
         expect(params.get('searchBy')).toBe('user');
         await expect(explorePage.feedItems).toHaveCount(0, { timeout: 1000 });
       }).toPass({ timeout: 15000 });
+      await expect(explorePage.emptyState('no-results')).toBeVisible();
+      await expect(explorePage.searchInput).toBeFocused();
 
       const listings = captureFeedLoads(page);
       await explorePage.clearSearchButton.click();
@@ -292,28 +250,6 @@ test.describe('Explore search', () => {
         .toEqual([null, null]);
     },
   );
-
-  test('a typed term writes the search into the url', async ({
-    page,
-    explorePage,
-    api,
-  }) => {
-    await api.content.uploadImage({ isPublic: true });
-
-    await explorePage.goto();
-    await explorePage.feedItems.first().waitFor({ state: 'visible' });
-
-    await explorePage.searchInput.fill('zzznonexistentqueryzzz');
-
-    await expect(async () => {
-      const params = new URL(page.url()).searchParams;
-      expect(params.get('search')).toBe('zzznonexistentqueryzzz');
-      expect(params.get('searchBy')).toBe('user');
-    }).toPass({ timeout: 15000 });
-
-    await expect(explorePage.feedItems).toHaveCount(0);
-    await expect(explorePage.searchInput).toBeFocused();
-  });
 
   test('a term typed before the page hydrates survives and submits', async ({
     page,

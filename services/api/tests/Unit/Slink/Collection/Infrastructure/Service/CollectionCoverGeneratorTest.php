@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Slink\Collection\Infrastructure\Service;
 
-use Jcupitt\Vips\Image as VipsImage;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
@@ -55,11 +54,6 @@ final class CollectionCoverGeneratorTest extends TestCase {
     $result = $this->generator->getCoverUrl($collectionId, $imageIds);
 
     $this->assertEquals('/api/collection/collection-id/cover', $result);
-  }
-
-  #[Test]
-  public function itReturnsEmptyMapForEmptyCollectionIds(): void {
-    $this->assertSame([], $this->generator->getCoverUrlsByIds([]));
   }
 
   #[Test]

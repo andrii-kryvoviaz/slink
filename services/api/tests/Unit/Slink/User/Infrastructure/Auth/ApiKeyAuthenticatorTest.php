@@ -9,7 +9,6 @@ use Slink\User\Infrastructure\Auth\ApiKeyAuthenticator;
 use Slink\User\Infrastructure\Auth\ApiKeyUser;
 use Slink\User\Infrastructure\Auth\ApiKeyUserProvider;
 use Symfony\Component\HttpFoundation\Request;
-use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
 use Symfony\Component\Security\Core\Exception\AuthenticationException;
 use Symfony\Component\Security\Core\Exception\CustomUserMessageAuthenticationException;
 use Symfony\Component\Security\Http\Authenticator\Passport\Passport;
@@ -69,15 +68,6 @@ final class ApiKeyAuthenticatorTest extends TestCase {
     $request->headers->set('Authorization', 'Bearer invalid_key');
     
     $this->authenticator->authenticate($request);
-  }
-
-  public function testItReturnsNullOnAuthenticationSuccess(): void {
-    $request = new Request();
-    $token = $this->createStub(TokenInterface::class);
-    
-    $result = $this->authenticator->onAuthenticationSuccess($request, $token, 'api');
-    
-    $this->assertNull($result);
   }
 
   public function testItReturnsJsonResponseOnAuthenticationFailure(): void {

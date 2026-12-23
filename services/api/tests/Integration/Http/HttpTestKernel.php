@@ -24,6 +24,11 @@ final class HttpTestKernel extends Kernel implements CompilerPassInterface {
   protected function build(ContainerBuilder $container): void {
     parent::build($container);
 
+    $container->setParameter('env(TEST_TOKEN)', 'shared');
+    $container->setParameter('test.storage', '%kernel.cache_dir%/storage/%env(TEST_TOKEN)%');
+    $container->prependExtensionConfig('framework', [
+      'cache' => ['directory' => '%kernel.cache_dir%/pools/%env(TEST_TOKEN)%'],
+    ]);
     $container->addCompilerPass($this, PassConfig::TYPE_BEFORE_REMOVING, -1000);
     $container->register(RivalImageStore::class)
       ->setDecoratedService(ImageStoreRepositoryInterface::class)
@@ -52,14 +57,8 @@ final class HttpTestKernel extends Kernel implements CompilerPassInterface {
     if ($container->hasParameter('storage')) {
       /** @var array<string, mixed> $storage */
       $storage = $container->getParameter('storage');
-      $storageDir = $this->getProjectDir() . '/var/functional-test/storage';
-
-      if (!\is_dir($storageDir)) {
-        \mkdir($storageDir, 0777, true);
-      }
-
       if (isset($storage['adapter']['local']) && \is_array($storage['adapter']['local'])) {
-        $storage['adapter']['local']['dir'] = $storageDir;
+        $storage['adapter']['local']['dir'] = $container->getParameterBag()->get('env(default:test.storage:TEST_STORAGE)');
       }
 
       $container->setParameter('storage', $storage);

@@ -13,12 +13,12 @@ use Slink\Image\Domain\Image;
 use Slink\Image\Domain\Repository\ImageStoreRepositoryInterface;
 use Slink\Image\Domain\ValueObject\ImageAttributes;
 use Slink\Settings\Application\Service\SettingsService;
-use Slink\Settings\Domain\Provider\ConfigurationProviderInterface;
 use Slink\Shared\Domain\Exception\ForbiddenException;
 use Slink\Shared\Domain\ValueObject\ID;
 use Slink\Shared\Infrastructure\Exception\NotFoundException;
 use Slink\User\Infrastructure\Auth\JwtUser;
 use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
+use Tests\Support\MemoryProvider;
 
 final class UpdateImageHandlerTest extends TestCase {
   /**
@@ -45,34 +45,13 @@ final class UpdateImageHandlerTest extends TestCase {
     $imageRepository->method('get')->willReturn($image);
     $imageRepository->expects($this->once())->method('store')->with($image);
 
-    $configurationProvider = $this->createStub(ConfigurationProviderInterface::class);
+    $configurationProvider = new MemoryProvider();
 
     $access = $this->createStub(AuthorizationCheckerInterface::class);
     $access->method('isGranted')->willReturn(true);
 
     $handler = new UpdateImageHandler($configurationProvider, $imageRepository, $access);
     $handler($command, $user, '123');
-  }
-
-  #[Test]
-  public function itThrowsAccessDeniedForGuestUser(): void {
-    $this->expectException(ForbiddenException::class);
-
-    $command = new UpdateImageCommand('New Description', true);
-
-    $image = $this->createStub(Image::class);
-    $image->method('aggregateRootVersion')->willReturn(1);
-
-    $imageRepository = $this->createStub(ImageStoreRepositoryInterface::class);
-    $imageRepository->method('get')->willReturn($image);
-
-    $configurationProvider = $this->createStub(ConfigurationProviderInterface::class);
-
-    $access = $this->createStub(AuthorizationCheckerInterface::class);
-    $access->method('isGranted')->willReturn(false);
-
-    $handler = new UpdateImageHandler($configurationProvider, $imageRepository, $access);
-    $handler($command, null, '123');
   }
 
   #[Test]
@@ -94,33 +73,7 @@ final class UpdateImageHandlerTest extends TestCase {
     $imageRepository = $this->createStub(ImageStoreRepositoryInterface::class);
     $imageRepository->method('get')->willReturn($image);
 
-    $configurationProvider = $this->createStub(ConfigurationProviderInterface::class);
-
-    $access = $this->createStub(AuthorizationCheckerInterface::class);
-    $access->method('isGranted')->willReturn(false);
-
-    $handler = new UpdateImageHandler($configurationProvider, $imageRepository, $access);
-    $handler($command, $user, '123');
-  }
-
-  #[Test]
-  public function itThrowsAccessDeniedForImageWithNullUserId(): void {
-    $this->expectException(ForbiddenException::class);
-
-    $userId = '123e4567-e89b-12d3-a456-426614174000';
-    $command = new UpdateImageCommand('New Description', true);
-
-    $user = $this->createStub(JwtUser::class);
-    $user->method('getIdentifier')->willReturn($userId);
-
-    $image = $this->createStub(Image::class);
-    $image->method('aggregateRootVersion')->willReturn(1);
-    $image->method('getUserId')->willReturn(null);
-
-    $imageRepository = $this->createStub(ImageStoreRepositoryInterface::class);
-    $imageRepository->method('get')->willReturn($image);
-
-    $configurationProvider = $this->createStub(ConfigurationProviderInterface::class);
+    $configurationProvider = new MemoryProvider();
 
     $access = $this->createStub(AuthorizationCheckerInterface::class);
     $access->method('isGranted')->willReturn(false);

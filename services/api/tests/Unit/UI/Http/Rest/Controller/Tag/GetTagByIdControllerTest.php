@@ -30,57 +30,17 @@ final class GetTagByIdControllerTest extends TestCase {
 
     $queryBus->expects($this->once())
       ->method('ask')
-      ->with($this->isInstanceOf(\Symfony\Component\Messenger\Envelope::class))
-      ->willReturn($item);
+      ->with($this->callback(static function (\Symfony\Component\Messenger\Envelope $envelope): bool {
+        $query = $envelope->getMessage();
 
-    $controller = new GetTagByIdController();
-    $controller->setQueryBus($queryBus);
-
-    $response = $controller('tag-123', $user);
-
-    $this->assertInstanceOf(ApiResponse::class, $response);
-    $this->assertEquals(200, $response->getStatusCode());
-  }
-
-  #[Test]
-  public function itCreatesQueryWithCorrectId(): void {
-    $queryBus = $this->createMock(QueryBusInterface::class);
-    $user = $this->createMock(UserInterface::class);
-    $item = Item::fromPayload('tag', ['id' => 'tag-456', 'name' => 'test-tag']);
-    
-    $user->expects($this->once())
-      ->method('getIdentifier')
-      ->willReturn('user-456');
-
-    $queryBus->expects($this->once())
-      ->method('ask')
-      ->with($this->callback(function ($envelope) {
-        return $envelope instanceof \Symfony\Component\Messenger\Envelope 
-          && $envelope->getMessage() instanceof GetTagByIdQuery;
+        return $query instanceof GetTagByIdQuery && $query->getId() === 'tag-123';
       }))
       ->willReturn($item);
 
     $controller = new GetTagByIdController();
     $controller->setQueryBus($queryBus);
 
-    $response = $controller('tag-456', $user);
-
-    $this->assertEquals(200, $response->getStatusCode());
-  }
-
-  #[Test]
-  public function itReturnsOneResponse(): void {
-    $queryBus = $this->createStub(QueryBusInterface::class);
-    $user = $this->createStub(UserInterface::class);
-    $item = Item::fromPayload('tag', ['id' => 'tag-789', 'name' => 'test-tag']);
-
-    $user->method('getIdentifier')->willReturn('user-789');
-    $queryBus->method('ask')->willReturn($item);
-
-    $controller = new GetTagByIdController();
-    $controller->setQueryBus($queryBus);
-
-    $response = $controller('tag-789', $user);
+    $response = $controller('tag-123', $user);
 
     $this->assertInstanceOf(ApiResponse::class, $response);
     $this->assertEquals(200, $response->getStatusCode());

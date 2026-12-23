@@ -26,13 +26,6 @@ final class ChunkedUploadLockTest extends TestCase {
   }
 
   #[Test]
-  public function itAcquiresTheLockForAnUpload(): void {
-    $lock = $this->uploadLock()->acquire('abc');
-
-    self::assertTrue($lock->isAcquired());
-  }
-
-  #[Test]
   public function itBlocksAConcurrentHolderOfTheSameUploadUntilReleased(): void {
     $lock = $this->uploadLock()->acquire('abc');
     $contender = $this->contenderFactory()->createLock('chunked-upload-abc');

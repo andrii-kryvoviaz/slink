@@ -187,29 +187,6 @@ final class PermissionScenario {
     return (int) $result->stdout();
   }
 
-  public function phpProbeOpenBasedir(?string $baseDir = null): string {
-    $baseDir ??= $this->_app;
-    $code = '$f=@fopen("/tmp/x","r"); echo $f===false?"DENIED":"OK";';
-
-    return PermissionProcess::run([
-      'php',
-      '-d', 'open_basedir=' . $baseDir,
-      '-r', $code,
-    ])->stdout();
-  }
-
-  public function phpProbeOpenBasedirUpload(?string $baseDir = null): string {
-    $baseDir ??= $this->_app;
-    $code = 'error_reporting(E_ALL); $f=@fopen("/tmp/upload_test.bin","w");'
-      . ' if($f===false){echo "BLOCKED";}else{fclose($f);echo "ALLOWED";}';
-
-    return PermissionProcess::run([
-      'php',
-      '-d', 'open_basedir=' . $baseDir,
-      '-r', $code,
-    ])->stdout();
-  }
-
   public static function isRoot(): bool {
     return PermissionProcess::shell('test "$(id -u)" = "0"')->isSuccessful();
   }

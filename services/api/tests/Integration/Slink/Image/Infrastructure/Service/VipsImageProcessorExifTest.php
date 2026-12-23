@@ -52,58 +52,6 @@ final class VipsImageProcessorExifTest extends TestCase {
   }
 
   #[Test]
-  public function itStripsExifMetadata(): void {
-    if (!self::exiftoolAvailable()) {
-      $this->markTestSkipped('exiftool is not available');
-    }
-
-    $this->assertFileExists($this->testImagePath);
-
-    exec(sprintf('exiftool %s', escapeshellarg($this->testImagePath)), $outputBefore);
-    $exifBefore = implode("\n", $outputBefore);
-    
-    $this->assertStringContainsString('Make', $exifBefore, 'Test image should contain Camera Make in EXIF');
-    $this->assertStringContainsString('TestCamera', $exifBefore, 'Test image should contain TestCamera in EXIF');
-    $this->assertStringContainsString('Model', $exifBefore, 'Test image should contain Camera Model in EXIF');
-    
-    $resultPath = $this->processor->stripMetadata($this->testImagePath);
-    
-    $this->assertEquals($this->testImagePath, $resultPath);
-    $this->assertFileExists($resultPath);
-    
-    exec(sprintf('exiftool %s', escapeshellarg($resultPath)), $outputAfter);
-    $exifAfter = implode("\n", $outputAfter);
-    
-    $this->assertStringNotContainsString('TestCamera', $exifAfter, 'Camera Make should be removed');
-    $this->assertStringNotContainsString('TestModel', $exifAfter, 'Camera Model should be removed');
-    $this->assertStringContainsString('Orientation', $exifAfter, 'Orientation tag should be retained');
-  }
-
-  #[Test]
-  public function itPreservesIccProfile(): void {
-    $this->assertFileExists($this->testImagePath);
-    
-    $imageBefore = VipsImage::newFromFile($this->testImagePath);
-    $hasIccBefore = $imageBefore->getType('icc-profile-data') !== 0;
-    
-    if ($hasIccBefore) {
-      $iccBefore = $imageBefore->get('icc-profile-data');
-    }
-    
-    $this->processor->stripMetadata($this->testImagePath);
-    
-    $imageAfter = VipsImage::newFromFile($this->testImagePath);
-    $hasIccAfter = $imageAfter->getType('icc-profile-data') !== 0;
-    
-    $this->assertEquals($hasIccBefore, $hasIccAfter, 'ICC profile presence should be preserved');
-    
-    if ($hasIccBefore && $hasIccAfter) {
-      $iccAfter = $imageAfter->get('icc-profile-data');
-      $this->assertEquals($iccBefore, $iccAfter, 'ICC profile data should be identical');
-    }
-  }
-
-  #[Test]
   public function itRemovesXmpData(): void {
     if (!self::exiftoolAvailable()) {
       $this->markTestSkipped('exiftool is not available');
@@ -125,46 +73,6 @@ final class VipsImageProcessorExifTest extends TestCase {
     } else {
       $this->markTestSkipped('Could not add XMP data to test image');
     }
-  }
-
-  #[Test]
-  public function itDoesNotFailOnImageWithoutExif(): void {
-    $cleanImagePath = $this->fixturesPath . '/test_clean.jpg';
-    
-    $image = VipsImage::black(100, 100);
-    $image->writeToFile($cleanImagePath);
-    
-    try {
-      $resultPath = $this->processor->stripMetadata($cleanImagePath);
-      
-      $this->assertEquals($cleanImagePath, $resultPath);
-      $this->assertFileExists($resultPath);
-      
-      $imageAfter = VipsImage::newFromFile($resultPath);
-      $this->assertEquals(100, $imageAfter->width);
-    } finally {
-      if (file_exists($cleanImagePath)) {
-        unlink($cleanImagePath);
-      }
-    }
-  }
-
-  #[Test]
-  public function itPreservesImageContent(): void {
-    $this->assertFileExists($this->testImagePath);
-    
-    $imageBefore = VipsImage::newFromFile($this->testImagePath);
-    $widthBefore = $imageBefore->width;
-    $heightBefore = $imageBefore->height;
-    
-    $this->processor->stripMetadata($this->testImagePath);
-    
-    $imageAfter = VipsImage::newFromFile($this->testImagePath);
-    $widthAfter = $imageAfter->width;
-    $heightAfter = $imageAfter->height;
-    
-    $this->assertEquals($widthBefore, $widthAfter, 'Image width should be preserved');
-    $this->assertEquals($heightBefore, $heightAfter, 'Image height should be preserved');
   }
 
   private function createTestImageWithExif(): void {

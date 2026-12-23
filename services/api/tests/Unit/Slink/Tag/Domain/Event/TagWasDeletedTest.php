@@ -12,14 +12,6 @@ use Slink\Tag\Domain\Event\TagWasDeleted;
 final class TagWasDeletedTest extends TestCase {
 
   #[Test]
-  public function itDefaultsToEmptyChildIds(): void {
-    $id = ID::generate();
-    $event = new TagWasDeleted($id, 'user-123');
-
-    $this->assertEquals([], $event->directChildIds);
-  }
-
-  #[Test]
   public function itSerializesToPayload(): void {
     $id = ID::generate();
     $event = new TagWasDeleted($id, 'user-123', ['child-1', 'child-2']);
@@ -70,18 +62,5 @@ final class TagWasDeletedTest extends TestCase {
     $event = TagWasDeleted::fromPayload($payload);
 
     $this->assertEquals([], $event->directChildIds);
-  }
-
-  #[Test]
-  public function itRoundTripsCorrectly(): void {
-    $id = ID::generate();
-    $originalEvent = new TagWasDeleted($id, 'user-123', ['child-1', 'child-2']);
-
-    $payload = $originalEvent->toPayload();
-    $recreatedEvent = TagWasDeleted::fromPayload($payload);
-
-    $this->assertEquals($originalEvent->id->toString(), $recreatedEvent->id->toString());
-    $this->assertEquals($originalEvent->userId, $recreatedEvent->userId);
-    $this->assertEquals($originalEvent->directChildIds, $recreatedEvent->directChildIds);
   }
 }

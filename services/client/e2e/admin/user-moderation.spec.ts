@@ -1,75 +1,56 @@
 import { expect, test } from '@e2e/fixtures/auth.fixture';
 import { type Account, unique } from '@e2e/helpers/accounts';
 import { provisionUser } from '@e2e/helpers/provisioning';
-import { signInContext } from '@e2e/helpers/session';
+import { logOut } from '@e2e/helpers/session';
 import { initial } from '@e2e/helpers/ssr';
 import { AdminUsersPage } from '@e2e/pages/AdminUsersPage';
 import { LoginPage } from '@e2e/pages/LoginPage';
-import type { Page, Response } from '@playwright/test';
-
-const submitLogout = (page: Page) =>
-  page.evaluate(() => {
-    const form = document.createElement('form');
-    form.method = 'POST';
-    form.action = '/profile/logout';
-    document.body.appendChild(form);
-    form.requestSubmit();
-  });
+import type { Response } from '@playwright/test';
 
 test.describe('Admin user moderation', () => {
   test('dashboard keeps the latest search after an older response arrives', async ({
     page,
+    hold,
   }) => {
     const first = unique('oldersearch');
     const second = unique('newersearch');
     await provisionUser(first);
     await provisionUser(second);
-    let release: (() => void) | undefined;
-    await page.route(
+    const older = await hold(
       (url) =>
         url.pathname === '/api/users/1/' &&
         url.searchParams.get('search') === first.username,
-      async (route) => {
-        const response = await route.fetch();
-        await new Promise<void>((resolve) => (release = resolve));
-        await route.fulfill({ response });
-      },
+      'GET',
+      { fetched: true },
     );
-    try {
-      await page.goto('/admin/dashboard');
-      await expect(page.locator('html')).toHaveAttribute('data-ready', '');
-      const search = page.getByRole('textbox', {
-        name: 'Search users',
-        exact: true,
-      });
-      await search.fill(first.username);
-      await expect.poll(() => Boolean(release)).toBe(true);
-      const latest = page.waitForResponse(
-        (response) =>
-          new URL(response.url()).searchParams.get('search') ===
-          second.username,
-      );
-      await search.fill(second.username);
-      expect((await latest).ok()).toBe(true);
-      await expect(
-        page.getByText(second.username, { exact: true }),
-      ).toBeVisible();
-      const stale = page.waitForResponse(
-        (response) =>
-          new URL(response.url()).searchParams.get('search') === first.username,
-      );
-      release?.();
-      await stale;
-      await expect(
-        page.getByText(second.username, { exact: true }),
-      ).toBeVisible();
-      await expect(
-        page.getByText(first.username, { exact: true }),
-      ).toBeHidden();
-      await expect(search).toHaveValue(second.username);
-    } finally {
-      release?.();
-    }
+    await page.goto('/admin/dashboard');
+    await expect(page.locator('html')).toHaveAttribute('data-ready', '');
+    const search = page.getByRole('textbox', {
+      name: 'Search users',
+      exact: true,
+    });
+    await search.fill(first.username);
+    await older.started;
+    const latest = page.waitForResponse(
+      (response) =>
+        new URL(response.url()).searchParams.get('search') === second.username,
+    );
+    await search.fill(second.username);
+    expect((await latest).ok()).toBe(true);
+    await expect(
+      page.getByText(second.username, { exact: true }),
+    ).toBeVisible();
+    const stale = page.waitForResponse(
+      (response) =>
+        new URL(response.url()).searchParams.get('search') === first.username,
+    );
+    older.release();
+    await stale;
+    await expect(
+      page.getByText(second.username, { exact: true }),
+    ).toBeVisible();
+    await expect(page.getByText(first.username, { exact: true })).toBeHidden();
+    await expect(search).toHaveValue(second.username);
   });
 
   test('dashboard loads latest users without interaction', async ({ page }) => {
@@ -291,70 +272,35 @@ test.describe('Admin user moderation', () => {
     await expect(row).toBeHidden();
   });
 
-  test('suspending a user spins only the Suspend item', async ({ page }) => {
+  test('suspending a user spins only the Suspend item, also after the menu is reopened', async ({
+    page,
+    hold,
+  }) => {
     const member = unique('spinner');
     await provisionUser(member);
-    const release = Promise.withResolvers<void>();
-    await page.route('**/api/user/status', async (route) => {
-      if (route.request().method() !== 'PATCH') return route.fallback();
-      await release.promise;
-      await route.fallback();
+    await hold('**/api/user/status', 'PATCH');
+    const users = new AdminUsersPage(page);
+    await users.goto();
+    const row = await users.rowByUsername(member.username);
+    const suspend = page.getByRole('menuitem', {
+      name: 'Suspend',
+      exact: true,
     });
-
-    try {
-      const users = new AdminUsersPage(page);
-      await users.goto();
-      const row = await users.rowByUsername(member.username);
-      const suspend = page.getByRole('menuitem', {
-        name: 'Suspend',
-        exact: true,
-      });
-      const makeAdmin = page.getByRole('menuitem', {
-        name: 'Make Admin',
-        exact: true,
-      });
-      await users.openActions(row, suspend);
-      await suspend.click();
-
-      await expect(suspend.locator('.animate-spin')).toBeVisible();
-      await expect(makeAdmin.locator('.animate-spin')).toHaveCount(0);
-    } finally {
-      release.resolve();
-    }
-  });
-
-  test('the spinner is still shown after the menu is closed and reopened during the request', async ({
-    page,
-  }) => {
-    const member = unique('reopen');
-    await provisionUser(member);
-    const release = Promise.withResolvers<void>();
-    await page.route('**/api/user/status', async (route) => {
-      if (route.request().method() !== 'PATCH') return route.fallback();
-      await release.promise;
-      await route.fallback();
+    const makeAdmin = page.getByRole('menuitem', {
+      name: 'Make Admin',
+      exact: true,
     });
+    await users.openActions(row, suspend);
+    await suspend.click();
 
-    try {
-      const users = new AdminUsersPage(page);
-      await users.goto();
-      const row = await users.rowByUsername(member.username);
-      const suspend = page.getByRole('menuitem', {
-        name: 'Suspend',
-        exact: true,
-      });
-      await users.openActions(row, suspend);
-      await suspend.click();
-      await expect(suspend.locator('.animate-spin')).toBeVisible();
+    await expect(suspend.locator('.animate-spin')).toBeVisible();
+    await expect(makeAdmin.locator('.animate-spin')).toHaveCount(0);
 
-      await page.keyboard.press('Escape');
-      await expect(suspend).toBeHidden();
-      await users.openActions(row, suspend);
+    await page.keyboard.press('Escape');
+    await expect(suspend).toBeHidden();
+    await users.openActions(row, suspend);
 
-      await expect(suspend.locator('.animate-spin')).toBeVisible();
-    } finally {
-      release.resolve();
-    }
+    await expect(suspend.locator('.animate-spin')).toBeVisible();
   });
 
   test('reactivates a suspended user and restores their login', async ({
@@ -393,13 +339,12 @@ test.describe('Admin user moderation', () => {
 
   test('revokes admin and drops the admin navigation after re-login', async ({
     page,
-    browser,
+    signIn,
   }) => {
     const targetUser = unique('revokeadmin');
     await provisionUser(targetUser, { admin: true });
 
-    const targetContext = await signInContext(browser, targetUser);
-    const targetPage = await targetContext.newPage();
+    const targetPage = await signIn(targetUser);
 
     await targetPage.goto('/');
     await expect(
@@ -420,7 +365,7 @@ test.describe('Admin user moderation', () => {
       await adminUsersPage.badgeInRow(targetUser.username, 'User'),
     ).toBeVisible();
 
-    await submitLogout(targetPage);
+    await logOut(targetPage);
     await expect(targetPage).toHaveURL(/\/profile\/login/);
 
     const targetLogin = new LoginPage(targetPage);
@@ -440,7 +385,5 @@ test.describe('Admin user moderation', () => {
     await expect(targetPage.getByRole('link', { name: 'Users' })).toHaveCount(
       0,
     );
-
-    await targetContext.close();
   });
 });

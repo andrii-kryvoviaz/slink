@@ -62,7 +62,7 @@ final class GetNotificationsParentCommentTest extends HttpTestCase {
   #[Test]
   public function quotedParentMatchesTheCommentsApiDisplayContent(): void {
     $this->seedActors();
-    $parentId = $this->postComment($this->ownerToken, $this->imageId, 'owner original words');
+    $parentId = $this->postComment($this->ownerToken, $this->imageId, 'Tom & "Jerry" <3');
     $replyId = $this->postComment($this->nonOwnerToken, $this->imageId, 'reply text', $parentId);
 
     $item = $this->fetchItem('comment_reply', $replyId);
@@ -92,17 +92,6 @@ final class GetNotificationsParentCommentTest extends HttpTestCase {
     }
 
     self::fail(\sprintf('No comment %s in the comments API.', $replyId));
-  }
-
-  #[Test]
-  public function plainCommentNotificationHasNoParent(): void {
-    $this->seedActors();
-    $commentId = $this->postComment($this->nonOwnerToken, $this->imageId, 'plain words');
-
-    $item = $this->fetchItem('comment', $commentId);
-
-    self::assertArrayHasKey('referencedComment', $item['relatedComment']);
-    self::assertNull($item['relatedComment']['referencedComment']);
   }
 
   #[Test]

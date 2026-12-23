@@ -10,11 +10,6 @@ use Tests\Integration\Http\HttpTestCase;
 final class ShortUrlTest extends HttpTestCase {
   private string $ownerToken = '';
 
-  private function bootOwner(): void {
-    $this->createUser('short-url-owner@local.test', 'shorturlowner', self::PASSWORD);
-    $this->ownerToken = $this->login('shorturlowner', self::PASSWORD);
-  }
-
   /**
    * @return array{0: string, 1: string}
    */
@@ -37,7 +32,7 @@ final class ShortUrlTest extends HttpTestCase {
 
   #[Test]
   public function publishedShareRedirectsToTarget(): void {
-    $this->bootOwner();
+    $this->ownerToken = $this->actor('owner');
     [$share, $path] = $this->imageShare();
     $this->publishShare($this->ownerToken, $share);
 
@@ -46,7 +41,7 @@ final class ShortUrlTest extends HttpTestCase {
 
   #[Test]
   public function unpublishedShareIsNotFound(): void {
-    $this->bootOwner();
+    $this->ownerToken = $this->actor('owner');
     [, $path] = $this->imageShare();
 
     self::assertSame(404, $this->apiRequest('GET', $path));
@@ -54,7 +49,7 @@ final class ShortUrlTest extends HttpTestCase {
 
   #[Test]
   public function republishedThenUnpublishedShareIsNotFound(): void {
-    $this->bootOwner();
+    $this->ownerToken = $this->actor('owner');
     [$share, $path] = $this->imageShare();
     $this->publishShare($this->ownerToken, $share);
     $this->unpublishShare($this->ownerToken, $share);
@@ -65,7 +60,7 @@ final class ShortUrlTest extends HttpTestCase {
   #[Test]
   public function expiredShareIsNotFound(): void {
     $clock = self::mockTime();
-    $this->bootOwner();
+    $this->ownerToken = $this->actor('owner');
     [$share, $path] = $this->imageShare();
     $this->publishShare($this->ownerToken, $share);
     $this->setShareExpiration($this->ownerToken, $share, $this->futureIso(1));
@@ -77,7 +72,7 @@ final class ShortUrlTest extends HttpTestCase {
 
   #[Test]
   public function passwordProtectedPublishedShareRedirects(): void {
-    $this->bootOwner();
+    $this->ownerToken = $this->actor('owner');
     [$share, $path] = $this->imageShare();
     $this->setSharePassword($this->ownerToken, $share, self::SHARE_PASSWORD);
     $this->publishShare($this->ownerToken, $share);
@@ -87,7 +82,7 @@ final class ShortUrlTest extends HttpTestCase {
 
   #[Test]
   public function unpublishedCollectionShareIsNotFound(): void {
-    $this->bootOwner();
+    $this->ownerToken = $this->actor('owner');
     $collection = $this->createCollection($this->ownerToken);
     $share = $this->createCollectionShare($this->ownerToken, $collection);
     $path = $this->shortPath();

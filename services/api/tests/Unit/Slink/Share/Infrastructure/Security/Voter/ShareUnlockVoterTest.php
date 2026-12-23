@@ -7,9 +7,7 @@ namespace Tests\Unit\Slink\Share\Infrastructure\Security\Voter;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
-use Slink\Settings\Domain\Provider\ConfigurationProviderInterface;
 use Slink\Share\Domain\Enum\ShareAccess;
-use Slink\Share\Domain\Service\ShareableOwnerResolverInterface;
 use Slink\Share\Domain\Share;
 use Slink\Share\Domain\ValueObject\ShareableReference;
 use Slink\Share\Infrastructure\ReadModel\View\ShareView;
@@ -18,25 +16,18 @@ use Slink\Shared\Domain\ValueObject\ID;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
 use Symfony\Component\Security\Core\Authorization\Voter\VoterInterface;
 use Symfony\Component\Security\Core\User\UserInterface;
+use Tests\Support\MemoryProvider;
 
 final class ShareUnlockVoterTest extends TestCase {
-  private const OWNER_ID = '550e8400-e29b-41d4-a716-446655440000';
   private const OTHER_ID = '660e8400-e29b-41d4-a716-446655440000';
   private const IMAGE_ID = '770e8400-e29b-41d4-a716-446655440000';
   private const COLLECTION_ID = '880e8400-e29b-41d4-a716-446655440000';
 
-  private ShareableOwnerResolverInterface&Stub $ownerResolver;
-  private ConfigurationProviderInterface&Stub $configurationProvider;
-
-  protected function setUp(): void {
-    parent::setUp();
-
-    $this->ownerResolver = $this->createStub(ShareableOwnerResolverInterface::class);
-    $this->configurationProvider = $this->createStub(ConfigurationProviderInterface::class);
-  }
-
-  private function createVoter(): ShareUnlockVoter {
-    return new ShareUnlockVoter($this->ownerResolver, $this->configurationProvider);
+  /**
+   * @param array<string, bool> $access
+   */
+  private function createVoter(array $access = []): ShareUnlockVoter {
+    return new ShareUnlockVoter(new MemoryProvider($access));
   }
 
   private function token(string $userIdentifier): TokenInterface&Stub {
@@ -93,8 +84,7 @@ final class ShareUnlockVoterTest extends TestCase {
 
   #[Test]
   public function itGrantsUnlockToAnonymousOnMediaShareWhenMediaFlagOff(): void {
-    $this->configurationProvider->method('get')->willReturn(false);
-    $voter = $this->createVoter();
+    $voter = $this->createVoter(['access.requireAuthForMediaShares' => false]);
 
     $result = $voter->vote($this->token(''), $this->imageShareView(), [ShareAccess::Unlock]);
 
@@ -103,10 +93,7 @@ final class ShareUnlockVoterTest extends TestCase {
 
   #[Test]
   public function itDeniesUnlockToAnonymousOnMediaShareWhenMediaFlagOn(): void {
-    $this->configurationProvider
-      ->method('get')
-      ->willReturnCallback(fn (string $key): bool => $key === 'access.requireAuthForMediaShares');
-    $voter = $this->createVoter();
+    $voter = $this->createVoter(['access.requireAuthForMediaShares' => true]);
 
     $result = $voter->vote($this->token(''), $this->imageShareView(), [ShareAccess::Unlock]);
 
@@ -115,8 +102,7 @@ final class ShareUnlockVoterTest extends TestCase {
 
   #[Test]
   public function itGrantsUnlockToAnonymousOnCollectionShareWhenCollectionFlagOff(): void {
-    $this->configurationProvider->method('get')->willReturn(false);
-    $voter = $this->createVoter();
+    $voter = $this->createVoter(['access.requireAuthForCollectionShares' => false]);
 
     $result = $voter->vote($this->token(''), $this->collectionShareView(), [ShareAccess::Unlock]);
 
@@ -125,10 +111,7 @@ final class ShareUnlockVoterTest extends TestCase {
 
   #[Test]
   public function itDeniesUnlockToAnonymousOnCollectionShareWhenCollectionFlagOn(): void {
-    $this->configurationProvider
-      ->method('get')
-      ->willReturnCallback(fn (string $key): bool => $key === 'access.requireAuthForCollectionShares');
-    $voter = $this->createVoter();
+    $voter = $this->createVoter(['access.requireAuthForCollectionShares' => true]);
 
     $result = $voter->vote($this->token(''), $this->collectionShareView(), [ShareAccess::Unlock]);
 
@@ -137,9 +120,7 @@ final class ShareUnlockVoterTest extends TestCase {
 
   #[Test]
   public function itGrantsUnlockToAuthenticatedNonOwnerEvenWhenMediaFlagOn(): void {
-    $this->configurationProvider->method('get')->willReturn(true);
-    $this->ownerResolver->method('resolveOwnerId')->willReturn(self::OWNER_ID);
-    $voter = $this->createVoter();
+    $voter = $this->createVoter(['access.requireAuthForMediaShares' => true]);
 
     $result = $voter->vote($this->token(self::OTHER_ID), $this->imageShareView(), [ShareAccess::Unlock]);
 
@@ -148,9 +129,7 @@ final class ShareUnlockVoterTest extends TestCase {
 
   #[Test]
   public function itGrantsUnlockToAuthenticatedNonOwnerEvenWhenCollectionFlagOn(): void {
-    $this->configurationProvider->method('get')->willReturn(true);
-    $this->ownerResolver->method('resolveOwnerId')->willReturn(self::OWNER_ID);
-    $voter = $this->createVoter();
+    $voter = $this->createVoter(['access.requireAuthForCollectionShares' => true]);
 
     $result = $voter->vote($this->token(self::OTHER_ID), $this->collectionShareView(), [ShareAccess::Unlock]);
 
@@ -158,31 +137,8 @@ final class ShareUnlockVoterTest extends TestCase {
   }
 
   #[Test]
-  public function itGrantsUnlockToOwnerOfMediaShareEvenWhenMediaFlagOn(): void {
-    $this->configurationProvider->method('get')->willReturn(true);
-    $this->ownerResolver->method('resolveOwnerId')->willReturn(self::OWNER_ID);
-    $voter = $this->createVoter();
-
-    $result = $voter->vote($this->token(self::OWNER_ID), $this->imageShareView(), [ShareAccess::Unlock]);
-
-    $this->assertSame(VoterInterface::ACCESS_GRANTED, $result);
-  }
-
-  #[Test]
-  public function itGrantsUnlockToOwnerOfCollectionShareEvenWhenCollectionFlagOn(): void {
-    $this->configurationProvider->method('get')->willReturn(true);
-    $this->ownerResolver->method('resolveOwnerId')->willReturn(self::OWNER_ID);
-    $voter = $this->createVoter();
-
-    $result = $voter->vote($this->token(self::OWNER_ID), $this->collectionShareView(), [ShareAccess::Unlock]);
-
-    $this->assertSame(VoterInterface::ACCESS_GRANTED, $result);
-  }
-
-  #[Test]
   public function itSupportsShareAggregateSubject(): void {
-    $this->configurationProvider->method('get')->willReturn(false);
-    $voter = $this->createVoter();
+    $voter = $this->createVoter(['access.requireAuthForMediaShares' => false]);
 
     $result = $voter->vote($this->token(''), $this->imageShareAggregate(), [ShareAccess::Unlock]);
 

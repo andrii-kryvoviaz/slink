@@ -1,7 +1,11 @@
+import type { BrowserContext, Page } from '@playwright/test';
+
 import { Locale } from '../helpers/Locale';
 import { type Account, unique } from '../helpers/accounts';
 import { ApiClient } from '../helpers/api';
+import { type Gate, gate } from '../helpers/gate';
 import { provisionUser } from '../helpers/provisioning';
+import { signInContext } from '../helpers/session';
 import { hold } from '../helpers/ssr';
 import { AdminSettingsPage } from '../pages/AdminSettingsPage';
 import { AdminUsersPage } from '../pages/AdminUsersPage';
@@ -48,6 +52,14 @@ export type SettingsApi = {
   set: (category: string, settings: Record<string, unknown>) => Promise<void>;
 };
 
+type Hold = (
+  url?: Parameters<typeof gate>[1],
+  method?: string,
+  options?: Parameters<typeof gate>[3] & { page?: Page },
+) => Promise<Gate>;
+
+export type SignIn = (account: Account) => Promise<Page>;
+
 type AuthFixtures = {
   testUser: Account;
   loginPage: LoginPage;
@@ -72,7 +84,8 @@ type AuthFixtures = {
   actor: (label?: string) => Promise<ApiClient>;
   localeHelper: Locale;
   settingsApi: SettingsApi;
-  hold: () => Promise<() => void>;
+  hold: Hold;
+  signIn: SignIn;
 };
 
 export const test = base.extend<AuthFixtures>({
@@ -167,15 +180,29 @@ export const test = base.extend<AuthFixtures>({
   },
 
   hold: async ({ page }, use) => {
-    const releases: Array<() => void> = [];
+    const gates: Gate[] = [];
 
-    await use(async () => {
-      const release = await hold(page);
-      releases.push(release);
-      return release;
+    await use(async (url, method, { page: target = page, ...options } = {}) => {
+      let held: Gate;
+      if (url) held = await gate(target, url, method, options);
+      else held = await hold(target);
+      gates.push(held);
+      return held;
     });
 
-    for (const release of releases) release();
+    for (const held of gates) held.release();
+  },
+
+  signIn: async ({ browser }, use) => {
+    const contexts: BrowserContext[] = [];
+
+    await use(async (account) => {
+      const context = await signInContext(browser, account);
+      contexts.push(context);
+      return context.newPage();
+    });
+
+    await Promise.all(contexts.map((context) => context.close()));
   },
 
   settingsApi: async ({ api }, use) => {

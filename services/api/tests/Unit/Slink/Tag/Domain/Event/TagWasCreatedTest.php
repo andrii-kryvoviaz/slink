@@ -82,30 +82,6 @@ final class TagWasCreatedTest extends TestCase {
   }
 
   #[Test]
-  public function itDeserializesFromPayloadWithoutParentId(): void {
-    $id = ID::generate();
-    $userId = ID::generate();
-    $createdAt = DateTime::now();
-
-    $payload = [
-      'uuid' => $id->toString(),
-      'user_id' => $userId->toString(),
-      'name' => 'root-tag',
-      'path' => '#root-tag',
-      'created_at' => $createdAt->toString(),
-    ];
-
-    $event = TagWasCreated::fromPayload($payload);
-
-    $this->assertEquals($id->toString(), $event->id->toString());
-    $this->assertEquals($userId->toString(), $event->userId->toString());
-    $this->assertEquals('root-tag', $event->name->getValue());
-    $this->assertEquals('#root-tag', $event->path->getValue());
-    $this->assertNull($event->parentId);
-    $this->assertEquals($createdAt->toString(), $event->createdAt?->toString());
-  }
-
-  #[Test]
   public function itDeserializesFromPayloadWithoutCreatedAt(): void {
     $id = ID::generate();
     $userId = ID::generate();
@@ -126,5 +102,4 @@ final class TagWasCreatedTest extends TestCase {
     $this->assertNull($event->parentId);
     $this->assertNull($event->createdAt);
   }
-
 }

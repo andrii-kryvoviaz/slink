@@ -14,25 +14,6 @@ use Tests\Integration\Http\HttpTestCase;
 final class MoveTagCycleTest extends HttpTestCase {
   private string $ownerToken = '';
 
-  private function bootOwner(): void {
-    $this->createUser('tag-cycle-owner@local.test', 'tagcycleowner', self::PASSWORD);
-    $this->ownerToken = $this->login('tagcycleowner', self::PASSWORD);
-  }
-
-  private function createTag(string $name, ?string $parentId = null): string {
-    $status = $this->apiRequest(
-      'POST',
-      '/api/tags',
-      $this->ownerToken,
-      ['CONTENT_TYPE' => 'application/json'],
-      \json_encode(['name' => $name, 'parentId' => $parentId], JSON_THROW_ON_ERROR),
-    );
-
-    self::assertSame(201, $status, 'Create tag failed: ' . (string) $this->client->getResponse()->getContent());
-
-    return $this->extractId((string) $this->client->getResponse()->getContent());
-  }
-
   private function moveTag(string $tagId, ?string $parentId): int {
     return $this->apiRequest(
       'PATCH',
@@ -66,8 +47,8 @@ final class MoveTagCycleTest extends HttpTestCase {
 
   #[Test]
   public function movingTagUnderItselfIsRejected(): void {
-    $this->bootOwner();
-    $tag = $this->createTag('solo');
+    $this->ownerToken = $this->actor('owner');
+    $tag = $this->createTag($this->ownerToken, 'solo');
 
     self::assertSame(400, $this->moveTag($tag, $tag));
     self::assertSame($this->invalidTitle(), $this->errorTitle());
@@ -76,9 +57,9 @@ final class MoveTagCycleTest extends HttpTestCase {
 
   #[Test]
   public function movingTagUnderItsChildIsRejected(): void {
-    $this->bootOwner();
-    $parent = $this->createTag('parent');
-    $child = $this->createTag('child', $parent);
+    $this->ownerToken = $this->actor('owner');
+    $parent = $this->createTag($this->ownerToken, 'parent');
+    $child = $this->createTag($this->ownerToken, 'child', $parent);
 
     self::assertSame(400, $this->moveTag($parent, $child));
     self::assertSame($this->invalidTitle(), $this->errorTitle());
@@ -87,11 +68,11 @@ final class MoveTagCycleTest extends HttpTestCase {
 
   #[Test]
   public function movingRelocatedTagUnderItsChildIsRejected(): void {
-    $this->bootOwner();
-    $outer = $this->createTag('outer');
-    $middle = $this->createTag('middle', $outer);
-    $leaf = $this->createTag('leaf', $middle);
-    $bucket = $this->createTag('bucket');
+    $this->ownerToken = $this->actor('owner');
+    $outer = $this->createTag($this->ownerToken, 'outer');
+    $middle = $this->createTag($this->ownerToken, 'middle', $outer);
+    $leaf = $this->createTag($this->ownerToken, 'leaf', $middle);
+    $bucket = $this->createTag($this->ownerToken, 'bucket');
 
     self::assertSame(204, $this->moveTag($outer, $bucket));
     self::assertSame(400, $this->moveTag($middle, $leaf));
@@ -101,15 +82,15 @@ final class MoveTagCycleTest extends HttpTestCase {
 
   #[Test]
   public function movingRelocatedTagUnderItsFormerPathIsAllowed(): void {
-    $this->bootOwner();
-    $outer = $this->createTag('outer');
-    $middle = $this->createTag('middle', $outer);
-    $bucket = $this->createTag('bucket');
+    $this->ownerToken = $this->actor('owner');
+    $outer = $this->createTag($this->ownerToken, 'outer');
+    $middle = $this->createTag($this->ownerToken, 'middle', $outer);
+    $bucket = $this->createTag($this->ownerToken, 'bucket');
 
     self::assertSame(204, $this->moveTag($outer, $bucket));
 
-    $twin = $this->createTag('outer');
-    $target = $this->createTag('middle', $twin);
+    $twin = $this->createTag($this->ownerToken, 'outer');
+    $target = $this->createTag($this->ownerToken, 'middle', $twin);
 
     self::assertSame(204, $this->moveTag($middle, $target));
     self::assertSame('#outer/middle/middle', $this->pathOf($middle));

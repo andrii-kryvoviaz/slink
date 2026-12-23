@@ -1,10 +1,9 @@
-import type { Browser, BrowserContext, Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
 
-import { expect, test } from '../fixtures/auth.fixture';
+import { type SignIn, expect, test } from '../fixtures/auth.fixture';
 import { type Account, unique } from '../helpers/accounts';
 import type { ApiClient } from '../helpers/api';
 import { provisionUser } from '../helpers/provisioning';
-import { signInContext } from '../helpers/session';
 import { fillerTagName, seedTags } from '../helpers/tags';
 import { HistoryPage } from '../pages/HistoryPage';
 import { ImageInfoPage } from '../pages/ImageInfoPage';
@@ -35,7 +34,6 @@ const seedCatalogue = async (fillerCount: number): Promise<Catalogue> => {
 };
 
 test.describe('Single-image tag picker search', { tag: '@sc-998' }, () => {
-  let context: BrowserContext | undefined;
   let fewTags: Catalogue;
   let manyTags: Catalogue;
   let removableTagId: string;
@@ -47,27 +45,21 @@ test.describe('Single-image tag picker search', { tag: '@sc-998' }, () => {
   });
 
   const openScene = async (
-    browser: Browser,
+    signIn: SignIn,
     catalogue: Catalogue,
   ): Promise<Scene> => {
     const imageId = await catalogue.api.content.uploadImage();
 
-    context = await signInContext(browser, catalogue.account);
-    const page = await context.newPage();
+    const page = await signIn(catalogue.account);
 
     return { ...catalogue, page, imageId };
   };
 
-  test.afterEach(async () => {
-    await context?.close();
-    context = undefined;
-  });
-
   test('finds and assigns a tag that sorts after the first fifty tags on the info page', async ({
-    browser,
+    signIn,
   }) => {
     const { api, page, imageId, targetTagId } = await openScene(
-      browser,
+      signIn,
       manyTags,
     );
     const imageInfoPage = new ImageInfoPage(page);
@@ -90,9 +82,9 @@ test.describe('Single-image tag picker search', { tag: '@sc-998' }, () => {
   });
 
   test('shows the search input on the info page when the user has only a few tags', async ({
-    browser,
+    signIn,
   }) => {
-    const { page, imageId } = await openScene(browser, fewTags);
+    const { page, imageId } = await openScene(signIn, fewTags);
     const imageInfoPage = new ImageInfoPage(page);
     await imageInfoPage.goto(imageId);
 
@@ -103,84 +95,66 @@ test.describe('Single-image tag picker search', { tag: '@sc-998' }, () => {
   });
 
   test('accepts a second tag selection while the first assignment is pending', async ({
-    browser,
+    hold,
+    signIn,
   }) => {
     const { api, page, imageId, targetTagId } = await openScene(
-      browser,
+      signIn,
       fewTags,
     );
     const imageInfoPage = new ImageInfoPage(page);
-    const started = Promise.withResolvers<void>();
-    const release = Promise.withResolvers<void>();
-    await page.route(
+    const assignment = await hold(
       `**/api/images/${imageId}/tags/${targetTagId}`,
-      async (route) => {
-        if (route.request().method() !== 'POST') return route.fallback();
-        started.resolve();
-        await release.promise;
-        await route.continue();
-      },
+      'POST',
+      { page },
     );
 
     await imageInfoPage.goto(imageId);
     await imageInfoPage.openTagPicker();
-    try {
-      await imageInfoPage.tagPickerItem(TARGET_TAG).click();
-      await started.promise;
-      await imageInfoPage.tagPickerItem(fillerTagName(1)).click();
-      release.resolve();
-      await expect
-        .poll(() => api.content.getImageTagIds(imageId))
-        .toHaveLength(2);
-    } finally {
-      release.resolve();
-    }
+    await imageInfoPage.tagPickerItem(TARGET_TAG).click();
+    await assignment.started;
+    await imageInfoPage.tagPickerItem(fillerTagName(1)).click();
+    assignment.release();
+    await expect
+      .poll(() => api.content.getImageTagIds(imageId))
+      .toHaveLength(2);
   });
 
   test('sends a queued second tag selection after leaving the image page', async ({
-    browser,
+    hold,
+    signIn,
   }) => {
     const { api, page, imageId, targetTagId } = await openScene(
-      browser,
+      signIn,
       fewTags,
     );
     const imageInfoPage = new ImageInfoPage(page);
-    const started = Promise.withResolvers<void>();
-    const release = Promise.withResolvers<void>();
-    await page.route(
+    const assignment = await hold(
       `**/api/images/${imageId}/tags/${targetTagId}`,
-      async (route) => {
-        if (route.request().method() !== 'POST') return route.fallback();
-        started.resolve();
-        await release.promise;
-        await route.continue();
-      },
+      'POST',
+      { page },
     );
 
     await imageInfoPage.goto(imageId);
     const origin = await page.evaluate(() => performance.timeOrigin);
     await imageInfoPage.openTagPicker();
-    try {
-      await imageInfoPage.tagPickerItem(TARGET_TAG).click();
-      await started.promise;
-      await imageInfoPage.tagPickerItem(fillerTagName(1)).click();
-      await page.keyboard.press('Escape');
-      await page.getByRole('link', { name: 'History', exact: true }).click();
-      await expect(page).toHaveURL(/\/history$/);
-      expect(await page.evaluate(() => performance.timeOrigin)).toBe(origin);
-      release.resolve();
-      await expect
-        .poll(() => api.content.getImageTagIds(imageId), { timeout: 15000 })
-        .toHaveLength(2);
-    } finally {
-      release.resolve();
-    }
+    await imageInfoPage.tagPickerItem(TARGET_TAG).click();
+    await assignment.started;
+    await imageInfoPage.tagPickerItem(fillerTagName(1)).click();
+    await page.keyboard.press('Escape');
+    await page.getByRole('link', { name: 'History', exact: true }).click();
+    await expect(page).toHaveURL(/\/history$/);
+    expect(await page.evaluate(() => performance.timeOrigin)).toBe(origin);
+    assignment.release();
+    await expect
+      .poll(() => api.content.getImageTagIds(imageId), { timeout: 15000 })
+      .toHaveLength(2);
   });
 
   test('lists a searched tag in the history row after assigning it from the row menu', async ({
-    browser,
+    signIn,
   }) => {
-    const { page, imageId } = await openScene(browser, manyTags);
+    const { page, imageId } = await openScene(signIn, manyTags);
     const historyPage = new HistoryPage(page);
     await historyPage.useTableView();
     await historyPage.goto();
@@ -203,10 +177,10 @@ test.describe('Single-image tag picker search', { tag: '@sc-998' }, () => {
     { tag: '@sc-1003' },
     () => {
       test('keeps a never-fetched tag in the history row after adding a default-list tag', async ({
-        browser,
+        signIn,
       }) => {
         const { api, page, imageId, targetTagId } = await openScene(
-          browser,
+          signIn,
           manyTags,
         );
         await api.content.tagImage(imageId, targetTagId);
@@ -230,10 +204,10 @@ test.describe('Single-image tag picker search', { tag: '@sc-998' }, () => {
       });
 
       test('keeps a never-fetched tag on the info page after adding a default-list tag and reloading', async ({
-        browser,
+        signIn,
       }) => {
         const { api, page, imageId, targetTagId } = await openScene(
-          browser,
+          signIn,
           manyTags,
         );
         await api.content.tagImage(imageId, targetTagId);
@@ -256,10 +230,10 @@ test.describe('Single-image tag picker search', { tag: '@sc-998' }, () => {
       });
 
       test('keeps a never-fetched tag in the history row after removing a default-list tag', async ({
-        browser,
+        signIn,
       }) => {
         const { api, page, imageId, targetTagId } = await openScene(
-          browser,
+          signIn,
           manyTags,
         );
         await api.content.tagImage(imageId, removableTagId);

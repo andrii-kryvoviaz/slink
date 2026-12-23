@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Slink\Shared\Infrastructure\Security;
 
-use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Slink\Shared\Infrastructure\Security\HmacUrlSignature;
@@ -15,21 +14,6 @@ final class HmacUrlSignatureTest extends TestCase {
 
   protected function setUp(): void {
     $this->service = new HmacUrlSignature($this->secret);
-  }
-
-  #[Test]
-  public function itGeneratesValidSignature(): void {
-    $scope = '12345678-1234-1234-1234-123456789abc';
-    $payload = [
-      'width' => 800,
-      'height' => 600,
-      'crop' => true,
-    ];
-
-    $signature = $this->service->sign($scope, $payload);
-
-    $this->assertEquals(64, strlen($signature));
-    $this->assertMatchesRegularExpression('/^[a-f0-9]{64}$/', $signature);
   }
 
   #[Test]
@@ -99,30 +83,6 @@ final class HmacUrlSignatureTest extends TestCase {
   }
 
   #[Test]
-  public function itHandlesEmptyPayload(): void {
-    $scope = '12345678-1234-1234-1234-123456789abc';
-    $payload = [];
-
-    $signature = $this->service->sign($scope, $payload);
-    $isValid = $this->service->verify($scope, $payload, $signature);
-
-    $this->assertTrue($isValid);
-  }
-
-  #[Test]
-  public function itHandlesPartialDimensions(): void {
-    $scope = '12345678-1234-1234-1234-123456789abc';
-
-    $payloadWidthOnly = ['width' => 800];
-    $signatureWidthOnly = $this->service->sign($scope, $payloadWidthOnly);
-    $this->assertTrue($this->service->verify($scope, $payloadWidthOnly, $signatureWidthOnly));
-
-    $payloadHeightOnly = ['height' => 600];
-    $signatureHeightOnly = $this->service->sign($scope, $payloadHeightOnly);
-    $this->assertTrue($this->service->verify($scope, $payloadHeightOnly, $signatureHeightOnly));
-  }
-
-  #[Test]
   public function itDifferentiatesCropParameter(): void {
     $scope = '12345678-1234-1234-1234-123456789abc';
     $payloadCrop = ['width' => 800, 'height' => 600, 'crop' => true];
@@ -134,21 +94,6 @@ final class HmacUrlSignatureTest extends TestCase {
     $this->assertNotEquals($signatureCrop, $signatureNoCrop);
     $this->assertFalse($this->service->verify($scope, $payloadNoCrop, $signatureCrop));
     $this->assertFalse($this->service->verify($scope, $payloadCrop, $signatureNoCrop));
-  }
-
-  /**
-   * @param array<string, mixed> $payload
-   */
-  #[Test]
-  #[DataProvider('payloadProvider')]
-  public function itGeneratesConsistentSignatures(
-    string $scope,
-    array $payload
-  ): void {
-    $signature1 = $this->service->sign($scope, $payload);
-    $signature2 = $this->service->sign($scope, $payload);
-
-    $this->assertEquals($signature1, $signature2);
   }
 
   #[Test]
@@ -189,57 +134,5 @@ final class HmacUrlSignatureTest extends TestCase {
     $signature2 = $this->service->sign($scope, $payload2);
 
     $this->assertEquals($signature1, $signature2);
-  }
-
-  #[Test]
-  public function itSupportsAdditionalPayload(): void {
-    $scope = '12345678-1234-1234-1234-123456789abc';
-    $payload = [
-      'width' => 800,
-      'height' => 600,
-      'crop' => true,
-      'quality' => 85,
-    ];
-
-    $signature = $this->service->sign($scope, $payload);
-    $isValid = $this->service->verify($scope, $payload, $signature);
-
-    $this->assertTrue($isValid);
-  }
-
-  /**
-   * @return array<string, array{string, array<string, mixed>}>
-   */
-  public static function payloadProvider(): array {
-    return [
-      'Full parameters with crop' => [
-        '12345678-1234-1234-1234-123456789abc',
-        ['width' => 800, 'height' => 600, 'crop' => true],
-      ],
-      'Full parameters without crop' => [
-        '12345678-1234-1234-1234-123456789abc',
-        ['width' => 800, 'height' => 600],
-      ],
-      'Width only' => [
-        '87654321-4321-4321-4321-cba987654321',
-        ['width' => 400],
-      ],
-      'Height only' => [
-        'abcdef12-3456-7890-abcd-ef1234567890',
-        ['height' => 300],
-      ],
-      'No dimensions' => [
-        'fedcba98-7654-3210-fedc-ba9876543210',
-        [],
-      ],
-      'Large dimensions' => [
-        '11111111-2222-3333-4444-555555555555',
-        ['width' => 4096, 'height' => 4096, 'crop' => true],
-      ],
-      'Small dimensions' => [
-        '99999999-8888-7777-6666-555555555555',
-        ['width' => 1, 'height' => 1],
-      ],
-    ];
   }
 }

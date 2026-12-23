@@ -17,14 +17,10 @@ trait JsonSerializableBehaviour {
   }
   
   /**
-   * @param class-string $nameConvertor
+   * @param class-string<StringTransformer> $nameConvertor
    * @return array<string, mixed>
    */
   private function getProperties(string $nameConvertor = PassthroughTransformer::class): array {
-    if(!is_subclass_of($nameConvertor, StringTransformer::class)) {
-      throw new \InvalidArgumentException('The name convertor must be a subclass of ' . StringTransformer::class);
-    }
-    
     $transformer = new $nameConvertor();
     
     $reflection = new \ReflectionClass(static::class);

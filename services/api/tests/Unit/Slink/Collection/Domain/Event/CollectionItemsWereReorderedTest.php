@@ -46,14 +46,4 @@ final class CollectionItemsWereReorderedTest extends TestCase {
     $this->assertTrue($event->collectionId->equals($collectionId));
     $this->assertEquals($orderedItemIds, $event->orderedItemIds);
   }
-
-  #[Test]
-  public function itHandlesEmptyOrderedList(): void {
-    $collectionId = ID::generate();
-    $orderedItemIds = [];
-    
-    $event = new CollectionItemsWereReordered($collectionId, $orderedItemIds);
-    
-    $this->assertEmpty($event->orderedItemIds);
-  }
 }

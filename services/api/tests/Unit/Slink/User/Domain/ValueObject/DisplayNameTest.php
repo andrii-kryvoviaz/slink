@@ -82,48 +82,12 @@ final class DisplayNameTest extends TestCase {
   }
 
   #[Test]
-  public function itCreatesDisplayNameFromNullableString(): void {
-    $nameString = 'John Doe';
-    $displayName = DisplayName::fromNullableString($nameString);
-
-    $this->assertInstanceOf(DisplayName::class, $displayName);
-    $this->assertSame($nameString, $displayName->toString());
-  }
-
-  #[Test]
-  public function itCreatesValidDisplayName(): void {
-    $nameString = 'John Doe';
-    $displayName = DisplayName::fromString($nameString);
-
-    $this->assertInstanceOf(DisplayName::class, $displayName);
-    $this->assertSame($nameString, $displayName->toString());
-  }
-
-  #[Test]
   #[DataProvider('provideValidDisplayNames')]
   public function itCreatesValidDisplayNamesFromDifferentFormats(string $nameString): void {
     $displayName = DisplayName::fromString($nameString);
 
     $this->assertInstanceOf(DisplayName::class, $displayName);
     $this->assertSame($nameString, $displayName->toString());
-  }
-
-  #[Test]
-  public function itHandlesDisplayNameEquality(): void {
-    $name1 = DisplayName::fromString('John Doe');
-    $name2 = DisplayName::fromString('John Doe');
-    $name3 = DisplayName::fromString('Jane Doe');
-
-    $this->assertSame($name1->toString(), $name2->toString());
-    $this->assertNotSame($name1->toString(), $name3->toString());
-  }
-
-  #[Test]
-  public function itHandlesSpecialCharacters(): void {
-    $specialName = 'José María O\'Connor-Smith';
-    $displayName = DisplayName::fromString($specialName);
-
-    $this->assertSame($specialName, $displayName->toString());
   }
 
   #[Test]
@@ -214,14 +178,5 @@ final class DisplayNameTest extends TestCase {
 
     $this->assertSame($expected, $displayName->toString());
     $this->assertLessThanOrEqual(DisplayName::MAX_LENGTH, strlen($displayName->toString()));
-  }
-
-  #[Test]
-  public function itLeavesTheOriginalDisplayNameUntouchedWhenSuffixing(): void {
-    $original = DisplayName::fromString('Anna Smith');
-
-    $original->withSuffix(2);
-
-    $this->assertSame('Anna Smith', $original->toString());
   }
 }

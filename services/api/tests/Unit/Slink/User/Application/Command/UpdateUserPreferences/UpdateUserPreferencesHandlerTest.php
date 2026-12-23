@@ -63,7 +63,7 @@ final class UpdateUserPreferencesHandlerTest extends TestCase {
         $userId = ID::generate()->toString();
         $command = new UpdateUserPreferencesCommand(defaultLicense: 'cc-by-sa');
 
-        $existingPrefs = UserPreferences::create(License::CC_BY);
+        $existingPrefs = UserPreferences::fromPayload(['license.default' => 'cc-by']);
 
         $user = $this->createMock(User::class);
         $user->method('getPreferences')->willReturn($existingPrefs);
@@ -121,96 +121,6 @@ final class UpdateUserPreferencesHandlerTest extends TestCase {
     }
 
     #[Test]
-    public function itDoesNotSyncLicenseWhenNotRequested(): void {
-        $userId = ID::generate()->toString();
-        $command = new UpdateUserPreferencesCommand(defaultLicense: 'cc-by-nc');
-
-        $user = $this->createMock(User::class);
-        $user->method('getPreferences')->willReturn(UserPreferences::empty());
-        $user->expects($this->once())
-            ->method('updatePreferences');
-
-        $userStore = $this->createMock(UserStoreRepositoryInterface::class);
-        $licenseSyncService = $this->createMock(LicenseSyncServiceInterface::class);
-
-        $userStore->expects($this->once())
-            ->method('get')
-            ->with(ID::fromString($userId))
-            ->willReturn($user);
-
-        $userStore->expects($this->once())
-            ->method('store')
-            ->with($user);
-
-        $licenseSyncService->expects($this->never())
-            ->method('syncLicenseForUser');
-
-        $handler = new UpdateUserPreferencesHandler($userStore, $licenseSyncService, $this->normalizer());
-        $handler($command, $userId);
-    }
-
-    #[Test]
-    public function itHandlesUserWithNoImages(): void {
-        $userId = ID::generate()->toString();
-        $command = new UpdateUserPreferencesCommand(defaultLicense: 'cc-by-nd', syncLicenseToImages: true);
-
-        $user = $this->createMock(User::class);
-        $user->method('getPreferences')->willReturn(UserPreferences::empty());
-        $user->expects($this->once())
-            ->method('updatePreferences');
-
-        $userStore = $this->createMock(UserStoreRepositoryInterface::class);
-        $licenseSyncService = $this->createMock(LicenseSyncServiceInterface::class);
-
-        $userStore->expects($this->once())
-            ->method('get')
-            ->willReturn($user);
-
-        $userStore->expects($this->once())
-            ->method('store');
-
-        $licenseSyncService->expects($this->once())
-            ->method('syncLicenseForUser')
-            ->with(ID::fromString($userId), License::CC_BY_ND);
-
-        $handler = new UpdateUserPreferencesHandler($userStore, $licenseSyncService, $this->normalizer());
-        $handler($command, $userId);
-    }
-
-    #[Test]
-    public function itPreservesExistingPreferencesWhenUpdating(): void {
-        $userId = ID::generate()->toString();
-        $oldLicense = License::AllRightsReserved;
-        $newLicense = License::PublicDomain;
-
-        $command = new UpdateUserPreferencesCommand(defaultLicense: $newLicense->value);
-
-        $existingPrefs = UserPreferences::create($oldLicense);
-
-        $user = $this->createMock(User::class);
-        $user->method('getPreferences')->willReturn($existingPrefs);
-        $user->expects($this->once())
-            ->method('updatePreferences')
-            ->with($this->callback(function ($prefs) use ($newLicense) {
-                return $prefs instanceof UserPreferences
-                    && $prefs->getDefaultLicense() === $newLicense;
-            }));
-
-        $userStore = $this->createMock(UserStoreRepositoryInterface::class);
-        $licenseSyncService = $this->createStub(LicenseSyncServiceInterface::class);
-
-        $userStore->expects($this->once())
-            ->method('get')
-            ->willReturn($user);
-
-        $userStore->expects($this->once())
-            ->method('store');
-
-        $handler = new UpdateUserPreferencesHandler($userStore, $licenseSyncService, $this->normalizer());
-        $handler($command, $userId);
-    }
-
-    #[Test]
     public function itExcludesSyncTriggerFromTheChangeSetAndRespectsMergePatch(): void {
         $userId = ID::generate()->toString();
         $existingPrefs = UserPreferences::fromPayload([
@@ -254,7 +164,7 @@ final class UpdateUserPreferencesHandlerTest extends TestCase {
     #[Test]
     public function itSyncsTheStoredLicenseWhenOnlyTheTriggerIsSent(): void {
         $userId = ID::generate()->toString();
-        $storedPrefs = UserPreferences::create(License::CC_BY);
+        $storedPrefs = UserPreferences::fromPayload(['license.default' => 'cc-by']);
 
         $command = new UpdateUserPreferencesCommand(syncLicenseToImages: true);
 

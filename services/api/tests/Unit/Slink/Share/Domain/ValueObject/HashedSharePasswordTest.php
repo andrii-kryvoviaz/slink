@@ -35,13 +35,6 @@ final class HashedSharePasswordTest extends TestCase {
   }
 
   #[Test]
-  public function itMatchesEncodedPassword(): void {
-    $hashed = HashedSharePassword::encode(self::VALID_PASSWORD);
-
-    $this->assertTrue($hashed->match(self::VALID_PASSWORD));
-  }
-
-  #[Test]
   public function itDoesNotMatchIncorrectPassword(): void {
     $hashed = HashedSharePassword::encode(self::VALID_PASSWORD);
 
@@ -71,13 +64,6 @@ final class HashedSharePasswordTest extends TestCase {
     $b = HashedSharePassword::encode(self::VALID_PASSWORD);
 
     $this->assertFalse($a->equals($b));
-  }
-
-  #[Test]
-  public function itConsidersNullNotEqual(): void {
-    $hashed = HashedSharePassword::encode(self::VALID_PASSWORD);
-
-    $this->assertFalse($hashed->equals(null));
   }
 
   #[Test]

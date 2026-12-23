@@ -165,21 +165,6 @@ final class SsoRegistrationPolicyTest extends HttpTestCase {
   }
 
   #[Test]
-  public function itReturnsApprovalRequiredWhenProviderRequiresApproval(): void {
-    $this->configureUserSettings(allowRegistration: false);
-    $this->createProvider('acme', registrationPolicy: 'allowed', approvalPolicy: 'required');
-    $this->stubIdentity('acme', 'sso-approval@local.test');
-
-    $status = $this->ssoSignIn('acme');
-
-    self::assertSame(200, $status);
-
-    $payload = $this->responsePayload();
-
-    self::assertTrue($payload['approval_required'] ?? false);
-  }
-
-  #[Test]
   public function itExposesPoliciesInAdminPayloadOnly(): void {
     $this->configureUserSettings(allowRegistration: true);
     $this->createProvider('acme', registrationPolicy: 'allowed', approvalPolicy: 'required');

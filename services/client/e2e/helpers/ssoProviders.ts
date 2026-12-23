@@ -1,8 +1,12 @@
 import type { ApiClient } from './api';
 import type { OAuthProviderPayload } from './api/resources/OAuthApi';
 
+const issued = new Set<string>();
+
 export function uniqueSsoSlug(prefix: string): string {
-  return `${prefix}-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
+  const slug = `${prefix}-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
+  issued.add(slug);
+  return slug;
 }
 
 export function ssoProviderPayload(
@@ -49,8 +53,9 @@ export async function deleteSsoProviders(
   prefix: string,
 ): Promise<void> {
   const providers = await api.oauth.listProviders();
-  const created = providers.filter((provider) =>
-    provider.slug.startsWith(`${prefix}-`),
+  const created = providers.filter(
+    (provider) =>
+      issued.has(provider.slug) && provider.slug.startsWith(`${prefix}-`),
   );
 
   for (const provider of created) {

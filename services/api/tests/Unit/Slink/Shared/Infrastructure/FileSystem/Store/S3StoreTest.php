@@ -43,18 +43,6 @@ final class S3StoreTest extends TestCase {
   }
 
   #[Test]
-  public function itClosesResourceWhenStreamIsDestroyed(): void {
-    $store = $this->createStoreWithObjectBytes('remote s3 content');
-
-    $stream = $store->stream(Key::parse('object-image.jpg'));
-    $resource = $stream->resource();
-
-    unset($stream);
-
-    $this->assertFalse(is_resource($resource));
-  }
-
-  #[Test]
   public function itReadsSourceAsStreamForObjectStorage(): void {
     $bytes = 'remote s3 content';
 

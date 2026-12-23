@@ -64,10 +64,6 @@ final readonly class SmbStorageUsageProvider implements StorageUsageProviderInte
       throw new SmbConfigurationIncompleteException('SMB connection failed: ' . $e->getMessage());
     }
   }
-  public function supports(StorageProvider $provider): bool {
-    return StorageProvider::SmbShare->equals($provider);
-  }
-  
   public static function getAlias(): string {
     return StorageProvider::SmbShare->value;
   }

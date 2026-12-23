@@ -86,66 +86,65 @@ test.describe('Explore view mode', () => {
     }).toPass({ timeout: 5000 });
   });
 
-  test(
-    'switching layouts keeps the second page without reloading the feed',
-    { tag: '@serial' },
-    async ({ page, explorePage, layoutControls, actor }) => {
-      const owner = await actor('owner');
-      const { displayName } = (await owner.users.getMe()).data;
-      for (let i = 0; i <= limits.page; i++) {
-        await owner.content.uploadImage({ isPublic: true });
-      }
+  test('switching layouts keeps the second page without reloading the feed', async ({
+    page,
+    explorePage,
+    layoutControls,
+    actor,
+  }) => {
+    const owner = await actor('owner');
+    const { displayName } = (await owner.users.getMe()).data;
+    for (let i = 0; i <= limits.page; i++) {
+      await owner.content.uploadImage({ isPublic: true });
+    }
 
-      await layoutControls.setSettingCookie(
-        'explore',
-        JSON.stringify({ viewMode: 'list' }),
-      );
-      await page.goto(
-        `/explore?search=${encodeURIComponent(displayName)}&searchBy=user`,
-      );
-      await expect(explorePage.listRows).toHaveCount(limits.page);
-      await page.getByRole('button', { name: 'Load More' }).click();
-      await expect(explorePage.listRows).toHaveCount(limits.page + 1);
-      const ids = await explorePage.rowIds();
+    await layoutControls.setSettingCookie(
+      'explore',
+      JSON.stringify({ viewMode: 'list' }),
+    );
+    await page.goto(
+      `/explore?search=${encodeURIComponent(displayName)}&searchBy=user`,
+    );
+    await expect(explorePage.listRows).toHaveCount(limits.page);
+    await page.getByRole('button', { name: 'Load More' }).click();
+    await expect(explorePage.listRows).toHaveCount(limits.page + 1);
+    const ids = await explorePage.rowIds();
 
-      const listings = captureListingRequests(page, '/api/images');
-      await explorePage.switchViewMode('Grid');
-      await expect(explorePage.listRows).toHaveCount(0);
-      await expect(explorePage.cardFor(ids[limits.page])).toBeVisible();
+    const listings = captureListingRequests(page, '/api/images');
+    await explorePage.switchViewMode('Grid');
+    await expect(explorePage.listRows).toHaveCount(0);
+    await expect(explorePage.cardFor(ids[limits.page])).toBeVisible();
 
-      const { viewport, md } = await page.evaluate(() => ({
-        viewport: { width: innerWidth, height: innerHeight },
-        md: parseFloat(
-          getComputedStyle(document.documentElement).getPropertyValue(
-            '--breakpoint-md',
-          ),
+    const { viewport, md } = await page.evaluate(() => ({
+      viewport: { width: innerWidth, height: innerHeight },
+      md: parseFloat(
+        getComputedStyle(document.documentElement).getPropertyValue(
+          '--breakpoint-md',
         ),
-      }));
-      const sidebar = page.locator('[data-slot="sidebar"][data-state]');
-      const columns = () =>
-        explorePage.feedItems.evaluateAll(
-          (cards) =>
-            new Set(
-              cards.map((card) =>
-                Math.round(card.getBoundingClientRect().left),
-              ),
-            ).size,
-        );
-      await page.setViewportSize({ ...viewport, width: md - 1 });
-      await expect(sidebar).toBeHidden();
-      await expect.poll(columns).toBe(1);
-      await expect(explorePage.cardFor(ids[limits.page])).toBeVisible();
-      await page.setViewportSize({ ...viewport, width: md });
-      await expect(sidebar).toBeVisible();
-      await expect.poll(columns).toBe(2);
-      await page.setViewportSize(viewport);
+      ),
+    }));
+    const sidebar = page.locator('[data-slot="sidebar"][data-state]');
+    const columns = () =>
+      explorePage.feedItems.evaluateAll(
+        (cards) =>
+          new Set(
+            cards.map((card) => Math.round(card.getBoundingClientRect().left)),
+          ).size,
+      );
+    await page.setViewportSize({ ...viewport, width: md - 1 });
+    await expect(sidebar).toBeHidden();
+    await expect.poll(columns).toBe(1);
+    await expect(explorePage.cardFor(ids[limits.page])).toBeVisible();
+    await page.setViewportSize({ ...viewport, width: md });
+    await expect(sidebar).toBeVisible();
+    await expect.poll(columns).toBe(2);
+    await page.setViewportSize(viewport);
 
-      await explorePage.switchViewMode('List');
-      await expect(explorePage.listRows).toHaveCount(ids.length);
-      expect(await explorePage.rowIds()).toEqual(ids);
-      expect(listings).toHaveLength(0);
-    },
-  );
+    await explorePage.switchViewMode('List');
+    await expect(explorePage.listRows).toHaveCount(ids.length);
+    expect(await explorePage.rowIds()).toEqual(ids);
+    expect(listings).toHaveLength(0);
+  });
 
   test('switching to list renders rows, survives reload, and switches back', async ({
     page,

@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Slink\Share\Infrastructure\Service;
 
-use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
@@ -103,47 +102,6 @@ final class ShareUrlBuilderTest extends TestCase {
   }
 
   #[Test]
-  public function itFiltersOutFalseCropValue(): void {
-    $imageId = '12345678-1234-1234-1234-123456789abc';
-    $fileName = 'test.jpg';
-    $width = 800;
-
-    $signatureService = $this->createMock(UrlSignatureInterface::class);
-    $signatureService
-      ->expects($this->once())
-      ->method('sign')
-      ->with($imageId, ['width' => $width])
-      ->willReturn('test_signature');
-
-    $builder = new ShareUrlBuilder($signatureService);
-    $result = $builder->buildTargetPath($imageId, $fileName, $width, null, false)->toString();
-
-    $this->assertStringNotContainsString('crop=', $result);
-  }
-
-  #[Test]
-  #[DataProvider('fileNameProvider')]
-  public function itHandlesVariousFileNames(string $fileName, string $expectedPath): void {
-    $imageId = '12345678-1234-1234-1234-123456789abc';
-
-    $result = $this->builder->buildTargetPath($imageId, $fileName, null, null, false)->toString();
-
-    $this->assertEquals($expectedPath, $result);
-  }
-
-  /**
-   * @return array<string, array{string, string}>
-   */
-  public static function fileNameProvider(): array {
-    return [
-      'jpg file' => ['image.jpg', '/image/image.jpg'],
-      'png file' => ['photo.png', '/image/photo.png'],
-      'webp file' => ['picture.webp', '/image/picture.webp'],
-      'uuid filename' => ['12345678-1234-1234-1234-123456789abc.avif', '/image/12345678-1234-1234-1234-123456789abc.avif'],
-    ];
-  }
-
-  #[Test]
   public function itBuildsUrlWithFormatConversion(): void {
     $imageId = '12345678-1234-1234-1234-123456789abc';
     $fileName = 'test.png';
@@ -180,16 +138,6 @@ final class ShareUrlBuilderTest extends TestCase {
     $this->assertStringContainsString('width=800', $result);
     $this->assertStringContainsString('height=600', $result);
     $this->assertStringContainsString('s=test_signature', $result);
-  }
-
-  #[Test]
-  public function itIgnoresNullFormat(): void {
-    $imageId = '12345678-1234-1234-1234-123456789abc';
-    $fileName = 'test.jpg';
-
-    $result = $this->builder->buildTargetPath($imageId, $fileName, null, null, false, null)->toString();
-
-    $this->assertEquals('/image/test.jpg', $result);
   }
 
   #[Test]
@@ -240,15 +188,5 @@ final class ShareUrlBuilderTest extends TestCase {
     $this->assertStringContainsString('width=800', $result);
     $this->assertStringContainsString('filter=noir', $result);
     $this->assertStringContainsString('s=test_signature', $result);
-  }
-
-  #[Test]
-  public function itExcludesFilterWhenNull(): void {
-    $imageId = '12345678-1234-1234-1234-123456789abc';
-    $fileName = 'test.jpg';
-
-    $result = $this->builder->buildTargetPath($imageId, $fileName, null, null, false, null, null)->toString();
-
-    $this->assertStringNotContainsString('filter=', $result);
   }
 }

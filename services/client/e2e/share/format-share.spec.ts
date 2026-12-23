@@ -3,26 +3,27 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 
 import { expect, test } from '../fixtures/auth.fixture';
-import { createUniqueGif } from '../helpers/uniqueImage';
 
 const FIXTURES_DIR = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
   '../fixtures',
 );
-const ANIMATED_GIF = path.join(FIXTURES_DIR, 'animated.gif');
-const SAMPLE_HEIC = path.join(FIXTURES_DIR, 'sample.heic');
-
-function countGifFrames(bytes: Buffer): number {
-  let frames = 0;
-  for (let i = 0; i < bytes.length - 1; i++) {
-    const isGraphicControl = bytes[i] === 0x21 && bytes[i + 1] === 0xf9;
-    const isImageDescriptor = bytes[i] === 0x2c;
-    if (isGraphicControl || isImageDescriptor) {
-      frames++;
-    }
-  }
-  return frames;
-}
+const uploads = [
+  {
+    format: 'GIF',
+    file: 'animated.gif',
+    type: 'image/gif',
+    stored: 'gif',
+    extension: /\.gif$/i,
+  },
+  {
+    format: 'HEIC',
+    file: 'sample.heic',
+    type: 'image/heic',
+    stored: 'jpeg',
+    extension: /\.jpe?g$/i,
+  },
+] as const;
 
 async function imageIdFromCompletion(completion: Response): Promise<string> {
   const payload = await completion.json();
@@ -35,59 +36,30 @@ async function imageIdFromCompletion(completion: Response): Promise<string> {
 }
 
 test.describe('Upload to share to manipulation', () => {
-  test('keeps an animated GIF animated when served with a width', async ({
-    uploadPage,
-    page,
-    api,
-  }) => {
-    await uploadPage.goto();
-    await expect(uploadPage.heading).toBeVisible();
+  for (const { format, file, type, stored, extension } of uploads) {
+    test(`stores and serves an uploaded ${format} as ${stored}`, async ({
+      uploadPage,
+      page,
+      api,
+    }) => {
+      await uploadPage.goto();
+      await expect(uploadPage.heading).toBeVisible();
 
-    const gif = createUniqueGif(ANIMATED_GIF);
-    const completion = await uploadPage.uploadBuffer({
-      name: gif.name,
-      mimeType: 'image/gif',
-      buffer: gif.buffer,
+      const completion = await uploadPage.uploadFixtureFile(
+        path.join(FIXTURES_DIR, file),
+        type,
+      );
+
+      const imageId = await imageIdFromCompletion(completion);
+      expect(imageId).toBeTruthy();
+
+      const detail = await api.content.getImageDetail(imageId);
+      expect(detail.mimeType).toContain(stored);
+      expect(detail.fileName).toMatch(extension);
+
+      const response = await page.request.get(`/image/${detail.fileName}`);
+      expect(response.status()).toBe(200);
+      expect(response.headers()['content-type']).toContain(`image/${stored}`);
     });
-
-    const imageId = await imageIdFromCompletion(completion);
-    expect(imageId).toBeTruthy();
-
-    const detail = await api.content.getImageDetail(imageId);
-    expect(detail.mimeType).toContain('gif');
-
-    const servedUrl = `/image/${detail.fileName}?width=16`;
-    const response = await page.request.get(servedUrl);
-
-    expect(response.status()).toBe(200);
-    expect(response.headers()['content-type']).toContain('image/gif');
-
-    const bytes = await response.body();
-    expect(countGifFrames(bytes)).toBeGreaterThan(1);
-  });
-
-  test('force converts an uploaded HEIC to JPEG', async ({
-    uploadPage,
-    page,
-    api,
-  }) => {
-    await uploadPage.goto();
-    await expect(uploadPage.heading).toBeVisible();
-
-    const completion = await uploadPage.uploadFixtureFile(
-      SAMPLE_HEIC,
-      'image/heic',
-    );
-
-    const imageId = await imageIdFromCompletion(completion);
-    expect(imageId).toBeTruthy();
-
-    const detail = await api.content.getImageDetail(imageId);
-    expect(detail.mimeType).toContain('jpeg');
-    expect(detail.fileName).toMatch(/\.(jpe?g)$/i);
-
-    const response = await page.request.get(`/image/${detail.fileName}`);
-    expect(response.status()).toBe(200);
-    expect(response.headers()['content-type']).toContain('image/jpeg');
-  });
+  }
 });

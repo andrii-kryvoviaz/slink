@@ -331,4 +331,14 @@ final class BookmarkRoundTripTest extends HttpTestCase {
   public function anonymousCannotAccessBookmarks(): void {
     self::assertSame(401, $this->apiRequest('GET', '/api/bookmarks', null));
   }
+
+  #[Test]
+  public function ownerCannotBookmarkOwnImage(): void {
+    $this->createUser('bookmark-self@local.test', 'bookmarkself', self::PASSWORD);
+    $ownerToken = $this->login('bookmarkself', self::PASSWORD);
+    $imageId = $this->uploadImage($ownerToken, true);
+
+    self::assertSame(400, $this->addBookmark($ownerToken, $imageId));
+    self::assertSame([], $this->listBookmarkedImageIds($ownerToken));
+  }
 }

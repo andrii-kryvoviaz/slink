@@ -95,40 +95,12 @@ final class UsernameTest extends TestCase {
   }
 
   #[Test]
-  public function itCreatesValidUsername(): void {
-    $usernameString = 'testuser';
-    $username = Username::fromString($usernameString);
-
-    $this->assertInstanceOf(Username::class, $username);
-    $this->assertSame($usernameString, $username->toString());
-  }
-
-  #[Test]
   #[DataProvider('provideValidUsernames')]
   public function itCreatesValidUsernamesFromDifferentFormats(string $usernameString): void {
     $username = Username::fromString($usernameString);
 
     $this->assertInstanceOf(Username::class, $username);
     $this->assertSame($usernameString, $username->toString());
-  }
-
-  #[Test]
-  public function itHandlesCaseSensitivity(): void {
-    $username1 = Username::fromString('TestUser');
-    $username2 = Username::fromString('testuser');
-
-    $this->assertNotSame($username1->toString(), $username2->toString());
-    $this->assertSame('TestUser', $username1->toString());
-  }
-
-  #[Test]
-  public function itHandlesUsernameEquality(): void {
-    $username1 = Username::fromString('testuser');
-    $username2 = Username::fromString('testuser');
-    $username3 = Username::fromString('differentuser');
-
-    $this->assertSame($username1->toString(), $username2->toString());
-    $this->assertNotSame($username1->toString(), $username3->toString());
   }
 
   #[Test]

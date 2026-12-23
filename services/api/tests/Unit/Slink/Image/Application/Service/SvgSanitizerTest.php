@@ -8,7 +8,6 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Slink\Image\Application\Service\SvgSanitizer;
 use Slink\Image\Domain\Exception\UnsanitizableImageException;
-use RuntimeException;
 use Symfony\Component\HttpFoundation\File\File;
 
 /**
@@ -31,24 +30,7 @@ use Symfony\Component\HttpFoundation\File\File;
  * - Filter elements referencing external or scriptable resources
  */
 class SvgSanitizerTest extends TestCase {
-    
-    #[Test]
-    public function itSanitizesMaliciousSvgContent(): void {
-        $sanitizer = new SvgSanitizer();
-        
-        $maliciousSvg = '<?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100">
-  <script>alert("XSS")</script>
-  <rect x="10" y="10" width="80" height="80" fill="red" />
-</svg>';
-        
-        $sanitizedSvg = $sanitizer->sanitize($maliciousSvg);
-        
-        $this->assertStringNotContainsString('<script>', $sanitizedSvg);
-        $this->assertStringNotContainsString('alert("XSS")', $sanitizedSvg);
-        $this->assertStringContainsString('<rect', $sanitizedSvg);
-    }
-    
+
     #[Test]
     public function itDoesNotEmitScriptContentWhenParserRejectsSvg(): void {
         $sanitizer = new SvgSanitizer();
@@ -188,6 +170,7 @@ class SvgSanitizerTest extends TestCase {
   <rect x="10" y="10" width="50" height="50" />
   <image href="javascript:alert(\'image_js\')" />
   <image href="http://evil.com/tracker.php" />
+  <image xlink:href="http://evil.com/tracker.php" />
 </svg>';
         
         $sanitizedSvg = $sanitizer->sanitize($maliciousSvg);

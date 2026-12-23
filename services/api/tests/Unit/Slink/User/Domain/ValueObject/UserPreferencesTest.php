@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace Tests\Unit\Slink\User\Domain\ValueObject;
 
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use Slink\Image\Domain\Enum\License;
-use Slink\User\Domain\Enum\DefaultVisibility;
 use Slink\User\Domain\Enum\ExifMetadataPreference;
 use Slink\User\Domain\Enum\LandingPage;
 use Slink\User\Domain\ValueObject\UserPreferences;
@@ -22,93 +22,13 @@ final class UserPreferencesTest extends TestCase {
     }
 
     #[Test]
-    public function itCreatesPreferencesWithLicense(): void {
-        $license = License::CC_BY;
-        $preferences = UserPreferences::create($license);
-
-        $this->assertEquals($license, $preferences->getDefaultLicense());
-    }
-
-    #[Test]
-    public function itCreatesPreferencesWithLandingPage(): void {
-        $landingPage = LandingPage::Upload;
-        $preferences = UserPreferences::create(defaultLandingPage: $landingPage);
-
-        $this->assertEquals($landingPage, $preferences->getDefaultLandingPage());
-    }
-
-    #[Test]
-    public function itCreatesPreferencesWithoutLicense(): void {
-        $preferences = UserPreferences::create(null);
-
-        $this->assertSame(License::AllRightsReserved, $preferences->getDefaultLicense());
-    }
-
-    #[Test]
-    public function itCreatesPreferencesWithDefaultNullLicense(): void {
-        $preferences = UserPreferences::create();
-
-        $this->assertSame(License::AllRightsReserved, $preferences->getDefaultLicense());
-    }
-
-    #[Test]
-    public function itUpdatesDefaultLicense(): void {
-        $preferences = UserPreferences::empty();
-        $newLicense = License::CC_BY_SA;
-
-        $updated = $preferences->withDefaultLicense($newLicense);
-
-        $this->assertEquals($newLicense, $updated->getDefaultLicense());
-    }
-
-    #[Test]
-    public function itUpdatesDefaultLandingPage(): void {
-        $preferences = UserPreferences::empty();
-        $landingPage = LandingPage::Upload;
-
-        $updated = $preferences->withDefaultLandingPage($landingPage);
-
-        $this->assertEquals($landingPage, $updated->getDefaultLandingPage());
-    }
-
-    #[Test]
-    public function itUpdatesDefaultLicenseToNull(): void {
-        $preferences = UserPreferences::create(License::CC_BY);
-
-        $updated = $preferences->withDefaultLicense(null);
-
-        $this->assertSame(License::AllRightsReserved, $updated->getDefaultLicense());
-    }
-
-    #[Test]
     public function itAppliesChanges(): void {
-        $license = License::CC0;
-        $preferences = UserPreferences::create($license);
+        $preferences = UserPreferences::fromPayload(['license.default' => 'cc0']);
 
         $updated = $preferences->applyChanges(['navigation.landingPage' => 'upload']);
 
-        $this->assertEquals($license, $updated->getDefaultLicense());
+        $this->assertEquals(License::CC0, $updated->getDefaultLicense());
         $this->assertEquals(LandingPage::Upload, $updated->getDefaultLandingPage());
-    }
-
-    #[Test]
-    public function itConvertsToPayload(): void {
-        $license = License::CC_BY_ND;
-        $preferences = UserPreferences::create($license);
-
-        $payload = $preferences->toPayload();
-
-        $this->assertArrayHasKey('license.default', $payload);
-        $this->assertEquals('cc-by-nd', $payload['license.default']);
-    }
-
-    #[Test]
-    public function itConvertsToPayloadWithNullLicense(): void {
-        $preferences = UserPreferences::empty();
-
-        $payload = $preferences->toPayload();
-
-        $this->assertEmpty($payload);
     }
 
     #[Test]
@@ -130,47 +50,17 @@ final class UserPreferencesTest extends TestCase {
     }
 
     #[Test]
-    public function itCreatesFromPayloadWithNullLicense(): void {
-        $payload = ['license.default' => null];
-
-        $preferences = UserPreferences::fromPayload($payload);
-
-        $this->assertSame(License::AllRightsReserved, $preferences->getDefaultLicense());
-    }
-
-    #[Test]
-    public function itCreatesFromPayloadWithMissingLicense(): void {
-        $payload = [];
-
-        $preferences = UserPreferences::fromPayload($payload);
+    #[TestWith(['invalid-license'], 'invalid')]
+    #[TestWith([null], 'stored null')]
+    public function itFallsBackToAllRightsReservedForUnusableLicense(?string $license): void {
+        $preferences = UserPreferences::fromPayload(['license.default' => $license]);
 
         $this->assertSame(License::AllRightsReserved, $preferences->getDefaultLicense());
     }
 
     #[Test]
-    public function itCreatesFromPayloadWithInvalidLicense(): void {
-        $payload = ['license.default' => 'invalid-license'];
-
-        $preferences = UserPreferences::fromPayload($payload);
-
-        $this->assertSame(License::AllRightsReserved, $preferences->getDefaultLicense());
-    }
-
-    #[Test]
-    public function itIsImmutable(): void {
-        $originalLicense = License::CC_BY;
-        $preferences = UserPreferences::create($originalLicense);
-
-        $updated = $preferences->withDefaultLicense(License::CC_BY_NC);
-
-        $this->assertEquals($originalLicense, $preferences->getDefaultLicense());
-        $this->assertEquals(License::CC_BY_NC, $updated->getDefaultLicense());
-        $this->assertNotSame($preferences, $updated);
-    }
-
-    #[Test]
-    public function itDefaultsExternalUploadAutoPublishToFalseWhenCreatedWithoutArg(): void {
-        $preferences = UserPreferences::create();
+    public function itDefaultsExternalUploadAutoPublishToFalseFromNullPayload(): void {
+        $preferences = UserPreferences::fromPayload(['image.externalUploadAutoPublish' => null]);
 
         $this->assertFalse($preferences->getExternalUploadAutoPublish());
     }
@@ -184,7 +74,7 @@ final class UserPreferencesTest extends TestCase {
 
     #[Test]
     public function itRoundTripsExternalUploadAutoPublishThroughPayload(): void {
-        $preferences = UserPreferences::create(externalUploadAutoPublish: true);
+        $preferences = UserPreferences::empty()->applyChanges(['image.externalUploadAutoPublish' => true]);
 
         $payload = $preferences->toPayload();
 
@@ -197,19 +87,8 @@ final class UserPreferencesTest extends TestCase {
     }
 
     #[Test]
-    public function itUpdatesExternalUploadAutoPublishImmutably(): void {
-        $preferences = UserPreferences::create(externalUploadAutoPublish: false);
-
-        $updated = $preferences->withExternalUploadAutoPublish(true);
-
-        $this->assertFalse($preferences->getExternalUploadAutoPublish());
-        $this->assertTrue($updated->getExternalUploadAutoPublish());
-        $this->assertNotSame($preferences, $updated);
-    }
-
-    #[Test]
     public function itAppliesExternalUploadAutoPublishChange(): void {
-        $preferences = UserPreferences::create(externalUploadAutoPublish: false);
+        $preferences = UserPreferences::fromPayload(['image.externalUploadAutoPublish' => false]);
 
         $updated = $preferences->applyChanges(['image.externalUploadAutoPublish' => true]);
 
@@ -218,7 +97,7 @@ final class UserPreferencesTest extends TestCase {
 
     #[Test]
     public function itDoesNotClearExternalUploadAutoPublishWhenNullApplied(): void {
-        $preferences = UserPreferences::create(externalUploadAutoPublish: true);
+        $preferences = UserPreferences::fromPayload(['image.externalUploadAutoPublish' => true]);
 
         $updated = $preferences->applyChanges(['image.externalUploadAutoPublish' => null]);
 
@@ -226,8 +105,8 @@ final class UserPreferencesTest extends TestCase {
     }
 
     #[Test]
-    public function itDefaultsExifMetadataPreferenceToDefaultWhenCreatedWithoutArg(): void {
-        $preferences = UserPreferences::create();
+    public function itDefaultsExifMetadataPreferenceToDefaultFromNullPayload(): void {
+        $preferences = UserPreferences::fromPayload(['image.stripExifMetadataOverride' => null]);
 
         $this->assertSame(ExifMetadataPreference::Default, $preferences->getExifMetadataPreference());
     }
@@ -247,19 +126,8 @@ final class UserPreferencesTest extends TestCase {
     }
 
     #[Test]
-    public function itUpdatesExifMetadataPreferenceImmutably(): void {
-        $preferences = UserPreferences::create(exifMetadataPreference: ExifMetadataPreference::Keep);
-
-        $updated = $preferences->withExifMetadataPreference(ExifMetadataPreference::Strip);
-
-        $this->assertSame(ExifMetadataPreference::Keep, $preferences->getExifMetadataPreference());
-        $this->assertSame(ExifMetadataPreference::Strip, $updated->getExifMetadataPreference());
-        $this->assertNotSame($preferences, $updated);
-    }
-
-    #[Test]
     public function itRoundTripsExifMetadataPreferenceThroughPayload(): void {
-        $preferences = UserPreferences::create(exifMetadataPreference: ExifMetadataPreference::Strip);
+        $preferences = UserPreferences::empty()->applyChanges(['image.stripExifMetadataOverride' => 'strip']);
 
         $payload = $preferences->toPayload();
 
@@ -273,38 +141,22 @@ final class UserPreferencesTest extends TestCase {
 
     #[Test]
     public function itOverwritesExifMetadataPreferenceWhenDefaultApplied(): void {
-        $preferences = UserPreferences::create(exifMetadataPreference: ExifMetadataPreference::Strip);
+        $preferences = UserPreferences::fromPayload(['image.stripExifMetadataOverride' => 'strip']);
 
         $updated = $preferences->applyChanges(['image.stripExifMetadataOverride' => 'default']);
 
         $this->assertSame(ExifMetadataPreference::Default, $updated->getExifMetadataPreference());
     }
 
+    /**
+     * @param array<string, string> $payload
+     */
     #[Test]
-    public function itResolvesVisibilityToPublicWhenDefaultVisibilityPublic(): void {
-        $preferences = UserPreferences::create(defaultVisibility: DefaultVisibility::Public);
-
-        $this->assertTrue($preferences->resolveVisibility(false));
-    }
-
-    #[Test]
-    public function itResolvesVisibilityToPrivateWhenDefaultVisibilityPrivate(): void {
-        $preferences = UserPreferences::create(defaultVisibility: DefaultVisibility::Private);
-
-        $this->assertFalse($preferences->resolveVisibility(true));
-    }
-
-    #[Test]
-    public function itResolvesVisibilityToRequestedTrueWhenDefaultVisibilityUnset(): void {
-        $preferences = UserPreferences::empty();
-
-        $this->assertTrue($preferences->resolveVisibility(true));
-    }
-
-    #[Test]
-    public function itResolvesVisibilityToRequestedFalseWhenDefaultVisibilityUnset(): void {
-        $preferences = UserPreferences::empty();
-
-        $this->assertFalse($preferences->resolveVisibility(false));
+    #[TestWith([['image.defaultVisibility' => 'public'], false, true], 'public wins over requested private')]
+    #[TestWith([['image.defaultVisibility' => 'private'], true, false], 'private wins over requested public')]
+    #[TestWith([[], true, true], 'unset follows requested public')]
+    #[TestWith([[], false, false], 'unset follows requested private')]
+    public function itResolvesVisibility(array $payload, bool $requested, bool $expected): void {
+        $this->assertSame($expected, UserPreferences::fromPayload($payload)->resolveVisibility($requested));
     }
 }

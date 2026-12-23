@@ -1,12 +1,11 @@
 import { expect, test } from '../fixtures/auth.fixture';
 import { unique } from '../helpers/accounts';
 import { provisionUser } from '../helpers/provisioning';
-import { signInContext } from '../helpers/session';
 import { initial } from '../helpers/ssr';
 import { LayoutControls } from '../pages/LayoutControls';
 
 test('deleting a child that left the tree search refreshes its parent', async ({
-  browser,
+  signIn,
 }) => {
   const account = unique('owner');
   const owner = await provisionUser(account);
@@ -15,8 +14,7 @@ test('deleting a child that left the tree search refreshes its parent', async ({
   const parentId = await owner.content.createTag(parent);
   const created = await owner.content.postTag({ name: child, parentId });
   expect(created.status).toBe(201);
-  await using context = await signInContext(browser, account);
-  const page = await context.newPage();
+  const page = await signIn(account);
   await new LayoutControls(page).setSettingCookie(
     'tags',
     JSON.stringify({ viewMode: 'tree' }),

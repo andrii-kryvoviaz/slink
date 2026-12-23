@@ -184,20 +184,6 @@ final class LocalAuthProviderRequirementTest extends HttpTestCase {
    */
   #[Test]
   #[DataProvider('otherCategoryProvider')]
-  public function itSavesOtherCategoriesWithAnEnabledProvider(string $category, array $settings, string $changed): void {
-    $token = $this->bootAdmin();
-    $this->createOAuthProvider('enabled-sso');
-
-    self::assertSame(204, $this->save($token, $category, $settings));
-
-    self::assertTrue($this->adminSettings($token, $category)[$changed] ?? null);
-  }
-
-  /**
-   * @param array<string, mixed> $settings
-   */
-  #[Test]
-  #[DataProvider('otherCategoryProvider')]
   public function itSavesOtherCategoriesWhileLocalAuthIsOffAndNoEnabledProviderIsLeft(string $category, array $settings, string $changed): void {
     $token = $this->bootAdmin();
     $this->saveLocalAuthOffThenLoseTheProvider($token);

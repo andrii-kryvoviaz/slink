@@ -56,10 +56,6 @@ final readonly class LocalStorageUsageProvider implements StorageUsageProviderIn
     );
   }
   
-  public function supports(StorageProvider $provider): bool {
-    return StorageProvider::Local->equals($provider);
-  }
-  
   public static function getAlias(): string {
     return StorageProvider::Local->value;
   }

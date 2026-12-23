@@ -1,14 +1,13 @@
 import { expect, test } from '@e2e/fixtures/auth.fixture';
 import { unique } from '@e2e/helpers/accounts';
 import { provisionUser } from '@e2e/helpers/provisioning';
-import { signInContext } from '@e2e/helpers/session';
 import { ExplorePage } from '@e2e/pages/ExplorePage';
 import { LayoutControls } from '@e2e/pages/LayoutControls';
 
 test(
   'a cache refresh completed after account expiry cannot show the old account success notice',
   { tag: '@serial' },
-  async ({ browser, actor, baseURL }) => {
+  async ({ signIn, actor, baseURL }) => {
     const account = unique('cache-expiry');
     const api = await provisionUser(account, { admin: true });
     const owner = await actor('cache-owner');
@@ -17,8 +16,7 @@ test(
     expect(
       await api.content.getImageContent(cached, 'webp', { width: '64' }),
     ).toBe(200);
-    const context = await signInContext(browser, account);
-    const page = await context.newPage();
+    const page = await signIn(account);
     const release = Promise.withResolvers<void>();
     const refreshing = Promise.withResolvers<void>();
     const settled = Promise.withResolvers<void>();
@@ -84,7 +82,7 @@ test(
         .locator(`[data-post-id="${publicImage}"]`)
         .getByRole('button', { name: 'Save', exact: true });
       await expect(bookmark).toBeVisible();
-      const logout = await context.request.post('/profile/logout', {
+      const logout = await page.request.post('/profile/logout', {
         form: {},
         headers: { origin: new URL(baseURL!).origin, accept: 'text/html' },
         maxRedirects: 0,
@@ -118,7 +116,6 @@ test(
     } finally {
       release.resolve();
       if (intercepted) await settled.promise;
-      await context.close();
     }
   },
 );
@@ -167,7 +164,7 @@ test(
 test(
   'clearing cached images refreshes sidebar usage without replacing the application frame',
   { tag: '@serial' },
-  async ({ api, page }) => {
+  async ({ api, hold, page }) => {
     const image = await api.content.uploadImage({ isPublic: false });
     expect(
       await api.content.getImageContent(image, 'webp', { width: '64' }),
@@ -189,45 +186,32 @@ test(
       .locator('[data-slot="sidebar-inset"] [data-slot="scroll-area-viewport"]')
       .first()
       .elementHandle();
-    const release = Promise.withResolvers<void>();
-    const started = Promise.withResolvers<void>();
-    await page.route('**/api/storage/cache', async (route) => {
-      if (route.request().method() !== 'DELETE') return route.fallback();
-      const response = await route.fetch();
-      expect(response.ok()).toBe(true);
-      started.resolve();
-      await release.promise;
-      await route.fulfill({ response });
+    const clearing = await hold('**/api/storage/cache', 'DELETE', {
+      fetched: true,
     });
-    try {
-      await page
-        .getByRole('button', { name: 'Clear Cache', exact: true })
-        .click();
-      const completed = page.waitForResponse(
-        (response) =>
-          new URL(response.url()).pathname === '/api/storage/cache' &&
-          response.request().method() === 'DELETE' &&
-          response.ok(),
-      );
-      await page.getByRole('button', { name: 'Confirm', exact: true }).click();
-      await started.promise;
-      await expect(
-        page.getByRole('button', { name: 'Clearing...', exact: true }),
-      ).toBeDisabled();
-      release.resolve();
-      await completed;
-      await expect(
-        page.getByRole('button', { name: 'Clear Cache', exact: true }),
-      ).toBeEnabled();
-      await expect(cache).toHaveCount(0);
-      expect(await header!.evaluate((element) => element.isConnected)).toBe(
-        true,
-      );
-      expect(await viewport!.evaluate((element) => element.isConnected)).toBe(
-        true,
-      );
-    } finally {
-      release.resolve();
-    }
+    await page
+      .getByRole('button', { name: 'Clear Cache', exact: true })
+      .click();
+    const completed = page.waitForResponse(
+      (response) =>
+        new URL(response.url()).pathname === '/api/storage/cache' &&
+        response.request().method() === 'DELETE' &&
+        response.ok(),
+    );
+    await page.getByRole('button', { name: 'Confirm', exact: true }).click();
+    await clearing.started;
+    await expect(
+      page.getByRole('button', { name: 'Clearing...', exact: true }),
+    ).toBeDisabled();
+    clearing.release();
+    await completed;
+    await expect(
+      page.getByRole('button', { name: 'Clear Cache', exact: true }),
+    ).toBeEnabled();
+    await expect(cache).toHaveCount(0);
+    expect(await header!.evaluate((element) => element.isConnected)).toBe(true);
+    expect(await viewport!.evaluate((element) => element.isConnected)).toBe(
+      true,
+    );
   },
 );

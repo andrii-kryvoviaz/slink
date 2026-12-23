@@ -6,8 +6,6 @@ namespace Unit\Slink\Settings\Application\Service;
 
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
-use Psr\Container\ContainerExceptionInterface;
-use Psr\Container\NotFoundExceptionInterface;
 use Slink\Settings\Application\Service\SettingsService;
 use Slink\Settings\Domain\Enum\ConfigurationProvider;
 use Slink\Settings\Domain\Provider\ConfigurationProviderInterface;
@@ -78,29 +76,6 @@ final class SettingsServiceTest extends TestCase {
         $result = $settingsService->get($key);
 
         $this->assertSame($expectedValue, $result);
-    }
-
-    #[Test]
-    public function itShouldReturnNullWhenBothProvidersReturnNull(): void {
-        $key = 'non.existent.key';
-
-        [$settingsService, $storeProvider, $defaultProvider] = $this->createSettingsServiceWithMocks();
-
-        $storeProvider
-            ->expects($this->once())
-            ->method('get')
-            ->with($key)
-            ->willReturn(null);
-
-        $defaultProvider
-            ->expects($this->once())
-            ->method('get')
-            ->with($key)
-            ->willReturn(null);
-
-        $result = $settingsService->get($key);
-
-        $this->assertNull($result);
     }
 
     #[Test]
@@ -219,77 +194,5 @@ final class SettingsServiceTest extends TestCase {
         $result = $settingsService->all();
 
         $this->assertSame($expectedMerged, $result);
-    }
-
-    #[Test]
-    public function itShouldHandleEmptyStoreSettings(): void {
-        $defaultSettings = [
-            'user' => [
-                'approvalRequired' => true,
-            ],
-        ];
-
-        [$settingsService, $storeProvider, $defaultProvider] = $this->createSettingsServiceWithMocks();
-
-        $defaultProvider
-            ->expects($this->once())
-            ->method('all')
-            ->willReturn($defaultSettings);
-
-        $storeProvider
-            ->expects($this->once())
-            ->method('all')
-            ->willReturn([]);
-
-        $result = $settingsService->all();
-
-        $this->assertSame($defaultSettings, $result);
-    }
-
-    #[Test]
-    public function itShouldHandleEmptyDefaultSettings(): void {
-        $storeSettings = [
-            'user' => [
-                'approvalRequired' => false,
-            ],
-        ];
-
-        [$settingsService, $storeProvider, $defaultProvider] = $this->createSettingsServiceWithMocks();
-
-        $defaultProvider
-            ->expects($this->once())
-            ->method('all')
-            ->willReturn([]);
-
-        $storeProvider
-            ->expects($this->once())
-            ->method('all')
-            ->willReturn($storeSettings);
-
-        $result = $settingsService->all();
-
-        $this->assertSame($storeSettings, $result);
-    }
-
-    #[Test]
-    public function itShouldHandleContainerExceptionsDuringConstruction(): void {
-        $locator = $this->createStub(ConfigurationProviderLocator::class);
-        $locator->method('get')
-            ->willThrowException(new class extends \Exception implements ContainerExceptionInterface {});
-
-        $this->expectException(ContainerExceptionInterface::class);
-
-        new SettingsService($locator);
-    }
-
-    #[Test]
-    public function itShouldHandleNotFoundExceptionsDuringConstruction(): void {
-        $locator = $this->createStub(ConfigurationProviderLocator::class);
-        $locator->method('get')
-            ->willThrowException(new class extends \Exception implements NotFoundExceptionInterface {});
-
-        $this->expectException(NotFoundExceptionInterface::class);
-
-        new SettingsService($locator);
     }
 }

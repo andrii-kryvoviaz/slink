@@ -1,7 +1,6 @@
 import { expect, test } from '@e2e/fixtures/auth.fixture';
 import { unique } from '@e2e/helpers/accounts';
 import { provisionUser } from '@e2e/helpers/provisioning';
-import { signInContext } from '@e2e/helpers/session';
 import { beforeMount, initial } from '@e2e/helpers/ssr';
 import { createUniquePng } from '@e2e/helpers/uniqueImage';
 
@@ -43,7 +42,7 @@ test('following another upload target link replaces the selected collection with
 });
 
 test('concurrent upload server renders keep each account collection target separate', async ({
-  browser,
+  signIn,
 }) => {
   const sessions = await Promise.all(
     ['first', 'second'].map(async (label) => {
@@ -51,33 +50,25 @@ test('concurrent upload server renders keep each account collection target separ
       const api = await provisionUser(account);
       const name = `Upload target ${crypto.randomUUID()}`;
       const id = await api.content.createCollection({ name });
-      return { name, id, context: await signInContext(browser, account) };
+      return { name, id, page: await signIn(account) };
     }),
   );
-  try {
-    await Promise.all(
-      sessions.map(async (session) => {
-        const page = await session.context.newPage();
-        await beforeMount(
-          page,
-          `/upload?collection=${session.id}`,
-          async () => {
+  await Promise.all(
+    sessions.map(async (session) => {
+      const { page } = session;
+      await beforeMount(page, `/upload?collection=${session.id}`, async () => {
+        await expect(
+          page.getByText(session.name, { exact: true }),
+        ).toBeVisible();
+        for (const other of sessions) {
+          if (other !== session)
             await expect(
-              page.getByText(session.name, { exact: true }),
-            ).toBeVisible();
-            for (const other of sessions) {
-              if (other !== session)
-                await expect(
-                  page.getByText(other.name, { exact: true }),
-                ).toHaveCount(0);
-            }
-          },
-        );
-      }),
-    );
-  } finally {
-    await Promise.all(sessions.map(({ context }) => context.close()));
-  }
+              page.getByText(other.name, { exact: true }),
+            ).toHaveCount(0);
+        }
+      });
+    }),
+  );
 });
 
 test('a direct collection upload renders its target and preserves other URL parts', async ({

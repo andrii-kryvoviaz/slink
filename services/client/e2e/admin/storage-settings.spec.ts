@@ -120,7 +120,8 @@ test.describe('Admin storage settings', { tag: '@serial' }, () => {
     await restoreToLocal(api);
   });
 
-  test('reveals SMB fields and saves an SMB provider without a validation error', async ({
+  test('saves an SMB provider without a validation error and keeps it across a reload', async ({
+    page,
     storageSettingsPage,
     api,
   }) => {
@@ -145,20 +146,8 @@ test.describe('Admin storage settings', { tag: '@serial' }, () => {
       .toBe(true);
 
     await expect(storageSettingsPage.errorToast).toBeHidden();
-  });
-
-  test('round-trips the SMB workgroup value across a reload', async ({
-    page,
-    storageSettingsPage,
-  }) => {
-    await storageSettingsPage.selectProvider('Network Storage (SMB)');
-    await storageSettingsPage.fillSmbCredentials(SMB_CREDENTIALS);
-    await storageSettingsPage.save();
 
     await page.reload();
-    await expect(storageSettingsPage.heading).toBeVisible();
-    await expect(storageSettingsPage.smbWorkgroup).toBeVisible();
-
     await expect(storageSettingsPage.providerTrigger).toHaveText(
       'Network Storage (SMB)',
     );

@@ -65,33 +65,6 @@ final class BookmarkTest extends TestCase {
   }
 
   #[Test]
-  public function itHasCorrectAggregateRootId(): void {
-    $id = ID::generate();
-    $bookmark = Bookmark::create($id, ID::generate(), ID::generate(), $this->createContext());
-
-    $this->assertEquals($id->toString(), $bookmark->aggregateRootId()->toString());
-  }
-
-  #[Test]
-  public function itCallsSpecificationOnCreate(): void {
-    $id = ID::generate();
-    $imageId = ID::generate();
-    $userId = ID::generate();
-
-    $specification = $this->createMock(SelfBookmarkSpecificationInterface::class);
-    $specification
-      ->expects($this->once())
-      ->method('ensureNotSelfBookmark')
-      ->with($imageId, $userId);
-
-    $publicSpecification = $this->createStub(PublicImageBookmarkSpecificationInterface::class);
-
-    $context = new BookmarkCreationContext($specification, $publicSpecification);
-
-    Bookmark::create($id, $imageId, $userId, $context);
-  }
-
-  #[Test]
   public function itThrowsExceptionWhenBookmarkingPrivateImage(): void {
     $this->expectException(PrivateImageBookmarkException::class);
     $this->expectExceptionMessage('Cannot bookmark a private image');
@@ -111,33 +84,6 @@ final class BookmarkTest extends TestCase {
     $context = new BookmarkCreationContext($selfBookmarkSpecification, $publicSpecification);
 
     Bookmark::create($id, $imageId, $userId, $context);
-  }
-
-  #[Test]
-  public function itRetainsImageIdAfterCreation(): void {
-    $imageId = ID::generate();
-    $bookmark = Bookmark::create(ID::generate(), $imageId, ID::generate(), $this->createContext());
-
-    $this->assertEquals($imageId->toString(), $bookmark->getImageId()->toString());
-  }
-
-  #[Test]
-  public function itRetainsUserIdAfterCreation(): void {
-    $userId = ID::generate();
-    $bookmark = Bookmark::create(ID::generate(), ID::generate(), $userId, $this->createContext());
-
-    $this->assertEquals($userId->toString(), $bookmark->getUserId()->toString());
-  }
-
-  #[Test]
-  public function itCanBeRemovedMultipleTimes(): void {
-    $bookmark = $this->createBookmark();
-
-    $bookmark->remove();
-    $this->assertTrue($bookmark->isRemoved());
-
-    $bookmark->remove();
-    $this->assertTrue($bookmark->isRemoved());
   }
 
   private function createBookmark(): Bookmark {

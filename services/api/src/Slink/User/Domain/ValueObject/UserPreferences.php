@@ -20,18 +20,6 @@ final readonly class UserPreferences extends AbstractCompoundValueObject {
     private array $data = [],
   ) {}
 
-  public static function create(?License $defaultLicense = null, ?LandingPage $defaultLandingPage = null, ?DefaultVisibility $defaultVisibility = null, ?DisplayLanguage $displayLanguage = null, ?DisplayTheme $displayTheme = null, ?bool $externalUploadAutoPublish = null, ?ExifMetadataPreference $exifMetadataPreference = null): self {
-    return new self([
-      'license.default' => $defaultLicense?->value,
-      'navigation.landingPage' => $defaultLandingPage?->value,
-      'image.defaultVisibility' => $defaultVisibility?->value,
-      'display.language' => $displayLanguage?->value,
-      'display.theme' => $displayTheme?->value,
-      'image.externalUploadAutoPublish' => $externalUploadAutoPublish,
-      'image.stripExifMetadataOverride' => $exifMetadataPreference?->value,
-    ]);
-  }
-
   public static function empty(): self {
     return new self();
   }
@@ -46,14 +34,6 @@ final readonly class UserPreferences extends AbstractCompoundValueObject {
     return isset($this->data['navigation.landingPage']) && is_string($this->data['navigation.landingPage'])
       ? LandingPage::tryFrom($this->data['navigation.landingPage'])
       : null;
-  }
-
-  public function withDefaultLicense(?License $license): self {
-    return new self([...$this->data, 'license.default' => $license?->value]);
-  }
-
-  public function withDefaultLandingPage(?LandingPage $landingPage): self {
-    return new self([...$this->data, 'navigation.landingPage' => $landingPage?->value]);
   }
 
   public function getDefaultVisibility(): ?DefaultVisibility {
@@ -94,18 +74,10 @@ final readonly class UserPreferences extends AbstractCompoundValueObject {
     return (bool) ($this->data['image.externalUploadAutoPublish'] ?? false);
   }
 
-  public function withExternalUploadAutoPublish(?bool $value): self {
-    return new self([...$this->data, 'image.externalUploadAutoPublish' => $value]);
-  }
-
   public function getExifMetadataPreference(): ExifMetadataPreference {
     return isset($this->data['image.stripExifMetadataOverride']) && is_string($this->data['image.stripExifMetadataOverride'])
       ? ExifMetadataPreference::tryFrom($this->data['image.stripExifMetadataOverride']) ?? ExifMetadataPreference::Default
       : ExifMetadataPreference::Default;
-  }
-
-  public function withExifMetadataPreference(?ExifMetadataPreference $value): self {
-    return new self([...$this->data, 'image.stripExifMetadataOverride' => $value?->value]);
   }
 
   /**

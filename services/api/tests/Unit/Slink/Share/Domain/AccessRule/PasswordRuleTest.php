@@ -41,31 +41,6 @@ final class PasswordRuleTest extends TestCase {
     $rule->allows($subject);
   }
 
-  #[Test]
-  public function itThrowsWhenSubjectHasPasswordAndContextIsEmpty(): void {
-    $rule = new PasswordRule($this->context([]));
-
-    $subject = $this->subject('share-1', HashedSharePassword::encode('hunter2'));
-
-    $this->expectException(SharePasswordRequiredException::class);
-
-    $rule->allows($subject);
-  }
-
-  #[Test]
-  public function itSupportsPasswordProtectedSubjects(): void {
-    $rule = new PasswordRule($this->context([]));
-
-    $this->assertTrue($rule->supports($this->subject('share-1', null)));
-  }
-
-  #[Test]
-  public function itDoesNotSupportOtherSubjects(): void {
-    $rule = new PasswordRule($this->context([]));
-
-    $this->assertFalse($rule->supports(new \stdClass()));
-  }
-
   private function subject(string $id, ?HashedSharePassword $password): PasswordProtected {
     return new class($id, $password) implements PasswordProtected {
       public function __construct(

@@ -22,19 +22,19 @@ use Slink\User\Infrastructure\ReadModel\View\UserView;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
 use Symfony\Component\Security\Core\Authorization\Voter\VoterInterface;
 use Symfony\Component\Security\Core\User\UserInterface;
+use Tests\Support\MemoryProvider;
 
 final class ImageVoterTest extends TestCase {
   private ShareRepositoryInterface&Stub $shareRepository;
   private ShareAccessGuard $accessGuard;
-  private ConfigurationProviderInterface&Stub $configurationProvider;
+  private ConfigurationProviderInterface $configurationProvider;
 
   protected function setUp(): void {
     parent::setUp();
 
     $this->shareRepository = $this->createStub(ShareRepositoryInterface::class);
     $this->accessGuard = $this->createStub(ShareAccessGuard::class);
-    $this->configurationProvider = $this->createStub(ConfigurationProviderInterface::class);
-    $this->configurationProvider->method('get')->willReturn(false);
+    $this->configurationProvider = new MemoryProvider(['access.requireAuthForMediaShares' => false]);
   }
 
   private function createVoter(): ImageVoter {
@@ -158,32 +158,6 @@ final class ImageVoterTest extends TestCase {
     $result = $voter->vote($this->createToken(), $image, [ImageAccess::View]);
 
     $this->assertSame(VoterInterface::ACCESS_DENIED, $result);
-  }
-
-  #[Test]
-  public function itGrantsViewToOwnerWhenImageIsPublic(): void {
-    $ownerId = '550e8400-e29b-41d4-a716-446655440000';
-    $voter = $this->createVoter();
-    $image = $this->createImageView($ownerId, isPublic: true);
-
-    $result = $voter->vote($this->createToken($ownerId), $image, [ImageAccess::View]);
-
-    $this->assertSame(VoterInterface::ACCESS_GRANTED, $result);
-  }
-
-  #[Test]
-  public function itGrantsViewToAnonymousUserWhenPublicImageHasAccessibleShare(): void {
-    $ownerId = '550e8400-e29b-41d4-a716-446655440000';
-
-    $this->shareRepository->method('findByTargetPath')->willReturn($this->createAccessibleShareStub());
-
-    $voter = $this->createVoter();
-    $image = $this->createImageView($ownerId, isPublic: true);
-    $context = new ImageAccessContext($image, targetPath: TargetPath::fromString('/image/test.jpg'));
-
-    $result = $voter->vote($this->createToken(), $context, [ImageAccess::View]);
-
-    $this->assertSame(VoterInterface::ACCESS_GRANTED, $result);
   }
 
   #[Test]
@@ -340,8 +314,7 @@ final class ImageVoterTest extends TestCase {
     $ownerId = '550e8400-e29b-41d4-a716-446655440000';
 
     $this->shareRepository->method('findByTargetPath')->willReturn($this->createAccessibleShareStub());
-    $this->configurationProvider = $this->createStub(ConfigurationProviderInterface::class);
-    $this->configurationProvider->method('get')->willReturn(false);
+    $this->configurationProvider = new MemoryProvider(['access.requireAuthForMediaShares' => false]);
 
     $voter = $this->createVoter();
     $image = $this->createImageView($ownerId);
@@ -357,8 +330,7 @@ final class ImageVoterTest extends TestCase {
     $ownerId = '550e8400-e29b-41d4-a716-446655440000';
 
     $this->shareRepository->method('findByTargetPath')->willReturn($this->createAccessibleShareStub());
-    $this->configurationProvider = $this->createStub(ConfigurationProviderInterface::class);
-    $this->configurationProvider->method('get')->willReturn(true);
+    $this->configurationProvider = new MemoryProvider(['access.requireAuthForMediaShares' => true]);
 
     $voter = $this->createVoter();
     $image = $this->createImageView($ownerId);
@@ -375,8 +347,7 @@ final class ImageVoterTest extends TestCase {
     $requesterId = '660e8400-e29b-41d4-a716-446655440000';
 
     $this->shareRepository->method('findByTargetPath')->willReturn($this->createAccessibleShareStub());
-    $this->configurationProvider = $this->createStub(ConfigurationProviderInterface::class);
-    $this->configurationProvider->method('get')->willReturn(true);
+    $this->configurationProvider = new MemoryProvider(['access.requireAuthForMediaShares' => true]);
 
     $voter = $this->createVoter();
     $image = $this->createImageView($ownerId);

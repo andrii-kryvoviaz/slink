@@ -7,7 +7,7 @@ import {
 
 const SLUG_PREFIX = 'e2e-sso';
 
-test.describe('Admin SSO provider policies', { tag: '@serial' }, () => {
+test.describe('Admin SSO provider policies', () => {
   test.afterEach(async ({ api }) => {
     await deleteSsoProviders(api, SLUG_PREFIX);
   });
@@ -117,32 +117,34 @@ test.describe('Admin SSO provider policies', { tag: '@serial' }, () => {
     await expect(row.getByText('Sign-in only')).toBeHidden();
   });
 
-  test('disables admin approval when registration inherits a disabled global setting', async ({
-    api,
-    settingsApi,
-    ssoSettingsPage,
-  }) => {
-    const slug = uniqueSsoSlug(SLUG_PREFIX);
-    const id = await api.oauth.createProvider(ssoProviderPayload(slug));
+  test(
+    'disables admin approval when registration inherits a disabled global setting',
+    { tag: '@serial' },
+    async ({ api, settingsApi, ssoSettingsPage }) => {
+      const slug = uniqueSsoSlug(SLUG_PREFIX);
+      const id = await api.oauth.createProvider(ssoProviderPayload(slug));
 
-    await settingsApi.set('user', { allowRegistration: false });
+      await settingsApi.set('user', { allowRegistration: false });
 
-    await ssoSettingsPage.gotoEdit(id);
+      await ssoSettingsPage.gotoEdit(id);
 
-    await expect(
-      ssoSettingsPage.registrationPolicyRadio('Inherit'),
-    ).toHaveAttribute('aria-checked', 'true');
+      await expect(
+        ssoSettingsPage.registrationPolicyRadio('Inherit'),
+      ).toHaveAttribute('aria-checked', 'true');
 
-    await expect(ssoSettingsPage.approvalPolicyRadio('Inherit')).toBeDisabled();
-    await expect(
-      ssoSettingsPage.approvalPolicyRadio('Required'),
-    ).toBeDisabled();
-    await expect(
-      ssoSettingsPage.approvalPolicyRadio('Auto-approve'),
-    ).toBeDisabled();
-  });
+      await expect(
+        ssoSettingsPage.approvalPolicyRadio('Inherit'),
+      ).toBeDisabled();
+      await expect(
+        ssoSettingsPage.approvalPolicyRadio('Required'),
+      ).toBeDisabled();
+      await expect(
+        ssoSettingsPage.approvalPolicyRadio('Auto-approve'),
+      ).toBeDisabled();
+    },
+  );
 
-  test('shows policy option details in the hover card', async ({
+  test('marks the stored policy as current in the hover card', async ({
     page,
     api,
     ssoSettingsPage,
@@ -156,18 +158,9 @@ test.describe('Admin SSO provider policies', { tag: '@serial' }, () => {
 
     await ssoSettingsPage.openRegistrationPolicyInfo();
     const card = page.locator('[data-slot="hover-card-content"]');
-    await expect(
-      card.getByText('Inherits the global registration setting.'),
-    ).toBeVisible();
-    await expect(
-      card.getByText(
-        'New users signing in with this provider get an account automatically.',
-      ),
-    ).toBeVisible();
-    await expect(
-      card.getByText('Only existing users can sign in with this provider.'),
-    ).toBeVisible();
-    await expect(card.getByText('Current')).toBeVisible();
+    await expect(card.getByText(/^\s*Current\s*$/).locator('..')).toHaveText(
+      /^\s*Blocked\s+Current\s*$/,
+    );
 
     await ssoSettingsPage.closeHoverCards();
 
@@ -179,22 +172,22 @@ test.describe('Admin SSO provider policies', { tag: '@serial' }, () => {
     ).toBeVisible();
   });
 
-  test('keeps the admin approval switch visible when registration is disabled', async ({
-    page,
-    settingsApi,
-    adminSettingsPage,
-  }) => {
-    await settingsApi.set('user', { allowRegistration: false });
+  test(
+    'keeps the admin approval switch visible when registration is disabled',
+    { tag: '@serial' },
+    async ({ page, settingsApi, adminSettingsPage }) => {
+      await settingsApi.set('user', { allowRegistration: false });
 
-    await adminSettingsPage.gotoSecurity();
-    await expect(adminSettingsPage.heading).toBeVisible();
+      await adminSettingsPage.gotoSecurity();
+      await expect(adminSettingsPage.heading).toBeVisible();
 
-    await expect(adminSettingsPage.allowRegistrationSwitch).toHaveAttribute(
-      'aria-checked',
-      'false',
-    );
-    await expect(page.getByText('Require Admin Approval')).toBeVisible();
-    await expect(adminSettingsPage.approvalRequiredSwitch).toBeVisible();
-    await expect(page.getByText('Minimum Password Length')).toBeHidden();
-  });
+      await expect(adminSettingsPage.allowRegistrationSwitch).toHaveAttribute(
+        'aria-checked',
+        'false',
+      );
+      await expect(page.getByText('Require Admin Approval')).toBeVisible();
+      await expect(adminSettingsPage.approvalRequiredSwitch).toBeVisible();
+      await expect(page.getByText('Minimum Password Length')).toBeHidden();
+    },
+  );
 });

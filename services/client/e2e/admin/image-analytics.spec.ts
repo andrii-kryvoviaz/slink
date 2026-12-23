@@ -112,72 +112,60 @@ test.describe('Admin image analytics', () => {
     test(`retains ${area.name} analytics while refreshing`, async ({
       page,
       api,
+      hold,
     }) => {
       await api.content.uploadImage();
-      const release = Promise.withResolvers<void>();
-      let entered = false;
-      try {
-        const initial = page.waitForResponse(area.endpoint);
-        await page.goto('/admin/dashboard');
-        const response = await initial;
-        await response.finished();
-        const body = await response.json();
-        const card = page
-          .locator('p')
-          .filter({ hasText: new RegExp(`^${area.heading}$`) })
-          .locator('../..');
-        const chart = card.locator('.apexcharts-svg');
-        await expect(chart).toBeVisible();
-        if (area.name === 'user') {
-          const counts = Object.values(body.data).filter(
-            (value): value is number => typeof value === 'number',
-          );
-          const total = counts.reduce((sum, value) => sum + value, 0);
-          expect(total).toBeGreaterThan(0);
-          let expected = `${total} Users`;
-          if (total === 1) expected = '1 User';
-          await expect
-            .poll(async () =>
-              (await chart.locator('text').allTextContents()).map((text) =>
-                text.trim(),
-              ),
-            )
-            .toContain(expected);
-        } else
-          await expect(
-            card.locator('[data-slot="select-trigger"]'),
-          ).toBeVisible();
-        const labels = chart.locator('text');
-        await expect
-          .poll(async () => (await labels.allTextContents()).length)
-          .toBeGreaterThan(0);
-        const content = await labels.allTextContents();
-        await page.route(area.endpoint, async (route) => {
-          const response = await route.fetch();
-          entered = true;
-          await release.promise;
-          await route.fulfill({ response });
-        });
-        await card
-          .locator('button[data-button-root]')
-          .click({ force: true, noWaitAfter: true });
-        await expect.poll(() => entered).toBe(true);
-        await page.evaluate(
-          () =>
-            new Promise<void>((resolve) =>
-              requestAnimationFrame(() =>
-                requestAnimationFrame(() => resolve()),
-              ),
-            ),
+      const initial = page.waitForResponse(area.endpoint);
+      await page.goto('/admin/dashboard');
+      const response = await initial;
+      await response.finished();
+      const body = await response.json();
+      const card = page
+        .locator('p')
+        .filter({ hasText: new RegExp(`^${area.heading}$`) })
+        .locator('../..');
+      const chart = card.locator('.apexcharts-svg');
+      await expect(chart).toBeVisible();
+      if (area.name === 'user') {
+        const counts = Object.values(body.data).filter(
+          (value): value is number => typeof value === 'number',
         );
-        await expect(labels).toHaveText(content);
-        if (area.name === 'image')
-          await expect(
-            card.locator('[data-slot="select-trigger"]'),
-          ).toBeVisible();
-      } finally {
-        release.resolve();
-      }
+        const total = counts.reduce((sum, value) => sum + value, 0);
+        expect(total).toBeGreaterThan(0);
+        let expected = `${total} Users`;
+        if (total === 1) expected = '1 User';
+        await expect
+          .poll(async () =>
+            (await chart.locator('text').allTextContents()).map((text) =>
+              text.trim(),
+            ),
+          )
+          .toContain(expected);
+      } else
+        await expect(
+          card.locator('[data-slot="select-trigger"]'),
+        ).toBeVisible();
+      const labels = chart.locator('text');
+      await expect
+        .poll(async () => (await labels.allTextContents()).length)
+        .toBeGreaterThan(0);
+      const content = await labels.allTextContents();
+      const refresh = await hold(area.endpoint, 'GET', { fetched: true });
+      await card
+        .locator('button[data-button-root]')
+        .click({ force: true, noWaitAfter: true });
+      await refresh.started;
+      await page.evaluate(
+        () =>
+          new Promise<void>((resolve) =>
+            requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+          ),
+      );
+      await expect(labels).toHaveText(content);
+      if (area.name === 'image')
+        await expect(
+          card.locator('[data-slot="select-trigger"]'),
+        ).toBeVisible();
     });
   }
 

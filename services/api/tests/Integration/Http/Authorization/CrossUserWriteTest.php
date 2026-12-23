@@ -23,22 +23,6 @@ final class CrossUserWriteTest extends HttpTestCase {
     $this->adminToken = $this->login('writeradmin', self::PASSWORD);
   }
 
-  private function createComment(string $token, string $imageId): string {
-    $this->client->request(
-      'POST',
-      \sprintf('/api/image/%s/comments', $imageId),
-      [],
-      [],
-      ['HTTP_AUTHORIZATION' => 'Bearer ' . $token, 'CONTENT_TYPE' => 'application/json'],
-      \json_encode(['content' => 'owner comment'], JSON_THROW_ON_ERROR),
-    );
-
-    $response = $this->client->getResponse();
-    self::assertSame(201, $response->getStatusCode(), 'Create comment failed: ' . (string) $response->getContent());
-
-    return $this->extractId((string) $response->getContent());
-  }
-
   private function patchImage(string $token, string $imageId): int {
     return $this->apiRequest(
       'PATCH',
@@ -46,16 +30,6 @@ final class CrossUserWriteTest extends HttpTestCase {
       $token,
       ['CONTENT_TYPE' => 'application/json'],
       \json_encode(['description' => 'hijacked', 'isPublic' => true], JSON_THROW_ON_ERROR),
-    );
-  }
-
-  private function patchComment(string $token, string $commentId): int {
-    return $this->apiRequest(
-      'PATCH',
-      \sprintf('/api/comment/%s', $commentId),
-      $token,
-      ['CONTENT_TYPE' => 'application/json'],
-      \json_encode(['content' => 'hijacked comment'], JSON_THROW_ON_ERROR),
     );
   }
 
@@ -86,16 +60,6 @@ final class CrossUserWriteTest extends HttpTestCase {
       \sprintf('/api/collection/%s/items/%s', $collection, $image),
       $this->otherToken,
     ));
-  }
-
-  #[Test]
-  public function nonOwnerCannotEditOrDeleteComment(): void {
-    $this->bootActors();
-    $image = $this->uploadImage($this->ownerToken, true);
-    $comment = $this->createComment($this->ownerToken, $image);
-
-    self::assertSame(403, $this->patchComment($this->otherToken, $comment));
-    self::assertSame(403, $this->apiRequest('DELETE', \sprintf('/api/comment/%s', $comment), $this->otherToken));
   }
 
   #[Test]
@@ -152,5 +116,18 @@ final class CrossUserWriteTest extends HttpTestCase {
       ['CONTENT_TYPE' => 'application/json'],
       '{}',
     ), [200, 204]);
+    self::assertSame(404, $this->apiRequest('GET', \sprintf('/api/image/%s/detail', $image), $this->ownerToken));
+  }
+
+  #[Test]
+  public function nonOwnerCannotPublishShare(): void {
+    $this->bootActors();
+    $image = $this->uploadImage($this->ownerToken, false);
+    $share = $this->createImageShare($this->ownerToken, $image);
+
+    self::assertSame(400, $this->apiRequest('PUT', \sprintf('/api/share/%s/publish', $share), $this->otherToken));
+
+    self::assertSame(200, $this->apiRequest('GET', '/api/shares', $this->ownerToken));
+    self::assertSame([], $this->responsePayload()['data'] ?? null);
   }
 }

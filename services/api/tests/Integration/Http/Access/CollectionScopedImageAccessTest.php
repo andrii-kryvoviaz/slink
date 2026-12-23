@@ -12,11 +12,8 @@ final class CollectionScopedImageAccessTest extends HttpTestCase {
   private string $otherToken = '';
 
   private function bootActors(): void {
-    $this->createUser('owner@local.test', 'owneruser', self::PASSWORD);
-    $this->createUser('viewer@local.test', 'vieweruser', self::PASSWORD);
-
-    $this->ownerToken = $this->login('owneruser', self::PASSWORD);
-    $this->otherToken = $this->login('vieweruser', self::PASSWORD);
+    $this->ownerToken = $this->actor('owner');
+    $this->otherToken = $this->actor('nonOwner');
   }
 
   /**

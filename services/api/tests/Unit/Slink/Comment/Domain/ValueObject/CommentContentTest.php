@@ -10,13 +10,6 @@ use Slink\Comment\Domain\ValueObject\CommentContent;
 
 final class CommentContentTest extends TestCase {
   #[Test]
-  public function itCreatesCommentContent(): void {
-    $content = CommentContent::fromString('Valid comment content');
-
-    $this->assertEquals('Valid comment content', $content->toString());
-  }
-
-  #[Test]
   public function itThrowsExceptionForEmptyContent(): void {
     $this->expectException(\InvalidArgumentException::class);
     $this->expectExceptionMessage('Comment content cannot be empty');

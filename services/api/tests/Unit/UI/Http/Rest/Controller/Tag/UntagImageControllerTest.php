@@ -10,26 +10,8 @@ use Slink\Image\Application\Command\UntagImage\UntagImageCommand;
 use Slink\Shared\Application\Command\CommandBusInterface;
 use Slink\User\Domain\Contracts\UserInterface;
 use UI\Http\Rest\Controller\Tag\UntagImageController;
-use UI\Http\Rest\Response\ApiResponse;
 
 final class UntagImageControllerTest extends TestCase {
-
-  #[Test]
-  public function itUntagsImageSuccessfully(): void {
-    $commandBus = $this->createMock(CommandBusInterface::class);
-    $user = $this->createStub(UserInterface::class);
-
-    $user->method('getIdentifier')->willReturn('user-789');
-    $commandBus->expects($this->once())->method('handle');
-
-    $controller = new UntagImageController();
-    $controller->setCommandBus($commandBus);
-
-    $response = $controller('image-123', 'tag-456', $user);
-
-    $this->assertInstanceOf(ApiResponse::class, $response);
-    $this->assertEquals(204, $response->getStatusCode());
-  }
 
   #[Test]
   public function itCreatesUntagImageCommandWithCorrectIds(): void {
@@ -58,51 +40,6 @@ final class UntagImageControllerTest extends TestCase {
     $property->setValue($controller, $commandBus);
 
     $response = $controller('image-789', 'tag-abc', $user);
-
-    $this->assertEquals(204, $response->getStatusCode());
-  }
-
-  #[Test]
-  public function itReturnsEmptyResponse(): void {
-    $commandBus = $this->createStub(CommandBusInterface::class);
-    $user = $this->createStub(UserInterface::class);
-
-    $user->method('getIdentifier')->willReturn('user-empty');
-    $commandBus->method('handle');
-
-    $controller = new UntagImageController();
-    
-    $reflection = new \ReflectionClass($controller);
-    $property = $reflection->getProperty('commandBus');
-
-    $property->setValue($controller, $commandBus);
-
-    $response = $controller('image-empty', 'tag-empty', $user);
-
-    $this->assertInstanceOf(ApiResponse::class, $response);
-    $this->assertEquals(204, $response->getStatusCode());
-  }
-
-  #[Test]
-  public function itHandlesUserContextCorrectly(): void {
-    $commandBus = $this->createMock(CommandBusInterface::class);
-    $user = $this->createMock(UserInterface::class);
-    
-    $user->expects($this->once())
-      ->method('getIdentifier')
-      ->willReturn('specific-user-id');
-
-    $commandBus->expects($this->once())
-      ->method('handle');
-
-    $controller = new UntagImageController();
-    
-    $reflection = new \ReflectionClass($controller);
-    $property = $reflection->getProperty('commandBus');
-
-    $property->setValue($controller, $commandBus);
-
-    $response = $controller('image-test', 'tag-test', $user);
 
     $this->assertEquals(204, $response->getStatusCode());
   }

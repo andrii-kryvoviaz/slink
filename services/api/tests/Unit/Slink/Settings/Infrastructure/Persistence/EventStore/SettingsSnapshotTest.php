@@ -11,36 +11,21 @@ use Slink\Settings\Domain\Event\SettingsChanged;
 use Slink\Settings\Domain\Enum\SettingCategory;
 use Slink\Settings\Domain\Settings;
 use Slink\Settings\Domain\ValueObject\Access\AccessSettings;
+use Slink\Settings\Domain\ValueObject\Customization\CustomizationSettings;
 use Slink\Settings\Domain\ValueObject\Image\ImageSettings;
 use Slink\Settings\Domain\ValueObject\Share\ShareSettings;
 use Slink\Settings\Domain\ValueObject\Storage\StorageSettings;
 use Slink\Settings\Domain\ValueObject\User\UserSettings;
 use Slink\Shared\Domain\ValueObject\ID;
+use Slink\Shared\Infrastructure\Encryption\EncryptionRegistry;
+use Slink\Shared\Infrastructure\Encryption\EncryptionService;
 use Tests\Traits\PrivatePropertyTrait;
 
 final class SettingsSnapshotTest extends TestCase {
   use PrivatePropertyTrait;
 
-  #[Test]
-  public function itCreatesSnapshotFromSettings(): void {
-    $settings = $this->createSettingsWithData();
-
-    $reflection = new \ReflectionClass($settings);
-    $method = $reflection->getMethod('createSnapshotState');
-
-    $snapshot = $method->invoke($settings);
-
-    $this->assertArrayHasKey('user', $snapshot);
-    $this->assertArrayHasKey('image', $snapshot);
-    $this->assertArrayHasKey('storage', $snapshot);
-    $this->assertArrayHasKey('access', $snapshot);
-    $this->assertArrayHasKey('share', $snapshot);
-    
-    $this->assertIsArray($snapshot['user']);
-    $this->assertIsArray($snapshot['image']);
-    $this->assertIsArray($snapshot['storage']);
-    $this->assertIsArray($snapshot['access']);
-    $this->assertIsArray($snapshot['share']);
+  protected function setUp(): void {
+    EncryptionRegistry::setService(new EncryptionService('test-secret-key'));
   }
 
   #[Test]
@@ -116,7 +101,10 @@ final class SettingsSnapshotTest extends TestCase {
     $createMethod = $reflection->getMethod('createSnapshotState');
 
     $snapshot = $createMethod->invoke($originalSettings);
-    
+
+    $this->assertEqualsCanonicalizing(['storage', 'user', 'image', 'access', 'share', 'customization'], \array_keys($snapshot));
+    $this->assertNotContains(null, $snapshot);
+
     $settingsId = ID::fromString(Settings::getIdReference());
     $restoreMethod = $reflection->getMethod('reconstituteFromSnapshotState');
 
@@ -134,7 +122,11 @@ final class SettingsSnapshotTest extends TestCase {
     $this->assertEquals($originalSettings->get('image.allowOnlyPublicImages'), $restoredSettings->get('image.allowOnlyPublicImages'));
     $this->assertEquals($originalSettings->get('image.enableDeduplication'), $restoredSettings->get('image.enableDeduplication'));
     
-    $this->assertEquals($originalSettings->get('storage.provider'), $restoredSettings->get('storage.provider'));
+    $this->assertSame('s3', $restoredSettings->get('storage.provider'));
+    $this->assertSame('my-bucket', $restoredSettings->get('storage.adapter.s3.bucket'));
+    $this->assertSame('eu-west-1', $restoredSettings->get('storage.adapter.s3.region'));
+    $this->assertFalse($restoredSettings->get('share.enableUrlShortening'));
+    $this->assertSame('Gallery', $restoredSettings->get('customization.siteName'));
     
     $this->assertEquals($originalSettings->get('access.allowGuestUploads'), $restoredSettings->get('access.allowGuestUploads'));
     $this->assertEquals($originalSettings->get('access.allowUnauthenticatedAccess'), $restoredSettings->get('access.allowUnauthenticatedAccess'));
@@ -228,67 +220,6 @@ final class SettingsSnapshotTest extends TestCase {
   }
 
   #[Test]
-  public function itHandlesCompleteSettingsSnapshot(): void {
-    $userSettings = $this->createUserSettings(false, false);
-    $imageSettings = $this->createImageSettings();
-    $accessSettings = $this->createAccessSettings(true);
-    $shareSettings = $this->createShareSettings();
-    $storageSettings = StorageSettings::fromPayload([
-      'provider' => 's3',
-      'adapter' => [
-        'local' => null,
-        'smb_share' => [
-          'host' => 'smb.example.com',
-          'share' => 'uploads',
-          'username' => 'user',
-          'password' => 'pass'
-        ],
-        'amazon_s3' => [
-          'bucket' => 'my-bucket',
-          'region' => 'eu-west-1',
-          'accessKey' => 'access123',
-          'secretKey' => 'secret456'
-        ]
-      ]
-    ]);
-    
-    $settings = $this->createSettings();
-    $settings->initialize([$userSettings, $imageSettings, $storageSettings, $accessSettings, $shareSettings]);
-    
-    $reflection = new \ReflectionClass($settings);
-    $createMethod = $reflection->getMethod('createSnapshotState');
-
-    $snapshot = $createMethod->invoke($settings);
-    
-    $settingsId = ID::fromString(Settings::getIdReference());
-    $restoreMethod = $reflection->getMethod('reconstituteFromSnapshotState');
-
-    $restoredSettings = $restoreMethod->invoke(null, $settingsId, $snapshot);
-    
-    $this->assertEquals('s3', $restoredSettings->get('storage.provider'));
-    $this->assertFalse($restoredSettings->get('user.approvalRequired'));
-    $this->assertTrue($restoredSettings->get('access.allowUnauthenticatedAccess'));
-  }
-
-  #[Test]
-  public function itCreatesSparseSnapshotWhenOnlyOneCategoryWasEverChanged(): void {
-    $settings = $this->reconstituteFromAccessOnlyStream();
-
-    $reflection = new \ReflectionClass(Settings::class);
-    $method = $reflection->getMethod('createSnapshotState');
-
-    $snapshot = $method->invoke($settings);
-
-    $this->assertIsArray($snapshot['access']);
-    $this->assertTrue($snapshot['access']['allowGuestUploads']);
-
-    $this->assertNull($snapshot['storage']);
-    $this->assertNull($snapshot['user']);
-    $this->assertNull($snapshot['image']);
-    $this->assertNull($snapshot['share']);
-  }
-
-  #[Test]
   public function itThrowsForUntouchedCategoryAfterEventReplay(): void {
     $settings = $this->reconstituteFromAccessOnlyStream();
 
@@ -348,24 +279,33 @@ final class SettingsSnapshotTest extends TestCase {
 
   private function createSettingsWithData(): Settings {
     $settings = $this->createSettings();
-    $userSettings = $this->createUserSettings();
-    $imageSettings = $this->createImageSettings();
-    $storageSettings = $this->createStorageSettings();
-    $accessSettings = $this->createAccessSettings();
-    $shareSettings = $this->createShareSettings();
-    
-    $settings->initialize([$userSettings, $imageSettings, $storageSettings, $accessSettings, $shareSettings]);
-    
+
+    $settings->initialize([
+      $this->createUserSettings(),
+      $this->createImageSettings(),
+      StorageSettings::fromPayload([
+        'provider' => 's3',
+        'adapter' => [
+          's3' => [
+            'bucket' => 'my-bucket',
+            'region' => 'eu-west-1',
+            'key' => 'access123',
+            'secret' => 'secret456',
+          ],
+        ],
+      ]),
+      $this->createAccessSettings(),
+      ShareSettings::fromPayload(['enableUrlShortening' => false]),
+      CustomizationSettings::fromPayload(['siteName' => 'Gallery']),
+    ]);
+
     return $settings;
   }
 
-  private function createUserSettings(
-    bool $approvalRequired = true,
-    bool $allowRegistration = true
-  ): UserSettings {
+  private function createUserSettings(): UserSettings {
     return UserSettings::fromPayload([
-      'approvalRequired' => $approvalRequired,
-      'allowRegistration' => $allowRegistration,
+      'approvalRequired' => true,
+      'allowRegistration' => true,
       'password' => [
         'minLength' => 8,
         'requirements' => 0
@@ -383,12 +323,10 @@ final class SettingsSnapshotTest extends TestCase {
     ]);
   }
 
-  private function createAccessSettings(
-    bool $allowUnauthenticatedAccess = false
-  ): AccessSettings {
+  private function createAccessSettings(): AccessSettings {
     return AccessSettings::fromPayload([
       'allowGuestUploads' => false,
-      'allowUnauthenticatedAccess' => $allowUnauthenticatedAccess,
+      'allowUnauthenticatedAccess' => false,
       'requireSsl' => false,
     ]);
   }

@@ -7,9 +7,9 @@ namespace Tests\Unit\Slink\Shared\Application\Service;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
-use Slink\Settings\Domain\Provider\ConfigurationProviderInterface;
 use Slink\Shared\Application\Service\ProjectMetadataExtractor;
 use Symfony\Component\HttpKernel\KernelInterface;
+use Tests\Support\MemoryProvider;
 
 final class ProjectMetadataExtractorTest extends TestCase {
   private string $_scratch;
@@ -34,19 +34,9 @@ final class ProjectMetadataExtractorTest extends TestCase {
   public function itReturnsInjectedVersionIgnoringPackageJsonVersion(): void {
     $this->writePackageJson('client/svelte-kit/package.json', ['version' => '9.9.9']);
 
-    $extractor = new ProjectMetadataExtractor($this->kernel('test'), $this->configurationProvider(), '1.15.0');
+    $extractor = new ProjectMetadataExtractor($this->kernel('test'), new MemoryProvider(), '1.15.0');
 
     self::assertSame('1.15.0', $extractor->version());
-  }
-
-  #[Test]
-  #[Group('sc-900')]
-  public function itReturnsInjectedVersionWhenPackageJsonHasNoVersion(): void {
-    $this->writePackageJson('client/svelte-kit/package.json', ['devDependencies' => ['svelte' => '^5.1.0']]);
-
-    $extractor = new ProjectMetadataExtractor($this->kernel('test'), $this->configurationProvider(), 'dev');
-
-    self::assertSame('dev', $extractor->version());
   }
 
   #[Test]
@@ -56,7 +46,7 @@ final class ProjectMetadataExtractorTest extends TestCase {
       'devDependencies' => ['svelte' => '^5.1.0', '@sveltejs/kit' => '^3.2.0'],
     ]);
 
-    $extractor = new ProjectMetadataExtractor($this->kernel('test'), $this->configurationProvider(), 'dev');
+    $extractor = new ProjectMetadataExtractor($this->kernel('test'), new MemoryProvider(), 'dev');
 
     $details = $this->detailsByLabel($extractor);
 
@@ -71,7 +61,7 @@ final class ProjectMetadataExtractorTest extends TestCase {
       'devDependencies' => ['svelte' => '^5.4.0', '@sveltejs/kit' => '^3.0.1'],
     ]);
 
-    $extractor = new ProjectMetadataExtractor($this->kernel('dev'), $this->configurationProvider(), '1.15.0');
+    $extractor = new ProjectMetadataExtractor($this->kernel('dev'), new MemoryProvider(), '1.15.0');
 
     $details = $this->detailsByLabel($extractor);
 
@@ -95,10 +85,6 @@ final class ProjectMetadataExtractorTest extends TestCase {
     $kernel->method('getProjectDir')->willReturn($this->_scratch . '/api');
 
     return $kernel;
-  }
-
-  private function configurationProvider(): ConfigurationProviderInterface {
-    return $this->createStub(ConfigurationProviderInterface::class);
   }
 
   /**

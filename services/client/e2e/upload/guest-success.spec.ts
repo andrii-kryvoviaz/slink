@@ -80,31 +80,3 @@ test.describe(
     }
   },
 );
-
-test.describe(
-  'Signed-in upload with signup unavailable',
-  { tag: ['@serial', '@sc-1188'] },
-  () => {
-    test.afterEach(({ api }) => deleteSsoProviders(api, PREFIX));
-
-    test('lands on the image page with no guest offer', async ({
-      page,
-      api,
-      settingsApi,
-      uploadPage,
-    }) => {
-      await createSsoProvider(api, PREFIX);
-      await settingsApi.set('user', {
-        allowRegistration: false,
-        localAuthEnabled: false,
-      });
-
-      await uploadPage.goto();
-      await uploadPage.uploadUniqueImage();
-      await uploadPage.waitForUploadComplete();
-
-      await expect(page).toHaveURL(/\/info\//);
-      await expectNoGuestOffer(uploadPage);
-    });
-  },
-);

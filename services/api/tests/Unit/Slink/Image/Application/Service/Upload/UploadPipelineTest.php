@@ -35,18 +35,6 @@ class UploadPipelineTest extends TestCase {
    * @throws Exception
    */
   #[Test]
-  public function itReturnsSeedContextWhenNoStages(): void {
-    $context = $this->contextWithFile($this->createStub(File::class));
-
-    $pipeline = new UploadPipeline([]);
-
-    $this->assertSame($context, $pipeline->run($context));
-  }
-
-  /**
-   * @throws Exception
-   */
-  #[Test]
   public function itExecutesStagesInTheInjectedIterableOrder(): void {
     $order = [];
     $record = static function (string $label) use (&$order): \Closure {

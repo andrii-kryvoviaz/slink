@@ -12,8 +12,8 @@ test.describe('Unavailable share', { tag: '@anonymous' }, () => {
     const share = await api.shares.createImageShare(imageId);
     await api.shares.publishShare(share.shareId);
 
-    const expiresAt = new Date(Date.now() + SHORT_EXPIRY_MS).toISOString();
-    await api.shares.setShareExpiration(share.shareId, expiresAt);
+    const expiresAt = new Date((await api.serverTime()) + SHORT_EXPIRY_MS);
+    await api.shares.setShareExpiration(share.shareId, expiresAt.toISOString());
 
     await expect(async () => {
       await page.goto(`/image/${imageId}.png`);

@@ -57,79 +57,6 @@ final class GetImageContentHandlerTest extends TestCase {
   }
 
   #[Test]
-  public function itDelegatesContentRetrievalToLoader(): void {
-    $imageId = 'test-file-name';
-    $fileName = $imageId;
-
-    $image = $this->createStub(ImageView::class);
-    $image->method('getAttributes')->willReturn(ImageAttributes::create($imageId, 'description', true));
-    $image->method('getMimeType')->willReturn('image/jpeg');
-    $image->method('getFileName')->willReturn((string) $fileName);
-
-    $this->repository->method('oneById')->willReturnMap([
-      [$imageId, $image],
-    ]);
-
-    $loader = $this->createMock(ImageContentLoader::class);
-    $loader
-      ->expects($this->once())
-      ->method('load')
-      ->with(
-        $image,
-        null,
-        $this->callback(static fn (array $params): bool => array_key_exists('width', $params)),
-      )
-      ->willReturn(new ImageContent('binary-bytes', 'image/jpeg'));
-
-    $handler = new GetImageContentHandler(
-      $this->repository,
-      $this->access,
-      $this->shareUrlBuilder,
-      $loader,
-      $this->signature,
-    );
-
-    $result = $handler(new GetImageContentQuery()->withImageId($fileName));
-
-    $this->assertInstanceOf(Item::class, $result);
-    $this->assertEquals('binary-bytes', $result->resource);
-    $this->assertEquals('image/jpeg', $result->type);
-  }
-
-  #[Test]
-  public function itPropagatesLoaderNotFoundException(): void {
-    $imageId = 'test-file-name';
-    $fileName = $imageId;
-
-    $this->repository->method('oneById')->willReturnCallback(function (string $id) use ($imageId): never {
-      if ($id === $imageId) {
-        throw new NotFoundException();
-      }
-      throw new \LogicException('Unexpected id: ' . $id);
-    });
-
-    $this->expectException(NotFoundException::class);
-    $this->createHandler()(new GetImageContentQuery()->withImageId($fileName));
-  }
-
-  #[Test]
-  public function itServesImageWhenAccessGranted(): void {
-    $fileName = 'test-file-name';
-
-    $image = $this->createStub(ImageView::class);
-    $image->method('getFileName')->willReturn((string) $fileName);
-    $image->method('getMimeType')->willReturn('image/jpeg');
-    $image->method('getAttributes')->willReturn(ImageAttributes::create((string) $fileName, '', true));
-    $image->method('getUser')->willReturn(null);
-
-    $this->repository->method('oneById')->willReturn($image);
-
-    $result = $this->createHandler()(new GetImageContentQuery()->withImageId($fileName));
-
-    $this->assertInstanceOf(Item::class, $result);
-  }
-
-  #[Test]
   public function itThrowsNotFoundWhenAccessDenied(): void {
     $fileName = 'test-file-name';
 
@@ -273,13 +200,6 @@ final class GetImageContentHandlerTest extends TestCase {
   #[Test]
   public function itSelectsRevocableCacheForPublicImageViewedByGuest(): void {
     $result = $this->serveForCache(isPublic: true);
-
-    $this->assertEquals(CachePolicy::revocable(), $result->cachePolicy);
-  }
-
-  #[Test]
-  public function itSelectsRevocableCacheForPrivateImage(): void {
-    $result = $this->serveForCache(isPublic: false);
 
     $this->assertEquals(CachePolicy::revocable(), $result->cachePolicy);
   }

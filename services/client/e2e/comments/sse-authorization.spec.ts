@@ -1,11 +1,9 @@
-import type { Browser, BrowserContext, Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
 
 import { expect, test } from '../fixtures/auth.fixture';
 import { SseRecorder } from '../helpers/SseRecorder';
 import { unique } from '../helpers/accounts';
-import type { ApiClient } from '../helpers/api';
 import { provisionUser } from '../helpers/provisioning';
-import { signInContext } from '../helpers/session';
 
 interface CommentEvent {
   event: string;
@@ -27,17 +25,6 @@ async function subscribe(page: Page, imageId: string): Promise<SseRecorder> {
   await sse.subscribe(topicFor(imageId));
 
   return sse;
-}
-
-async function signInNewUser(
-  browser: Browser,
-  label: string,
-): Promise<{ api: ApiClient; context: BrowserContext }> {
-  const account = unique(label);
-  const api = await provisionUser(account);
-  const context = await signInContext(browser, account);
-
-  return { api, context };
 }
 
 test.describe('Comment SSE authorization', () => {
@@ -175,29 +162,23 @@ test.describe('Comment SSE authorization', () => {
   test(
     'logged-in nonOwner gets 404 on comments and is refused the stream',
     { tag: '@sc-893' },
-    async ({ api, browser }) => {
-      const { context: nonOwnerContext } = await signInNewUser(
-        browser,
-        'nonowner',
+    async ({ api, signIn }) => {
+      const account = unique('nonowner');
+      await provisionUser(account);
+      const nonOwnerPage = await signIn(account);
+
+      const imageId = await api.content.uploadImage({ isPublic: false });
+      await nonOwnerPage.goto('/explore');
+
+      const denied = await nonOwnerPage.request.get(
+        `/api/image/${imageId}/comments`,
       );
+      expect(denied.status()).toBe(404);
 
-      try {
-        const imageId = await api.content.uploadImage({ isPublic: false });
-        const nonOwnerPage = await nonOwnerContext.newPage();
-        await nonOwnerPage.goto('/explore');
-
-        const denied = await nonOwnerPage.request.get(
-          `/api/image/${imageId}/comments`,
-        );
-        expect(denied.status()).toBe(404);
-
-        const nonOwner = new SseRecorder(nonOwnerPage);
-        expect(await nonOwner.status(topicFor(imageId))).toBeGreaterThanOrEqual(
-          400,
-        );
-      } finally {
-        await nonOwnerContext.close();
-      }
+      const nonOwner = new SseRecorder(nonOwnerPage);
+      expect(await nonOwner.status(topicFor(imageId))).toBeGreaterThanOrEqual(
+        400,
+      );
     },
   );
 });

@@ -63,21 +63,4 @@ final class DeleteTagControllerTest extends TestCase {
 
     $this->assertEquals(204, $response->getStatusCode());
   }
-
-  #[Test]
-  public function itReturnsEmptyResponse(): void {
-    $commandBus = $this->createStub(CommandBusInterface::class);
-    $user = $this->createStub(UserInterface::class);
-
-    $user->method('getIdentifier')->willReturn('user-789');
-    $commandBus->method('handle');
-
-    $controller = new DeleteTagController();
-    $controller->setCommandBus($commandBus);
-
-    $response = $controller('tag-789', $user);
-
-    $this->assertInstanceOf(ApiResponse::class, $response);
-    $this->assertEquals(204, $response->getStatusCode());
-  }
 }

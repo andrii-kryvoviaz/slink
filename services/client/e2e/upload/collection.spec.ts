@@ -1,8 +1,16 @@
 import { expect, test } from '@e2e/fixtures/auth.fixture';
+import type { ApiClient } from '@e2e/helpers/api';
 import { createUniquePng } from '@e2e/helpers/uniqueImage';
 import type { Route } from '@playwright/test';
 
 const limits = { images: 2 } as const;
+
+async function collectionId(api: ApiClient, name: string) {
+  const collections = await api.content.listCollections();
+  const collection = collections.find((item) => item.name === name);
+  if (!collection) throw new Error(`Expected a collection named ${name}`);
+  return collection.id;
+}
 
 test('a late publication from the previous upload collection cannot replace the current publication', async ({
   page,
@@ -86,6 +94,7 @@ test('a late publication from the previous upload collection cannot replace the 
 });
 
 test('creating a collection finishes assigning uploaded images after leaving the page', async ({
+  hold,
   page,
   uploadPage,
   api,
@@ -98,47 +107,31 @@ test('creating a collection finishes assigning uploaded images after leaving the
     (id) => !before.has(id),
   );
   expect(ids).toHaveLength(2);
-  const release = Promise.withResolvers<void>();
-  const created = Promise.withResolvers<string>();
-  await page.route(/\/api\/collection$/, async (route) => {
-    if (route.request().method() !== 'POST') return route.fallback();
-    const response = await route.fetch();
-    expect(response.ok()).toBe(true);
-    const payload: { id?: string; data?: { id?: string } } =
-      await response.json();
-    const id = payload.id ?? payload.data?.id;
-    if (!id) throw new Error('Expected created collection ID');
-    created.resolve(id);
-    await release.promise;
-    await route.fulfill({ response });
-  });
+  const name = `Upload collection ${crypto.randomUUID()}`;
+  const creation = await hold(/\/api\/collection$/, 'POST', { fetched: true });
 
-  try {
-    await uploadPage.collectionNameInput.fill(
-      `Upload collection ${crypto.randomUUID()}`,
-    );
-    await uploadPage.createCollectionButton.click();
-    const id = await created.promise;
-    await page.getByRole('link', { name: 'History', exact: true }).click();
-    await expect(page).toHaveURL(/\/history$/);
-    release.resolve();
-    await expect
-      .poll(async () =>
-        (await api.content.getCollectionItems(id))
-          .map((item) => item.itemId)
-          .sort(),
-      )
-      .toEqual(ids.sort());
-    await expect(page).toHaveURL(/\/history$/);
-    await expect(
-      page.getByRole('heading', { name: 'Upload History', exact: true }),
-    ).toBeVisible();
-  } finally {
-    release.resolve();
-  }
+  await uploadPage.collectionNameInput.fill(name);
+  await uploadPage.createCollectionButton.click();
+  await creation.started;
+  const id = await collectionId(api, name);
+  await page.getByRole('link', { name: 'History', exact: true }).click();
+  await expect(page).toHaveURL(/\/history$/);
+  creation.release();
+  await expect
+    .poll(async () =>
+      (await api.content.getCollectionItems(id))
+        .map((item) => item.itemId)
+        .sort(),
+    )
+    .toEqual(ids.sort());
+  await expect(page).toHaveURL(/\/history$/);
+  await expect(
+    page.getByRole('heading', { name: 'Upload History', exact: true }),
+  ).toBeVisible();
 });
 
 test('retry waits for collection creation and assigns every completed upload to that collection', async ({
+  hold,
   page,
   uploadPage,
   api,
@@ -168,51 +161,34 @@ test('retry waits for collection creation and assigns every completed upload to 
   await expect(uploadPage.retryFailedButton).toBeVisible();
   await expect(uploadPage.createCollectionButton).toBeVisible();
 
-  const release = Promise.withResolvers<void>();
-  const created = Promise.withResolvers<string>();
-  await page.route(/\/api\/collection$/, async (route) => {
-    if (route.request().method() !== 'POST') return route.fallback();
-    const response = await route.fetch();
-    expect(response.ok()).toBe(true);
-    const payload: { id?: string; data?: { id?: string } } =
-      await response.json();
-    const id = payload.id ?? payload.data?.id;
-    if (!id) throw new Error('Expected created collection ID');
-    created.resolve(id);
-    await release.promise;
-    await route.fulfill({ response });
-  });
+  const name = `Upload collection ${crypto.randomUUID()}`;
+  const creation = await hold(/\/api\/collection$/, 'POST', { fetched: true });
 
-  try {
-    await uploadPage.collectionNameInput.fill(
-      `Retry collection ${crypto.randomUUID()}`,
-    );
-    await uploadPage.createCollectionButton.click();
-    const id = await created.promise;
-    await expect(uploadPage.retryFailedButton).toBeDisabled();
-    release.resolve();
-    await expect(uploadPage.collectionCreatedHeading).toBeVisible();
-    await expect(uploadPage.retryFailedButton).toBeEnabled();
-    await uploadPage.retryFailedButton.click();
-    await expect(uploadPage.retryFailedButton).toBeHidden();
-    await expect(uploadPage.uploadMoreButton).toBeVisible();
-    const ids = (await api.content.listHistoryIds()).filter(
-      (image) => !before.has(image),
-    );
-    expect(ids).toHaveLength(2);
-    await expect
-      .poll(async () =>
-        (await api.content.getCollectionItems(id))
-          .map((item) => item.itemId)
-          .sort(),
-      )
-      .toEqual(ids.sort());
-    expect(
-      (await api.content.listCollections())
-        .map((collection) => collection.id)
-        .filter((collection) => !collections.has(collection)),
-    ).toEqual([id]);
-  } finally {
-    release.resolve();
-  }
+  await uploadPage.collectionNameInput.fill(name);
+  await uploadPage.createCollectionButton.click();
+  await creation.started;
+  const id = await collectionId(api, name);
+  await expect(uploadPage.retryFailedButton).toBeDisabled();
+  creation.release();
+  await expect(uploadPage.collectionCreatedHeading).toBeVisible();
+  await expect(uploadPage.retryFailedButton).toBeEnabled();
+  await uploadPage.retryFailedButton.click();
+  await expect(uploadPage.retryFailedButton).toBeHidden();
+  await expect(uploadPage.uploadMoreButton).toBeVisible();
+  const ids = (await api.content.listHistoryIds()).filter(
+    (image) => !before.has(image),
+  );
+  expect(ids).toHaveLength(2);
+  await expect
+    .poll(async () =>
+      (await api.content.getCollectionItems(id))
+        .map((item) => item.itemId)
+        .sort(),
+    )
+    .toEqual(ids.sort());
+  expect(
+    (await api.content.listCollections())
+      .map((collection) => collection.id)
+      .filter((collection) => !collections.has(collection)),
+  ).toEqual([id]);
 });

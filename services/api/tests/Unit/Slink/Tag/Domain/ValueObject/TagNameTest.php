@@ -13,13 +13,6 @@ use Slink\Tag\Domain\ValueObject\TagName;
 final class TagNameTest extends TestCase {
 
   #[Test]
-  public function itCreatesValidTagName(): void {
-    $tagName = TagName::fromString('valid-tag_name123');
-    
-    $this->assertEquals('valid-tag_name123', $tagName->getValue());
-  }
-
-  #[Test]
   public function itTrimsWhitespace(): void {
     $tagName = TagName::fromString('  trimmed-tag  ');
     
@@ -65,13 +58,6 @@ final class TagNameTest extends TestCase {
     $payload = $tagName->toPayload();
     
     $this->assertEquals(['value' => 'test-tag'], $payload);
-  }
-
-  #[Test]
-  public function itImplementsToString(): void {
-    $tagName = TagName::fromString('string-tag');
-    
-    $this->assertEquals('{"value":"string-tag"}', $tagName->toString());
   }
 
   /**

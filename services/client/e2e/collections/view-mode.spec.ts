@@ -29,6 +29,7 @@ test.describe('Collections view mode', () => {
 
   for (const action of ['search', 'mode change'] as const) {
     test(`a fast ${action} skips the skeleton`, async ({
+      hold,
       api,
       page,
       collectionsPage,
@@ -45,15 +46,9 @@ test.describe('Collections view mode', () => {
       await initial(page, '/collections');
       await page.clock.pauseAt(new Date(Date.now() + timing.settle));
       const skeleton = page.locator('main .animate-pulse.rounded-none').first();
-      const pending = Promise.withResolvers<void>();
-      const release = Promise.withResolvers<void>();
-      await page.route(
+      const listing = await hold(
         (url) => url.pathname === '/api/collections',
-        async (route) => {
-          pending.resolve();
-          await release.promise;
-          await route.continue();
-        },
+        'GET',
       );
       if (action === 'search') {
         await collectionsPage.searchInput.fill(name);
@@ -64,17 +59,18 @@ test.describe('Collections view mode', () => {
       } else {
         await collectionsPage.setViewMode('grid');
       }
-      await pending.promise;
+      await listing.started;
       await page.clock.runFor(timing.delay - 1);
       await expect.soft(skeleton).toBeHidden();
       await expect.soft(collectionsPage.cardFor(id)).toBeVisible();
-      release.resolve();
+      listing.release();
       await expect(collectionsPage.cardFor(id)).toBeVisible();
       await expect(skeleton).toBeHidden();
     });
   }
 
   test('keeps the skeleton visible when a pending search is replaced without loaded rows', async ({
+    hold,
     page,
     collectionsPage,
     layoutControls,
@@ -92,19 +88,13 @@ test.describe('Collections view mode', () => {
     await expect(
       page.getByRole('heading', { name: 'No collections found' }),
     ).toBeVisible();
-    const release = Promise.withResolvers<void>();
-    await page.route(
+    const listing = await hold(
       (url) => url.pathname === '/api/collections',
-      async (route) => {
-        await release.promise;
-        await route.continue();
-      },
-    );
-    const pending = page.waitForRequest(
-      (request) => new URL(request.url()).pathname === '/api/collections',
+      'GET',
+      { every: true },
     );
     await collectionsPage.searchInput.fill('Pending');
-    await pending;
+    await listing.started;
     const skeleton = page.locator('main .animate-pulse.rounded-none').first();
     await expect(skeleton).toBeVisible();
     await page.clock.pauseAt(new Date(Date.now() + timing.settle));
@@ -120,7 +110,7 @@ test.describe('Collections view mode', () => {
     await filtered;
     await expect.soft(skeleton).toBeVisible();
 
-    release.resolve();
+    listing.release();
     await page.clock.resume();
     await expect(
       page.getByRole('heading', { name, level: 3, exact: true }),

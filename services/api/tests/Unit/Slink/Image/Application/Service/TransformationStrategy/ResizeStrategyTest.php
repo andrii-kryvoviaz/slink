@@ -40,39 +40,6 @@ final class ResizeStrategyTest extends TestCase {
     }
 
     #[Test]
-    public function itSupportsSmallBothDimensions(): void {
-        $request = new ImageTransformationRequest(
-            targetDimensions: new ImageDimensions(200, 200)
-        );
-
-        $this->assertTrue($this->strategy->supports($request));
-    }
-
-    #[Test]
-    public function itEmitsFitForSmallBothDimensions(): void {
-        $request = new ImageTransformationRequest(
-            targetDimensions: new ImageDimensions(200, 200)
-        );
-
-        $operations = $this->strategy->operations($request);
-
-        $this->assertCount(1, $operations);
-        $this->assertInstanceOf(Fit::class, $operations[0]);
-        $this->assertSame(200, $operations[0]->width);
-        $this->assertSame(200, $operations[0]->height);
-        $this->assertFalse($operations[0]->upscale);
-    }
-
-    #[Test]
-    public function itSupportsLargeBothDimensions(): void {
-        $request = new ImageTransformationRequest(
-            targetDimensions: new ImageDimensions(4000, 3000)
-        );
-
-        $this->assertTrue($this->strategy->supports($request));
-    }
-
-    #[Test]
     public function itDoesNotSupportCropOperations(): void {
         $request = new ImageTransformationRequest(
             targetDimensions: new ImageDimensions(400, 300),

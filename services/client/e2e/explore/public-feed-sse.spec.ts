@@ -7,18 +7,19 @@ import {
 } from '@e2e/helpers/SseRecorder';
 import { unique } from '@e2e/helpers/accounts';
 import type { ApiClient } from '@e2e/helpers/api';
+import { type Gate, gate } from '@e2e/helpers/gate';
 import { captureListingRequests, refresh } from '@e2e/helpers/listingRequests';
 import { provisionUser } from '@e2e/helpers/provisioning';
-import { signInContext } from '@e2e/helpers/session';
 import { beforeMount, initial } from '@e2e/helpers/ssr';
 import { ExplorePage } from '@e2e/pages/ExplorePage';
 import type { LayoutControls } from '@e2e/pages/LayoutControls';
 import { openers } from '@e2e/pages/MediaFeedPage';
-import type { Route } from '@playwright/test';
 
 const TOPIC = 'public-feed';
 const limits = { page: 12, retries: 2, burst: 3, reads: 2 } as const;
 const timing = { feed: 15000, settle: 1000, retry: 200 } as const;
+const feed = (url: URL) =>
+  url.pathname === '/sse' && url.searchParams.get('topic') === TOPIC;
 
 async function thumbnail(explore: ExplorePage, imageId: string) {
   const image = explore.mediaFor(imageId);
@@ -73,25 +74,24 @@ async function mark(owner: ApiClient, explore: ExplorePage, id: string) {
   await expect(explore.rowFor(id)).toContainText(description);
 }
 
-async function hold(explore: ExplorePage, update: () => Promise<void>) {
+async function whilePaging(explore: ExplorePage, update: () => Promise<void>) {
   const { page } = explore;
-  const held = Promise.withResolvers<Route>();
-  await page.route(
+  const next = await gate(
+    page,
     (url) =>
       url.pathname === '/api/images' &&
       url.searchParams.has('cursor') &&
       url.searchParams.get('limit') === String(limits.page),
-    (route) => held.resolve(route),
-    { times: 1 },
+    'GET',
+    { fetched: true },
   );
   await page.getByRole('button', { name: 'Load More' }).click();
-  const route = await held.promise;
-  const response = await route.fetch();
+  const route = await next.started;
   await update();
   const completed = page.waitForResponse(
     (result) => result.request() === route.request(),
   );
-  await route.fulfill({ response });
+  next.release();
   await (await completed).finished();
 }
 
@@ -116,7 +116,7 @@ test.describe('Public feed SSE', () => {
   test(
     'a failed bookmark reverts after an unfiltered SSE prepend',
     { tag: '@serial' },
-    async ({ page, actor, explorePage, layoutControls }) => {
+    async ({ hold, actor, explorePage, layoutControls }) => {
       const owner = await actor('owner');
       const { marker } = await seed(owner);
       const observer = await list(explorePage, layoutControls);
@@ -125,32 +125,18 @@ test.describe('Public feed SSE', () => {
         .locator('button[aria-pressed]');
       await expect(bookmark).toHaveAttribute('aria-pressed', 'false');
       const previous = await bookmark.textContent();
-      const path = `**/api/image/${marker}/bookmark`;
-      const release = Promise.withResolvers<void>();
-      await page.route(
-        path,
-        async (route) => {
-          await release.promise;
-          await route.fulfill({
-            status: 500,
-            json: { message: 'Save failed' },
-          });
-        },
-        { times: 1 },
-      );
+      const save = await hold(`**/api/image/${marker}/bookmark`, 'POST');
 
-      try {
-        const request = page.waitForRequest(path);
-        await bookmark.click();
-        await request;
-        await expect(bookmark).toBeDisabled();
-        const added = await owner.content.uploadImage({ isPublic: true });
-        await observer.waitForEvent(TOPIC, isAdded(added));
-        await expect(explorePage.rowFor(added)).toBeVisible();
-        await expect(bookmark).toHaveAttribute('aria-pressed', 'true');
-      } finally {
-        release.resolve();
-      }
+      await bookmark.click();
+      await save.started;
+      await expect(bookmark).toBeDisabled();
+      const added = await owner.content.uploadImage({ isPublic: true });
+      await observer.waitForEvent(TOPIC, isAdded(added));
+      await expect(explorePage.rowFor(added)).toBeVisible();
+      await expect(bookmark).toHaveAttribute('aria-pressed', 'true');
+      save.release((route) =>
+        route.fulfill({ status: 500, json: { message: 'Save failed' } }),
+      );
 
       await expect(bookmark).toBeEnabled();
       await expect(bookmark).toHaveAttribute('aria-pressed', 'false');
@@ -186,7 +172,7 @@ test.describe('Public feed SSE', () => {
     test(
       `keeps the open post and loaded tail after ${overlap}`,
       { tag: '@serial' },
-      async ({ page, actor, explorePage, layoutControls }) => {
+      async ({ hold, page, actor, explorePage, layoutControls }) => {
         const owner = await actor('owner');
         const { ordered, owned, hidden: outside } = await seed(owner);
         const hidden = ordered[limits.page - 1];
@@ -198,52 +184,34 @@ test.describe('Public feed SSE', () => {
           'explore',
           JSON.stringify({ viewMode: 'list' }),
         );
-        const stream = (url: URL) =>
-          url.pathname === '/sse' && url.searchParams.get('topic') === TOPIC;
-        const release = Promise.withResolvers<void>();
-        await page.route(
-          stream,
-          async (route) => {
-            await release.promise;
-            await route.continue();
-          },
-          { times: 1 },
-        );
-        const connecting = page.waitForRequest((request) =>
-          stream(new URL(request.url())),
-        );
+        const stream = await hold(feed, 'GET');
         await explorePage.goto();
-        await connecting;
+        await stream.started;
         await expect(explorePage.listRows).toHaveCount(limits.page);
         const before = await explorePage.rowIds();
         const first = before[0];
         const arrivals: string[] = [];
-        try {
-          await openers(explorePage.rowFor(first)).press('Enter');
-          await expect(explorePage.viewerClose).toBeFocused();
-          const observer = new SseRecorder(page);
-          await observer.subscribe(TOPIC);
-          if (overlap !== 'full displacement') {
-            arrivals.push(await owner.content.uploadImage({ isPublic: true }));
-            await owner.content.setMediaVisibility([hidden], true);
-            arrivals.push(hidden);
-            await observer.waitForEvent(TOPIC, isAdded(arrivals[0]));
-            if (overlap === 'partial overlap with removal') {
-              expect(before).not.toContain(outside);
-              await owner.content.setMediaVisibility([outside], false);
-              await observer.waitForEvent(TOPIC, isRemoved(outside));
-            }
-          } else {
-            for (let i = 0; i <= limits.page * 2; i++) {
-              arrivals.push(
-                await owner.content.uploadImage({ isPublic: true }),
-              );
-            }
+        await openers(explorePage.rowFor(first)).press('Enter');
+        await expect(explorePage.viewerClose).toBeFocused();
+        const observer = new SseRecorder(page);
+        await observer.subscribe(TOPIC);
+        if (overlap !== 'full displacement') {
+          arrivals.push(await owner.content.uploadImage({ isPublic: true }));
+          await owner.content.setMediaVisibility([hidden], true);
+          arrivals.push(hidden);
+          await observer.waitForEvent(TOPIC, isAdded(arrivals[0]));
+          if (overlap === 'partial overlap with removal') {
+            expect(before).not.toContain(outside);
+            await owner.content.setMediaVisibility([outside], false);
+            await observer.waitForEvent(TOPIC, isRemoved(outside));
           }
-          await observer.waitForEvent(TOPIC, isAdded(arrivals.at(-1)!));
-        } finally {
-          release.resolve();
+        } else {
+          for (let i = 0; i <= limits.page * 2; i++) {
+            arrivals.push(await owner.content.uploadImage({ isPublic: true }));
+          }
         }
+        await observer.waitForEvent(TOPIC, isAdded(arrivals.at(-1)!));
+        stream.release();
 
         const expected = await owner.content.publicIds(
           arrivals.length + before.length,
@@ -300,46 +268,34 @@ test.describe('Public feed SSE', () => {
   test(
     'a live snapshot restores paging after clearing a search fails',
     { tag: '@serial' },
-    async ({ page, actor, explorePage, layoutControls }) => {
+    async ({ hold, page, actor, explorePage, layoutControls }) => {
       const owner = await actor('owner');
       const { ordered } = await seed(owner);
       await layoutControls.setSettingCookie(
         'explore',
         JSON.stringify({ viewMode: 'list' }),
       );
-      const release = Promise.withResolvers<void>();
-      await page.route(
-        (url) =>
-          url.pathname === '/sse' && url.searchParams.get('topic') === TOPIC,
-        async (route) => {
-          await release.promise;
-          await route.continue();
-        },
-      );
+      const stream = await hold(feed, 'GET', { every: true });
       await initial(
         page,
         '/explore?search=zzznonexistentqueryzzz&searchBy=user',
       );
       await expect(explorePage.emptyState('no-results')).toBeVisible();
       const retry = page.getByRole('button', { name: 'Retry', exact: true });
-      try {
-        await page.route(
-          (url) =>
-            url.pathname === '/api/images' &&
-            !url.searchParams.has('searchTerm'),
-          (route) =>
-            route.fulfill({ status: 503, json: { message: 'Unavailable' } }),
-          { times: 1 },
-        );
-        const failed = page.waitForResponse(
-          (response) => new URL(response.url()).pathname === '/api/images',
-        );
-        await explorePage.clearSearchButton.click();
-        expect((await failed).status()).toBe(503);
-        await expect(retry).toBeVisible();
-      } finally {
-        release.resolve();
-      }
+      await page.route(
+        (url) =>
+          url.pathname === '/api/images' && !url.searchParams.has('searchTerm'),
+        (route) =>
+          route.fulfill({ status: 503, json: { message: 'Unavailable' } }),
+        { times: 1 },
+      );
+      const failed = page.waitForResponse(
+        (response) => new URL(response.url()).pathname === '/api/images',
+      );
+      await explorePage.clearSearchButton.click();
+      expect((await failed).status()).toBe(503);
+      await expect(retry).toBeVisible();
+      stream.release();
 
       await expect(explorePage.listRows).toHaveCount(limits.page);
       await expect(retry).toBeHidden();
@@ -355,24 +311,20 @@ test.describe('Public feed SSE', () => {
     { tag: '@serial' },
     async ({ page, explorePage }) => {
       const requests = captureListingRequests(page);
-      const gate = Promise.withResolvers<void>();
+      const connection = Promise.withResolvers<void>();
       let attempts = 0;
-      await page.route(
-        (url) =>
-          url.pathname === '/sse' && url.searchParams.get('topic') === TOPIC,
-        async (route) => {
-          attempts++;
-          if (attempts <= limits.retries) {
-            await route.fulfill({
-              contentType: 'text/event-stream',
-              body: `retry: ${timing.retry}\n\n`,
-            });
-            return;
-          }
-          await gate.promise;
-          await route.continue();
-        },
-      );
+      await page.route(feed, async (route) => {
+        attempts++;
+        if (attempts <= limits.retries) {
+          await route.fulfill({
+            contentType: 'text/event-stream',
+            body: `retry: ${timing.retry}\n\n`,
+          });
+          return;
+        }
+        await connection.promise;
+        await route.continue();
+      });
       try {
         await explorePage.goto();
         await expect
@@ -380,7 +332,7 @@ test.describe('Public feed SSE', () => {
           .toBeGreaterThan(limits.retries);
         expect(requests).toEqual([]);
       } finally {
-        gate.resolve();
+        connection.resolve();
       }
       await expect.poll(() => requests.length).toBe(1);
     },
@@ -443,62 +395,63 @@ test.describe('Public feed SSE', () => {
     'new upload',
     'saved bookmark',
   ] as const) {
-    test(
-      `an auth refresh preserves the loaded second page and its open post (${scenario})`,
-      { tag: '@serial' },
-      async ({ page, actor, explorePage, layoutControls }) => {
-        const owner = await actor('owner');
-        for (let i = 0; i <= limits.page; i++) {
+    test(`an auth refresh preserves the loaded second page and its open post (${scenario})`, async ({
+      page,
+      actor,
+      explorePage,
+      layoutControls,
+    }) => {
+      const owner = await actor('owner');
+      for (let i = 0; i <= limits.page; i++) {
+        await owner.content.uploadImage({ isPublic: true });
+      }
+      const { displayName } = (await owner.users.getMe()).data;
+      await page.clock.install();
+      await layoutControls.setSettingCookie(
+        'explore',
+        JSON.stringify({ viewMode: 'list' }),
+      );
+      await page.goto(
+        `/explore?search=${encodeURIComponent(displayName)}&searchBy=user`,
+      );
+      await expect(explorePage.listRows).toHaveCount(limits.page);
+      const release = await refresh(page, '/api/images');
+      await page.getByRole('button', { name: 'Load More' }).click();
+      await expect(explorePage.listRows).toHaveCount(limits.page + 1);
+      const ids = await explorePage.rowIds();
+      const older = ids[limits.page];
+      const first = explorePage.rowFor(ids[0]);
+      const open = async () => {
+        await openers(explorePage.rowFor(older)).press('Enter');
+        await expect(explorePage.viewerClose).toBeFocused();
+      };
+      const saved = first.getByRole('button', { name: 'Remove bookmark' });
+      if (scenario === 'saved bookmark') {
+        await release(async () => {
+          await first.hover();
+          await first
+            .getByRole('button', { name: 'Save', exact: true })
+            .click();
+          await expect(saved).toBeEnabled();
+          await open();
+        });
+      } else {
+        await open();
+        if (scenario === 'new upload') {
           await owner.content.uploadImage({ isPublic: true });
         }
-        const { displayName } = (await owner.users.getMe()).data;
-        await page.clock.install();
-        await layoutControls.setSettingCookie(
-          'explore',
-          JSON.stringify({ viewMode: 'list' }),
-        );
-        await page.goto(
-          `/explore?search=${encodeURIComponent(displayName)}&searchBy=user`,
-        );
-        await expect(explorePage.listRows).toHaveCount(limits.page);
-        const release = await refresh(page, '/api/images');
-        await page.getByRole('button', { name: 'Load More' }).click();
-        await expect(explorePage.listRows).toHaveCount(limits.page + 1);
-        const ids = await explorePage.rowIds();
-        const older = ids[limits.page];
-        const first = explorePage.rowFor(ids[0]);
-        const open = async () => {
-          await openers(explorePage.rowFor(older)).press('Enter');
-          await expect(explorePage.viewerClose).toBeFocused();
-        };
-        const saved = first.getByRole('button', { name: 'Remove bookmark' });
-        if (scenario === 'saved bookmark') {
-          await release(async () => {
-            await first.hover();
-            await first
-              .getByRole('button', { name: 'Save', exact: true })
-              .click();
-            await expect(saved).toBeEnabled();
-            await open();
-          });
-        } else {
-          await open();
-          if (scenario === 'new upload') {
-            await owner.content.uploadImage({ isPublic: true });
-          }
-          await release();
-        }
-        await page.clock.runFor(timing.settle);
-        await expect(explorePage.viewer).toBeVisible();
-        expect(explorePage.currentPost()).toBe(older);
-        expect(await explorePage.rowIds()).toEqual(ids);
-        if (scenario === 'saved bookmark') {
-          await explorePage.closeViewer();
-          await first.hover();
-          await expect(saved).toBeEnabled();
-        }
-      },
-    );
+        await release();
+      }
+      await page.clock.runFor(timing.settle);
+      await expect(explorePage.viewer).toBeVisible();
+      expect(explorePage.currentPost()).toBe(older);
+      expect(await explorePage.rowIds()).toEqual(ids);
+      if (scenario === 'saved bookmark') {
+        await explorePage.closeViewer();
+        await first.hover();
+        await expect(saved).toBeEnabled();
+      }
+    });
   }
 
   for (const viewer of [
@@ -728,36 +681,32 @@ test.describe('Public feed SSE', () => {
     test(
       `keeps the loaded tail when the server has two new rows at the ${placement}`,
       { tag: ['@anonymous', '@serial'] },
-      async ({ page, actor, explorePage, layoutControls }) => {
+      async ({ hold, page, actor, explorePage, layoutControls }) => {
         const owner = await actor('owner');
         const { ordered, owned } = await seed(owner);
         const pair = ordered.slice(offset, offset + 2);
         expect(pair.every(owned)).toBe(true);
         await owner.content.setMediaVisibility(pair, false);
-        const held = Promise.withResolvers<Route>();
-        await page.route(
-          (url) =>
-            url.pathname === '/sse' && url.searchParams.get('topic') === TOPIC,
-          (route) => held.resolve(route),
-          { times: 1 },
-        );
+        const stream = await hold(feed, 'GET');
         await layoutControls.setSettingCookie(
           'explore',
           JSON.stringify({ viewMode: 'list' }),
         );
         await explorePage.goto();
         await expect(explorePage.listRows).toHaveCount(limits.page);
-        const route = await held.promise;
+        await stream.started;
         const sse = new SseRecorder(page);
         await sse.subscribe(TOPIC);
         await owner.content.setMediaVisibility(pair, true);
         const first = await sse.waitForEvent(TOPIC, isAdded(pair[0]));
         await sse.waitForEvent(TOPIC, isAdded(pair[1]));
         const reads = captureListingRequests(page);
-        await route.fulfill({
-          contentType: 'text/event-stream',
-          body: `data: ${JSON.stringify(first)}\n\n`,
-        });
+        stream.release((route) =>
+          route.fulfill({
+            contentType: 'text/event-stream',
+            body: `data: ${JSON.stringify(first)}\n\n`,
+          }),
+        );
         await expect
           .poll(() => explorePage.rowIds(), { timeout: timing.feed })
           .toEqual(ordered.slice(0, limits.page + pair.length));
@@ -772,18 +721,18 @@ test.describe('Public feed SSE', () => {
     test(
       `coalesces removals during a pending ${phase}`,
       { tag: ['@anonymous', '@serial'] },
-      async ({ page, actor, explorePage, layoutControls }) => {
+      async ({ hold, page, actor, explorePage, layoutControls }) => {
         const owner = await actor('owner');
         for (let i = 0; i < limits.page; i++) {
           await owner.content.uploadImage({ isPublic: true });
         }
         const { ordered, owned } = await seed(owner);
         const removed = ordered.filter(owned).slice(0, limits.burst);
-        const held = Promise.withResolvers<Route>();
-        const hold = () =>
-          page.route((url) => url.pathname === '/api/images', held.resolve, {
-            times: 1,
+        const pause = () =>
+          hold((url) => url.pathname === '/api/images', 'GET', {
+            fetched: true,
           });
+        let listing: Gate;
         const more = page.getByRole('button', { name: 'Load More' });
         const reads = captureListingRequests(page);
         await layoutControls.setSettingCookie(
@@ -791,25 +740,24 @@ test.describe('Public feed SSE', () => {
           JSON.stringify({ viewMode: 'list' }),
         );
         if (phase === 'initial refresh') {
-          await hold();
+          listing = await pause();
           await explorePage.goto();
         } else {
           await connected(explorePage);
           reads.length = 0;
-          await hold();
+          listing = await pause();
           await more.click();
         }
         const stream = new SseRecorder(page);
         await stream.subscribe(TOPIC);
         await expect(explorePage.listRows).toHaveCount(limits.page);
-        const route = await held.promise;
-        const response = await route.fetch();
+        await listing.started;
         await owner.content.setMediaVisibility(removed, false);
         for (const id of removed) {
           await stream.waitForEvent(TOPIC, isRemoved(id));
           await expect(explorePage.rowFor(id)).toHaveCount(0);
         }
-        await route.fulfill({ response });
+        listing.release();
         await contiguous(explorePage, owner, limits.page - removed.length);
         if (phase === 'initial refresh') {
           await expect
@@ -834,22 +782,14 @@ test.describe('Public feed SSE', () => {
   test(
     'keeps Load More visible and disabled while the next page loads',
     { tag: ['@anonymous', '@serial'] },
-    async ({ page, actor, explorePage, layoutControls }) => {
+    async ({ hold, page, actor, explorePage, layoutControls }) => {
       const owner = await actor('owner');
       for (let i = 0; i <= limits.page; i++) {
         await owner.content.uploadImage({ isPublic: true });
       }
       const next = (url: URL) =>
         url.pathname === '/api/images' && url.searchParams.has('cursor');
-      const release = Promise.withResolvers<void>();
-      await page.route(
-        next,
-        async (route) => {
-          await release.promise;
-          await route.continue();
-        },
-        { times: 1 },
-      );
+      const listing = await hold(next, 'GET');
       await layoutControls.setSettingCookie(
         'explore',
         JSON.stringify({ viewMode: 'list' }),
@@ -859,17 +799,11 @@ test.describe('Public feed SSE', () => {
       const more = page.getByRole('button', { name: 'Load More' });
       await expect(more).toBeEnabled();
 
-      try {
-        const request = page.waitForRequest((request) =>
-          next(new URL(request.url())),
-        );
-        await more.click();
-        await request;
-        await expect(more).toBeVisible();
-        await expect(more).toBeDisabled();
-      } finally {
-        release.resolve();
-      }
+      await more.click();
+      await listing.started;
+      await expect(more).toBeVisible();
+      await expect(more).toBeDisabled();
+      listing.release();
 
       await expect
         .poll(() => explorePage.listRows.count())
@@ -918,7 +852,7 @@ test.describe('Public feed SSE', () => {
       await owner.content.setMediaVisibility([older], false);
       await sse.waitForEvent(TOPIC, isRemoved(older));
 
-      await hold(explorePage, async () => {
+      await whilePaging(explorePage, async () => {
         await owner.content.setMediaVisibility([older], true);
         await sse.waitForEvent(TOPIC, isAdded(older));
         await owner.content.setMediaVisibility([hidden], false);
@@ -946,7 +880,7 @@ test.describe('Public feed SSE', () => {
       const { marker, live, visible } = await seed(owner);
       await owner.content.setMediaVisibility([live], false);
       const sse = await list(explorePage, layoutControls);
-      await hold(explorePage, async () => {
+      await whilePaging(explorePage, async () => {
         await owner.content.setMediaVisibility([live], true);
         await sse.waitForEvent(TOPIC, isAdded(live));
         await mark(owner, explorePage, marker);
@@ -986,7 +920,7 @@ test.describe(
     test(
       'refuses anonymous subscribers and keeps signed-in subscribers',
       { tag: ['@anonymous', '@authenticated'] },
-      async ({ page, browser, actor, settingsApi, explorePage }) => {
+      async ({ page, signIn, actor, settingsApi, explorePage }) => {
         await settingsApi.set('access', { allowUnauthenticatedAccess: false });
         const owner = await actor('owner');
 
@@ -996,19 +930,13 @@ test.describe(
 
         const account = unique('viewer');
         await provisionUser(account);
-        const context = await signInContext(browser, account);
+        const viewerPage = await signIn(account);
+        await new ExplorePage(viewerPage).open();
+        const viewer = new SseRecorder(viewerPage);
+        await viewer.subscribe(TOPIC);
 
-        try {
-          const viewerPage = await context.newPage();
-          await new ExplorePage(viewerPage).open();
-          const viewer = new SseRecorder(viewerPage);
-          await viewer.subscribe(TOPIC);
-
-          const imageId = await owner.content.uploadImage({ isPublic: true });
-          await viewer.waitForEvent(TOPIC, isAdded(imageId));
-        } finally {
-          await context.close();
-        }
+        const imageId = await owner.content.uploadImage({ isPublic: true });
+        await viewer.waitForEvent(TOPIC, isAdded(imageId));
       },
     );
   },

@@ -7,7 +7,6 @@ namespace Slink\Tests\Unit\Slink\Shared\Infrastructure\Persistence\Doctrine\List
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Event\PrePersistEventArgs;
 use Doctrine\ORM\Event\PreUpdateEventArgs;
-use Doctrine\ORM\Mapping as ORM;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Slink\Shared\Domain\ValueObject\EscapedString;
@@ -67,16 +66,6 @@ final class ViewSanitizationListenerTest extends TestCase {
   }
 
   #[Test]
-  public function itIgnoresNonAbstractViewEntities(): void {
-    $entity = new \stdClass();
-
-    $args = new PrePersistEventArgs($entity, $this->entityManager);
-    $this->listener->prePersist($args);
-
-    $this->expectNotToPerformAssertions();
-  }
-
-  #[Test]
   public function itIgnoresPropertiesWithoutSanitizeAttribute(): void {
     $view = new TestViewWithStrings(
       '<script>id</script>',
@@ -89,16 +78,6 @@ final class ViewSanitizationListenerTest extends TestCase {
 
     $this->assertSame('<script>id</script>', $view->getId());
     $this->assertSame('<script>desc</script>', $view->getDescription());
-  }
-
-  #[Test]
-  public function itHandlesNullValuesGracefully(): void {
-    $view = new TestViewWithNullable('test-id', null);
-
-    $args = new PrePersistEventArgs($view, $this->entityManager);
-    $this->listener->prePersist($args);
-
-    $this->assertNull($view->getName());
   }
 
   #[Test]
@@ -162,24 +141,6 @@ class TestViewWithVO extends AbstractView {
 
   public function getContent(): TestSanitizableVO {
     return $this->content;
-  }
-}
-
-class TestViewWithNullable extends AbstractView {
-  public function __construct(
-    private string $id,
-
-    #[Sanitize]
-    private ?string $name,
-  ) {
-  }
-
-  public function getId(): string {
-    return $this->id;
-  }
-
-  public function getName(): ?string {
-    return $this->name;
   }
 }
 

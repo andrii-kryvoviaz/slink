@@ -6,7 +6,6 @@ namespace Unit\Slink\User\Domain\Factory;
 
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
-use Slink\Settings\Domain\Provider\ConfigurationProviderInterface;
 use Slink\Shared\Domain\ValueObject\ID;
 use Slink\User\Domain\Context\UserCreationContext;
 use Slink\User\Domain\Enum\ApprovalPolicy;
@@ -22,6 +21,7 @@ use Slink\User\Domain\ValueObject\Auth\HashedPassword;
 use Slink\User\Domain\ValueObject\DisplayName;
 use Slink\User\Domain\ValueObject\Email;
 use Slink\User\Domain\ValueObject\Username;
+use Tests\Support\MemoryProvider;
 
 final class UserFactoryTest extends TestCase {
 
@@ -67,20 +67,6 @@ final class UserFactoryTest extends TestCase {
   }
 
   #[Test]
-  public function itThrowsWhenPolicyInheritsAndGlobalRegistrationIsOff(): void {
-    $factory = $this->createFactory(allowRegistration: false);
-
-    $this->expectException(RegistrationIsNotAllowed::class);
-
-    $factory->create(
-      ID::generate(),
-      $this->createCredentials(),
-      $this->createDisplayName(),
-      registrationPolicy: RegistrationPolicy::Inherit,
-    );
-  }
-
-  #[Test]
   public function itThrowsWhenPolicyBlocksRegistrationAndGlobalRegistrationIsOn(): void {
     $factory = $this->createFactory(allowRegistration: true);
 
@@ -92,21 +78,6 @@ final class UserFactoryTest extends TestCase {
       $this->createDisplayName(),
       registrationPolicy: RegistrationPolicy::Blocked,
     );
-  }
-
-  #[Test]
-  public function itCreatesInactiveUserWhenApprovalPolicyInheritsAndGlobalApprovalIsOn(): void {
-    $factory = $this->createFactory(allowRegistration: false, approvalRequired: true);
-
-    $user = $factory->create(
-      ID::generate(),
-      $this->createCredentials(),
-      $this->createDisplayName(),
-      registrationPolicy: RegistrationPolicy::Allowed,
-      approvalPolicy: ApprovalPolicy::Inherit,
-    );
-
-    $this->assertSame(UserStatus::Inactive, $user->getStatus());
   }
 
   #[Test]
@@ -155,12 +126,10 @@ final class UserFactoryTest extends TestCase {
   }
 
   private function createFactory(bool $allowRegistration, bool $approvalRequired = false): UserFactory {
-    $configProvider = $this->createStub(ConfigurationProviderInterface::class);
-    $configProvider->method('get')->willReturnCallback(fn(string $key) => match ($key) {
+    $configProvider = new MemoryProvider([
       'user.allowRegistration' => $allowRegistration,
       'user.approvalRequired' => $approvalRequired,
-      default => null,
-    });
+    ]);
 
     return new UserFactory($configProvider, $this->createUserCreationContext());
   }

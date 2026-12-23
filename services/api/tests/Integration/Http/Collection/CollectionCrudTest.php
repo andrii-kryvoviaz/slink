@@ -11,11 +11,6 @@ use Tests\Integration\Http\HttpTestCase;
 final class CollectionCrudTest extends HttpTestCase {
   private string $ownerToken = '';
 
-  private function bootOwner(): void {
-    $this->createUser('collection-crud-owner@local.test', 'collectioncrudowner', self::PASSWORD);
-    $this->ownerToken = $this->login('collectioncrudowner', self::PASSWORD);
-  }
-
   /**
    * @return array<int, array<string, mixed>>
    */
@@ -68,6 +63,13 @@ final class CollectionCrudTest extends HttpTestCase {
     return false;
   }
 
+  private function hasItems(string $collectionId): mixed {
+    $status = $this->apiRequest('GET', \sprintf('/api/collection/%s/items/exists', $collectionId), $this->ownerToken);
+    self::assertSame(200, $status, 'Check collection items failed: ' . (string) $this->client->getResponse()->getContent());
+
+    return $this->responsePayload()['exists'] ?? null;
+  }
+
   private function deleteCollection(string $collectionId): int {
     return $this->apiRequest(
       'DELETE',
@@ -92,7 +94,7 @@ final class CollectionCrudTest extends HttpTestCase {
   #[TestWith(['{}'])]
   #[TestWith(['{"name":""}'])]
   public function createWithoutNameIsRejectedOnName(string $body): void {
-    $this->bootOwner();
+    $this->ownerToken = $this->actor('owner');
 
     self::assertSame(422, $this->createWithBody($body), (string) $this->client->getResponse()->getContent());
     self::assertContains('name', $this->violatedProperties());
@@ -100,7 +102,7 @@ final class CollectionCrudTest extends HttpTestCase {
 
   #[Test]
   public function ownerCreatesCollectionAndItAppearsInList(): void {
-    $this->bootOwner();
+    $this->ownerToken = $this->actor('owner');
 
     $collectionId = $this->createCollection($this->ownerToken);
     self::assertNotSame('', $collectionId, 'Create collection did not return an id.');
@@ -113,7 +115,7 @@ final class CollectionCrudTest extends HttpTestCase {
 
   #[Test]
   public function ownerAddsAndRemovesItemFromCollection(): void {
-    $this->bootOwner();
+    $this->ownerToken = $this->actor('owner');
 
     $collectionId = $this->createCollection($this->ownerToken);
     $imageId = $this->uploadImage($this->ownerToken, false);
@@ -139,8 +141,20 @@ final class CollectionCrudTest extends HttpTestCase {
   }
 
   #[Test]
+  public function itemsExistOnlyOnceTheCollectionHoldsAnItem(): void {
+    $this->ownerToken = $this->actor('owner');
+    $collectionId = $this->createCollection($this->ownerToken);
+
+    self::assertFalse($this->hasItems($collectionId));
+
+    $this->seedCollectionItem($collectionId, $this->uploadImage($this->ownerToken, false));
+
+    self::assertTrue($this->hasItems($collectionId));
+  }
+
+  #[Test]
   public function ownerDeletesCollectionAndItDisappearsFromList(): void {
-    $this->bootOwner();
+    $this->ownerToken = $this->actor('owner');
 
     $collectionId = $this->createCollection($this->ownerToken);
     self::assertTrue(

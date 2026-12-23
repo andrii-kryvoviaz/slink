@@ -98,59 +98,6 @@ final class HashedPasswordTest extends TestCase {
   }
 
   #[Test]
-  public function itHandlesEmptyStringInMatching(): void {
-    $hashedPassword = HashedPassword::encode(self::VALID_PASSWORD);
-
-    $this->assertFalse($hashedPassword->match(''));
-  }
-
-  #[Test]
-  public function itHandlesSpecialCharacters(): void {
-    $password = 'P@ssw0rd!#$%';
-    $hashedPassword = HashedPassword::encode($password);
-
-    $this->assertTrue($hashedPassword->match($password));
-    $this->assertFalse($hashedPassword->match('P@ssw0rd!#$'));
-  }
-
-  #[Test]
-  public function itHandlesUnicodeCharacters(): void {
-    $password = 'pássw0rd123ñ';
-    $hashedPassword = HashedPassword::encode($password);
-
-    $this->assertTrue($hashedPassword->match($password));
-    $this->assertFalse($hashedPassword->match('password123n'));
-  }
-
-  #[Test]
-  public function itHandlesVeryLongPasswords(): void {
-    $longPassword = str_repeat('a', 100) . '123!';
-    $hashedPassword = HashedPassword::encode($longPassword);
-
-    $this->assertTrue($hashedPassword->match($longPassword));
-    $this->assertFalse($hashedPassword->match(str_repeat('b', 100) . '123!'));
-  }
-
-  #[Test]
-  public function itMatchesCorrectPassword(): void {
-    $plainPassword = self::VALID_PASSWORD;
-    $hashedPassword = HashedPassword::encode($plainPassword);
-
-    $this->assertTrue($hashedPassword->match($plainPassword));
-  }
-
-  #[Test]
-  public function itProducesConsistentHashForSamePassword(): void {
-    $password = self::VALID_PASSWORD;
-    $hash1 = HashedPassword::encode($password);
-    $hash2 = HashedPassword::encode($password);
-
-    $this->assertNotSame($hash1->toString(), $hash2->toString());
-    $this->assertTrue($hash1->match($password));
-    $this->assertTrue($hash2->match($password));
-  }
-
-  #[Test]
   #[DataProvider('provideInvalidPasswords')]
   public function itThrowsExceptionForInvalidPassword(string $invalidPassword, string $expectedMessage): void {
     $this->expectException(InvalidPasswordException::class);

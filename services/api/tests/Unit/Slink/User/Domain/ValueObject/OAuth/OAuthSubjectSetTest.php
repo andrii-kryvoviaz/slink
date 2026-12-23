@@ -12,13 +12,6 @@ use Slink\User\Domain\ValueObject\OAuth\OAuthSubjectSet;
 final class OAuthSubjectSetTest extends TestCase {
 
   #[Test]
-  public function itStartsEmpty(): void {
-    $set = OAuthSubjectSet::create();
-
-    $this->assertSame([], $set->toArray());
-  }
-
-  #[Test]
   public function itAddsAndHasSubject(): void {
     $subject = OAuthSubject::fromPrimitives('google', 'sub-1');
     $set = OAuthSubjectSet::create();

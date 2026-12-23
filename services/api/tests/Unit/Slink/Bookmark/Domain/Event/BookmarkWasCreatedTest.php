@@ -49,21 +49,4 @@ final class BookmarkWasCreatedTest extends TestCase {
     $this->assertEquals($userId->toString(), $event->userId->toString());
     $this->assertEquals($createdAt->toString(), $event->createdAt->toString());
   }
-
-  #[Test]
-  public function itRoundTripsPayloadSerialization(): void {
-    $original = new BookmarkWasCreated(
-      ID::generate(),
-      ID::generate(),
-      ID::generate(),
-      DateTime::now(),
-    );
-
-    $restored = BookmarkWasCreated::fromPayload($original->toPayload());
-
-    $this->assertEquals($original->id->toString(), $restored->id->toString());
-    $this->assertEquals($original->imageId->toString(), $restored->imageId->toString());
-    $this->assertEquals($original->userId->toString(), $restored->userId->toString());
-    $this->assertEquals($original->createdAt->toString(), $restored->createdAt->toString());
-  }
 }

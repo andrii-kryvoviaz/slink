@@ -153,7 +153,7 @@ final class OrderTest extends HttpTestCase {
 
   #[Test]
   public function tagsFollowInsertionWithinOneSecond(): void {
-    $ids = $this->seed(fn(): string => $this->createTag(\bin2hex(\random_bytes(4))));
+    $ids = $this->seed(fn(): string => $this->createTag($this->ownerToken, \bin2hex(\random_bytes(4))));
 
     foreach (['createdAt', 'updatedAt'] as $field) {
       self::assertSame(
@@ -188,19 +188,6 @@ final class OrderTest extends HttpTestCase {
     }
 
     return $images;
-  }
-
-  private function createTag(string $name): string {
-    $status = $this->apiRequest(
-      'POST',
-      '/api/tags',
-      $this->ownerToken,
-      ['CONTENT_TYPE' => 'application/json'],
-      \json_encode(['name' => $name], JSON_THROW_ON_ERROR),
-    );
-    self::assertSame(201, $status, 'Create tag failed: ' . (string) $this->client->getResponse()->getContent());
-
-    return $this->extractId((string) $this->client->getResponse()->getContent());
   }
 
   /**

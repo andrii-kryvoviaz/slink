@@ -12,6 +12,7 @@ use Slink\User\Application\Command\CreateApiKey\CreateApiKeyCommand;
 use Slink\User\Application\Command\CreateApiKey\CreateApiKeyHandler;
 use Slink\User\Domain\Context\UserCreationContext;
 use Slink\User\Domain\Enum\UserStatus;
+use Slink\User\Domain\Event\ApiKeyWasCreated;
 use Slink\User\Domain\Repository\UserStoreRepositoryInterface;
 use Slink\User\Domain\Specification\UniqueDisplayNameSpecificationInterface;
 use Slink\User\Domain\Specification\UniqueEmailSpecificationInterface;
@@ -55,6 +56,12 @@ final class CreateApiKeyHandlerTest extends TestCase {
     $result = $this->handler->__invoke($command, $userId->toString());
     
     $this->assertStringStartsWith('sk_', $result);
+
+    $event = $user->releaseEvents()[0];
+    $this->assertInstanceOf(ApiKeyWasCreated::class, $event);
+    $this->assertSame($command->getId()->toString(), $event->keyId);
+    $this->assertSame($keyName, $event->name);
+    $this->assertEquals(DateTime::fromString($expiresAt), $event->expiresAt);
   }
 
   public function testItCreatesApiKeyWithoutExpirationDate(): void {

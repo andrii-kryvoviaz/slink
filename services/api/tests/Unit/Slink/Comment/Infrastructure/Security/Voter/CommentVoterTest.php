@@ -18,7 +18,6 @@ use Slink\Image\Domain\Enum\ImageAccess;
 use Slink\Image\Domain\Repository\ImageRepositoryInterface;
 use Slink\Image\Domain\ValueObject\ImageAttributes;
 use Slink\Image\Infrastructure\ReadModel\View\ImageView;
-use Slink\Settings\Domain\Provider\ConfigurationProviderInterface;
 use Slink\Share\Application\Service\ShareAccessGuard;
 use Slink\Share\Domain\Repository\ShareRepositoryInterface;
 use Slink\Share\Infrastructure\ReadModel\View\ShareView;
@@ -28,6 +27,7 @@ use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
 use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 use Symfony\Component\Security\Core\Authorization\Voter\VoterInterface;
 use Symfony\Component\Security\Core\User\UserInterface;
+use Tests\Support\MemoryProvider;
 
 final class CommentVoterTest extends TestCase {
   private const string IMAGE_ID = 'image-123';
@@ -125,8 +125,7 @@ final class CommentVoterTest extends TestCase {
     $accessGuard = $this->createStub(ShareAccessGuard::class);
     $accessGuard->method('allows')->willReturn($guardAllows);
 
-    $configurationProvider = $this->createStub(ConfigurationProviderInterface::class);
-    $configurationProvider->method('get')->willReturn($requireAuthForCollectionShares);
+    $configurationProvider = new MemoryProvider(['access.requireAuthForCollectionShares' => $requireAuthForCollectionShares]);
 
     $collectionVoter = new CollectionScopedImageVoter(
       $shareRepository,
@@ -265,32 +264,6 @@ final class CommentVoterTest extends TestCase {
     $voter = $this->createVoter();
 
     $result = $voter->vote($anonymous, self::IMAGE_ID, [CommentAccess::View]);
-
-    $this->assertSame(VoterInterface::ACCESS_DENIED, $result);
-  }
-
-  #[Test]
-  public function itGrantsViewToOwnerWhenImageIsInNoCollections(): void {
-    $this->stubImage(self::OWNER_ID);
-    $owner = $this->createToken(self::OWNER_ID);
-    $this->stubContainingCollections($owner, collectionIds: []);
-
-    $voter = $this->createVoter();
-
-    $result = $voter->vote($owner, self::IMAGE_ID, [CommentAccess::View]);
-
-    $this->assertSame(VoterInterface::ACCESS_GRANTED, $result);
-  }
-
-  #[Test]
-  public function itDeniesViewWhenImageIsInNoCollections(): void {
-    $this->stubImage(self::OWNER_ID);
-    $nonOwner = $this->createToken(self::NON_OWNER_ID);
-    $this->stubContainingCollections($nonOwner, collectionIds: []);
-
-    $voter = $this->createVoter();
-
-    $result = $voter->vote($nonOwner, self::IMAGE_ID, [CommentAccess::View]);
 
     $this->assertSame(VoterInterface::ACCESS_DENIED, $result);
   }

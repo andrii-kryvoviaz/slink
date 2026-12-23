@@ -4,43 +4,40 @@ declare(strict_types=1);
 
 namespace Unit\Slink\User\Domain;
 
+use EventSauce\EventSourcing\Snapshotting\Snapshot;
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use Slink\Shared\Domain\ValueObject\ID;
 use Slink\User\Domain\Enum\UserStatus;
 use Slink\User\Domain\User;
 use Slink\User\Domain\ValueObject\Auth\HashedPassword;
-use Slink\User\Domain\ValueObject\OAuth\OAuthSubjectSet;
-use Slink\User\Domain\ValueObject\DisplayName;
-use Slink\User\Domain\ValueObject\Email;
-use Slink\User\Domain\ValueObject\Role;
-use Slink\User\Domain\ValueObject\RoleSet;
-use Slink\User\Domain\ValueObject\Username;
 
 final class UserSnapshotTest extends TestCase {
 
   #[Test]
-  public function itCanCreateSnapshot(): void {
-    $userId = ID::generate();
-    $email = Email::fromString('john@example.com');
-    $username = Username::fromString('johndoe');
-    $displayName = DisplayName::fromString('John Doe');
-    $hashedPassword = HashedPassword::encode('password123');
-    $roles = RoleSet::create([Role::fromString('ROLE_USER'), Role::fromString('ROLE_ADMIN')]);
+  #[TestWith([UserStatus::Active])]
+  #[TestWith([UserStatus::Inactive])]
+  public function itKeepsEveryValueThroughSnapshotCycle(UserStatus $status): void {
+    $state = [
+      'email' => 'john@example.com',
+      'username' => 'johndoe',
+      'displayName' => 'John Doe',
+      'hashedPassword' => HashedPassword::encode('password123')->toString(),
+      'status' => $status->value,
+      'purged' => true,
+      'roles' => ['ROLE_USER', 'ROLE_ADMIN'],
+      'linkedOAuthSubjects' => ['acme:subject-1'],
+      'preferences' => ['license.default' => 'cc-by'],
+    ];
 
-    $user = $this->createUserWithState($userId, $email, $username, $displayName, $hashedPassword, UserStatus::Active, $roles);
+    $user = $this->restore(ID::generate(), $state);
 
-    $reflection = new \ReflectionClass($user);
-    $method = $reflection->getMethod('createSnapshotState');
-
-    $snapshot = $method->invoke($user);
-
-    $this->assertEquals('john@example.com', $snapshot['email']);
-    $this->assertEquals('johndoe', $snapshot['username']);
-    $this->assertEquals('John Doe', $snapshot['displayName']);
-    $this->assertEquals(UserStatus::Active->value, $snapshot['status']);
-    $this->assertContains('ROLE_USER', $snapshot['roles']);
-    $this->assertContains('ROLE_ADMIN', $snapshot['roles']);
+    $this->assertSame($state, $user->createSnapshot()->state());
+    $this->assertSame('johndoe', $user->getUsername()->toString());
+    $this->assertSame('John Doe', $user->getDisplayName()->toString());
+    $this->assertSame($status, $user->getStatus());
+    $this->assertTrue($user->isPurged());
   }
 
   #[Test]
@@ -55,10 +52,7 @@ final class UserSnapshotTest extends TestCase {
       'roles' => ['ROLE_USER', 'ROLE_MODERATOR']
     ];
 
-    $reflection = new \ReflectionClass(User::class);
-    $method = $reflection->getMethod('reconstituteFromSnapshotState');
-
-    $user = $method->invoke(null, $userId, $snapshotData);
+    $user = $this->restore($userId, $snapshotData);
 
     $this->assertEquals('test-user-id', $user->aggregateRootId()->toString());
     $this->assertEquals('janedoe', $user->getUsername()->toString());
@@ -70,143 +64,22 @@ final class UserSnapshotTest extends TestCase {
     $this->assertContains('ROLE_MODERATOR', $userRoles);
   }
 
-  #[Test]
-  public function itMaintainsDataIntegrityThroughSnapshotCycle(): void {
-    $userId = ID::generate();
-    $email = Email::fromString('test@example.com');
-    $username = Username::fromString('testuser');
-    $displayName = DisplayName::fromString('Test User');
-    $hashedPassword = HashedPassword::encode('testpass');
-    $roles = RoleSet::create([Role::fromString('ROLE_USER')]);
+  /**
+   * @param array<string, mixed> $state
+   */
+  private function restore(ID $id, array $state): User {
+    /** @var User $user */
+    $user = User::reconstituteFromSnapshotAndEvents(new Snapshot($id, 1, $state), $this->noEvents());
 
-    $originalUser = $this->createUserWithState($userId, $email, $username, $displayName, $hashedPassword, UserStatus::Active, $roles);
-
-    $reflection = new \ReflectionClass($originalUser);
-    $createMethod = $reflection->getMethod('createSnapshotState');
-
-    $snapshotData = $createMethod->invoke($originalUser);
-
-    $restoreMethod = $reflection->getMethod('reconstituteFromSnapshotState');
-
-    $restoredUser = $restoreMethod->invoke(null, $userId, $snapshotData);
-
-    $this->assertEquals($originalUser->aggregateRootId()->toString(), $restoredUser->aggregateRootId()->toString());
-    $this->assertEquals($originalUser->getUsername()->toString(), $restoredUser->getUsername()->toString());
-    $this->assertEquals($originalUser->getDisplayName()->toString(), $restoredUser->getDisplayName()->toString());
-    $this->assertEquals($originalUser->getStatus(), $restoredUser->getStatus());
-    $this->assertEquals($originalUser->getRoles(), $restoredUser->getRoles());
+    return $user;
   }
 
-  #[Test]
-  public function itHandlesDifferentUserStatuses(): void {
-    $userId = ID::generate();
-    $email = Email::fromString('user@example.com');
-    $username = Username::fromString('testuser');
-    $displayName = DisplayName::fromString('Test User');
-    $hashedPassword = HashedPassword::encode('password123');
-    $roles = RoleSet::create([Role::fromString('ROLE_USER')]);
+  /**
+   * @return \Generator<int, object, void, int<0, max>>
+   */
+  private function noEvents(): \Generator {
+    yield from [];
 
-    $inactiveUser = $this->createUserWithState($userId, $email, $username, $displayName, $hashedPassword, UserStatus::Inactive, $roles);
-    $reflection = new \ReflectionClass($inactiveUser);
-    $createMethod = $reflection->getMethod('createSnapshotState');
-
-    $inactiveSnapshot = $createMethod->invoke($inactiveUser);
-    $restoreMethod = $reflection->getMethod('reconstituteFromSnapshotState');
-
-    $restoredInactiveUser = $restoreMethod->invoke(null, $userId, $inactiveSnapshot);
-
-    $this->assertEquals(UserStatus::Inactive, $restoredInactiveUser->getStatus());
-
-    $activeUser = $this->createUserWithState($userId, $email, $username, $displayName, $hashedPassword, UserStatus::Active, $roles);
-    $activeSnapshot = $createMethod->invoke($activeUser);
-    $restoredActiveUser = $restoreMethod->invoke(null, $userId, $activeSnapshot);
-
-    $this->assertEquals(UserStatus::Active, $restoredActiveUser->getStatus());
-  }
-
-  #[Test]
-  public function itHandlesMultipleRoles(): void {
-    $userId = ID::generate();
-    $email = Email::fromString('admin@example.com');
-    $username = Username::fromString('adminuser');
-    $displayName = DisplayName::fromString('Admin User');
-    $hashedPassword = HashedPassword::encode('password123');
-    $roles = RoleSet::create([
-      Role::fromString('ROLE_USER'),
-      Role::fromString('ROLE_ADMIN'),
-      Role::fromString('ROLE_MODERATOR')
-    ]);
-    $status = UserStatus::Active;
-
-    $user = $this->createUserWithState($userId, $email, $username, $displayName, $hashedPassword, $status, $roles);
-    $reflection = new \ReflectionClass($user);
-    $createMethod = $reflection->getMethod('createSnapshotState');
-
-    $snapshot = $createMethod->invoke($user);
-    $restoreMethod = $reflection->getMethod('reconstituteFromSnapshotState');
-
-    $restoredUser = $restoreMethod->invoke(null, $userId, $snapshot);
-
-    $originalRoles = $user->getRoles();
-    $restoredRoles = $restoredUser->getRoles();
-
-    $this->assertCount(3, $restoredRoles);
-    $this->assertContains('ROLE_USER', $restoredRoles);
-    $this->assertContains('ROLE_ADMIN', $restoredRoles);
-    $this->assertContains('ROLE_MODERATOR', $restoredRoles);
-    $this->assertEqualsCanonicalizing($originalRoles, $restoredRoles);
-  }
-
-  private function createUserWithState(
-    ID $userId,
-    Email $email,
-    Username $username,
-    DisplayName $displayName,
-    HashedPassword $hashedPassword,
-    UserStatus $status,
-    RoleSet $roles
-  ): User {
-    $user = new \ReflectionClass(User::class);
-    $instance = $user->newInstanceWithoutConstructor();
-    
-    $parentClass = $user->getParentClass();
-    if ($parentClass === false) {
-      throw new \RuntimeException('Unable to get parent class');
-    }
-    $aggregateRootIdProperty = $parentClass->getProperty('aggregateRootId');
-
-    $aggregateRootIdProperty->setValue($instance, $userId);
-    
-    $emailProperty = $user->getProperty('email');
-
-    $emailProperty->setValue($instance, $email);
-    
-    $usernameProperty = $user->getProperty('username');
-
-    $usernameProperty->setValue($instance, $username);
-    
-    $displayNameProperty = $user->getProperty('displayName');
-
-    $displayNameProperty->setValue($instance, $displayName);
-    
-    $hashedPasswordProperty = $user->getProperty('hashedPassword');
-
-    $hashedPasswordProperty->setValue($instance, $hashedPassword);
-    
-    $statusProperty = $user->getProperty('status');
-
-    $statusProperty->setValue($instance, $status);
-    
-    $rolesProperty = $user->getProperty('roles');
-
-    $rolesProperty->setValue($instance, $roles);
-    
-    $preferencesProperty = $user->getProperty('preferences');
-    $preferencesProperty->setValue($instance, \Slink\User\Domain\ValueObject\UserPreferences::empty());
-
-    $linkedOAuthSubjectsProperty = $user->getProperty('linkedOAuthSubjects');
-    $linkedOAuthSubjectsProperty->setValue($instance, OAuthSubjectSet::create());
-
-    return $instance;
+    return 1;
   }
 }

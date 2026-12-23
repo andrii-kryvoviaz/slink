@@ -95,27 +95,6 @@ final class GetNotificationsHandlerTest extends TestCase {
   }
 
   #[Test]
-  public function itReturnsCorrectTotalCount(): void {
-    $notificationRepository = $this->createStub(NotificationRepositoryInterface::class);
-    $userId = 'user-123';
-    $totalCount = 42;
-
-    $paginator = $this->createStub(Paginator::class);
-    $paginator->method('getIterator')->willReturn(new \ArrayIterator([]));
-    $paginator->method('count')->willReturn($totalCount);
-
-    $notificationRepository->method('findByUserId')->willReturn($paginator);
-
-    $handler = $this->handler($notificationRepository);
-
-    $query = new GetNotificationsQuery();
-
-    $result = $handler($query, $userId);
-
-    $this->assertEquals($totalCount, $result->total);
-  }
-
-  #[Test]
   public function itTransformsNotificationsToItems(): void {
     $notificationRepository = $this->createStub(NotificationRepositoryInterface::class);
     $userId = 'user-123';
@@ -136,26 +115,5 @@ final class GetNotificationsHandlerTest extends TestCase {
     $result = $handler($query, $userId);
 
     $this->assertCount(2, $result->data);
-  }
-
-  #[Test]
-  public function itReturnsEmptyCollectionWhenNoNotifications(): void {
-    $notificationRepository = $this->createStub(NotificationRepositoryInterface::class);
-    $userId = 'user-123';
-
-    $paginator = $this->createStub(Paginator::class);
-    $paginator->method('getIterator')->willReturn(new \ArrayIterator([]));
-    $paginator->method('count')->willReturn(0);
-
-    $notificationRepository->method('findByUserId')->willReturn($paginator);
-
-    $handler = $this->handler($notificationRepository);
-
-    $query = new GetNotificationsQuery();
-
-    $result = $handler($query, $userId);
-
-    $this->assertCount(0, $result->data);
-    $this->assertEquals(0, $result->total);
   }
 }

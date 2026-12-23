@@ -29,31 +29,6 @@ final class ImageLicenseTest extends TestCase {
     }
 
     #[Test]
-    public function itCreatesImageWithoutLicense(): void {
-        $id = ID::generate();
-        $userId = ID::generate();
-        $attributes = ImageAttributes::create('test.jpg', '', true);
-        $metadata = new ImageMetadata(1024, 'image/jpeg', 800, 600);
-
-        $image = Image::create($id, $userId, $attributes, $metadata, null, null, null);
-
-        $events = $image->releaseEvents();
-        $this->assertCount(1, $events);
-    }
-
-    #[Test]
-    public function itUpdatesLicense(): void {
-        $image = $this->createTestImage();
-        $license = License::CC_BY_SA;
-
-        $image->updateLicense($license);
-
-        $events = $image->releaseEvents();
-        $licenseEvent = array_filter($events, fn($e) => $e instanceof ImageLicenseWasUpdated);
-        $this->assertCount(1, $licenseEvent);
-    }
-
-    #[Test]
     public function itUpdatesLicenseToNull(): void {
         $image = $this->createTestImage(License::CC_BY);
 
@@ -62,19 +37,6 @@ final class ImageLicenseTest extends TestCase {
         $events = $image->releaseEvents();
         $licenseEvent = array_filter($events, fn($e) => $e instanceof ImageLicenseWasUpdated);
         $this->assertCount(1, $licenseEvent);
-    }
-
-    #[Test]
-    public function itUpdatesLicenseMultipleTimes(): void {
-        $image = $this->createTestImage();
-
-        $image->updateLicense(License::CC_BY);
-        $image->updateLicense(License::CC_BY_SA);
-        $image->updateLicense(License::CC0);
-
-        $events = $image->releaseEvents();
-        $licenseEvents = array_filter($events, fn($e) => $e instanceof ImageLicenseWasUpdated);
-        $this->assertCount(3, $licenseEvents);
     }
 
     #[Test]
@@ -89,34 +51,6 @@ final class ImageLicenseTest extends TestCase {
         
         $event = array_values($licenseEvents)[0];
         $this->assertEquals(License::PublicDomain, $event->license);
-    }
-
-    #[Test]
-    public function itCanUpdateLicenseForAllLicenseTypes(): void {
-        $licenses = [
-            License::AllRightsReserved,
-            License::PublicDomain,
-            License::CC0,
-            License::CC_BY,
-            License::CC_BY_SA,
-            License::CC_BY_NC,
-            License::CC_BY_NC_SA,
-            License::CC_BY_ND,
-            License::CC_BY_NC_ND,
-        ];
-
-        foreach ($licenses as $license) {
-            $image = $this->createTestImage();
-            
-            $image->updateLicense($license);
-
-            $events = $image->releaseEvents();
-            $licenseEvents = array_filter($events, fn($e) => $e instanceof ImageLicenseWasUpdated);
-            $this->assertCount(1, $licenseEvents);
-            
-            $event = array_values($licenseEvents)[0];
-            $this->assertEquals($license, $event->license);
-        }
     }
 
     private function createTestImage(?License $initialLicense = null): Image {

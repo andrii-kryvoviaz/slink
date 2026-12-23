@@ -4,10 +4,18 @@ declare(strict_types=1);
 
 namespace Unit\Slink\Settings\Domain\Event;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Slink\Settings\Domain\Event\SettingsChanged;
 use Slink\Settings\Domain\Enum\SettingCategory;
+use Slink\Settings\Domain\ValueObject\AbstractSettingsValueObject;
+use Slink\Settings\Domain\ValueObject\Access\AccessSettings;
+use Slink\Settings\Domain\ValueObject\Customization\CustomizationSettings;
+use Slink\Settings\Domain\ValueObject\Demo\DemoSettings;
+use Slink\Settings\Domain\ValueObject\Image\ImageSettings;
+use Slink\Settings\Domain\ValueObject\Share\ShareSettings;
+use Slink\Settings\Domain\ValueObject\Storage\StorageSettings;
 use Slink\Settings\Domain\ValueObject\User\UserSettings;
 
 final class SettingsChangedTest extends TestCase {
@@ -25,45 +33,55 @@ final class SettingsChangedTest extends TestCase {
         $this->assertIsArray($payload['settings']);
     }
 
-    #[Test]
-    public function itShouldDeserializeFromPayload(): void {
-        $originalSettings = $this->createUserSettings();
-        $payload = [
-            'category' => 'user',
-            'settings' => $originalSettings->toNormalizedPayload()
+    /**
+     * @return array<string, array{SettingCategory, AbstractSettingsValueObject}>
+     */
+    public static function categoryProvider(): array {
+        return [
+            'user' => [SettingCategory::User, UserSettings::fromPayload([
+                'approvalRequired' => true,
+                'allowRegistration' => false,
+                'password' => ['minLength' => 8, 'requirements' => 0],
+            ])],
+            'image' => [SettingCategory::Image, ImageSettings::fromPayload([
+                'maxSize' => '5M',
+                'stripExifMetadata' => true,
+                'compressionQuality' => 85,
+            ])],
+            'storage' => [SettingCategory::Storage, StorageSettings::fromPayload([
+                'provider' => 'local',
+                'adapter' => ['local' => ['dir' => '/storage']],
+            ])],
+            'access' => [SettingCategory::Access, AccessSettings::fromPayload([
+                'allowGuestUploads' => true,
+                'allowUnauthenticatedAccess' => false,
+                'requireSsl' => false,
+            ])],
+            'share' => [SettingCategory::Share, ShareSettings::fromPayload([
+                'enableUrlShortening' => false,
+                'shortUrlLength' => 12,
+            ])],
+            'demo' => [SettingCategory::Demo, DemoSettings::fromPayload([
+                'enabled' => true,
+                'demoUsername' => 'visitor',
+            ])],
+            'customization' => [SettingCategory::Customization, CustomizationSettings::fromPayload([
+                'siteName' => 'Gallery',
+                'siteDescription' => 'Shared pictures',
+                'logoUrl' => '/logo.png',
+            ])],
         ];
-        
-        $event = SettingsChanged::fromPayload($payload);
-        
-        $this->assertSame(SettingCategory::User, $event->category);
-        $this->assertInstanceOf(UserSettings::class, $event->settings);
-        $this->assertEquals($originalSettings->toPayload(), $event->settings->toPayload());
     }
 
     #[Test]
-    public function itShouldHandleSerializationRoundTrip(): void {
-        $originalCategory = SettingCategory::User;
-        $originalSettings = $this->createUserSettings();
-        $originalEvent = new SettingsChanged($originalCategory, $originalSettings);
-        
-        $payload = $originalEvent->toPayload();
+    #[DataProvider('categoryProvider')]
+    public function itShouldHandleSerializationRoundTrip(SettingCategory $category, AbstractSettingsValueObject $settings): void {
+        $payload = (new SettingsChanged($category, $settings))->toPayload();
         $deserializedEvent = SettingsChanged::fromPayload($payload);
-        
-        $this->assertEquals($originalEvent->category, $deserializedEvent->category);
-        $this->assertEquals($originalEvent->settings->toPayload(), $deserializedEvent->settings->toPayload());
-    }
 
-    #[Test]
-    public function itShouldHandleDifferentSettingCategories(): void {
-        $category = SettingCategory::Image;
-        $settings = $this->createImageSettings();
-        $event = new SettingsChanged($category, $settings);
-        
-        $payload = $event->toPayload();
-        $deserializedEvent = SettingsChanged::fromPayload($payload);
-        
-        $this->assertSame(SettingCategory::Image, $deserializedEvent->category);
-        $this->assertEquals($settings->toPayload(), $deserializedEvent->settings->toPayload());
+        $this->assertSame($category, $deserializedEvent->category);
+        $this->assertSame($category, $deserializedEvent->settings->getSettingsCategory());
+        $this->assertEquals($settings, $deserializedEvent->settings);
     }
 
     private function createUserSettings(): UserSettings {
@@ -75,16 +93,6 @@ final class SettingsChangedTest extends TestCase {
                 'minLength' => 8,
                 'requirements' => 0
             ]
-        ]);
-    }
-
-    private function createImageSettings(): \Slink\Settings\Domain\ValueObject\Image\ImageSettings {
-        return \Slink\Settings\Domain\ValueObject\Image\ImageSettings::fromPayload([
-            'maxSize' => '5M',
-            'stripExifMetadata' => true,
-            'compressionQuality' => 85,
-            'allowOnlyPublicImages' => false,
-            'enableDeduplication' => true,
         ]);
     }
 }

@@ -10,36 +10,6 @@ use Slink\Storage\Domain\ValueObject\StorageUsage;
 
 final class StorageUsageTest extends TestCase {
     #[Test]
-    public function itCreatesStorageUsageWithMinimalData(): void {
-        $storageUsage = new StorageUsage(
-            provider: 'local',
-            usedBytes: 1024
-        );
-
-        $this->assertSame('local', $storageUsage->getProvider());
-        $this->assertSame(1024, $storageUsage->getUsedBytes());
-        $this->assertNull($storageUsage->getTotalBytes());
-        $this->assertSame(0, $storageUsage->getFileCount());
-        $this->assertNull($storageUsage->getUsagePercentage());
-    }
-
-    #[Test]
-    public function itCreatesStorageUsageWithFullData(): void {
-        $storageUsage = new StorageUsage(
-            provider: 's3',
-            usedBytes: 2048,
-            totalBytes: 10240,
-            fileCount: 15
-        );
-
-        $this->assertSame('s3', $storageUsage->getProvider());
-        $this->assertSame(2048, $storageUsage->getUsedBytes());
-        $this->assertSame(10240, $storageUsage->getTotalBytes());
-        $this->assertSame(15, $storageUsage->getFileCount());
-        $this->assertSame(20.0, $storageUsage->getUsagePercentage());
-    }
-
-    #[Test]
     public function itCalculatesUsagePercentageCorrectly(): void {
         $storageUsage = new StorageUsage(
             provider: 'local',
@@ -79,8 +49,8 @@ final class StorageUsageTest extends TestCase {
             usedBytes: 5120,
             totalBytes: 20480,
             fileCount: 42,
-            cacheBytes: 0,
-            cacheFileCount: 0
+            cacheBytes: 1024,
+            cacheFileCount: 7
         );
 
         $expectedPayload = [
@@ -89,8 +59,8 @@ final class StorageUsageTest extends TestCase {
             'totalBytes' => 20480,
             'fileCount' => 42,
             'usagePercentage' => 25.0,
-            'cacheBytes' => 0,
-            'cacheFileCount' => 0,
+            'cacheBytes' => 1024,
+            'cacheFileCount' => 7,
         ];
 
         $this->assertSame($expectedPayload, $storageUsage->toPayload());

@@ -113,6 +113,7 @@ test.describe('Image info page actions', () => {
   });
 
   test('a visibility write reconciles the same feed after its table action is destroyed', async ({
+    hold,
     api,
     page,
     historyPage,
@@ -122,62 +123,37 @@ test.describe('Image info page actions', () => {
     await historyPage.goto();
     const row = historyPage.tableRowFor(imageId);
     await expect(row).toBeVisible();
-    const path = `**/api/image/${imageId}`;
-    const release = Promise.withResolvers<void>();
-    await page.route(
-      path,
-      async (route) => {
-        if (route.request().method() !== 'PATCH') return route.fallback();
-        await release.promise;
-        await route.continue();
-      },
-      { times: 1 },
-    );
+    const update = await hold(`**/api/image/${imageId}`, 'PATCH');
 
-    try {
-      const request = page.waitForRequest(
-        (request) =>
-          new URL(request.url()).pathname === `/api/image/${imageId}` &&
-          request.method() === 'PATCH',
-      );
-      await row.hover();
-      const direct = row.getByRole('button', {
-        name: 'Make private',
-        exact: true,
-      });
-      if (await direct.isVisible()) await direct.click();
-      else {
-        await row
-          .getByRole('button', { name: 'Image actions', exact: true })
-          .click();
-        await page
-          .getByRole('menuitem', { name: 'Make private', exact: true })
-          .click();
-      }
-      await request;
-      await historyPage.switchViewMode('Grid');
-      const card = historyPage.cardFor(imageId);
-      await expect(card).toBeVisible();
-      const completed = page.waitForResponse(
-        (response) =>
-          new URL(response.url()).pathname === `/api/image/${imageId}` &&
-          response.request().method() === 'PATCH',
-      );
-      release.resolve();
-      expect((await completed).ok()).toBe(true);
-      await expect
-        .poll(() => api.content.getImageVisibility(imageId))
-        .toBe(false);
-      await card.getByRole('status').hover();
-      await expect(
-        page.getByText('This image is private', { exact: true }),
-      ).toBeVisible();
-    } finally {
-      release.resolve();
-    }
+    await row.hover();
+    await row
+      .getByRole('button', { name: 'Image actions', exact: true })
+      .click();
+    await page
+      .getByRole('menuitem', { name: 'Make private', exact: true })
+      .click();
+    await update.started;
+    await historyPage.switchViewMode('Grid');
+    const card = historyPage.cardFor(imageId);
+    await expect(card).toBeVisible();
+    const completed = page.waitForResponse(
+      (response) =>
+        new URL(response.url()).pathname === `/api/image/${imageId}` &&
+        response.request().method() === 'PATCH',
+    );
+    update.release();
+    expect((await completed).ok()).toBe(true);
+    await expect
+      .poll(() => api.content.getImageVisibility(imageId))
+      .toBe(false);
+    await card.getByRole('status').hover();
+    await expect(
+      page.getByText('This image is private', { exact: true }),
+    ).toBeVisible();
   });
 
   test('shows only the current image bookmarkers after same-document navigation', async ({
+    hold,
     api,
     actor,
     page,
@@ -201,32 +177,24 @@ test.describe('Image info page actions', () => {
     const old = page.getByRole('button', { name: /^Bookmarked By 1 person/i });
     await old.click();
     await expect(page.getByText(name, { exact: true })).toBeVisible();
-    const release = Promise.withResolvers<void>();
-    await page.route(
+    const listing = await hold(
       (url) => url.pathname === `/api/image/${next}/bookmarkers`,
-      async (route) => {
-        await release.promise;
-        await route.continue();
-      },
-      { times: 1 },
+      'GET',
     );
 
-    try {
-      const origin = await page.evaluate((id) => {
-        const link = document.createElement('a');
-        link.href = `/info/${id}`;
-        document.body.append(link);
-        link.click();
-        link.remove();
-        return performance.timeOrigin;
-      }, next);
-      await expect(page).toHaveURL(`/info/${next}`);
-      expect(await page.evaluate(() => performance.timeOrigin)).toBe(origin);
-      await expect(page.getByText(name, { exact: true })).toBeHidden();
-      await expect(old).toBeHidden();
-    } finally {
-      release.resolve();
-    }
+    const origin = await page.evaluate((id) => {
+      const link = document.createElement('a');
+      link.href = `/info/${id}`;
+      document.body.append(link);
+      link.click();
+      link.remove();
+      return performance.timeOrigin;
+    }, next);
+    await expect(page).toHaveURL(`/info/${next}`);
+    expect(await page.evaluate(() => performance.timeOrigin)).toBe(origin);
+    await expect(page.getByText(name, { exact: true })).toBeHidden();
+    await expect(old).toBeHidden();
+    listing.release();
 
     const summary = page.getByRole('button', {
       name: /^Bookmarked By 2 people/i,
@@ -454,7 +422,7 @@ test.describe('Image info page actions', () => {
       {
         tag: setting === 'license' ? '@serial' : [],
       },
-      async ({ api, page, imageInfoPage, settingsApi }) => {
+      async ({ hold, api, page, imageInfoPage, settingsApi }) => {
         if (setting === 'license')
           await settingsApi.set('image', { enableLicensing: true });
         const imageId = await api.content.uploadImage({
@@ -462,61 +430,46 @@ test.describe('Image info page actions', () => {
         });
         await imageInfoPage.goto(imageId);
         const origin = await page.evaluate(() => performance.timeOrigin);
-        const started = Promise.withResolvers<void>();
-        const release = Promise.withResolvers<void>();
         const path = `/api/image/${imageId}`;
-        await page.route(`**${path}`, async (route) => {
-          if (route.request().method() !== 'PATCH') return route.fallback();
-          started.resolve();
-          await release.promise;
-          await route.fulfill({
+        const update = await hold(`**${path}`, 'PATCH', { every: true });
+        if (setting === 'visibility') {
+          await expect(async () => {
+            const request = page.waitForRequest(
+              (request) =>
+                request.method() === 'PATCH' &&
+                new URL(request.url()).pathname === path,
+              { timeout: 1000 },
+            );
+            await imageInfoPage.visibilityButton.click();
+            await request;
+          }).toPass({ timeout: 15000 });
+        } else {
+          await imageInfoPage.selectLicense('CC BY-SA');
+        }
+        await update.started;
+        await page.getByRole('link', { name: 'History', exact: true }).click();
+        await expect(page).toHaveURL(/\/history$/);
+        expect(await page.evaluate(() => performance.timeOrigin)).toBe(origin);
+
+        const failed = page.waitForResponse(
+          (response) =>
+            new URL(response.url()).pathname === path &&
+            response.status() === 503,
+        );
+        update.release((route) =>
+          route.fulfill({
             status: 503,
             json: { message: 'Temporary image update failure' },
-          });
-        });
-        try {
-          if (setting === 'visibility') {
-            await expect(async () => {
-              const request = page.waitForRequest(
-                (request) =>
-                  request.method() === 'PATCH' &&
-                  new URL(request.url()).pathname === path,
-                { timeout: 1000 },
-              );
-              await imageInfoPage.visibilityButton.click();
-              await request;
-            }).toPass({ timeout: 15000 });
-          } else {
-            await imageInfoPage.selectLicense('CC BY-SA');
-          }
-          await started.promise;
-          await page
-            .getByRole('link', { name: 'History', exact: true })
-            .click();
-          await expect(page).toHaveURL(/\/history$/);
-          expect(await page.evaluate(() => performance.timeOrigin)).toBe(
-            origin,
-          );
-
-          const failed = page.waitForResponse(
-            (response) =>
-              new URL(response.url()).pathname === path &&
-              response.status() === 503,
-          );
-          release.resolve();
-          await (await failed).finished();
-          await page.evaluate(
-            () =>
-              new Promise<void>((done) =>
-                requestAnimationFrame(() =>
-                  requestAnimationFrame(() => done()),
-                ),
-              ),
-          );
-          expect(await page.locator('[data-sonner-toast]').count()).toBe(0);
-        } finally {
-          release.resolve();
-        }
+          }),
+        );
+        await (await failed).finished();
+        await page.evaluate(
+          () =>
+            new Promise<void>((done) =>
+              requestAnimationFrame(() => requestAnimationFrame(() => done())),
+            ),
+        );
+        expect(await page.locator('[data-sonner-toast]').count()).toBe(0);
       },
     );
   }
@@ -657,6 +610,7 @@ test.describe('Image info page license', { tag: '@serial' }, () => {
   });
 
   test('a pending description save leaves visibility, delete and license idle', async ({
+    hold,
     api,
     page,
     imageInfoPage,
@@ -667,37 +621,26 @@ test.describe('Image info page license', { tag: '@serial' }, () => {
     const imageId = await api.content.uploadImage({ isPublic: false });
     const description = `Held description ${Date.now()}`;
     const path = `/api/image/${imageId}`;
-    const started = Promise.withResolvers<void>();
-    const release = Promise.withResolvers<void>();
 
     await imageInfoPage.goto(imageId);
     await expect(imageInfoPage.licenseTrigger).toBeVisible();
 
-    await page.route(`**${path}`, async (route) => {
-      if (route.request().method() !== 'PATCH') return route.fallback();
-      started.resolve();
-      await release.promise;
-      await route.continue();
-    });
+    const update = await hold(`**${path}`, 'PATCH');
 
-    try {
-      const saved = page.waitForResponse(
-        (response) =>
-          new URL(response.url()).pathname === path &&
-          response.request().method() === 'PATCH',
-      );
-      await imageInfoPage.saveDescription(description);
-      await started.promise;
+    const saved = page.waitForResponse(
+      (response) =>
+        new URL(response.url()).pathname === path &&
+        response.request().method() === 'PATCH',
+    );
+    await imageInfoPage.saveDescription(description);
+    await update.started;
 
-      await expect(imageInfoPage.visibilityButton).toBeEnabled();
-      await expect(imageInfoPage.deleteTrigger).toBeEnabled();
-      await expect(page.getByText('Saving...')).toBeHidden();
+    await expect(imageInfoPage.visibilityButton).toBeEnabled();
+    await expect(imageInfoPage.deleteTrigger).toBeEnabled();
+    await expect(page.getByText('Saving...')).toBeHidden();
 
-      release.resolve();
-      expect((await saved).ok()).toBe(true);
-    } finally {
-      release.resolve();
-    }
+    update.release();
+    expect((await saved).ok()).toBe(true);
 
     await expect(page.getByText(description, { exact: true })).toBeVisible();
     await page.reload();

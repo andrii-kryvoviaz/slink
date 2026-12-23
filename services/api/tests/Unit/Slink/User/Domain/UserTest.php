@@ -102,6 +102,7 @@ final class UserTest extends TestCase {
     $events = $user->releaseEvents();
     $this->assertCount(1, $events);
     $this->assertInstanceOf(UserDisplayNameWasChanged::class, $events[0]);
+    $this->assertSame('New Display Name', $user->getDisplayName()->toString());
   }
 
   #[Test]
@@ -114,18 +115,6 @@ final class UserTest extends TestCase {
     $events = $user->releaseEvents();
     $this->assertCount(1, $events);
     $this->assertInstanceOf(UserPasswordWasChanged::class, $events[0]);
-  }
-
-  #[Test]
-  public function itResetsPasswordSuccessfully(): void {
-    $user = $this->createUser();
-
-    $newPassword = HashedPassword::encode(self::NEW_PASSWORD);
-    $user->resetPassword($newPassword);
-
-    $events = $user->releaseEvents();
-    $this->assertCount(1, $events);
-    $this->assertInstanceOf(UserPasswordWasReset::class, $events[0]);
   }
 
   #[Test]
@@ -206,20 +195,6 @@ final class UserTest extends TestCase {
     $events = $user->releaseEvents();
     $this->assertCount(1, $events);
     $this->assertInstanceOf(UserWasCreated::class, $events[0]);
-  }
-
-  #[Test]
-  #[DataProvider('provideUserStatusData')]
-  public function itCreatesUserWithDifferentStatuses(UserStatus $status): void {
-    $id = ID::generate();
-    $credentials = Credentials::create(Email::fromString(self::VALID_EMAIL), Username::fromString(self::VALID_USERNAME), HashedPassword::encode(self::VALID_PASSWORD));
-    $displayName = DisplayName::fromString(self::VALID_DISPLAY_NAME);
-    $context = $this->createUserCreationContext();
-
-    $user = User::create($id, $credentials, $displayName, $status, $context);
-
-    $this->assertInstanceOf(User::class, $user);
-    $this->assertSame($status, $user->getStatus());
   }
 
   #[Test]

@@ -51,15 +51,6 @@ final class EmailTest extends TestCase {
   }
 
   #[Test]
-  public function itCreatesValidEmail(): void {
-    $emailString = 'test@example.com';
-    $email = Email::fromString($emailString);
-
-    $this->assertInstanceOf(Email::class, $email);
-    $this->assertSame($emailString, $email->toString());
-  }
-
-  #[Test]
   #[DataProvider('provideValidEmails')]
   public function itCreatesValidEmailsFromDifferentFormats(string $emailString): void {
     $email = Email::fromString($emailString);
@@ -75,16 +66,6 @@ final class EmailTest extends TestCase {
 
     $this->assertNotSame($email1->toString(), $email2->toString());
     $this->assertSame('Test@Example.Com', $email1->toString());
-  }
-
-  #[Test]
-  public function itHandlesEmailEquality(): void {
-    $email1 = Email::fromString('test@example.com');
-    $email2 = Email::fromString('test@example.com');
-    $email3 = Email::fromString('different@example.com');
-
-    $this->assertSame($email1->toString(), $email2->toString());
-    $this->assertNotSame($email1->toString(), $email3->toString());
   }
 
   #[Test]

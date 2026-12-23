@@ -11,27 +11,6 @@ use Tests\Integration\Http\HttpTestCase;
 final class UploadAssociationsTest extends HttpTestCase {
   private string $ownerToken = '';
 
-  private function bootOwner(): void {
-    $this->createUser('assoc-owner@local.test', 'assocowner', self::PASSWORD);
-    $this->ownerToken = $this->login('assocowner', self::PASSWORD);
-  }
-
-  private function createTag(string $name): string {
-    $this->client->request(
-      'POST',
-      '/api/tags',
-      [],
-      [],
-      ['HTTP_AUTHORIZATION' => 'Bearer ' . $this->ownerToken, 'CONTENT_TYPE' => 'application/json'],
-      \json_encode(['name' => $name], JSON_THROW_ON_ERROR),
-    );
-
-    $response = $this->client->getResponse();
-    self::assertContains($response->getStatusCode(), [200, 201], 'Create tag failed: ' . (string) $response->getContent());
-
-    return $this->extractId((string) $response->getContent());
-  }
-
   private function tagImageCount(string $tagId): int {
     $this->apiRequest('GET', \sprintf('/api/tags/%s', $tagId), $this->ownerToken);
 
@@ -61,24 +40,21 @@ final class UploadAssociationsTest extends HttpTestCase {
   }
 
   private function storedFileCount(): int {
-    $storageDir = \dirname(__DIR__, 4) . '/var/functional-test/storage';
-
-    if (!\is_dir($storageDir)) {
+    if (!\is_dir(self::$storage)) {
       return 0;
     }
 
-    $files = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($storageDir, \FilesystemIterator::SKIP_DOTS));
+    $files = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator(self::$storage, \FilesystemIterator::SKIP_DOTS));
 
     return \iterator_count($files);
   }
 
   #[Test]
   public function uploadIntoAnotherUsersCollectionIsRejectedWithoutSideEffects(): void {
-    $this->bootOwner();
+    $this->ownerToken = $this->actor('owner');
     $collectionId = $this->createCollection($this->ownerToken);
 
-    $this->createUser('assoc-non-owner@local.test', 'assocnonowner', self::PASSWORD);
-    $nonOwnerToken = $this->login('assocnonowner', self::PASSWORD);
+    $nonOwnerToken = $this->actor('nonOwner');
 
     $eventsBefore = $this->imageCreatedEventCount();
     $filesBefore = $this->storedFileCount();
@@ -93,9 +69,9 @@ final class UploadAssociationsTest extends HttpTestCase {
 
   #[Test]
   public function authenticatedUploadTagsImageAndAddsToCollectionWithinSameRequest(): void {
-    $this->bootOwner();
+    $this->ownerToken = $this->actor('owner');
 
-    $tagId = $this->createTag('association-tag');
+    $tagId = $this->createTag($this->ownerToken, 'association-tag');
     $collectionId = $this->createCollection($this->ownerToken);
 
     $this->client->request(
@@ -116,23 +92,5 @@ final class UploadAssociationsTest extends HttpTestCase {
 
     $itemIds = \array_map(static fn(array $item): mixed => $item['itemId'] ?? null, $this->listCollectionItems($collectionId));
     self::assertContains($imageId, $itemIds, 'Uploaded image was not added to the collection.');
-  }
-
-  #[Test]
-  public function authenticatedUploadWithoutAssociationsLeavesTagCountUnchanged(): void {
-    $this->bootOwner();
-
-    $tagId = $this->createTag('unused-tag');
-
-    $this->client->request(
-      'POST',
-      '/api/upload',
-      [],
-      ['image' => $this->sampleImage()],
-      ['HTTP_AUTHORIZATION' => 'Bearer ' . $this->ownerToken],
-    );
-
-    self::assertSame(201, $this->client->getResponse()->getStatusCode());
-    self::assertSame(0, $this->tagImageCount($tagId));
   }
 }

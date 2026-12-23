@@ -185,17 +185,6 @@ final class VipsImageProcessorFormatMatrixTest extends TestCase {
   }
 
   #[Test]
-  public function itCoverCropsStaticImageToExactDimensions(): void {
-    $source = $this->sourceFromBytes($this->imageBytes('png', 800, 600), 'png');
-
-    $bytes = $this->processor->process($source, [new Cover(400, 400, false)]);
-
-    $result = $this->decode($bytes);
-    $this->assertSame(400, $result->width, 'Cover did not crop width to exact dimension');
-    $this->assertSame(400, $result->height, 'Cover did not crop height to exact dimension');
-  }
-
-  #[Test]
   public function itPreservesAnimationWhenCroppingAnimatedImage(): void {
     $source = $this->sourceFromBytes($this->animatedImageBytes('gif', 3, 64, 64), 'gif');
 
@@ -257,18 +246,6 @@ final class VipsImageProcessorFormatMatrixTest extends TestCase {
       \strlen($low),
       \sprintf('Quality not threaded to animated webp encoder (low Q20 = %d bytes, high Q90 = %d bytes)', \strlen($low), \strlen($high))
     );
-  }
-
-  #[Test]
-  public function itAppliesFilter(): void {
-    $source = $this->sourceFromBytes($this->imageBytes('png', 48, 48), 'png');
-
-    $bytes = $this->processor->process($source, [new Filter(ImageFilter::Sepia)]);
-
-    $result = $this->decode($bytes);
-    $this->assertSame('pngload_buffer', $result->get('vips-loader'));
-    $this->assertSame(48, $result->width);
-    $this->assertSame(48, $result->height);
   }
 
   /**

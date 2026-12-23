@@ -12,22 +12,6 @@ use Slink\Shared\Domain\ValueObject\Date\DateTime;
 
 final class AccessControlTest extends TestCase {
   #[Test]
-  public function itInitialisesPublishedAndUnbounded(): void {
-    $accessControl = AccessControl::initial(true);
-
-    $this->assertTrue($accessControl->isPublished);
-    $this->assertNull($accessControl->expiresAt);
-  }
-
-  #[Test]
-  public function itInitialisesUnpublishedAndUnbounded(): void {
-    $accessControl = AccessControl::initial(false);
-
-    $this->assertFalse($accessControl->isPublished);
-    $this->assertNull($accessControl->expiresAt);
-  }
-
-  #[Test]
   public function itPublishesWithoutTouchingExpiration(): void {
     $expiresAt = DateTime::fromString('2099-12-31T23:59:59+00:00');
     $accessControl = AccessControl::initial(false)->expireAt($expiresAt);

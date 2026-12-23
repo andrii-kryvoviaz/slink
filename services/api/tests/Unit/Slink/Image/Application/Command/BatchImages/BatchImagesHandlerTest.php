@@ -110,22 +110,6 @@ final class BatchImagesHandlerTest extends TestCase {
    * @throws Exception
    */
   #[Test]
-  public function itHandlesEmptyImageIds(): void {
-    $command = new BatchImagesCommand([]);
-
-    $imageRepository = $this->createStub(ImageStoreRepositoryInterface::class);
-
-    $handler = new BatchImagesHandler($imageRepository, []);
-    $result = $handler($command, self::USER_ID);
-
-    $this->assertEmpty($result['processed']);
-    $this->assertEmpty($result['failed']);
-  }
-
-  /**
-   * @throws Exception
-   */
-  #[Test]
   public function itSkipsOperationsThatDoNotSupportCommand(): void {
     $command = new BatchImagesCommand([self::IMAGE_ID_1], true);
 

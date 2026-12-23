@@ -13,25 +13,6 @@ use Slink\Shared\Domain\ValueObject\ID;
 
 final class CollectionItemSetTest extends TestCase {
   #[Test]
-  public function itCreatesEmptySet(): void {
-    $set = CollectionItemSet::empty();
-    
-    $this->assertTrue($set->isEmpty());
-    $this->assertEquals(0, $set->count());
-  }
-
-  #[Test]
-  public function itCreatesSetWithItems(): void {
-    $item1 = CollectionItem::create(ID::generate(), ItemType::Image, 1.0);
-    $item2 = CollectionItem::create(ID::generate(), ItemType::Image, 2.0);
-    
-    $set = CollectionItemSet::create([$item1, $item2]);
-    
-    $this->assertFalse($set->isEmpty());
-    $this->assertEquals(2, $set->count());
-  }
-
-  #[Test]
   public function itAddsItem(): void {
     $set = CollectionItemSet::empty();
     $item = CollectionItem::create(ID::generate(), ItemType::Image, 1.0);
@@ -62,38 +43,6 @@ final class CollectionItemSetTest extends TestCase {
     
     $this->assertTrue($set->contains($itemId));
     $this->assertFalse($set->contains(ID::generate()));
-  }
-
-  #[Test]
-  public function itGetsItemById(): void {
-    $itemId = ID::generate();
-    $item = CollectionItem::create($itemId, ItemType::Image, 1.0);
-    $set = CollectionItemSet::create([$item]);
-    
-    $retrieved = $set->get($itemId);
-    
-    $this->assertNotNull($retrieved);
-    $this->assertTrue($retrieved->getItemId()->equals($itemId));
-  }
-
-  #[Test]
-  public function itReturnsNullForNonExistentItem(): void {
-    $set = CollectionItemSet::empty();
-    
-    $retrieved = $set->get(ID::generate());
-    
-    $this->assertNull($retrieved);
-  }
-
-  #[Test]
-  public function itGetsAllItems(): void {
-    $item1 = CollectionItem::create(ID::generate(), ItemType::Image, 1.0);
-    $item2 = CollectionItem::create(ID::generate(), ItemType::Image, 2.0);
-    $set = CollectionItemSet::create([$item1, $item2]);
-    
-    $items = $set->getItems();
-    
-    $this->assertCount(2, $items);
   }
 
   #[Test]

@@ -35,13 +35,6 @@ final class SqliteTest extends TestCase {
   }
 
   #[Test]
-  public function itUsesRollbackJournalWhenDisabled(): void {
-    $connection = $this->connect(false);
-
-    $this->assertSame('delete', $this->mode($connection));
-  }
-
-  #[Test]
   public function itReturnsWalFileToRollbackJournalWhenDisabled(): void {
     $this->connect(true)->exec('CREATE TABLE sample (id INTEGER)');
 

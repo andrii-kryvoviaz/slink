@@ -9,9 +9,9 @@ use PHPUnit\Framework\MockObject\Exception;
 use PHPUnit\Framework\TestCase;
 use Slink\Image\Application\Service\Upload\Stage\ResolveLicenseStage;
 use Slink\Image\Domain\Enum\License;
-use Slink\Settings\Domain\Provider\ConfigurationProviderInterface;
 use Slink\User\Domain\ValueObject\UserPreferences;
 use Symfony\Component\HttpFoundation\File\File;
+use Tests\Support\MemoryProvider;
 use Tests\Unit\Slink\Image\Application\Service\Upload\UploadContextFactoryTrait;
 
 class ResolveLicenseStageTest extends TestCase {
@@ -22,17 +22,14 @@ class ResolveLicenseStageTest extends TestCase {
    */
   #[Test]
   public function itLeavesContextUnchangedWhenLicensingDisabled(): void {
-    $configProvider = $this->createStub(ConfigurationProviderInterface::class);
-    $configProvider->method('get')->willReturnMap([
-      ['image.enableLicensing', false],
-    ]);
+    $configProvider = new MemoryProvider(['image.enableLicensing' => false]);
 
     $stage = new ResolveLicenseStage($configProvider);
 
     $file = $this->createStub(File::class);
     $context = $this
       ->contextWithFile($file)
-      ->withPreferences(UserPreferences::create(defaultLicense: License::CC_BY));
+      ->withPreferences(UserPreferences::fromPayload(['license.default' => 'cc-by']));
 
     $result = $stage->process($context);
 
@@ -44,17 +41,14 @@ class ResolveLicenseStageTest extends TestCase {
    */
   #[Test]
   public function itAppliesPreferenceLicenseWhenLicensingEnabled(): void {
-    $configProvider = $this->createStub(ConfigurationProviderInterface::class);
-    $configProvider->method('get')->willReturnMap([
-      ['image.enableLicensing', true],
-    ]);
+    $configProvider = new MemoryProvider(['image.enableLicensing' => true]);
 
     $stage = new ResolveLicenseStage($configProvider);
 
     $file = $this->createStub(File::class);
     $context = $this
       ->contextWithFile($file)
-      ->withPreferences(UserPreferences::create(defaultLicense: License::CC_BY));
+      ->withPreferences(UserPreferences::fromPayload(['license.default' => 'cc-by']));
 
     $result = $stage->process($context);
 

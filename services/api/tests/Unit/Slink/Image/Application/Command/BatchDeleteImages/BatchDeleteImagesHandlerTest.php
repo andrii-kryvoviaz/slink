@@ -145,44 +145,6 @@ final class BatchDeleteImagesHandlerTest extends TestCase {
    * @throws Exception
    */
   #[Test]
-  public function itHandlesAlreadyDeletedImages(): void {
-    $command = new BatchDeleteImagesCommand([self::IMAGE_ID_1], false);
-
-    $image = $this->createStub(Image::class);
-    $image->method('delete')->willThrowException(new NotFoundException());
-
-    $imageRepository = $this->createStub(ImageStoreRepositoryInterface::class);
-    $imageRepository->method('get')->willReturn($image);
-
-    $handler = new BatchDeleteImagesHandler($imageRepository);
-    $result = $handler($command, self::USER_ID);
-
-    $this->assertEmpty($result->deleted());
-    $this->assertCount(1, $result->failed());
-    $this->assertEquals(self::IMAGE_ID_1, $result->failed()[0]['id']);
-    $this->assertEquals('Resource not found', $result->failed()[0]['reason']);
-  }
-
-  /**
-   * @throws Exception
-   */
-  #[Test]
-  public function itHandlesEmptyImageIds(): void {
-    $command = new BatchDeleteImagesCommand([], false);
-
-    $imageRepository = $this->createStub(ImageStoreRepositoryInterface::class);
-
-    $handler = new BatchDeleteImagesHandler($imageRepository);
-    $result = $handler($command, self::USER_ID);
-
-    $this->assertEmpty($result->deleted());
-    $this->assertEmpty($result->failed());
-  }
-
-  /**
-   * @throws Exception
-   */
-  #[Test]
   public function itHandlesExceptionDuringProcessing(): void {
     $command = new BatchDeleteImagesCommand([self::IMAGE_ID_1], false);
 
@@ -196,28 +158,6 @@ final class BatchDeleteImagesHandlerTest extends TestCase {
     $this->assertCount(1, $result->failed());
     $this->assertEquals(self::IMAGE_ID_1, $result->failed()[0]['id']);
     $this->assertEquals('Database error', $result->failed()[0]['reason']);
-  }
-
-  /**
-   * @throws Exception
-   */
-  #[Test]
-  public function itHandlesImageWithNullUserId(): void {
-    $command = new BatchDeleteImagesCommand([self::IMAGE_ID_1], false);
-
-    $image = $this->createStub(Image::class);
-    $image->method('delete')->willThrowException(new ForbiddenException());
-
-    $imageRepository = $this->createStub(ImageStoreRepositoryInterface::class);
-    $imageRepository->method('get')->willReturn($image);
-
-    $handler = new BatchDeleteImagesHandler($imageRepository);
-    $result = $handler($command, self::USER_ID);
-
-    $this->assertEmpty($result->deleted());
-    $this->assertCount(1, $result->failed());
-    $this->assertEquals(self::IMAGE_ID_1, $result->failed()[0]['id']);
-    $this->assertEquals('Access denied', $result->failed()[0]['reason']);
   }
 
   #[Test]

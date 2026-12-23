@@ -10,6 +10,7 @@ use Slink\Collection\Domain\Repository\CollectionStoreRepositoryInterface;
 use Slink\Settings\Application\Command\SaveSettings\SaveSettingsCommand;
 use Slink\Shared\Application\Command\CommandBusInterface;
 use Slink\Shared\Domain\ValueObject\ID;
+use Slink\Shared\Infrastructure\EventListener\EncryptionBootstrapSubscriber;
 use Slink\User\Application\Command\CreateOAuthProvider\CreateOAuthProviderCommand;
 use Slink\User\Application\Command\CreateUser\CreateUserCommand;
 use Slink\User\Application\Command\GrantRole\GrantRoleCommand;
@@ -30,6 +31,7 @@ abstract class HttpTestCase extends WebTestCase {
 
   private static string $readModelDb = '';
   private static string $eventStoreDb = '';
+  protected static string $storage = '';
   private static bool $schemaProvisioned = false;
 
   protected KernelBrowser $client;
@@ -52,6 +54,7 @@ abstract class HttpTestCase extends WebTestCase {
 
     self::$readModelDb = $dir . '/read_model.db';
     self::$eventStoreDb = $dir . '/event_store.db';
+    self::$storage = $dir . '/storage';
 
     self::applyDatabaseEnv();
     self::provisionSchema($projectDir);
@@ -66,6 +69,10 @@ abstract class HttpTestCase extends WebTestCase {
     $this->client = static::createClient();
     $this->client->disableReboot();
     $this->client->catchExceptions(true);
+
+    /** @var EncryptionBootstrapSubscriber $encryption */
+    $encryption = static::getContainer()->get(EncryptionBootstrapSubscriber::class);
+    $encryption->bootstrap();
   }
 
   protected function tearDown(): void {
@@ -113,6 +120,7 @@ abstract class HttpTestCase extends WebTestCase {
   private static function requiredEnv(): array {
     return [
       'ORIGIN' => 'http://localhost',
+      'TEST_STORAGE' => self::$storage,
     ];
   }
 
@@ -126,7 +134,7 @@ abstract class HttpTestCase extends WebTestCase {
         @\unlink($database . $suffix);
       }
     }
-    new Filesystem()->remove($projectDir . '/var/functional-test/storage');
+    new Filesystem()->remove(self::$storage);
 
     $eventStoreConfig = self::$readModelDb . '.es_migrations.yaml';
     $migrationsPath = $projectDir . '/src/Slink/Shared/Infrastructure/Persistence/EventStore/Migrations';
@@ -198,13 +206,18 @@ abstract class HttpTestCase extends WebTestCase {
         continue;
       }
 
-      foreach ($tables->fetchAll(\PDO::FETCH_COLUMN) as $table) {
+      $names = $tables->fetchAll(\PDO::FETCH_COLUMN);
+      $pdo->beginTransaction();
+
+      foreach ($names as $table) {
         if (\in_array($table, $preserved, true)) {
           continue;
         }
 
         $pdo->exec(\sprintf('DELETE FROM "%s"', $table));
       }
+
+      $pdo->commit();
     }
   }
 
@@ -336,6 +349,17 @@ abstract class HttpTestCase extends WebTestCase {
     $this->grantAdmin($adminId);
 
     return $this->login('adminuser', self::PASSWORD);
+  }
+
+  protected function actor(string $role): string {
+    if ($role === 'admin') {
+      return $this->bootAdmin();
+    }
+
+    $name = \strtolower($role);
+    $this->createUser($name . '@local.test', $name . 'user', self::PASSWORD);
+
+    return $this->login($name . 'user', self::PASSWORD);
   }
 
   /**
@@ -588,6 +612,23 @@ abstract class HttpTestCase extends WebTestCase {
     );
 
     return $this->client->getResponse()->getStatusCode();
+  }
+
+  protected function requestTag(string $token, string $name, ?string $parentId = null): int {
+    return $this->apiRequest(
+      'POST',
+      '/api/tags',
+      $token,
+      ['CONTENT_TYPE' => 'application/json'],
+      \json_encode(['name' => $name, 'parentId' => $parentId], JSON_THROW_ON_ERROR),
+    );
+  }
+
+  protected function createTag(string $token, string $name, ?string $parentId = null): string {
+    $status = $this->requestTag($token, $name, $parentId);
+    self::assertSame(201, $status, 'Create tag failed: ' . (string) $this->client->getResponse()->getContent());
+
+    return $this->extractId((string) $this->client->getResponse()->getContent());
   }
 
   protected function createCollection(string $token): string {

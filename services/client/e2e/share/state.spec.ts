@@ -1,10 +1,12 @@
 import { expect, test } from '@e2e/fixtures/auth.fixture';
+import type { Gate } from '@e2e/helpers/gate';
 
 const timing = { expires: 3 * 60 * 60 * 1000 } as const;
 
 for (const attribute of ['expiration', 'password'] as const) {
   for (const outcome of ['failed', 'delayed'] as const) {
     test(`removing ${attribute} after a ${outcome} publication clears its previously saved value on retry`, async ({
+      hold,
       api,
       page,
       imageInfoPage,
@@ -27,61 +29,49 @@ for (const attribute of ['expiration', 'password'] as const) {
           .fill('Partially saved password');
         await page.getByRole('button', { name: 'Set', exact: true }).click();
       }
-      const release = Promise.withResolvers<void>();
-      const started = Promise.withResolvers<void>();
-      await page.route(
-        /\/api\/share\/[^/]+\/publish$/,
-        async (route) => {
-          started.resolve();
-          if (outcome === 'failed') {
-            await route.fulfill({
+      const endpoint = /\/api\/share\/[^/]+\/publish$/;
+      const attempted = page.waitForResponse(endpoint);
+      let publication: Gate | undefined;
+      if (outcome === 'failed') {
+        await page.route(
+          endpoint,
+          (route) =>
+            route.fulfill({
               status: 503,
               json: { message: 'Publication could not finish.' },
-            });
-          } else {
-            const response = await route.fetch();
-            await release.promise;
-            await route.fulfill({ response });
-          }
-        },
-        { times: 1 },
-      );
-      try {
-        const attempted = page.waitForResponse(
-          (response) =>
-            new URL(response.url()).pathname.endsWith('/publish') &&
-            response.request().method() === 'PUT',
+            }),
+          { times: 1 },
         );
         await imageInfoPage.copyShareLinkButton.click();
-        await started.promise;
-        if (outcome === 'failed') await attempted;
-        const partial = await api.shares.createImageShare(image);
-        if (attribute === 'expiration')
-          expect(partial.expiresAt).not.toBeNull();
-        else expect(partial.requiresPassword).toBe(true);
-        await page
-          .getByRole('button', { name: `Remove ${attribute}`, exact: true })
-          .click();
-        release.resolve();
-        await attempted;
-        await expect(imageInfoPage.copyShareLinkButton).toBeEnabled();
-        const published = page.waitForResponse(
-          (response) =>
-            new URL(response.url()).pathname ===
-              `/api/share/${partial.shareId}/publish` &&
-            response.request().method() === 'PUT' &&
-            response.ok(),
-        );
+        expect((await attempted).status()).toBe(503);
+      } else {
+        publication = await hold(endpoint, 'PUT', { fetched: true });
         await imageInfoPage.copyShareLinkButton.click();
-        await published;
-        await expect(imageInfoPage.copiedShareLinkButton).toBeVisible();
-        const removed = await api.shares.createImageShare(image);
-        expect(removed.shareId).toBe(partial.shareId);
-        if (attribute === 'expiration') expect(removed.expiresAt).toBeNull();
-        else expect(removed.requiresPassword).toBe(false);
-      } finally {
-        release.resolve();
+        await publication.started;
       }
+      const partial = await api.shares.createImageShare(image);
+      if (attribute === 'expiration') expect(partial.expiresAt).not.toBeNull();
+      else expect(partial.requiresPassword).toBe(true);
+      await page
+        .getByRole('button', { name: `Remove ${attribute}`, exact: true })
+        .click();
+      publication?.release();
+      await attempted;
+      await expect(imageInfoPage.copyShareLinkButton).toBeEnabled();
+      const published = page.waitForResponse(
+        (response) =>
+          new URL(response.url()).pathname ===
+            `/api/share/${partial.shareId}/publish` &&
+          response.request().method() === 'PUT' &&
+          response.ok(),
+      );
+      await imageInfoPage.copyShareLinkButton.click();
+      await published;
+      await expect(imageInfoPage.copiedShareLinkButton).toBeVisible();
+      const removed = await api.shares.createImageShare(image);
+      expect(removed.shareId).toBe(partial.shareId);
+      if (attribute === 'expiration') expect(removed.expiresAt).toBeNull();
+      else expect(removed.requiresPassword).toBe(false);
     });
   }
 }
@@ -318,6 +308,7 @@ for (const attribute of ['expiration', 'password'] as const) {
 
 for (const attribute of ['expiration', 'password'] as const) {
   test(`a ${attribute} save that finishes after its panel was reopened keeps the new panel open`, async ({
+    hold,
     api,
     page,
     sharesPage,
@@ -334,69 +325,57 @@ for (const attribute of ['expiration', 'password'] as const) {
     });
     const remove = options.getByRole('button', { name: 'Remove', exact: true });
 
-    const release = Promise.withResolvers<void>();
-    const started = Promise.withResolvers<void>();
-    await page.route(
+    const save = await hold(
       `**/api/share/${share.shareId}/${attribute}`,
-      async (route) => {
-        started.resolve();
-        const response = await route.fetch();
-        await release.promise;
-        await route.fulfill({ response });
-      },
-      { times: 1 },
+      'PUT',
+      { fetched: true },
     );
 
-    try {
-      await sharesPage.actionsTriggerFor(row).click();
-      await entry.click();
-      if (password) {
-        await options
-          .getByPlaceholder('Enter a password')
-          .fill('Reopened panel password');
-        await options.getByRole('button', { name: 'Set', exact: true }).click();
-      } else {
-        await options
-          .getByRole('button', { name: '7 days', exact: true })
-          .click();
-      }
-      await started.promise;
-
-      await page.keyboard.press('Escape');
-      await expect(options).toHaveCount(0);
-      await sharesPage.actionsTriggerFor(row).click();
-      await entry.click();
-      await expect(remove).toBeHidden();
-
-      const saved = page.waitForResponse(
-        (response) =>
-          new URL(response.url()).pathname ===
-            `/api/share/${share.shareId}/${attribute}` && response.ok(),
-      );
-      release.resolve();
-      await saved;
-
-      await expect(remove).toBeVisible();
-      await expect(
-        options.getByRole('button', { name: 'Back to options', exact: true }),
-      ).toBeVisible();
-      if (password) {
-        await expect(
-          options.getByPlaceholder('Replace password'),
-        ).toBeVisible();
-      } else {
-        await expect(options.getByText('Link expires')).toBeVisible();
-      }
-      const persisted = await api.shares.createImageShare(image);
-      if (password) expect(persisted.requiresPassword).toBe(true);
-      else expect(persisted.expiresAt).not.toBeNull();
-    } finally {
-      release.resolve();
+    await sharesPage.actionsTriggerFor(row).click();
+    await entry.click();
+    if (password) {
+      await options
+        .getByPlaceholder('Enter a password')
+        .fill('Reopened panel password');
+      await options.getByRole('button', { name: 'Set', exact: true }).click();
+    } else {
+      await options
+        .getByRole('button', { name: '7 days', exact: true })
+        .click();
     }
+    await save.started;
+
+    await page.keyboard.press('Escape');
+    await expect(options).toHaveCount(0);
+    await sharesPage.actionsTriggerFor(row).click();
+    await entry.click();
+    await expect(remove).toBeHidden();
+
+    const saved = page.waitForResponse(
+      (response) =>
+        new URL(response.url()).pathname ===
+          `/api/share/${share.shareId}/${attribute}` && response.ok(),
+    );
+    save.release();
+    await saved;
+
+    await expect(remove).toBeVisible();
+    await expect(
+      options.getByRole('button', { name: 'Back to options', exact: true }),
+    ).toBeVisible();
+    if (password) {
+      await expect(options.getByPlaceholder('Replace password')).toBeVisible();
+    } else {
+      await expect(options.getByText('Link expires')).toBeVisible();
+    }
+    const persisted = await api.shares.createImageShare(image);
+    if (password) expect(persisted.requiresPassword).toBe(true);
+    else expect(persisted.expiresAt).not.toBeNull();
   });
 }
 
 test('the expiration status tooltip is translated while a change is saving', async ({
+  hold,
   api,
   page,
   sharesPage,
@@ -415,15 +394,7 @@ test('the expiration status tooltip is translated while a change is saving', asy
   await sharesPage.actionsPopover
     .getByRole('button', { name: /^Ablauf/ })
     .click();
-  const release = Promise.withResolvers<void>();
-  await page.route(
-    `**/api/share/${share.shareId}/expiration`,
-    async (route) => {
-      await release.promise;
-      await route.continue();
-    },
-    { times: 1 },
-  );
+  await hold(`**/api/share/${share.shareId}/expiration`, 'PUT');
   try {
     await sharesPage.actionsPopover
       .getByRole('button', { name: /^7 Tage/ })
@@ -432,7 +403,6 @@ test('the expiration status tooltip is translated while a change is saving', asy
       sharesPage.actionsPopover.getByTitle('Ablauf wird gespeichert'),
     ).toBeVisible();
   } finally {
-    release.resolve();
     await localeHelper.reset();
   }
 });

@@ -7,8 +7,8 @@ namespace Unit\Slink\Image\Infrastructure\ChunkedUpload\Storage;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Slink\Image\Infrastructure\ChunkedUpload\Storage\FilesystemChunkStorage;
-use Slink\Settings\Domain\Provider\ConfigurationProviderInterface;
 use Slink\Shared\Infrastructure\Exception\Storage\LocalStorageException;
+use Tests\Support\MemoryProvider;
 
 final class FilesystemChunkStorageTest extends TestCase {
   private string $root;
@@ -23,10 +23,7 @@ final class FilesystemChunkStorageTest extends TestCase {
   }
 
   private function storage(): FilesystemChunkStorage {
-    $configurationProvider = $this->createStub(ConfigurationProviderInterface::class);
-    $configurationProvider
-      ->method('get')
-      ->willReturn($this->root);
+    $configurationProvider = new MemoryProvider(['storage.adapter.local.dir' => $this->root]);
 
     return new FilesystemChunkStorage($configurationProvider);
   }
@@ -122,24 +119,11 @@ final class FilesystemChunkStorageTest extends TestCase {
   }
 
   #[Test]
-  public function itEnsuresUploadDirectoryIdempotentlyAcrossRepeatedWrites(): void {
-    $storage = $this->storage();
-
-    $storage->writeChunk('upload-6', 0, 'aa');
-    $storage->writeChunk('upload-6', 1, 'bb');
-
-    self::assertSame([0, 1], $storage->listChunkIndexes('upload-6'));
-  }
-
-  #[Test]
   public function itThrowsWhenUploadDirectoryCannotBeCreated(): void {
     $blockingFile = $this->root . '/blocking-root';
     \file_put_contents($blockingFile, 'content');
 
-    $configurationProvider = $this->createStub(ConfigurationProviderInterface::class);
-    $configurationProvider
-      ->method('get')
-      ->willReturn($blockingFile);
+    $configurationProvider = new MemoryProvider(['storage.adapter.local.dir' => $blockingFile]);
 
     $storage = new FilesystemChunkStorage($configurationProvider);
 

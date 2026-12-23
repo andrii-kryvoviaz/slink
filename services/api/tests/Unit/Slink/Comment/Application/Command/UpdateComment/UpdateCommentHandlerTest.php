@@ -36,15 +36,15 @@ final class UpdateCommentHandlerTest extends TestCase {
 
     $commentStore->expects($this->once())
       ->method('store')
-      ->with($comment);
+      ->with($this->callback(
+        fn (Comment $stored) => $stored === $comment && $stored->getContent()->toString() === 'Updated content',
+      ));
 
     $handler = new UpdateCommentHandler($commentStore);
 
     $command = new UpdateCommentCommand('Updated content');
 
     $handler($command, $commentId->toString(), $userId->toString());
-
-    $this->assertEquals('Updated content', $comment->getContent()->toString());
   }
 
   #[Test]
@@ -74,62 +74,5 @@ final class UpdateCommentHandlerTest extends TestCase {
     $command = new UpdateCommentCommand('Attempted update');
 
     $handler($command, $commentId->toString(), $differentUserId->toString());
-  }
-
-  #[Test]
-  public function itStoresUpdatedComment(): void {
-    $commentId = ID::generate();
-    $userId = ID::generate();
-    $commentStore = $this->createMock(CommentStoreRepositoryInterface::class);
-
-    $comment = Comment::create(
-      $commentId,
-      ID::generate(),
-      $userId,
-      null,
-      CommentContent::fromString('Original content'),
-    );
-
-    $commentStore->method('get')->willReturn($comment);
-
-    $commentStore->expects($this->once())
-      ->method('store')
-      ->with($this->callback(function (Comment $storedComment) {
-        return $storedComment->getContent()->toString() === 'New content';
-      }));
-
-    $handler = new UpdateCommentHandler($commentStore);
-
-    $command = new UpdateCommentCommand('New content');
-
-    $handler($command, $commentId->toString(), $userId->toString());
-  }
-
-  #[Test]
-  public function itSetsUpdatedAtTimestamp(): void {
-    $commentId = ID::generate();
-    $userId = ID::generate();
-    $commentStore = $this->createStub(CommentStoreRepositoryInterface::class);
-
-    $comment = Comment::create(
-      $commentId,
-      ID::generate(),
-      $userId,
-      null,
-      CommentContent::fromString('Original content'),
-    );
-
-    $this->assertNull($comment->getUpdatedAt());
-
-    $commentStore->method('get')->willReturn($comment);
-    $commentStore->method('store');
-
-    $handler = new UpdateCommentHandler($commentStore);
-
-    $command = new UpdateCommentCommand('Updated content');
-
-    $handler($command, $commentId->toString(), $userId->toString());
-
-    $this->assertNotNull($comment->getUpdatedAt());
   }
 }

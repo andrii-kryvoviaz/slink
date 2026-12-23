@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Unit\Slink\User\Infrastructure\Auth\Oidc;
 
 use Jose\Component\Checker\ClaimCheckerManager;
+use Jose\Component\Checker\ExpirationTimeChecker;
 use Jose\Component\Core\JWKSet;
 use Jose\Component\Signature\JWS;
 use Jose\Component\Signature\JWSVerifier;
@@ -12,9 +13,12 @@ use Jose\Component\Signature\Signature;
 use League\OAuth2\Client\Provider\GenericProvider;
 use League\OAuth2\Client\Token\AccessToken;
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
+use Slink\User\Domain\Exception\IdTokenClaimValidationException;
 use Slink\User\Domain\Exception\InvalidCredentialsException;
+use Slink\User\Domain\Exception\InvalidJwsSignatureException;
 use Slink\User\Domain\Exception\MissingIdTokenException;
 use Slink\User\Domain\ValueObject\OAuth\ClientId;
 use Slink\User\Domain\ValueObject\OAuth\DiscoveryDocument;
@@ -27,6 +31,7 @@ use Slink\User\Infrastructure\Auth\Oidc\OAuthClaimsResolver;
 use Slink\User\Infrastructure\Auth\Oidc\OidcDiscoveryInterface;
 use Slink\User\Domain\ValueObject\OAuth\ProviderSlug;
 use Slink\User\Infrastructure\ReadModel\View\OAuthProviderView;
+use Symfony\Component\Clock\MockClock;
 
 final class OAuthClaimsResolverTest extends TestCase {
 
@@ -86,10 +91,34 @@ final class OAuthClaimsResolverTest extends TestCase {
     $this->resolver([])->resolve(...$this->arguments(Nonce::generate()));
   }
 
+  #[Test]
+  public function itRejectsAnIdTokenWithAnInvalidSignature(): void {
+    $nonce = Nonce::generate();
+
+    $this->expectException(InvalidJwsSignatureException::class);
+
+    $this->resolver(['nonce' => $nonce->toString()], signed: false)->resolve(...$this->arguments($nonce));
+  }
+
   /**
    * @param array<string, mixed> $claims
    */
-  private function resolver(array $claims): OAuthClaimsResolver {
+  #[Test]
+  #[TestWith([['iss' => 'https://another-sso.test']], 'another issuer')]
+  #[TestWith([['aud' => 'another-client']], 'another audience')]
+  #[TestWith([['exp' => 1]], 'expired')]
+  public function itRejectsAnIdTokenIssuedForAnotherContext(array $claims): void {
+    $nonce = Nonce::generate();
+
+    $this->expectException(IdTokenClaimValidationException::class);
+
+    $this->resolver(['nonce' => $nonce->toString(), ...$claims])->resolve(...$this->arguments($nonce));
+  }
+
+  /**
+   * @param array<string, mixed> $claims
+   */
+  private function resolver(array $claims, bool $signed = true): OAuthClaimsResolver {
     $signature = $this->createStub(Signature::class);
     $signature->method('getProtectedHeader')->willReturn(['alg' => 'RS256', 'kid' => 'key-1']);
 
@@ -110,7 +139,7 @@ final class OAuthClaimsResolverTest extends TestCase {
     $jwksProvider->method('getKeySet')->willReturn(new JWKSet([]));
 
     $jwsVerifier = $this->createStub(JWSVerifier::class);
-    $jwsVerifier->method('verifyWithKeySet')->willReturn(true);
+    $jwsVerifier->method('verifyWithKeySet')->willReturn($signed);
 
     $oidcDiscovery = $this->createStub(OidcDiscoveryInterface::class);
     $oidcDiscovery->method('discover')->willReturn(DiscoveryDocument::fromPayload([
@@ -125,7 +154,7 @@ final class OAuthClaimsResolverTest extends TestCase {
       $jwsParser,
       $jwksProvider,
       $jwsVerifier,
-      $this->createStub(ClaimCheckerManager::class),
+      new ClaimCheckerManager([new ExpirationTimeChecker(new MockClock())]),
       $oidcDiscovery,
       $this->createStub(LoggerInterface::class),
     );

@@ -55,23 +55,6 @@ final class ImageAnalyzerTest extends TestCase {
     }
 
     #[Test]
-    public function itChecksConversionRequirement(): void {
-        $mimeType = 'image/webp';
-
-        $capabilityChecker = $this->createMock(ImageCapabilityChecker::class);
-        $capabilityChecker
-            ->expects($this->once())
-            ->method('isConversionRequired')
-            ->with($mimeType)
-            ->willReturn(true);
-
-        $analyzer = new ImageAnalyzer($capabilityChecker, $this->imageInspector);
-        $result = $analyzer->isConversionRequired($mimeType);
-
-        $this->assertTrue($result);
-    }
-
-    #[Test]
     public function itChecksExifProfileSupport(): void {
         $mimeType = 'image/jpeg';
 
@@ -84,23 +67,6 @@ final class ImageAnalyzerTest extends TestCase {
 
         $analyzer = new ImageAnalyzer($capabilityChecker, $this->imageInspector);
         $result = $analyzer->supportsExifProfile($mimeType);
-
-        $this->assertTrue($result);
-    }
-
-    #[Test]
-    public function itChecksResizeSupport(): void {
-        $mimeType = 'image/png';
-
-        $capabilityChecker = $this->createMock(ImageCapabilityChecker::class);
-        $capabilityChecker
-            ->expects($this->once())
-            ->method('supportsResize')
-            ->with($mimeType)
-            ->willReturn(true);
-
-        $analyzer = new ImageAnalyzer($capabilityChecker, $this->imageInspector);
-        $result = $analyzer->supportsResize($mimeType);
 
         $this->assertTrue($result);
     }
@@ -122,47 +88,6 @@ final class ImageAnalyzerTest extends TestCase {
         $this->assertEquals(0, $result['height']);
         $this->assertEquals(0, $result['aspectRatio']);
         $this->assertEquals('unknown', $result['orientation']);
-    }
-
-    #[Test]
-    public function itCalculatesAspectRatioCorrectly(): void {
-        $file = $this->createStub(File::class);
-        $file->method('getPathname')->willReturn('/tmp/nonexistent.jpg');
-        $file->method('getMimeType')->willReturn('image/jpeg');
-        $file->method('getSize')->willReturn(1024);
-        $file->method('getCTime')->willReturn(1234567890);
-        $file->method('getMTime')->willReturn(1234567890);
-
-        $originalErrorReporting = error_reporting(0);
-        $result = $this->analyzer->analyze($file);
-        error_reporting($originalErrorReporting);
-
-        $this->assertArrayHasKey('aspectRatio', $result);
-        $this->assertIsFloat($result['aspectRatio']);
-        
-        if ($result['width'] > 0 && $result['height'] > 0) {
-            $expectedAspectRatio = $result['width'] / $result['height'];
-            $this->assertEquals($expectedAspectRatio, $result['aspectRatio']);
-        } else {
-            $this->assertEquals(0, $result['aspectRatio']);
-        }
-    }
-
-    #[Test]
-    public function itDeterminesOrientationAsSquare(): void {
-        $file = $this->createStub(File::class);
-        $file->method('getPathname')->willReturn('/tmp/square.jpg');
-        $file->method('getMimeType')->willReturn('image/jpeg');
-        $file->method('getSize')->willReturn(1024);
-        $file->method('getCTime')->willReturn(1234567890);
-        $file->method('getMTime')->willReturn(1234567890);
-
-        $originalErrorReporting = error_reporting(0);
-        $this->analyzer->analyze($file);
-        error_reporting($originalErrorReporting);
-        $result = $this->analyzer->toPayload();
-
-        $this->assertContains($result['orientation'], ['unknown', 'square', 'landscape', 'portrait']);
     }
 
     #[Test]

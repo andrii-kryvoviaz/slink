@@ -1,10 +1,9 @@
-import type { BrowserContext, Page, Route } from '@playwright/test';
+import type { Page, Route } from '@playwright/test';
 
 import { expect, test } from '../fixtures/auth.fixture';
-import { unique } from '../helpers/accounts';
+import { type Account, unique } from '../helpers/accounts';
 import type { ApiClient } from '../helpers/api';
 import { provisionUser } from '../helpers/provisioning';
-import { signInContext } from '../helpers/session';
 import { HistoryPage } from '../pages/HistoryPage';
 
 const PAGE_SIZE = 12;
@@ -27,24 +26,21 @@ const waitForReassign = (page: Page) =>
 test.describe('History batch reassign on a table page', () => {
   test.describe.configure({ mode: 'serial' });
 
-  let context: BrowserContext;
+  let account: Account;
   let page: Page;
   let historyPage: HistoryPage;
   let api: ApiClient;
 
-  test.beforeAll(async ({ browser }) => {
-    const account = unique('rsntbl');
+  test.beforeAll(async () => {
+    account = unique('rsntbl');
     api = await provisionUser(account);
     await seedUploads(api, 'rsntbl');
-
-    context = await signInContext(browser, account);
-    page = await context.newPage();
-    historyPage = new HistoryPage(page);
-    await historyPage.useTableView();
   });
 
-  test.afterAll(async () => {
-    await context?.close();
+  test.beforeEach(async ({ signIn }) => {
+    page = await signIn(account);
+    historyPage = new HistoryPage(page);
+    await historyPage.useTableView();
   });
 
   test('reassigning collections keeps the current table page', async () => {
@@ -136,141 +132,98 @@ test.describe('History batch reassign on a table page', () => {
   });
 });
 
-test.describe('History batch reassign deduplicates an already-applied tag', () => {
-  test.describe.configure({ mode: 'serial' });
+test('re-applying a tag to a partially tagged selection keeps a single badge and a live UI', async ({
+  signIn,
+}) => {
+  const account = unique('rdup');
+  const api = await provisionUser(account);
+  const [preTaggedId] = await Promise.all([
+    api.content.uploadImage(),
+    api.content.uploadImage(),
+    api.content.uploadImage(),
+  ]);
+  const tagName = `rduptag${Date.now()}`;
+  const tagId = await api.content.createTag(tagName);
+  await api.content.tagImage(preTaggedId, tagId);
 
-  let context: BrowserContext;
-  let page: Page;
-  let historyPage: HistoryPage;
-  let api: ApiClient;
+  const page = await signIn(account);
   const pageErrors: Error[] = [];
+  page.on('pageerror', (error) => pageErrors.push(error));
+  const historyPage = new HistoryPage(page);
+  await historyPage.useGridView();
+  await historyPage.goto();
+  await expect(historyPage.gridCards).toHaveCount(3);
 
-  let imageIds: string[];
-  let preTaggedId: string;
-  let tagName: string;
-  let tagId: string;
+  await historyPage.selectImages(3);
+  await expect(historyPage.actionBar).toBeVisible();
 
-  test.beforeAll(async ({ browser }) => {
-    const account = unique('rdup');
-    api = await provisionUser(account);
+  const reassign = waitForReassign(page);
+  await historyPage.reassignTag(tagName);
+  const response = await reassign;
+  expect(response.ok()).toBe(true);
 
-    imageIds = [];
-    for (let index = 1; index <= 3; index++) {
-      imageIds.push(
-        await api.content.uploadImage({ fileName: `rdup-${index}.png` }),
-      );
-    }
-    preTaggedId = imageIds[0];
+  expect(pageErrors).toEqual([]);
 
-    tagName = `rduptag${Date.now()}`;
-    tagId = await api.content.createTag(tagName);
-    await api.content.tagImage(preTaggedId, tagId);
-    expect(await api.content.getImageTagIds(preTaggedId)).toContain(tagId);
+  await expect(
+    historyPage.tagBadgeIn(historyPage.cardFor(preTaggedId), tagName),
+  ).toHaveCount(1);
 
-    context = await signInContext(browser, account);
-    page = await context.newPage();
-    page.on('pageerror', (error) => pageErrors.push(error));
-    historyPage = new HistoryPage(page);
-    await historyPage.useGridView();
-  });
+  await expect(historyPage.actionBar).toBeHidden();
 
-  test.afterAll(async () => {
-    await context?.close();
-  });
+  await historyPage.selectImages(1);
+  await expect(historyPage.actionBar).toBeVisible();
 
-  test('re-applying a tag to a partially tagged selection keeps a single badge and a live UI', async () => {
-    await historyPage.goto();
-    await expect(historyPage.gridCards).toHaveCount(3);
-
-    await historyPage.selectImages(3);
-    await expect(historyPage.actionBar).toBeVisible();
-
-    const reassign = waitForReassign(page);
-    await historyPage.reassignTag(tagName);
-    const response = await reassign;
-    expect(response.ok()).toBe(true);
-
-    expect(pageErrors).toEqual([]);
-
-    await expect(
-      historyPage.tagBadgeIn(historyPage.cardFor(preTaggedId), tagName),
-    ).toHaveCount(1);
-
-    await expect(historyPage.actionBar).toBeHidden();
-
-    await historyPage.selectImages(1);
-    await expect(historyPage.actionBar).toBeVisible();
-
-    expect(await api.content.getImageTagIds(preTaggedId)).toEqual([tagId]);
-  });
+  expect(await api.content.getImageTagIds(preTaggedId)).toEqual([tagId]);
 });
 
-test.describe('History batch reassign in accumulating grid view', () => {
-  test.describe.configure({ mode: 'serial' });
+test('reassigning a collection does not collapse the accumulated list', async ({
+  signIn,
+}) => {
+  const account = unique('rsngrd');
+  const api = await provisionUser(account);
+  await seedUploads(api, 'rsngrd');
 
-  let context: BrowserContext;
-  let page: Page;
-  let historyPage: HistoryPage;
-  let api: ApiClient;
-
-  test.beforeAll(async ({ browser }) => {
-    const account = unique('rsngrd');
-    api = await provisionUser(account);
-    await seedUploads(api, 'rsngrd');
-
-    context = await signInContext(browser, account);
-    page = await context.newPage();
-    historyPage = new HistoryPage(page);
-    await historyPage.useGridView();
+  const page = await signIn(account);
+  const historyPage = new HistoryPage(page);
+  await historyPage.useGridView();
+  const collectionName = `Grid Reassign ${Date.now()}`;
+  const collectionId = await api.content.createCollection({
+    name: collectionName,
   });
 
-  test.afterAll(async () => {
-    await context?.close();
-  });
+  await historyPage.goto();
+  await historyPage.gridCards.first().waitFor({ state: 'visible' });
+  await expect(historyPage.gridCards).toHaveCount(PAGE_SIZE);
 
-  test('reassigning a collection does not collapse the accumulated list', async () => {
-    const collectionName = `Grid Reassign ${Date.now()}`;
-    const collectionId = await api.content.createCollection({
-      name: collectionName,
-    });
+  await historyPage.loadMoreButton.click();
+  await expect
+    .poll(() => historyPage.gridCards.count(), { timeout: 15000 })
+    .toBeGreaterThan(PAGE_SIZE);
 
-    await historyPage.goto();
-    await historyPage.gridCards.first().waitFor({ state: 'visible' });
-    await expect(historyPage.gridCards).toHaveCount(PAGE_SIZE);
+  const countBefore = await historyPage.gridCards.count();
+  const selected = (await historyPage.visibleImageIds()).slice(0, 3);
 
-    await historyPage.loadMoreButton.click();
-    await expect
-      .poll(() => historyPage.gridCards.count(), { timeout: 15000 })
-      .toBeGreaterThan(PAGE_SIZE);
+  await historyPage.selectImages(3);
+  await expect(historyPage.actionBar).toBeVisible();
 
-    const countBefore = await historyPage.gridCards.count();
-    const selected = (await historyPage.visibleImageIds()).slice(0, 3);
+  const reassign = waitForReassign(page);
+  await historyPage.reassignCollection(collectionName);
+  const response = await reassign;
+  expect(response.ok()).toBe(true);
 
-    await historyPage.selectImages(3);
-    await expect(historyPage.actionBar).toBeVisible();
+  for (const id of selected) {
+    await expect(
+      historyPage.collectionBadgeIn(historyPage.cardFor(id), collectionId),
+    ).toBeVisible();
+  }
+  await expect(historyPage.gridCards).toHaveCount(countBefore);
 
-    const reassign = waitForReassign(page);
-    await historyPage.reassignCollection(collectionName);
-    const response = await reassign;
-    expect(response.ok()).toBe(true);
-
-    await expect
-      .poll(() => historyPage.gridCards.count(), { timeout: 15000 })
-      .toBe(countBefore);
-
-    for (const id of selected) {
-      await expect(
-        historyPage.collectionBadgeIn(historyPage.cardFor(id), collectionId),
-      ).toBeVisible();
-    }
-
-    const itemIds = (await api.content.getCollectionItems(collectionId)).map(
-      (item) => item.itemId,
-    );
-    for (const id of selected) {
-      expect(itemIds).toContain(id);
-    }
-  });
+  const itemIds = (await api.content.getCollectionItems(collectionId)).map(
+    (item) => item.itemId,
+  );
+  for (const id of selected) {
+    expect(itemIds).toContain(id);
+  }
 });
 
 test('removing a shared tag preserves each image’s other assignments', async ({
@@ -378,6 +331,7 @@ test('batch tag assignment preserves a pending row tag addition', async ({
 
 test.describe('History batch picker drafts', () => {
   test('switching batch pickers resets each draft and applies only the active changes', async ({
+    hold,
     api,
     page,
     historyPage,
@@ -430,27 +384,14 @@ test.describe('History batch picker drafts', () => {
     await expect(collectionApply).toBeDisabled();
     await collectionOption.click();
 
-    const started = Promise.withResolvers<void>();
-    const release = Promise.withResolvers<void>();
-    await page.route(
-      '**/api/images/batch',
-      async (route) => {
-        started.resolve();
-        await release.promise;
-        await route.continue();
-      },
-      { times: 1 },
-    );
+    const update = await hold('**/api/images/batch', 'PUT');
 
     const response = waitForReassign(page);
-    try {
-      await collectionApply.click();
-      await started.promise;
-      await expect(collectionApply).toBeDisabled();
-      await expect(collectionOption).toBeDisabled();
-    } finally {
-      release.resolve();
-    }
+    await collectionApply.click();
+    await update.started;
+    await expect(collectionApply).toBeDisabled();
+    await expect(collectionOption).toBeDisabled();
+    update.release();
 
     expect((await response).ok()).toBe(true);
     await expect(historyPage.actionBar).toBeHidden();
