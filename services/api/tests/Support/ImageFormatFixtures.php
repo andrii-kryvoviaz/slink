@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Support;
 
+use Jcupitt\Vips\FFI;
 use Jcupitt\Vips\Image as VipsImage;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 
@@ -30,6 +31,13 @@ trait ImageFormatFixtures {
   private const array ANIMATED_FORMATS = ['gif', 'webp'];
 
   private const array CONVERT_FORMATS = ['ico', 'tga'];
+
+  protected const string TAGGED_COPYRIGHT = 'PlantedCopyright';
+  protected const string TAGGED_CREATOR = 'PlantedCreator';
+  protected const string TAGGED_LATITUDE = 'exif-ifd3-GPSLatitude';
+  protected const array TAGGED_DELAYS = [40, 120, 250];
+  protected const int TAGGED_LOOP = 3;
+  protected const int TAGGED_ORIENTATION = 6;
 
   private const string SVG_TEMPLATE =
     '<svg xmlns="http://www.w3.org/2000/svg" width="%1$d" height="%2$d">'
@@ -70,6 +78,81 @@ trait ImageFormatFixtures {
     $joined->set('delay', \array_fill(0, $frames, 100));
 
     return $joined->writeToBuffer('.' . self::formatExtension($format));
+  }
+
+  protected function taggedImageBytes(string $format, bool $animated = false, bool $transparent = false): string {
+    $height = 48;
+    $pages = $animated ? \count(self::TAGGED_DELAYS) : 1;
+    $image = VipsImage::gaussnoise(64, $height * $pages, ['mean' => 128, 'sigma' => 40, 'seed' => 7])
+      ->bandjoin([90, 160])
+      ->cast('uchar')
+      ->copy(['interpretation' => 'srgb'])
+      ->icc_transform('srgb');
+
+    if ($transparent) {
+      $image = $image->bandjoin($image->extract_band(0)->linear(-1, 255)->cast('uchar'));
+    }
+
+    $image->set('exif-ifd0-Copyright', self::TAGGED_COPYRIGHT);
+    $image->set('exif-ifd3-GPSLatitudeRef', 'N');
+    $image->set(self::TAGGED_LATITUDE, '51/1 30/1 0/1');
+    $image->set('orientation', self::TAGGED_ORIENTATION);
+    $image->setType(
+      FFI::gtypes('VipsBlob'),
+      'xmp-data',
+      '<x:xmpmeta xmlns:x="adobe:ns:meta/">' . self::TAGGED_CREATOR . '</x:xmpmeta>',
+    );
+
+    if ($animated) {
+      $image->set('page-height', $height);
+      $image->set('n-pages', $pages);
+      $image->set('delay', self::TAGGED_DELAYS);
+      $image->set('loop', self::TAGGED_LOOP);
+    }
+
+    if ($transparent && $format === 'png') {
+      return $this->withGamma($image->writeToBuffer('.png', ['palette' => true]));
+    }
+
+    return $image->writeToBuffer('.' . self::formatExtension($format));
+  }
+
+  /**
+   * @return list<string>
+   */
+  protected function metadataTraces(string $bytes): array {
+    $image = VipsImage::newFromBuffer($bytes);
+    $traces = [
+      'copyright' => $image->getType('exif-ifd0-Copyright') !== 0 || \str_contains($bytes, self::TAGGED_COPYRIGHT),
+      'gps' => $image->getType(self::TAGGED_LATITUDE) !== 0,
+      'xmp' => $image->getType('xmp-data') !== 0 || \str_contains($bytes, self::TAGGED_CREATOR),
+      'text' => \array_intersect(self::pngChunkTypes($bytes), ['tEXt', 'zTXt', 'iTXt']) !== [],
+    ];
+
+    return \array_keys(\array_filter($traces));
+  }
+
+  /**
+   * @return list<string>
+   */
+  private static function pngChunkTypes(string $bytes): array {
+    if (!\str_starts_with($bytes, "\x89PNG")) {
+      return [];
+    }
+
+    $types = [];
+    for ($offset = 8; $offset + 8 <= \strlen($bytes); $offset += 12 + (int) \hexdec(\bin2hex(\substr($bytes, $offset, 4)))) {
+      $types[] = \substr($bytes, $offset + 4, 4);
+    }
+
+    return $types;
+  }
+
+  private function withGamma(string $png): string {
+    $header = 33;
+    $chunk = 'gAMA' . \pack('N', 45455);
+
+    return \substr($png, 0, $header) . \pack('N', 4) . $chunk . \pack('N', \crc32($chunk)) . \substr($png, $header);
   }
 
   protected function uploadedImage(string $format, ?string $bytes = null): UploadedFile {

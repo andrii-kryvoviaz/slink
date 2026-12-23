@@ -7,12 +7,18 @@ namespace Tests\Integration\Slink\Image\Infrastructure\Service;
 use Jcupitt\Vips\Image as VipsImage;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use Slink\Image\Domain\Enum\ImageFormat;
+use Slink\Image\Domain\Exception\UnstrippableImageException;
 use Slink\Image\Infrastructure\Service\VipsImageProcessor;
+use Slink\Shared\Domain\FileSystem\Checksum;
+use Symfony\Component\ErrorHandler\BufferingLogger;
+use Tests\Support\ImageFormatFixtures;
 use Tests\Support\WiresVipsProcessor;
 
 final class VipsImageProcessorMetadataPolicyMatrixTest extends TestCase {
+  use ImageFormatFixtures;
   use WiresVipsProcessor;
 
   private const int WIDTH = 64;
@@ -146,7 +152,7 @@ final class VipsImageProcessorMetadataPolicyMatrixTest extends TestCase {
 
     $result = $this->processor->stripMetadata($path);
 
-    $this->assertSame($path, $result);
+    $this->assertEquals(Checksum::ofFile($path), $result);
 
     $verifyPath = sprintf('%s/strip_in_place_verify_%d.jpg', $this->workingDir, $orientation);
     \copy($path, $verifyPath);
@@ -180,7 +186,7 @@ final class VipsImageProcessorMetadataPolicyMatrixTest extends TestCase {
 
     $result = $this->processor->stripMetadata($path);
 
-    $this->assertSame($path, $result);
+    $this->assertEquals(Checksum::ofFile($path), $result);
 
     $verifyPath = $this->workingDir . '/strip_in_place_verify_untagged.jpg';
     \copy($path, $verifyPath);
@@ -213,7 +219,7 @@ final class VipsImageProcessorMetadataPolicyMatrixTest extends TestCase {
 
     $result = $this->processor->stripMetadata($path);
 
-    $this->assertSame($path, $result);
+    $this->assertEquals(Checksum::ofFile($sourcePath), $result);
 
     $verifyPath = $this->workingDir . '/strip_in_place_verify_unknown.png';
     \copy($path, $verifyPath);
@@ -245,7 +251,7 @@ final class VipsImageProcessorMetadataPolicyMatrixTest extends TestCase {
 
     $result = $this->processor->stripMetadata($path);
 
-    $this->assertSame($path, $result);
+    $this->assertEquals(Checksum::ofFile($path), $result);
 
     $verifyPath = $this->workingDir . '/strip_in_place_verify_icc.jpg';
     \copy($path, $verifyPath);
@@ -278,7 +284,7 @@ final class VipsImageProcessorMetadataPolicyMatrixTest extends TestCase {
 
     $result = $this->processor->stripMetadata($path);
 
-    $this->assertSame($path, $result);
+    $this->assertEquals(Checksum::ofFile($path), $result);
 
     $verifyPath = $this->workingDir . '/strip_in_place_verify_device.jpg';
     \copy($path, $verifyPath);
@@ -298,6 +304,177 @@ final class VipsImageProcessorMetadataPolicyMatrixTest extends TestCase {
     $this->processor->convertFormatFile($sourcePath, $targetPath, ImageFormat::WEBP->value, 90, false);
 
     $this->assertDeviceMetadataPreserved(VipsImage::newFromFile($targetPath));
+  }
+
+  #[Test]
+  #[TestWith([true])]
+  #[TestWith([false])]
+  public function itFollowsTheStripFlagWhenConvertingAnAnimatedImage(bool $strip): void {
+    $sourcePath = $this->workingDir . '/animated.webp';
+    \file_put_contents($sourcePath, $this->taggedImageBytes('webp', true));
+    $targetPath = $this->workingDir . '/animated_converted.webp';
+
+    $this->processor->convertFormatFile($sourcePath, $targetPath, ImageFormat::WEBP->value, 90, $strip);
+
+    $converted = VipsImage::newFromFile($targetPath, ['n' => -1]);
+
+    $this->assertSame($strip, $converted->getType('exif-ifd0-Copyright') === 0);
+    $this->assertSame($strip, $converted->getType('xmp-data') === 0);
+    $this->assertSame(\count(self::TAGGED_DELAYS), $converted->get('n-pages'));
+    $this->assertSame(self::TAGGED_DELAYS, $converted->get('delay'));
+    $this->assertSame(self::TAGGED_ORIENTATION, $converted->get('orientation'));
+  }
+
+  #[Test]
+  public function itKeepsALosslessWebpLosslessWhenStrippingInPlace(): void {
+    $path = $this->workingDir . '/lossless.webp';
+    $this->writeFixture($this->logicalImage()->copy(), $path, ['lossless' => true]);
+    $source = VipsImage::newFromBuffer((string) \file_get_contents($path));
+
+    $this->processor->stripMetadata($path);
+
+    $bytes = (string) \file_get_contents($path);
+    $stripped = VipsImage::newFromBuffer($bytes);
+
+    $this->assertStringContainsString('VP8L', $bytes);
+    $this->assertSame(0.0, $source->subtract($stripped)->abs()->max());
+    $this->assertSensitiveMetadataRemoved($stripped);
+  }
+
+  #[Test]
+  public function itKeepsEveryFrameOfAnAnimatedPngWhenStrippingInPlace(): void {
+    $control = $this->pngChunk('acTL', \pack('NN', 2, 5));
+    $first = $this->pngChunk('fcTL', \pack('NNNNNnnCC', 0, 1, 1, 0, 0, 1, 10, 0, 0));
+    $second = $this->pngChunk('fcTL', \pack('NNNNNnnCC', 1, 1, 1, 0, 0, 3, 10, 0, 0));
+    $pixels = (string) \gzcompress("\0\xFF\0\0");
+    $header = "\x89PNG\r\n\x1a\n" . $this->pngChunk('IHDR', \pack('NNCCCCC', 1, 1, 8, 2, 0, 0, 0));
+    $frames = $control
+      . $first . $this->pngChunk('IDAT', $pixels)
+      . $second . $this->pngChunk('fdAT', \pack('N', 2) . $pixels)
+      . $this->pngChunk('IEND', '');
+
+    $comment = $this->pngChunk('tEXt', "Copyright\0" . \str_repeat(self::SENSITIVE_MAKE, 10_000));
+
+    $path = $this->workingDir . '/animated.png';
+    \file_put_contents($path, $header . $comment . $frames . 'trailer');
+    $this->assertSame('image/png', \mime_content_type($path));
+
+    $this->processor->stripMetadata($path);
+
+    $this->assertSame(\bin2hex($header . $frames), \bin2hex((string) \file_get_contents($path)));
+  }
+
+  #[Test]
+  public function itKeepsEveryFrameOfAnAvifSequenceWhenStrippingInPlace(): void {
+    $bytes = (string) \file_get_contents(\dirname(__DIR__, 5) . '/fixtures/sequence.avif');
+    $this->assertStringContainsString('PlantedMark', $bytes);
+    $this->assertStringContainsString(self::TAGGED_CREATOR, $bytes);
+
+    $path = $this->workingDir . '/sequence.avif';
+    \file_put_contents($path, $bytes);
+
+    $this->processor->stripMetadata($path);
+
+    $stripped = (string) \file_get_contents($path);
+    $this->assertStringNotContainsString('PlantedMark', $stripped);
+    $this->assertStringNotContainsString(self::TAGGED_CREATOR, $stripped);
+    $this->assertSame(\strlen($bytes), \strlen($stripped));
+    $this->assertSame(\md5($this->frameTable($bytes)), \md5($this->frameTable($stripped)));
+    $this->assertSame(
+      0.0,
+      VipsImage::newFromBuffer($bytes)->subtract(VipsImage::newFromBuffer($stripped))->abs()->max(),
+    );
+  }
+
+  private function assertRefused(string $path, BufferingLogger $logger): void {
+    try {
+      $this->createVipsProcessor($logger)->stripMetadata($path);
+    } catch (UnstrippableImageException) {
+      return;
+    }
+
+    $this->fail('The file was accepted.');
+  }
+
+  #[Test]
+  public function itRefusesADamagedFileWhenStrippingInPlace(): void {
+    $image = $this->imageBytes('webp');
+    $chunks = 'WEBP' . \substr($image, (int) \strpos($image, 'VP8 ')) . 'VP8X' . \pack('V', 0) . "\0\0";
+    $bytes = 'RIFF' . \pack('V', \strlen($chunks)) . $chunks;
+    $path = $this->workingDir . '/damaged.webp';
+    \file_put_contents($path, $bytes);
+    $this->assertSame(32, VipsImage::newFromBuffer($bytes)->width);
+
+    $logger = new BufferingLogger();
+
+    $this->assertRefused($path, $logger);
+
+    $this->assertSame(\md5($bytes), \md5((string) \file_get_contents($path)));
+    $this->assertSame([$path], \glob($this->workingDir . '/*'));
+    $this->assertSame(
+      [[
+        'warning',
+        'Image metadata was not removed',
+        ['format' => 'image/webp', 'reason' => 'Invalid size of the WebP header.'],
+      ]],
+      $logger->cleanLogs(),
+    );
+  }
+
+  #[Test]
+  public function itLogsNoPathWhenTheFileCannotBeDecoded(): void {
+    $path = $this->workingDir . '/broken.png';
+    \file_put_contents($path, \substr($this->taggedImageBytes('png'), 0, 40));
+
+    $logger = new BufferingLogger();
+    $this->assertRefused($path, $logger);
+
+    $logs = $logger->cleanLogs();
+    $this->assertCount(1, $logs);
+    $this->assertStringNotContainsString($this->workingDir, \json_encode($logs, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES));
+  }
+
+  /**
+   * @return iterable<string, array{string, int, string}>
+   */
+  public static function damagedEndProvider(): iterable {
+    yield 'png without an end' => ['png', 12, ''];
+    yield 'png with a cut end' => ['png', 2, ''];
+    yield 'png with a cut trailing chunk' => ['png', 12, \pack('N', 500) . 'zTXt' . self::TAGGED_CREATOR];
+    yield 'avif with a few junk bytes' => ['avif', 0, 'junk'];
+    yield 'avif with junk that is no box' => ['avif', 0, "\0\0\0\x03junk" . self::TAGGED_CREATOR];
+  }
+
+  #[Test]
+  #[DataProvider('damagedEndProvider')]
+  public function itStripsAnImageWithADamagedEnd(string $format, int $cut, string $junk): void {
+    $whole = $this->taggedImageBytes($format);
+    $bytes = \substr($whole, 0, \strlen($whole) - $cut) . $junk;
+    $path = $this->workingDir . '/damaged.' . $format;
+    \file_put_contents($path, $bytes);
+    $this->assertNotSame([], $this->metadataTraces($bytes));
+
+    $this->processor->stripMetadata($path);
+
+    $stripped = (string) \file_get_contents($path);
+    $this->assertSame([], $this->metadataTraces($stripped));
+    $this->assertStringEndsNotWith('junk', $stripped);
+    $this->assertSame(
+      0.0,
+      VipsImage::newFromBuffer($whole)->subtract(VipsImage::newFromBuffer($stripped))->abs()->max(),
+    );
+
+    if ($format === 'png') {
+      $this->assertSame($this->pngChunk('IEND', ''), \substr($stripped, -12));
+    }
+  }
+
+  private function frameTable(string $bytes): string {
+    return \substr($bytes, (int) \strpos($bytes, 'mdia'), (int) \strpos($bytes, 'mdat') - (int) \strpos($bytes, 'mdia'));
+  }
+
+  private function pngChunk(string $type, string $data): string {
+    return \pack('N', \strlen($data)) . $type . $data . \pack('N', \crc32($type . $data));
   }
 
   private function createDeviceTaggedJpeg(): string {

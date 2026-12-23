@@ -6,25 +6,22 @@ namespace Slink\Image\Domain\Specification;
 
 use Slink\Image\Domain\Exception\DuplicateImageException;
 use Slink\Image\Domain\Repository\ImageRepositoryInterface;
-use Slink\Image\Domain\Service\ImageHashCalculatorInterface;
-use Slink\Image\Domain\ValueObject\ImageFile;
+use Slink\Image\Domain\ValueObject\ImageMetadata;
 use Slink\Settings\Domain\Provider\ConfigurationProviderInterface;
 use Slink\Shared\Domain\ValueObject\ID;
 
 final readonly class ImageDuplicateSpecification implements ImageDuplicateSpecificationInterface {
   public function __construct(
     private ImageRepositoryInterface       $imageRepository,
-    private ImageHashCalculatorInterface   $hashCalculator,
     private ConfigurationProviderInterface $configurationProvider
   ) {
   }
 
-  public function ensureNoDuplicate(ImageFile $imageFile, ?ID $userId = null): void {
-    $sha1Hash = $this->hashCalculator->calculateFromImageFile($imageFile);
-
+  public function ensureNoDuplicate(ImageMetadata $metadata, ?ID $userId = null): void {
+    $sha1Hash = $metadata->getSha1Hash();
     $deduplicationEnabled = $this->configurationProvider->get('image.enableDeduplication') ?? true;
 
-    if (!$deduplicationEnabled) {
+    if (!$sha1Hash || !$deduplicationEnabled) {
       return;
     }
 

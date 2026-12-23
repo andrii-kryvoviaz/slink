@@ -21,6 +21,7 @@ use Slink\Image\Domain\ValueObject\Operation\Filter;
 use Slink\Image\Domain\ValueObject\Operation\Fit;
 use Slink\Settings\Application\Service\SettingsService;
 use Slink\Image\Domain\ValueObject\ImageOptions;
+use Slink\Shared\Domain\FileSystem\Checksum;
 use Slink\Shared\Domain\FileSystem\FileSource;
 use Slink\Shared\Domain\FileSystem\FileStream;
 use SplFileInfo;
@@ -120,6 +121,7 @@ final class ImageTransformerTest extends TestCase {
     #[Test]
     public function itStripsExifMetadata(): void {
         $path = '/tmp/image.jpg';
+        $checksum = Checksum::ofContent('cleaned image');
 
         $imageProcessor = $this->createStub(ImageProcessorInterface::class);
         $imageFileProcessor = $this->createMock(ImageFileProcessorInterface::class);
@@ -127,13 +129,13 @@ final class ImageTransformerTest extends TestCase {
             ->expects($this->once())
             ->method('stripMetadata')
             ->with($path)
-            ->willReturn('cleaned image');
+            ->willReturn($checksum);
 
         $transformer = new ImageTransformer($imageProcessor, $imageFileProcessor, $this->settingsService, []);
 
         $result = $transformer->stripExifMetadata($path);
 
-        $this->assertEquals('cleaned image', $result);
+        $this->assertSame($checksum, $result);
     }
 
     #[Test]

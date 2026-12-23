@@ -10,10 +10,8 @@ use Slink\Image\Domain\Context\ImageCreationContext;
 use Slink\Image\Domain\Exception\DuplicateImageException;
 use Slink\Image\Domain\Image;
 use Slink\Image\Domain\Repository\ImageRepositoryInterface;
-use Slink\Image\Domain\Service\ImageHashCalculatorInterface;
 use Slink\Image\Domain\Specification\ImageDuplicateSpecification;
 use Slink\Image\Domain\ValueObject\ImageAttributes;
-use Slink\Image\Domain\ValueObject\ImageFile;
 use Slink\Image\Domain\ValueObject\ImageMetadata;
 use Slink\Image\Infrastructure\ReadModel\View\ImageView;
 use Slink\Shared\Domain\ValueObject\ID;
@@ -89,7 +87,6 @@ final class ImageTest extends TestCase {
   #[Test]
   public function itThrowsExceptionWhenUploadingDuplicateImageForSameUser(): void {
     $userId = ID::generate();
-    $imageFile = $this->createMockImageFile();
     $sha1Hash = 'duplicate_hash';
 
     $existingImage = $this->createMockImageView($userId, $sha1Hash);
@@ -100,15 +97,9 @@ final class ImageTest extends TestCase {
       ->with($sha1Hash, $userId)
       ->willReturn($existingImage);
 
-    $hashCalculator = $this->createMock(ImageHashCalculatorInterface::class);
-    $hashCalculator->expects($this->once())
-      ->method('calculateFromImageFile')
-      ->with($imageFile)
-      ->willReturn($sha1Hash);
-
     $configurationProvider = new MemoryProvider(['image.enableDeduplication' => true]);
 
-    $duplicateSpecification = new ImageDuplicateSpecification($repository, $hashCalculator, $configurationProvider);
+    $duplicateSpecification = new ImageDuplicateSpecification($repository, $configurationProvider);
     $context = new ImageCreationContext($duplicateSpecification);
 
     $this->expectException(DuplicateImageException::class);
@@ -118,17 +109,7 @@ final class ImageTest extends TestCase {
       $userId,
       ImageAttributes::create('test.jpg', 'Test description', true),
       new ImageMetadata(1024, 'image/jpeg', 800, 600, $sha1Hash),
-      $context,
-      $imageFile
-    );
-  }
-
-  private function createMockImageFile(): ImageFile {
-    return new ImageFile(
-      pathname: '/tmp/test.jpg',
-      mimeType: 'image/jpeg',
-      extension: 'jpg',
-      size: 1024
+      $context
     );
   }
 

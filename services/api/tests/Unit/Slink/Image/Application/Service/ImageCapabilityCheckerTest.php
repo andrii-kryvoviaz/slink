@@ -13,7 +13,7 @@ final class ImageCapabilityCheckerTest extends TestCase {
     private function configuredChecker(): ImageCapabilityChecker {
         return new ImageCapabilityChecker(
             resizableMimeTypes: ['image/bmp', 'image/png', 'image/jpeg', 'image/jpg', 'image/webp', 'image/gif', 'image/avif'],
-            stripExifMimeTypes: ['image/jpeg', 'image/jpg', 'image/heic', 'image/heif', 'image/tiff', 'image/tif'],
+            stripExifMimeTypes: ['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'image/avif', 'image/heic', 'image/heif', 'image/tiff', 'image/tif'],
             enforceConversionMimeTypes: ['image/heic', 'image/heif', 'image/tiff', 'image/tif', 'image/x-tga', 'image/targa', 'image/tga', 'image/x-targa', 'application/tga'],
             sanitizationRequiredMimeTypes: ['image/svg+xml', 'image/svg']
         );
@@ -82,10 +82,10 @@ final class ImageCapabilityCheckerTest extends TestCase {
         yield 'tiff supports exif profile' => ['image/tiff', true];
         yield 'tif supports exif profile' => ['image/tif', true];
         yield 'bmp has no exif profile' => ['image/bmp', false];
-        yield 'png has no exif profile' => ['image/png', false];
+        yield 'png supports exif profile' => ['image/png', true];
         yield 'gif has no exif profile' => ['image/gif', false];
-        yield 'webp has no exif profile' => ['image/webp', false];
-        yield 'avif has no exif profile' => ['image/avif', false];
+        yield 'webp supports exif profile' => ['image/webp', true];
+        yield 'avif supports exif profile' => ['image/avif', true];
         yield 'svg+xml has no exif profile' => ['image/svg+xml', false];
         yield 'svg has no exif profile' => ['image/svg', false];
         yield 'x-icon has no exif profile' => ['image/x-icon', false];

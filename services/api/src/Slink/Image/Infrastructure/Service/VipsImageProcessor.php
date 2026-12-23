@@ -5,16 +5,22 @@ namespace Slink\Image\Infrastructure\Service;
 
 use Jcupitt\Vips\Exception as VipsException;
 use Jcupitt\Vips\Image as VipsImage;
+use Psr\Log\LoggerInterface;
 use RuntimeException;
 use Slink\Image\Domain\Enum\ImageFormat;
+use Slink\Image\Domain\Exception\UnstrippableImageException;
 use Slink\Image\Domain\Service\ImageFileProcessorInterface;
 use Slink\Image\Domain\Service\ImageInspectorInterface;
 use Slink\Image\Domain\Service\ImageProcessorInterface;
 use Slink\Image\Domain\Service\ImageSource;
 use Slink\Image\Domain\ValueObject\AnimatedImageInfo;
 use Slink\Image\Domain\ValueObject\Operation\ImageOperation;
+use Slink\Image\Infrastructure\Service\Metadata\BinaryFile;
+use Slink\Image\Infrastructure\Service\Metadata\MetadataScrubber;
+use Slink\Image\Infrastructure\Service\Metadata\MetadataScrubberRegistry;
 use Slink\Image\Infrastructure\Service\Operation\VipsContext;
 use Slink\Image\Infrastructure\Service\Operation\VipsOperationApplierRegistry;
+use Slink\Shared\Domain\FileSystem\Checksum;
 use Symfony\Component\DependencyInjection\Attribute\AsAlias;
 use Throwable;
 
@@ -24,7 +30,9 @@ use Throwable;
 final class VipsImageProcessor implements ImageProcessorInterface, ImageFileProcessorInterface, ImageInspectorInterface {
   public function __construct(
     private readonly VipsFormatAdapter $formatAdapter,
-    private readonly VipsOperationApplierRegistry $applierRegistry
+    private readonly VipsOperationApplierRegistry $applierRegistry,
+    private readonly MetadataScrubberRegistry $scrubberRegistry,
+    private readonly LoggerInterface $logger
   ) {
   }
 
@@ -143,7 +151,7 @@ final class VipsImageProcessor implements ImageProcessorInterface, ImageFileProc
       $pages = $this->getImagePages($source);
 
       if ($pages > 1 && $format->supportsAnimation()) {
-        file_put_contents($targetPath, $this->convertAnimatedFormat($sourcePath, $format, $pages, $quality));
+        file_put_contents($targetPath, $this->convertAnimatedFormat($sourcePath, $format, $pages, $quality, $strip));
 
         return;
       }
@@ -162,8 +170,13 @@ final class VipsImageProcessor implements ImageProcessorInterface, ImageFileProc
     }
   }
 
-  private function convertAnimatedFormat(string $sourcePath, ImageFormat $format, int $pages, ?int $quality): string {
+  private function convertAnimatedFormat(string $sourcePath, ImageFormat $format, int $pages, ?int $quality, bool $strip): string {
     $animated = VipsImage::newFromFile($sourcePath, ['access' => 'sequential', 'n' => -1]);
+
+    if ($strip) {
+      $animated = $this->withSensitiveMetadataRemoved($animated);
+    }
+
     $delays = $this->getAnimatedDelays($animated, $pages);
     $frames = $this->extractAnimatedFrames($animated, fn(VipsImage $frame): VipsImage => $frame, $pages);
     $combined = $this->combineAnimatedFrames($frames, $delays);
@@ -189,21 +202,27 @@ final class VipsImageProcessor implements ImageProcessorInterface, ImageFileProc
 
   /**
    * @param string $path
-   * @return string
+   * @return Checksum
+   * @throws UnstrippableImageException
    */
-  public function stripMetadata(string $path): string {
+  public function stripMetadata(string $path): Checksum {
+    $mimeType = (string) @mime_content_type($path);
+
     try {
       $image = VipsImage::newFromFile($path, ['access' => 'sequential']);
-      $mimeType = mime_content_type($path);
-
-      if ($mimeType === false) {
-        return $path;
-      }
-
       $imageFormat = ImageFormat::fromMimeType($mimeType);
 
       if ($imageFormat === null) {
-        return $path;
+        throw new RuntimeException('Unsupported format.');
+      }
+
+      $scrubber = $this->scrubberRegistry->scrubberFor($imageFormat);
+
+      if ($scrubber !== null) {
+        $checksum = Checksum::ofFile($path);
+        $this->scrub($scrubber, $path, $this->getOrientation($image));
+
+        return $checksum;
       }
 
       $image = $this->withSensitiveMetadataRemoved($image);
@@ -212,10 +231,47 @@ final class VipsImageProcessor implements ImageProcessorInterface, ImageFileProc
       $image->writeToFile("$path.$extension");
       rename("$path.$extension", $path);
 
-      return $path;
-    } catch (Throwable) {
-      return $path;
+      return Checksum::ofFile($path);
+    } catch (Throwable $exception) {
+      $this->logger->warning('Image metadata was not removed', [
+        'format' => $mimeType,
+        'reason' => $this->describeFailure($exception),
+      ]);
+
+      throw new UnstrippableImageException();
     }
+  }
+
+  private function describeFailure(Throwable $exception): string {
+    if ($exception instanceof VipsException) {
+      return 'libvips could not process the file.';
+    }
+
+    return $exception->getMessage();
+  }
+
+  private function scrub(MetadataScrubber $scrubber, string $path, ?int $orientation): void {
+    $target = "$path.scrubbed";
+
+    try {
+      $scrubber->scrub(BinaryFile::read($path), BinaryFile::create($target), $orientation);
+
+      if (!@rename($target, $path)) {
+        throw new RuntimeException('Failed to replace the file.');
+      }
+    } finally {
+      if (file_exists($target)) {
+        unlink($target);
+      }
+    }
+  }
+
+  private function getOrientation(VipsImage $image): ?int {
+    if ($image->getType('orientation') === 0) {
+      return null;
+    }
+
+    return (int) $image->get('orientation');
   }
 
   private function withSensitiveMetadataRemoved(VipsImage $image): VipsImage {

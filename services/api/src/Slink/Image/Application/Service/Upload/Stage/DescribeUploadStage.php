@@ -9,7 +9,7 @@ use Slink\Image\Application\Service\Upload\UploadPhase;
 use Slink\Image\Application\Service\Upload\UploadStageInterface;
 use Slink\Image\Domain\Exception\UndeterminableImageExtensionException;
 use Slink\Image\Domain\Factory\ImageMetadataFactory;
-use Slink\Image\Domain\ValueObject\ImageFile;
+use Slink\Shared\Domain\FileSystem\Checksum;
 use Slink\Shared\Domain\FileSystem\Storage\Key;
 use Symfony\Component\DependencyInjection\Attribute\AsTaggedItem;
 
@@ -29,9 +29,9 @@ final readonly class DescribeUploadStage implements UploadStageInterface {
     }
 
     $key = Key::of((string) $context->id(), $extension);
-    $mediaFile = ImageFile::fromSymfonyFile($file);
-    $metadata = $this->metadataFactory->createFromFile($file);
+    $checksum = $context->checksum() ?? Checksum::ofFile($file->getPathname());
+    $metadata = $this->metadataFactory->createFromFile($file, $checksum);
 
-    return $context->withDescribed($key, $mediaFile, $metadata);
+    return $context->withDescribed($key, $metadata);
   }
 }

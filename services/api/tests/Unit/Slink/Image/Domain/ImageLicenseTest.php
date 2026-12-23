@@ -22,7 +22,7 @@ final class ImageLicenseTest extends TestCase {
         $metadata = new ImageMetadata(1024, 'image/jpeg', 800, 600);
         $license = License::CC_BY;
 
-        $image = Image::create($id, $userId, $attributes, $metadata, null, null, $license);
+        $image = Image::create($id, $userId, $attributes, $metadata, null, $license);
 
         $events = $image->releaseEvents();
         $this->assertCount(1, $events);
@@ -59,7 +59,7 @@ final class ImageLicenseTest extends TestCase {
         $attributes = ImageAttributes::create('test.jpg', '', true);
         $metadata = new ImageMetadata(1024, 'image/jpeg', 800, 600);
 
-        $image = Image::create($id, $userId, $attributes, $metadata, null, null, $initialLicense);
+        $image = Image::create($id, $userId, $attributes, $metadata, null, $initialLicense);
         $image->releaseEvents();
 
         return $image;

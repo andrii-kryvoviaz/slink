@@ -30,8 +30,10 @@ final readonly class ExifStrippingStage implements UploadStageInterface {
       return $context;
     }
 
-    $this->imageTransformer->stripExifMetadata($file->getPathname());
+    if ($this->imageAnalyzer->isConversionRequired($file->getMimeType())) {
+      return $context;
+    }
 
-    return $context;
+    return $context->withChecksum($this->imageTransformer->stripExifMetadata($file->getPathname()));
   }
 }

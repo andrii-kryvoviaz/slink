@@ -236,6 +236,41 @@ final class ChunkedUploadTest extends HttpTestCase {
   }
 
   #[Test]
+  public function itStripsMetadataFromAnImageUploadedInChunks(): void {
+    $this->authToken = $this->actor('owner');
+    $this->saveSettings('image', ['maxSize' => '15M', 'stripExifMetadata' => true]);
+
+    $chunkSize = $this->chunkSize();
+    $bytes = $this->multiChunkPng($chunkSize);
+    $chunks = $this->splitIntoChunks($bytes, $chunkSize);
+    self::assertGreaterThanOrEqual(2, \count($chunks));
+
+    [, $data] = $this->init([
+      'fileName' => 'sample.png',
+      'totalSize' => \strlen($bytes),
+      'mimeType' => 'image/png',
+    ]);
+
+    $completionData = [];
+    foreach ($chunks as $index => $chunk) {
+      [, $completionData] = $this->putChunkResponse(
+        (string) $data['uploadId'],
+        $index,
+        $chunk,
+        (string) $data['token'],
+        complete: $index === \count($chunks) - 1,
+      );
+    }
+
+    self::assertSame(200, $this->apiRequest('GET', \sprintf('/api/image/%s.png', $completionData['id']), $this->authToken));
+
+    $body = (string) $this->client->getResponse()->getContent();
+    self::assertStringStartsWith("\x89PNG", $body);
+    self::assertStringNotContainsString('Comment', $body);
+    self::assertLessThan($chunkSize, \strlen($body));
+  }
+
+  #[Test]
   public function itReturnsSameImageIdOnIdempotentCompletionReplay(): void {
     $this->authToken = $this->actor('owner');
 

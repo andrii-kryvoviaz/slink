@@ -8,10 +8,8 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Slink\Image\Domain\Exception\DuplicateImageException;
 use Slink\Image\Domain\Repository\ImageRepositoryInterface;
-use Slink\Image\Domain\Service\ImageHashCalculatorInterface;
 use Slink\Image\Domain\Specification\ImageDuplicateSpecification;
 use Slink\Image\Domain\ValueObject\ImageAttributes;
-use Slink\Image\Domain\ValueObject\ImageFile;
 use Slink\Image\Domain\ValueObject\ImageMetadata;
 use Slink\Image\Infrastructure\ReadModel\View\ImageView;
 use Slink\Shared\Domain\ValueObject\ID;
@@ -22,7 +20,6 @@ final class ImageDuplicateSpecificationTest extends TestCase {
   public function itThrowsExceptionWhenDuplicateFoundForSameUser(): void {
     $userId = ID::generate();
     $sha1Hash = 'test_hash';
-    $imageFile = $this->createMockImageFile();
 
     $existingImage = $this->createMockImageView($userId, $sha1Hash);
 
@@ -32,26 +29,19 @@ final class ImageDuplicateSpecificationTest extends TestCase {
       ->with($sha1Hash, $userId)
       ->willReturn($existingImage);
 
-    $hashCalculator = $this->createMock(ImageHashCalculatorInterface::class);
-    $hashCalculator->expects($this->once())
-      ->method('calculateFromImageFile')
-      ->with($imageFile)
-      ->willReturn($sha1Hash);
-
     $configurationProvider = new MemoryProvider(['image.enableDeduplication' => true]);
 
-    $specification = new ImageDuplicateSpecification($repository, $hashCalculator, $configurationProvider);
+    $specification = new ImageDuplicateSpecification($repository, $configurationProvider);
 
     $this->expectException(DuplicateImageException::class);
 
-    $specification->ensureNoDuplicate($imageFile, $userId);
+    $specification->ensureNoDuplicate($this->metadata($sha1Hash), $userId);
   }
 
   #[Test]
   public function itAllowsUploadWhenNoDuplicateFoundForSameUser(): void {
     $userId = ID::generate();
     $sha1Hash = 'test_hash';
-    $imageFile = $this->createMockImageFile();
 
     $repository = $this->createMock(ImageRepositoryInterface::class);
     $repository->expects($this->once())
@@ -59,17 +49,11 @@ final class ImageDuplicateSpecificationTest extends TestCase {
       ->with($sha1Hash, $userId)
       ->willReturn(null);
 
-    $hashCalculator = $this->createMock(ImageHashCalculatorInterface::class);
-    $hashCalculator->expects($this->once())
-      ->method('calculateFromImageFile')
-      ->with($imageFile)
-      ->willReturn($sha1Hash);
-
     $configurationProvider = new MemoryProvider(['image.enableDeduplication' => true]);
 
-    $specification = new ImageDuplicateSpecification($repository, $hashCalculator, $configurationProvider);
+    $specification = new ImageDuplicateSpecification($repository, $configurationProvider);
 
-    $specification->ensureNoDuplicate($imageFile, $userId);
+    $specification->ensureNoDuplicate($this->metadata($sha1Hash), $userId);
 
     // Test passes if no exception is thrown
   }
@@ -77,7 +61,6 @@ final class ImageDuplicateSpecificationTest extends TestCase {
   #[Test]
   public function itAllowsUploadForGuestUserEvenWithSameHash(): void {
     $sha1Hash = 'test_hash';
-    $imageFile = $this->createMockImageFile();
 
     $repository = $this->createMock(ImageRepositoryInterface::class);
     $repository->expects($this->once())
@@ -85,47 +68,46 @@ final class ImageDuplicateSpecificationTest extends TestCase {
       ->with($sha1Hash, null)
       ->willReturn(null);
 
-    $hashCalculator = $this->createMock(ImageHashCalculatorInterface::class);
-    $hashCalculator->expects($this->once())
-      ->method('calculateFromImageFile')
-      ->with($imageFile)
-      ->willReturn($sha1Hash);
-
     $configurationProvider = new MemoryProvider(['image.enableDeduplication' => true]);
 
-    $specification = new ImageDuplicateSpecification($repository, $hashCalculator, $configurationProvider);
+    $specification = new ImageDuplicateSpecification($repository, $configurationProvider);
 
-    $specification->ensureNoDuplicate($imageFile, null);
+    $specification->ensureNoDuplicate($this->metadata($sha1Hash), null);
   }
 
   #[Test]
   public function itSkipsDuplicateCheckWhenDeduplicationIsDisabled(): void {
     $userId = ID::generate();
     $sha1Hash = 'test_hash';
-    $imageFile = $this->createMockImageFile();
 
     $repository = $this->createMock(ImageRepositoryInterface::class);
     $repository->expects($this->never())
       ->method('findBySha1Hash');
 
-    $hashCalculator = $this->createMock(ImageHashCalculatorInterface::class);
-    $hashCalculator->expects($this->once())
-      ->method('calculateFromImageFile')
-      ->with($imageFile)
-      ->willReturn($sha1Hash);
-
     $configurationProvider = new MemoryProvider(['image.enableDeduplication' => false]);
 
-    $specification = new ImageDuplicateSpecification($repository, $hashCalculator, $configurationProvider);
+    $specification = new ImageDuplicateSpecification($repository, $configurationProvider);
 
-    $specification->ensureNoDuplicate($imageFile, $userId);
+    $specification->ensureNoDuplicate($this->metadata($sha1Hash), $userId);
+  }
+
+  #[Test]
+  public function itSkipsDuplicateCheckWhenTheMetadataHasNoHash(): void {
+    $repository = $this->createMock(ImageRepositoryInterface::class);
+    $repository->expects($this->never())
+      ->method('findBySha1Hash');
+
+    $configurationProvider = new MemoryProvider(['image.enableDeduplication' => true]);
+
+    $specification = new ImageDuplicateSpecification($repository, $configurationProvider);
+
+    $specification->ensureNoDuplicate($this->metadata(null), ID::generate());
   }
 
   #[Test]
   public function itDefaultsToEnabledWhenConfigurationIsNull(): void {
     $userId = ID::generate();
     $sha1Hash = 'test_hash';
-    $imageFile = $this->createMockImageFile();
 
     $repository = $this->createMock(ImageRepositoryInterface::class);
     $repository->expects($this->once())
@@ -133,37 +115,25 @@ final class ImageDuplicateSpecificationTest extends TestCase {
       ->with($sha1Hash, $userId)
       ->willReturn(null);
 
-    $hashCalculator = $this->createMock(ImageHashCalculatorInterface::class);
-    $hashCalculator->expects($this->once())
-      ->method('calculateFromImageFile')
-      ->with($imageFile)
-      ->willReturn($sha1Hash);
-
     $configurationProvider = new MemoryProvider(['image.enableDeduplication' => null]);
 
-    $specification = new ImageDuplicateSpecification($repository, $hashCalculator, $configurationProvider);
+    $specification = new ImageDuplicateSpecification($repository, $configurationProvider);
 
-    $specification->ensureNoDuplicate($imageFile, $userId);
-  }
-
-  private function createMockImageFile(): ImageFile {
-    return new ImageFile(
-      pathname: '/tmp/test.jpg',
-      mimeType: 'image/jpeg',
-      extension: 'jpg',
-      size: 1024
-    );
+    $specification->ensureNoDuplicate($this->metadata($sha1Hash), $userId);
   }
 
   private function createMockImageView(ID $userId, string $sha1Hash): ImageView {
     $attributes = ImageAttributes::create('existing.jpg', 'Existing image', true);
-    $metadata = new ImageMetadata(1024, 'image/jpeg', 800, 600, $sha1Hash);
 
     return new ImageView(
       $userId->toString(),
       null,
       $attributes,
-      $metadata
+      $this->metadata($sha1Hash)
     );
+  }
+
+  private function metadata(?string $sha1Hash): ImageMetadata {
+    return new ImageMetadata(1024, 'image/jpeg', 800, 600, $sha1Hash);
   }
 }

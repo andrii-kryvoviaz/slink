@@ -18,7 +18,6 @@ use Slink\Image\Domain\Event\ImageWasTagged;
 use Slink\Image\Domain\Event\ImageWasUntagged;
 use Slink\Image\Domain\Exception\DuplicateImageException;
 use Slink\Image\Domain\ValueObject\ImageAttributes;
-use Slink\Image\Domain\ValueObject\ImageFile;
 use Slink\Image\Domain\ValueObject\ImageMetadata;
 use Slink\Image\Domain\ValueObject\TagSet;
 use Slink\Shared\Domain\AbstractAggregateRoot;
@@ -150,11 +149,10 @@ final class Image extends AbstractAggregateRoot implements OwnerAwareInterface {
     ImageAttributes       $attributes,
     ImageMetadata         $metadata,
     ?ImageCreationContext $context = null,
-    ?ImageFile            $imageFile = null,
     ?License              $license = null
   ): self {
-    if ($imageFile && $context) {
-      $context->duplicateSpecification->ensureNoDuplicate($imageFile, $userId);
+    if ($context) {
+      $context->duplicateSpecification->ensureNoDuplicate($metadata, $userId);
     }
 
     $image = new self($id);
