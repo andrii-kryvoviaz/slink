@@ -1,12 +1,10 @@
 import type { Cookies } from '@sveltejs/kit';
 
-import { SESSION_TTL_SECONDS } from '$app/env/private';
-
 import { type ApiClientType, createApiClient } from '@slink/api/Client';
 import type { LoginResponse } from '@slink/api/Response/Auth/LoginResponse';
 
 import type { CookieManager } from '@slink/lib/auth/CookieManager';
-import { Session } from '@slink/lib/auth/Session';
+import { Session, persistent } from '@slink/lib/auth/Session';
 import type { TokenPair } from '@slink/lib/auth/Type/TokenPair';
 import { parseJwt } from '@slink/lib/auth/parseJwt';
 import { reset } from '@slink/lib/settings/SettingsPolicy';
@@ -34,10 +32,7 @@ export class Auth {
     }: TokenPair & Omit<AuthDependencies, 'fetch'>,
     api: Pick<ApiClientType, 'user'>,
   ) {
-    cookieManager.setCookie('refreshToken', refreshToken, {
-      maxAge: Number(SESSION_TTL_SECONDS),
-      httpOnly: true,
-    });
+    cookieManager.setCookie('refreshToken', refreshToken, persistent());
 
     const response = await api.user.getCurrentUser(accessToken);
     const claims = parseJwt<{ roles: string[] }>(accessToken);
@@ -51,7 +46,7 @@ export class Auth {
     };
 
     const sessionId = await Session.create(cookies, cookieManager);
-    await Session.set(sessionId, { user, accessToken });
+    await Session.set(sessionId, { user, accessToken, refreshToken });
 
     return user;
   }
@@ -60,13 +55,21 @@ export class Auth {
     { accessToken, refreshToken }: TokenPair,
     { cookies, cookieManager }: Omit<AuthDependencies, 'fetch'>,
   ) {
-    cookieManager.setCookie('refreshToken', refreshToken, {
-      maxAge: Number(SESSION_TTL_SECONDS),
-      httpOnly: true,
-    });
+    cookieManager.setCookie('refreshToken', refreshToken, persistent());
 
     const sessionId = await Session.create(cookies, cookieManager);
-    await Session.set(sessionId, { accessToken });
+    await Session.set(sessionId, { accessToken, refreshToken });
+  }
+
+  private static async _revoke(
+    api: Pick<ApiClientType, 'auth'>,
+    refreshToken: string,
+  ) {
+    try {
+      await api.auth.logout(refreshToken);
+    } catch {
+      console.warn('Refresh token has already been invalidated');
+    }
   }
 
   public static async replace(
@@ -125,7 +128,9 @@ export class Auth {
   }: AuthDependencies): Promise<TokenPair | undefined> {
     const api = createApiClient(fetch);
 
-    const refreshToken = cookies.get('refreshToken');
+    const sessionId = cookies.get('sessionId');
+    const session = await Session.get(sessionId);
+    const refreshToken = session?.refreshToken ?? cookies.get('refreshToken');
 
     if (!refreshToken) {
       return;
@@ -134,6 +139,11 @@ export class Auth {
     try {
       const response = await api.auth.refresh(refreshToken);
       const { access_token, refresh_token } = response;
+
+      if (session && !(await Session.get(sessionId))) {
+        await this._revoke(api, refresh_token);
+        return;
+      }
 
       await this._renew(
         { accessToken: access_token, refreshToken: refresh_token },
@@ -155,8 +165,9 @@ export class Auth {
     cookieManager,
     fetch,
   }: AuthDependencies) {
-    const refreshToken = cookies.get('refreshToken');
     const sessionId = cookies.get('sessionId');
+    const session = await Session.get(sessionId);
+    const refreshToken = session?.refreshToken ?? cookies.get('refreshToken');
 
     reset(cookieManager);
 
@@ -174,12 +185,36 @@ export class Auth {
       return;
     }
 
-    const api = createApiClient(fetch);
+    await this._revoke(createApiClient(fetch), refreshToken);
+  }
 
-    try {
-      await api.auth.logout(refreshToken);
-    } catch {
-      console.warn('Refresh token has already been invalidated');
+  public static respond(
+    response: Response,
+    cookieManager: CookieManager,
+  ): Response {
+    const headers = new Headers(response.headers);
+
+    for (const name of ['refreshToken', 'sessionId']) {
+      const value = cookieManager.get(name);
+
+      if (value) {
+        headers.append(
+          'Set-Cookie',
+          cookieManager.serialize(name, value, persistent()),
+        );
+      } else {
+        headers.append(
+          'Set-Cookie',
+          cookieManager.serialize(name, '', persistent(0)),
+        );
+      }
     }
+
+    headers.append('x-auth-refreshed', 'true');
+
+    return new Response(response.body, {
+      status: response.status,
+      headers,
+    });
   }
 }

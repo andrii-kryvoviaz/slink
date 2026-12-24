@@ -3,7 +3,10 @@ import type { Cookies } from '@sveltejs/kit';
 import { browser } from '$app/env';
 import { SESSION_TTL_SECONDS } from '$app/env/private';
 
-import type { CookieManager } from '@slink/lib/auth/CookieManager';
+import type {
+  CookieManager,
+  CookieOptions,
+} from '@slink/lib/auth/CookieManager';
 import { RedisSessionProvider } from '@slink/lib/auth/SessionProvider/RedisSessionProvider';
 import type { SessionProviderInterface } from '@slink/lib/auth/SessionProvider/SessionProviderInterface';
 import type { User } from '@slink/lib/auth/Type/User';
@@ -15,9 +18,14 @@ type SessionItem = {
 
 type SessionData = {
   user: User | null;
+  refreshToken?: string;
 } & Record<string, unknown>;
 
 const timing = { retired: 60 } as const;
+
+export const persistent = (
+  maxAge = Number(SESSION_TTL_SECONDS),
+): CookieOptions => ({ maxAge, httpOnly: true });
 
 const retiredKey = (sessionId: string) => `retired:${sessionId}`;
 
@@ -63,10 +71,7 @@ class SessionManager {
 
     await this._provider.create(sessionId, lifetime);
 
-    cookieManager.setCookie('sessionId', sessionId, {
-      maxAge: lifetime,
-      httpOnly: true,
-    });
+    cookieManager.setCookie('sessionId', sessionId, persistent(lifetime));
 
     return sessionId;
   }

@@ -8,7 +8,9 @@ import { provisionUser } from '../helpers/provisioning';
 import {
   duringSlowRenewal,
   expireToken,
+  owner,
   prepareUpload,
+  refreshTokens,
   renewSlowly,
   renewed,
   revocation,
@@ -36,6 +38,20 @@ async function signInElsewhere({ username, password }: Account) {
   await sleep(1000);
 
   return () => signedIn;
+}
+
+async function signOut(page: Page, { username }: Account) {
+  await page.getByRole('button', { name: username }).click();
+  await page.getByRole('menuitem', { name: 'Sign Out' }).click();
+  await page.waitForURL(LoginPage.URL);
+}
+
+async function sessionCookies(page: Page) {
+  const cookies = await page.context().cookies();
+
+  return cookies
+    .map(({ name }) => name)
+    .filter((name) => ['sessionId', 'refreshToken'].includes(name));
 }
 
 const errors = (page: Page) =>
@@ -103,7 +119,8 @@ test.describe('Session renewal', { tag: '@anonymous' }, () => {
     signIn,
   }) => {
     const user = unique('renew-cancel');
-    await provisionUser(user);
+    const api = await provisionUser(user);
+    const imageId = await api.content.uploadImage();
     const page = await signIn(user);
     const id = (await sessionId(page))!;
 
@@ -113,6 +130,34 @@ test.describe('Session renewal', { tag: '@anonymous' }, () => {
 
     await page.goto(HistoryPage.URL);
     await expect(page).toHaveURL(HistoryPage.URL);
+
+    expireToken(id);
+    await page.goto(HistoryPage.URL);
+    await expect(page).toHaveURL(HistoryPage.URL);
+    await expect(page.locator(`img[src*="${imageId}"]`)).toBeVisible();
+  });
+
+  test('stays signed out when an upload that renewed the session answers after the sign-out', async ({
+    signIn,
+  }) => {
+    const user = unique('renew-out');
+    await provisionUser(user);
+    const page = await signIn(user);
+    const id = (await sessionId(page))!;
+    const account = owner(id);
+    const issued = refreshTokens(account);
+    await page.goto(HistoryPage.URL);
+    await live(page);
+
+    const running = await renewSlowly(page, id);
+    await signOut(page, user);
+    expect(await sessionCookies(page)).toEqual([]);
+
+    const late = await running.finish();
+    expect(late.headers['set-cookie']).toBeUndefined();
+    expect(await sessionCookies(page)).toEqual([]);
+    expect((await page.request.get('/api/user')).status()).toBe(401);
+    expect(refreshTokens(account)).toBe(issued - 1);
   });
 });
 
@@ -258,6 +303,60 @@ test.describe(
       expect(joined.waited).toBeGreaterThan(1500);
       await expect(page).toHaveURL(HistoryPage.URL);
       expect(await renewals()).toBe(1);
+    });
+
+    test('a sign-out during the renewal of a request keeps the browser signed out', async ({
+      signIn,
+    }) => {
+      const user = unique('slow-out');
+      await provisionUser(user);
+      const page = await signIn(user);
+      const id = (await sessionId(page))!;
+      const account = owner(id);
+      const issued = refreshTokens(account);
+      await page.goto(HistoryPage.URL);
+      await live(page);
+      const second = await page.context().newPage();
+      await second.goto('/help/faq');
+      await live(second);
+
+      await duringSlowRenewal(id, async () => {
+        const answered = second.evaluate(async () => {
+          await fetch('/api/user');
+        });
+        await sleep(1000);
+        await signOut(page, user);
+        await answered;
+      });
+
+      expect(await sessionCookies(page)).toEqual([]);
+      expect((await page.request.get('/api/user')).status()).toBe(401);
+      expect(refreshTokens(account)).toBe(issued - 1);
+    });
+
+    test('a sign-out during the renewal of a full page load keeps the browser signed out', async ({
+      signIn,
+    }) => {
+      const user = unique('slow-out-load');
+      await provisionUser(user);
+      const page = await signIn(user);
+      const id = (await sessionId(page))!;
+      const account = owner(id);
+      const issued = refreshTokens(account);
+      const second = await page.context().newPage();
+      await second.goto('/help/faq');
+      await live(second);
+
+      await duringSlowRenewal(id, async () => {
+        const loaded = page.goto(HistoryPage.URL);
+        await sleep(1000);
+        await signOut(second, user);
+        await loaded;
+      });
+
+      expect(await sessionCookies(page)).toEqual([]);
+      expect((await page.request.get('/api/user')).status()).toBe(401);
+      expect(refreshTokens(account)).toBe(issued - 1);
     });
 
     test('a renewal that is refused in the end leads to the login page once', async ({

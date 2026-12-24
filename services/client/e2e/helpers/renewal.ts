@@ -25,7 +25,7 @@ export async function sessionId(page: Page) {
 }
 
 function stored(id: string) {
-  return JSON.parse(container('redis-cli', 'get', `session:${id}`));
+  return JSON.parse(container('redis-cli', 'get', `session:${id}`) || 'null');
 }
 
 export function expireToken(id: string) {
@@ -41,7 +41,22 @@ export function expireToken(id: string) {
 }
 
 export function renewed(id: string) {
-  return stored(id).data.accessToken !== 'expired';
+  const session = stored(id);
+
+  return session !== null && session.data.accessToken !== 'expired';
+}
+
+export function owner(id: string): string {
+  return stored(id).data.user.id;
+}
+
+export function refreshTokens(user: string) {
+  const [count] = slink(
+    'dbal:run-sql',
+    `SELECT COUNT(*) FROM refresh_token WHERE user_uuid = '${user}'`,
+  ).match(/^\s*\d+\s*$/m)!;
+
+  return Number(count);
 }
 
 export async function sendSlowly(
@@ -163,7 +178,7 @@ async function watchRenewals(id: string) {
 }
 
 export function revocation(id: string) {
-  return `DELETE FROM refresh_token WHERE user_uuid = '${stored(id).data.user.id}'`;
+  return `DELETE FROM refresh_token WHERE user_uuid = '${owner(id)}'`;
 }
 
 export async function duringSlowRenewal<T>(

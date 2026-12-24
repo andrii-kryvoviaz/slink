@@ -3,7 +3,6 @@ import type { Handle } from '@sveltejs/kit/hooks';
 import { Auth } from '@slink/lib/auth/Auth';
 import { Session } from '@slink/lib/auth/Session';
 
-import { getResponseWithCookies } from '@slink/utils/http/cookie';
 import { authRoutes } from '@slink/utils/url/routes/auth';
 
 import { ApiRequestBuilder } from './ApiRequestBuilder';
@@ -22,11 +21,16 @@ export const ApiProxy = (options: ApiOptions): Handle => {
   const tokenManager = TokenRefreshManager.getInstance();
   return async ({ event, resolve }) => {
     const { url, fetch, cookies, locals } = event;
-    const { globalSettings } = locals;
 
     const sessionId = cookies.get('sessionId');
     const session = await Session.get(sessionId);
     locals.user = session?.user ?? null;
+
+    const ended = async (): Promise<boolean> => {
+      const currentId = cookies.get('sessionId');
+
+      return currentId !== undefined && !(await Session.get(currentId));
+    };
 
     const pathRegex = new RegExp(`^(${options.registeredPaths.join('|')})`);
 
@@ -40,7 +44,7 @@ export const ApiProxy = (options: ApiOptions): Handle => {
 
       if (
         page.headers.has('set-cookie') &&
-        (await Session.retired(sessionId))
+        ((await Session.retired(sessionId)) || (session && (await ended())))
       ) {
         page.headers.delete('set-cookie');
       }
@@ -62,15 +66,11 @@ export const ApiProxy = (options: ApiOptions): Handle => {
     };
 
     const settle = async (response: Response): Promise<Response> => {
-      if (await Session.retired(sessionId)) {
+      if ((await Session.retired(sessionId)) || (await ended())) {
         return response;
       }
 
-      return getResponseWithCookies({
-        response,
-        cookies,
-        requireSsl: globalSettings?.access?.requireSsl ?? false,
-      });
+      return Auth.respond(response, locals.cookies);
     };
 
     const accessToken = session?.accessToken as string | undefined;

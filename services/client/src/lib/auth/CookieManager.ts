@@ -25,15 +25,15 @@ export class CookieManager {
     value: string,
     options: CookieOptions = {},
   ): void {
-    const cookieOptions: Parameters<Cookies['set']>[2] = {
-      sameSite: options.sameSite ?? 'lax',
-      path: options.path ?? '/',
-      secure: this.requireSsl ? true : options.secure,
-      httpOnly: options.httpOnly,
-      maxAge: options.maxAge,
-    };
+    this._cookies.set(name, value, this._attributes(options));
+  }
 
-    this._cookies.set(name, value, cookieOptions);
+  public serialize(
+    name: string,
+    value: string,
+    options: CookieOptions = {},
+  ): string {
+    return this._cookies.serialize(name, value, this._attributes(options));
   }
 
   public deleteCookie(
@@ -51,5 +51,15 @@ export class CookieManager {
 
   public use<K extends string>(policy: CookiePolicy<K>): ScopedCookies<K> {
     return new ScopedCookies(this, policy);
+  }
+
+  private _attributes(options: CookieOptions): Parameters<Cookies['set']>[2] {
+    return {
+      sameSite: options.sameSite ?? 'lax',
+      path: options.path ?? '/',
+      secure: this.requireSsl ? true : options.secure,
+      httpOnly: options.httpOnly,
+      maxAge: options.maxAge,
+    };
   }
 }
