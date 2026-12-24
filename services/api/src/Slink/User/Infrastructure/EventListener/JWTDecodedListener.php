@@ -5,25 +5,22 @@ declare(strict_types=1);
 namespace Slink\User\Infrastructure\EventListener;
 
 use Lexik\Bundle\JWTAuthenticationBundle\Event\JWTDecodedEvent;
-use Slink\User\Application\Service\UserRoleManagerInterface;
+use Slink\User\Application\Service\TokenRevocationInterface;
+use Slink\User\Infrastructure\Auth\JwtAuthProvider;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 
 final readonly class JWTDecodedListener {
   
   public function __construct(
-    private UserRoleManagerInterface $userRoleManager
+    private TokenRevocationInterface $revocation
   ) {}
   
   #[AsEventListener(event: 'lexik_jwt_authentication.on_jwt_decoded')]
   public function onTokenDecoded(JWTDecodedEvent $event): void
   {
-    ['iat' => $iat, 'uuid' => $uuid] = $event->getPayload();
+    ['uuid' => $uuid, JwtAuthProvider::VERSION_CLAIM => $version] = $event->getPayload() + [JwtAuthProvider::VERSION_CLAIM => null];
 
-    if (!\is_int($iat)) {
-      return;
-    }
-
-    if ($this->userRoleManager->getPermissionsVersion($uuid)->invalidates($iat)) {
+    if ($this->revocation->isRevoked($uuid, $version)) {
       $event->markAsInvalid();
     }
   }

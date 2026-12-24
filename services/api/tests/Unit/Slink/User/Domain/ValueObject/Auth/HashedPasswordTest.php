@@ -6,6 +6,7 @@ namespace Unit\Slink\User\Domain\ValueObject\Auth;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use Slink\User\Domain\Exception\InvalidPasswordException;
 use Slink\User\Domain\ValueObject\Auth\HashedPassword;
@@ -95,6 +96,33 @@ final class HashedPasswordTest extends TestCase {
     $this->assertTrue($hashedPassword->match('MyPassword123'));
     $this->assertFalse($hashedPassword->match('mypassword123'));
     $this->assertFalse($hashedPassword->match('MYPASSWORD123'));
+  }
+
+  #[Test]
+  #[TestWith([''])]
+  #[TestWith(['!'])]
+  #[TestWith(['*0'])]
+  #[TestWith([self::VALID_PASSWORD])]
+  public function itNeverMatchesWithoutAPassword(string $password): void {
+    $this->assertFalse(HashedPassword::none()->match($password));
+  }
+
+  #[Test]
+  public function itEqualsOnlyTheSameHash(): void {
+    $password = HashedPassword::encode(self::VALID_PASSWORD);
+
+    $this->assertTrue($password->equals(HashedPassword::fromHash($password->toString())));
+    $this->assertFalse($password->equals(HashedPassword::encode(self::VALID_PASSWORD)));
+    $this->assertFalse($password->equals(HashedPassword::none()));
+    $this->assertFalse($password->equals(null));
+  }
+
+  #[Test]
+  public function itExistsUnlessTheStoredValueIsEmpty(): void {
+    $this->assertSame('', HashedPassword::none()->toString());
+    $this->assertFalse(HashedPassword::none()->exists());
+    $this->assertFalse(HashedPassword::fromHash('')->exists());
+    $this->assertTrue(HashedPassword::encode(self::VALID_PASSWORD)->exists());
   }
 
   #[Test]

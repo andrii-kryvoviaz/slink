@@ -36,6 +36,32 @@ final readonly class OAuthIdentity extends AbstractValueObject {
     );
   }
 
+  /**
+   * @param array{subject: string, email: ?string, displayName: string, emailVerified: bool, preferredUsername: ?string} $payload
+   */
+  public static function fromPayload(array $payload): self {
+    return new self(
+      OAuthSubject::fromKey($payload['subject']),
+      Email::fromStringOrNull($payload['email']),
+      DisplayName::fromString($payload['displayName']),
+      $payload['emailVerified'],
+      $payload['preferredUsername'],
+    );
+  }
+
+  /**
+   * @return array{subject: string, email: ?string, displayName: string, emailVerified: bool, preferredUsername: ?string}
+   */
+  public function toPayload(): array {
+    return [
+      'subject' => $this->subject->toKey(),
+      'email' => $this->email?->toString(),
+      'displayName' => $this->displayName->toString(),
+      'emailVerified' => $this->emailVerified,
+      'preferredUsername' => $this->preferredUsername,
+    ];
+  }
+
   public function getSubject(): OAuthSubject {
     return $this->subject;
   }

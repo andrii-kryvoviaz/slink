@@ -17,6 +17,10 @@ type SessionData = {
   user: User | null;
 } & Record<string, unknown>;
 
+const timing = { retired: 60 } as const;
+
+const retiredKey = (sessionId: string) => `retired:${sessionId}`;
+
 class SessionManager {
   private static _instance: SessionManager;
 
@@ -102,6 +106,28 @@ class SessionManager {
       session,
       ttl ?? Number(SESSION_TTL_SECONDS),
     );
+  }
+
+  public async retired(sessionId: string | undefined): Promise<boolean> {
+    if (!sessionId) return false;
+
+    return (await this._provider.get<true>(retiredKey(sessionId))) ?? false;
+  }
+
+  public async rotate(
+    cookies: Cookies,
+    cookieManager: CookieManager,
+    data: Partial<SessionData> = {},
+  ) {
+    const retiredId = cookies.get('sessionId');
+
+    if (retiredId) {
+      await this._provider.set(retiredKey(retiredId), true, timing.retired);
+    }
+
+    await this.destroy(cookies, cookieManager);
+    const sessionId = await this.create(cookies, cookieManager);
+    await this.set(sessionId, data);
   }
 
   public async destroy(cookies: Cookies, cookieManager: CookieManager) {

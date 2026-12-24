@@ -19,6 +19,7 @@ msgstr "An error occurred. Please try again later."
 #: src/routes/preferences/+page.server.ts
 #: src/routes/profile/(auth)/login/+page.server.ts
 #: src/routes/profile/(auth)/signup/+page.server.ts
+#: src/routes/profile/(auth)/sso/link/[id]/+page.server.ts
 #: src/routes/profile/+page.server.ts
 #: src/routes/profile/+page.server.ts
 msgid "Something went wrong. Please try again later."
@@ -1682,6 +1683,7 @@ msgstr "Authentication username"
 #: src/feature/Share/Locked/PasswordPrompt.svelte
 #: src/routes/profile/(auth)/login/+page.svelte
 #: src/routes/profile/(auth)/signup/+page.svelte
+#: src/routes/profile/(auth)/sso/link/[id]/+page.svelte
 msgid "Password"
 msgstr "Password"
 
@@ -2667,6 +2669,7 @@ msgid "Enter your email or username"
 msgstr "Enter your email or username"
 
 #: src/routes/profile/(auth)/login/+page.svelte
+#: src/routes/profile/(auth)/sso/link/[id]/+page.svelte
 msgid "Enter your password"
 msgstr "Enter your password"
 
@@ -5114,3 +5117,29 @@ msgstr "Sign in with the provider, then try again."
 #: src/lib/auth/sso.language.ts
 msgid "Access wasn't granted. Please try again and allow access."
 msgstr "Access wasn't granted. Please try again and allow access."
+
+#: src/routes/profile/(auth)/sso/link/[id]/+page.svelte
+#: src/routes/profile/(auth)/sso/link/[id]/+page.svelte
+msgid "Link your account"
+msgstr "Link your account"
+
+#: src/routes/profile/(auth)/sso/link/[id]/+page.svelte
+msgid "Link and continue"
+msgstr "Link and continue"
+
+#: src/routes/profile/(auth)/sso/link/[id]/+page.svelte
+msgid "Enter the password of that account to link it to your SSO sign-in. You only do this once."
+msgstr "Enter the password of that account to link it to your SSO sign-in. You only do this once."
+
+#: src/routes/profile/(auth)/sso/link/[id]/+page.svelte
+msgid "Cancel and go back to sign in"
+msgstr "Cancel and go back to sign in"
+
+#. 0: data.email
+#: src/routes/profile/(auth)/sso/link/[id]/+page.svelte
+msgid "An account with the email {0} already exists"
+msgstr "An account with the email {0} already exists"
+
+#: src/routes/profile/(auth)/sso/link/[id]/+page.svelte
+msgid "If you don't know it, ask an administrator to reset it."
+msgstr "If you don't know it, ask an administrator to reset it."

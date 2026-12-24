@@ -6,16 +6,20 @@ namespace Unit\Slink\User\Application\Command\SignIn;
 
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use Slink\Shared\Domain\Exception\Date\DateTimeException;
 use Slink\User\Application\Command\SignIn\SignInCommand;
 use Slink\User\Application\Command\SignIn\SignInHandler;
+use Slink\User\Application\Service\Session;
 use Slink\User\Domain\Contracts\AuthProviderInterface;
 use Slink\User\Domain\Enum\UserStatus;
 use Slink\User\Domain\Exception\InvalidCredentialsException;
 use Slink\User\Domain\RefreshTokenSet;
+use Slink\User\Domain\Repository\UserRepositoryInterface;
 use Slink\User\Domain\Repository\UserStoreRepositoryInterface;
 use Slink\User\Domain\User;
+use Slink\User\Domain\ValueObject\Auth\HashedPassword;
 use Slink\User\Domain\ValueObject\Auth\TokenPair;
 use Slink\User\Domain\ValueObject\Email;
 use Slink\User\Domain\ValueObject\Username;
@@ -34,7 +38,7 @@ final class SignInHandlerTest extends TestCase {
     $user->method('getStatus')->willReturn(UserStatus::Active);
     $user->expects($this->once())
       ->method('signIn')
-      ->with('password123');
+      ->with($this->callback(fn (HashedPassword $verified): bool => $verified->match('password123')));
 
     $refreshTokenSet = $this->createStub(RefreshTokenSet::class);
     $this->setPrivateProperty($user, 'refreshToken', $refreshTokenSet);
@@ -48,7 +52,7 @@ final class SignInHandlerTest extends TestCase {
     $authProvider = $this->createStub(AuthProviderInterface::class);
     $authProvider->method('generateTokenPair')->willReturn($tokenPair);
 
-    $handler = new SignInHandler($userStore, $authProvider);
+    $handler = $this->createHandler($userStore, $authProvider);
 
     $command = new SignInCommand('testuser', 'password123');
     $handler($command);
@@ -77,7 +81,7 @@ final class SignInHandlerTest extends TestCase {
       ->with($user)
       ->willReturn($tokenPair);
 
-    $handler = new SignInHandler($userStore, $authProvider);
+    $handler = $this->createHandler($userStore, $authProvider);
 
     $command = new SignInCommand('test@example.com', 'password123');
     $result = $handler($command);
@@ -108,7 +112,7 @@ final class SignInHandlerTest extends TestCase {
       ->with($user)
       ->willReturn($tokenPair);
 
-    $handler = new SignInHandler($userStore, $authProvider);
+    $handler = $this->createHandler($userStore, $authProvider);
 
     $command = new SignInCommand('testuser', 'password123');
     $result = $handler($command);
@@ -130,7 +134,7 @@ final class SignInHandlerTest extends TestCase {
 
     $authProvider = $this->createStub(AuthProviderInterface::class);
 
-    $handler = new SignInHandler($userStore, $authProvider);
+    $handler = $this->createHandler($userStore, $authProvider);
 
     $command = new SignInCommand('testuser', 'password123');
     $handler($command);
@@ -150,7 +154,7 @@ final class SignInHandlerTest extends TestCase {
 
     $authProvider = $this->createStub(AuthProviderInterface::class);
 
-    $handler = new SignInHandler($userStore, $authProvider);
+    $handler = $this->createHandler($userStore, $authProvider);
 
     $command = new SignInCommand('testuser', 'password123');
     $handler($command);
@@ -170,7 +174,7 @@ final class SignInHandlerTest extends TestCase {
 
     $authProvider = $this->createStub(AuthProviderInterface::class);
 
-    $handler = new SignInHandler($userStore, $authProvider);
+    $handler = $this->createHandler($userStore, $authProvider);
 
     $command = new SignInCommand('testuser', 'password123');
     $handler($command);
@@ -190,7 +194,7 @@ final class SignInHandlerTest extends TestCase {
 
     $authProvider = $this->createStub(AuthProviderInterface::class);
 
-    $handler = new SignInHandler($userStore, $authProvider);
+    $handler = $this->createHandler($userStore, $authProvider);
 
     $command = new SignInCommand('testuser', 'password123');
     $handler($command);
@@ -205,10 +209,53 @@ final class SignInHandlerTest extends TestCase {
 
     $authProvider = $this->createStub(AuthProviderInterface::class);
 
-    $handler = new SignInHandler($userStore, $authProvider);
+    $handler = $this->createHandler($userStore, $authProvider);
 
     $command = new SignInCommand('nonexistent', 'password123');
     $handler($command);
+  }
+
+  #[Test]
+  #[TestWith(['somebody-elses-password'])]
+  #[TestWith([null])]
+  public function itNeverLoadsTheUserWithoutTheRightPassword(?string $current): void {
+    $userStore = $this->createMock(UserStoreRepositoryInterface::class);
+    $userStore->expects($this->never())->method('getByUsername');
+
+    $handler = $this->createHandler($userStore, $this->createStub(AuthProviderInterface::class), $current);
+
+    $this->expectException(InvalidCredentialsException::class);
+    $handler(new SignInCommand('testuser', 'password123'));
+  }
+
+  #[Test]
+  public function itRefusesAPasswordThatWasReplacedBeforeTheUserWasLoaded(): void {
+    $user = $this->createStub(User::class);
+    $user->method('getStatus')->willReturn(UserStatus::Active);
+    $user->method('signIn')->willThrowException(new InvalidCredentialsException());
+
+    $userStore = $this->createMock(UserStoreRepositoryInterface::class);
+    $userStore->expects($this->once())->method('getByUsername')->willReturn($user);
+    $userStore->expects($this->never())->method('store');
+
+    $authProvider = $this->createMock(AuthProviderInterface::class);
+    $authProvider->expects($this->never())->method('generateTokenPair');
+
+    $handler = $this->createHandler($userStore, $authProvider);
+
+    $this->expectException(InvalidCredentialsException::class);
+    $handler(new SignInCommand('testuser', 'password123'));
+  }
+
+  private function createHandler(
+    UserStoreRepositoryInterface $userStore,
+    AuthProviderInterface $authProvider,
+    ?string $password = 'password123',
+  ): SignInHandler {
+    $userRepository = $this->createStub(UserRepositoryInterface::class);
+    $userRepository->method('findPassword')->willReturn($password === null ? null : HashedPassword::encode($password));
+
+    return new SignInHandler($userRepository, $userStore, new Session($userStore, $authProvider));
   }
 
   private function createMockTokenPair(): TokenPair {

@@ -19,6 +19,7 @@ msgstr "Ocurrió un error. Por favor, inténtalo de nuevo más tarde."
 #: src/routes/preferences/+page.server.ts
 #: src/routes/profile/(auth)/login/+page.server.ts
 #: src/routes/profile/(auth)/signup/+page.server.ts
+#: src/routes/profile/(auth)/sso/link/[id]/+page.server.ts
 #: src/routes/profile/+page.server.ts
 #: src/routes/profile/+page.server.ts
 msgid "Something went wrong. Please try again later."
@@ -1682,6 +1683,7 @@ msgstr "Usuario de autenticación"
 #: src/feature/Share/Locked/PasswordPrompt.svelte
 #: src/routes/profile/(auth)/login/+page.svelte
 #: src/routes/profile/(auth)/signup/+page.svelte
+#: src/routes/profile/(auth)/sso/link/[id]/+page.svelte
 msgid "Password"
 msgstr "Contraseña"
 
@@ -2667,6 +2669,7 @@ msgid "Enter your email or username"
 msgstr "Ingresa tu correo electrónico o nombre de usuario"
 
 #: src/routes/profile/(auth)/login/+page.svelte
+#: src/routes/profile/(auth)/sso/link/[id]/+page.svelte
 msgid "Enter your password"
 msgstr "Ingresa tu contraseña"
 
@@ -5121,3 +5124,29 @@ msgstr "Inicia sesión en el proveedor e inténtalo de nuevo."
 #: src/lib/auth/sso.language.ts
 msgid "Access wasn't granted. Please try again and allow access."
 msgstr "No se concedió el acceso. Inténtalo de nuevo y permite el acceso."
+
+#: src/routes/profile/(auth)/sso/link/[id]/+page.svelte
+#: src/routes/profile/(auth)/sso/link/[id]/+page.svelte
+msgid "Link your account"
+msgstr "Vincula tu cuenta"
+
+#: src/routes/profile/(auth)/sso/link/[id]/+page.svelte
+msgid "Link and continue"
+msgstr "Vincular y continuar"
+
+#: src/routes/profile/(auth)/sso/link/[id]/+page.svelte
+msgid "Enter the password of that account to link it to your SSO sign-in. You only do this once."
+msgstr "Ingresa la contraseña de esa cuenta para vincularla a tu inicio de sesión con SSO. Solo tienes que hacerlo una vez."
+
+#: src/routes/profile/(auth)/sso/link/[id]/+page.svelte
+msgid "Cancel and go back to sign in"
+msgstr "Cancelar y volver al inicio de sesión"
+
+#. 0: data.email
+#: src/routes/profile/(auth)/sso/link/[id]/+page.svelte
+msgid "An account with the email {0} already exists"
+msgstr "Ya existe una cuenta con el correo electrónico {0}"
+
+#: src/routes/profile/(auth)/sso/link/[id]/+page.svelte
+msgid "If you don't know it, ask an administrator to reset it."
+msgstr "Si no la sabes, pide a un administrador que la restablezca."

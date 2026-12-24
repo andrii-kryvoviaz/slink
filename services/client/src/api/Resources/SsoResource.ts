@@ -13,11 +13,19 @@ const authorization = z.object({
   state: z.string(),
 });
 const approval = z.object({ approval_required: z.literal(true), userId: id });
-const token = z.union([login, approval]);
+const link = z.object({
+  link_required: z.literal(true),
+  token: z.string(),
+  email: z.string(),
+});
+const session = z.union([login, approval]);
+const token = z.union([login, approval, link]);
 
 export type SsoProvider = z.infer<typeof provider>;
 export type SsoAuthorizeResponse = z.infer<typeof authorization>;
 export type SsoApprovalRequired = z.infer<typeof approval>;
+export type SsoLinkRequired = z.infer<typeof link>;
+export type SsoSessionResponse = z.infer<typeof session>;
 export type SsoTokenResponse = z.infer<typeof token>;
 
 export class SsoResource extends AbstractResource {
@@ -39,5 +47,9 @@ export class SsoResource extends AbstractResource {
     iss: string | null;
   }) {
     return this.post('/auth/sso/token', { response: token, json: data });
+  }
+
+  public link(data: { token: string; password: string }) {
+    return this.post('/auth/sso/link', { response: session, json: data });
   }
 }

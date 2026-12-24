@@ -15,6 +15,8 @@ use Slink\User\Domain\Context\UserCreationContext;
 use Slink\User\Domain\Contracts\OAuthProviderProfile;
 use Slink\User\Domain\Enum\ApprovalPolicy;
 use Slink\User\Domain\Enum\RegistrationPolicy;
+use Slink\User\Domain\Event\OAuth\OAuthAccountWasLinked;
+use Slink\User\Domain\Event\UserWasCreated;
 use Slink\User\Domain\Factory\OAuthUserFactory;
 use Slink\User\Domain\Factory\UserFactory;
 use Slink\User\Domain\Service\UsernameGeneratorInterface;
@@ -47,6 +49,10 @@ final class OAuthUserFactoryTest extends TestCase {
     $result = $factory->create($identity);
 
     $this->assertInstanceOf(User::class, $result);
+    [$created, $linked] = $result->releaseEvents();
+    $this->assertInstanceOf(UserWasCreated::class, $created);
+    $this->assertFalse($created->credentials->password->exists());
+    $this->assertInstanceOf(OAuthAccountWasLinked::class, $linked);
   }
 
   #[Test]

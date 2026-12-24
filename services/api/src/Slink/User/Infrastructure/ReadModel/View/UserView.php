@@ -85,6 +85,9 @@ class UserView extends AbstractView {
   public function getUuid(): string {
     return $this->uuid;
   }
+
+  #[ORM\Column(type: 'integer', options: ['default' => 0])]
+  protected int $tokenVersion = 0;
   
   /**
    * @return string|null
@@ -155,6 +158,7 @@ class UserView extends AbstractView {
    */
   public function setStatus(UserStatus $status): void {
     $this->status = $status;
+    $this->revokeTokens();
   }
   
   /**
@@ -163,6 +167,7 @@ class UserView extends AbstractView {
    */
   public function addRole(UserRoleView $role): void {
     $this->roles?->add($role);
+    $this->revokeTokens();
   }
   
   /**
@@ -171,6 +176,7 @@ class UserView extends AbstractView {
    */
   public function removeRole(UserRoleView $role): void {
     $this->roles?->removeElement($role);
+    $this->revokeTokens();
   }
   
   /**
@@ -193,6 +199,7 @@ class UserView extends AbstractView {
    */
   public function setPassword(HashedPassword $password): void {
     $this->password = $password;
+    $this->revokeTokens();
   }
   
   /**
@@ -209,5 +216,9 @@ class UserView extends AbstractView {
   public function revokeIdentity(): void {
     $this->email = null;
     $this->username = null;
+  }
+
+  private function revokeTokens(): void {
+    $this->tokenVersion = random_int(1, PHP_INT_MAX);
   }
 }

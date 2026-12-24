@@ -29,7 +29,7 @@ use Slink\User\Infrastructure\ReadModel\View\OAuthProviderView;
 final class OAuthUserResolverTest extends TestCase {
 
   #[Test]
-  public function itReturnsUserWithoutClaimingWhenOauthLinkExists(): void {
+  public function itReturnsUserWithItsPasswordKeptWhenOauthLinkExists(): void {
     $userId = ID::generate();
     $subject = $this->createStub(OAuthSubject::class);
     $identity = $this->createStub(OAuthIdentity::class);
@@ -39,7 +39,7 @@ final class OAuthUserResolverTest extends TestCase {
     $existingLink->method('getUserId')->willReturn($userId->toString());
 
     $user = $this->createMock(User::class);
-    $user->expects($this->never())->method('claim');
+    $user->expects($this->never())->method('resetPassword');
 
     $resolver = $this->createResolver(
       linkConfig: function (OAuthLinkRepositoryInterface&MockObject $repo) use ($subject, $existingLink) {
@@ -62,7 +62,7 @@ final class OAuthUserResolverTest extends TestCase {
   }
 
   #[Test]
-  public function itClaimsExistingUserWhenEmailMatches(): void {
+  public function itReturnsTheExistingUserWithItsPasswordKeptWhenEmailMatches(): void {
     $existingUserId = Uuid::uuid4();
     $email = Email::fromString('existing@example.com');
     $subject = $this->createStub(OAuthSubject::class);
@@ -73,7 +73,7 @@ final class OAuthUserResolverTest extends TestCase {
     $identity->method('isEmailVerified')->willReturn(true);
 
     $user = $this->createMock(User::class);
-    $user->expects($this->once())->method('claim');
+    $user->expects($this->never())->method('resetPassword');
 
     $resolver = $this->createResolver(
       linkConfig: function (OAuthLinkRepositoryInterface&MockObject $repo) {

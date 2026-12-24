@@ -153,13 +153,14 @@ final class LocalAuthDisabledTest extends HttpTestCase {
   }
 
   #[Test]
-  public function itStillSignsInAnExistingUserThroughSso(): void {
+  public function itAsksAnExistingUserForThePasswordBeforeLinkingSso(): void {
     $this->createUser(self::USER_EMAIL, self::USER_NAME, self::PASSWORD);
     $this->stubIdentity(self::USER_EMAIL);
     $this->switchLocalAuthOff();
 
     self::assertSame(200, $this->ssoSignIn(self::PROVIDER_SLUG));
-    self::assertNotEmpty($this->responsePayload()['access_token'] ?? null);
+    self::assertTrue($this->responsePayload()['link_required'] ?? null);
+    self::assertArrayNotHasKey('access_token', $this->responsePayload());
     self::assertSame(1, $this->countRowsByColumn('user', 'email', self::USER_EMAIL));
   }
 

@@ -8,22 +8,30 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
+use Slink\Shared\Domain\ValueObject\ID;
 use Slink\User\Application\Command\SsoSignIn\SsoSignInCommand;
 use Slink\User\Application\Command\SsoSignIn\SsoSignInHandler;
 use Slink\User\Application\Service\OAuthUserResolverInterface;
+use Slink\User\Application\Service\Session;
 use Slink\User\Domain\Contracts\AuthProviderInterface;
 use Slink\User\Domain\Contracts\OAuthAdapterInterface;
+use Slink\User\Domain\Contracts\OAuthLinkManagerInterface;
 use Slink\User\Domain\Contracts\OAuthStateManagerInterface;
 use Slink\User\Domain\Enum\UserStatus;
 use Slink\User\Domain\Exception\InvalidCredentialsException;
+use Slink\User\Domain\Exception\OAuthLinkRequiredException;
 use Slink\User\Domain\Exception\UserPendingApprovalException;
 use Slink\User\Domain\RefreshTokenSet;
+use Slink\User\Domain\Repository\UserRepositoryInterface;
 use Slink\User\Domain\Repository\UserStoreRepositoryInterface;
 use Slink\User\Domain\User;
 use Slink\User\Domain\ValueObject\Auth\TokenPair;
+use Slink\User\Domain\ValueObject\Email;
 use Slink\User\Domain\ValueObject\OAuth\AuthorizationRequest;
+use Slink\User\Domain\ValueObject\OAuth\LinkToken;
 use Slink\User\Domain\ValueObject\OAuth\OAuthContext;
 use Slink\User\Domain\ValueObject\OAuth\OAuthIdentity;
+use Slink\User\Domain\ValueObject\OAuth\PendingLink;
 use Slink\User\Domain\ValueObject\OAuth\PkceChallenge;
 use Slink\User\Domain\ValueObject\OAuth\ProviderSlug;
 use Slink\User\Domain\ValueObject\OAuth\RedirectUri;
@@ -42,6 +50,7 @@ final class SsoSignInHandlerTest extends TestCase {
 
     $user = $this->createMock(User::class);
     $user->method('getStatus')->willReturn(UserStatus::Active);
+    $user->method('needsConfirmation')->willReturn(false);
     $user->method('getIdentifier')->willReturn('user-id-123');
     $user->expects($this->once())->method('link')->with($identity);
     $user->expects($this->once())->method('authenticate');
@@ -60,7 +69,7 @@ final class SsoSignInHandlerTest extends TestCase {
       ->with($user)
       ->willReturn($tokenPair);
 
-    $handler = new SsoSignInHandler($oauthAdapter, $this->createStateManager(), $userResolver, $userStore, $authProvider, $this->createStub(LoggerInterface::class));
+    $handler = $this->createHandler($oauthAdapter, $userResolver, $userStore, $authProvider);
 
     $command = new SsoSignInCommand('auth-code-xyz', 'state-abc', self::VERIFIER);
 
@@ -75,6 +84,7 @@ final class SsoSignInHandlerTest extends TestCase {
 
     $user = $this->createStub(User::class);
     $user->method('getStatus')->willReturn(UserStatus::Inactive);
+    $user->method('needsConfirmation')->willReturn(false);
     $user->method('getIdentifier')->willReturn('user-id-456');
 
     [$oauthAdapter, $userResolver, $userStore, $authProvider] = $this->createMockDependencies($identity, $user);
@@ -83,7 +93,7 @@ final class SsoSignInHandlerTest extends TestCase {
 
     $authProvider->expects($this->never())->method('generateTokenPair');
 
-    $handler = new SsoSignInHandler($oauthAdapter, $this->createStateManager(), $userResolver, $userStore, $authProvider, $this->createStub(LoggerInterface::class));
+    $handler = $this->createHandler($oauthAdapter, $userResolver, $userStore, $authProvider);
 
     $command = new SsoSignInCommand('auth-code-xyz', 'state-abc', self::VERIFIER);
 
@@ -106,13 +116,69 @@ final class SsoSignInHandlerTest extends TestCase {
 
     $authProvider->expects($this->never())->method('generateTokenPair');
 
-    $handler = new SsoSignInHandler($oauthAdapter, $this->createStateManager(), $userResolver, $userStore, $authProvider, $this->createStub(LoggerInterface::class));
+    $handler = $this->createHandler($oauthAdapter, $userResolver, $userStore, $authProvider);
 
     $command = new SsoSignInCommand('auth-code-xyz', 'state-abc', self::VERIFIER);
 
     $this->expectException(InvalidCredentialsException::class);
 
     $handler($command);
+  }
+
+  #[Test]
+  public function itAsksForConfirmationInsteadOfChangingAnUnlinkedAccount(): void {
+    $userId = ID::generate();
+    $identity = $this->createMockIdentity();
+    $token = LinkToken::generate();
+    $email = Email::fromString('owner@local.test');
+
+    $user = $this->createMock(User::class);
+    $user->method('getStatus')->willReturn(UserStatus::Active);
+    $user->method('getIdentifier')->willReturn($userId->toString());
+    $user->method('getEmail')->willReturn($email);
+    $user->expects($this->once())->method('needsConfirmation')->with($identity)->willReturn(true);
+    $user->expects($this->never())->method('link');
+
+    [$oauthAdapter, $userResolver, $userStore, $authProvider] = $this->createMockDependencies($identity, $user);
+    $userStore->expects($this->never())->method('store');
+    $authProvider->expects($this->never())->method('generateTokenPair');
+
+    $linkManager = $this->createMock(OAuthLinkManagerInterface::class);
+    $linkManager->expects($this->once())
+      ->method('store')
+      ->with($this->callback(fn (PendingLink $link): bool => $link->getUserId()->toString() === $userId->toString() && $link->getIdentity() === $identity))
+      ->willReturn($token);
+
+    $handler = $this->createHandler($oauthAdapter, $userResolver, $userStore, $authProvider, $linkManager);
+
+    try {
+      $handler(new SsoSignInCommand('auth-code-xyz', 'state-abc', self::VERIFIER));
+      $this->fail('An unlinked account was signed in without confirmation');
+    } catch (OAuthLinkRequiredException $exception) {
+      $this->assertSame($token, $exception->getToken());
+      $this->assertSame($email, $exception->getEmail());
+      $this->assertStringNotContainsString($token->toString(), $exception->getMessage());
+      $this->assertStringNotContainsString($email->toString(), $exception->getMessage());
+    }
+  }
+
+  private function createHandler(
+    OAuthAdapterInterface $oauthAdapter,
+    OAuthUserResolverInterface $userResolver,
+    UserStoreRepositoryInterface $userStore,
+    AuthProviderInterface $authProvider,
+    ?OAuthLinkManagerInterface $linkManager = null,
+  ): SsoSignInHandler {
+    return new SsoSignInHandler(
+      $oauthAdapter,
+      $this->createStateManager(),
+      $linkManager ?? $this->createStub(OAuthLinkManagerInterface::class),
+      $userResolver,
+      $this->createStub(UserRepositoryInterface::class),
+      $userStore,
+      new Session($userStore, $authProvider),
+      $this->createStub(LoggerInterface::class),
+    );
   }
 
   private function createStateManager(): OAuthStateManagerInterface {

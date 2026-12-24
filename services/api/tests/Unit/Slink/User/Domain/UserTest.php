@@ -6,6 +6,7 @@ namespace Unit\Slink\User\Domain;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use Slink\Shared\Domain\Exception\InvalidArgumentException;
 use Slink\Shared\Domain\ValueObject\ID;
@@ -26,6 +27,7 @@ use Slink\User\Domain\Exception\DisplayNameAlreadyExistException;
 use Slink\User\Domain\Exception\EmailAlreadyExistException;
 use Slink\User\Domain\Exception\InvalidCredentialsException;
 use Slink\User\Domain\Exception\InvalidOldPassword;
+use Slink\User\Domain\Exception\InvalidPasswordException;
 use Slink\User\Domain\Exception\InvalidUserRole;
 use Slink\User\Domain\Exception\SelfUserRoleChangeException;
 use Slink\User\Domain\Exception\SelfUserStatusChangeException;
@@ -118,34 +120,96 @@ final class UserTest extends TestCase {
   }
 
   #[Test]
-  public function itResetsPasswordWhenClaimedWithoutALink(): void {
-    $user = $this->createUser();
+  public function itRefusesTheOldPasswordAfterAReset(): void {
+    $verified = HashedPassword::encode(self::VALID_PASSWORD);
+    $user = $this->createUser($verified);
 
-    $user->claim(HashedPassword::encode(self::NEW_PASSWORD));
+    $user->resetPassword(HashedPassword::encode(self::NEW_PASSWORD));
 
     $events = $user->releaseEvents();
     $this->assertCount(1, $events);
     $this->assertInstanceOf(UserPasswordWasReset::class, $events[0]);
 
     $this->expectException(InvalidCredentialsException::class);
-    $user->signIn(self::VALID_PASSWORD);
+    $user->signIn($verified);
   }
 
   #[Test]
-  public function itKeepsPasswordWhenClaimedWithALink(): void {
+  public function itConfirmsTheCurrentPasswordOnly(): void {
     $user = $this->createUser();
-    $user->link(new OAuthIdentity(
-      OAuthSubject::fromPrimitives('acme', 'subject-owner'),
-      Email::fromString(self::VALID_EMAIL),
-      DisplayName::fromString(self::VALID_DISPLAY_NAME),
-      true,
-    ));
-    $user->releaseEvents();
 
-    $user->claim(HashedPassword::encode(self::NEW_PASSWORD));
-
+    $user->confirm(self::VALID_PASSWORD);
     $this->assertSame([], $user->releaseEvents());
-    $user->signIn(self::VALID_PASSWORD);
+
+    $this->expectException(InvalidPasswordException::class);
+    $user->confirm(self::NEW_PASSWORD);
+  }
+
+  #[Test]
+  #[TestWith([self::VALID_EMAIL, true, true])]
+  #[TestWith([self::VALID_EMAIL, false, false])]
+  #[TestWith(['somebody.else@example.com', true, false])]
+  public function itIsClaimableOnlyByAVerifiedIdentityWithItsEmail(string $email, bool $verified, bool $claimable): void {
+    $identity = new OAuthIdentity(
+      OAuthSubject::fromPrimitives('acme', 'subject-owner'),
+      Email::fromString($email),
+      DisplayName::fromString(self::VALID_DISPLAY_NAME),
+      $verified,
+    );
+
+    $this->assertSame($claimable, $this->createUser()->isClaimableBy($identity));
+  }
+
+  #[Test]
+  public function itNeedsConfirmationForEveryIdentityThatIsNotLinked(): void {
+    $user = $this->createUser();
+    $this->assertTrue($user->needsConfirmation($this->createIdentity()));
+
+    $user->link($this->createIdentity());
+
+    $this->assertFalse($user->needsConfirmation($this->createIdentity()));
+    $this->assertFalse($user->isClaimableBy($this->createIdentity()));
+    foreach ([$this->createIdentity('globex'), $this->createIdentity('acme', 'another-subject')] as $identity) {
+      $this->assertTrue($user->needsConfirmation($identity));
+      $this->assertTrue($user->isClaimableBy($identity));
+    }
+  }
+
+  #[Test]
+  public function itNeedsNoConfirmationWithoutAUsablePassword(): void {
+    $user = $this->createUser(HashedPassword::none());
+    $this->assertFalse($user->needsConfirmation($this->createIdentity()));
+    $this->assertFalse($user->isClaimableBy($this->createIdentity()));
+
+    $user->resetPassword(HashedPassword::encode(self::NEW_PASSWORD));
+
+    $this->assertTrue($user->needsConfirmation($this->createIdentity()));
+    $this->assertTrue($user->isClaimableBy($this->createIdentity()));
+  }
+
+  #[Test]
+  #[TestWith([''])]
+  #[TestWith(['!'])]
+  #[TestWith([self::VALID_PASSWORD])]
+  public function itRefusesEveryPasswordWhenItHasNone(string $password): void {
+    $user = $this->createUser(HashedPassword::none());
+    $refusals = [];
+
+    foreach ([
+      fn () => $user->signIn(HashedPassword::none()),
+      fn () => $user->signIn(HashedPassword::fromHash($password)),
+      fn () => $user->confirm($password),
+      fn () => $user->changePassword($password, HashedPassword::encode(self::NEW_PASSWORD)),
+    ] as $attempt) {
+      try {
+        $attempt();
+      } catch (InvalidCredentialsException | InvalidPasswordException | InvalidOldPassword $exception) {
+        $refusals[] = $exception::class;
+      }
+    }
+
+    $this->assertSame([InvalidCredentialsException::class, InvalidCredentialsException::class, InvalidPasswordException::class, InvalidOldPassword::class], $refusals);
+    $this->assertSame([], $user->releaseEvents());
   }
 
   #[Test]
@@ -263,9 +327,10 @@ final class UserTest extends TestCase {
 
   #[Test]
   public function itSignsInSuccessfully(): void {
-    $user = $this->createUser();
+    $password = HashedPassword::encode(self::VALID_PASSWORD);
+    $user = $this->createUser($password);
 
-    $user->signIn(self::VALID_PASSWORD);
+    $user->signIn(HashedPassword::fromHash($password->toString()));
 
     $events = $user->releaseEvents();
     $this->assertCount(1, $events);
@@ -278,7 +343,7 @@ final class UserTest extends TestCase {
     $this->expectExceptionMessage('Invalid credentials.');
 
     $user = $this->createUser();
-    $user->signIn(self::WRONG_PASSWORD);
+    $user->signIn(HashedPassword::encode(self::WRONG_PASSWORD));
   }
 
   #[Test]
@@ -507,9 +572,18 @@ final class UserTest extends TestCase {
     return $spec;
   }
 
-  private function createUser(): User {
+  private function createIdentity(string $provider = 'acme', string $subject = 'subject-owner'): OAuthIdentity {
+    return new OAuthIdentity(
+      OAuthSubject::fromPrimitives($provider, $subject),
+      Email::fromString(self::VALID_EMAIL),
+      DisplayName::fromString(self::VALID_DISPLAY_NAME),
+      true,
+    );
+  }
+
+  private function createUser(?HashedPassword $password = null): User {
     $id = ID::generate();
-    $credentials = Credentials::create(Email::fromString(self::VALID_EMAIL), Username::fromString(self::VALID_USERNAME), HashedPassword::encode(self::VALID_PASSWORD));
+    $credentials = Credentials::create(Email::fromString(self::VALID_EMAIL), Username::fromString(self::VALID_USERNAME), $password ?? HashedPassword::encode(self::VALID_PASSWORD));
     $displayName = DisplayName::fromString(self::VALID_DISPLAY_NAME);
     $status = UserStatus::Active;
     $context = $this->createUserCreationContext();

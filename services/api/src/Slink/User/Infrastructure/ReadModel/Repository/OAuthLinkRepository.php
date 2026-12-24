@@ -42,6 +42,7 @@ class OAuthLinkRepository extends ServiceEntityRepository implements OAuthLinkRe
 
   public function save(OAuthLinkView $link): void {
     $this->getEntityManager()->persist($link);
+    $this->getEntityManager()->flush();
   }
 
   public function delete(OAuthLinkView $link): void {

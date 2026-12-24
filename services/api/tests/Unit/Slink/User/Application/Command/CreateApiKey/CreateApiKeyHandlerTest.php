@@ -10,6 +10,7 @@ use Slink\Shared\Domain\ValueObject\Date\DateTime;
 use Slink\Shared\Domain\ValueObject\ID;
 use Slink\User\Application\Command\CreateApiKey\CreateApiKeyCommand;
 use Slink\User\Application\Command\CreateApiKey\CreateApiKeyHandler;
+use Slink\User\Application\Service\TokenRevocationInterface;
 use Slink\User\Domain\Context\UserCreationContext;
 use Slink\User\Domain\Enum\UserStatus;
 use Slink\User\Domain\Event\ApiKeyWasCreated;
@@ -30,7 +31,10 @@ final class CreateApiKeyHandlerTest extends TestCase {
 
   protected function setUp(): void {
     $this->userRepository = $this->createMock(UserStoreRepositoryInterface::class);
-    $this->handler = new CreateApiKeyHandler($this->userRepository);
+    $this->handler = new CreateApiKeyHandler(
+      $this->userRepository,
+      $this->createStub(TokenRevocationInterface::class),
+    );
   }
 
   public function testItCreatesApiKeySuccessfully(): void {

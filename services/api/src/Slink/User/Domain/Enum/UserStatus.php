@@ -39,7 +39,11 @@ enum UserStatus: string {
     return $this->equals(self::Deleted);
   }
   
+  public function isBlocked(): bool {
+    return $this->isSuspended() || $this->isBanned() || $this->isDeleted();
+  }
+  
   public function isRestricted(): bool {
-    return $this->isSuspended() || $this->isBanned() || $this->isInactive() || $this->isDeleted();
+    return $this->isBlocked() || $this->isInactive();
   }
 }

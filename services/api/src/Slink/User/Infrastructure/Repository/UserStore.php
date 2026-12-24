@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Slink\User\Infrastructure\Repository;
 
+use Slink\Shared\Application\Lock\LocksInterface;
 use Slink\Shared\Domain\ValueObject\ID;
 use Slink\Shared\Infrastructure\Persistence\EventStore\AbstractStoreRepository;
 use Slink\User\Domain\Repository\CheckUserByEmailInterface;
@@ -18,12 +19,18 @@ use Symfony\Contracts\Service\Attribute\Required;
 
 final class UserStore extends AbstractStoreRepository implements UserStoreRepositoryInterface {
   private CheckUserByEmailInterface $checkUserByEmail;
+  private LocksInterface $locks;
   private CheckUserByUsernameInterface $checkUserByUsername;
   private CheckUserByRefreshTokenInterface $getUserByRefreshToken;
   
   #[Required]
   public function setCheckUserByEmail(CheckUserByEmailInterface $checkUserByEmail): void {
     $this->checkUserByEmail = $checkUserByEmail;
+  }
+  
+  #[Required]
+  public function setLocks(LocksInterface $locks): void {
+    $this->locks = $locks;
   }
   
   #[Required]
@@ -46,6 +53,8 @@ final class UserStore extends AbstractStoreRepository implements UserStoreReposi
    */
   #[\Override]
   public function get(ID $id): User {
+    $this->locks->hold('user.' . $id->toString());
+
     $user = $this->retrieve($id);
     if (!$user instanceof User) {
       throw new \RuntimeException('Expected instance of User, got ' . get_class($user));
@@ -81,7 +90,12 @@ final class UserStore extends AbstractStoreRepository implements UserStoreReposi
       return null;
     }
     
-    return $this->get(ID::fromString($id->toString()));
+    $user = $this->get(ID::fromString($id->toString()));
+    if ($this->getUserByRefreshToken->existsByRefreshToken($hashedRefreshToken) === null) {
+      return null;
+    }
+    
+    return $user;
   }
   
   /**

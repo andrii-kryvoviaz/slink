@@ -7,20 +7,23 @@ namespace Slink\User\Application\Command\ChangePassword;
 use Slink\Shared\Application\Command\CommandHandlerInterface;
 use Slink\Shared\Domain\ValueObject\ID;
 use Slink\Shared\Infrastructure\Exception\NotFoundException;
+use Slink\User\Application\Service\Session;
 use Slink\User\Domain\Exception\InvalidCredentialsException;
 use Slink\User\Domain\Repository\UserStoreRepositoryInterface;
 use Slink\User\Domain\ValueObject\Auth\HashedPassword;
+use Slink\User\Domain\ValueObject\Auth\TokenPair;
 
 final readonly class ChangePasswordHandler implements CommandHandlerInterface {
   
   public function __construct(
     private UserStoreRepositoryInterface $store,
+    private Session $session,
   ) {}
   
   /**
    * @throws NotFoundException
    */
-  public function __invoke(ChangePasswordCommand $command, ?string $userId = null): void {
+  public function __invoke(ChangePasswordCommand $command, ?string $userId = null): TokenPair {
     if($userId === null) {
       throw new InvalidCredentialsException('You must be logged in to change your password');
     }
@@ -35,5 +38,7 @@ final readonly class ChangePasswordHandler implements CommandHandlerInterface {
     $user->changePassword($command->getOldPassword(), $password);
     
     $this->store->store($user);
+
+    return $this->session->open($user);
   }
 }

@@ -10,7 +10,6 @@ use Doctrine\ORM\NonUniqueResultException;
 use Slink\Shared\Domain\ValueObject\ID;
 use Slink\Shared\Infrastructure\Exception\NotFoundException;
 use Slink\Shared\Infrastructure\Persistence\ReadModel\AbstractProjection;
-use Slink\User\Application\Service\UserRoleManagerInterface;
 use Slink\User\Domain\Enum\UserStatus;
 use Slink\User\Domain\Event\Role\UserGrantedRole;
 use Slink\User\Domain\Event\Role\UserRevokedRole;
@@ -26,7 +25,6 @@ use Slink\User\Domain\Repository\OAuthLinkRepositoryInterface;
 use Slink\User\Domain\Repository\RefreshTokenRepositoryInterface;
 use Slink\User\Domain\Repository\UserPreferencesRepositoryInterface;
 use Slink\User\Domain\Repository\UserRepositoryInterface;
-use Slink\User\Domain\ValueObject\Auth\PermissionsVersion;
 use Slink\User\Infrastructure\ReadModel\View\UserPreferencesView;
 use Slink\User\Infrastructure\ReadModel\View\UserRoleView;
 use Slink\User\Infrastructure\ReadModel\View\UserView;
@@ -34,7 +32,6 @@ use Slink\User\Infrastructure\ReadModel\View\UserView;
 final class UserProjection extends AbstractProjection {
   public function __construct(
     private readonly UserRepositoryInterface $repository,
-    private readonly UserRoleManagerInterface $userRoleManager,
     private readonly EntityManagerInterface $entityManager,
     private readonly UserPreferencesRepositoryInterface $preferencesRepository,
     private readonly RefreshTokenRepositoryInterface $refreshTokenRepository,
@@ -92,8 +89,6 @@ final class UserProjection extends AbstractProjection {
 
     if ($event->status === UserStatus::Deleted) {
       $this->revokeAccess($user, $event->id);
-    } else {
-      $this->userRoleManager->storePermissionsVersion($event->id->toString(), PermissionsVersion::bumpedAt(time()));
     }
 
     $this->repository->save($user);
@@ -129,8 +124,6 @@ final class UserProjection extends AbstractProjection {
     
     $user->addRole($roleReference);
     $this->repository->save($user);
-    
-    $this->userRoleManager->storePermissionsVersion($event->id->toString(), PermissionsVersion::bumpedAt(time()));
   }
   
   /**
@@ -152,8 +145,6 @@ final class UserProjection extends AbstractProjection {
     
     $user->removeRole($roleReference);
     $this->repository->save($user);
-    
-    $this->userRoleManager->storePermissionsVersion($event->id->toString(), PermissionsVersion::bumpedAt(time()));
   }
   
   /**
@@ -185,15 +176,10 @@ final class UserProjection extends AbstractProjection {
 
     $user->clearRoles();
     $user->revokeIdentity();
-
-    $this->userRoleManager->storePermissionsVersion($userId, PermissionsVersion::terminal());
   }
 
   private function revokeSessions(ID $id): void {
-    $userId = $id->toString();
-
-    $this->refreshTokenRepository->deleteByUserId($userId);
-    $this->userRoleManager->storePermissionsVersion($userId, PermissionsVersion::bumpedAt(time()));
+    $this->refreshTokenRepository->deleteByUserId($id->toString());
   }
 
   /**

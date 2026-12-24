@@ -90,7 +90,6 @@ type ResponseWithCookiesData = {
   response: Response;
   cookies: Cookies;
   requireSsl?: boolean;
-  authRefreshed?: boolean;
 };
 
 const AUTH_COOKIE_NAMES = ['refreshToken', 'sessionId'] as const;
@@ -99,12 +98,7 @@ export const getResponseWithCookies = async ({
   response,
   cookies,
   requireSsl = false,
-  authRefreshed,
 }: ResponseWithCookiesData): Promise<Response> => {
-  if (!authRefreshed) {
-    return response;
-  }
-
   const headers = new Headers(response.headers);
 
   for (const name of AUTH_COOKIE_NAMES) {

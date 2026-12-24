@@ -19,6 +19,7 @@ msgstr "حدث خطأ. يُرجى المحاولة مرة أخرى لاحقًا.
 #: src/routes/preferences/+page.server.ts
 #: src/routes/profile/(auth)/login/+page.server.ts
 #: src/routes/profile/(auth)/signup/+page.server.ts
+#: src/routes/profile/(auth)/sso/link/[id]/+page.server.ts
 #: src/routes/profile/+page.server.ts
 #: src/routes/profile/+page.server.ts
 msgid "Something went wrong. Please try again later."
@@ -1682,6 +1683,7 @@ msgstr "اسم المستخدم للمصادقة"
 #: src/feature/Share/Locked/PasswordPrompt.svelte
 #: src/routes/profile/(auth)/login/+page.svelte
 #: src/routes/profile/(auth)/signup/+page.svelte
+#: src/routes/profile/(auth)/sso/link/[id]/+page.svelte
 msgid "Password"
 msgstr "كلمة المرور"
 
@@ -2667,6 +2669,7 @@ msgid "Enter your email or username"
 msgstr "أدخل بريدك الإلكتروني أو اسم المستخدم"
 
 #: src/routes/profile/(auth)/login/+page.svelte
+#: src/routes/profile/(auth)/sso/link/[id]/+page.svelte
 msgid "Enter your password"
 msgstr "أدخل كلمة المرور"
 
@@ -5230,3 +5233,29 @@ msgstr "سجّل الدخول لدى المزوّد، ثم حاول مرة أخ�
 #: src/lib/auth/sso.language.ts
 msgid "Access wasn't granted. Please try again and allow access."
 msgstr "لم يُمنح الإذن بالوصول. يُرجى المحاولة مرة أخرى والسماح بالوصول."
+
+#: src/routes/profile/(auth)/sso/link/[id]/+page.svelte
+#: src/routes/profile/(auth)/sso/link/[id]/+page.svelte
+msgid "Link your account"
+msgstr "اربط حسابك"
+
+#: src/routes/profile/(auth)/sso/link/[id]/+page.svelte
+msgid "Link and continue"
+msgstr "ربط ومتابعة"
+
+#: src/routes/profile/(auth)/sso/link/[id]/+page.svelte
+msgid "Enter the password of that account to link it to your SSO sign-in. You only do this once."
+msgstr "أدخل كلمة مرور ذلك الحساب لربطه بتسجيل دخولك عبر SSO. ستفعل ذلك مرة واحدة فقط."
+
+#: src/routes/profile/(auth)/sso/link/[id]/+page.svelte
+msgid "Cancel and go back to sign in"
+msgstr "إلغاء والعودة إلى تسجيل الدخول"
+
+#. 0: data.email
+#: src/routes/profile/(auth)/sso/link/[id]/+page.svelte
+msgid "An account with the email {0} already exists"
+msgstr "يوجد بالفعل حساب بالبريد الإلكتروني {0}"
+
+#: src/routes/profile/(auth)/sso/link/[id]/+page.svelte
+msgid "If you don't know it, ask an administrator to reset it."
+msgstr "إذا كنت لا تعرفها، فاطلب من أحد المشرفين إعادة تعيينها."

@@ -1,3 +1,4 @@
+import { Session } from '@slink/lib/auth/Session';
 import {
   type AccountSettingsKey,
   accountSettings,
@@ -9,9 +10,12 @@ import {
 import { defineHook } from '../define';
 
 export default defineHook({
-  init: (event) => {
+  init: async (event) => {
     if (!event.locals.user) {
-      if (event.cookies.get(origin.name) === 'true') {
+      if (
+        event.cookies.get(origin.name) === 'true' &&
+        !(await Session.retired(event.cookies.get('sessionId')))
+      ) {
         reset(event.locals.cookies);
       }
       return;

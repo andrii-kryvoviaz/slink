@@ -3,6 +3,7 @@ import type { Cookies } from '@sveltejs/kit';
 import { SESSION_TTL_SECONDS } from '$app/env/private';
 
 import { type ApiClientType, createApiClient } from '@slink/api/Client';
+import type { LoginResponse } from '@slink/api/Response/Auth/LoginResponse';
 
 import type { CookieManager } from '@slink/lib/auth/CookieManager';
 import { Session } from '@slink/lib/auth/Session';
@@ -55,12 +56,10 @@ export class Auth {
     return user;
   }
 
-  private static async _refreshSession({
-    accessToken,
-    refreshToken,
-    cookies,
-    cookieManager,
-  }: TokenPair & Omit<AuthDependencies, 'fetch'>) {
+  private static async _renew(
+    { accessToken, refreshToken }: TokenPair,
+    { cookies, cookieManager }: Omit<AuthDependencies, 'fetch'>,
+  ) {
     cookieManager.setCookie('refreshToken', refreshToken, {
       maxAge: Number(SESSION_TTL_SECONDS),
       httpOnly: true,
@@ -68,6 +67,20 @@ export class Auth {
 
     const sessionId = await Session.create(cookies, cookieManager);
     await Session.set(sessionId, { accessToken });
+  }
+
+  public static async replace(
+    issue: () => Promise<LoginResponse>,
+    { cookies, cookieManager }: Omit<AuthDependencies, 'fetch'>,
+  ) {
+    const session = await Session.get(cookies.get('sessionId'));
+    const { access_token, refresh_token } = await issue();
+    await Session.rotate(cookies, cookieManager, session);
+
+    await this._renew(
+      { accessToken: access_token, refreshToken: refresh_token },
+      { cookies, cookieManager },
+    );
   }
 
   public static async loginWithTokens(
@@ -122,12 +135,10 @@ export class Auth {
       const response = await api.auth.refresh(refreshToken);
       const { access_token, refresh_token } = response;
 
-      await this._refreshSession({
-        accessToken: access_token,
-        refreshToken: refresh_token,
-        cookies,
-        cookieManager,
-      });
+      await this._renew(
+        { accessToken: access_token, refreshToken: refresh_token },
+        { cookies, cookieManager },
+      );
 
       return {
         accessToken: access_token,
