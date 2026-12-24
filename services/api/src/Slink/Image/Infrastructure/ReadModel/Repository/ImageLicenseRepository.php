@@ -4,8 +4,13 @@ declare(strict_types=1);
 
 namespace Slink\Image\Infrastructure\ReadModel\Repository;
 
+use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\NonUniqueResultException;
+use Ramsey\Uuid\Uuid;
+use Slink\Image\Domain\Enum\License;
 use Slink\Image\Infrastructure\ReadModel\View\ImageLicenseView;
+use Slink\Image\Infrastructure\ReadModel\View\ImageView;
+use Slink\Shared\Domain\ValueObject\ID;
 use Slink\Shared\Infrastructure\Exception\NotFoundException;
 use Slink\Shared\Infrastructure\Persistence\ReadModel\AbstractRepository;
 
@@ -43,5 +48,44 @@ final class ImageLicenseRepository extends AbstractRepository {
     } catch (NotFoundException|NonUniqueResultException) {
       return null;
     }
+  }
+
+  public function replaceByUserId(ID $userId, License $license): void {
+    $this->getEntityManager()->wrapInTransaction(function (EntityManagerInterface $entityManager) use ($userId, $license): void {
+      $this->createQueryBuilder('license')
+        ->update()
+        ->set('license.license', ':license')
+        ->where(\sprintf('license.image IN (SELECT image.uuid FROM %s image WHERE image.user = :userId)', ImageView::class))
+        ->setParameter('license', $license)
+        ->setParameter('userId', $userId->toString())
+        ->getQuery()
+        ->execute();
+
+      foreach ($this->findUnlicensedImageIds($userId) as $imageId) {
+        /** @var ImageView $image */
+        $image = $entityManager->getReference(ImageView::class, $imageId);
+
+        $this->add(new ImageLicenseView(Uuid::uuid4()->toString(), $image, $license));
+      }
+    });
+  }
+
+  /**
+   * @return list<string>
+   */
+  private function findUnlicensedImageIds(ID $userId): array {
+    /** @var list<string> $ids */
+    $ids = $this->getEntityManager()
+      ->createQueryBuilder()
+      ->select('image.uuid')
+      ->from(ImageView::class, 'image')
+      ->leftJoin('image.license', 'license')
+      ->where('image.user = :userId')
+      ->andWhere('license.uuid IS NULL')
+      ->setParameter('userId', $userId->toString())
+      ->getQuery()
+      ->getSingleColumnResult();
+
+    return $ids;
   }
 }

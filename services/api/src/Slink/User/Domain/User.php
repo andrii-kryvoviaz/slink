@@ -18,6 +18,7 @@ use Slink\User\Domain\Enum\UserStatus;
 use Slink\User\Domain\Event\Role\UserGrantedRole;
 use Slink\User\Domain\Event\Role\UserRevokedRole;
 use Slink\User\Domain\Event\UserDisplayNameWasChanged;
+use Slink\User\Domain\Event\UserLicenseWasSynced;
 use Slink\User\Domain\Event\UserLoggedOut;
 use Slink\User\Domain\Event\UserPasswordWasChanged;
 use Slink\User\Domain\Event\UserPasswordWasReset;
@@ -369,6 +370,10 @@ final class User extends AbstractAggregateRoot implements UserInterface {
   
   public function applyUserPreferencesWasUpdated(UserPreferencesWasUpdated $event): void {
     $this->preferences = $event->preferences;
+  }
+
+  public function syncLicense(): void {
+    $this->recordThat(new UserLicenseWasSynced($this->aggregateRootId(), $this->preferences->getDefaultLicense()));
   }
   
   /**

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Slink\User\Application\Command\UpdateUserPreferences;
 
-use Slink\Image\Application\Service\LicenseSyncServiceInterface;
+use Slink\Settings\Domain\Provider\ConfigurationProviderInterface;
 use Slink\Shared\Application\Command\CommandHandlerInterface;
 use Slink\Shared\Domain\ValueObject\ID;
 use Slink\User\Domain\Repository\UserStoreRepositoryInterface;
@@ -13,7 +13,7 @@ use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
 final readonly class UpdateUserPreferencesHandler implements CommandHandlerInterface {
   public function __construct(
     private UserStoreRepositoryInterface $userStore,
-    private LicenseSyncServiceInterface $licenseSyncService,
+    private ConfigurationProviderInterface $configurationProvider,
     private NormalizerInterface $normalizer,
   ) {
   }
@@ -26,12 +26,11 @@ final readonly class UpdateUserPreferencesHandler implements CommandHandlerInter
 
     $preferences = $user->getPreferences()->applyChanges($changes);
     $user->updatePreferences($preferences);
-    $this->userStore->store($user);
 
-    if (!$command->shouldSyncLicenseToImages()) {
-      return;
+    if ($command->shouldSyncLicenseToImages() && $this->configurationProvider->get('image.enableLicensing')) {
+      $user->syncLicense();
     }
 
-    $this->licenseSyncService->syncLicenseForUser(ID::fromString($userId), $preferences->getDefaultLicense());
+    $this->userStore->store($user);
   }
 }
