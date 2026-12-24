@@ -16,7 +16,7 @@ use Symfony\Component\Console\Question\Question;
 
 #[AsCommand(
   name: 'user:reset-password',
-  description: 'Reset a user password by email without the current password'
+  description: 'Reset a user password by email without the current password; removes all their sessions and API keys'
 )]
 final class ResetPasswordCommand extends Command {
   use CommandTrait;
@@ -64,7 +64,7 @@ final class ResetPasswordCommand extends Command {
       $this->handleSync($command);
 
       $output->writeln(sprintf(
-        '<info>Password reset for %s ✓</info>',
+        '<info>Password reset for %s ✓ All sessions and API keys of this user were removed.</info>',
         $email
       ));
 
