@@ -34,15 +34,9 @@ RUN GOBIN=/usr/local/bin GOFLAGS=-mod=mod \
     setcap cap_net_bind_service=+ep /usr/local/bin/frankenphp
 
 FROM frankenphp-upstream AS php-extensions
-COPY --from=mlocati/php-extension-installer /usr/bin/install-php-extensions /usr/local/bin/
 RUN install-php-extensions \
-        curl intl mbstring exif ffi pcntl && \
+        curl intl mbstring exif ffi pcntl redis && \
     rm -rf /tmp/* /var/cache/apk/*
-ADD --checksum=sha256:8c55fc639a96da4459b72ae4eca2dc00fd8fb95fde327f82ade2350dc1173ca4 \
-    https://github.com/phpredis/phpredis/archive/refs/tags/6.4.0RC3.tar.gz /tmp/phpredis.tar.gz
-RUN mkdir /tmp/phpredis && tar xzf /tmp/phpredis.tar.gz -C /tmp/phpredis --strip-components=1 && \
-    docker-php-ext-install /tmp/phpredis && \
-    rm -rf /tmp/*
 
 FROM dhi.io/alpine-base:${ALPINE_VERSION} AS runtime-base
 
@@ -68,6 +62,7 @@ RUN cp -r /apk-config/. /rootfs/etc/apk/
 RUN apk add --root /rootfs --no-cache \
         s6-overlay@alpine \
         redis@alpine \
+        liblzf@alpine \
         libmcrypt@alpine \
         libcurl \
         icu-libs \
