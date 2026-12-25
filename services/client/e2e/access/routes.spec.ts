@@ -96,6 +96,20 @@ test.describe('Route access', () => {
       expect(response?.status()).toBe(404);
     });
 
+    test('forbids the info page of an image of another user on every load', async ({
+      api,
+    }) => {
+      const imageId = await api.content.uploadImage({ isPublic: true });
+
+      const responses = await Promise.all(
+        Array.from({ length: 12 }, () => page.request.get(`/info/${imageId}`)),
+      );
+
+      expect(responses.map((response) => response.status())).toEqual(
+        Array(12).fill(403),
+      );
+    });
+
     test('hides an admin route on client navigation', async () => {
       await page.goto(routes.signed);
       await live(page);
