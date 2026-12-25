@@ -34,7 +34,7 @@ jobs:
       backend: ${{ steps.filter.outputs.backend || 'true' }}
       frontend: ${{ steps.filter.outputs.frontend || 'true' }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       - uses: dorny/paths-filter@v4
         id: filter
@@ -81,7 +81,7 @@ jobs:
       matrix:
         task: [lint, test, storage]
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       - name: PHPStan Static Analysis
         if: matrix.task == 'lint'
@@ -105,7 +105,7 @@ jobs:
       matrix:
         task: [lint, e2e]
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       - name: Lint
         if: matrix.task == 'lint' && needs.build.outputs.frontend == 'true'

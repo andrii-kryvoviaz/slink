@@ -49,7 +49,7 @@ jobs:
             scope: pr-preview-arm64
             target: prod-arm64
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           ref: ${{ github.event.pull_request.head.sha }}
 
@@ -69,7 +69,7 @@ jobs:
     needs: [build, meta]
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       - uses: ./.github/actions/merge-manifest
         with:
@@ -86,7 +86,7 @@ jobs:
       pull-requests: write
     steps:
       - name: Sticky comment with pull command
-        uses: marocchino/sticky-pull-request-comment@v3
+        uses: marocchino/sticky-pull-request-comment@v4
         with:
           header: pr-preview
           message: |
