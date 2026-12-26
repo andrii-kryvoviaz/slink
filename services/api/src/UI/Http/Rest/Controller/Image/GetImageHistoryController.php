@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace UI\Http\Rest\Controller\Image;
 
 use Slink\Image\Application\Query\GetImageList\GetImageListQuery;
-use Slink\Image\Infrastructure\Resource\ImageResourceContext;
+use Slink\Representation\Context\ImageContext;
 use Slink\Shared\Application\Query\QueryTrait;
 use Slink\User\Infrastructure\Auth\JwtUser;
 use Symfony\Component\HttpKernel\Attribute\AsController;
@@ -25,14 +25,14 @@ final readonly class GetImageHistoryController {
     #[MapQueryString] GetImageListQuery $query,
     #[CurrentUser] JwtUser              $user,
   ): ApiResponse {
-    $resourceContext = new ImageResourceContext(
+    $representationContext = new ImageContext(
       groups: ['public', 'private', 'tag', 'collection'],
       viewerUserId: $user->getIdentifier(),
     );
 
     $collection = $this->ask($query->withContext([
       'userId' => $user->getIdentifier(),
-      'resourceContext' => $resourceContext,
+      'representationContext' => $representationContext,
     ]));
 
     return ApiResponse::collection($collection);

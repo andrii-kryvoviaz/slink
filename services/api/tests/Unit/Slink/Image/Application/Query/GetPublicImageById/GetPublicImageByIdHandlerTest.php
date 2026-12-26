@@ -12,7 +12,7 @@ use Slink\Image\Application\Query\GetPublicImageById\GetPublicImageByIdQuery;
 use Slink\Image\Domain\Repository\ImageRepositoryInterface;
 use Slink\Image\Domain\ValueObject\ImageAttributes;
 use Slink\Image\Infrastructure\ReadModel\View\ImageView;
-use Slink\Image\Infrastructure\Resource\ImageResourceProcessor;
+use Slink\Representation\Processor\ImageProcessor;
 use Slink\Shared\Application\Http\Item;
 use Slink\Shared\Domain\Exception\NotFoundException;
 
@@ -33,7 +33,7 @@ final class GetPublicImageByIdHandlerTest extends TestCase {
     return $image;
   }
 
-  private function handler(ImageResourceProcessor $processor): GetPublicImageByIdHandler {
+  private function handler(ImageProcessor $processor): GetPublicImageByIdHandler {
     return new GetPublicImageByIdHandler($this->repository, $processor);
   }
 
@@ -44,7 +44,7 @@ final class GetPublicImageByIdHandlerTest extends TestCase {
       [$imageId, $this->image($imageId, true)],
     ]);
 
-    $processor = $this->createMock(ImageResourceProcessor::class);
+    $processor = $this->createMock(ImageProcessor::class);
     $processor
       ->expects($this->once())
       ->method('one')
@@ -62,7 +62,7 @@ final class GetPublicImageByIdHandlerTest extends TestCase {
       [$imageId, $this->image($imageId, false)],
     ]);
 
-    $processor = $this->createMock(ImageResourceProcessor::class);
+    $processor = $this->createMock(ImageProcessor::class);
     $processor->expects($this->never())->method('one');
 
     $this->expectException(NotFoundException::class);

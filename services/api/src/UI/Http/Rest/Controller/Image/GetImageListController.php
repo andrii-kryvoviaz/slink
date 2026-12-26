@@ -6,7 +6,7 @@ namespace UI\Http\Rest\Controller\Image;
 
 use Slink\Image\Application\Query\GetImageList\GetImageListQuery;
 use Slink\Image\Application\Service\ImageVisibilityResolver;
-use Slink\Image\Infrastructure\Resource\ImageResourceContext;
+use Slink\Representation\Context\ImageContext;
 use Slink\Shared\Application\Query\QueryTrait;
 use Slink\Shared\Infrastructure\Security\Voter\GuestAccessVoter;
 use Slink\User\Infrastructure\Auth\JwtUser;
@@ -32,14 +32,14 @@ final class GetImageListController {
     #[MapQueryString] GetImageListQuery $query,
     #[CurrentUser] ?JwtUser             $user = null,
   ): ApiResponse {
-    $resourceContext = new ImageResourceContext(
+    $representationContext = new ImageContext(
       groups: ['public', 'feed', 'bookmark', 'license'],
       viewerUserId: $user?->getIdentifier(),
     );
 
     $collection = $this->ask($query->withContext([
       'isPublic' => $this->visibilityResolver->resolveListIsPublicFilter(),
-      'resourceContext' => $resourceContext,
+      'representationContext' => $representationContext,
     ]));
 
     return ApiResponse::collection($collection);

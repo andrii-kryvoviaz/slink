@@ -7,7 +7,7 @@ namespace Tests\Unit\UI\Http\Rest\Controller\Image;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Slink\Image\Application\Query\GetPublicImageById\GetPublicImageByIdQuery;
-use Slink\Image\Infrastructure\Resource\ImageResourceContext;
+use Slink\Representation\Context\ImageContext;
 use Slink\Shared\Application\Http\Item;
 use Slink\Shared\Application\Query\QueryBusInterface;
 use Slink\User\Infrastructure\Auth\JwtUser;
@@ -49,7 +49,7 @@ final class GetPublicImageByIdControllerTest extends TestCase {
   }
 
   #[Test]
-  public function itPassesViewerUserIdToResourceContext(): void {
+  public function itPassesViewerUserIdToRepresentationContext(): void {
     $ownerId = '550e8400-e29b-41d4-a716-446655440000';
 
     $queryBus = $this->createMock(QueryBusInterface::class);
@@ -67,10 +67,10 @@ final class GetPublicImageByIdControllerTest extends TestCase {
         }
 
         $context = $stamp->getAdditionalArguments();
-        $resourceContext = $context['resourceContext'] ?? null;
+        $representationContext = $context['representationContext'] ?? null;
 
-        return $resourceContext instanceof ImageResourceContext
-          && $resourceContext->viewerUserId === $ownerId;
+        return $representationContext instanceof ImageContext
+          && $representationContext->viewerUserId === $ownerId;
       }))
       ->willReturn(Item::fromPayload('image', ['id' => 'image-id']));
 

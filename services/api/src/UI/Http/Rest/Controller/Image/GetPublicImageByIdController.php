@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace UI\Http\Rest\Controller\Image;
 
 use Slink\Image\Application\Query\GetPublicImageById\GetPublicImageByIdQuery;
-use Slink\Image\Infrastructure\Resource\ImageResourceContext;
+use Slink\Representation\Context\ImageContext;
 use Slink\Shared\Application\Query\QueryTrait;
 use Slink\Shared\Infrastructure\Security\Voter\GuestAccessVoter;
 use Slink\User\Infrastructure\Auth\JwtUser;
@@ -24,13 +24,13 @@ final readonly class GetPublicImageByIdController {
   public function __invoke(string $id, #[CurrentUser] ?JwtUser $user = null): ApiResponse {
     $query = new GetPublicImageByIdQuery($id);
 
-    $resourceContext = new ImageResourceContext(
+    $representationContext = new ImageContext(
       viewerUserId: $user?->getIdentifier(),
       groups: ['public', 'bookmark'],
     );
 
     $image = $this->ask($query->withContext([
-      'resourceContext' => $resourceContext,
+      'representationContext' => $representationContext,
     ]));
 
     return ApiResponse::one($image);

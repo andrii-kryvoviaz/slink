@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace Slink\Share\Application\Query\ListShares;
 
+use Slink\Representation\Provider\ShareableMetaResolver;
+use Slink\Representation\Share;
 use Slink\Share\Domain\Filter\ShareListFilter;
 use Slink\Share\Domain\Repository\ShareRepositoryInterface;
 use Slink\Share\Domain\Service\ShareServiceInterface;
 use Slink\Share\Infrastructure\ReadModel\View\ShareView;
-use Slink\Share\Infrastructure\Resource\ShareListItem;
-use Slink\Share\Infrastructure\Resource\ShareableMetaResolver;
 use Slink\Shared\Application\Http\Collection;
 use Slink\Shared\Application\Http\Item;
 use Slink\Shared\Application\Query\QueryHandlerInterface;
@@ -46,7 +46,7 @@ final readonly class ListSharesHandler implements QueryHandlerInterface {
 
     $items = array_map(
       fn(ShareView $share): Item => Item::fromEntity(
-        new ShareListItem(
+        new Share(
           view: $share,
           url: $this->shareService->resolveUrl($share),
           shareableMeta: $resolveMeta(

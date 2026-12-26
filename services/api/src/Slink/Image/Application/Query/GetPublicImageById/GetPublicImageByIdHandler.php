@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Slink\Image\Application\Query\GetPublicImageById;
 
 use Slink\Image\Domain\Repository\ImageRepositoryInterface;
-use Slink\Image\Infrastructure\Resource\ImageResourceContext;
-use Slink\Image\Infrastructure\Resource\ImageResourceProcessor;
+use Slink\Representation\Context\ImageContext;
+use Slink\Representation\Processor\ImageProcessor;
 use Slink\Shared\Application\Http\Item;
 use Slink\Shared\Application\Query\QueryHandlerInterface;
 use Slink\Shared\Domain\Exception\NotFoundException;
@@ -14,7 +14,7 @@ use Slink\Shared\Domain\Exception\NotFoundException;
 final readonly class GetPublicImageByIdHandler implements QueryHandlerInterface {
   public function __construct(
     private ImageRepositoryInterface $repository,
-    private ImageResourceProcessor   $resourceProcessor,
+    private ImageProcessor   $resourceProcessor,
   ) {
   }
 
@@ -23,7 +23,7 @@ final readonly class GetPublicImageByIdHandler implements QueryHandlerInterface 
    */
   public function __invoke(
     GetPublicImageByIdQuery $query,
-    ?ImageResourceContext   $resourceContext = null,
+    ?ImageContext   $representationContext = null,
   ): Item {
     $imageView = $this->repository->oneById($query->getId());
 
@@ -31,8 +31,8 @@ final readonly class GetPublicImageByIdHandler implements QueryHandlerInterface 
       throw new NotFoundException();
     }
 
-    $resourceContext ??= new ImageResourceContext();
+    $representationContext ??= new ImageContext();
 
-    return $this->resourceProcessor->one($imageView, $resourceContext);
+    return $this->resourceProcessor->one($imageView, $representationContext);
   }
 }

@@ -6,8 +6,8 @@ namespace Slink\Shared\Application\Http;
 
 use DateTimeInterface;
 use Random\RandomException;
-use Slink\Shared\Application\Resource\ResourceContextInterface;
-use Slink\Shared\Application\Resource\ResourceInterface;
+use Slink\Representation\Contract\ContextInterface;
+use Slink\Representation\Contract\RepresentationInterface;
 use Slink\Shared\Domain\Contract\CursorAwareInterface;
 use Slink\Shared\Domain\Exception\Date\DateTimeException;
 use Slink\Shared\Domain\ValueObject\Date\DateTime;
@@ -79,15 +79,15 @@ final readonly class Item implements CursorAwareInterface {
   /**
    * @param array<string, mixed> $relations
    */
-  public static function fromResource(ResourceInterface $resource, ResourceContextInterface $context, array $relations = []): self {
+  public static function fromRepresentation(RepresentationInterface $representation, ContextInterface $context, array $relations = []): self {
     try {
       /** @var array<string, mixed> $payload */
-      $payload = SerializerFactory::create()->normalize($resource, context: ['groups' => $context->getGroups()]);
+      $payload = SerializerFactory::create()->normalize($representation, context: ['groups' => $context->getGroups()]);
     } catch (\Throwable $e) {
       throw new \RuntimeException($e->getMessage());
     }
 
-    return new self(self::type($resource), $payload, $relations, source: self::source($resource));
+    return new self(self::type($representation), $payload, $relations, source: self::source($representation));
   }
 
   private static function source(object $model): ?CursorAwareInterface {

@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Slink\Collection\Application\Query\GetCollectionItems;
 
 use Slink\Collection\Domain\Repository\CollectionItemRepositoryInterface;
-use Slink\Collection\Infrastructure\Resource\CollectionItemResourceContext;
-use Slink\Collection\Infrastructure\Resource\CollectionItemResourceProcessor;
+use Slink\Representation\Context\ItemContext;
+use Slink\Representation\Processor\ItemProcessor;
 use Slink\Shared\Application\Http\Collection;
 use Slink\Shared\Application\Query\QueryHandlerInterface;
 use Slink\Shared\Infrastructure\Pagination\CursorPaginator;
@@ -14,7 +14,7 @@ use Slink\Shared\Infrastructure\Pagination\CursorPaginator;
 final readonly class GetCollectionItemsHandler implements QueryHandlerInterface {
   public function __construct(
     private CollectionItemRepositoryInterface $collectionItemRepository,
-    private CollectionItemResourceProcessor $resourceProcessor,
+    private ItemProcessor $resourceProcessor,
     private CursorPaginator $cursorPaginator,
   ) {
   }
@@ -29,7 +29,7 @@ final readonly class GetCollectionItemsHandler implements QueryHandlerInterface 
     $items = iterator_to_array($paginator);
     $total = $this->collectionItemRepository->countCollectionItems($query->getCollectionId());
 
-    $context = (new CollectionItemResourceContext())->withItems($items);
+    $context = (new ItemContext())->withItems($items);
 
     if ($query->isScoped()) {
       $context = $context->withScopedCollection($query->getCollectionId());

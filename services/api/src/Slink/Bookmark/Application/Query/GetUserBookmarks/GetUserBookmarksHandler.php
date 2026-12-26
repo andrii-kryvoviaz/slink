@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Slink\Bookmark\Application\Query\GetUserBookmarks;
 
 use Slink\Bookmark\Domain\Repository\BookmarkRepositoryInterface;
-use Slink\Bookmark\Infrastructure\Resource\BookmarkResourceContext;
-use Slink\Bookmark\Infrastructure\Resource\BookmarkResourceProcessor;
+use Slink\Representation\Context\BookmarkContext;
+use Slink\Representation\Processor\BookmarkProcessor;
 use Slink\Shared\Application\Http\Collection;
 use Slink\Shared\Application\Query\QueryHandlerInterface;
 use Slink\Shared\Infrastructure\Pagination\CursorPaginationTrait;
@@ -17,7 +17,7 @@ final readonly class GetUserBookmarksHandler implements QueryHandlerInterface {
 
   public function __construct(
     private BookmarkRepositoryInterface $repository,
-    private BookmarkResourceProcessor   $resourceProcessor,
+    private BookmarkProcessor   $resourceProcessor,
     private CursorPaginator             $cursorPaginator,
   ) {
   }
@@ -34,7 +34,7 @@ final readonly class GetUserBookmarksHandler implements QueryHandlerInterface {
 
     $total = $this->repository->countByUserId($userId);
 
-    $items = $this->resourceProcessor->many($bookmarks, new BookmarkResourceContext(viewerUserId: $userId));
+    $items = $this->resourceProcessor->many($bookmarks, new BookmarkContext(viewerUserId: $userId));
     $paginator = $this->cursorPaginator->paginate($items, $query->getLimit());
 
     return Collection::fromCursorPaginator(

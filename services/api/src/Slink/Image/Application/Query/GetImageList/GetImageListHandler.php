@@ -6,8 +6,8 @@ namespace Slink\Image\Application\Query\GetImageList;
 
 use Slink\Image\Domain\Filter\ImageListFilter;
 use Slink\Image\Domain\Repository\ImageRepositoryInterface;
-use Slink\Image\Infrastructure\Resource\ImageResourceContext;
-use Slink\Image\Infrastructure\Resource\ImageResourceProcessor;
+use Slink\Representation\Context\ImageContext;
+use Slink\Representation\Processor\ImageProcessor;
 use Slink\Shared\Application\Http\Collection;
 use Slink\Shared\Application\Query\QueryHandlerInterface;
 use Slink\Shared\Infrastructure\Pagination\CursorPaginationTrait;
@@ -20,7 +20,7 @@ final readonly class GetImageListHandler implements QueryHandlerInterface {
   public function __construct(
     private ImageRepositoryInterface  $repository,
     private TagFilterServiceInterface $tagFilterService,
-    private ImageResourceProcessor    $resourceProcessor,
+    private ImageProcessor    $resourceProcessor,
     private CursorPaginator           $cursorPaginator
   ) {
   }
@@ -29,7 +29,7 @@ final readonly class GetImageListHandler implements QueryHandlerInterface {
    * @param GetImageListQuery $query
    * @param bool|null $isPublic
    * @param string|null $userId
-   * @param ImageResourceContext|null $resourceContext
+   * @param ImageContext|null $representationContext
    * @return Collection
    * @throws \JsonException
    * @throws \Exception
@@ -38,7 +38,7 @@ final readonly class GetImageListHandler implements QueryHandlerInterface {
     GetImageListQuery     $query,
     ?bool                 $isPublic = null,
     ?string               $userId = null,
-    ?ImageResourceContext $resourceContext = null,
+    ?ImageContext $representationContext = null,
   ): Collection {
     $tagFilterData = $this->tagFilterService->createTagFilterData(
       $query->getTagIds(),
@@ -61,8 +61,8 @@ final readonly class GetImageListHandler implements QueryHandlerInterface {
     $images = $this->repository->geImageList($filter);
     $total = $this->repository->countImageList($filter);
 
-    $resourceContext ??= new ImageResourceContext();
-    $items = $this->resourceProcessor->many($images, $resourceContext);
+    $representationContext ??= new ImageContext();
+    $items = $this->resourceProcessor->many($images, $representationContext);
     $paginator = $this->cursorPaginator->paginate($items, $query->getLimit());
 
     return Collection::fromCursorPaginator($paginator, limit: $query->getLimit(), total: $total);
