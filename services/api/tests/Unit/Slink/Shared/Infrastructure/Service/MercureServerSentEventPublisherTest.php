@@ -8,7 +8,7 @@ use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Slink\Comment\Domain\ValueObject\CommentTopic;
-use Slink\Image\Domain\ValueObject\ImageTopic;
+use Slink\Feed\Domain\ValueObject\FeedTopic;
 use Slink\Shared\Domain\ValueObject\ID;
 use Slink\Shared\Infrastructure\Service\MercureServerSentEventPublisher;
 use Symfony\Component\Mercure\Jwt\StaticTokenProvider;
@@ -54,7 +54,7 @@ final class MercureServerSentEventPublisherTest extends TestCase {
 
   #[Test]
   public function itPublishesPublicUpdateByDefault(): void {
-    $this->publisher->publish(ImageTopic::feed(), ['event' => 'image_uploaded']);
+    $this->publisher->publish(FeedTopic::explore(), ['event' => 'image_uploaded']);
 
     $this->assertCount(1, $this->updates);
     $this->assertFalse($this->updates[0]->isPrivate());

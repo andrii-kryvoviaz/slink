@@ -2,28 +2,28 @@
 
 declare(strict_types=1);
 
-namespace Slink\Image\Domain\ValueObject;
+namespace Slink\Feed\Domain\ValueObject;
 
 use Slink\Shared\Domain\Contract\TopicInterface;
 
-final readonly class ImageTopic implements TopicInterface {
+final readonly class FeedTopic implements TopicInterface {
   private function __construct(
     private string $value,
   ) {
   }
 
-  public static function feed(): self {
-    return new self('public-feed');
+  public static function explore(): self {
+    return new self('feeds/explore');
   }
 
   public static function tryFrom(string $value): ?self {
-    $feed = self::feed();
+    $explore = self::explore();
 
-    if ((string) $feed !== $value) {
+    if ((string) $explore !== $value) {
       return null;
     }
 
-    return $feed;
+    return $explore;
   }
 
   public function __toString(): string {

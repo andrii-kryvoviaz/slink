@@ -2,9 +2,9 @@ import type { Locator } from '@playwright/test';
 
 import { expect, test } from '../fixtures/auth.fixture';
 import { SseRecorder, isAdded } from '../helpers/SseRecorder';
+import { topic as FEED_TOPIC } from '../helpers/explore';
 import { CommentSection } from '../pages/CommentSection';
 
-const FEED_TOPIC = 'public-feed';
 const FEED_DELIVERY_TIMEOUT = 30_000;
 
 test.describe('Comment CRUD', () => {

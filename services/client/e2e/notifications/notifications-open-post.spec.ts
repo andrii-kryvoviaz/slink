@@ -3,6 +3,7 @@ import type { Page, Response } from '@playwright/test';
 import { expect, test } from '../fixtures/auth.fixture';
 import { type Account, unique } from '../helpers/accounts';
 import type { ApiClient } from '../helpers/api';
+import { topic } from '../helpers/explore';
 import { provisionUser } from '../helpers/provisioning';
 import { ExplorePage } from '../pages/ExplorePage';
 import { NotificationsPage } from '../pages/NotificationsPage';
@@ -39,9 +40,7 @@ async function seedOwnedNonPublicImage(
 
 async function pauseUpdates(page: Page) {
   await page.route(
-    (url) =>
-      url.pathname === '/sse' &&
-      url.searchParams.get('topic') === 'public-feed',
+    (url) => url.pathname === '/sse' && url.searchParams.get('topic') === topic,
     (route) => route.fulfill({ status: 204 }),
   );
 }

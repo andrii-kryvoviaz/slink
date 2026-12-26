@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Integration\Http\Image;
 
+use Pdo\Sqlite;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
@@ -23,8 +24,11 @@ use Tests\Integration\Http\HttpTestCase;
 
 #[Group('feed-delivery')]
 #[Group('sc-1222')]
+#[Group('sc-1713')]
 final class ImageFeedDeliveryTest extends HttpTestCase {
   use DrivesFeedDelivery;
+
+  private const int SQLITE_UPDATE = 23;
 
   private string $token;
   private string $ownerId;
@@ -391,6 +395,32 @@ final class ImageFeedDeliveryTest extends HttpTestCase {
   }
 
   #[Test]
+  public function theWorkerDeliversWhileOtherWritersKeepTheDatabaseBusy(): void {
+    $imageId = $this->uploadImage($this->token, true);
+    $writer = $this->independentConnection();
+    $writer->setAttribute(\PDO::ATTR_TIMEOUT, 0);
+    $attempts = 0;
+    $this->nativeConnection()->setAuthorizer(static function (int $action, ?string $table) use ($writer, &$attempts): int {
+      if ($action === self::SQLITE_UPDATE && $table === 'message_queue') {
+        $attempts++;
+
+        try {
+          $writer->exec('UPDATE resource SET views = views + 1');
+        } catch (\PDOException) {
+        }
+      }
+
+      return Sqlite::OK;
+    });
+
+    $this->consumeOne();
+
+    self::assertGreaterThan(0, $attempts);
+    $this->assertPublished('resource_added', $imageId);
+    self::assertSame(0, $this->pending());
+  }
+
+  #[Test]
   public function mercureFailureDoesNotFailTheWriteAndDeliveryCanRetry(): void {
     $this->publisher->fail = true;
     $imageId = $this->uploadImage($this->token, true);
@@ -570,6 +600,13 @@ final class ImageFeedDeliveryTest extends HttpTestCase {
     self::assertNotNull($image);
 
     return $image;
+  }
+
+  private function nativeConnection(): Sqlite {
+    $native = $this->connection()->getNativeConnection();
+    self::assertInstanceOf(Sqlite::class, $native);
+
+    return $native;
   }
 
   private function independentConnection(): \PDO {

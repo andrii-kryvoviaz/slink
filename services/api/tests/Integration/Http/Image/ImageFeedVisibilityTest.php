@@ -15,6 +15,7 @@ use Tests\Integration\Http\HttpTestCase;
 #[Group('sc-1711')]
 #[Group('sc-1716')]
 #[Group('sc-1222')]
+#[Group('sc-1713')]
 final class ImageFeedVisibilityTest extends HttpTestCase {
   use DrivesExplore;
   use DrivesFeedDelivery;

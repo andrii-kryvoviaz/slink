@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Slink\Image\Infrastructure\Security\Voter;
+namespace Slink\Feed\Infrastructure\Security\Voter;
 
-use Slink\Image\Domain\ValueObject\ImageTopic;
+use Slink\Feed\Domain\ValueObject\FeedTopic;
 use Slink\Shared\Domain\Enum\TopicAccess;
 use Slink\Shared\Infrastructure\Security\Voter\GuestAccessVoter;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
@@ -12,7 +12,7 @@ use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 use Symfony\Component\Security\Core\Authorization\Voter\Vote;
 use Symfony\Component\Security\Core\Authorization\Voter\Voter;
 
-final class ImageTopicVoter extends Voter {
+final class FeedTopicVoter extends Voter {
   public function __construct(
     private readonly AuthorizationCheckerInterface $access,
   ) {}
@@ -21,14 +21,14 @@ final class ImageTopicVoter extends Voter {
    * @param mixed $attribute
    */
   protected function supports(mixed $attribute, mixed $subject): bool {
-    return $attribute === TopicAccess::Subscribe->value && $subject instanceof ImageTopic;
+    return $attribute === TopicAccess::Subscribe->value && $subject instanceof FeedTopic;
   }
 
   /**
    * @param mixed $attribute
    */
   protected function voteOnAttribute(mixed $attribute, mixed $subject, TokenInterface $token, ?Vote $vote = null): bool {
-    if (!$subject instanceof ImageTopic) {
+    if (!$subject instanceof FeedTopic) {
       return false;
     }
 

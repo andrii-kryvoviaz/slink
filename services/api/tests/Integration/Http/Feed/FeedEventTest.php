@@ -7,12 +7,15 @@ namespace Tests\Integration\Http\Feed;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Slink\Feed\Application\Service\Explore;
+use Slink\Feed\Domain\Repository\FeedRepositoryInterface;
+use Slink\Feed\Domain\Repository\ItemRepositoryInterface;
 use Slink\Shared\Domain\ValueObject\ID;
 use Tests\Integration\Http\HttpTestCase;
 use Tests\Integration\Http\Image\DrivesFeedDelivery;
 
 #[Group('feed-delivery')]
 #[Group('sc-1222')]
+#[Group('sc-1713')]
 final class FeedEventTest extends HttpTestCase {
   use DrivesFeedDelivery;
 
@@ -33,6 +36,7 @@ final class FeedEventTest extends HttpTestCase {
     $this->addToExplore($this->token, $imageId);
     $this->consumeAll();
     $this->assertPublished('resource_added', $imageId);
+    self::assertSame($this->explorePlacement($imageId), $this->latestPlacement());
 
     $this->change('PATCH', '/api/image/' . $imageId, ['description' => 'edited caption']);
     $this->consumeAll();
@@ -118,11 +122,45 @@ final class FeedEventTest extends HttpTestCase {
   private function assertEvent(string $event, string $id): void {
     $message = \array_last($this->publisher->messages);
     self::assertNotNull($message);
-    self::assertSame('public-feed', $message['topic']);
+    self::assertSame('feeds/explore', $message['topic']);
     self::assertTrue($message['private']);
-    self::assertSame(['event', 'resource'], \array_keys($message['data']));
     self::assertSame($event, $message['data']['event']);
     self::assertSame($id, $message['data']['resource']['id']);
+    self::assertSame(
+      $event === 'resource_added' ? ['event', 'item', 'resource'] : ['event', 'resource'],
+      \array_keys($message['data']),
+    );
+  }
+
+  /**
+   * @return array<string, mixed>
+   */
+  private function latestPlacement(): array {
+    $message = \array_last($this->publisher->messages);
+    self::assertNotNull($message);
+
+    return $message['data']['item'] ?? [];
+  }
+
+  /**
+   * @return array<string, mixed>
+   */
+  private function explorePlacement(string $resourceId): array {
+    $feeds = static::getContainer()->get(FeedRepositoryInterface::class);
+    self::assertInstanceOf(FeedRepositoryInterface::class, $feeds);
+    $items = static::getContainer()->get(ItemRepositoryInterface::class);
+    self::assertInstanceOf(ItemRepositoryInterface::class, $items);
+    $item = $items->findByResource($feeds->explore()->getUuid(), $resourceId);
+    self::assertNotNull($item);
+
+    return [
+      'id' => $item->getUuid(),
+      'position' => $item->getPosition(),
+      'addedAt' => [
+        'formattedDate' => $item->getAddedAt()->getDateString(),
+        'timestamp' => $item->getAddedAt()->getUnixTimeStamp(),
+      ],
+    ];
   }
 
   /**

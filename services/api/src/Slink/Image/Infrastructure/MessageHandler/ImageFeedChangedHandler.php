@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace Slink\Image\Infrastructure\MessageHandler;
 
 use Doctrine\Persistence\ManagerRegistry;
+use Slink\Feed\Domain\Repository\FeedRepositoryInterface;
+use Slink\Feed\Domain\Repository\ItemRepositoryInterface;
+use Slink\Feed\Domain\ValueObject\FeedTopic;
 use Slink\Image\Domain\Enum\ImageFeedEventType;
-use Slink\Image\Domain\ValueObject\ImageTopic;
 use Slink\Image\Infrastructure\Message\ImageFeedChanged;
 use Slink\Representation\Shape\Options;
 use Slink\Representation\Shape\Processor;
@@ -19,30 +21,64 @@ final readonly class ImageFeedChangedHandler {
     private ManagerRegistry $doctrine,
     private Processor $processor,
     private ServerSentEventPublisherInterface $publisher,
+    private FeedRepositoryInterface $feeds,
+    private ItemRepositoryInterface $items,
   ) {
   }
 
   public function __invoke(ImageFeedChanged $message): void {
+    try {
+      $this->publisher->publish(FeedTopic::explore(), $this->payload($message), private: true);
+    } catch (\Throwable $exception) {
+      throw new \RuntimeException(\sprintf(
+        'Delivery of resource %s to %s failed: %s',
+        $message->resourceId,
+        FeedTopic::explore(),
+        $exception->getMessage(),
+      ), previous: $exception);
+    }
+  }
+
+  /**
+   * @return array<string, mixed>
+   */
+  private function payload(ImageFeedChanged $message): array {
     $this->doctrine->getManager('read_model')->clear();
     $resourceId = $message->resourceId;
     $resource = $this->processor->resources([$resourceId], new Options())[$resourceId] ?? null;
 
     if ($resource !== null && $resource['isPublic'] === true) {
-      $this->publisher->publish(ImageTopic::feed(), [
+      return [
         'event' => $this->eventOf($message->eventType)->value,
+        ...$this->placement($message),
         'resource' => $resource,
-      ], private: true);
-
-      return;
+      ];
     }
 
-    $this->publisher->publish(ImageTopic::feed(), [
+    return [
       'event' => ImageFeedEventType::Removed->value,
       'resource' => [
         'id' => $resourceId,
         'type' => $message->resourceType->value,
       ],
-    ], private: true);
+    ];
+  }
+
+  /**
+   * @return array<string, array<string, mixed>>
+   */
+  private function placement(ImageFeedChanged $message): array {
+    if ($message->eventType !== ImageFeedEventType::Added) {
+      return [];
+    }
+
+    $item = $this->items->findByResource($this->feeds->explore()->getUuid(), $message->resourceId);
+
+    if ($item === null) {
+      return [];
+    }
+
+    return ['item' => $this->processor->envelope($item)];
   }
 
   private function eventOf(ImageFeedEventType $eventType): ImageFeedEventType {

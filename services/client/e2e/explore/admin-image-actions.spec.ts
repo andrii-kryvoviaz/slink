@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 
 import { expect, test } from '../fixtures/auth.fixture';
-import { changes, items } from '../helpers/explore';
+import { changes, items, topic } from '../helpers/explore';
 
 const watchMenu = (page: Page) =>
   page.evaluate(() => {
@@ -142,10 +142,7 @@ test.describe('Explore admin image actions', { tag: '@sc-1720' }, () => {
     const { displayName } = (await owner.users.getMe()).data;
     const stream = page.waitForResponse((response) => {
       const url = new URL(response.url());
-      return (
-        url.pathname === '/sse' &&
-        url.searchParams.get('topic') === 'public-feed'
-      );
+      return url.pathname === '/sse' && url.searchParams.get('topic') === topic;
     });
     await page.goto(
       `/explore?search=${encodeURIComponent(displayName)}&searchBy=user`,

@@ -11,6 +11,7 @@ use Slink\Shared\Domain\ValueObject\ID;
 use Tests\Integration\Http\HttpTestCase;
 
 #[Group('sc-1222')]
+#[Group('sc-1713')]
 final class TokenTest extends HttpTestCase {
   private function requestToken(string $topic, ?string $token = null): int {
     return $this->apiRequest('GET', '/api/sse/token?' . \http_build_query(['topic' => $topic]), $token);
@@ -82,23 +83,23 @@ final class TokenTest extends HttpTestCase {
     $this->setAccessSettings(['allowUnauthenticatedAccess' => false]);
     $token = $this->signIn('feedviewer');
 
-    self::assertSame(200, $this->requestToken('public-feed', $token));
-    self::assertSame(['public-feed'], $this->subscribedTopics());
+    self::assertSame(200, $this->requestToken('feeds/explore', $token));
+    self::assertSame(['feeds/explore'], $this->subscribedTopics());
   }
 
   #[Test]
   public function anonymousViewerGetsFeedTokenWhenGuestsAreAllowed(): void {
     $this->setAccessSettings(['allowUnauthenticatedAccess' => true]);
 
-    self::assertSame(200, $this->requestToken('public-feed'));
-    self::assertSame(['public-feed'], $this->subscribedTopics());
+    self::assertSame(200, $this->requestToken('feeds/explore'));
+    self::assertSame(['feeds/explore'], $this->subscribedTopics());
   }
 
   #[Test]
   public function anonymousViewerIsDeniedFeedTokenWhenGuestsAreDisabled(): void {
     $this->setAccessSettings(['allowUnauthenticatedAccess' => false]);
 
-    self::assertSame(401, $this->requestToken('public-feed'));
+    self::assertSame(401, $this->requestToken('feeds/explore'));
   }
 
   #[Test]
@@ -215,7 +216,10 @@ final class TokenTest extends HttpTestCase {
     yield 'foreign topic' => ['notifications/user/0b6e4f0a-1a6f-4f3c-9d5e-2f4f1c9c1e11'];
     yield 'comment topic without image id' => ['comments/resource/'];
     yield 'comment topic with malformed image id' => ['comments/resource/not-an-id'];
-    yield 'feed topic with suffix' => ['public-feed/extra'];
+    yield 'explore topic with suffix' => ['feeds/explore/extra'];
+    yield 'feed topic of a collection' => ['feeds/0b6e4f0a-1a6f-4f3c-9d5e-2f4f1c9c1e11'];
+    yield 'feed topic without a feed' => ['feeds/'];
+    yield 'retired explore topic' => ['public-feed'];
   }
 
   #[Test]

@@ -1,6 +1,6 @@
 import { type Locator, type Page, expect } from '@playwright/test';
 
-import { items } from '../helpers/explore';
+import { items, topic } from '../helpers/explore';
 import { MediaFeedPage, openers } from './MediaFeedPage';
 
 const EMPTY_STATE_HEADINGS = {
@@ -47,13 +47,15 @@ export class ExplorePage extends MediaFeedPage {
   }
 
   async open() {
-    const stream = this.page.waitForResponse((response) => {
-      const url = new URL(response.url());
-      return (
-        url.pathname === '/sse' &&
-        url.searchParams.get('topic') === 'public-feed'
-      );
-    });
+    const stream = this.page.waitForResponse(
+      (response) => {
+        const url = new URL(response.url());
+        return (
+          url.pathname === '/sse' && url.searchParams.get('topic') === topic
+        );
+      },
+      { timeout: 15000 },
+    );
     await this.goto();
     const response = await stream;
     expect(response.status()).toBe(200);

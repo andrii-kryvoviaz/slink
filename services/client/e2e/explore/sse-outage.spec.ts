@@ -1,8 +1,8 @@
 import { expect, test } from '../fixtures/auth.fixture';
 import { SseRecorder } from '../helpers/SseRecorder';
 import { container } from '../helpers/container';
+import { topic as TOPIC } from '../helpers/explore';
 
-const TOPIC = 'public-feed';
 const BACKEND = '/run/service/backend';
 const OPEN = 1;
 

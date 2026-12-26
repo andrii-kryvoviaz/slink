@@ -1,6 +1,7 @@
 import type { Page, Request } from '@playwright/test';
 
 export const items = '/api/feeds/explore/items';
+export const topic = 'feeds/explore';
 
 export type Method = 'POST' | 'DELETE';
 

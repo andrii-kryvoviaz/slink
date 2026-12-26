@@ -11,6 +11,7 @@ use Tests\Integration\Http\Image\DrivesFeedDelivery;
 
 #[Group('feed-delivery')]
 #[Group('sc-1222')]
+#[Group('sc-1713')]
 final class BookmarkFeedTest extends HttpTestCase {
   use DrivesFeedDelivery;
 

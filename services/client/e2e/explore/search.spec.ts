@@ -1,4 +1,5 @@
 import { expect, test } from '@e2e/fixtures/auth.fixture';
+import { topic } from '@e2e/helpers/explore';
 import { gate } from '@e2e/helpers/gate';
 import { captureFeedLoads } from '@e2e/helpers/listingRequests';
 import { beforeMount, initial, thumbnail } from '@e2e/helpers/ssr';
@@ -9,7 +10,7 @@ const HOLD_WINDOW_MS = 5000;
 const timing = { navigation: 600 } as const;
 
 const stream = (url: URL) =>
-  url.pathname === '/sse' && url.searchParams.get('topic') === 'public-feed';
+  url.pathname === '/sse' && url.searchParams.get('topic') === topic;
 
 test('a queued Explore search cannot rewrite History after navigation', async ({
   page,

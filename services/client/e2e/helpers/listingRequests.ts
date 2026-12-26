@@ -24,6 +24,10 @@ export function captureListingRequests(page: Page, pathname = items): string[] {
   return captureGets(page, pathname, anyPage);
 }
 
+export function sizes(requests: string[]) {
+  return requests.map((url) => Number(new URL(url).searchParams.get('limit')));
+}
+
 export function captureFeedLoads(page: Page): string[] {
   return captureGets(page, items, firstPage);
 }

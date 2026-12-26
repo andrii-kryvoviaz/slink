@@ -15,6 +15,7 @@ use Tests\Integration\Http\DrivesExplore;
 #[Group('sc-1203')]
 #[Group('sc-1215')]
 #[Group('sc-1222')]
+#[Group('sc-1713')]
 final class ConcurrentImageViewTest extends ConcurrentRequestTestCase {
   use DrivesExplore;
 

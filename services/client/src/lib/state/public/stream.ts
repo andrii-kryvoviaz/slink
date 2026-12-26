@@ -5,6 +5,7 @@ import { key } from '@slink/api/Response/Feed/FeedResponse';
 import { change } from '@slink/api/Response/Image/Event';
 
 import { ImageFeedEventType } from '@slink/lib/enum/ImageFeedEventType';
+import { topics } from '@slink/lib/services/mercure.service';
 import {
   type Catchup,
   type Change,
@@ -14,13 +15,15 @@ import type { Query } from '@slink/lib/state/core/feed/paging';
 
 import type { SearchFilter } from '@slink/utils/url';
 
-import { read } from './window';
+import { older, read } from './window';
+
+export const types: readonly ResourceItem['type'][] = ['image'];
 
 function list({ limit, cursor }: Pick<Query, 'limit' | 'cursor'>) {
   return ApiClient.feed.getItems('explore', {
     limit,
     cursor,
-    type: ['image'],
+    type: types,
   });
 }
 
@@ -29,7 +32,7 @@ const changes = change.transform((message): Change<FeedItem, ResourceItem> => {
     return { id: message.resource.id, remove: true };
   }
   const { resource } = message;
-  if (resource.type !== 'image') return { id: resource.id };
+  if (!types.includes(resource.type)) return { id: resource.id };
   if (message.event === ImageFeedEventType.Added && message.item) {
     return {
       id: resource.id,
@@ -50,10 +53,11 @@ const catchup: Catchup<FeedItem, SearchFilter, FeedItem> = async (
     return;
   }
   const rows = feed.items;
-  const loaded = new Set(rows.map(key));
+  const loaded = new Map(rows.map((row) => [key(row), row]));
   const tail = feed.more ? rows.at(-1) : undefined;
   for (const [id, row] of arrivals) {
-    if (loaded.has(id) || (tail && row.position < tail.position)) {
+    const current = loaded.get(id);
+    if ((current && !older(current, row)) || (tail && older(row, tail))) {
       arrivals.delete(id);
     }
   }
@@ -87,7 +91,7 @@ const catchup: Catchup<FeedItem, SearchFilter, FeedItem> = async (
 };
 
 export const stream = live<FeedItem, SearchFilter, ResourceItem, FeedItem>(
-  'public-feed',
+  topics.explore,
   changes,
   catchup,
 );

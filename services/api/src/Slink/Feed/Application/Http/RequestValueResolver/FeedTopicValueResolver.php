@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace Slink\Image\Application\Http\RequestValueResolver;
+namespace Slink\Feed\Application\Http\RequestValueResolver;
 
-use Slink\Image\Domain\ValueObject\ImageTopic;
+use Slink\Feed\Domain\ValueObject\FeedTopic;
 use Slink\Shared\Application\Http\RequestValueResolver\AbstractTopicValueResolver;
 use Slink\Shared\Domain\Contract\TopicInterface;
 
-final readonly class ImageTopicValueResolver extends AbstractTopicValueResolver {
+final readonly class FeedTopicValueResolver extends AbstractTopicValueResolver {
   protected function parse(string $value): ?TopicInterface {
-    return ImageTopic::tryFrom($value);
+    return FeedTopic::tryFrom($value);
   }
 }

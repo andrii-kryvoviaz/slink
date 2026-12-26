@@ -105,10 +105,7 @@ export function live<T extends object, F, E extends object, A extends object>(
         return;
       }
       if (!value) return;
-      if (feed.has(id)) {
-        store.patch(id, value);
-        return;
-      }
+      if (feed.has(id)) store.patch(id, value);
       if (!item) return;
       arrivals.set(id, item);
       refresh();

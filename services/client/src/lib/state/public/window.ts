@@ -18,6 +18,11 @@ export type Snapshot = Listing<FeedItem> & {
 
 const limits = { catchup: 96 } as const;
 
+export function older(row: FeedItem, than: FeedItem) {
+  if (row.position !== than.position) return row.position < than.position;
+  return row.id < than.id;
+}
+
 export async function read(
   { rows, arrivals, size, sync, more }: Batch,
   list: (query: Pick<Query, 'limit' | 'cursor'>) => Promise<Listing<FeedItem>>,
@@ -32,7 +37,7 @@ export async function read(
   const head = await list({ limit });
   if (signal.aborted) return;
 
-  const added = !sync && prefix(head.data, rows[0], arrivals);
+  const added = !sync && prefix(head.data, rows, arrivals);
   if (added) return { data: added, meta: head.meta, kind: 'prepend' };
 
   const tail = rows.at(-1);
@@ -59,9 +64,10 @@ export async function read(
 
 function prefix(
   head: FeedItem[],
-  first: FeedItem | undefined,
+  rows: readonly FeedItem[],
   arrivals: ReadonlyMap<string, FeedItem>,
 ) {
+  const first = rows.find((row) => !arrivals.has(key(row)));
   const last = head[arrivals.size];
   if (!first || !last || key(last) !== key(first)) return;
   const added = head.slice(0, arrivals.size);
@@ -73,12 +79,12 @@ function covered(
   last: FeedItem | undefined,
   more: boolean,
 ) {
-  return !tail || !last || (more && last.position <= tail.position);
+  return !tail || !last || (more && !older(tail, last));
 }
 
 function edge(rows: FeedItem[], tail: FeedItem | undefined, loaded: number) {
   if (!tail) return;
-  const end = rows.findIndex((row) => key(row) === key(tail)) + 1;
+  const end = rows.findLastIndex((row) => !older(row, tail)) + 1;
   if (end >= loaded && end < rows.length) return end;
 }
 

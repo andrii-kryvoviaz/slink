@@ -22,7 +22,7 @@ import { adapters } from '@slink/lib/state/entity/image';
 import { listing } from '@slink/lib/state/feed/listing';
 import type { Scope } from '@slink/lib/state/feed/shares.svelte';
 import type { Filter as TagFilter } from '@slink/lib/state/feed/tags.svelte';
-import { stream } from '@slink/lib/state/public/stream';
+import { stream, types } from '@slink/lib/state/public/stream';
 import { Shares, adapter } from '@slink/lib/state/shares.svelte';
 
 import {
@@ -62,7 +62,7 @@ export const explore = listing({
     return api.feed.getItems('explore', {
       limit,
       cursor,
-      type: ['image'],
+      type: types,
       ...filter,
     });
   },

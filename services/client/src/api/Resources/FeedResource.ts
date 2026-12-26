@@ -10,7 +10,7 @@ import type { SearchFilter } from '@slink/utils/url';
 export type FeedItemsQuery = SearchFilter & {
   limit: number;
   cursor?: string;
-  type?: string[];
+  type?: readonly string[];
 };
 
 const limits = { items: 100 } as const;

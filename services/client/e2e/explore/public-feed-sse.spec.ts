@@ -7,7 +7,7 @@ import {
 } from '@e2e/helpers/SseRecorder';
 import { unique } from '@e2e/helpers/accounts';
 import type { ApiClient } from '@e2e/helpers/api';
-import { items } from '@e2e/helpers/explore';
+import { topic as TOPIC, items } from '@e2e/helpers/explore';
 import { type Gate, gate } from '@e2e/helpers/gate';
 import { captureListingRequests, refresh } from '@e2e/helpers/listingRequests';
 import { provisionUser } from '@e2e/helpers/provisioning';
@@ -17,7 +17,6 @@ import type { LayoutControls } from '@e2e/pages/LayoutControls';
 import { openers } from '@e2e/pages/MediaFeedPage';
 import type { Route } from '@playwright/test';
 
-const TOPIC = 'public-feed';
 const limits = { page: 12, retries: 2, burst: 3, reads: 2 } as const;
 const timing = { feed: 15000, settle: 1000, retry: 200 } as const;
 const feed = (url: URL) =>
@@ -507,7 +506,9 @@ test.describe('Public feed SSE', () => {
         params: { limit: limits.page },
       });
       expect(reply.ok()).toBe(true);
-      const { data }: { data: { resource: Record<string, any> }[] } =
+      const {
+        data,
+      }: { data: { id: string; resource: Record<string, any> }[] } =
         await reply.json();
       const image = data.find(({ resource }) => resource.id === imageId);
       expect(image).toBeDefined();
@@ -517,6 +518,7 @@ test.describe('Public feed SSE', () => {
       const events = [
         {
           event: 'resource_added',
+          item: { ...image!, id: crypto.randomUUID(), resource: undefined },
           resource: {
             type: 'collection',
             id: crypto.randomUUID(),
@@ -1030,7 +1032,7 @@ test.describe('Public feed SSE', () => {
         await explorePage.open();
         const sse = new SseRecorder(page);
 
-        for (const topic of ['*', 'unknown']) {
+        for (const topic of ['*', 'unknown', 'public-feed']) {
           expect(await sse.status(topic)).toBeGreaterThanOrEqual(400);
         }
       },

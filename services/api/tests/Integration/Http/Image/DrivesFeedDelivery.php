@@ -58,10 +58,10 @@ trait DrivesFeedDelivery {
   protected function assertPublished(string $event, string $imageId): void {
     $message = array_last($this->publisher->messages);
     self::assertNotNull($message);
-    self::assertSame('public-feed', $message['topic']);
+    self::assertSame('feeds/explore', $message['topic']);
     self::assertTrue($message['private']);
     self::assertSame($event, $message['data']['event']);
-    self::assertSame(['event', 'resource'], array_keys($message['data']));
+    self::assertSame($event === 'resource_added' ? ['event', 'item', 'resource'] : ['event', 'resource'], array_keys($message['data']));
     self::assertSame($imageId, $message['data']['resource']['id']);
     if ($event === 'resource_removed') {
       self::assertEquals(['id' => $imageId, 'type' => 'image'], $message['data']['resource']);

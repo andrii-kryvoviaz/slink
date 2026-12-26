@@ -1,7 +1,7 @@
 import { expect, test } from '@e2e/fixtures/auth.fixture';
 import type { ApiClient } from '@e2e/helpers/api';
-import { items } from '@e2e/helpers/explore';
-import { captureListingRequests } from '@e2e/helpers/listingRequests';
+import { items, topic } from '@e2e/helpers/explore';
+import { captureListingRequests, sizes } from '@e2e/helpers/listingRequests';
 import type { ExplorePage } from '@e2e/pages/ExplorePage';
 import type { LayoutControls } from '@e2e/pages/LayoutControls';
 import type { Page } from '@playwright/test';
@@ -23,9 +23,7 @@ async function publish(owner: ApiClient, count: number) {
 async function stall(page: Page) {
   const gate = Promise.withResolvers<void>();
   await page.route(
-    (url) =>
-      url.pathname === '/sse' &&
-      url.searchParams.get('topic') === 'public-feed',
+    (url) => url.pathname === '/sse' && url.searchParams.get('topic') === topic,
     async (route) => {
       await gate.promise;
       await route.continue();
@@ -55,9 +53,6 @@ async function load(
 function more(explore: ExplorePage) {
   return explore.page.getByRole('button', { name: 'Load More', exact: true });
 }
-
-const sizes = (requests: string[]) =>
-  requests.map((url) => Number(new URL(url).searchParams.get('limit')));
 
 test.describe(
   'Explore paging around live reads',

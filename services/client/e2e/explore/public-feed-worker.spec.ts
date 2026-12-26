@@ -7,9 +7,9 @@ import {
   isRemoved,
   mentions,
 } from '../helpers/SseRecorder';
+import { topic as TOPIC } from '../helpers/explore';
 import { COMPOSE_PROJECT } from '../helpers/slink';
 
-const TOPIC = 'public-feed';
 const WORKER = '/run/service/feed';
 
 function inContainer(...args: string[]): string {

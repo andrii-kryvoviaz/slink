@@ -96,7 +96,7 @@ final readonly class Processor {
   /**
    * @return array<string, mixed>
    */
-  private function envelope(FeedItem $item): array {
+  public function envelope(FeedItem $item): array {
     return [
       'id' => $item->getUuid(),
       'position' => $item->getPosition(),
