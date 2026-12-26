@@ -8,10 +8,12 @@ use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\ParameterType;
 use Doctrine\ORM\Tools\Pagination\Paginator;
 use Slink\Collection\Infrastructure\ReadModel\View\CollectionView;
+use Slink\Feed\Domain\Enum\FeedType;
 use Slink\Feed\Domain\Item;
 use Slink\Feed\Domain\Repository\ItemRepositoryInterface;
 use Slink\Image\Infrastructure\ReadModel\View\ImageView;
 use Slink\Resource\Domain\Enum\ResourceType;
+use Slink\Shared\Domain\ValueObject\ID;
 use Slink\Shared\Infrastructure\Pagination\CursorPaginationTrait;
 use Slink\Shared\Infrastructure\Persistence\ReadModel\AbstractRepository;
 
@@ -28,6 +30,15 @@ final class ItemRepository extends AbstractRepository implements ItemRepositoryI
 
   public function remove(Item $item): void {
     $this->getEntityManager()->remove($item);
+  }
+
+  public function withdraw(ID $resourceId): bool {
+    $withdrawn = $this->getEntityManager()->getConnection()->executeStatement(
+      'DELETE FROM item WHERE resource_id = ? AND root_id IN (SELECT uuid FROM feed WHERE type = ?)',
+      [$resourceId->toString(), FeedType::Explore->value],
+    );
+
+    return (int) $withdrawn > 0;
   }
 
   public function findByResource(string $rootId, string $resourceId): ?Item {
@@ -195,8 +206,11 @@ final class ItemRepository extends AbstractRepository implements ItemRepositoryI
 
     $results = $this->createQueryBuilder('i')
       ->select('IDENTITY(i.resource) AS imageId, IDENTITY(i.root) AS collectionId')
+      ->join('i.root', 'root')
       ->where('IDENTITY(i.resource) IN (:imageIds)')
+      ->andWhere('root.type = :rootType')
       ->setParameter('imageIds', $imageIds)
+      ->setParameter('rootType', FeedType::Collection)
       ->getQuery()
       ->getResult();
 
@@ -211,10 +225,13 @@ final class ItemRepository extends AbstractRepository implements ItemRepositoryI
   public function getCollectionIdsAddedBy(string $imageId, string $userId): array {
     $collectionIds = $this->createQueryBuilder('i')
       ->select('IDENTITY(i.root)')
+      ->join('i.root', 'root')
       ->where('IDENTITY(i.resource) = :imageId')
       ->andWhere('IDENTITY(i.addedBy) = :userId')
+      ->andWhere('root.type = :rootType')
       ->setParameter('imageId', $imageId)
       ->setParameter('userId', $userId)
+      ->setParameter('rootType', FeedType::Collection)
       ->getQuery()
       ->getSingleColumnResult();
 

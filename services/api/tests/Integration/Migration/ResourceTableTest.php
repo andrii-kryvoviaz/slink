@@ -45,12 +45,13 @@ final class ResourceTableTest extends KernelTestCase {
 
   private const string items = <<<'SQL'
     SELECT item.uuid, item.feed_id AS collection_id, item.resource_id AS item_id, resource.type AS item_type, item.position, item.added_at
-    FROM item LEFT JOIN resource ON resource.uuid = item.resource_id
+    FROM item JOIN feed ON feed.uuid = item.root_id LEFT JOIN resource ON resource.uuid = item.resource_id
+    WHERE feed.type <> 'explore'
     ORDER BY item.uuid
     SQL;
 
   private const array moved = [
-    'image' => ['user_id', 'views', 'created_at'],
+    'image' => ['user_id', 'views', 'created_at', 'is_public'],
     'collection' => ['user_id', 'created_at'],
   ];
 
@@ -84,8 +85,9 @@ final class ResourceTableTest extends KernelTestCase {
     }
 
     $head = $this->migrate();
+    $kept['image'] = "SELECT uuid, file_name, description, alt, EXISTS (SELECT 1 FROM item i JOIN feed f ON f.uuid = i.root_id WHERE f.type = 'explore' AND i.resource_id = image.uuid) AS is_public, updated_at, size, mime_type, width, height, sha1_hash FROM image ORDER BY uuid";
     $kept['share'] = 'SELECT s.uuid, s.resource_id AS resource, r.type, s.target_url, s.is_published FROM share s JOIN resource r ON r.uuid = s.resource_id ORDER BY s.uuid';
-    $kept['collection item'] = 'SELECT uuid, feed_id AS collection_id, resource_id AS item_id, position, added_at FROM item ORDER BY uuid';
+    $kept['collection item'] = "SELECT uuid, feed_id AS collection_id, resource_id AS item_id, position, added_at FROM item WHERE root_id NOT IN (SELECT uuid FROM feed WHERE type = 'explore') ORDER BY uuid";
 
     self::assertSame(
       $this->expectedResources(),
@@ -183,7 +185,6 @@ final class ResourceTableTest extends KernelTestCase {
     yield 'image' => ['image', 'image', [
       'file_name' => 'bare.png',
       'description' => '',
-      'is_public' => 0,
       'size' => 1,
       'mime_type' => 'image/png',
       'width' => 1,

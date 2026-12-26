@@ -68,15 +68,7 @@ final class GetNotificationsPreviewTest extends HttpTestCase {
   }
 
   private function hideImage(): void {
-    $status = $this->apiRequest(
-      'PATCH',
-      \sprintf('/api/image/%s', $this->imageId),
-      $this->ownerToken,
-      ['CONTENT_TYPE' => 'application/json'],
-      \json_encode(['isPublic' => false], JSON_THROW_ON_ERROR),
-    );
-
-    self::assertContains($status, [200, 204], 'Update image failed: ' . (string) $this->client->getResponse()->getContent());
+    $this->removeFromExplore($this->ownerToken, $this->imageId);
   }
 
   #[Test]

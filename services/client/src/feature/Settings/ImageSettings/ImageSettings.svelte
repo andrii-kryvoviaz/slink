@@ -87,14 +87,20 @@
       {#snippet label()}
         Allow Only Public Images
       {/snippet}
-      {#snippet hint()}
-        When enabled, all images are automatically set to public and visibility
-        cannot be changed
-      {/snippet}
       <Switch
         name="imageAllowOnlyPublicImages"
         bind:checked={model.value.allowOnlyPublicImages}
       />
+
+      {#snippet footer()}
+        {#if model.value.allowOnlyPublicImages}
+          <Notice variant="info" appearance="subtle" size="sm" class="px-4">
+            New uploads are added to Explore automatically, and their owners
+            cannot remove them. Images that are already private stay private
+            until their owner publishes them.
+          </Notice>
+        {/if}
+      {/snippet}
     </SettingItem>
 
     <SettingItem

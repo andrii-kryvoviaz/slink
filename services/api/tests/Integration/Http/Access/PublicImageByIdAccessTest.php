@@ -36,7 +36,7 @@ final class PublicImageByIdAccessTest extends HttpTestCase {
       \sprintf('/api/image/%s', $image),
       $this->ownerToken,
       ['CONTENT_TYPE' => 'application/json'],
-      \json_encode(['alt' => 'A public cat', 'description' => 'public caption', 'isPublic' => true], JSON_THROW_ON_ERROR),
+      \json_encode(['alt' => 'A public cat', 'description' => 'public caption'], JSON_THROW_ON_ERROR),
     );
     self::assertContains($status, [200, 204], 'Update failed: ' . (string) $this->client->getResponse()->getContent());
 

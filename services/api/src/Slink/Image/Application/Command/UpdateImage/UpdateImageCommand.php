@@ -17,9 +17,6 @@ final readonly class UpdateImageCommand implements CommandInterface {
     #[Assert\Length(max: 255)]
     private ?string $description,
     
-    #[Assert\Type('bool')]
-    private ?bool $isPublic,
-    
     private ?string $license = null,
 
     #[Assert\Length(max: 255)]
@@ -31,10 +28,6 @@ final readonly class UpdateImageCommand implements CommandInterface {
     return $this->description;
   }
   
-  public function getIsPublic(): ?bool {
-    return $this->isPublic;
-  }
-
   public function getAlt(): ?string {
     return $this->alt;
   }

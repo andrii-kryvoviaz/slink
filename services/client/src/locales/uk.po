@@ -1356,10 +1356,6 @@ msgid "Allow Only Public Images"
 msgstr "Дозволити лише публічні зображення"
 
 #: src/feature/Settings/ImageSettings/ImageSettings.svelte
-msgid "When enabled, all images are automatically set to public and visibility cannot be changed"
-msgstr "Коли ввімкнено, всі зображення автоматично стають публічними і видимість не можна змінити"
-
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
 msgid "Enable Image Deduplication"
 msgstr "Увімкнути дедуплікацію зображень"
 
@@ -5157,6 +5153,10 @@ msgstr "Увійдіть через провайдера, а потім спро
 #: src/lib/auth/sso.language.ts
 msgid "Access wasn't granted. Please try again and allow access."
 msgstr "Доступ не надано. Спробуйте ще раз і дозвольте доступ."
+
+#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+msgid "New uploads are added to Explore automatically, and their owners cannot remove them. Images that are already private stay private until their owner publishes them."
+msgstr "Нові завантаження автоматично додаються в «Огляд», і власники не можуть їх прибрати. Уже приватні зображення залишаються приватними, доки власник їх не опублікує."
 
 #: src/routes/profile/(auth)/sso/link/[id]/+page.svelte
 #: src/routes/profile/(auth)/sso/link/[id]/+page.svelte

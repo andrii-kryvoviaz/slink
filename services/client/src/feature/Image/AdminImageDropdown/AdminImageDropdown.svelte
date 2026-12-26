@@ -10,6 +10,7 @@
 
   import type { ImageListingItem } from '@slink/api/Response';
 
+  import { account } from '@slink/lib/auth/account.svelte';
   import { use } from '@slink/lib/state';
   import { Confirm } from '@slink/lib/state/core/confirm.svelte';
   import { Images } from '@slink/lib/state/entity';
@@ -29,18 +30,21 @@
   });
 
   const isGuestImage = $derived(image.owner.id === 'guest');
+  const publicity = $derived(
+    image.attributes.isPublic || account.is(image.owner.id),
+  );
 </script>
 
 <div class="relative -mr-1.5">
   <ActionsMenu tone="ghost" label="Image actions">
     <DropdownSimpleGroup>
-      {#if !removal.open}
+      {#if !removal.open && publicity}
         <DropdownSimpleItem
           on={{
-            click: () => item.admin.setPublic(!image.attributes.isPublic),
+            click: () => item.setPublic(!image.attributes.isPublic),
           }}
           closeOnSelect={false}
-          loading={item.admin.setPublic.pending}
+          loading={item.setPublic.pending}
           disabled={isGuestImage}
         >
           {#snippet icon()}

@@ -97,6 +97,12 @@ trait RollsBackToPreviousRelease {
 
       $inserted = \implode(', ', \array_map(static fn (string $column): string => \sprintf('"%s"', $column), $shared));
       $selected = \implode(', ', \array_map(static fn (string $column): string => \sprintf('r."%s"', $column), $shared));
+
+      if ($table === 'image' && !$this->keeps('image', 'is_public', $target)) {
+        $inserted .= ', is_public';
+        $selected .= ", EXISTS (SELECT 1 FROM source.item i JOIN source.feed f ON f.uuid = i.root_id WHERE f.type = 'explore' AND i.resource_id = t.uuid)";
+      }
+
       $target->executeStatement(\sprintf(
         'INSERT INTO main."%1$s" (%2$s, %3$s) SELECT %4$s, %5$s FROM source."%1$s" t JOIN source.resource r ON r.uuid = t.uuid',
         $table,

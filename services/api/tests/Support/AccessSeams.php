@@ -67,11 +67,14 @@ trait AccessSeams {
     return Resource::create(ID::generate(), $type, $ownerId, DateTime::fromString('2021-02-03 04:05:06'));
   }
 
-  protected static function tokenFor(?string $userId): TokenInterface {
+  /**
+   * @param list<string> $roles
+   */
+  protected static function tokenFor(?string $userId, array $roles = ['ROLE_USER']): TokenInterface {
     if ($userId === null) {
       return new NullToken();
     }
 
-    return new UsernamePasswordToken(new InMemoryUser($userId, null), 'api', ['ROLE_USER']);
+    return new UsernamePasswordToken(new InMemoryUser($userId, null, $roles), 'api', $roles);
   }
 }

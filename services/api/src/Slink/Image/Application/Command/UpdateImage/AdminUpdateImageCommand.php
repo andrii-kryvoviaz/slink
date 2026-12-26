@@ -14,9 +14,6 @@ final readonly class AdminUpdateImageCommand implements CommandInterface {
   public function __construct(
     #[Assert\Length(max: 255)]
     private ?string $description,
-    
-    #[Assert\Type('bool')]
-    private ?bool $isPublic,
 
     #[Assert\Length(max: 255)]
     private ?string $alt = null,
@@ -27,10 +24,6 @@ final readonly class AdminUpdateImageCommand implements CommandInterface {
     return $this->description;
   }
   
-  public function getIsPublic(): ?bool {
-    return $this->isPublic;
-  }
-
   public function getAlt(): ?string {
     return $this->alt;
   }

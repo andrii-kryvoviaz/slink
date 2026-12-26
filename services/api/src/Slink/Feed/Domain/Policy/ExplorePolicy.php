@@ -2,12 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Slink\Image\Application\Service;
+namespace Slink\Feed\Domain\Policy;
 
+use Slink\Feed\Domain\Enum\Admission;
 use Slink\Settings\Application\Service\SettingsService;
 use Slink\Settings\Domain\Provider\ConfigurationProviderInterface;
 
-final readonly class ImageVisibilityResolver {
+final readonly class ExplorePolicy {
   /**
    * @param ConfigurationProviderInterface<SettingsService> $configurationProvider
    */
@@ -16,11 +17,11 @@ final readonly class ImageVisibilityResolver {
   ) {
   }
 
-  public function resolveListIsPublicFilter(): ?bool {
+  public function admission(): Admission {
     if ($this->configurationProvider->get('image.allowOnlyPublicImages')) {
-      return null;
+      return Admission::Automatic;
     }
 
-    return true;
+    return Admission::Manual;
   }
 }

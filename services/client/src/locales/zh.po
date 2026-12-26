@@ -1356,10 +1356,6 @@ msgid "Allow Only Public Images"
 msgstr "仅允许公开图片"
 
 #: src/feature/Settings/ImageSettings/ImageSettings.svelte
-msgid "When enabled, all images are automatically set to public and visibility cannot be changed"
-msgstr "启用后，所有图片将自动设为公开，且不可更改可见性"
-
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
 msgid "Enable Image Deduplication"
 msgstr "启用图片去重"
 
@@ -5092,6 +5088,10 @@ msgstr "请先登录身份提供方，然后重试。"
 #: src/lib/auth/sso.language.ts
 msgid "Access wasn't granted. Please try again and allow access."
 msgstr "未授予访问权限，请重试并允许访问。"
+
+#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+msgid "New uploads are added to Explore automatically, and their owners cannot remove them. Images that are already private stay private until their owner publishes them."
+msgstr "新上传的内容会自动添加到“发现”，所有者无法将其移除。已经设为私密的图片保持私密，直到所有者将其发布。"
 
 #: src/routes/profile/(auth)/sso/link/[id]/+page.svelte
 #: src/routes/profile/(auth)/sso/link/[id]/+page.svelte

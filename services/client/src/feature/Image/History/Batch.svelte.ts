@@ -135,15 +135,16 @@ export class Batch {
     result: BatchResult;
     version: number;
   }) {
-    if (version !== this._selection.version || result.processed.length === 0)
-      return;
-    if (result.failed.length === 0) {
+    if (version !== this._selection.version) return;
+
+    const failed = new Set(result.failed.map(({ id }) => id));
+    const kept = this.selectedIds.filter((id) => failed.has(id));
+    if (kept.length === 0) {
       this._selection.exit();
       return;
     }
 
-    const failed = new Set(result.failed.map(({ id }) => id));
-    this._selection.all(this.selectedIds.filter((id) => failed.has(id)));
+    if (result.processed.length > 0) this._selection.all(kept);
   }
 
   private notify(result: BatchResult) {

@@ -55,21 +55,6 @@ final class BatchOutcomeTest extends HttpTestCase {
   }
 
   #[Test]
-  public function visibilityUpdateReportsEachId(): void {
-    $this->bootImages();
-
-    $status = $this->sendJson('PATCH', '/api/images/batch', $this->ownerToken, [
-      'imageIds' => [$this->own, $this->theirs, self::UNKNOWN_ID],
-      'isPublic' => true,
-    ]);
-
-    self::assertSame(200, $status);
-    self::assertSame(['processed' => [$this->own], 'failed' => $this->refusals()], $this->responsePayload());
-    self::assertTrue($this->detail($this->own, $this->ownerToken)['isPublic']);
-    self::assertFalse($this->detail($this->theirs, $this->nonOwnerToken)['isPublic']);
-  }
-
-  #[Test]
   public function reassignReportsEachId(): void {
     $this->bootImages();
     $tag = $this->createTag($this->ownerToken, 'reassigned');
@@ -103,7 +88,6 @@ final class BatchOutcomeTest extends HttpTestCase {
   }
 
   #[Test]
-  #[TestWith(['PATCH', '/api/images/batch'])]
   #[TestWith(['PUT', '/api/images/batch'])]
   #[TestWith(['DELETE', '/api/images/batch-delete'])]
   public function guestIsRefused(string $method, string $path): void {

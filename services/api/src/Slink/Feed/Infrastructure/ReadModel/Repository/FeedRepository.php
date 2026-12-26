@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Slink\Feed\Infrastructure\ReadModel\Repository;
 
+use Slink\Feed\Domain\Enum\FeedType;
 use Slink\Feed\Domain\Feed;
 use Slink\Feed\Domain\Repository\FeedRepositoryInterface;
 use Slink\Shared\Infrastructure\Persistence\ReadModel\AbstractRepository;
@@ -22,6 +23,10 @@ final class FeedRepository extends AbstractRepository implements FeedRepositoryI
   }
 
   public function oneById(string $id): Feed {
+    if ($id === FeedType::Explore->value) {
+      return $this->explore();
+    }
+
     return $this->oneOrException(
       $this->createQueryBuilder('f')
         ->where('f.uuid = :id')
@@ -33,5 +38,13 @@ final class FeedRepository extends AbstractRepository implements FeedRepositoryI
     $feed = $this->find($id);
 
     return $feed instanceof Feed ? $feed : null;
+  }
+
+  public function explore(): Feed {
+    return $this->oneOrException(
+      $this->createQueryBuilder('f')
+        ->where('f.type = :type')
+        ->setParameter('type', FeedType::Explore),
+    );
   }
 }

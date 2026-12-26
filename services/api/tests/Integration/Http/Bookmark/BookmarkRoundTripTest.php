@@ -81,18 +81,6 @@ final class BookmarkRoundTripTest extends HttpTestCase {
     return $this->extractId((string) $response->getContent());
   }
 
-  private function setImagePublic(string $token, string $imageId, bool $isPublic): void {
-    $status = $this->apiRequest(
-      'PATCH',
-      \sprintf('/api/image/%s', $imageId),
-      $token,
-      ['CONTENT_TYPE' => 'application/json'],
-      \json_encode(['isPublic' => $isPublic, 'description' => null], JSON_THROW_ON_ERROR),
-    );
-
-    self::assertContains($status, [200, 204], 'Update image failed: ' . (string) $this->client->getResponse()->getContent());
-  }
-
   private function tagImage(string $token, string $imageId, string $name): string {
     $status = $this->apiRequest(
       'POST',
@@ -262,7 +250,7 @@ final class BookmarkRoundTripTest extends HttpTestCase {
     $imageId = $this->uploadImage($ownerToken, true);
 
     $this->addBookmark($nonOwnerToken, $imageId);
-    $this->setImagePublic($ownerToken, $imageId, false);
+    $this->removeFromExplore($ownerToken, $imageId);
 
     $bookmarks = $this->listBookmarks($nonOwnerToken);
     self::assertCount(1, $bookmarks);
@@ -302,7 +290,7 @@ final class BookmarkRoundTripTest extends HttpTestCase {
     $this->addBookmark($nonOwnerToken, $imageId);
     self::assertTrue($this->bookmarkStatus($nonOwnerToken, $imageId));
 
-    $this->setImagePublic($ownerToken, $imageId, false);
+    $this->removeFromExplore($ownerToken, $imageId);
 
     self::assertSame(
       404,
@@ -320,7 +308,7 @@ final class BookmarkRoundTripTest extends HttpTestCase {
     $imageId = $this->uploadImage($ownerToken, true);
 
     $this->addBookmark($nonOwnerToken, $imageId);
-    $this->setImagePublic($ownerToken, $imageId, false);
+    $this->removeFromExplore($ownerToken, $imageId);
 
     self::assertSame(204, $this->removeBookmark($nonOwnerToken, $imageId));
     self::assertSame('', (string) $this->client->getResponse()->getContent());

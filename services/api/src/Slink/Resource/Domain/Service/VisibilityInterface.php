@@ -9,12 +9,9 @@ use Slink\Shared\Domain\ValueObject\ID;
 interface VisibilityInterface {
   public function isPublic(ID $resource): bool;
 
-  public function listed(string $resource): string;
-
   /**
-   * @param array<string, mixed> $changes
+   * @param list<string> $ids
+   * @return list<string>
    */
-  public function toggled(array $changes): bool;
-
-  public function withdraw(ID $resource): bool;
+  public function among(array $ids): array;
 }

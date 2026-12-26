@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Slink\Image\Application\Service\Upload\Stage;
 
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\MockObject\Exception;
 use PHPUnit\Framework\TestCase;
@@ -13,11 +14,16 @@ use Slink\Shared\Domain\ValueObject\ID;
 use Slink\User\Domain\Enum\DefaultVisibility;
 use Slink\User\Domain\ValueObject\UserPreferences;
 use Symfony\Component\HttpFoundation\File\File;
+use Tests\Support\AccessSeams;
 use Tests\Support\MemoryProvider;
+use Tests\Support\VisibilitySeams;
 use Tests\Unit\Slink\Image\Application\Service\Upload\UploadContextFactoryTrait;
 
+#[Group('sc-1716')]
 class ResolveVisibilityStageTest extends TestCase {
+  use AccessSeams;
   use UploadContextFactoryTrait;
+  use VisibilitySeams;
 
   /**
    * @return array<string, array{?DefaultVisibility, bool, bool, bool, bool}>
@@ -43,7 +49,8 @@ class ResolveVisibilityStageTest extends TestCase {
   public function itResolvesVisibility(?DefaultVisibility $preference, bool $requestedPublic, bool $allowOnlyPublic, bool $guest, bool $expected): void {
     $configProvider = new MemoryProvider(['image.allowOnlyPublicImages' => $allowOnlyPublic]);
 
-    $stage = new ResolveVisibilityStage($configProvider);
+    $policy = self::assembled(self::classIn('Feed', 'ExplorePolicy'), $configProvider);
+    $stage = self::assembled(ResolveVisibilityStage::class, $policy);
 
     $file = $this->createStub(File::class);
     $context = $this

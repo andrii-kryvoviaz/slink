@@ -8,14 +8,15 @@ use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\TestWith;
 use Slink\Image\Infrastructure\ReadModel\View\ImageView;
+use Tests\Integration\Http\DrivesExplore;
 use Tests\Integration\Http\HttpTestCase;
-use Tests\Support\VisibilitySeams;
 
 #[Group('feed-delivery')]
 #[Group('sc-1711')]
+#[Group('sc-1716')]
 final class ImageFeedVisibilityTest extends HttpTestCase {
+  use DrivesExplore;
   use DrivesFeedDelivery;
-  use VisibilitySeams;
 
   private string $token = '';
 
@@ -26,16 +27,22 @@ final class ImageFeedVisibilityTest extends HttpTestCase {
   }
 
   #[Test]
-  #[TestWith([true, 1])]
-  #[TestWith([false, 0])]
-  public function aNewImageIsAnnouncedOnlyWhenThePortCallsItPublic(bool $isPublic, int $queued): void {
-    $implementation = static::getContainer()->get(self::visibility());
-    $this->useEnv([]);
-    static::getContainer()->set($implementation::class, $this->visibilityAnswering($isPublic));
+  #[TestWith([true, false, 1])]
+  #[TestWith([false, false, 0])]
+  #[TestWith([false, true, 1])]
+  public function aNewImageIsAnnouncedOnceOnlyWhenItGetsAnExploreItem(bool $isPublic, bool $automatic, int $queued): void {
+    $this->recordFeedPublications();
+    $this->allowOnlyPublicImages($automatic);
 
-    $this->uploadImage($this->token, !$isPublic);
+    $imageId = $this->uploadImage($this->token, $isPublic);
 
+    self::assertCount($queued, $this->explored());
     self::assertSame($queued, $this->pending());
+
+    if ($queued === 1) {
+      $this->consumeOne();
+      $this->assertPublished('image_added', $imageId);
+    }
   }
 
   #[Test]
@@ -44,12 +51,12 @@ final class ImageFeedVisibilityTest extends HttpTestCase {
     $imageId = $this->uploadImage($this->token, false);
     self::assertSame(0, $this->pending());
 
-    $this->publish($imageId, true);
+    $this->addToExplore($this->token, $imageId);
     self::assertSame(1, $this->pending());
     $this->consumeOne();
     $this->assertPublished('image_added', $imageId);
 
-    $this->publish($imageId, false);
+    $this->removeFromExplore($this->token, $imageId);
     self::assertSame(1, $this->pending());
     $this->consumeOne();
     $this->assertPublished('image_removed', $imageId);
@@ -77,11 +84,32 @@ final class ImageFeedVisibilityTest extends HttpTestCase {
     self::assertSame(0, $this->pending());
   }
 
-  private function publish(string $imageId, bool $isPublic): void {
-    self::assertContains(
-      $this->sendJson('PATCH', '/api/image/' . $imageId, $this->token, ['isPublic' => $isPublic]),
-      [200, 204],
-    );
+  #[Test]
+  public function deletingAPublishedImageRemovesItsItemAndAnnouncesItOnce(): void {
+    $this->recordFeedPublications();
+    $imageId = $this->uploadImage($this->token, true);
+    self::assertSame([$imageId], $this->explored());
+    $this->consumeOne();
+
+    $this->entityManager()->clear();
+    self::assertContains($this->sendJson('DELETE', '/api/image/' . $imageId, $this->token), [200, 204]);
+
+    self::assertSame([], $this->explored());
+    self::assertSame(1, $this->pending());
+    $this->consumeOne();
+    $this->assertPublished('image_removed', $imageId);
+    self::assertSame(0, $this->pending());
+  }
+
+  #[Test]
+  public function hidingAnImageThatIsAlreadyHiddenAnnouncesNothing(): void {
+    $imageId = $this->uploadImage($this->token, true);
+    $this->deleteExploreItem($imageId);
+    $this->connection()->executeStatement('DELETE FROM message_queue');
+
+    self::assertSame(200, $this->sendJson('DELETE', '/api/feeds/explore/items', $this->token, ['resourceIds' => [$imageId]]));
+
+    self::assertSame(0, $this->pending());
   }
 
   private function deleteAfterAnotherWriterSets(string $imageId, bool $isPublic): void {
@@ -89,11 +117,13 @@ final class ImageFeedVisibilityTest extends HttpTestCase {
     $entityManager->clear();
     $image = $entityManager->find(ImageView::class, $imageId);
     self::assertNotNull($image);
-    $this->connection()->executeStatement(
-      'UPDATE image SET is_public = ? WHERE uuid = ?',
-      [(int) $isPublic, $imageId],
-    );
     self::assertSame(!$isPublic, $image->getAttributes()->isPublic());
+
+    if ($isPublic) {
+      $this->insertExploreItem($imageId, $this->connection());
+    } else {
+      $this->deleteExploreItem($imageId, $this->connection());
+    }
 
     $entityManager->remove($image);
     $entityManager->flush();

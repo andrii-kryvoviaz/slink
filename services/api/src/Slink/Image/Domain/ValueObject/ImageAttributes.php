@@ -37,7 +37,6 @@ final readonly class ImageAttributes extends AbstractCompoundValueObject {
     #[SerializedName('caption')]
     private string $description,
     
-    #[ORM\Column(type: 'boolean')]
     #[Groups(['public'])]
     #[SerializedName('isPublic')]
     private bool $isPublic,
@@ -168,15 +167,11 @@ final readonly class ImageAttributes extends AbstractCompoundValueObject {
     return $this->markForUpdate('alt', $alt);
   }
 
-  public function withIsPublic(?bool $isPublic): self {
-    return $this->markForUpdate('isPublic', $isPublic);
-  }
-
   public function withUpdatedAt(?DateTime $updatedAt): self {
     return $this->markForUpdate('updatedAt', $updatedAt);
   }
 
-  public function withResource(DateTime $createdAt, int $views): self {
-    return new self($this->fileName, $this->description, $this->isPublic, $createdAt, $this->updatedAt, $views, $this->alt);
+  public function withResource(DateTime $createdAt, int $views, bool $isPublic): self {
+    return new self($this->fileName, $this->description, $isPublic, $createdAt, $this->updatedAt, $views, $this->alt);
   }
 }

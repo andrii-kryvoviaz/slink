@@ -187,6 +187,12 @@ abstract class HttpTestCase extends WebTestCase {
         continue;
       }
 
+      if ($table === 'feed') {
+        $pdo->exec("DELETE FROM feed WHERE type <> 'explore'");
+
+        continue;
+      }
+
       $pdo->exec(\sprintf('DELETE FROM "%s"', $table));
     }
 
@@ -629,6 +635,29 @@ abstract class HttpTestCase extends WebTestCase {
     );
 
     return $this->client->getResponse()->getStatusCode();
+  }
+
+  protected function addToExplore(string $token, string ...$resourceIds): void {
+    $this->changeExplore('POST', $token, \array_values($resourceIds));
+  }
+
+  protected function removeFromExplore(string $token, string ...$resourceIds): void {
+    $this->changeExplore('DELETE', $token, \array_values($resourceIds));
+  }
+
+  /**
+   * @param list<string> $resourceIds
+   */
+  private function changeExplore(string $method, string $token, array $resourceIds): void {
+    /** @var EntityManagerInterface $entityManager */
+    $entityManager = static::getContainer()->get(EntityManagerInterface::class);
+    $entityManager->clear();
+
+    self::assertContains(
+      $this->sendJson($method, '/api/feeds/explore/items', $token, ['resourceIds' => $resourceIds]),
+      [200, 201, 204],
+      'Changing explore failed: ' . (string) $this->client->getResponse()->getContent(),
+    );
   }
 
   protected function requestTag(string $token, string $name, ?string $parentId = null): int {

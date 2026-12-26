@@ -1,11 +1,12 @@
 import { expect, test } from '@e2e/fixtures/auth.fixture';
+import { changes, items } from '@e2e/helpers/explore';
+import { live } from '@e2e/helpers/ssr';
 import type { Page } from '@playwright/test';
 
-async function refresh(page: Page, imageId: string) {
+async function refresh(page: Page) {
   await page.route(
-    `**/api/image/${imageId}`,
+    `**${items}`,
     async (route) => {
-      if (route.request().method() !== 'PATCH') return route.fallback();
       const response = await route.fetch();
       await route.fulfill({
         response,
@@ -123,7 +124,7 @@ test.describe('Image info page actions', () => {
     await historyPage.goto();
     const row = historyPage.tableRowFor(imageId);
     await expect(row).toBeVisible();
-    const update = await hold(`**/api/image/${imageId}`, 'PATCH');
+    const update = await hold(`**${items}`, 'DELETE');
 
     await row.hover();
     await row
@@ -136,10 +137,8 @@ test.describe('Image info page actions', () => {
     await historyPage.switchViewMode('Grid');
     const card = historyPage.cardFor(imageId);
     await expect(card).toBeVisible();
-    const completed = page.waitForResponse(
-      (response) =>
-        new URL(response.url()).pathname === `/api/image/${imageId}` &&
-        response.request().method() === 'PATCH',
+    const completed = page.waitForResponse((response) =>
+      changes(response.request(), 'DELETE'),
     );
     update.release();
     expect((await completed).ok()).toBe(true);
@@ -255,6 +254,47 @@ test.describe('Image info page actions', () => {
     await expect(retry).toBeHidden();
   });
 
+  test('makes an image private that was made private elsewhere', async ({
+    api,
+    page,
+    imageInfoPage,
+  }) => {
+    const imageId = await api.content.uploadImage({ isPublic: true });
+    await imageInfoPage.goto(imageId);
+    const button = imageInfoPage.visibilityButton;
+    await expect(button).toHaveAttribute('aria-label', 'Make private');
+    await api.content.setMediaVisibility([imageId], false);
+
+    await imageInfoPage.toggleVisibility(imageId);
+
+    await expect(button).toHaveAttribute('aria-label', 'Make public');
+    await expect(button).toHaveAttribute('aria-pressed', 'false');
+    await expect(page.getByText(/^Failed to update visibility/)).toHaveCount(0);
+    expect(await api.content.getImageVisibility(imageId)).toBe(false);
+  });
+
+  test('keeps the visibility of an image that was deleted elsewhere', async ({
+    api,
+    page,
+    imageInfoPage,
+  }) => {
+    const imageId = await api.content.uploadImage({ isPublic: true });
+    await imageInfoPage.goto(imageId);
+    const button = imageInfoPage.visibilityButton;
+    await expect(button).toHaveAttribute('aria-label', 'Make private');
+    await live(page, button);
+    await api.content.deleteImage(imageId);
+
+    await button.click();
+
+    await expect(
+      page.getByText('Failed to update visibility. Please try again later.', {
+        exact: true,
+      }),
+    ).toBeVisible();
+    await expect(button).toHaveAttribute('aria-label', 'Make private');
+  });
+
   test('toggles visibility from private to public', async ({
     api,
     page,
@@ -269,15 +309,13 @@ test.describe('Image info page actions', () => {
     await expect(button).toHaveAttribute('aria-label', 'Make public');
     await expect(button).toHaveAttribute('aria-pressed', 'false');
 
-    const patchResponse = page.waitForResponse(
-      (response) =>
-        response.url().includes(`/api/image/${imageId}`) &&
-        response.request().method() === 'PATCH',
+    const published = page.waitForResponse((response) =>
+      changes(response.request(), 'POST'),
     );
 
     await imageInfoPage.toggleVisibility(imageId);
 
-    const response = await patchResponse;
+    const response = await published;
     expect(response.ok()).toBe(true);
 
     await expect(button).toHaveAttribute('aria-label', 'Make private');
@@ -304,7 +342,7 @@ test.describe('Image info page actions', () => {
     await api.content.updateImage(imageId, {
       description: 'Fresh info description',
     });
-    await refresh(page, imageId);
+    await refresh(page);
     await imageInfoPage.toggleVisibility(imageId);
     await expect(
       page.getByText('Fresh info description', { exact: true }),
@@ -402,7 +440,7 @@ test.describe('Image info page actions', () => {
     await expect(imageInfoPage.tagLink(name)).toBeVisible();
 
     await api.content.untagImage(imageId, tagId);
-    await refresh(page, imageId);
+    await refresh(page);
     await imageInfoPage.toggleVisibility(imageId);
 
     await expect(imageInfoPage.tagLink(name)).toHaveCount(0);
@@ -430,13 +468,16 @@ test.describe('Image info page actions', () => {
         });
         await imageInfoPage.goto(imageId);
         const origin = await page.evaluate(() => performance.timeOrigin);
-        const path = `/api/image/${imageId}`;
-        const update = await hold(`**${path}`, 'PATCH', { every: true });
+        const [method, path] =
+          setting === 'visibility'
+            ? ['POST', items]
+            : ['PATCH', `/api/image/${imageId}`];
+        const update = await hold(`**${path}`, method, { every: true });
         if (setting === 'visibility') {
           await expect(async () => {
             const request = page.waitForRequest(
               (request) =>
-                request.method() === 'PATCH' &&
+                request.method() === method &&
                 new URL(request.url()).pathname === path,
               { timeout: 1000 },
             );

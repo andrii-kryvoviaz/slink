@@ -116,7 +116,8 @@ final class VisibilityTest extends AccessTestCase {
   }
 
   #[Test]
-  public function theListDropsItsPublicFilterWhileOnlyPublicImagesAreAllowed(): void {
+  #[Group('sc-1716')]
+  public function theListKeepsItsPublicFilterWhileOnlyPublicImagesAreAllowed(): void {
     $this->bootActors();
     $public = $this->uploadImage($this->ownerToken, true);
     $private = $this->uploadImage($this->ownerToken, false);
@@ -124,7 +125,9 @@ final class VisibilityTest extends AccessTestCase {
 
     $this->allowOnlyPublicImages();
 
-    self::assertEqualsCanonicalizing([$public, $private], $this->listed('guest'));
+    self::assertSame([$public], $this->listed('guest'));
+    self::assertSame([$public], $this->listed('nonOwner'));
+    self::assertSame(404, $this->statusOf('guest', 'GET', '/api/image/%s/public', $private));
   }
 
   #[Test]

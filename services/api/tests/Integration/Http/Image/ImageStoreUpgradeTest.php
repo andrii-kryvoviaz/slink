@@ -12,12 +12,14 @@ use Slink\Image\Domain\Enum\License;
 use Slink\Image\Domain\Repository\ImageStoreRepositoryInterface;
 use Slink\Shared\Domain\ValueObject\ID;
 use Tests\Integration\Console\Boot\RollsBackToPreviousRelease;
+use Tests\Integration\Http\DrivesExplore;
 use Tests\Integration\Http\HttpTestCase;
 
 #[Group('sc-1179')]
 #[Group('sc-1215')]
 #[Group('sc-1220')]
 final class ImageStoreUpgradeTest extends HttpTestCase {
+  use DrivesExplore;
   use DrivesImageWrites;
   use RollsBackToPreviousRelease;
 
@@ -68,17 +70,18 @@ final class ImageStoreUpgradeTest extends HttpTestCase {
     $this->doctrine()->getConnection()->executeStatement('UPDATE resource SET views = 41 WHERE uuid = ?', [$this->imageId]);
 
     self::assertSame(200, $this->viewImage($this->imageId));
-    self::assertWriteSucceeded($this->updateImage($this->imageId, ['description' => null, 'isPublic' => true]));
+    self::assertWriteSucceeded($this->updateImage($this->imageId, ['description' => null]));
 
     self::assertSame(42, (int) $this->resourceColumn($this->imageId, 'views'));
   }
 
   #[Test]
   public function anUpdateOfAnImageFromThePreviousReleaseKeepsTheDescriptionAsTyped(): void {
-    self::assertWriteSucceeded($this->updateImage($this->imageId, ['description' => null, 'isPublic' => false]));
+    $this->removeFromExplore($this->ownerToken, $this->imageId);
+    self::assertWriteSucceeded($this->updateImage($this->imageId, ['description' => null]));
 
     self::assertSame(self::STORED_DESCRIPTION, $this->imageColumn($this->imageId, 'description'));
-    self::assertFalse((bool) $this->imageColumn($this->imageId, 'is_public'));
+    self::assertNotContains($this->imageId, $this->explored());
   }
 
   #[Test]
@@ -91,13 +94,10 @@ final class ImageStoreUpgradeTest extends HttpTestCase {
   }
 
   #[Test]
-  public function batchVisibilityUpdateChangesAnImageFromThePreviousRelease(): void {
-    self::assertSame(200, $this->send('PATCH', '/api/images/batch', $this->ownerToken, [
-      'imageIds' => [$this->imageId],
-      'isPublic' => false,
-    ]));
+  public function unpublishingAnImageFromThePreviousReleaseRemovesItFromExplore(): void {
+    $this->removeFromExplore($this->ownerToken, $this->imageId);
 
-    self::assertFalse((bool) $this->imageColumn($this->imageId, 'is_public'));
+    self::assertNotContains($this->imageId, $this->explored());
   }
 
   #[Test]
@@ -158,7 +158,7 @@ final class ImageStoreUpgradeTest extends HttpTestCase {
     self::assertSame(200, $this->send('GET', '/api/images', $this->ownerToken));
     self::assertStringContainsString($imageId, (string) $this->client->getResponse()->getContent());
 
-    self::assertSame(1, $this->countRowsByColumn('item', 'resource_id', $imageId));
+    self::assertSame(2, $this->countRowsByColumn('item', 'resource_id', $imageId));
     self::assertSame(1, $this->countRowsByColumn('bookmark', 'resource_id', $imageId));
   }
 

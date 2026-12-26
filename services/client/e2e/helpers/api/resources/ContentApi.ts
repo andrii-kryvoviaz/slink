@@ -125,19 +125,20 @@ export class ContentApi {
     imageIds: string[],
     isPublic: boolean,
   ): Promise<void> {
-    const result = await this.http.request('PATCH', '/api/images/batch', {
-      imageIds,
-      isPublic,
+    await this.place(isPublic ? 'POST' : 'DELETE', 'explore', imageIds);
+  }
+
+  private async place(
+    method: 'POST' | 'DELETE',
+    feed: string,
+    resourceIds: string[],
+  ): Promise<void> {
+    const result = await this.http.request(method, `/api/feeds/${feed}/items`, {
+      resourceIds,
     });
 
-    if (
-      !Array.isArray(result?.processed) ||
-      result.failed?.length !== 0 ||
-      imageIds.some((imageId) => !result.processed.includes(imageId))
-    ) {
-      throw new Error(
-        `Media visibility update failed: ${JSON.stringify(result)}`,
-      );
+    if (result.failed.length > 0) {
+      throw new Error(`Feed update failed: ${JSON.stringify(result)}`);
     }
   }
 

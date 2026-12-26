@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Integration\Http\Image;
 
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\Integration\Http\HttpTestCase;
 
@@ -58,17 +59,6 @@ final class BatchImagesTest extends HttpTestCase {
   }
 
   #[Test]
-  public function booleanIsPublicPublishesPrivateImage(): void {
-    $this->ownerToken = $this->actor('owner');
-    $imageId = $this->uploadImage($this->ownerToken, false);
-
-    $result = $this->batch('PATCH', ['imageIds' => [$imageId], 'isPublic' => true]);
-
-    self::assertSame([], $result['failed'] ?? null);
-    self::assertTrue($this->isPublic($imageId));
-  }
-
-  #[Test]
   public function collectionOnlyReassignKeepsTags(): void {
     $this->ownerToken = $this->actor('owner');
     $tagId = $this->createTag($this->ownerToken, 'batch-tag');
@@ -81,5 +71,19 @@ final class BatchImagesTest extends HttpTestCase {
     self::assertSame([$imageId], $result['processed'] ?? null);
     self::assertContains($imageId, $this->dataColumn(\sprintf('/api/collection/%s/items', $collectionId), 'itemId'));
     self::assertContains($tagId, $this->dataColumn(\sprintf('/api/images/%s/tags', $imageId), 'id'));
+  }
+
+  #[Test]
+  #[Group('sc-1716')]
+  public function collectionReassignKeepsAPublicImageOnExplore(): void {
+    $this->ownerToken = $this->actor('owner');
+    $imageId = $this->uploadImage($this->ownerToken, true);
+    $collectionId = $this->createCollection($this->ownerToken);
+
+    $result = $this->batch('PUT', ['assignments' => [$imageId => ['collectionIds' => [$collectionId]]]]);
+
+    self::assertSame([], $result['failed'] ?? null);
+    self::assertTrue($this->isPublic($imageId));
+    self::assertContains($imageId, $this->dataColumn(\sprintf('/api/collection/%s/items', $collectionId), 'itemId'));
   }
 }

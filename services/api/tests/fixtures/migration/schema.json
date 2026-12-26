@@ -471,6 +471,17 @@
                 ],
                 "sql": "CREATE INDEX IDX_234044AB79066886 ON feed (root_id)"
             },
+            "unique_feed_explore": {
+                "unique": true,
+                "columns": [
+                    {
+                        "name": "type",
+                        "descending": false,
+                        "collation": "BINARY"
+                    }
+                ],
+                "sql": "CREATE UNIQUE INDEX unique_feed_explore ON feed (type) WHERE type = 'explore'"
+            },
             "sqlite_autoindex_feed_1": {
                 "unique": true,
                 "columns": [
@@ -513,12 +524,6 @@
             },
             "description": {
                 "type": "VARCHAR(255)",
-                "notNull": true,
-                "default": null,
-                "primaryKey": 0
-            },
-            "is_public": {
-                "type": "BOOLEAN",
                 "notNull": true,
                 "default": null,
                 "primaryKey": 0

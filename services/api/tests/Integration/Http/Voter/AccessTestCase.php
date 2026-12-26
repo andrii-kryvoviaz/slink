@@ -21,6 +21,7 @@ abstract class AccessTestCase extends HttpTestCase {
 
   protected string $ownerId = '';
   protected string $nonOwnerId = '';
+  protected string $adminId = '';
   protected string $ownerToken = '';
   protected string $nonOwnerToken = '';
 
@@ -31,6 +32,13 @@ abstract class AccessTestCase extends HttpTestCase {
     $this->nonOwnerId = $this->createUser('access-non-owner@local.test', 'accessnonowner', self::PASSWORD);
     $this->ownerToken = $this->login('accessowner', self::PASSWORD);
     $this->nonOwnerToken = $this->login('accessnonowner', self::PASSWORD);
+  }
+
+  protected function bootAdministrator(): string {
+    $this->adminId = $this->createUser('access-admin@local.test', 'accessadmin', self::PASSWORD);
+    $this->grantAdmin($this->adminId);
+
+    return $this->login('accessadmin', self::PASSWORD);
   }
 
   protected function imageResource(string $imageId): Resource {
@@ -129,6 +137,7 @@ abstract class AccessTestCase extends HttpTestCase {
     return match ($actor) {
       'owner' => $this->ownerId,
       'nonOwner' => $this->nonOwnerId,
+      'admin' => $this->adminId,
       'guest' => null,
       default => throw new \LogicException(\sprintf('Unknown actor "%s".', $actor)),
     };
@@ -136,7 +145,13 @@ abstract class AccessTestCase extends HttpTestCase {
 
   private function actAs(string $actor): TokenInterface {
     $this->forgetLoadedRows();
-    $token = self::tokenFor($this->userId($actor));
+    $roles = ['ROLE_USER'];
+
+    if ($actor === 'admin') {
+      $roles[] = 'ROLE_ADMIN';
+    }
+
+    $token = self::tokenFor($this->userId($actor), $roles);
 
     /** @var TokenStorageInterface $storage */
     $storage = static::getContainer()->get(TokenStorageInterface::class);

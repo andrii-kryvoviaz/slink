@@ -6,6 +6,7 @@ namespace Slink\Image\Application\Service\Upload\Stage;
 
 use Slink\Feed\Application\Command\AddItems\AddItemsCommand;
 use Slink\Feed\Application\Command\AddItems\AddItemsHandler;
+use Slink\Feed\Application\Service\Explore;
 use Slink\Image\Application\Service\ImageTagAssigner;
 use Slink\Image\Application\Service\Upload\UploadContext;
 use Slink\Image\Application\Service\Upload\UploadPhase;
@@ -24,6 +25,7 @@ final readonly class CommitUploadStage implements UploadStageInterface {
     private StorageInterface $storage,
     private ImageStoreRepositoryInterface $imageRepository,
     private AddItemsHandler $addItems,
+    private Explore $explore,
   ) {
   }
 
@@ -42,6 +44,10 @@ final readonly class CommitUploadStage implements UploadStageInterface {
     $this->storage->images()->put($context->key(), $context->file());
 
     $this->imageRepository->store($image);
+
+    if ($context->isPublic()) {
+      $this->explore->add($context->id());
+    }
 
     $userId = $context->userId()?->toString();
 

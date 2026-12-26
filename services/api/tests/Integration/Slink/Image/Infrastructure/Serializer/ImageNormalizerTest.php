@@ -17,10 +17,13 @@ use Slink\Shared\Domain\ValueObject\Date\DateTime;
 use Slink\Shared\Domain\ValueObject\ID;
 use Slink\User\Domain\ValueObject\OAuth\SubjectId;
 use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
+use Tests\Integration\Http\DrivesExplore;
 use Tests\Integration\Http\HttpTestCase;
 
 #[Group('sc-1215')]
 final class ImageNormalizerTest extends HttpTestCase {
+  use DrivesExplore;
+
   #[Test]
   public function publicImagesNormalizeToTheirPublicResourceShape(): void {
     self::assertEquals([
@@ -122,6 +125,7 @@ final class ImageNormalizerTest extends HttpTestCase {
     $entityManager = static::getContainer()->get(EntityManagerInterface::class);
     self::assertInstanceOf(EntityManagerInterface::class, $entityManager);
     $entityManager->flush();
+    $this->insertExploreItem($id->toString());
 
     for ($view = 0; $view < 4; $view++) {
       $this->commandBus()->handle(new AddImageViewCountCommand($id->toString()));

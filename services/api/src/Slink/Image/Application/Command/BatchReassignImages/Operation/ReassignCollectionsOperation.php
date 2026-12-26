@@ -38,16 +38,20 @@ final class ReassignCollectionsOperation implements BatchReassignOperationInterf
     $actorId = $userId->toString();
 
     foreach (array_diff($desiredIds, $currentIds) as $collectionId) {
-      $this->attempt(fn () => ($this->addItems)(new AddItemsCommand($collectionId, [$imageId]), $actorId));
+      $this->attempt(function () use ($collectionId, $imageId, $actorId): void {
+        ($this->addItems)(new AddItemsCommand($collectionId, [$imageId]), $actorId);
+      });
     }
 
     foreach (array_diff($currentIds, $desiredIds) as $collectionId) {
-      $this->attempt(fn () => ($this->removeItems)(new RemoveItemsCommand($collectionId, [$imageId]), $actorId));
+      $this->attempt(function () use ($collectionId, $imageId, $actorId): void {
+        ($this->removeItems)(new RemoveItemsCommand($collectionId, [$imageId]), $actorId);
+      });
     }
   }
 
   /**
-   * @param \Closure(): mixed $change
+   * @param \Closure(): void $change
    */
   private function attempt(\Closure $change): void {
     try {

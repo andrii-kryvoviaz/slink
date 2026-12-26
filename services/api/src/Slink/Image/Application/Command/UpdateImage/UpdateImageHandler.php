@@ -42,15 +42,9 @@ final readonly class UpdateImageHandler implements CommandHandlerInterface {
       throw new ForbiddenException();
     }
 
-    $isPublic = $command->getIsPublic();
-    if ($this->configurationProvider->get('image.allowOnlyPublicImages')) {
-      $isPublic = true;
-    }
-
     $attributes = clone $image->getAttributes()
       ->withDescription($command->getDescription())
-      ->withAlt($command->getAlt())
-      ->withIsPublic($isPublic);
+      ->withAlt($command->getAlt());
 
     $image->updateAttributes($attributes);
 

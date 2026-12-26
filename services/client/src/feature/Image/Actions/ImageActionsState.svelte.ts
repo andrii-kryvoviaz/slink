@@ -98,7 +98,8 @@ export class ImageActionsState {
   }
 
   get visibilityAllowed(): boolean {
-    return !features.publicOnly;
+    const image = this._config.getImage();
+    return !features.publicOnly || !(this.item.isPublic ?? image.isPublic);
   }
 
   handleDownload = (): void => {

@@ -39,8 +39,8 @@ trait DrivesImageWrites {
 
   private function performWrite(string $write, string $imageId): int {
     return match ($write) {
-      'update' => $this->updateImage($imageId, ['description' => 'changed', 'isPublic' => true]),
-      'adminUpdate' => $this->send('PATCH', \sprintf('/api/admin/image/%s', $imageId), $this->adminToken, ['description' => 'changed', 'isPublic' => true]),
+      'update' => $this->updateImage($imageId, ['description' => 'changed']),
+      'adminUpdate' => $this->send('PATCH', \sprintf('/api/admin/image/%s', $imageId), $this->adminToken, ['description' => 'changed']),
       'tag' => $this->tagImage($imageId, $this->freeTagId),
       'untag' => $this->send('DELETE', $this->imageTagPath($imageId, $this->attachedTagId), $this->ownerToken),
       'delete' => $this->deleteImage($imageId),
@@ -64,8 +64,8 @@ trait DrivesImageWrites {
     $imageId = $this->uploadDescribedImage($description);
 
     self::assertWriteSucceeded($this->tagImage($imageId, $this->attachedTagId));
-    self::assertWriteSucceeded($this->updateImage($imageId, ['description' => null, 'isPublic' => false, 'license' => 'cc-by']));
-    self::assertWriteSucceeded($this->updateImage($imageId, ['description' => null, 'isPublic' => true]));
+    self::assertWriteSucceeded($this->updateImage($imageId, ['description' => null, 'license' => 'cc-by']));
+    $this->addToExplore($this->ownerToken, $imageId);
 
     return $imageId;
   }

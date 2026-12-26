@@ -12,6 +12,13 @@ export class ImageSettingsPage extends BasePage {
   static readonly URL = '/admin/settings/image';
 
   readonly maxSizeInput = this.page.locator('input[name="imageMaxSize"]');
+  readonly onlyPublicSwitch = this.page.locator(
+    'xpath=//input[@name="imageAllowOnlyPublicImages"]/preceding-sibling::*[@role="switch"][1]',
+  );
+  readonly onlyPublicNotice = this.page.getByText(
+    'New uploads are added to Explore automatically, and their owners cannot remove them. Images that are already private stay private until their owner publishes them.',
+    { exact: true },
+  );
 
   constructor(page: Page) {
     super(page);
@@ -46,6 +53,14 @@ export class ImageSettingsPage extends BasePage {
         timeout: 1000,
       });
     }).toPass({ timeout: 15000 });
+  }
+
+  async allowOnlyPublic(enabled: boolean) {
+    await this.onlyPublicSwitch.click();
+    await expect(this.onlyPublicSwitch).toHaveAttribute(
+      'aria-checked',
+      String(enabled),
+    );
   }
 
   async save() {

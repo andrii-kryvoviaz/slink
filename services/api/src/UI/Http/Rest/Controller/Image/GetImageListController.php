@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace UI\Http\Rest\Controller\Image;
 
 use Slink\Image\Application\Query\GetImageList\GetImageListQuery;
-use Slink\Image\Application\Service\ImageVisibilityResolver;
 use Slink\Representation\Context\ImageContext;
 use Slink\Shared\Application\Query\QueryTrait;
 use Slink\Shared\Infrastructure\Security\Voter\GuestAccessVoter;
@@ -23,11 +22,6 @@ use UI\Http\Rest\Response\ApiResponse;
 final class GetImageListController {
   use QueryTrait;
 
-  public function __construct(
-    private readonly ImageVisibilityResolver $visibilityResolver,
-  ) {
-  }
-
   public function __invoke(
     #[MapQueryString] GetImageListQuery $query,
     #[CurrentUser] ?JwtUser             $user = null,
@@ -38,7 +32,7 @@ final class GetImageListController {
     );
 
     $collection = $this->ask($query->withContext([
-      'isPublic' => $this->visibilityResolver->resolveListIsPublicFilter(),
+      'isPublic' => true,
       'representationContext' => $representationContext,
     ]));
 

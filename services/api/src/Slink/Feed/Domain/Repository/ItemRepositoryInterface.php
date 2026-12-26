@@ -7,11 +7,14 @@ namespace Slink\Feed\Domain\Repository;
 use Doctrine\ORM\Tools\Pagination\Paginator;
 use Slink\Collection\Infrastructure\ReadModel\View\CollectionView;
 use Slink\Feed\Domain\Item;
+use Slink\Shared\Domain\ValueObject\ID;
 
 interface ItemRepositoryInterface {
   public function add(Item $item): void;
 
   public function remove(Item $item): void;
+
+  public function withdraw(ID $resourceId): bool;
 
   public function findByResource(string $rootId, string $resourceId): ?Item;
 

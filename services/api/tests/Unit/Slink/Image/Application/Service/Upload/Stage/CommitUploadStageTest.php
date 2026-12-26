@@ -38,9 +38,11 @@ use Slink\Shared\Domain\FileSystem\Storage\StoreInterface;
 use Slink\Shared\Domain\ValueObject\ID;
 use Symfony\Component\HttpFoundation\File\File;
 use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
+use Tests\Support\ExploreSeams;
 use Tests\Unit\Slink\Image\Application\Service\Upload\UploadContextFactoryTrait;
 
 class CommitUploadStageTest extends TestCase {
+  use ExploreSeams;
   use UploadContextFactoryTrait;
 
   private function storage(StoreInterface $images): StorageInterface {
@@ -129,15 +131,15 @@ class CommitUploadStageTest extends TestCase {
     });
 
     $items = $this->createMock(ItemRepositoryInterface::class);
-    $items->expects($this->once())->method('add')->willReturnCallback(static function () use (&$calls): void {
-      $calls[] = 'collections';
+    $items->expects($this->exactly(2))->method('add')->willReturnCallback(static function (Item $item) use (&$calls): void {
+      $calls[] = $item->getRoot()->getType()->value;
     });
 
-    $stage = new CommitUploadStage($this->creationContext(), $tagAssigner, $storage, $imageRepository, $this->addItems($items));
+    $stage = new CommitUploadStage($this->creationContext(), $tagAssigner, $storage, $imageRepository, $this->addItems($items), $this->explore($items));
 
     $stage->process($this->describedContext());
 
-    $this->assertSame(['tags', 'storage', 'store', 'collections'], $calls);
+    $this->assertSame(['tags', 'storage', 'store', 'explore', 'collection'], $calls);
   }
 
   /**
@@ -162,6 +164,7 @@ class CommitUploadStageTest extends TestCase {
       $this->createStub(StorageInterface::class),
       $this->createStub(ImageStoreRepositoryInterface::class),
       $this->addItems($items),
+      $this->explore(),
     );
 
     $first = $this->loadedCollection();
@@ -196,7 +199,7 @@ class CommitUploadStageTest extends TestCase {
     $items = $this->createMock(ItemRepositoryInterface::class);
     $items->expects($this->never())->method('add');
 
-    $stage = new CommitUploadStage($this->creationContext(), $tagAssigner, $storage, $imageRepository, $this->addItems($items));
+    $stage = new CommitUploadStage($this->creationContext(), $tagAssigner, $storage, $imageRepository, $this->addItems($items), $this->explore($items));
 
     $this->expectException(UnauthorizedTagAccessException::class);
 
@@ -225,6 +228,7 @@ class CommitUploadStageTest extends TestCase {
       $storage,
       $imageRepository,
       $this->addItems($items),
+      $this->explore($items),
     );
 
     $this->expectException(\RuntimeException::class);
@@ -259,7 +263,7 @@ class CommitUploadStageTest extends TestCase {
     $items = $this->createMock(ItemRepositoryInterface::class);
     $items->expects($this->never())->method('add');
 
-    $stage = new CommitUploadStage($creationContext, $tagAssigner, $storage, $imageRepository, $this->addItems($items));
+    $stage = new CommitUploadStage($creationContext, $tagAssigner, $storage, $imageRepository, $this->addItems($items), $this->explore($items));
 
     $this->expectException(DuplicateImageException::class);
 

@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import { AbstractResource } from '@slink/api/AbstractResource';
+import { failed, processed } from '@slink/api/Response/Common/Batch';
 import { id } from '@slink/api/Response/Common/Fields';
 import { details } from '@slink/api/Response/Image/ImageDetailsResponse';
 import {
@@ -16,9 +17,7 @@ import { license } from '@slink/lib/enum/License';
 
 import type { SearchFilter } from '@slink/utils/url';
 
-const failed = z.array(z.object({ id, reason: z.string() }));
 const deleted = z.object({ deleted: z.array(id), failed });
-const processed = z.object({ processed: z.array(id), failed });
 const licenses = z.object({ licenses: z.array(license) });
 
 export class ImageResource extends AbstractResource {
@@ -115,18 +114,6 @@ export class ImageResource extends AbstractResource {
     });
   }
 
-  public batch(
-    imageIds: string[],
-    data: {
-      isPublic?: boolean;
-    },
-  ) {
-    return this.patch('/images/batch', {
-      response: processed,
-      json: { imageIds, ...data },
-    });
-  }
-
   public getDetails(id: string) {
     return this.get(`/image/${id}/detail`, { response: details });
   }
@@ -136,7 +123,6 @@ export class ImageResource extends AbstractResource {
     details: {
       description?: string;
       alt?: string;
-      isPublic?: boolean;
       license?: string;
     },
   ): Promise<void> {
@@ -195,7 +181,6 @@ export class ImageResource extends AbstractResource {
     id: string,
     details: {
       description?: string;
-      isPublic?: boolean;
       license?: string;
     },
   ): Promise<void> {

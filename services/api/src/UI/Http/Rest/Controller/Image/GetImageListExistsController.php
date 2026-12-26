@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace UI\Http\Rest\Controller\Image;
 
 use Slink\Image\Application\Query\GetImageListExists\GetImageListExistsQuery;
-use Slink\Image\Application\Service\ImageVisibilityResolver;
 use Slink\Shared\Application\Query\QueryTrait;
 use Slink\Shared\Infrastructure\Security\Voter\GuestAccessVoter;
 use Symfony\Component\HttpKernel\Attribute\AsController;
@@ -20,16 +19,11 @@ use UI\Http\Rest\Response\ApiResponse;
 final class GetImageListExistsController {
   use QueryTrait;
 
-  public function __construct(
-    private readonly ImageVisibilityResolver $visibilityResolver,
-  ) {
-  }
-
   public function __invoke(
     #[MapQueryString] GetImageListExistsQuery $query = new GetImageListExistsQuery(),
   ): ApiResponse {
     $exists = (bool) $this->ask($query->withContext([
-      'isPublic' => $this->visibilityResolver->resolveListIsPublicFilter(),
+      'isPublic' => true,
     ]));
 
     return ApiResponse::fromPayload(['exists' => $exists]);

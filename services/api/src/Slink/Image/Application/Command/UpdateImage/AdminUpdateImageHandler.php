@@ -5,13 +5,11 @@ declare(strict_types=1);
 namespace Slink\Image\Application\Command\UpdateImage;
 
 use Slink\Image\Domain\Repository\ImageStoreRepositoryInterface;
-use Slink\Settings\Domain\Provider\ConfigurationProviderInterface;
 use Slink\Shared\Application\Command\CommandHandlerInterface;
 use Slink\Shared\Domain\ValueObject\ID;
 
 final readonly class AdminUpdateImageHandler implements CommandHandlerInterface {
   public function __construct(
-    private ConfigurationProviderInterface $configurationProvider,
     private ImageStoreRepositoryInterface $imageRepository,
   ) {
   }
@@ -22,15 +20,9 @@ final readonly class AdminUpdateImageHandler implements CommandHandlerInterface 
   ): void {
     $image = $this->imageRepository->get(ID::fromString($id));
     
-    $isPublic = $command->getIsPublic();
-    if ($this->configurationProvider->get('image.allowOnlyPublicImages')) {
-      $isPublic = true;
-    }
-
     $attributes = clone $image->getAttributes()
       ->withDescription($command->getDescription())
-      ->withAlt($command->getAlt())
-      ->withIsPublic($isPublic);
+      ->withAlt($command->getAlt());
     
     $image->updateAttributes($attributes);
     

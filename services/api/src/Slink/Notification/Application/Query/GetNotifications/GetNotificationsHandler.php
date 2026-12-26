@@ -16,7 +16,6 @@ use Slink\Shared\Application\Http\Collection;
 use Slink\Shared\Application\Http\Item;
 use Slink\Shared\Application\Query\QueryHandlerInterface;
 use Slink\Shared\Application\Security\Viewer;
-use Slink\Shared\Domain\ValueObject\ID;
 
 final readonly class GetNotificationsHandler implements QueryHandlerInterface {
   private const int PREVIEW_SIZE = 80;
@@ -47,10 +46,11 @@ final readonly class GetNotificationsHandler implements QueryHandlerInterface {
       $notifications,
     );
     $cards = $this->adapters->resolve($resources);
+    $publicIds = $this->visibility->among(array_keys($cards));
 
     $items = array_map(
       fn(NotificationView $notification): Item => Item::fromEntity($notification, [
-        'reference' => $this->reference($notification, $cards),
+        'reference' => $this->reference($notification, $cards, $publicIds),
       ]),
       $notifications,
     );
@@ -65,9 +65,10 @@ final readonly class GetNotificationsHandler implements QueryHandlerInterface {
 
   /**
    * @param array<string, array{title: string, cover: ?string, link: string}> $cards
+   * @param list<string> $publicIds
    * @return array{id: string, type: string, fileName: ?string, title: ?string, link: ?string, previewUrl: ?string}
    */
-  private function reference(NotificationView $notification, array $cards): array {
+  private function reference(NotificationView $notification, array $cards, array $publicIds): array {
     $resource = $notification->getReference();
     $id = $resource->getUuid();
     $card = $cards[$id] ?? null;
@@ -78,11 +79,11 @@ final readonly class GetNotificationsHandler implements QueryHandlerInterface {
       'fileName' => $card['title'] ?? null,
       'title' => $card['title'] ?? null,
       'link' => $card['link'] ?? null,
-      'previewUrl' => $this->previewUrl($resource, $notification->getUserId(), $card['title'] ?? null),
+      'previewUrl' => $this->previewUrl($resource, $notification->getUserId(), $card['title'] ?? null, in_array($id, $publicIds, true)),
     ];
   }
 
-  private function previewUrl(ResourceView $resource, string $userId, ?string $fileName): ?string {
+  private function previewUrl(ResourceView $resource, string $userId, ?string $fileName, bool $isPublic): ?string {
     if ($fileName === null || $resource->getType() !== ResourceType::Image) {
       return null;
     }
@@ -93,7 +94,7 @@ final readonly class GetNotificationsHandler implements QueryHandlerInterface {
         ->toString();
     }
 
-    if ($this->visibility->isPublic(ID::fromString($resource->getUuid()))) {
+    if ($isPublic) {
       return $this->publicUrlBuilder->thumbnail($resource->getUuid());
     }
 

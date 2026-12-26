@@ -15,11 +15,16 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Slink\Bookmark\Infrastructure\ReadModel\View\BookmarkView;
+use Slink\Feed\Domain\Feed;
+use Slink\Feed\Domain\Item;
+use Slink\Feed\Domain\Repository\ItemRepositoryInterface;
 use Slink\Image\Domain\ValueObject\ImageAttributes;
 use Slink\Image\Infrastructure\EventListener\ImageFeedChangeListener;
 use Slink\Image\Infrastructure\ReadModel\View\ImageView;
 use Slink\Image\Infrastructure\Message\ImageFeedChanged;
 use Slink\Resource\Domain\Enum\ResourceType;
+use Slink\Resource\Infrastructure\ReadModel\View\ResourceView;
+use Slink\Shared\Domain\ValueObject\Date\DateTime;
 use Slink\Shared\Domain\ValueObject\ID;
 use Symfony\Component\Messenger\Envelope;
 use Symfony\Component\Messenger\MessageBusInterface;
@@ -44,7 +49,7 @@ final class ImageFeedChangeListenerTest extends TestCase {
   }
 
   private function listener(MessageBusInterface $bus, bool $isPublic): ImageFeedChangeListener {
-    return self::assembled(ImageFeedChangeListener::class, $bus, $this->visibilityAnswering($isPublic));
+    return self::assembled(ImageFeedChangeListener::class, $bus, $this->visibilityAnswering($isPublic), $this->createStub(ItemRepositoryInterface::class));
   }
 
   private function busExpectingNothing(): MockObject&MessageBusInterface {
@@ -83,21 +88,28 @@ final class ImageFeedChangeListenerTest extends TestCase {
     return new PostUpdateEventArgs($image, $entityManager);
   }
 
-  #[Test]
-  public function itQueuesImageAddedWhenPublicImageIsPersisted(): void {
-    $image = $this->imageView(true);
-    $messageBus = $this->busExpecting('image_added');
+  private function item(Feed $feed): Item {
+    $resource = new ResourceView(self::UUID, ResourceType::Image, null, 0, DateTime::now());
 
-    $listener = $this->listener($messageBus, true);
-    $listener->postPersist($image, new PostPersistEventArgs($image, $this->createStub(EntityManagerInterface::class)));
+    return Item::ofResource('item-uuid-1', $feed, $resource, null, 1.0, DateTime::now());
   }
 
   #[Test]
-  public function itQueuesNothingWhenNonPublicImageIsPersisted(): void {
-    $image = $this->imageView(false);
+  #[Group('sc-1716')]
+  public function itQueuesImageAddedWhenAnExploreItemIsPersisted(): void {
+    $item = $this->item(Feed::explore('feed-uuid-1'));
 
-    $listener = $this->listener($this->busExpectingNothing(), false);
-    $listener->postPersist($image, new PostPersistEventArgs($image, $this->createStub(EntityManagerInterface::class)));
+    $listener = $this->listener($this->busExpecting('image_added'), true);
+    $listener->postPersistItem($item, new PostPersistEventArgs($item, $this->createStub(EntityManagerInterface::class)));
+  }
+
+  #[Test]
+  #[Group('sc-1716')]
+  public function itQueuesNothingWhenACollectionItemIsPersisted(): void {
+    $item = $this->item(Feed::collection('feed-uuid-1'));
+
+    $listener = $this->listener($this->busExpectingNothing(), true);
+    $listener->postPersistItem($item, new PostPersistEventArgs($item, $this->createStub(EntityManagerInterface::class)));
   }
 
   /**

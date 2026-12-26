@@ -21,6 +21,7 @@ use Slink\Shared\Domain\ValueObject\ID;
 use Slink\Shared\Infrastructure\MessageBus\Event\EventDispatcher;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 use Tests\Integration\Http\Double\RecordingMessageDispatcher;
+use Tests\Integration\Http\DrivesExplore;
 use Tests\Integration\Http\Store\ViewBackedStoreRoundTripTestCase;
 
 /**
@@ -30,6 +31,7 @@ use Tests\Integration\Http\Store\ViewBackedStoreRoundTripTestCase;
 #[Group('sc-1215')]
 #[Group('sc-1220')]
 final class ImageStoreRoundTripTest extends ViewBackedStoreRoundTripTestCase {
+  use DrivesExplore;
   use DrivesImageWrites;
 
   private const string DESCRIPTION = 'Tom & Jerry <b>"quoted"</b>';
@@ -88,7 +90,7 @@ final class ImageStoreRoundTripTest extends ViewBackedStoreRoundTripTestCase {
       'fileName' => $row['file_name'],
       'description' => $row['description'],
       'alt' => $row['alt'],
-      'isPublic' => (bool) $row['is_public'],
+      'isPublic' => \in_array($id->toString(), $this->explored(), true),
       'createdAt' => $this->secondsOf($row['created_at']),
       'updatedAt' => $this->secondsOf($row['updated_at']),
       'views' => (int) $row['views'],
@@ -181,7 +183,7 @@ final class ImageStoreRoundTripTest extends ViewBackedStoreRoundTripTestCase {
     $id = $this->createAggregate();
     $description = $this->detailDescription($id->toString());
 
-    self::assertWriteSucceeded($this->updateImage($id->toString(), ['description' => null, 'isPublic' => false]));
+    self::assertWriteSucceeded($this->updateImage($id->toString(), ['description' => null]));
 
     self::assertSame(self::STORED_DESCRIPTION, $this->imageColumn($id->toString(), 'description'));
     self::assertSame($description, $this->detailDescription($id->toString()));
@@ -278,21 +280,6 @@ final class ImageStoreRoundTripTest extends ViewBackedStoreRoundTripTestCase {
     self::assertSame([$imageId], $this->deletedIds());
     self::assertSame([], $this->failedIds());
     self::assertSame(0, $this->countRowsByColumn('image', 'uuid', $imageId));
-  }
-
-  #[Test]
-  public function batchVisibilityUpdateReportsAnUnknownImageAndUpdatesTheRest(): void {
-    $this->bootActors();
-    $imageId = $this->uploadDescribedImage('batched');
-
-    $status = $this->send('PATCH', '/api/images/batch', $this->ownerToken, [
-      'imageIds' => [$imageId, self::UNKNOWN_IMAGE_ID],
-      'isPublic' => true,
-    ]);
-
-    self::assertSame(200, $status);
-    self::assertSame([self::UNKNOWN_IMAGE_ID], $this->failedIds());
-    self::assertTrue((bool) $this->imageColumn($imageId, 'is_public'));
   }
 
   #[Test]

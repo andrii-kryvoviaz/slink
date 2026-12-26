@@ -14,4 +14,6 @@ interface FeedRepositoryInterface {
   public function oneById(string $id): Feed;
 
   public function findById(string $id): ?Feed;
+
+  public function explore(): Feed;
 }

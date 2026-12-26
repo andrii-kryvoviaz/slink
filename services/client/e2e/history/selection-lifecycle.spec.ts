@@ -1,4 +1,5 @@
 import { expect, test } from '@e2e/fixtures/auth.fixture';
+import { items } from '@e2e/helpers/explore';
 import { type Route, errors } from '@playwright/test';
 
 const limits = { images: 2 } as const;
@@ -17,7 +18,7 @@ for (const target of ['same image', 'different image']) {
     await historyPage.goto();
     await historyPage.selectImages(1);
     const pending = Promise.withResolvers<Route>();
-    await page.route('**/api/images/batch', pending.resolve, { times: 1 });
+    await page.route(`**${items}`, pending.resolve, { times: 1 });
     await historyPage.actionBar
       .getByRole('button', { name: 'Visibility', exact: true })
       .last()
@@ -70,7 +71,7 @@ test('returning to History gives a pending batch a fresh selection scope', async
     .getByRole('button', { name: 'Select image', exact: true })
     .click();
 
-  const endpoint = '**/api/images/batch';
+  const endpoint = `**${items}`;
   const update = await hold(endpoint, 'PATCH');
 
   await historyPage.actionBar
@@ -118,9 +119,9 @@ test('returning to History gives a pending batch a fresh selection scope', async
 });
 
 const failures = {
-  PATCH: 'Failed to update visibility. Please try again later.',
+  POST: 'Failed to update visibility. Please try again later.',
   DELETE: 'Failed to delete images. Please try again later.',
-} satisfies Record<'PATCH' | 'DELETE', string>;
+} satisfies Record<'POST' | 'DELETE', string>;
 
 for (const [method, message] of Object.entries(failures)) {
   test(`a failed History ${method} batch can be retried from its open confirmation`, async ({
@@ -138,9 +139,7 @@ for (const [method, message] of Object.entries(failures)) {
       .click();
 
     const deleting = method === 'DELETE';
-    const endpoint = deleting
-      ? '**/api/images/batch-delete'
-      : '**/api/images/batch';
+    const endpoint = deleting ? '**/api/images/batch-delete' : `**${items}`;
     const storage = page.getByRole('switch', { name: /Remove from storage/ });
     if (deleting) {
       await historyPage.deleteButton.click();
@@ -184,121 +183,85 @@ for (const [method, message] of Object.entries(failures)) {
   });
 }
 
-for (const method of Object.keys(failures)) {
-  test(`a History ${method} batch keeps only failed images selected for retry`, async ({
-    api,
-    page,
-    historyPage,
-  }) => {
-    const [first, second] = await Promise.all([
-      api.content.uploadImage({ isPublic: false }),
-      api.content.uploadImage({ isPublic: false }),
-    ]);
-    await historyPage.useGridView();
-    await historyPage.goto();
-    await page.locator('#svelte-announcer').waitFor({ state: 'attached' });
-    const cards = [historyPage.cardFor(first), historyPage.cardFor(second)];
-    for (const card of cards) {
-      await card
-        .getByRole('button', { name: 'Select image', exact: true })
-        .click();
-    }
+test('a History DELETE batch keeps only failed images selected for retry', async ({
+  api,
+  page,
+  historyPage,
+}) => {
+  const [first, second] = await Promise.all([
+    api.content.uploadImage({ isPublic: false }),
+    api.content.uploadImage({ isPublic: false }),
+  ]);
+  await historyPage.useGridView();
+  await historyPage.goto();
+  await historyPage.selectCards(first, second);
+  const cards = [historyPage.cardFor(first), historyPage.cardFor(second)];
 
-    const deleting = method === 'DELETE';
-    const endpoint = deleting
-      ? '**/api/images/batch-delete'
-      : '**/api/images/batch';
-    const processed = deleting ? 'deleted' : 'processed';
-    const failed = (id: string) => ({ id, reason: 'Retry this image' });
-    if (deleting) {
-      await historyPage.deleteButton.click();
-    } else {
-      await historyPage.actionBar
-        .getByRole('button', { name: 'Visibility', exact: true })
-        .last()
-        .click();
-    }
-    const button = (count: number) =>
-      page.getByRole('button', {
-        name: deleting
-          ? count === 1
-            ? 'Delete Image'
-            : 'Delete Images'
-          : 'Make Public',
-        exact: true,
-      });
+  const endpoint = '**/api/images/batch-delete';
+  const failed = (id: string) => ({ id, reason: 'Retry this image' });
+  await historyPage.deleteButton.click();
+  const button = (count: number) =>
+    page.getByRole('button', {
+      name: count === 1 ? 'Delete Image' : 'Delete Images',
+      exact: true,
+    });
 
-    await page.route(
-      endpoint,
-      (route) =>
-        route.fulfill({
-          json: { [processed]: [], failed: [failed(first), failed(second)] },
-        }),
-      { times: 1 },
-    );
-    await button(2).click();
-    const error = deleting ? 'Failed to delete' : 'Failed to update';
-    await expect(
-      page.getByText(deleting ? `${error} 2` : `${error} 2 images`, {
-        exact: true,
+  await page.route(
+    endpoint,
+    (route) =>
+      route.fulfill({
+        json: { deleted: [], failed: [failed(first), failed(second)] },
       }),
-    ).toBeVisible();
-    await expect(
-      historyPage.actionBar.getByText('2 selected', { exact: true }),
-    ).toBeVisible();
-    await expect(button(2)).toBeEnabled();
+    { times: 1 },
+  );
+  await button(2).click();
+  await expect(
+    page.getByText('Failed to delete 2', { exact: true }),
+  ).toBeVisible();
+  await expect(
+    historyPage.actionBar.getByText('2 selected', { exact: true }),
+  ).toBeVisible();
+  await expect(button(2)).toBeEnabled();
 
-    await page.route(
-      endpoint,
-      async (route) => {
-        const request = route.request().postDataJSON();
-        const response = await route.fetch({
-          postData: JSON.stringify({ ...request, imageIds: [first] }),
-        });
-        const result = await response.json();
-        await route.fulfill({
-          response,
-          json: { ...result, failed: [failed(second)] },
-        });
-      },
-      { times: 1 },
-    );
-    await button(2).click();
-    await expect(
-      historyPage.actionBar.getByText('1 selected', { exact: true }),
-    ).toBeVisible();
-    await expect(
-      cards[1].getByRole('button', { name: 'Deselect image', exact: true }),
-    ).toBeVisible();
-    if (deleting) {
-      await expect(cards[0]).toBeHidden();
-    } else {
-      await expect(
-        cards[0].getByRole('button', { name: 'Select image', exact: true }),
-      ).toBeVisible();
-      expect(await api.content.getImageVisibility(first)).toBe(true);
-    }
+  await page.route(
+    endpoint,
+    async (route) => {
+      const request = route.request().postDataJSON();
+      const response = await route.fetch({
+        postData: JSON.stringify({ ...request, imageIds: [first] }),
+      });
+      const result = await response.json();
+      await route.fulfill({
+        response,
+        json: { ...result, failed: [failed(second)] },
+      });
+    },
+    { times: 1 },
+  );
+  await button(2).click();
+  await expect(
+    historyPage.actionBar.getByText('1 selected', { exact: true }),
+  ).toBeVisible();
+  await expect(
+    cards[1].getByRole('button', { name: 'Deselect image', exact: true }),
+  ).toBeVisible();
+  await expect(cards[0]).toBeHidden();
 
-    const retry = page.waitForRequest(
-      (request) =>
-        request.method() === method &&
-        new URL(request.url()).pathname === endpoint.slice(2),
-    );
-    await expect(button(1)).toBeEnabled();
-    await button(1).press('Enter');
-    expect((await retry).postDataJSON()).toMatchObject({ imageIds: [second] });
-    await expect(button(1)).toBeHidden();
-    await expect(historyPage.actionBar).toBeHidden();
-    if (deleting) {
-      await expect(cards[1]).toBeHidden();
-      const ids = await api.content.listHistoryIds();
-      expect(ids).not.toContain(first);
-      expect(ids).not.toContain(second);
-    } else {
-      expect(await api.content.getImageVisibility(second)).toBe(true);
-    }
-  });
-}
+  const retry = page.waitForRequest(
+    (request) =>
+      request.method() === 'DELETE' &&
+      new URL(request.url()).pathname === endpoint.slice(2),
+  );
+  await expect(button(1)).toBeEnabled();
+  await button(1).press('Enter');
+  expect((await retry).postDataJSON()).toMatchObject({ imageIds: [second] });
+  await expect(button(1)).toBeHidden();
+  await expect(historyPage.actionBar).toBeHidden();
+  await expect(cards[1]).toBeHidden();
+  const ids = await api.content.listHistoryIds();
+  expect(ids).not.toContain(first);
+  expect(ids).not.toContain(second);
+});
 
 for (const [method, message] of Object.entries(failures)) {
   test(`leaving History keeps a failed ${method} batch silent`, async ({
@@ -330,9 +293,7 @@ for (const [method, message] of Object.entries(failures)) {
 
     const pending = Promise.withResolvers<Route>();
     const endpoint =
-      method === 'DELETE'
-        ? '**/api/images/batch-delete'
-        : '**/api/images/batch';
+      method === 'DELETE' ? '**/api/images/batch-delete' : `**${items}`;
     await page.route(endpoint, pending.resolve, { times: 1 });
     await run();
     const route = await pending.promise;

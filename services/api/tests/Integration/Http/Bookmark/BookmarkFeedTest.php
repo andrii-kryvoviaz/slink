@@ -83,7 +83,7 @@ final class BookmarkFeedTest extends HttpTestCase {
   #[Test]
   public function aBookmarkRemovedFromAnImageThatWentPrivateQueuesNothing(): void {
     $this->bookmark($this->readerToken);
-    $this->hide();
+    $this->removeFromExplore($this->ownerToken, $this->imageId);
     $this->discardQueuedMessages();
 
     $this->unbookmark($this->readerToken);
@@ -119,18 +119,6 @@ final class BookmarkFeedTest extends HttpTestCase {
 
   private function discardQueuedMessages(): void {
     $this->connection()->executeStatement("DELETE FROM message_queue WHERE queue_name = 'feed'");
-  }
-
-  private function hide(): void {
-    $status = $this->apiRequest(
-      'PATCH',
-      '/api/image/' . $this->imageId,
-      $this->ownerToken,
-      ['CONTENT_TYPE' => 'application/json'],
-      \json_encode(['isPublic' => false, 'description' => null], JSON_THROW_ON_ERROR),
-    );
-
-    self::assertContains($status, [200, 204]);
   }
 
   private function userIdOf(string $username): string {

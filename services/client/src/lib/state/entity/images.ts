@@ -2,6 +2,7 @@ import { ApiClient } from '@slink/api';
 
 import { SvelteMap, SvelteSet } from 'svelte/reactivity';
 
+import { NotFoundException } from '@slink/api/Exceptions';
 import type { CollectionResponse, ImageListingItem } from '@slink/api/Response';
 import type { CollectionReference } from '@slink/api/Response/Collection/CollectionResponse';
 import { type Tag, tag } from '@slink/api/Response/Tag/TagResponse';
@@ -31,9 +32,7 @@ function image(value: ImageListingItem): ImageListingItem {
   };
 }
 
-type Details = Partial<
-  Pick<ImageListingItem['attributes'], 'isPublic' | 'caption' | 'alt'>
->;
+type Details = Partial<Pick<ImageListingItem['attributes'], 'caption' | 'alt'>>;
 type Assignment = Parameters<typeof ApiClient.image.batchReassign>[0];
 type AssignmentPatch = Pick<ImageListingItem, 'tags' | 'collections'>;
 type Membership = {
@@ -73,7 +72,22 @@ export class Images {
   private readonly commands = this.store.commands;
 
   readonly details = this.commands.command(edit);
-  readonly publicity = this.commands.command(edit);
+  readonly publicity = this.commands.command(
+    async ({ id, isPublic }: { id: string; isPublic: boolean }) => {
+      const { failed } = await ApiClient.feed.expose([id], isPublic);
+      if (failed.length > 0) throw new NotFoundException();
+      return {
+        value: { kind: 'single' as const },
+        changes: [
+          {
+            kind: 'patch' as const,
+            id,
+            value: { attributes: { isPublic } },
+          },
+        ],
+      };
+    },
+  );
   readonly licensing = this.commands.command(
     async ({
       id,
@@ -188,14 +202,15 @@ export class Images {
   visibility(ids: readonly string[], visible: boolean) {
     const keys = [...ids];
     return this.commands.run(keys, async () => {
-      const value = await ApiClient.image.batch(keys, {
-        isPublic: visible,
-      });
-      const changes: Change<ImageListingItem>[] = value.processed.map((id) => ({
-        kind: 'patch',
-        id,
-        value: { attributes: { isPublic: visible } },
-      }));
+      const value = await ApiClient.feed.expose(keys, visible);
+      const changes: Change<ImageListingItem>[] = [
+        ...value.processed.map((id) => ({
+          kind: 'patch' as const,
+          id,
+          value: { attributes: { isPublic: visible } },
+        })),
+        ...value.failed.map(({ id }) => ({ kind: 'remove' as const, id })),
+      ];
       return { value, changes };
     });
   }
@@ -288,12 +303,6 @@ export class Images {
     const error = () => this.commands.error(id());
     const visibility = () => this.store.edit(id())?.attributes?.isPublic;
     const license = () => this.store.edit(id())?.license?.id;
-    const publicity = (admin: boolean) =>
-      bind(
-        this.publicity,
-        (value: boolean) => ({ attributes: { isPublic: value }, admin }),
-        () => toast.error(messages.image.failedToUpdateVisibility),
-      );
     const removal = (admin: boolean) =>
       bind(
         this.removal,
@@ -387,14 +396,17 @@ export class Images {
         return license();
       },
       update: (attributes: Details) => this.update(id(), attributes),
-      setPublic: publicity(false),
+      setPublic: bind(
+        this.publicity,
+        (isPublic: boolean) => ({ isPublic }),
+        () => toast.error(messages.image.failedToUpdateVisibility),
+      ),
       remove: removal(false),
       license: bind(
         this.licensing,
         (value: NonNullable<ImageListingItem['license']>) => ({ value }),
       ),
       admin: {
-        setPublic: publicity(true),
         remove: removal(true),
       },
     };

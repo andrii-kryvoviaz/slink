@@ -24,7 +24,7 @@ final class ImageMutationTest extends HttpTestCase {
   }
 
   #[Test]
-  public function ownerCanUpdateVisibilityAndDescription(): void {
+  public function ownerCanUpdateDescriptionAndAlt(): void {
     $this->ownerToken = $this->actor('owner');
     $text = 'Don\'t <b>"x"</b> &lt; &amp;';
 
@@ -35,14 +35,13 @@ final class ImageMutationTest extends HttpTestCase {
       \sprintf('/api/image/%s', $imageId),
       $this->ownerToken,
       ['CONTENT_TYPE' => 'application/json'],
-      \json_encode(['description' => $text, 'isPublic' => true, 'alt' => $text], JSON_THROW_ON_ERROR),
+      \json_encode(['description' => $text, 'alt' => $text], JSON_THROW_ON_ERROR),
     );
 
     self::assertContains($status, [200, 204], 'Update failed: ' . (string) $this->client->getResponse()->getContent());
 
     $detail = $this->getImageDetail($this->ownerToken, $imageId);
 
-    self::assertTrue($detail['isPublic'] ?? null);
     self::assertSame($text, $detail['caption'] ?? null);
     self::assertArrayNotHasKey('description', $detail);
     self::assertSame($text, $detail['alt'] ?? null);
@@ -74,7 +73,7 @@ final class ImageMutationTest extends HttpTestCase {
       \sprintf('/api/image/%s', $imageId),
       $this->ownerToken,
       ['CONTENT_TYPE' => 'application/json'],
-      \json_encode(['description' => 'updated caption', 'isPublic' => true], JSON_THROW_ON_ERROR),
+      \json_encode(['description' => 'updated caption'], JSON_THROW_ON_ERROR),
     );
     self::assertContains($status, [200, 204], 'Update failed: ' . (string) $this->client->getResponse()->getContent());
 
@@ -82,7 +81,7 @@ final class ImageMutationTest extends HttpTestCase {
 
     self::assertSame('A red bicycle', $detail['alt'] ?? null);
     self::assertSame('updated caption', $detail['caption'] ?? null);
-    self::assertTrue($detail['isPublic'] ?? null);
+    self::assertFalse($detail['isPublic'] ?? null);
   }
 
   /**
@@ -112,38 +111,6 @@ final class ImageMutationTest extends HttpTestCase {
 
     self::assertSame('x', $detail['caption'] ?? null);
     self::assertTrue($detail['isPublic'] ?? null);
-  }
-
-  #[Test]
-  public function visibilityOnlyUpdateKeepsDescription(): void {
-    $this->ownerToken = $this->actor('owner');
-
-    $imageId = $this->uploadImage($this->ownerToken, false);
-    $path = \sprintf('/api/image/%s', $imageId);
-
-    $this->patchImage($path, $this->ownerToken, ['description' => 'kept caption']);
-    $this->patchImage($path, $this->ownerToken, ['isPublic' => true]);
-
-    $detail = $this->getImageDetail($this->ownerToken, $imageId);
-
-    self::assertTrue($detail['isPublic'] ?? null);
-    self::assertSame('kept caption', $detail['caption'] ?? null);
-  }
-
-  #[Test]
-  public function adminVisibilityOnlyUpdateKeepsDescription(): void {
-    $this->ownerToken = $this->actor('owner');
-    $adminToken = $this->bootAdmin();
-
-    $imageId = $this->uploadImage($this->ownerToken, false);
-
-    $this->patchImage(\sprintf('/api/image/%s', $imageId), $this->ownerToken, ['description' => 'kept caption']);
-    $this->patchImage(\sprintf('/api/admin/image/%s', $imageId), $adminToken, ['isPublic' => true]);
-
-    $detail = $this->getImageDetail($this->ownerToken, $imageId);
-
-    self::assertTrue($detail['isPublic'] ?? null);
-    self::assertSame('kept caption', $detail['caption'] ?? null);
   }
 
   #[Test]
@@ -185,27 +152,5 @@ final class ImageMutationTest extends HttpTestCase {
     self::assertContains($status, [200, 204], 'Delete failed: ' . (string) $this->client->getResponse()->getContent());
 
     self::assertSame(404, $this->apiRequest('GET', \sprintf('/api/image/%s/detail', $imageId), $this->ownerToken));
-  }
-
-  #[Test]
-  public function updateForcesImagePublicWhenOnlyPublicImagesAreAllowed(): void {
-    $this->ownerToken = $this->actor('owner');
-    $imageId = $this->uploadImage($this->ownerToken, false);
-    $this->saveSettings('image', [
-      'maxSize' => '15M',
-      'stripExifMetadata' => true,
-      'compressionQuality' => 80,
-      'allowOnlyPublicImages' => true,
-    ]);
-
-    self::assertSame(204, $this->apiRequest(
-      'PATCH',
-      \sprintf('/api/image/%s', $imageId),
-      $this->ownerToken,
-      ['CONTENT_TYPE' => 'application/json'],
-      \json_encode(['isPublic' => false], JSON_THROW_ON_ERROR),
-    ));
-
-    self::assertTrue($this->getImageDetail($this->ownerToken, $imageId)['isPublic'] ?? null);
   }
 }

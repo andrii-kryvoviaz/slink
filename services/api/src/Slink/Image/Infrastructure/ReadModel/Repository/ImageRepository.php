@@ -7,12 +7,11 @@ namespace Slink\Image\Infrastructure\ReadModel\Repository;
 use Doctrine\ORM\NonUniqueResultException;
 use Doctrine\ORM\QueryBuilder;
 use Doctrine\ORM\Tools\Pagination\Paginator;
-use Doctrine\Persistence\ManagerRegistry;
 use Override;
 use Slink\Image\Domain\Filter\ImageListFilter;
 use Slink\Image\Domain\Repository\ImageRepositoryInterface;
 use Slink\Image\Infrastructure\ReadModel\View\ImageView;
-use Slink\Resource\Domain\Service\VisibilityInterface;
+use Slink\Feed\Infrastructure\ReadModel\Repository\Listed;
 use Slink\Shared\Domain\Exception\NotFoundException;
 use Slink\Shared\Domain\ValueObject\ID;
 use Slink\Shared\Infrastructure\Pagination\CursorPaginationTrait;
@@ -22,17 +21,11 @@ use Slink\User\Domain\Enum\UserStatus;
 
 final class ImageRepository extends AbstractRepository implements ImageRepositoryInterface {
   use CursorPaginationTrait;
+  use Listed;
   use TagFilter;
 
   static protected function entityClass(): string {
     return ImageView::class;
-  }
-
-  public function __construct(
-    ManagerRegistry $registry,
-    private readonly VisibilityInterface $visibility,
-  ) {
-    parent::__construct($registry);
   }
 
   /**
@@ -103,7 +96,7 @@ final class ImageRepository extends AbstractRepository implements ImageRepositor
       ->setParameter('ownerStatus', UserStatus::Deleted);
 
     if (($isPublic = $imageListFilter->getIsPublic()) !== null) {
-      $listed = $this->visibility->listed('resource');
+      $listed = $this->listed('resource');
 
       if ($isPublic) {
         $qb->andWhere($listed);

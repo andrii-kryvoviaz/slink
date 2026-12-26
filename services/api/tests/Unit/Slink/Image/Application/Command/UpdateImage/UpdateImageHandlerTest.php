@@ -23,6 +23,7 @@ use Tests\Support\MemoryProvider;
 
 #[Group('sc-1179')]
 final class UpdateImageHandlerTest extends TestCase {
+
   /**
    * @throws Exception
    * @throws NotFoundException
@@ -30,7 +31,7 @@ final class UpdateImageHandlerTest extends TestCase {
   #[Test]
   public function itHandlesUpdateImageCommand(): void {
     $userId = '123e4567-e89b-12d3-a456-426614174000';
-    $command = new UpdateImageCommand( 'New Description', true);
+    $command = new UpdateImageCommand('New Description');
 
     $user = $this->createStub(JwtUser::class);
     $user->method('getIdentifier')->willReturn($userId);
@@ -40,6 +41,7 @@ final class UpdateImageHandlerTest extends TestCase {
     $attributes = $this->createStub(ImageAttributes::class);
     $image->method('getAttributes')->willReturn($attributes);
     $image->method('getUserId')->willReturn($imageUserId);
+    $image->method('aggregateRootId')->willReturn(ID::generate());
     $image->expects($this->once())->method('updateAttributes');
 
     $imageRepository = $this->createMock(ImageStoreRepositoryInterface::class);
@@ -61,7 +63,7 @@ final class UpdateImageHandlerTest extends TestCase {
 
     $userId = '123e4567-e89b-12d3-a456-426614174000';
     $differentUserId = '987e6543-e21b-34c5-b654-321098765432';
-    $command = new UpdateImageCommand('New Description', true);
+    $command = new UpdateImageCommand('New Description');
 
     $user = $this->createStub(JwtUser::class);
     $user->method('getIdentifier')->willReturn($userId);

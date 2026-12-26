@@ -7,11 +7,16 @@ namespace Tests\Integration\Http\Concurrency;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\TestWith;
+use Slink\Resource\Infrastructure\ReadModel\View\ResourceView;
 use Slink\User\Domain\Enum\UserRole;
 use Slink\User\Domain\Enum\UserStatus;
+use Tests\Integration\Http\DrivesExplore;
 
 #[Group('sc-1203')]
 final class OptimisticConflictResponseTest extends ConcurrentRequestTestCase {
+  use DrivesExplore;
+
   private const string NEW_PASSWORD = 'NewPassword456!';
   private const string UNKNOWN_ID = '11111111-2222-4333-8444-555555555555';
 
@@ -97,13 +102,24 @@ final class OptimisticConflictResponseTest extends ConcurrentRequestTestCase {
     self::assertSame(200, $change['status'], $change['body']);
   }
 
-  private function winEditFromAnotherKernel(string $imageId, string $token, bool $isPublic): void {
+  private function winEditFromAnotherKernel(string $imageId, string $token): void {
     $edit = $this->requestFromAnotherKernel('PATCH', '/api/image/' . $imageId, $token, [
-      'isPublic' => $isPublic,
       'description' => 'winner caption',
     ]);
 
     self::assertContains($edit['status'], [200, 204], $edit['body']);
+  }
+
+  private function publishFromAnotherKernel(string $imageId, string $token): void {
+    $publish = $this->requestFromAnotherKernel('POST', '/api/feeds/explore/items', $token, ['resourceIds' => [$imageId]]);
+
+    self::assertSame(201, $publish['status'], $publish['body']);
+  }
+
+  private function deleteFromAnotherKernel(string $imageId, string $token): void {
+    $delete = $this->requestFromAnotherKernel('DELETE', '/api/image/' . $imageId, $token);
+
+    self::assertContains($delete['status'], [200, 204], $delete['body']);
   }
 
   #[Test]
@@ -192,18 +208,16 @@ final class OptimisticConflictResponseTest extends ConcurrentRequestTestCase {
     $this->consumeOne();
 
     $this->beforeTheNextFlush(function () use ($imageId, $token): void {
-      $this->winEditFromAnotherKernel($imageId, $token, true);
+      $this->winEditFromAnotherKernel($imageId, $token);
     });
 
     $this->assertConflict($this->sendJson('PATCH', '/api/image/' . $imageId, $token, [
-      'isPublic' => true,
       'description' => 'loser caption',
     ]));
     self::assertSame('winner caption', $this->imageColumn($imageId, 'description'));
     self::assertSame(1, $this->pending());
 
     self::assertContains($this->sendJson('PATCH', '/api/image/' . $imageId, $token, [
-      'isPublic' => true,
       'description' => 'next caption',
     ]), [200, 204]);
     self::assertSame('next caption', $this->imageColumn($imageId, 'description'));
@@ -211,43 +225,70 @@ final class OptimisticConflictResponseTest extends ConcurrentRequestTestCase {
   }
 
   #[Test]
-  public function aBatchThatLostAConflictAnswersConflictAndChangesNoImage(): void {
+  #[Group('sc-1716')]
+  public function aPublishThatLostToAnotherIsProcessedAndKeepsTheWinnersEdit(): void {
     $this->createUser('conflict-owner@local.test', 'conflictowner', self::PASSWORD);
     $token = $this->login('conflictowner', self::PASSWORD);
-    $contestedId = $this->uploadImage($token, false);
-    $otherId = $this->uploadImage($token, false);
-    $batch = ['imageIds' => [$contestedId, $otherId], 'isPublic' => true];
+    $imageId = $this->uploadImage($token, false);
 
-    $this->beforeTheNextFlush(function () use ($contestedId, $token): void {
-      $this->winEditFromAnotherKernel($contestedId, $token, false);
+    $this->beforeTheNextFlush(function () use ($imageId, $token): void {
+      $this->winEditFromAnotherKernel($imageId, $token);
+      $this->publishFromAnotherKernel($imageId, $token);
     });
 
-    $this->assertConflict($this->sendJson('PATCH', '/api/images/batch', $token, $batch));
-    self::assertSame('winner caption', $this->imageColumn($contestedId, 'description'));
-    self::assertFalse((bool) $this->imageColumn($contestedId, 'is_public'));
-    self::assertFalse((bool) $this->imageColumn($otherId, 'is_public'));
-    self::assertSame(0, $this->pending());
-
-    self::assertSame(200, $this->sendJson('PATCH', '/api/images/batch', $token, $batch));
-    self::assertTrue((bool) $this->imageColumn($contestedId, 'is_public'));
-    self::assertTrue((bool) $this->imageColumn($otherId, 'is_public'));
+    self::assertSame(201, $this->publish($token, $imageId));
+    self::assertSame(['processed' => [$imageId], 'failed' => []], $this->responsePayload());
+    self::assertSame('winner caption', $this->imageColumn($imageId, 'description'));
+    self::assertSame([$imageId], $this->explored());
+    self::assertSame(1, $this->pending());
   }
 
   #[Test]
-  public function aConflictFreeBatchKeepsItsProcessedAndFailedLists(): void {
-    $this->createUser('batch-owner@local.test', 'batchowner', self::PASSWORD);
-    $token = $this->login('batchowner', self::PASSWORD);
+  #[Group('sc-1716')]
+  public function aPublishOfAnImageDeletedMeanwhileFailsForThatImage(): void {
+    $this->createUser('conflict-owner@local.test', 'conflictowner', self::PASSWORD);
+    $token = $this->login('conflictowner', self::PASSWORD);
     $imageId = $this->uploadImage($token, false);
 
-    self::assertSame(200, $this->sendJson('PATCH', '/api/images/batch', $token, [
-      'imageIds' => [$imageId, self::UNKNOWN_ID],
-      'isPublic' => true,
-    ]));
+    $this->beforeTheNextFlush(function () use ($imageId, $token): void {
+      $this->deleteFromAnotherKernel($imageId, $token);
+    });
 
-    /** @var array{processed: list<string>, failed: list<array{id: string}>} $result */
-    $result = $this->responsePayload()['data'] ?? $this->responsePayload();
-    self::assertSame([$imageId], $result['processed']);
-    self::assertSame([self::UNKNOWN_ID], \array_column($result['failed'], 'id'));
+    self::assertSame(201, $this->publish($token, $imageId));
+    self::assertSame(
+      ['processed' => [], 'failed' => [['id' => $imageId, 'reason' => 'Resource not found']]],
+      $this->responsePayload(),
+    );
+    self::assertSame([], $this->explored());
+    self::assertSame(0, $this->pending());
+  }
+
+  #[Test]
+  #[Group('sc-1716')]
+  #[TestWith(['beforeTheFlush'])]
+  #[TestWith(['afterTheLoad'])]
+  public function aPublishOfSeveralImagesWithOneDeletedMeanwhilePublishesTheOthers(string $moment): void {
+    $this->createUser('conflict-owner@local.test', 'conflictowner', self::PASSWORD);
+    $token = $this->login('conflictowner', self::PASSWORD);
+    $deletedId = $this->uploadImage($token, false);
+    $otherId = $this->uploadImage($token, false);
+    $delete = function () use ($deletedId, $token): void {
+      $this->deleteFromAnotherKernel($deletedId, $token);
+    };
+
+    match ($moment) {
+      'beforeTheFlush' => $this->beforeTheNextFlush($delete),
+      'afterTheLoad' => $this->afterTheNextLoadOf(ResourceView::class, $delete),
+      default => self::fail('Unknown moment ' . $moment),
+    };
+
+    self::assertSame(201, $this->publish($token, $deletedId, $otherId));
+    self::assertSame(
+      ['processed' => [$otherId], 'failed' => [['id' => $deletedId, 'reason' => 'Resource not found']]],
+      $this->responsePayload(),
+    );
+    self::assertSame([$otherId], $this->explored());
+    self::assertSame(1, $this->pending());
   }
 
   #[Test]
@@ -275,12 +316,16 @@ final class OptimisticConflictResponseTest extends ConcurrentRequestTestCase {
         'password' => self::NEW_PASSWORD,
         'confirm' => 'Different789!',
       ]),
-      'editByNonOwner' => $this->sendJson('PATCH', '/api/image/' . $imageId, $memberToken, ['isPublic' => false, 'description' => 'x']),
-      'editOfUnknownImage' => $this->sendJson('PATCH', '/api/image/' . self::UNKNOWN_ID, $targetToken, ['isPublic' => false, 'description' => 'x']),
+      'editByNonOwner' => $this->sendJson('PATCH', '/api/image/' . $imageId, $memberToken, ['description' => 'x']),
+      'editOfUnknownImage' => $this->sendJson('PATCH', '/api/image/' . self::UNKNOWN_ID, $targetToken, ['description' => 'x']),
       'editWithInvalidBody' => $this->sendJson('PATCH', '/api/image/' . $imageId, $targetToken, ['description' => \str_repeat('x', 300)]),
       default => self::fail('Unknown write ' . $write),
     };
 
     self::assertSame($expected, $status, (string) $this->client->getResponse()->getContent());
+  }
+
+  private function publish(string $token, string ...$imageIds): int {
+    return $this->sendJson('POST', '/api/feeds/explore/items', $token, ['resourceIds' => \array_values($imageIds)]);
   }
 }

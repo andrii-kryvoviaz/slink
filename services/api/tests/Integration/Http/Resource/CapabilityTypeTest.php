@@ -7,7 +7,7 @@ namespace Tests\Integration\Http\Resource;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
-use Slink\Image\Infrastructure\Service\Visibility;
+use Slink\Feed\Infrastructure\Service\Visibility;
 use Slink\Resource\Domain\Bookmarkable;
 use Slink\Resource\Domain\Commentable;
 use Slink\Resource\Domain\Enum\ResourceType;

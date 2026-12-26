@@ -7,10 +7,12 @@ namespace Tests\Integration\Http\Image;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
+use Slink\Feed\Application\Service\Explore;
 use Slink\Image\Domain\ValueObject\ImageAttributes;
 use Slink\Image\Infrastructure\ReadModel\View\ImageView;
-use Slink\Image\Infrastructure\Service\Visibility;
+use Slink\Feed\Infrastructure\Service\Visibility;
 use Slink\Resource\Domain\Service\VisibilityInterface;
+use Slink\Shared\Domain\ValueObject\ID;
 use Slink\Shared\Infrastructure\Service\MercureServerSentEventPublisher;
 use Symfony\Component\Messenger\Envelope;
 use Symfony\Component\Messenger\Transport\Serialization\SerializerInterface;
@@ -40,16 +42,9 @@ final class ImageFeedDeliveryTest extends HttpTestCase {
     $connection = $entityManager->getConnection();
 
     $connection->beginTransaction();
-    $status = $this->apiRequest(
-      'PATCH',
-      '/api/image/' . $imageId,
-      $this->token,
-      ['CONTENT_TYPE' => 'application/json'],
-      json_encode(['isPublic' => true, 'description' => 'private pending caption'], JSON_THROW_ON_ERROR),
-    );
+    $this->change($imageId, true, 'private pending caption');
     $connection->rollBack();
 
-    self::assertContains($status, [200, 204]);
     self::assertSame([], $this->publisher->messages);
   }
 
@@ -184,9 +179,7 @@ final class ImageFeedDeliveryTest extends HttpTestCase {
     self::assertSame(0, $this->pending());
     $this->entityManager()->clear();
 
-    $image = $this->entityManager()->find(ImageView::class, $imageId);
-    self::assertNotNull($image);
-    $image->updateAttributes(ImageAttributes::create($image->getFileName(), 'retry committed', true));
+    $this->stage($imageId);
     $this->entityManager()->flush();
     self::assertSame(1, $this->pending());
     self::assertSame([], $this->publisher->messages);
@@ -246,8 +239,10 @@ final class ImageFeedDeliveryTest extends HttpTestCase {
     $connection->executeStatement('CREATE TRIGGER fail_second_feed_update BEFORE UPDATE ON image WHEN NEW.uuid = ' . $connection->quote($secondId) . " BEGIN SELECT RAISE(ABORT, 'injected second update failure'); END");
     $first = $this->image($firstId);
     $second = $this->image($secondId);
-    $first->updateAttributes(ImageAttributes::create($first->getFileName(), 'first update', true));
-    $second->updateAttributes(ImageAttributes::create($second->getFileName(), 'second update', true));
+    $first->updateAttributes(ImageAttributes::create($first->getFileName(), 'first update', false));
+    $second->updateAttributes(ImageAttributes::create($second->getFileName(), 'second update', false));
+    $this->stage($firstId);
+    $this->stage($secondId);
     try {
       $entityManager->flush();
       self::fail('Expected second image update to fail.');
@@ -357,7 +352,6 @@ final class ImageFeedDeliveryTest extends HttpTestCase {
     $this->restartKernel();
     $visibility = $this->createStub(VisibilityInterface::class);
     $visibility->method('isPublic')->willReturn(true);
-    $visibility->method('listed')->willReturnCallback(new Visibility($this->entityManager())->listed(...));
     static::getContainer()->set(Visibility::class, $visibility);
 
     $this->consumeOne();
@@ -457,8 +451,9 @@ final class ImageFeedDeliveryTest extends HttpTestCase {
     self::assertNotNull($image);
     self::assertTrue($image->getAttributes()->isPublic());
     $otherWriter = $this->independentConnection();
-    $statement = $otherWriter->prepare('UPDATE image SET is_public = 0, description = ? WHERE uuid = ?');
+    $statement = $otherWriter->prepare('UPDATE image SET description = ? WHERE uuid = ?');
     $statement->execute(['private in another process', $imageId]);
+    $otherWriter->prepare('DELETE FROM item WHERE resource_id = ?')->execute([$imageId]);
     self::assertTrue($image->getAttributes()->isPublic());
 
     $this->consumeOne();
@@ -543,11 +538,32 @@ final class ImageFeedDeliveryTest extends HttpTestCase {
   }
 
   private function change(string $imageId, bool $public, string $description = 'feed caption'): void {
+    if ($public) {
+      $this->describe($imageId, $description);
+      $this->addToExplore($this->token, $imageId);
+
+      return;
+    }
+
+    if ($this->connection()->fetchOne('SELECT uuid FROM item WHERE resource_id = ?', [$imageId]) !== false) {
+      $this->removeFromExplore($this->token, $imageId);
+    }
+
+    $this->describe($imageId, $description);
+  }
+
+  private function describe(string $imageId, string $description): void {
     $status = $this->apiRequest('PATCH', '/api/image/' . $imageId, $this->token,
       ['CONTENT_TYPE' => 'application/json'],
-      json_encode(['isPublic' => $public, 'description' => $description], JSON_THROW_ON_ERROR),
+      json_encode(['description' => $description], JSON_THROW_ON_ERROR),
     );
     self::assertContains($status, [200, 204], (string) $this->client->getResponse()->getContent());
+  }
+
+  private function stage(string $imageId): void {
+    $explore = static::getContainer()->get(Explore::class);
+    self::assertInstanceOf(Explore::class, $explore);
+    $explore->add(ID::fromString($imageId));
   }
 
   private function image(string $imageId): ImageView {

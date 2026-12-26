@@ -79,7 +79,6 @@ final class RouteTableTest extends HttpTestCase {
     'get_resource_comments' => ['/api/{type}/{id}/comments', ['GET']],
     'create_resource_comment' => ['/api/{type}/{id}/comments', ['POST']],
     'get_image_list' => ['/api/images', ['GET']],
-    'batch_images' => ['/api/images/batch', ['PATCH']],
     'batch_reassign_images' => ['/api/images/batch', ['PUT']],
     'batch_delete_images' => ['/api/images/batch-delete', ['DELETE']],
     'get_image_list_by_id' => ['/api/images/by-id', ['GET']],

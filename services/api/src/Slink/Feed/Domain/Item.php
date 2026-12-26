@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Slink\Feed\Domain;
 
 use Doctrine\ORM\Mapping as ORM;
+use Slink\Feed\Domain\Enum\FeedType;
 use Slink\Resource\Domain\Enum\ResourceType;
 use Slink\Resource\Infrastructure\ReadModel\View\ResourceView;
 use Slink\Shared\Domain\Exception\InvalidArgumentException;
@@ -73,6 +74,10 @@ class Item {
 
   public function getRoot(): Feed {
     return $this->root;
+  }
+
+  public function isExplore(): bool {
+    return $this->root->getType() === FeedType::Explore;
   }
 
   public function getFeed(): Feed {

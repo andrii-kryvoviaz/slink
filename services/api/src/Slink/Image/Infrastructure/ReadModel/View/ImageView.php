@@ -36,6 +36,8 @@ class ImageView extends AbstractView implements CursorAwareInterface, OwnerAware
   #[ORM\OneToOne(targetEntity: ImageLicenseView::class, mappedBy: 'image', cascade: ['persist', 'remove'], fetch: 'EAGER')]
   private ?ImageLicenseView $license = null;
 
+  private ?bool $listed = null;
+
   /**
    * @param string $uuid
    * @param ResourceView $resource
@@ -65,14 +67,26 @@ class ImageView extends AbstractView implements CursorAwareInterface, OwnerAware
 
   #[ORM\PostLoad]
   public function hydrateAttributes(): void {
-    $this->attributes = $this->attributes->withResource($this->resource->getCreatedAt(), $this->resource->getViews());
+    $this->attributes = $this->attributes->withResource($this->resource->getCreatedAt(), $this->resource->getViews(), false);
+  }
+
+  public function isResolved(): bool {
+    return $this->listed !== null;
+  }
+
+  public function resolve(bool $listed): void {
+    $this->listed = $listed;
   }
 
   /**
    * @return ImageAttributes
    */
   public function getAttributes(): ImageAttributes {
-    return $this->attributes->withResource($this->resource->getCreatedAt(), $this->resource->getViews());
+    return $this->attributes->withResource(
+      $this->resource->getCreatedAt(),
+      $this->resource->getViews(),
+      $this->listed ?? $this->attributes->isPublic(),
+    );
   }
 
   public function getResource(): ResourceView {

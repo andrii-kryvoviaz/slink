@@ -57,3 +57,9 @@ CREATE TABLE messenger_messages (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, 
 INSERT INTO messenger_messages (id, body, headers, queue_name, created_at, available_at, delivered_at) SELECT id, body, headers, queue_name, created_at, available_at, delivered_at FROM __temp__messenger_messages
 DROP TABLE __temp__messenger_messages
 CREATE INDEX IDX_75EA56E0FB7336F0E3BD61CE16BA31DBBF396750 ON messenger_messages (queue_name, available_at, delivered_at, id)
+CREATE TEMPORARY TABLE __temp__feed AS SELECT uuid, type, name, root_id FROM feed
+DROP TABLE feed
+CREATE TABLE feed (uuid CHAR(36) NOT NULL, type VARCHAR(16) NOT NULL, name VARCHAR(105) DEFAULT NULL, root_id CHAR(36) DEFAULT NULL, PRIMARY KEY (uuid), CONSTRAINT FK_FEED_ROOT FOREIGN KEY (root_id) REFERENCES feed (uuid) ON UPDATE NO ACTION ON DELETE CASCADE NOT DEFERRABLE INITIALLY IMMEDIATE)
+INSERT INTO feed (uuid, type, name, root_id) SELECT uuid, type, name, root_id FROM __temp__feed
+DROP TABLE __temp__feed
+CREATE INDEX IDX_234044AB79066886 ON feed (root_id)
