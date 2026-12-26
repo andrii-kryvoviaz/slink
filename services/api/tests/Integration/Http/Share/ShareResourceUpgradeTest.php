@@ -6,7 +6,9 @@ namespace Tests\Integration\Http\Share;
 
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\TestWith;
 use Slink\Share\Domain\Repository\ShareRepositoryInterface;
+use Slink\Shared\Domain\Service\UrlSignatureInterface;
 use Tests\Integration\Console\Boot\RollsBackToPreviousRelease;
 use Tests\Integration\Http\HttpTestCase;
 
@@ -16,6 +18,7 @@ final class ShareResourceUpgradeTest extends HttpTestCase {
   use RollsBackToPreviousRelease;
 
   private const string ORPHAN = 'b0000000-0000-4000-8000-000000000005';
+  private const string LEGACY = 'b0000000-0000-4000-8000-000000000006';
   private const string MISSING = '55555555-5555-4555-8555-555555555555';
 
   private string $ownerToken = '';
@@ -102,6 +105,52 @@ final class ShareResourceUpgradeTest extends HttpTestCase {
     $this->upgrade();
 
     self::assertSame($this->originalShare, $this->shareImage($this->imageId, $this->ownerToken));
+  }
+
+  /**
+   * @param array<string, int|string> $params
+   */
+  #[Test]
+  #[Group('sc-1231')]
+  #[TestWith([[]])]
+  #[TestWith([['width' => 1]])]
+  #[TestWith([['filter' => 'cool', 'width' => 1]])]
+  public function aLegacyShareRowOpensThroughTheNewAndTheOldFileUrl(array $params): void {
+    $imageId = $this->uploadImage($this->ownerToken, false);
+    $file = $imageId . '.png' . $this->signedQuery($imageId, $params);
+    $this->rollBackToPreviousRelease();
+    $this->connection()->insert('share', [
+      'uuid' => self::LEGACY,
+      'target_url' => '/image/' . $file,
+      'created_at' => '2025-01-01 00:00:00',
+      'shareable_id' => $imageId,
+      'shareable_type' => 'image',
+      'is_published' => 1,
+    ]);
+
+    $this->bootApplicationOnPreviousReleaseDatabase();
+
+    foreach ([null, $this->nonOwnerToken] as $token) {
+      self::assertSame(200, $this->apiRequest('GET', '/api/media/' . $file, $token));
+      self::assertSame(200, $this->apiRequest('GET', '/api/image/' . $file, $token));
+      self::assertSame(404, $this->apiRequest('GET', \sprintf('/api/media/%s.webp', $imageId), $token));
+    }
+
+    self::assertSame('/image/' . $file, $this->targetPathOf(self::LEGACY));
+  }
+
+  /**
+   * @param array<string, int|string> $params
+   */
+  private function signedQuery(string $imageId, array $params): string {
+    if ($params === []) {
+      return '';
+    }
+
+    /** @var UrlSignatureInterface $signature */
+    $signature = static::getContainer()->get(UrlSignatureInterface::class);
+
+    return '?' . \http_build_query([...$params, 's' => $signature->sign($imageId, $params)]);
   }
 
   private function upgrade(): void {

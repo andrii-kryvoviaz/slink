@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Slink\Media\Application\Query\GetMediaContent;
 
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Slink\Media\Application\Query\GetMediaContent\GetMediaContentHandler;
@@ -13,13 +14,12 @@ use Slink\Media\Application\Service\MediaContentLoader;
 use Slink\Media\Domain\Repository\MediaRepositoryInterface;
 use Slink\Media\Domain\ValueObject\MediaAttributes;
 use Slink\Media\Infrastructure\ReadModel\View\MediaView;
-use Slink\Share\Domain\Service\ShareUrlBuilderInterface;
-use Slink\Share\Domain\ValueObject\TargetPath;
+use Slink\Share\Domain\ValueObject\ShareAccessContext;
+use Slink\Share\Domain\ValueObject\Variant;
 use Slink\Shared\Application\Http\CachePolicy;
 use Slink\Shared\Application\Http\Item;
 use Slink\Shared\Domain\Exception\NotFoundException;
 use Slink\Shared\Domain\FileSystem\FileStream;
-use Slink\Shared\Domain\Service\UrlSignatureInterface;
 use Slink\Shared\Domain\ValueObject\ID;
 use Slink\User\Infrastructure\ReadModel\View\UserView;
 use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
@@ -29,39 +29,31 @@ final class GetMediaContentHandlerTest extends TestCase {
   use ReadsItems;
 
   private MediaRepositoryInterface&Stub $repository;
-  private ShareUrlBuilderInterface&Stub $shareUrlBuilder;
   private AuthorizationCheckerInterface&Stub $access;
   private MediaContentLoader&Stub $loader;
-  private UrlSignatureInterface&Stub $signature;
 
   public function setUp(): void {
     parent::setUp();
 
     $this->repository = $this->createStub(MediaRepositoryInterface::class);
-    $this->shareUrlBuilder = $this->createStub(ShareUrlBuilderInterface::class);
     $this->access = $this->createStub(AuthorizationCheckerInterface::class);
     $this->loader = $this->createStub(MediaContentLoader::class);
-    $this->signature = $this->createStub(UrlSignatureInterface::class);
 
-    $this->shareUrlBuilder->method('buildTargetPath')->willReturn(TargetPath::fromString('/image/test.jpg'));
     $this->access->method('isGranted')->willReturn(true);
     $this->loader->method('load')->willReturnCallback(
-      static fn (MediaView $media, ?string $format, array $transforms, CachePolicy $cachePolicy): Item => Item::fromStream(
+      static fn (MediaView $media, Variant $variant, CachePolicy $cachePolicy): Item => Item::fromStream(
         FileStream::fromString('bytes'),
         'image/jpeg',
         $cachePolicy,
       ),
     );
-    $this->signature->method('verify')->willReturn(true);
   }
 
   private function createHandler(): GetMediaContentHandler {
     return new GetMediaContentHandler(
       $this->repository,
       $this->access,
-      $this->shareUrlBuilder,
       $this->loader,
-      $this->signature,
     );
   }
 
@@ -98,15 +90,13 @@ final class GetMediaContentHandlerTest extends TestCase {
     $loader
       ->expects($this->once())
       ->method('load')
-      ->with($image, 'webp', $this->callback(static fn (mixed $v): bool => is_array($v)))
+      ->with($image, new Variant(extension: 'webp'))
       ->willReturn(Item::fromStream(FileStream::fromString('converted'), 'image/webp'));
 
     $handler = new GetMediaContentHandler(
       $this->repository,
       $this->access,
-      $this->shareUrlBuilder,
       $loader,
-      $this->signature,
     );
 
     $result = $handler(new GetMediaContentQuery()->withMediaId($fileName)->withFormat('webp'));
@@ -116,7 +106,7 @@ final class GetMediaContentHandlerTest extends TestCase {
   }
 
   #[Test]
-  public function itAppliesTransformsWhenSignatureValid(): void {
+  public function itForwardsRequestedTransformsToLoader(): void {
     $fileName = 'transform-test';
 
     $image = $this->createStub(MediaView::class);
@@ -126,84 +116,58 @@ final class GetMediaContentHandlerTest extends TestCase {
 
     $this->repository->method('oneById')->willReturn($image);
 
-    $signature = $this->createStub(UrlSignatureInterface::class);
-    $signature->method('verify')->willReturn(true);
-
     $loader = $this->createMock(MediaContentLoader::class);
     $loader
       ->expects($this->once())
       ->method('load')
-      ->with(
-        $image,
-        null,
-        $this->callback(static fn (array $params): bool => ($params['width'] ?? null) === 100),
-      )
+      ->with($image, new Variant(width: 100))
       ->willReturn(Item::fromStream(FileStream::fromString('bytes'), 'image/jpeg'));
 
     $handler = new GetMediaContentHandler(
       $this->repository,
       $this->access,
-      $this->shareUrlBuilder,
       $loader,
-      $signature,
     );
 
     $handler(new GetMediaContentQuery(width: 100, s: 'sig')->withMediaId($fileName));
   }
 
   #[Test]
-  public function itThrowsNotFoundWhenSignatureMissing(): void {
-    $fileName = 'transform-test';
-
+  #[TestWith(['jpg', null])]
+  #[TestWith(['webp', 300])]
+  #[TestWith(['jpg?width=300', null])]
+  public function itAuthorizesTheVariantItLoads(string $format, ?int $width): void {
     $image = $this->createStub(MediaView::class);
-    $image->method('getFileName')->willReturn($fileName);
-    $image->method('getMimeType')->willReturn('image/jpeg');
-    $image->method('getAttributes')->willReturn(MediaAttributes::create($fileName, ''));
-
     $this->repository->method('oneById')->willReturn($image);
 
-    $loader = $this->createMock(MediaContentLoader::class);
-    $loader->expects($this->never())->method('load');
+    $authorized = null;
+    $signature = null;
+    $this->access = $this->createStub(AuthorizationCheckerInterface::class);
+    $this->access->method('isGranted')->willReturnCallback(
+      static function (mixed $attribute, mixed $subject) use (&$authorized, &$signature): bool {
+        self::assertInstanceOf(ShareAccessContext::class, $subject);
+        $authorized = $subject->variant;
+        $signature = $subject->signature;
 
-    $handler = new GetMediaContentHandler(
-      $this->repository,
-      $this->access,
-      $this->shareUrlBuilder,
-      $loader,
-      $this->signature,
+        return true;
+      },
     );
 
-    $this->expectException(NotFoundException::class);
-    $handler(new GetMediaContentQuery(width: 100)->withMediaId($fileName));
-  }
+    $loaded = null;
+    $this->loader = $this->createStub(MediaContentLoader::class);
+    $this->loader->method('load')->willReturnCallback(
+      static function (MediaView $media, Variant $variant) use (&$loaded): Item {
+        $loaded = $variant;
 
-  #[Test]
-  public function itThrowsNotFoundWhenSignatureInvalid(): void {
-    $fileName = 'transform-test';
-
-    $image = $this->createStub(MediaView::class);
-    $image->method('getFileName')->willReturn($fileName);
-    $image->method('getMimeType')->willReturn('image/jpeg');
-    $image->method('getAttributes')->willReturn(MediaAttributes::create($fileName, ''));
-
-    $this->repository->method('oneById')->willReturn($image);
-
-    $signature = $this->createStub(UrlSignatureInterface::class);
-    $signature->method('verify')->willReturn(false);
-
-    $loader = $this->createMock(MediaContentLoader::class);
-    $loader->expects($this->never())->method('load');
-
-    $handler = new GetMediaContentHandler(
-      $this->repository,
-      $this->access,
-      $this->shareUrlBuilder,
-      $loader,
-      $signature,
+        return Item::fromStream(FileStream::fromString('bytes'), 'image/jpeg');
+      },
     );
 
-    $this->expectException(NotFoundException::class);
-    $handler(new GetMediaContentQuery(width: 100, s: 'bad-sig')->withMediaId($fileName));
+    $this->createHandler()(new GetMediaContentQuery(width: $width, s: 'sig')->withMediaId('variant-test')->withFormat($format));
+
+    self::assertEquals(new Variant(width: $width, extension: $format), $authorized);
+    self::assertEquals($loaded, $authorized);
+    self::assertSame('sig', $signature);
   }
 
   #[Test]

@@ -13,6 +13,7 @@ use Slink\Resource\Domain\Enum\ResourceType;
 use Slink\Media\Domain\Service\MediaContentTransformerInterface;
 use Slink\Media\Domain\ValueObject\MediaContent;
 use Slink\Media\Infrastructure\ReadModel\View\MediaView;
+use Slink\Share\Domain\ValueObject\Variant;
 use Slink\Shared\Domain\Exception\NotFoundException;
 use Symfony\Component\DependencyInjection\Attribute\AsTaggedItem;
 
@@ -28,19 +29,19 @@ final readonly class ImageContentTransformer implements MediaContentTransformerI
   /**
    * @throws NotFoundException
    */
-  public function transform(MediaView $media, ?string $format, array $transforms): ?MediaContent {
+  public function transform(MediaView $media, Variant $variant): ?MediaContent {
     $mimeType = $media->getMimeType();
-    $conversion = $this->conversion($mimeType, $format);
+    $conversion = $this->conversion($mimeType, $variant->extension);
     $sanitizes = $this->sanitizer->requiresSanitization($mimeType);
 
-    if (array_filter($transforms) === [] && $conversion === null && !$sanitizes) {
+    if (!$variant->transforms() && $conversion === null && !$sanitizes) {
       return null;
     }
 
     $params = [];
 
     if ($this->imageAnalyzer->supportsResize($mimeType)) {
-      $params = $transforms;
+      $params = $variant->parameters();
     }
 
     if ($conversion !== null) {

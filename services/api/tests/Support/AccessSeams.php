@@ -9,7 +9,7 @@ use Slink\Resource\Domain\Enum\ResourceAccess;
 use Slink\Resource\Domain\Enum\ResourceType;
 use Slink\Resource\Domain\Resource;
 use Slink\Share\Domain\ValueObject\ShareAccessContext;
-use Slink\Share\Domain\ValueObject\TargetPath;
+use Slink\Share\Domain\ValueObject\Variant;
 use Slink\Shared\Domain\ValueObject\Date\DateTime;
 use Slink\Shared\Domain\ValueObject\ID;
 use Symfony\Component\Security\Core\Authentication\Token\NullToken;
@@ -63,7 +63,19 @@ trait AccessSeams {
       return new ItemAccessContext($resource, ID::fromString($collectionId));
     }
 
-    return new ShareAccessContext($resource, TargetPath::fromString($targetPath));
+    \parse_str((string) \parse_url($targetPath, PHP_URL_QUERY), $query);
+
+    return new ShareAccessContext(
+      $resource,
+      new Variant(
+        width: \filter_var($query['width'] ?? null, FILTER_VALIDATE_INT, FILTER_NULL_ON_FAILURE),
+        height: \filter_var($query['height'] ?? null, FILTER_VALIDATE_INT, FILTER_NULL_ON_FAILURE),
+        crop: \filter_var($query['crop'] ?? null, FILTER_VALIDATE_BOOL),
+        filter: \is_string($query['filter'] ?? null) ? $query['filter'] : null,
+        extension: \pathinfo((string) \parse_url($targetPath, PHP_URL_PATH), PATHINFO_EXTENSION),
+      ),
+      \is_string($query['s'] ?? null) ? $query['s'] : null,
+    );
   }
 
   protected function accessOf(string $ownerId, ResourceAccess $right): AuthorizationCheckerInterface {

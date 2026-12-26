@@ -21,12 +21,13 @@ use UI\Http\Rest\Response\MediaStreamResponse;
   path: '/image/collection/{collectionId}/items/{itemId}.{ext}',
   name: 'get_collection_scoped_image_content',
   methods: ['GET'],
+  requirements: ['ext' => GetImageController::EXTENSION],
 )]
 #[Route(
   path: '/media/collection/{collectionId}/items/{itemId}.{ext}',
   name: 'get_collection_scoped_media_content',
   methods: ['GET'],
-  requirements: ['collectionId' => Requirement::UUID, 'itemId' => Requirement::UUID],
+  requirements: ['collectionId' => Requirement::UUID, 'itemId' => Requirement::UUID, 'ext' => GetImageController::EXTENSION],
 )]
 final readonly class GetCollectionScopedImageContentController {
   use CommandTrait;

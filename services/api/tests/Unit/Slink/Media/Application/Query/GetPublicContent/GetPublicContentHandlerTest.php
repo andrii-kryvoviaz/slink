@@ -17,6 +17,7 @@ use Slink\Media\Domain\Repository\MediaRepositoryInterface;
 use Slink\Media\Domain\ValueObject\MediaAttributes;
 use Slink\Media\Infrastructure\ReadModel\View\MediaView;
 use Slink\Resource\Domain\Enum\ResourceType;
+use Slink\Share\Domain\ValueObject\Variant;
 use Slink\Shared\Application\Http\CachePolicy;
 use Slink\Shared\Application\Http\Item;
 use Slink\Shared\Domain\Exception\NotFoundException;
@@ -41,7 +42,7 @@ final class GetPublicContentHandlerTest extends TestCase {
     $this->repository = $this->createStub(MediaRepositoryInterface::class);
     $this->loader = $this->createStub(MediaContentLoader::class);
     $this->loader->method('load')->willReturnCallback(
-      static fn (MediaView $media, ?string $format, array $transforms, CachePolicy $cachePolicy): Item => Item::fromStream(
+      static fn (MediaView $media, Variant $variant, CachePolicy $cachePolicy): Item => Item::fromStream(
         FileStream::fromString('binary-bytes'),
         'image/png',
         $cachePolicy,
@@ -113,13 +114,10 @@ final class GetPublicContentHandlerTest extends TestCase {
     $this->assertEquals(CachePolicy::revocable(), $result->cachePolicy);
   }
 
-  /**
-   * @param array<string, int|bool> $transforms
-   */
   #[Test]
-  #[TestWith([Rendition::Preview, null, ['width' => 1920]])]
-  #[TestWith([Rendition::Thumbnail, 'webp', ['width' => 80, 'height' => 80, 'crop' => true]])]
-  public function itDelegatesContentRetrievalToLoaderWithRenditionVariant(Rendition $rendition, ?string $format, array $transforms): void {
+  #[TestWith([Rendition::Preview, new Variant(width: 1920)])]
+  #[TestWith([Rendition::Thumbnail, new Variant(width: 80, height: 80, crop: true, extension: 'webp')])]
+  public function itDelegatesContentRetrievalToLoaderWithRenditionVariant(Rendition $rendition, Variant $variant): void {
     $mediaId = 'public-media';
     $media = $this->media($mediaId);
 
@@ -131,7 +129,7 @@ final class GetPublicContentHandlerTest extends TestCase {
     $loader
       ->expects($this->once())
       ->method('load')
-      ->with($media, $format, $transforms)
+      ->with($media, $variant)
       ->willReturn(Item::fromStream(FileStream::fromString('delegated-bytes'), 'image/png'));
 
     $result = $this->createHandler(loader: $loader)(new GetPublicContentQuery($mediaId, $rendition));

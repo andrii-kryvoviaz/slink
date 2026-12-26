@@ -48,6 +48,42 @@ test.describe('Image proxy route', () => {
     expect(response.headers()['access-control-allow-origin']).toBeUndefined();
   });
 
+  for (const segment of ['image', 'media'] as const) {
+    test(
+      `does not open a shared variant through encoded params under /${segment}`,
+      { tag: ['@anonymous', '@sc-1231'] },
+      async ({ page, api }) => {
+        const imageId = await api.content.uploadImage({ isPublic: false });
+        const share = await api.shares.createImageShare(imageId, {
+          width: '1',
+        });
+        await api.shares.publishShare(share.shareId);
+
+        const shared = await page.request.get(share.shareUrl);
+        expect(shared.status()).toBe(200);
+
+        for (const suffix of [
+          '%3Fwidth%3D1',
+          '%253Fwidth%253D1',
+          '%26width%3D1',
+          '%23',
+          '',
+        ]) {
+          const path = `/${segment}/${imageId}.png${suffix}`;
+          const response = await page.request.get(path);
+
+          expect(response.headers()['content-type'] ?? '', path).not.toMatch(
+            /^image\//,
+          );
+          expect(
+            (await page.request.get(`/api${path}`)).status(),
+            `/api${path}`,
+          ).toBe(404);
+        }
+      },
+    );
+  }
+
   test('serves an owned image with cross-origin access', async ({
     page,
     api,

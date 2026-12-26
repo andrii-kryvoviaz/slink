@@ -6,6 +6,7 @@ namespace Slink\Media\Application\Service;
 
 use Slink\Media\Domain\Service\MediaContentTransformerInterface;
 use Slink\Media\Infrastructure\ReadModel\View\MediaView;
+use Slink\Share\Domain\ValueObject\Variant;
 use Slink\Shared\Application\Http\CachePolicy;
 use Slink\Shared\Application\Http\Item;
 use Slink\Shared\Domain\Exception\NotFoundException;
@@ -26,22 +27,16 @@ readonly class MediaContentLoader {
   }
 
   /**
-   * @param array<string, mixed> $transforms
    * @throws NotFoundException
    */
-  public function load(
-    MediaView $media,
-    ?string $requestedFormat,
-    array $transforms,
-    CachePolicy $cachePolicy,
-  ): Item {
+  public function load(MediaView $media, Variant $variant, CachePolicy $cachePolicy): Item {
     $type = $media->type()->value;
 
     if (!$this->transformers->has($type)) {
       return $this->original($media, $cachePolicy);
     }
 
-    $content = $this->transformers->get($type)->transform($media, $requestedFormat, $transforms);
+    $content = $this->transformers->get($type)->transform($media, $variant);
 
     if ($content === null) {
       return $this->original($media, $cachePolicy);

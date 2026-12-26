@@ -7,7 +7,9 @@ namespace Slink\Share\Domain\AccessRule;
 use Slink\Share\Domain\Exception\SharePasswordRequiredException;
 use Slink\Share\Domain\Service\ShareUnlockVerifierInterface;
 use Slink\Shared\Domain\ValueObject\ID;
+use Symfony\Component\DependencyInjection\Attribute\AsTaggedItem;
 
+#[AsTaggedItem(priority: 10)]
 final readonly class PasswordRule implements ShareAccessRule {
   public function __construct(
     private ShareUnlockVerifierInterface $unlockVerifier,

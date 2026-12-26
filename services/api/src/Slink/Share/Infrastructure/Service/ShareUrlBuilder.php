@@ -6,6 +6,7 @@ namespace Slink\Share\Infrastructure\Service;
 
 use Slink\Share\Domain\Service\ShareUrlBuilderInterface;
 use Slink\Share\Domain\ValueObject\TargetPath;
+use Slink\Share\Domain\ValueObject\Variant;
 use Slink\Shared\Domain\Service\UrlSignatureInterface;
 
 final readonly class ShareUrlBuilder implements ShareUrlBuilderInterface {
@@ -14,11 +15,9 @@ final readonly class ShareUrlBuilder implements ShareUrlBuilderInterface {
   ) {
   }
 
-  public function buildTargetPath(string $imageId, string $fileName, ?int $width, ?int $height, bool $crop, ?string $format = null, ?string $filter = null): TargetPath {
-    $targetFileName = $format && $format !== 'original'
-      ? $this->applyFormat($fileName, $format)
-      : $fileName;
-    $params = $this->buildParams($width, $height, $crop, $filter);
+  public function buildTargetPath(string $imageId, string $fileName, Variant $variant): TargetPath {
+    $targetFileName = $this->applyFormat($fileName, $variant->extension);
+    $params = $variant->parameters();
     $url = "/media/{$targetFileName}";
 
     if (empty($params)) {
@@ -31,21 +30,13 @@ final readonly class ShareUrlBuilder implements ShareUrlBuilderInterface {
     return TargetPath::fromString("{$url}?" . http_build_query($queryParams));
   }
 
-  private function applyFormat(string $fileName, string $format): string {
+  private function applyFormat(string $fileName, ?string $format): string {
+    if (!$format || $format === 'original') {
+      return $fileName;
+    }
+
     $baseName = pathinfo($fileName, PATHINFO_FILENAME);
 
     return "{$baseName}.{$format}";
-  }
-
-  /**
-   * @return array<string, int|bool|string>
-   */
-  private function buildParams(?int $width, ?int $height, bool $crop, ?string $filter = null): array {
-    return array_filter([
-      'width' => $width,
-      'height' => $height,
-      'crop' => $crop,
-      'filter' => $filter,
-    ], fn($value) => $value !== null && $value !== false);
   }
 }

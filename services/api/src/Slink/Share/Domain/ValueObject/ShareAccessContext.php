@@ -10,7 +10,8 @@ use Slink\Resource\Domain\Resource;
 final readonly class ShareAccessContext implements HasResource {
   public function __construct(
     private Resource $resource,
-    public TargetPath $targetPath,
+    public Variant $variant,
+    public ?string $signature,
   ) {
   }
 

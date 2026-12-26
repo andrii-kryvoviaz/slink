@@ -4,24 +4,16 @@ declare(strict_types=1);
 
 namespace Slink\Media\Domain\Enum;
 
+use Slink\Share\Domain\ValueObject\Variant;
+
 enum Rendition {
   case Preview;
   case Thumbnail;
 
-  public function format(): ?string {
+  public function variant(): Variant {
     return match ($this) {
-      self::Preview => null,
-      self::Thumbnail => MediaFormat::Webp->value,
-    };
-  }
-
-  /**
-   * @return array<string, int|bool>
-   */
-  public function transforms(): array {
-    return match ($this) {
-      self::Preview => ['width' => 1920],
-      self::Thumbnail => ['width' => 80, 'height' => 80, 'crop' => true],
+      self::Preview => new Variant(width: 1920),
+      self::Thumbnail => new Variant(width: 80, height: 80, crop: true, extension: MediaFormat::Webp->value),
     };
   }
 }

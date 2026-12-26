@@ -84,6 +84,8 @@ final class ShareRepository extends AbstractRepository implements ShareRepositor
   #[Override]
   public function findAllByShareable(string $resourceId): array {
     return $this->createQueryBuilder('s')
+      ->addSelect('shortUrl')
+      ->leftJoin('s.shortUrl', 'shortUrl')
       ->where('IDENTITY(s.resource) = :resourceId')
       ->setParameter('resourceId', $resourceId)
       ->orderBy('s.createdAt', 'DESC')

@@ -12,6 +12,7 @@ use Slink\Resource\Domain\ValueObject\Card;
 use Slink\Resource\Infrastructure\ReadModel\View\ResourceView;
 use Slink\Resource\Infrastructure\Service\ResourceAdapterLocator;
 use Slink\Share\Domain\Service\ShareUrlBuilderInterface;
+use Slink\Share\Domain\ValueObject\Variant;
 use Slink\Shared\Application\Http\Collection;
 use Slink\Shared\Application\Http\Item;
 use Slink\Shared\Application\Query\QueryHandlerInterface;
@@ -90,7 +91,7 @@ final readonly class GetNotificationsHandler implements QueryHandlerInterface {
 
     if (Viewer::fromIdentifier($userId)->owns($resource)) {
       return $this->shareUrlBuilder
-        ->buildTargetPath($resource->getUuid(), $preview, self::PREVIEW_SIZE, self::PREVIEW_SIZE, true, 'webp')
+        ->buildTargetPath($resource->getUuid(), $preview, new Variant(self::PREVIEW_SIZE, self::PREVIEW_SIZE, true, extension: 'webp'))
         ->toString();
     }
 

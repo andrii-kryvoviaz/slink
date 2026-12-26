@@ -18,11 +18,13 @@ use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use UI\Http\Rest\Response\MediaStreamResponse;
 
 #[AsController]
-#[Route(path: '/image/{id}.{ext}', name: 'get_image', methods: ['GET'])]
-#[Route(path: '/media/{id}.{ext}', name: 'get_media_content', methods: ['GET'], requirements: ['id' => Requirement::UUID])]
+#[Route(path: '/image/{id}.{ext}', name: 'get_image', methods: ['GET'], requirements: ['ext' => self::EXTENSION])]
+#[Route(path: '/media/{id}.{ext}', name: 'get_media_content', methods: ['GET'], requirements: ['id' => Requirement::UUID, 'ext' => self::EXTENSION])]
 final readonly class GetImageController {
   use CommandTrait;
   use QueryTrait;
+
+  public const string EXTENSION = '[A-Za-z0-9]+';
 
   public function __invoke(
     #[MapQueryString] GetMediaContentQuery $query,

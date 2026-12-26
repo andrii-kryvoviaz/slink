@@ -66,11 +66,7 @@ final readonly class ShareResourceController {
     $targetPath = $this->shareUrlBuilder->buildTargetPath(
       $id->toString(),
       $media->getAttributes()->getFileName(),
-      $request->width,
-      $request->height,
-      $request->crop,
-      $request->format,
-      $request->filter
+      $request->variant(),
     );
 
     return ShareParams::withTargetPath($id, $targetPath);

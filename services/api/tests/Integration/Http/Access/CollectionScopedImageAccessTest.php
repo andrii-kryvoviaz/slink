@@ -140,6 +140,21 @@ final class CollectionScopedImageAccessTest extends HttpTestCase {
   }
 
   #[Test]
+  public function anonymousCannotTellThatAnUnpublishedCollectionShareHasAPassword(): void {
+    $this->setAccessSettings(['requireAuthForCollectionShares' => false]);
+    $this->bootActors();
+
+    $collection = $this->createCollection($this->ownerToken);
+    $image = $this->uploadImage($this->ownerToken, false);
+    $this->addImageToCollection($this->ownerToken, $collection, $image);
+    $share = $this->createCollectionShare($this->ownerToken, $collection);
+    $this->setSharePassword($this->ownerToken, $share, self::SHARE_PASSWORD);
+    $this->unpublishShare($this->ownerToken, $share);
+
+    self::assertSame(404, $this->apiRequest('GET', $this->url($collection, $image)));
+  }
+
+  #[Test]
   public function anonymousCannotReadImageNotMemberOfCollection(): void {
     $this->setAccessSettings(['requireAuthForCollectionShares' => false]);
     $this->bootActors();

@@ -15,6 +15,7 @@ use Slink\Media\Domain\Repository\MediaRepositoryInterface;
 use Slink\Media\Domain\ValueObject\MediaAttributes;
 use Slink\Media\Infrastructure\ReadModel\View\MediaView;
 use Slink\Resource\Domain\Enum\ResourceType;
+use Slink\Share\Domain\ValueObject\Variant;
 use Slink\Shared\Application\Http\CachePolicy;
 use Slink\Shared\Application\Http\Item;
 use Slink\Shared\Domain\Exception\NotFoundException;
@@ -40,7 +41,7 @@ final class GetCollectionContentHandlerTest extends TestCase {
     $this->loader = $this->createStub(MediaContentLoader::class);
 
     $this->loader->method('load')->willReturnCallback(
-      static fn (MediaView $media, ?string $format, array $transforms, CachePolicy $cachePolicy): Item => Item::fromStream(
+      static fn (MediaView $media, Variant $variant, CachePolicy $cachePolicy): Item => Item::fromStream(
         FileStream::fromString('bytes'),
         'image/jpeg',
         $cachePolicy,
@@ -138,7 +139,7 @@ final class GetCollectionContentHandlerTest extends TestCase {
     $loader
       ->expects($this->once())
       ->method('load')
-      ->with($image, null, ['width' => 1920])
+      ->with($image, new Variant(width: 1920))
       ->willReturn(Item::fromStream(FileStream::fromString('bytes'), 'image/jpeg'));
 
     $handler = new GetCollectionContentHandler(

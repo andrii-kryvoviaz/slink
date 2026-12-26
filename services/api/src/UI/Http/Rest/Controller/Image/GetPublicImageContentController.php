@@ -20,8 +20,8 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 use UI\Http\Rest\Response\MediaStreamResponse;
 
 #[AsController]
-#[Route(path: '/image/public/{id}.{ext}', name: 'get_public_image_content', methods: ['GET'])]
-#[Route(path: '/media/public/{id}.{ext}', name: 'get_public_media_content', methods: ['GET'], requirements: ['id' => Requirement::UUID])]
+#[Route(path: '/image/public/{id}.{ext}', name: 'get_public_image_content', methods: ['GET'], requirements: ['ext' => GetImageController::EXTENSION])]
+#[Route(path: '/media/public/{id}.{ext}', name: 'get_public_media_content', methods: ['GET'], requirements: ['id' => Requirement::UUID, 'ext' => GetImageController::EXTENSION])]
 #[IsGranted(GuestAccessVoter::GUEST_VIEW_ALLOWED)]
 final readonly class GetPublicImageContentController {
   use CommandTrait;

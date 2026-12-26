@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace UI\Http\Rest\Controller\Image;
 
+use Slink\Share\Domain\ValueObject\Variant;
+
 final readonly class ShareImageRequest {
   public function __construct(
     public ?int $width = null,
@@ -12,5 +14,9 @@ final readonly class ShareImageRequest {
     public ?string $format = null,
     public ?string $filter = null,
   ) {
+  }
+
+  public function variant(): Variant {
+    return new Variant($this->width, $this->height, $this->crop, $this->filter, $this->format);
   }
 }

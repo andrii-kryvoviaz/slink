@@ -8,6 +8,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Slink\Media\Application\Query\GetMediaContent\GetMediaContentQuery;
+use Slink\Share\Domain\ValueObject\Variant;
 use Symfony\Component\Validator\Validation;
 use Symfony\Component\Validator\Validator\ValidatorInterface;
 
@@ -18,12 +19,12 @@ final class GetMediaContentQueryTest extends TestCase {
 
     $formatted = $query->withFormat('webp');
 
-    $this->assertSame('webp', $formatted->getFormat());
+    $this->assertSame('webp', $formatted->variant()->extension);
     $this->assertSame('sig', $formatted->getTransformSignature());
   }
 
   #[Test]
-  public function itExposesTransformParamsForLoader(): void {
+  public function itDescribesTheVariantItAsksFor(): void {
     $query = new GetMediaContentQuery(
       width: 200,
       height: 100,
@@ -31,15 +32,7 @@ final class GetMediaContentQueryTest extends TestCase {
       filter: 'blur',
     );
 
-    $this->assertSame(
-      [
-        'width' => 200,
-        'height' => 100,
-        'crop' => true,
-        'filter' => 'blur',
-      ],
-      $query->getTransformParams(),
-    );
+    $this->assertEquals(new Variant(200, 100, true, 'blur'), $query->variant());
   }
 
   /**

@@ -8,10 +8,9 @@ use Slink\Resource\Domain\Enum\ResourceAccess;
 use Slink\Resource\Domain\Resource;
 use Slink\Share\Application\Service\ShareAccessGuard;
 use Slink\Share\Application\Service\ShareAdapterLocator;
+use Slink\Share\Application\Service\ShareMatcher;
 use Slink\Share\Domain\Repository\ShareRepositoryInterface;
 use Slink\Share\Domain\ValueObject\ShareAccessContext;
-use Slink\Share\Domain\ValueObject\TargetPath;
-use Slink\Share\Infrastructure\ReadModel\View\ShareView;
 use Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
 use Symfony\Component\Security\Core\Authorization\AccessDecisionManagerInterface;
@@ -24,6 +23,7 @@ final class SharedResourceVoter extends Voter {
     private readonly ShareAdapterLocator $adapters,
     private readonly ShareRepositoryInterface $shareRepository,
     private readonly ShareAccessGuard $accessGuard,
+    private readonly ShareMatcher $shareMatcher,
     private readonly AccessDecisionManagerInterface $decisionManager,
   ) {}
 
@@ -57,34 +57,20 @@ final class SharedResourceVoter extends Voter {
       return false;
     }
 
-    $share = $this->shareFor($attribute, $subject, $resource);
+    if ($subject instanceof ShareAccessContext) {
+      return $this->shareMatcher->allows($resource->id()->toString(), $subject->variant, $subject->signature);
+    }
+
+    if ($attribute !== ResourceAccess::View) {
+      return false;
+    }
+
+    $share = $this->shareRepository->findByShareable($resource->id()->toString());
 
     if ($share === null) {
       return false;
     }
 
     return $this->accessGuard->allows($share);
-  }
-
-  private function shareFor(mixed $attribute, mixed $subject, Resource $resource): ?ShareView {
-    if ($subject instanceof ShareAccessContext) {
-      return $this->fileShare($subject->targetPath, $resource);
-    }
-
-    if ($attribute === ResourceAccess::View) {
-      return $this->shareRepository->findByShareable($resource->id()->toString());
-    }
-
-    return null;
-  }
-
-  private function fileShare(TargetPath $targetPath, Resource $resource): ?ShareView {
-    $share = $this->shareRepository->findByTargetPath($targetPath);
-
-    if ($share === null || $share->getResourceId() !== $resource->id()->toString()) {
-      return null;
-    }
-
-    return $share;
   }
 }

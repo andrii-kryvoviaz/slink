@@ -13,6 +13,7 @@ use Slink\Share\Application\Command\SetSharePassword\SetSharePasswordCommand;
 use Slink\Share\Domain\Service\ShareUrlBuilderInterface;
 use Slink\Share\Domain\Share;
 use Slink\Share\Domain\ValueObject\ShareParams;
+use Slink\Share\Domain\ValueObject\Variant;
 use Slink\Shared\Application\Command\CommandTrait;
 use Slink\Shared\Domain\ValueObject\ID;
 use Symfony\Component\Clock\Clock;
@@ -55,7 +56,7 @@ final class DemoShareSeeder {
   }
 
   private function seedImageShare(string $fileName, MediaView $image, DemoSeedReport $report): void {
-    $targetPath = $this->shareUrlBuilder->buildTargetPath($image->getUuid(), $image->getFileName(), null, null, false);
+    $targetPath = $this->shareUrlBuilder->buildTargetPath($image->getUuid(), $image->getFileName(), new Variant());
     $share = $this->ensureShare(ShareParams::withTargetPath(ID::fromString($image->getUuid()), $targetPath), $fileName, $report);
 
     $this->ensurePublished($share, $fileName, $report);

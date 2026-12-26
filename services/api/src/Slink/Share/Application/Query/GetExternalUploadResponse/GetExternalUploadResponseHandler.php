@@ -9,6 +9,7 @@ use Slink\Share\Application\Command\PublishShare\PublishShareCommand;
 use Slink\Share\Domain\Service\ShareServiceInterface;
 use Slink\Share\Domain\Service\ShareUrlBuilderInterface;
 use Slink\Share\Domain\ValueObject\ShareParams;
+use Slink\Share\Domain\ValueObject\Variant;
 use Slink\Shared\Application\Command\CommandBusInterface;
 use Slink\Shared\Application\Query\QueryHandlerInterface;
 use Slink\Shared\Domain\ValueObject\ID;
@@ -30,8 +31,8 @@ final readonly class GetExternalUploadResponseHandler implements QueryHandlerInt
     $fileName = $query->getFileName();
     $autoPublish = $this->shouldAutoPublish($query->getUserId());
 
-    $url = $this->createShareAndResolveUrl($imageId, $fileName, autoPublish: $autoPublish);
-    $thumbnailUrl = $this->createShareAndResolveUrl($imageId, $fileName, 300, 300, true, $autoPublish);
+    $url = $this->createShareAndResolveUrl($imageId, $fileName, new Variant(), $autoPublish);
+    $thumbnailUrl = $this->createShareAndResolveUrl($imageId, $fileName, new Variant(width: 300, height: 300, crop: true), $autoPublish);
 
     return [
       'url' => $url,
@@ -53,12 +54,10 @@ final readonly class GetExternalUploadResponseHandler implements QueryHandlerInt
   private function createShareAndResolveUrl(
     string $imageId,
     string $fileName,
-    ?int $width = null,
-    ?int $height = null,
-    bool $crop = false,
-    bool $autoPublish = false,
+    Variant $variant,
+    bool $autoPublish,
   ): string {
-    $targetPath = $this->shareUrlBuilder->buildTargetPath($imageId, $fileName, $width, $height, $crop);
+    $targetPath = $this->shareUrlBuilder->buildTargetPath($imageId, $fileName, $variant);
     $params = ShareParams::withTargetPath(ID::fromString($imageId), $targetPath);
 
     $result = $this->commandBus->handleSync(new CreateShareCommand($params));

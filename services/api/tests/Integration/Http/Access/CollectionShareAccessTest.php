@@ -151,6 +151,52 @@ final class CollectionShareAccessTest extends HttpTestCase {
   }
 
   #[Test]
+  public function anonymousCannotTellThatAnUnpublishedCollectionHasAPassword(): void {
+    $this->setAccessSettings(['requireAuthForCollectionShares' => false]);
+    $this->bootActors();
+    $collection = $this->sharedCollection();
+    $share = $this->createCollectionShare($this->ownerToken, $collection);
+    $this->setSharePassword($this->ownerToken, $share, self::SHARE_PASSWORD);
+    $this->unpublishShare($this->ownerToken, $share);
+
+    self::assertSame(404, $this->apiRequest('GET', $this->url($collection)));
+    self::assertStringNotContainsString($share, (string) $this->client->getResponse()->getContent());
+    self::assertSame(404, $this->apiRequest('GET', $this->url($collection) . '/download'));
+  }
+
+  #[Test]
+  public function anonymousCannotTellThatAnUnpublishedCollectionHasExpired(): void {
+    $clock = self::mockTime();
+    $this->setAccessSettings(['requireAuthForCollectionShares' => false]);
+    $this->bootActors();
+    $collection = $this->sharedCollection();
+    $share = $this->createCollectionShare($this->ownerToken, $collection);
+    $this->setShareExpiration($this->ownerToken, $share, $this->futureIso(1));
+    $this->unpublishShare($this->ownerToken, $share);
+
+    $clock->sleep(2);
+
+    self::assertSame(404, $this->apiRequest('GET', $this->url($collection)));
+    self::assertSame(404, $this->apiRequest('GET', $this->url($collection) . '/download'));
+  }
+
+  #[Test]
+  public function anonymousGetsGoneForExpiredCollectionWithPassword(): void {
+    $clock = self::mockTime();
+    $this->setAccessSettings(['requireAuthForCollectionShares' => false]);
+    $this->bootActors();
+    $collection = $this->sharedCollection();
+    $share = $this->createCollectionShare($this->ownerToken, $collection);
+    $this->setSharePassword($this->ownerToken, $share, self::SHARE_PASSWORD);
+    $this->setShareExpiration($this->ownerToken, $share, $this->futureIso(1));
+
+    $clock->sleep(2);
+
+    self::assertSame(410, $this->apiRequest('GET', $this->url($collection)));
+    self::assertSame(410, $this->apiRequest('GET', $this->url($collection) . '/download'));
+  }
+
+  #[Test]
   public function nonOwnerCannotDownloadPrivateCollection(): void {
     $this->setAccessSettings(['requireAuthForCollectionShares' => false]);
     $this->bootActors();

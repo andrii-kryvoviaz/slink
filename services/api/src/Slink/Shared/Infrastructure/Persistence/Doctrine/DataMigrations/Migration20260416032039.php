@@ -14,6 +14,7 @@ use Slink\Share\Domain\Repository\ShareStoreRepositoryInterface;
 use Slink\Share\Domain\Service\ShareServiceInterface;
 use Slink\Share\Domain\Service\ShareUrlBuilderInterface;
 use Slink\Share\Domain\Share;
+use Slink\Share\Domain\ValueObject\Variant;
 use Slink\Shared\Domain\ValueObject\Date\DateTime;
 use Slink\Shared\Domain\ValueObject\ID;
 use Slink\Shared\Infrastructure\DataMigration\DataMigrationInterface;
@@ -38,13 +39,7 @@ final class Migration20260416032039 implements DataMigrationInterface {
 
     foreach ($this->mediaRepository->findByFilter($filter) as $imageView) {
       try {
-        $targetPath = $this->shareUrlBuilder->buildTargetPath(
-          $imageView->getUuid(),
-          $imageView->getFileName(),
-          null,
-          null,
-          false,
-        );
+        $targetPath = $this->shareUrlBuilder->buildTargetPath($imageView->getUuid(), $imageView->getFileName(), new Variant());
 
         if ($this->shareRepository->findByTargetPath($targetPath) !== null) {
           continue;

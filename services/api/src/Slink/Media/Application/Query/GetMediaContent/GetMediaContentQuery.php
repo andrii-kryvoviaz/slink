@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Slink\Media\Application\Query\GetMediaContent;
 
 use Slink\Media\Domain\Enum\ImageFilter;
+use Slink\Share\Domain\ValueObject\Variant;
 use Slink\Shared\Application\Query\QueryInterface;
 use Slink\Shared\Infrastructure\MessageBus\EnvelopedMessage;
 use Symfony\Component\Validator\Constraints as Assert;
@@ -23,26 +24,6 @@ final readonly class GetMediaContentQuery implements QueryInterface {
     private ?string $mediaId = null,
     private ?string $userId = null,
   ) {
-  }
-
-  public function getWidth(): ?int {
-    return $this->width;
-  }
-
-  public function getHeight(): ?int {
-    return $this->height;
-  }
-
-  public function isCropped(): bool {
-    return $this->crop;
-  }
-
-  public function getFormat(): ?string {
-    return $this->format;
-  }
-
-  public function getFilter(): ?string {
-    return $this->filter;
   }
 
   public function getTransformSignature(): ?string {
@@ -96,15 +77,7 @@ final readonly class GetMediaContentQuery implements QueryInterface {
     );
   }
 
-  /**
-   * @return array<string, mixed>
-   */
-  public function getTransformParams(): array {
-    return [
-      'width' => $this->width,
-      'height' => $this->height,
-      'crop' => $this->crop,
-      'filter' => $this->filter,
-    ];
+  public function variant(): Variant {
+    return new Variant($this->width, $this->height, $this->crop, $this->filter, $this->format);
   }
 }

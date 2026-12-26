@@ -6,6 +6,7 @@ namespace Tests\Unit\Slink\Share\Infrastructure\Service;
 
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+use Slink\Share\Domain\ValueObject\Variant;
 use Slink\Shared\Domain\Service\UrlSignatureInterface;
 use Slink\Share\Infrastructure\Service\ShareUrlBuilder;
 
@@ -34,7 +35,7 @@ final class ShareUrlBuilderTest extends TestCase {
       ->willReturn('test_signature');
 
     $builder = new ShareUrlBuilder($signatureService);
-    $result = $builder->buildTargetPath($imageId, $fileName, $width, $height, $crop)->toString();
+    $result = $builder->buildTargetPath($imageId, $fileName, new Variant($width, $height, $crop))->toString();
 
     $this->assertStringContainsString('/media/test.jpg', $result);
     $this->assertStringContainsString('width=800', $result);
@@ -57,7 +58,7 @@ final class ShareUrlBuilderTest extends TestCase {
       ->willReturn('test_signature');
 
     $builder = new ShareUrlBuilder($signatureService);
-    $result = $builder->buildTargetPath($imageId, $fileName, $width, null, false)->toString();
+    $result = $builder->buildTargetPath($imageId, $fileName, new Variant(width: $width))->toString();
 
     $this->assertStringContainsString('width=800', $result);
     $this->assertStringNotContainsString('height=', $result);
@@ -78,7 +79,7 @@ final class ShareUrlBuilderTest extends TestCase {
       ->willReturn('test_signature');
 
     $builder = new ShareUrlBuilder($signatureService);
-    $result = $builder->buildTargetPath($imageId, $fileName, null, $height, false)->toString();
+    $result = $builder->buildTargetPath($imageId, $fileName, new Variant(height: $height))->toString();
 
     $this->assertStringContainsString('height=600', $result);
     $this->assertStringNotContainsString('width=', $result);
@@ -95,7 +96,7 @@ final class ShareUrlBuilderTest extends TestCase {
       ->method('sign');
 
     $builder = new ShareUrlBuilder($signatureService);
-    $result = $builder->buildTargetPath($imageId, $fileName, null, null, false)->toString();
+    $result = $builder->buildTargetPath($imageId, $fileName, new Variant())->toString();
 
     $this->assertEquals('/media/test.jpg', $result);
   }
@@ -111,7 +112,7 @@ final class ShareUrlBuilderTest extends TestCase {
       ->method('sign');
 
     $builder = new ShareUrlBuilder($signatureService);
-    $result = $builder->buildTargetPath($imageId, $fileName, null, null, false, 'webp')->toString();
+    $result = $builder->buildTargetPath($imageId, $fileName, new Variant(extension: 'webp'))->toString();
 
     $this->assertEquals('/media/test.webp', $result);
   }
@@ -131,7 +132,7 @@ final class ShareUrlBuilderTest extends TestCase {
       ->willReturn('test_signature');
 
     $builder = new ShareUrlBuilder($signatureService);
-    $result = $builder->buildTargetPath($imageId, $fileName, $width, $height, false, 'avif')->toString();
+    $result = $builder->buildTargetPath($imageId, $fileName, new Variant($width, $height, extension: 'avif'))->toString();
 
     $this->assertStringContainsString('/media/test.avif', $result);
     $this->assertStringContainsString('width=800', $result);
@@ -144,7 +145,7 @@ final class ShareUrlBuilderTest extends TestCase {
     $imageId = '12345678-1234-1234-1234-123456789abc';
     $fileName = 'test.png';
 
-    $result = $this->builder->buildTargetPath($imageId, $fileName, null, null, false, 'original')->toString();
+    $result = $this->builder->buildTargetPath($imageId, $fileName, new Variant(extension: 'original'))->toString();
 
     $this->assertEquals('/media/test.png', $result);
   }
@@ -162,7 +163,7 @@ final class ShareUrlBuilderTest extends TestCase {
       ->willReturn('test_signature');
 
     $builder = new ShareUrlBuilder($signatureService);
-    $result = $builder->buildTargetPath($imageId, $fileName, null, null, false, null, 'sepia')->toString();
+    $result = $builder->buildTargetPath($imageId, $fileName, new Variant(filter: 'sepia'))->toString();
 
     $this->assertStringContainsString('filter=sepia', $result);
     $this->assertStringContainsString('s=test_signature', $result);
@@ -182,7 +183,7 @@ final class ShareUrlBuilderTest extends TestCase {
       ->willReturn('test_signature');
 
     $builder = new ShareUrlBuilder($signatureService);
-    $result = $builder->buildTargetPath($imageId, $fileName, $width, null, false, null, 'noir')->toString();
+    $result = $builder->buildTargetPath($imageId, $fileName, new Variant(width: $width, filter: 'noir'))->toString();
 
     $this->assertStringContainsString('width=800', $result);
     $this->assertStringContainsString('filter=noir', $result);
