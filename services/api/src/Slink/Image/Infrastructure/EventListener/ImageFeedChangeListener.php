@@ -6,8 +6,6 @@ namespace Slink\Image\Infrastructure\EventListener;
 
 use Doctrine\Bundle\DoctrineBundle\Attribute\AsDoctrineListener;
 use Doctrine\Bundle\DoctrineBundle\Attribute\AsEntityListener;
-use Doctrine\DBAL\ParameterType;
-use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Event\OnFlushEventArgs;
 use Doctrine\ORM\Event\PostPersistEventArgs;
 use Doctrine\ORM\Event\PostRemoveEventArgs;
@@ -17,6 +15,8 @@ use Slink\Bookmark\Infrastructure\ReadModel\View\BookmarkView;
 use Slink\Image\Domain\Enum\ImageFeedEventType;
 use Slink\Image\Infrastructure\Message\ImageFeedChanged;
 use Slink\Image\Infrastructure\ReadModel\View\ImageView;
+use Slink\Resource\Domain\Service\VisibilityInterface;
+use Slink\Shared\Domain\ValueObject\ID;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Messenger\MessageBusInterface;
 
@@ -29,15 +29,12 @@ final readonly class ImageFeedChangeListener {
   public function __construct(
     #[Autowire(service: 'messenger.bus.feed')]
     private MessageBusInterface $messageBus,
+    private VisibilityInterface $visibility,
   ) {
   }
 
   public function postPersist(ImageView $image, PostPersistEventArgs $args): void {
-    if (!$image->getAttributes()->isPublic()) {
-      return;
-    }
-
-    $this->enqueue($image->getUuid(), ImageFeedEventType::Added);
+    $this->enqueueForPublic($image, ImageFeedEventType::Added);
   }
 
   public function postUpdate(ImageView $image, PostUpdateEventArgs $args): void {
@@ -46,68 +43,44 @@ final readonly class ImageFeedChangeListener {
     /** @var array<string, array{0: mixed, 1: mixed}> $changeSet */
     $changeSet = $em->getUnitOfWork()->getEntityChangeSet($image);
 
-    $visibilityChange = $this->getVisibilityChange($changeSet);
-    $isPublic = $image->getAttributes()->isPublic();
-
-    if ($visibilityChange !== null) {
-      [$wasPublic] = $visibilityChange;
-
-      if (!$wasPublic && $isPublic) {
-        $this->enqueue($image->getUuid(), ImageFeedEventType::Added);
-        return;
-      }
-
-      if ($wasPublic && !$isPublic) {
-        $this->enqueue($image->getUuid(), ImageFeedEventType::Removed);
-        return;
-      }
+    if ($this->visibility->toggled($changeSet)) {
+      $this->enqueue($image->getUuid(), $this->transition($image));
+      return;
     }
 
-    if ($isPublic && $this->hasRelevantChanges($changeSet)) {
-      $this->enqueue($image->getUuid(), ImageFeedEventType::Updated);
+    if ($this->hasRelevantChanges($changeSet)) {
+      $this->enqueueForPublic($image, ImageFeedEventType::Updated);
     }
   }
 
   public function postPersistBookmark(BookmarkView $bookmark, PostPersistEventArgs $args): void {
-    $this->enqueueUpdateForPublic($bookmark->getImage());
+    $this->enqueueForPublic($bookmark->getImage(), ImageFeedEventType::Updated);
   }
 
   public function postRemoveBookmark(BookmarkView $bookmark, PostRemoveEventArgs $args): void {
-    $this->enqueueUpdateForPublic($bookmark->getImage());
+    $this->enqueueForPublic($bookmark->getImage(), ImageFeedEventType::Updated);
   }
 
   public function onFlush(OnFlushEventArgs $args): void {
     $em = $args->getObjectManager();
 
     foreach ($em->getUnitOfWork()->getScheduledEntityDeletions() as $entity) {
-      if ($entity instanceof ImageView && $this->claimsHide($em, $entity->getUuid())) {
+      if ($entity instanceof ImageView && $this->visibility->withdraw(ID::fromString($entity->getUuid()))) {
         $this->enqueue($entity->getUuid(), ImageFeedEventType::Removed);
       }
     }
   }
 
-  private function claimsHide(EntityManagerInterface $em, string $imageId): bool {
-    $connection = $em->getConnection();
-
-    $claimed = $connection->update(
-      $connection->quoteIdentifier('image'),
-      ['is_public' => false],
-      ['uuid' => $imageId, 'is_public' => true],
-      ['is_public' => ParameterType::BOOLEAN],
-    );
-
-    return (int) $claimed > 0;
+  private function isPublic(ImageView $image): bool {
+    return $this->visibility->isPublic(ID::fromString($image->getUuid()));
   }
 
-  /**
-   * @param array<string, array{0: mixed, 1: mixed}> $changeSet
-   * @return array{0: bool, 1: bool}|null
-   */
-  private function getVisibilityChange(array $changeSet): ?array {
-    if (isset($changeSet['attributes.isPublic'])) {
-      return [(bool) $changeSet['attributes.isPublic'][0], (bool) $changeSet['attributes.isPublic'][1]];
+  private function transition(ImageView $image): ImageFeedEventType {
+    if ($this->isPublic($image)) {
+      return ImageFeedEventType::Added;
     }
-    return null;
+
+    return ImageFeedEventType::Removed;
   }
 
   /**
@@ -125,12 +98,12 @@ final readonly class ImageFeedChangeListener {
     return false;
   }
 
-  private function enqueueUpdateForPublic(ImageView $image): void {
-    if (!$image->getAttributes()->isPublic()) {
+  private function enqueueForPublic(ImageView $image, ImageFeedEventType $eventType): void {
+    if (!$this->isPublic($image)) {
       return;
     }
 
-    $this->enqueue($image->getUuid(), ImageFeedEventType::Updated);
+    $this->enqueue($image->getUuid(), $eventType);
   }
 
   private function enqueue(string $imageId, ImageFeedEventType $eventType): void {

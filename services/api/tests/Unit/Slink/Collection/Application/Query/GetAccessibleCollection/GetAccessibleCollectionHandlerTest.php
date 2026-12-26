@@ -4,23 +4,29 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Slink\Collection\Application\Query\GetAccessibleCollection;
 
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Slink\Collection\Application\Query\GetAccessibleCollection\GetAccessibleCollectionHandler;
 use Slink\Collection\Application\Query\GetAccessibleCollection\GetAccessibleCollectionQuery;
-use Slink\Collection\Domain\Enum\CollectionAccess;
 use Slink\Collection\Domain\Repository\CollectionRepositoryInterface;
 use Slink\Collection\Infrastructure\ReadModel\View\CollectionView;
+use Slink\Resource\Domain\Enum\ResourceType;
 use Slink\Share\Domain\Enum\ShareableType;
 use Slink\Share\Domain\Service\OwnerShareInfoResolverInterface;
 use Slink\Share\Domain\ValueObject\ShareableReference;
 use Slink\Share\Domain\ValueObject\ShareResponse;
 use Slink\Share\Infrastructure\ReadModel\View\ShareView;
 use Slink\Shared\Application\Http\Item;
+use Slink\Shared\Domain\ValueObject\ID;
 use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
+use Tests\Support\AccessSeams;
 
+#[Group('sc-1217')]
 final class GetAccessibleCollectionHandlerTest extends TestCase {
+  use AccessSeams;
+
   private CollectionRepositoryInterface&Stub $collectionRepository;
   private OwnerShareInfoResolverInterface&Stub $ownerShareInfoResolver;
   private AuthorizationCheckerInterface&Stub $access;
@@ -41,7 +47,7 @@ final class GetAccessibleCollectionHandlerTest extends TestCase {
     );
   }
 
-  private function createCollection(string $ownerId, string $collectionId = 'collection-id'): CollectionView {
+  private function createCollection(string $ownerId, string $collectionId = 'collection-id'): CollectionView&Stub {
     $collection = $this->createStub(CollectionView::class);
     $collection->method('getId')->willReturn($collectionId);
     $collection->method('getUuid')->willReturn($collectionId);
@@ -94,8 +100,10 @@ final class GetAccessibleCollectionHandlerTest extends TestCase {
 
     $collection = $this->createCollection($ownerId);
     $this->collectionRepository->method('findById')->willReturn($collection);
+    $resource = self::resourceFor(ResourceType::Collection, ID::fromString($ownerId));
+    $collection->method('resource')->willReturn($resource);
     $this->access->method('isGranted')
-      ->willReturnMap([[CollectionAccess::View, $collection, true]]);
+      ->willReturnMap([[self::attribute('View'), $resource, true]]);
     $this->ownerShareInfoResolver->method('resolve')->willReturn(null);
 
     $handler = $this->createHandler();

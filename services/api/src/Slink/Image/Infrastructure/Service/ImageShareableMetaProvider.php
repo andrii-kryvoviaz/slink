@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace Slink\Image\Infrastructure\Service;
 
 use Slink\Image\Domain\Repository\ImageRepositoryInterface;
+use Slink\Resource\Domain\Enum\ResourceAccess;
 use Slink\Share\Domain\Enum\ShareableType;
 use Slink\Share\Domain\Service\ShareableMetaProviderInterface;
+use Slink\Shared\Infrastructure\Security\Voter\GuestAccessVoter;
 
 final readonly class ImageShareableMetaProvider implements ShareableMetaProviderInterface {
   public function __construct(
@@ -16,6 +18,14 @@ final readonly class ImageShareableMetaProvider implements ShareableMetaProvider
 
   public function supports(): ShareableType {
     return ShareableType::Image;
+  }
+
+  public function guestGate(): string {
+    return GuestAccessVoter::GUEST_MEDIA_SHARE_ALLOWED;
+  }
+
+  public function grants(): ResourceAccess {
+    return ResourceAccess::Original;
   }
 
   public function resolve(array $ids): array {

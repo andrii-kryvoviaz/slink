@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace Slink\Collection\Application\Command\DeleteCollection;
 
-use Slink\Collection\Domain\Enum\CollectionAccess;
 use Slink\Collection\Domain\Enum\ItemType;
 use Slink\Collection\Domain\Exception\CollectionAccessDeniedException;
 use Slink\Collection\Domain\Repository\CollectionStoreRepositoryInterface;
 use Slink\Image\Application\Command\DeleteImage\DeleteImageCommand;
+use Slink\Resource\Domain\Enum\ResourceAccess;
 use Slink\Shared\Application\Command\CommandBusInterface;
 use Slink\Shared\Application\Command\CommandHandlerInterface;
 use Slink\Shared\Domain\Exception\NotFoundException;
@@ -27,7 +27,7 @@ final readonly class DeleteCollectionHandler implements CommandHandlerInterface 
   public function __invoke(DeleteCollectionCommand $command, string $userId): void {
     $collection = $this->collectionStore->get(ID::fromString($command->getId()));
 
-    if (!$this->access->isGranted(CollectionAccess::Delete, $collection)) {
+    if (!$this->access->isGranted(ResourceAccess::Delete, $collection->resource())) {
       throw new CollectionAccessDeniedException();
     }
 

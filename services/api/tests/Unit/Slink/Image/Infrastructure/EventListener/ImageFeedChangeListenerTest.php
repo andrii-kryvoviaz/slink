@@ -4,9 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Slink\Image\Infrastructure\EventListener;
 
-use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
-use Doctrine\ORM\Event\OnFlushEventArgs;
 use Doctrine\ORM\Event\PostPersistEventArgs;
 use Doctrine\ORM\Event\PostRemoveEventArgs;
 use Doctrine\ORM\Event\PostUpdateEventArgs;
@@ -21,19 +19,32 @@ use Slink\Image\Domain\ValueObject\ImageAttributes;
 use Slink\Image\Infrastructure\EventListener\ImageFeedChangeListener;
 use Slink\Image\Infrastructure\ReadModel\View\ImageView;
 use Slink\Image\Infrastructure\Message\ImageFeedChanged;
+use Slink\Resource\Domain\Enum\ResourceType;
+use Slink\Shared\Domain\ValueObject\ID;
 use Symfony\Component\Messenger\Envelope;
 use Symfony\Component\Messenger\MessageBusInterface;
+use Tests\Support\AccessSeams;
+use Tests\Support\VisibilitySeams;
 
 #[Group('sc-886')]
+#[Group('sc-1711')]
 final class ImageFeedChangeListenerTest extends TestCase {
+  use AccessSeams;
+  use VisibilitySeams;
+
   private const UUID = 'image-uuid-1';
 
   private function imageView(bool $isPublic): ImageView {
     $image = $this->createStub(ImageView::class);
-    $image->method('getAttributes')->willReturn(ImageAttributes::create('photo.png', 'a photo', $isPublic));
+    $image->method('resource')->willReturn(self::resourceFor(ResourceType::Image, ID::generate()));
+    $image->method('getAttributes')->willReturn(ImageAttributes::create('photo.png', 'a photo', !$isPublic));
     $image->method('getUuid')->willReturn(self::UUID);
 
     return $image;
+  }
+
+  private function listener(MessageBusInterface $bus, bool $isPublic): ImageFeedChangeListener {
+    return self::assembled(ImageFeedChangeListener::class, $bus, $this->visibilityAnswering($isPublic));
   }
 
   private function busExpectingNothing(): MockObject&MessageBusInterface {
@@ -77,7 +88,7 @@ final class ImageFeedChangeListenerTest extends TestCase {
     $image = $this->imageView(true);
     $messageBus = $this->busExpecting('image_added');
 
-    $listener = new ImageFeedChangeListener($messageBus);
+    $listener = $this->listener($messageBus, true);
     $listener->postPersist($image, new PostPersistEventArgs($image, $this->createStub(EntityManagerInterface::class)));
   }
 
@@ -85,58 +96,8 @@ final class ImageFeedChangeListenerTest extends TestCase {
   public function itQueuesNothingWhenNonPublicImageIsPersisted(): void {
     $image = $this->imageView(false);
 
-    $listener = new ImageFeedChangeListener($this->busExpectingNothing());
+    $listener = $this->listener($this->busExpectingNothing(), false);
     $listener->postPersist($image, new PostPersistEventArgs($image, $this->createStub(EntityManagerInterface::class)));
-  }
-
-  private function flushDeleting(ImageView $image, int $claimedRows): OnFlushEventArgs {
-    $connection = $this->createStub(Connection::class);
-    $connection->method('quoteIdentifier')->willReturnArgument(0);
-    $connection->method('update')->willReturn($claimedRows);
-
-    $unitOfWork = $this->createStub(UnitOfWork::class);
-    $unitOfWork->method('getScheduledEntityDeletions')->willReturn([$image]);
-
-    $em = $this->createStub(EntityManagerInterface::class);
-    $em->method('getConnection')->willReturn($connection);
-    $em->method('getUnitOfWork')->willReturn($unitOfWork);
-
-    return new OnFlushEventArgs($em);
-  }
-
-  #[Test]
-  public function itQueuesImageRemovedWhenTheDeletedRowWasStillPublic(): void {
-    $image = $this->imageView(false);
-    $messageBus = $this->busExpecting('image_removed');
-
-    $listener = new ImageFeedChangeListener($messageBus);
-    $listener->onFlush($this->flushDeleting($image, 1));
-  }
-
-  #[Test]
-  public function itQueuesNothingWhenTheDeletedRowWasAlreadyHidden(): void {
-    $image = $this->imageView(true);
-
-    $listener = new ImageFeedChangeListener($this->busExpectingNothing());
-    $listener->onFlush($this->flushDeleting($image, 0));
-  }
-
-  #[Test]
-  public function itQueuesImageAddedWhenImageBecomesPublic(): void {
-    $image = $this->imageView(true);
-    $messageBus = $this->busExpecting('image_added');
-
-    $listener = new ImageFeedChangeListener($messageBus);
-    $listener->postUpdate($image, $this->updateArgs($image, ['attributes.isPublic' => [false, true]]));
-  }
-
-  #[Test]
-  public function itQueuesImageRemovedWithoutBodyWhenImageBecomesNonPublic(): void {
-    $image = $this->imageView(false);
-    $messageBus = $this->busExpecting('image_removed');
-
-    $listener = new ImageFeedChangeListener($messageBus);
-    $listener->postUpdate($image, $this->updateArgs($image, ['attributes.isPublic' => [true, false]]));
   }
 
   /**
@@ -156,7 +117,7 @@ final class ImageFeedChangeListenerTest extends TestCase {
     $image = $this->imageView(true);
     $messageBus = $this->busExpecting('image_updated');
 
-    $listener = new ImageFeedChangeListener($messageBus);
+    $listener = $this->listener($messageBus, true);
     $listener->postUpdate($image, $this->updateArgs($image, [$field => ['old', 'new']]));
   }
 
@@ -164,7 +125,7 @@ final class ImageFeedChangeListenerTest extends TestCase {
   public function itQueuesNothingForIrrelevantChangeOnPublicImage(): void {
     $image = $this->imageView(true);
 
-    $listener = new ImageFeedChangeListener($this->busExpectingNothing());
+    $listener = $this->listener($this->busExpectingNothing(), true);
     $listener->postUpdate($image, $this->updateArgs($image, ['attributes.views' => [1, 2]]));
   }
 
@@ -173,7 +134,7 @@ final class ImageFeedChangeListenerTest extends TestCase {
   public function itQueuesNothingForRelevantChangeOnNonPublicImage(string $field): void {
     $image = $this->imageView(false);
 
-    $listener = new ImageFeedChangeListener($this->busExpectingNothing());
+    $listener = $this->listener($this->busExpectingNothing(), false);
     $listener->postUpdate($image, $this->updateArgs($image, [$field => ['old', 'new']]));
   }
 
@@ -189,7 +150,7 @@ final class ImageFeedChangeListenerTest extends TestCase {
     $bookmark = $this->bookmarkOn($this->imageView(true));
     $messageBus = $this->busExpecting('image_updated');
 
-    $listener = new ImageFeedChangeListener($messageBus);
+    $listener = $this->listener($messageBus, true);
     $listener->postPersistBookmark($bookmark, new PostPersistEventArgs($bookmark, $this->createStub(EntityManagerInterface::class)));
   }
 
@@ -197,7 +158,7 @@ final class ImageFeedChangeListenerTest extends TestCase {
   public function itQueuesNothingWhenABookmarkIsAddedToANonPublicImage(): void {
     $bookmark = $this->bookmarkOn($this->imageView(false));
 
-    $listener = new ImageFeedChangeListener($this->busExpectingNothing());
+    $listener = $this->listener($this->busExpectingNothing(), false);
     $listener->postPersistBookmark($bookmark, new PostPersistEventArgs($bookmark, $this->createStub(EntityManagerInterface::class)));
   }
 
@@ -206,7 +167,7 @@ final class ImageFeedChangeListenerTest extends TestCase {
     $bookmark = $this->bookmarkOn($this->imageView(true));
     $messageBus = $this->busExpecting('image_updated');
 
-    $listener = new ImageFeedChangeListener($messageBus);
+    $listener = $this->listener($messageBus, true);
     $listener->postRemoveBookmark($bookmark, new PostRemoveEventArgs($bookmark, $this->createStub(EntityManagerInterface::class)));
   }
 
@@ -214,7 +175,7 @@ final class ImageFeedChangeListenerTest extends TestCase {
   public function itQueuesNothingWhenABookmarkIsRemovedFromANonPublicImage(): void {
     $bookmark = $this->bookmarkOn($this->imageView(false));
 
-    $listener = new ImageFeedChangeListener($this->busExpectingNothing());
+    $listener = $this->listener($this->busExpectingNothing(), false);
     $listener->postRemoveBookmark($bookmark, new PostRemoveEventArgs($bookmark, $this->createStub(EntityManagerInterface::class)));
   }
 }

@@ -5,19 +5,17 @@ declare(strict_types=1);
 namespace Slink\Bookmark\Domain\Specification;
 
 use Slink\Bookmark\Domain\Exception\PrivateImageBookmarkException;
-use Slink\Image\Domain\Repository\ImageRepositoryInterface;
+use Slink\Resource\Domain\Service\VisibilityInterface;
 use Slink\Shared\Domain\ValueObject\ID;
 
 final readonly class PublicImageBookmarkSpecification implements PublicImageBookmarkSpecificationInterface {
   public function __construct(
-    private ImageRepositoryInterface $imageRepository,
+    private VisibilityInterface $visibility,
   ) {
   }
 
   public function ensureImageIsPublic(ID $imageId): void {
-    $image = $this->imageRepository->oneById($imageId->toString());
-    
-    if (!$image->getAttributes()->isPublic()) {
+    if (!$this->visibility->isPublic($imageId)) {
       throw new PrivateImageBookmarkException();
     }
   }

@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Slink\Image\Application\Command\UpdateImage;
 
-use Slink\Image\Domain\Enum\ImageAccess;
 use Slink\Image\Domain\Repository\ImageStoreRepositoryInterface;
+use Slink\Resource\Domain\Enum\ResourceAccess;
 use Slink\Settings\Application\Service\SettingsService;
 use Slink\Settings\Domain\Provider\ConfigurationProviderInterface;
 use Slink\Shared\Application\Command\CommandHandlerInterface;
@@ -38,7 +38,7 @@ final readonly class UpdateImageHandler implements CommandHandlerInterface {
   ): void {
     $image = $this->imageRepository->get(ID::fromString($id));
 
-    if (!$this->access->isGranted(ImageAccess::Edit, $image)) {
+    if (!$this->access->isGranted(ResourceAccess::Edit, $image->resource())) {
       throw new ForbiddenException();
     }
 

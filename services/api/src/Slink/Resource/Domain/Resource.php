@@ -9,7 +9,7 @@ use Slink\Shared\Domain\Contract\OwnerAwareInterface;
 use Slink\Shared\Domain\ValueObject\Date\DateTime;
 use Slink\Shared\Domain\ValueObject\ID;
 
-final class Resource implements OwnerAwareInterface {
+final class Resource implements HasResource, OwnerAwareInterface {
   private function __construct(
     private readonly ID $id,
     private readonly ResourceType $type,
@@ -25,6 +25,10 @@ final class Resource implements OwnerAwareInterface {
 
   public static function fromStored(ID $id, ResourceType $type, ?ID $ownerId, int $views, DateTime $createdAt): self {
     return new self($id, $type, $ownerId, $views, $createdAt);
+  }
+
+  public function resource(): self {
+    return $this;
   }
 
   public function id(): ID {

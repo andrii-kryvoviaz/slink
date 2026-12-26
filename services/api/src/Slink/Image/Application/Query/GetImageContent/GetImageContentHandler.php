@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace Slink\Image\Application\Query\GetImageContent;
 
 use Slink\Image\Application\Service\ImageContentLoader;
-use Slink\Image\Domain\Enum\ImageAccess;
 use Slink\Image\Domain\Repository\ImageRepositoryInterface;
-use Slink\Image\Domain\ValueObject\ImageAccessContext;
+use Slink\Resource\Domain\Enum\ResourceAccess;
 use Slink\Share\Domain\Service\ShareUrlBuilderInterface;
+use Slink\Share\Domain\ValueObject\ShareAccessContext;
 use Slink\Shared\Application\Http\CachePolicy;
 use Slink\Shared\Application\Http\Item;
 use Slink\Shared\Application\Query\QueryHandlerInterface;
@@ -44,9 +44,9 @@ final readonly class GetImageContentHandler implements QueryHandlerInterface {
       $query->getFilter(),
     );
 
-    $context = new ImageAccessContext($imageView, $targetPath);
+    $context = new ShareAccessContext($imageView->resource(), $targetPath);
 
-    if (!$this->access->isGranted(ImageAccess::View, $context)) {
+    if (!$this->access->isGranted(ResourceAccess::Original, $context)) {
       throw new NotFoundException();
     }
 

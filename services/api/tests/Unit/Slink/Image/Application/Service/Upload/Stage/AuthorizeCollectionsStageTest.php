@@ -4,22 +4,26 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Slink\Image\Application\Service\Upload\Stage;
 
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\MockObject\Exception;
 use PHPUnit\Framework\TestCase;
 use Slink\Collection\Domain\Collection;
-use Slink\Collection\Domain\Enum\CollectionAccess;
 use Slink\Collection\Domain\Exception\CollectionAccessDeniedException;
 use Slink\Collection\Domain\Repository\CollectionStoreRepositoryInterface;
 use Slink\Collection\Domain\ValueObject\CollectionDescription;
 use Slink\Collection\Domain\ValueObject\CollectionName;
 use Slink\Image\Application\Service\Upload\Stage\AuthorizeCollectionsStage;
+use Slink\Resource\Domain\Resource;
 use Slink\Shared\Domain\ValueObject\ID;
 use Symfony\Component\HttpFoundation\File\File;
 use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
+use Tests\Support\AccessSeams;
 use Tests\Unit\Slink\Image\Application\Service\Upload\UploadContextFactoryTrait;
 
+#[Group('sc-1217')]
 class AuthorizeCollectionsStageTest extends TestCase {
+  use AccessSeams;
   use UploadContextFactoryTrait;
 
   /**
@@ -65,7 +69,7 @@ class AuthorizeCollectionsStageTest extends TestCase {
     $access
       ->expects($this->exactly(2))
       ->method('isGranted')
-      ->with(CollectionAccess::ManageItems, $this->isInstanceOf(Collection::class))
+      ->with(self::attribute('ManageItems'), $this->isInstanceOf(Resource::class))
       ->willReturn(true);
 
     $stage = new AuthorizeCollectionsStage($this->collectionStore(), $access);

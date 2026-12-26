@@ -4,11 +4,10 @@ declare(strict_types=1);
 
 namespace Unit\Slink\Image\Application\Query\GetCollectionScopedImageContent;
 
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
-use Slink\Collection\Domain\Enum\CollectionScopedImageAccess;
-use Slink\Collection\Domain\ValueObject\CollectionScopedImageAccessContext;
 use Slink\Image\Application\Query\GetCollectionScopedImageContent\GetCollectionScopedImageContentHandler;
 use Slink\Image\Application\Query\GetCollectionScopedImageContent\GetCollectionScopedImageContentQuery;
 use Slink\Image\Application\Service\ImageContentLoader;
@@ -16,12 +15,19 @@ use Slink\Image\Domain\Repository\ImageRepositoryInterface;
 use Slink\Image\Domain\ValueObject\ImageAttributes;
 use Slink\Image\Domain\ValueObject\ImageContent;
 use Slink\Image\Infrastructure\ReadModel\View\ImageView;
+use Slink\Resource\Domain\Enum\ResourceType;
 use Slink\Shared\Application\Http\CachePolicy;
 use Slink\Shared\Application\Http\Item;
 use Slink\Shared\Domain\Exception\NotFoundException;
 use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
+use Tests\Support\AccessSeams;
 
+#[Group('sc-1217')]
 final class GetCollectionScopedImageContentHandlerTest extends TestCase {
+  use AccessSeams;
+
+  private const string COLLECTION_ID = '880e8400-e29b-41d4-a716-446655440000';
+
   private ImageRepositoryInterface&Stub $repository;
   private AuthorizationCheckerInterface&Stub $access;
   private ImageContentLoader&Stub $loader;
@@ -51,6 +57,7 @@ final class GetCollectionScopedImageContentHandlerTest extends TestCase {
     $image->method('getFileName')->willReturn("{$itemId}.jpg");
     $image->method('getMimeType')->willReturn('image/jpeg');
     $image->method('getAttributes')->willReturn(ImageAttributes::create($itemId, '', false));
+    $image->method('resource')->willReturn(self::resourceFor(ResourceType::Image, null));
 
     return $image;
   }
@@ -72,7 +79,7 @@ final class GetCollectionScopedImageContentHandlerTest extends TestCase {
 
     $this->expectException(NotFoundException::class);
 
-    $handler(new GetCollectionScopedImageContentQuery('collection-id', 'item-id'));
+    $handler(new GetCollectionScopedImageContentQuery(self::COLLECTION_ID, 'item-id'));
   }
 
   #[Test]
@@ -82,7 +89,7 @@ final class GetCollectionScopedImageContentHandlerTest extends TestCase {
     $this->repository->method('oneById')->willReturn($this->createImageView($itemId));
 
     $result = $this->createHandler()(
-      new GetCollectionScopedImageContentQuery('collection-id', $itemId),
+      new GetCollectionScopedImageContentQuery(self::COLLECTION_ID, $itemId),
     );
 
     $this->assertInstanceOf(Item::class, $result);
@@ -90,9 +97,8 @@ final class GetCollectionScopedImageContentHandlerTest extends TestCase {
   }
 
   #[Test]
-  public function itChecksAccessWithCollectionScopedImageAccessContext(): void {
+  public function itAsksToViewTheImageThroughTheCollectionInTheUrl(): void {
     $itemId = 'item-id';
-    $collectionId = 'collection-id';
     $imageView = $this->createImageView($itemId);
 
     $access = $this->createMock(AuthorizationCheckerInterface::class);
@@ -100,11 +106,8 @@ final class GetCollectionScopedImageContentHandlerTest extends TestCase {
       ->expects($this->once())
       ->method('isGranted')
       ->with(
-        CollectionScopedImageAccess::View,
-        $this->callback(static fn (mixed $subject): bool => $subject instanceof CollectionScopedImageAccessContext
-          && $subject->collectionId === $collectionId
-          && $subject->itemId === $itemId
-          && $subject->imageView === $imageView),
+        self::attribute('View'),
+        self::context($imageView->resource(), collectionId: self::COLLECTION_ID),
       )
       ->willReturn(true);
 
@@ -117,7 +120,7 @@ final class GetCollectionScopedImageContentHandlerTest extends TestCase {
       1920,
     );
 
-    $handler(new GetCollectionScopedImageContentQuery($collectionId, $itemId));
+    $handler(new GetCollectionScopedImageContentQuery(self::COLLECTION_ID, $itemId));
   }
 
   #[Test]
@@ -142,6 +145,6 @@ final class GetCollectionScopedImageContentHandlerTest extends TestCase {
       1920,
     );
 
-    $handler(new GetCollectionScopedImageContentQuery('collection-id', $itemId));
+    $handler(new GetCollectionScopedImageContentQuery(self::COLLECTION_ID, $itemId));
   }
 }

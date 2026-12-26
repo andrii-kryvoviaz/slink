@@ -7,16 +7,19 @@ namespace Slink\Image\Application\Query\GetPublicImageThumbnail;
 use Slink\Image\Application\Service\ImageContentLoader;
 use Slink\Image\Domain\Enum\ImageFormat;
 use Slink\Image\Domain\Repository\ImageRepositoryInterface;
+use Slink\Resource\Domain\Service\VisibilityInterface;
 use Slink\Shared\Application\Http\CachePolicy;
 use Slink\Shared\Application\Http\Item;
 use Slink\Shared\Application\Query\QueryHandlerInterface;
 use Slink\Shared\Domain\Exception\NotFoundException;
+use Slink\Shared\Domain\ValueObject\ID;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 final readonly class GetPublicImageThumbnailHandler implements QueryHandlerInterface {
   public function __construct(
     private ImageRepositoryInterface $repository,
     private ImageContentLoader $loader,
+    private VisibilityInterface $visibility,
     #[Autowire('%image.thumbnail_size%')]
     private int $size,
   ) {
@@ -28,7 +31,7 @@ final readonly class GetPublicImageThumbnailHandler implements QueryHandlerInter
   public function __invoke(GetPublicImageThumbnailQuery $query): Item {
     $imageView = $this->repository->oneById($query->imageId);
 
-    if (!$imageView->getAttributes()->isPublic()) {
+    if (!$this->visibility->isPublic(ID::fromString($query->imageId))) {
       throw new NotFoundException();
     }
 

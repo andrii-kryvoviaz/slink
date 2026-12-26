@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Unit\Slink\Image\Application\Query\GetPublicImageContent;
 
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
@@ -14,11 +15,19 @@ use Slink\Image\Domain\ValueObject\ImageContent;
 use Slink\Image\Domain\Repository\ImageRepositoryInterface;
 use Slink\Image\Domain\ValueObject\ImageAttributes;
 use Slink\Image\Infrastructure\ReadModel\View\ImageView;
+use Slink\Resource\Domain\Enum\ResourceType;
 use Slink\Shared\Application\Http\CachePolicy;
 use Slink\Shared\Application\Http\Item;
 use Slink\Shared\Domain\Exception\NotFoundException;
+use Slink\Shared\Domain\ValueObject\ID;
+use Tests\Support\AccessSeams;
+use Tests\Support\VisibilitySeams;
 
+#[Group('sc-1711')]
 final class GetPublicImageContentHandlerTest extends TestCase {
+  use AccessSeams;
+  use VisibilitySeams;
+
   private ImageRepositoryInterface&Stub $repository;
   private ImageContentLoader&Stub $loader;
 
@@ -30,17 +39,20 @@ final class GetPublicImageContentHandlerTest extends TestCase {
     $this->loader->method('load')->willReturn(new ImageContent('binary-bytes', 'image/png'));
   }
 
-  private function createHandler(): GetPublicImageContentHandler {
-    return new GetPublicImageContentHandler(
+  private function createHandler(bool $isPublic = true, ?ImageContentLoader $loader = null): GetPublicImageContentHandler {
+    return self::assembled(
+      GetPublicImageContentHandler::class,
       $this->repository,
-      $this->loader,
+      $loader ?? $this->loader,
       1920,
+      $this->visibilityAnswering($isPublic),
     );
   }
 
   private function image(string $id, bool $isPublic): ImageView&Stub {
     $image = $this->createStub(ImageView::class);
-    $image->method('getAttributes')->willReturn(ImageAttributes::create($id, 'description', $isPublic));
+    $image->method('resource')->willReturn(self::resourceFor(ResourceType::Image, ID::generate()));
+    $image->method('getAttributes')->willReturn(ImageAttributes::create($id, 'description', !$isPublic));
     $image->method('getMimeType')->willReturn('image/png');
     $image->method('getFileName')->willReturn("{$id}.png");
 
@@ -68,8 +80,10 @@ final class GetPublicImageContentHandlerTest extends TestCase {
       [$imageId, $this->image($imageId, false)],
     ]);
 
+    $handler = $this->createHandler(false);
+
     $this->expectException(NotFoundException::class);
-    $this->createHandler()(new GetPublicImageContentQuery($imageId));
+    $handler(new GetPublicImageContentQuery($imageId));
   }
 
   #[Test]
@@ -100,13 +114,7 @@ final class GetPublicImageContentHandlerTest extends TestCase {
       ->with($image, null, ['width' => 1920])
       ->willReturn(new ImageContent('delegated-bytes', 'image/png'));
 
-    $handler = new GetPublicImageContentHandler(
-      $this->repository,
-      $loader,
-      1920,
-    );
-
-    $result = $handler(new GetPublicImageContentQuery($imageId));
+    $result = $this->createHandler(loader: $loader)(new GetPublicImageContentQuery($imageId));
 
     $this->assertSame('delegated-bytes', $result->resource);
   }

@@ -11,22 +11,24 @@ use PHPUnit\Framework\TestCase;
 use Slink\Collection\Application\Command\AddItemToCollection\AddItemToCollectionCommand;
 use Slink\Collection\Application\Command\AddItemToCollection\AddItemToCollectionHandler;
 use Slink\Collection\Domain\Collection;
-use Slink\Collection\Domain\Enum\CollectionAccess;
 use Slink\Collection\Domain\Enum\ItemType;
 use Slink\Collection\Domain\Exception\CollectionAccessDeniedException;
 use Slink\Collection\Domain\Repository\CollectionStoreRepositoryInterface;
 use Slink\Collection\Domain\ValueObject\CollectionDescription;
 use Slink\Collection\Domain\ValueObject\CollectionName;
-use Slink\Image\Domain\Enum\ImageAccess;
 use Slink\Image\Domain\Image;
 use Slink\Image\Domain\Repository\ImageStoreRepositoryInterface;
+use Slink\Resource\Domain\Resource;
 use Slink\Shared\Domain\Exception\ForbiddenException;
 use Slink\Shared\Domain\Exception\NotFoundException;
 use Slink\Shared\Domain\ValueObject\ID;
 use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
+use Tests\Support\AccessSeams;
 
 #[Group('sc-1179')]
+#[Group('sc-1217')]
 final class AddItemToCollectionHandlerTest extends TestCase {
+  use AccessSeams;
 
   private function createImageStore(): ImageStoreRepositoryInterface&Stub {
     $imageStore = $this->createStub(ImageStoreRepositoryInterface::class);
@@ -43,12 +45,15 @@ final class AddItemToCollectionHandlerTest extends TestCase {
   }
 
   private function createAccess(bool $canManageItems, bool $canEditImage): AuthorizationCheckerInterface&Stub {
+    $manageItems = self::attribute('ManageItems');
+    $edit = self::attribute('Edit');
+
     $access = $this->createStub(AuthorizationCheckerInterface::class);
     $access
       ->method('isGranted')
-      ->willReturnCallback(fn (mixed $attribute): bool => match ($attribute) {
-        CollectionAccess::ManageItems => $canManageItems,
-        ImageAccess::Edit => $canEditImage,
+      ->willReturnCallback(fn (mixed $attribute, mixed $subject = null): bool => $subject instanceof Resource && match ($attribute) {
+        $manageItems => $canManageItems,
+        $edit => $canEditImage,
         default => false,
       });
 

@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace Slink\Image\Application\Command\TagImage;
 
-use Slink\Image\Domain\Enum\ImageAccess;
 use Slink\Image\Domain\Exception\UnauthorizedImageAccessException;
 use Slink\Image\Domain\Exception\UnauthorizedTagAccessException;
 use Slink\Image\Domain\Repository\ImageStoreRepositoryInterface;
+use Slink\Resource\Domain\Enum\ResourceAccess;
 use Slink\Shared\Application\Command\CommandHandlerInterface;
 use Slink\Shared\Domain\ValueObject\ID;
 use Slink\Tag\Domain\Enum\TagAccess;
@@ -28,7 +28,7 @@ final readonly class TagImageHandler implements CommandHandlerInterface {
 
     $image = $this->imageStore->get($imageId);
 
-    if (!$this->access->isGranted(ImageAccess::Tag, $image)) {
+    if (!$this->access->isGranted(ResourceAccess::Tag, $image->resource())) {
       throw new UnauthorizedImageAccessException($imageId, $userId);
     }
 

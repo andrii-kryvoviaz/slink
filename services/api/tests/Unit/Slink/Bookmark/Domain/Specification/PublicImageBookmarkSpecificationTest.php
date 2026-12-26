@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Slink\Bookmark\Domain\Specification;
 
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Slink\Bookmark\Domain\Exception\PrivateImageBookmarkException;
@@ -11,65 +12,47 @@ use Slink\Bookmark\Domain\Specification\PublicImageBookmarkSpecification;
 use Slink\Image\Domain\Repository\ImageRepositoryInterface;
 use Slink\Image\Domain\ValueObject\ImageAttributes;
 use Slink\Image\Infrastructure\ReadModel\View\ImageView;
+use Slink\Resource\Domain\Enum\ResourceType;
 use Slink\Shared\Domain\ValueObject\ID;
+use Tests\Support\AccessSeams;
+use Tests\Support\VisibilitySeams;
 
+#[Group('sc-1711')]
 final class PublicImageBookmarkSpecificationTest extends TestCase {
+  use AccessSeams;
+  use VisibilitySeams;
+
+  private function specification(bool $isPublic): PublicImageBookmarkSpecification {
+    $image = $this->createStub(ImageView::class);
+    $image->method('resource')->willReturn(self::resourceFor(ResourceType::Image, ID::generate()));
+    $image->method('getAttributes')->willReturn(ImageAttributes::create('photo.png', 'a photo', !$isPublic));
+
+    $repository = $this->createStub(ImageRepositoryInterface::class);
+    $repository->method('oneById')->willReturn($image);
+
+    return self::assembled(
+      PublicImageBookmarkSpecification::class,
+      $repository,
+      $this->visibilityAnswering($isPublic),
+    );
+  }
+
   #[Test]
   public function itThrowsExceptionWhenImageIsNotPublic(): void {
+    $specification = $this->specification(false);
+
     $this->expectException(PrivateImageBookmarkException::class);
     $this->expectExceptionMessage('Cannot bookmark a private image');
 
-    $imageId = ID::generate();
-
-    $attributes = $this->createMock(ImageAttributes::class);
-    $attributes
-      ->expects($this->once())
-      ->method('isPublic')
-      ->willReturn(false);
-
-    $image = $this->createMock(ImageView::class);
-    $image
-      ->expects($this->once())
-      ->method('getAttributes')
-      ->willReturn($attributes);
-
-    $repository = $this->createMock(ImageRepositoryInterface::class);
-    $repository
-      ->expects($this->once())
-      ->method('oneById')
-      ->with($imageId->toString())
-      ->willReturn($image);
-
-    $specification = new PublicImageBookmarkSpecification($repository);
-    $specification->ensureImageIsPublic($imageId);
+    $specification->ensureImageIsPublic(ID::generate());
   }
 
   #[Test]
   public function itPassesWhenImageIsPublic(): void {
-    $imageId = ID::generate();
+    $specification = $this->specification(true);
 
-    $attributes = $this->createMock(ImageAttributes::class);
-    $attributes
-      ->expects($this->once())
-      ->method('isPublic')
-      ->willReturn(true);
+    $this->expectNotToPerformAssertions();
 
-    $image = $this->createMock(ImageView::class);
-    $image
-      ->expects($this->once())
-      ->method('getAttributes')
-      ->willReturn($attributes);
-
-    $repository = $this->createMock(ImageRepositoryInterface::class);
-    $repository
-      ->expects($this->once())
-      ->method('oneById')
-      ->with($imageId->toString())
-      ->willReturn($image);
-
-    $specification = new PublicImageBookmarkSpecification($repository);
-    $specification->ensureImageIsPublic($imageId);
-
-    $this->addToAssertionCount(1);
+    $specification->ensureImageIsPublic(ID::generate());
   }
 }

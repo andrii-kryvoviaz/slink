@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Slink\Image\Application\Command\DeleteImage;
 
-use Slink\Image\Domain\Enum\ImageAccess;
 use Slink\Image\Domain\Repository\ImageStoreRepositoryInterface;
+use Slink\Resource\Domain\Enum\ResourceAccess;
 use Slink\Shared\Application\Command\CommandHandlerInterface;
 use Slink\Shared\Domain\Exception\ForbiddenException;
 use Slink\Shared\Domain\ValueObject\ID;
@@ -25,7 +25,7 @@ final readonly class DeleteImageHandler implements CommandHandlerInterface {
   ): void {
     $image = $this->imageRepository->get(ID::fromString($id));
 
-    if (!$this->access->isGranted(ImageAccess::Delete, $image)) {
+    if (!$this->access->isGranted(ResourceAccess::Delete, $image->resource())) {
       throw new ForbiddenException();
     }
 

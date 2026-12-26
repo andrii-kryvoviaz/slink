@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace Slink\Collection\Infrastructure\Service;
 
+use Slink\Resource\Domain\Enum\ResourceAccess;
 use Slink\Resource\Domain\Enum\ResourceType;
 use Slink\Resource\Infrastructure\Service\ResourceAdapterLocator;
 use Slink\Share\Domain\Enum\ShareableType;
 use Slink\Share\Domain\Service\ShareableMetaProviderInterface;
+use Slink\Shared\Infrastructure\Security\Voter\GuestAccessVoter;
 
 final readonly class CollectionShareableMetaProvider implements ShareableMetaProviderInterface {
   public function __construct(
@@ -16,6 +18,14 @@ final readonly class CollectionShareableMetaProvider implements ShareableMetaPro
 
   public function supports(): ShareableType {
     return ShareableType::Collection;
+  }
+
+  public function guestGate(): string {
+    return GuestAccessVoter::GUEST_COLLECTION_SHARE_ALLOWED;
+  }
+
+  public function grants(): ResourceAccess {
+    return ResourceAccess::View;
   }
 
   public function resolve(array $ids): array {

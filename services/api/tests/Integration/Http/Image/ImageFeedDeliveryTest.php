@@ -9,6 +9,8 @@ use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Slink\Image\Domain\ValueObject\ImageAttributes;
 use Slink\Image\Infrastructure\ReadModel\View\ImageView;
+use Slink\Image\Infrastructure\Service\Visibility;
+use Slink\Resource\Domain\Service\VisibilityInterface;
 use Slink\Shared\Infrastructure\Service\MercureServerSentEventPublisher;
 use Symfony\Component\Messenger\Envelope;
 use Symfony\Component\Messenger\Transport\Serialization\SerializerInterface;
@@ -343,6 +345,23 @@ final class ImageFeedDeliveryTest extends HttpTestCase {
     $this->consumeOne();
     $this->assertPublished('image_removed', $imageId);
     $this->consumeOne();
+    $this->assertPublished('image_removed', $imageId);
+    self::assertStringNotContainsString('caption', json_encode($this->publisher->messages, JSON_THROW_ON_ERROR));
+  }
+
+  #[Test]
+  #[Group('sc-1711')]
+  public function aStalePublicAnswerCannotPublishAnImageThatIsNowPrivate(): void {
+    $imageId = $this->uploadImage($this->token, true);
+    $this->change($imageId, false, 'now private caption');
+    $this->restartKernel();
+    $visibility = $this->createStub(VisibilityInterface::class);
+    $visibility->method('isPublic')->willReturn(true);
+    $visibility->method('listed')->willReturnCallback(new Visibility($this->entityManager())->listed(...));
+    static::getContainer()->set(Visibility::class, $visibility);
+
+    $this->consumeOne();
+
     $this->assertPublished('image_removed', $imageId);
     self::assertStringNotContainsString('caption', json_encode($this->publisher->messages, JSON_THROW_ON_ERROR));
   }

@@ -4,13 +4,15 @@ declare(strict_types=1);
 
 namespace Slink\Comment\Infrastructure\Security\Voter;
 
-use Slink\Collection\Domain\Enum\CollectionScopedImageAccess;
 use Slink\Collection\Domain\Repository\CollectionItemRepositoryInterface;
-use Slink\Collection\Domain\ValueObject\CollectionScopedImageAccessContext;
+use Slink\Collection\Domain\ValueObject\ItemAccessContext;
 use Slink\Comment\Domain\Enum\CommentAccess;
 use Slink\Image\Domain\Repository\ImageRepositoryInterface;
 use Slink\Image\Infrastructure\ReadModel\View\ImageView;
+use Slink\Resource\Domain\Enum\ResourceAccess;
+use Slink\Resource\Domain\Service\VisibilityInterface;
 use Slink\Shared\Application\Security\Viewer;
+use Slink\Shared\Domain\ValueObject\ID;
 use Slink\Shared\Infrastructure\Security\Voter\GuestAccessVoter;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
 use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
@@ -22,6 +24,7 @@ final class CommentVoter extends Voter {
     private readonly ImageRepositoryInterface $imageRepository,
     private readonly CollectionItemRepositoryInterface $collectionItemRepository,
     private readonly AuthorizationCheckerInterface $access,
+    private readonly VisibilityInterface $visibility,
   ) {}
 
   /**
@@ -45,7 +48,7 @@ final class CommentVoter extends Voter {
       return true;
     }
 
-    if ($imageView->getAttributes()->isPublic() && $this->access->isGranted(GuestAccessVoter::GUEST_VIEW_ALLOWED)) {
+    if ($this->visibility->isPublic(ID::fromString($subject)) && $this->access->isGranted(GuestAccessVoter::GUEST_VIEW_ALLOWED)) {
       return true;
     }
 
@@ -56,9 +59,9 @@ final class CommentVoter extends Voter {
     $collectionIds = $this->collectionItemRepository->getCollectionIdsByImageIds([$imageId])[$imageId] ?? [];
 
     foreach ($collectionIds as $collectionId) {
-      $context = new CollectionScopedImageAccessContext($collectionId, $imageId, $imageView);
+      $context = new ItemAccessContext($imageView->resource(), ID::fromString($collectionId));
 
-      if ($this->access->isGranted(CollectionScopedImageAccess::View, $context)) {
+      if ($this->access->isGranted(ResourceAccess::View, $context)) {
         return true;
       }
     }

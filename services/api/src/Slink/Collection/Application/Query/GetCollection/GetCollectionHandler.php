@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace Slink\Collection\Application\Query\GetCollection;
 
-use Slink\Collection\Domain\Enum\CollectionAccess;
 use Slink\Collection\Domain\Exception\CollectionAccessDeniedException;
 use Slink\Collection\Domain\Repository\CollectionItemRepositoryInterface;
 use Slink\Collection\Domain\Repository\CollectionRepositoryInterface;
+use Slink\Resource\Domain\Enum\ResourceAccess;
 use Slink\Shared\Application\Http\Item;
 use Slink\Shared\Application\Query\QueryHandlerInterface;
 use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
@@ -27,7 +27,7 @@ final readonly class GetCollectionHandler implements QueryHandlerInterface {
       return null;
     }
 
-    if (!$this->access->isGranted(CollectionAccess::Edit, $collection)) {
+    if (!$this->access->isGranted(ResourceAccess::Edit, $collection->resource())) {
       throw new CollectionAccessDeniedException();
     }
 

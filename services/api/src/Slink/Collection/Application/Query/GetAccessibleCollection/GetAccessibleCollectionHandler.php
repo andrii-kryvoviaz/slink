@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Slink\Collection\Application\Query\GetAccessibleCollection;
 
-use Slink\Collection\Domain\Enum\CollectionAccess;
 use Slink\Collection\Domain\Repository\CollectionRepositoryInterface;
+use Slink\Resource\Domain\Enum\ResourceAccess;
 use Slink\Share\Domain\Enum\ShareableType;
 use Slink\Share\Domain\Service\OwnerShareInfoResolverInterface;
 use Slink\Shared\Application\Http\Item;
@@ -28,7 +28,7 @@ final readonly class GetAccessibleCollectionHandler implements QueryHandlerInter
       return null;
     }
 
-    if (!$this->access->isGranted(CollectionAccess::View, $collection)) {
+    if (!$this->access->isGranted(ResourceAccess::View, $collection->resource())) {
       return null;
     }
 

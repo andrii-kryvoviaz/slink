@@ -10,6 +10,7 @@ use Slink\Bookmark\Domain\Repository\BookmarkStoreRepositoryInterface;
 use Slink\Bookmark\Domain\Specification\PublicImageBookmarkSpecification;
 use Slink\Bookmark\Domain\Specification\SelfBookmarkSpecification;
 use Slink\Image\Domain\Repository\ImageRepositoryInterface;
+use Slink\Resource\Domain\Service\VisibilityInterface;
 use Slink\Shared\Application\Command\CommandHandlerInterface;
 use Slink\Shared\Domain\ValueObject\ID;
 
@@ -17,6 +18,7 @@ final readonly class AddBookmarkHandler implements CommandHandlerInterface {
   public function __construct(
     private BookmarkStoreRepositoryInterface $bookmarkStore,
     private ImageRepositoryInterface $imageRepository,
+    private VisibilityInterface $visibility,
   ) {
   }
 
@@ -27,7 +29,7 @@ final readonly class AddBookmarkHandler implements CommandHandlerInterface {
 
     $context = new BookmarkCreationContext(
       new SelfBookmarkSpecification($this->imageRepository),
-      new PublicImageBookmarkSpecification($this->imageRepository),
+      new PublicImageBookmarkSpecification($this->visibility),
     );
     
     $bookmark = Bookmark::create(

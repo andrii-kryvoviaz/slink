@@ -7,12 +7,14 @@ namespace Slink\Image\Infrastructure\ReadModel\Repository;
 use Doctrine\ORM\NonUniqueResultException;
 use Doctrine\ORM\QueryBuilder;
 use Doctrine\ORM\Tools\Pagination\Paginator;
+use Doctrine\Persistence\ManagerRegistry;
 use Override;
 use Slink\Shared\Domain\Exception\NotFoundException;
 use Slink\Tag\Infrastructure\ReadModel\View\TagView;
 use Slink\Image\Domain\Filter\ImageListFilter;
 use Slink\Image\Domain\Repository\ImageRepositoryInterface;
 use Slink\Image\Infrastructure\ReadModel\View\ImageView;
+use Slink\Resource\Domain\Service\VisibilityInterface;
 use Slink\Shared\Domain\ValueObject\ID;
 use Slink\Shared\Infrastructure\Pagination\CursorPaginationTrait;
 use Slink\Shared\Infrastructure\Persistence\ReadModel\AbstractRepository;
@@ -23,6 +25,13 @@ final class ImageRepository extends AbstractRepository implements ImageRepositor
 
   static protected function entityClass(): string {
     return ImageView::class;
+  }
+
+  public function __construct(
+    ManagerRegistry $registry,
+    private readonly VisibilityInterface $visibility,
+  ) {
+    parent::__construct($registry);
   }
 
   /**
@@ -93,8 +102,13 @@ final class ImageRepository extends AbstractRepository implements ImageRepositor
       ->setParameter('ownerStatus', UserStatus::Deleted);
 
     if (($isPublic = $imageListFilter->getIsPublic()) !== null) {
-      $qb->andWhere('image.attributes.isPublic = :isPublic')
-        ->setParameter('isPublic', $isPublic);
+      $listed = $this->visibility->listed('resource');
+
+      if ($isPublic) {
+        $qb->andWhere($listed);
+      } else {
+        $qb->andWhere($qb->expr()->not($listed));
+      }
     }
 
     if ($userId = $imageListFilter->getUserId()) {

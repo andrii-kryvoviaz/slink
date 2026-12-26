@@ -4,12 +4,17 @@ declare(strict_types=1);
 
 namespace Slink\Share\Domain\Service;
 
+use Slink\Resource\Domain\Enum\ResourceAccess;
 use Slink\Share\Domain\Enum\ShareableType;
 use Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag;
 
 #[AutoconfigureTag]
 interface ShareableMetaProviderInterface {
   public function supports(): ShareableType;
+
+  public function guestGate(): string;
+
+  public function grants(): ResourceAccess;
 
   /**
    * @param list<string> $ids

@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace Slink\Collection\Application\Query\GetCollectionCover;
 
-use Slink\Collection\Domain\Enum\CollectionAccess;
 use Slink\Collection\Domain\Repository\CollectionItemRepositoryInterface;
 use Slink\Collection\Domain\Repository\CollectionRepositoryInterface;
 use Slink\Collection\Domain\Service\CollectionCoverGeneratorInterface;
+use Slink\Resource\Domain\Enum\ResourceAccess;
 use Slink\Shared\Application\Query\QueryHandlerInterface;
 use Slink\Shared\Domain\Exception\ForbiddenException;
 use Slink\Shared\Domain\Exception\NotFoundException;
@@ -29,7 +29,7 @@ final readonly class GetCollectionCoverHandler implements QueryHandlerInterface 
       throw new NotFoundException();
     }
 
-    if (!$this->access->isGranted(CollectionAccess::Edit, $collection)) {
+    if (!$this->access->isGranted(ResourceAccess::Edit, $collection->resource())) {
       throw new ForbiddenException();
     }
 

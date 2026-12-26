@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Slink\Image\Application\Query\GetCollectionScopedImageContent;
 
-use Slink\Collection\Domain\Enum\CollectionScopedImageAccess;
 use Slink\Image\Application\Service\ImageContentLoader;
 use Slink\Image\Domain\Repository\ImageRepositoryInterface;
+use Slink\Resource\Domain\Enum\ResourceAccess;
 use Slink\Shared\Application\Http\CachePolicy;
 use Slink\Shared\Application\Http\Item;
 use Slink\Shared\Application\Query\QueryHandlerInterface;
@@ -30,7 +30,7 @@ final readonly class GetCollectionScopedImageContentHandler implements QueryHand
   public function __invoke(GetCollectionScopedImageContentQuery $query): Item {
     $imageView = $this->repository->oneById($query->itemId);
 
-    if (!$this->access->isGranted(CollectionScopedImageAccess::View, $query->toAccessContext($imageView))) {
+    if (!$this->access->isGranted(ResourceAccess::View, $query->toAccessContext($imageView))) {
       throw new NotFoundException();
     }
 

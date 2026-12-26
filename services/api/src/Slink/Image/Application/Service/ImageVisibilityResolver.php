@@ -4,10 +4,8 @@ declare(strict_types=1);
 
 namespace Slink\Image\Application\Service;
 
-use Slink\Image\Infrastructure\ReadModel\View\ImageView;
 use Slink\Settings\Application\Service\SettingsService;
 use Slink\Settings\Domain\Provider\ConfigurationProviderInterface;
-use Slink\Shared\Application\Security\Viewer;
 
 final readonly class ImageVisibilityResolver {
   /**
@@ -24,13 +22,5 @@ final readonly class ImageVisibilityResolver {
     }
 
     return true;
-  }
-
-  public function allows(ImageView $image, Viewer $viewer): bool {
-    if ($viewer->owns($image)) {
-      return true;
-    }
-
-    return $image->getAttributes()->isPublic();
   }
 }

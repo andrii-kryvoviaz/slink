@@ -1,0 +1,208 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Integration\Http\Access;
+
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\TestWith;
+use Slink\Media\Domain\Enum\MediaFormat;
+use Tests\Integration\Http\Voter\AccessTestCase;
+use Tests\Support\VisibilitySeams;
+
+#[Group('sc-1711')]
+final class VisibilityTest extends AccessTestCase {
+  use VisibilitySeams;
+
+  /**
+   * @return iterable<string, array{0: string, 1: string, 2: string, 3: int, 4: int}>
+   */
+  public static function publicChecks(): iterable {
+    yield 'image by id' => ['guest', 'GET', '/api/image/%s/public', 200, 404];
+    yield 'image content' => ['guest', 'GET', '/api/image/public/%s.png', 200, 404];
+    yield 'comment list' => ['guest', 'GET', '/api/image/%s/comments', 200, 404];
+    yield 'comment' => ['nonOwner', 'POST', '/api/image/%s/comments', 201, 404];
+    yield 'bookmark' => ['nonOwner', 'POST', '/api/image/%s/bookmark', 201, 400];
+    yield 'bookmark status' => ['nonOwner', 'GET', '/api/image/%s/bookmark/status', 200, 404];
+  }
+
+  /**
+   * @return iterable<string, array{0: string}>
+   */
+  public static function guestWrites(): iterable {
+    yield 'comment' => ['/api/image/%s/comments'];
+    yield 'bookmark' => ['/api/image/%s/bookmark'];
+  }
+
+  #[Test]
+  #[DataProvider('publicChecks')]
+  public function aPublicImageIsOpenAndAPrivateOneIsRefused(string $actor, string $method, string $path, int $open, int $refused): void {
+    $this->bootActors();
+    $public = $this->uploadImage($this->ownerToken, true);
+    $private = $this->uploadImage($this->ownerToken, false);
+
+    self::assertSame($open, $this->statusOf($actor, $method, $path, $public));
+    self::assertSame($refused, $this->statusOf($actor, $method, $path, $private));
+  }
+
+  #[Test]
+  #[DataProvider('guestWrites')]
+  public function aGuestWritesOnNeitherAPublicNorAPrivateImage(string $path): void {
+    $this->bootActors();
+
+    self::assertSame(401, $this->statusOf('guest', 'POST', $path, $this->uploadImage($this->ownerToken, true)));
+    self::assertSame(401, $this->statusOf('guest', 'POST', $path, $this->uploadImage($this->ownerToken, false)));
+  }
+
+  #[Test]
+  #[DataProvider('publicChecks')]
+  public function anImageThePortCallsPublicIsOpen(string $actor, string $method, string $path, int $open, int $refused): void {
+    $this->bootActors();
+    $image = $this->uploadImage($this->ownerToken, false);
+    $this->portAnswers(true);
+
+    self::assertSame($open, $this->statusOf($actor, $method, $path, $image));
+  }
+
+  #[Test]
+  #[DataProvider('publicChecks')]
+  public function anImageThePortCallsPrivateIsRefused(string $actor, string $method, string $path, int $open, int $refused): void {
+    $this->bootActors();
+    $image = $this->uploadImage($this->ownerToken, true);
+    $this->portAnswers(false);
+
+    self::assertSame($refused, $this->statusOf($actor, $method, $path, $image));
+  }
+
+  #[Test]
+  public function theExploreVoterGrantsWhatThePortCallsPublic(): void {
+    $this->bootActors();
+    $resource = $this->imageResource($this->uploadImage($this->ownerToken, false));
+    $this->portAnswers(true);
+
+    self::assertSame(['View', 'Detail'], $this->grantedBy('ExploreVoter', 'guest', $resource));
+  }
+
+  #[Test]
+  public function theExploreVoterRefusesWhatThePortCallsPrivate(): void {
+    $this->bootActors();
+    $resource = $this->imageResource($this->uploadImage($this->ownerToken, true));
+    $this->portAnswers(false);
+
+    self::assertSame([], $this->grantedBy('ExploreVoter', 'nonOwner', $resource));
+  }
+
+  #[Test]
+  #[TestWith(['guest'])]
+  #[TestWith(['nonOwner'])]
+  public function theListTheExploreVoterAndThePortAgree(string $actor): void {
+    $this->bootActors();
+    $public = [$this->uploadImage($this->ownerToken, true), $this->uploadImage($this->nonOwnerToken, true)];
+    $private = [$this->uploadImage($this->ownerToken, false), $this->uploadImage($this->nonOwnerToken, false)];
+    $this->sharedCollectionWith($private[0]);
+    $images = [...$public, ...$private];
+
+    self::assertEqualsCanonicalizing($public, $this->listed($actor));
+    self::assertSame($public, \array_values(\array_filter(
+      $images,
+      fn (string $image): bool => $this->grantedBy('ExploreVoter', $actor, $this->imageResource($image)) === ['View', 'Detail'],
+    )));
+    self::assertSame($public, \array_values(\array_filter(
+      $images,
+      static fn (string $image): bool => self::publicity(static::getContainer()->get(self::visibility()), $image) === true,
+    )));
+  }
+
+  #[Test]
+  public function theListDropsItsPublicFilterWhileOnlyPublicImagesAreAllowed(): void {
+    $this->bootActors();
+    $public = $this->uploadImage($this->ownerToken, true);
+    $private = $this->uploadImage($this->ownerToken, false);
+    self::assertSame([$public], $this->listed('guest'));
+
+    $this->allowOnlyPublicImages();
+
+    self::assertEqualsCanonicalizing([$public, $private], $this->listed('guest'));
+  }
+
+  #[Test]
+  public function thePortAnswersTheSameWhileOnlyPublicImagesAreAllowed(): void {
+    $this->bootActors();
+    $public = $this->uploadImage($this->ownerToken, true);
+    $private = $this->uploadImage($this->ownerToken, false);
+    $this->allowOnlyPublicImages();
+    $visibility = static::getContainer()->get(self::visibility());
+
+    self::assertTrue(self::publicity($visibility, $public));
+    self::assertFalse(self::publicity($visibility, $private));
+  }
+
+  #[Test]
+  public function theOwnerReadsTheBookmarkStatusOfAnImageThePortCallsPrivate(): void {
+    $this->bootActors();
+    $image = $this->uploadImage($this->ownerToken, true);
+    $this->portAnswers(false);
+
+    self::assertSame(200, $this->statusOf('owner', 'GET', '/api/image/%s/bookmark/status', $image));
+  }
+
+  #[Test]
+  public function aViewerOfASharedCollectionGetsNoBookmarkStatusForAPrivateImageInIt(): void {
+    $this->bootActors();
+    $image = $this->uploadImage($this->ownerToken, false);
+    $this->sharedCollectionWith($image);
+
+    self::assertSame(200, $this->statusOf('nonOwner', 'GET', '/api/image/%s/comments', $image));
+    self::assertSame(404, $this->statusOf('nonOwner', 'GET', '/api/image/%s/bookmark/status', $image));
+    self::assertSame(200, $this->statusOf('owner', 'GET', '/api/image/%s/bookmark/status', $image));
+  }
+
+  private function portAnswers(bool $isPublic): void {
+    $implementation = static::getContainer()->get(self::visibility());
+    $this->useEnv([]);
+
+    static::getContainer()->set($implementation::class, $this->visibilityAnswering($isPublic));
+  }
+
+  private function allowOnlyPublicImages(): void {
+    $this->saveSettings('image', [
+      'maxSize' => '15M',
+      'allowedFormats' => MediaFormat::Png->bit(),
+      'stripExifMetadata' => true,
+      'compressionQuality' => 80,
+      'allowOnlyPublicImages' => true,
+      'enableDeduplication' => false,
+    ]);
+  }
+
+  private function statusOf(string $actor, string $method, string $path, string $image): int {
+    $body = null;
+
+    if (\str_ends_with($path, 'comments') && $method === 'POST') {
+      $body = ['content' => 'a comment'];
+    }
+
+    return $this->sendJson($method, \sprintf($path, $image), $this->token($actor), $body);
+  }
+
+  private function token(string $actor): ?string {
+    return match ($actor) {
+      'owner' => $this->ownerToken,
+      'nonOwner' => $this->nonOwnerToken,
+      default => null,
+    };
+  }
+
+  /**
+   * @return list<string>
+   */
+  private function listed(string $actor): array {
+    self::assertSame(200, $this->sendJson('GET', '/api/images?limit=50', $this->token($actor)));
+    /** @var list<array{id: string}> $rows */
+    $rows = $this->responsePayload()['data'];
+
+    return \array_column($rows, 'id');
+  }
+}
