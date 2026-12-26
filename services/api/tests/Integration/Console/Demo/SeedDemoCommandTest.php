@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Integration\Console\Demo;
 
 use Doctrine\ORM\EntityManagerInterface;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Slink\Bookmark\Domain\Repository\BookmarkRepositoryInterface;
 use Slink\Collection\Domain\Repository\CollectionItemRepositoryInterface;
@@ -49,6 +50,7 @@ use UI\Console\Command\Demo\DemoSsoSeeder;
 use UI\Console\Command\Demo\DemoTagSeeder;
 use UI\Console\Command\Demo\SeedDemoCommand;
 
+#[Group('sc-1220')]
 final class SeedDemoCommandTest extends HttpTestCase {
   private const string DEMO_USERNAME = 'demo';
   private const string DANIEL_ROE = 'daniel-roe-lpjb_UMOyx8-unsplash.jpg';
@@ -593,7 +595,7 @@ final class SeedDemoCommandTest extends HttpTestCase {
     $connection = $this->entityManager()->getConnection();
     $counts = [];
 
-    foreach (['image', 'tag', 'image_to_tag', 'collection', 'collection_item', 'share', 'short_url', 'oauth_provider', 'user', 'bookmark', 'comment', 'notification'] as $table) {
+    foreach (['image', 'tag', 'resource_tag', 'collection', 'collection_item', 'share', 'short_url', 'oauth_provider', 'user', 'bookmark', 'comment', 'notification'] as $table) {
       $counts[$table] = (int) $connection->fetchOne(\sprintf('SELECT COUNT(*) FROM "%s"', $table));
     }
 

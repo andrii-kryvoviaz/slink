@@ -13,6 +13,7 @@ use Slink\Shared\Infrastructure\Persistence\Doctrine\Migrations\Version202612222
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 #[Group('sc-1215')]
+#[Group('sc-1220')]
 final class ResourceTableTest extends KernelTestCase {
   use MigratesFromBaseline;
   use SeedsRows;
@@ -57,12 +58,12 @@ final class ResourceTableTest extends KernelTestCase {
       'collection' => 'SELECT uuid, name, description, updated_at FROM collection ORDER BY uuid',
       'bookmark' => 'SELECT uuid, user_id, image_id FROM bookmark ORDER BY uuid',
       'comment' => 'SELECT uuid, image_id, user_id, content FROM comment ORDER BY uuid',
-      'tag link' => 'SELECT image_id, tag_id FROM image_to_tag ORDER BY image_id, tag_id',
       'notification' => 'SELECT uuid, user_id, reference_id, related_comment_id, actor_id FROM notification ORDER BY uuid',
       'share' => 'SELECT uuid, shareable_id AS resource, shareable_type AS type, target_url, is_published FROM share ORDER BY uuid',
       'collection item' => 'SELECT uuid, collection_id, item_id, position FROM collection_item ORDER BY uuid',
     ];
     $before = \array_map($legacy->fetchAllAssociative(...), $kept);
+    $links = $this->legacyLinks($legacy);
 
     $head = $this->migrate();
     $kept['share'] = 'SELECT s.uuid, s.resource_id AS resource, r.type, s.target_url, s.is_published FROM share s JOIN resource r ON r.uuid = s.resource_id ORDER BY s.uuid';
@@ -72,6 +73,7 @@ final class ResourceTableTest extends KernelTestCase {
       $head->fetchAllAssociative('SELECT uuid, type, user_id, views, created_at FROM resource ORDER BY uuid'),
     );
     self::assertSame($before, \array_map($head->fetchAllAssociative(...), $kept));
+    self::assertSame($links, $this->migratedLinks($head));
 
     foreach (self::moved as $table => $columns) {
       self::assertSame([], \array_values(\array_intersect($columns, $this->columns($head, $table))), $table);
@@ -86,7 +88,8 @@ final class ResourceTableTest extends KernelTestCase {
     $this->seedLegacyRows($legacy);
     $legacy->executeStatement('UPDATE image SET version = 4');
     $legacy->executeStatement('UPDATE collection SET version = 6');
-    $tables = $this->tables($legacy);
+    $links = $this->legacyLinks($legacy);
+    $tables = \array_values(\array_diff($this->tables($legacy), ['image_to_tag']));
     $expected = [];
 
     foreach ($tables as $table) {
@@ -105,6 +108,7 @@ final class ResourceTableTest extends KernelTestCase {
     }
 
     self::assertEquals($expected, $actual);
+    self::assertSame($links, $this->migratedLinks($head));
     self::assertCount(7, $head->fetchFirstColumn('SELECT uuid FROM resource'));
   }
 
@@ -198,7 +202,7 @@ final class ResourceTableTest extends KernelTestCase {
     );
     self::assertSame([self::OTHER_COLLECTION], $head->fetchFirstColumn('SELECT uuid FROM collection'));
     self::assertSame([], $head->fetchFirstColumn('SELECT uuid FROM comment WHERE image_id = ?', [self::PRIVATE_IMAGE]));
-    self::assertSame([], $head->fetchFirstColumn('SELECT tag_id FROM image_to_tag WHERE image_id = ?', [self::PRIVATE_IMAGE]));
+    self::assertSame([], $head->fetchFirstColumn('SELECT tag_id FROM resource_tag WHERE resource_id = ?', [self::PRIVATE_IMAGE]));
     self::assertSame([], $head->fetchFirstColumn('SELECT uuid FROM collection_item WHERE collection_id = ?', [self::COLLECTION]));
   }
 
@@ -219,6 +223,20 @@ final class ResourceTableTest extends KernelTestCase {
     self::assertNotNull($failure, 'The migration accepted one uuid for an image and a collection.');
     self::assertSame([self::SHARED_UUID], $legacy->fetchFirstColumn('SELECT uuid FROM image'));
     self::assertSame([self::SHARED_UUID], $legacy->fetchFirstColumn('SELECT uuid FROM collection'));
+  }
+
+  /**
+   * @return list<array<string, mixed>>
+   */
+  private function legacyLinks(Connection $connection): array {
+    return $connection->fetchAllAssociative('SELECT image_id, tag_id FROM image_to_tag ORDER BY image_id, tag_id');
+  }
+
+  /**
+   * @return list<array<string, mixed>>
+   */
+  private function migratedLinks(Connection $connection): array {
+    return $connection->fetchAllAssociative('SELECT resource_id AS image_id, tag_id FROM resource_tag ORDER BY resource_id, tag_id');
   }
 
   private function seedLegacyRows(Connection $connection): void {

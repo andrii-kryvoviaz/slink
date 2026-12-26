@@ -17,6 +17,7 @@ use Symfony\Component\Console\Output\BufferedOutput;
 
 #[Group('sc-2140')]
 #[Group('sc-1215')]
+#[Group('sc-1220')]
 final class OrphanCleanupTest extends KernelTestCase {
   use MigratesFromBaseline;
   use SeedsRows;
@@ -89,6 +90,11 @@ final class OrphanCleanupTest extends KernelTestCase {
 
     $head = $this->migrate();
 
+    self::assertSame(
+      \array_values($expected['image_to_tag']),
+      $head->fetchAllAssociative('SELECT resource_id AS image_id, tag_id FROM resource_tag'),
+    );
+    unset($expected['image_to_tag'], $columns['image_to_tag']);
     $kept = $this->columnsOf($head);
     $actual = $this->tables($head, $this->shared($columns, $kept));
     self::assertSame($this->only($expected, $kept), $actual);
@@ -113,7 +119,7 @@ final class OrphanCleanupTest extends KernelTestCase {
     $head = $this->migrate();
 
     self::assertSame([], $head->fetchFirstColumn('SELECT uuid FROM collection_item'));
-    self::assertSame([], $head->fetchFirstColumn('SELECT tag_id FROM image_to_tag'));
+    self::assertSame([], $head->fetchFirstColumn('SELECT tag_id FROM resource_tag'));
     self::assertSame(
       [['uuid' => self::CHILD_TAG, 'parent_id' => null]],
       $head->fetchAllAssociative('SELECT uuid, parent_id FROM tag'),
@@ -347,7 +353,7 @@ final class OrphanCleanupTest extends KernelTestCase {
   private function tables(Connection $connection, array $columns): array {
     $tables = [];
 
-    foreach (self::keys as $table => $key) {
+    foreach (\array_intersect_key(self::keys, $columns) as $table => $key) {
       $rows = [];
 
       foreach ($connection->fetchAllAssociative(\sprintf('SELECT "%s" FROM "%s"', \implode('", "', $columns[$table]), $table)) as $row) {

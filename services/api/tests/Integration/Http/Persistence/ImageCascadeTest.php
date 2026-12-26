@@ -9,6 +9,7 @@ use PHPUnit\Framework\Attributes\Test;
 use Tests\Integration\Http\HttpTestCase;
 
 #[Group('sc-2140')]
+#[Group('sc-1220')]
 final class ImageCascadeTest extends HttpTestCase {
   private string $adminToken = '';
   private string $ownerId = '';
@@ -26,9 +27,9 @@ final class ImageCascadeTest extends HttpTestCase {
 
     self::assertContains($status, [200, 204], 'Delete failed: ' . (string) $this->client->getResponse()->getContent());
     self::assertSame(0, $this->countRowsByColumn('comment', 'image_id', $deleted));
-    self::assertSame(0, $this->countRowsByColumn('image_to_tag', 'image_id', $deleted));
+    self::assertSame(0, $this->countRowsByColumn('resource_tag', 'resource_id', $deleted));
     self::assertSame(2, $this->countRowsByColumn('comment', 'image_id', $kept));
-    self::assertSame(1, $this->countRowsByColumn('image_to_tag', 'image_id', $kept));
+    self::assertSame(1, $this->countRowsByColumn('resource_tag', 'resource_id', $kept));
   }
 
   #[Test]
@@ -41,7 +42,7 @@ final class ImageCascadeTest extends HttpTestCase {
     self::assertSame(204, $status, 'Purge failed: ' . (string) $this->client->getResponse()->getContent());
     self::assertSame(0, $this->countRowsByColumn('image', 'uuid', $imageId));
     self::assertSame(0, $this->countRowsByColumn('comment', 'image_id', $imageId));
-    self::assertSame(0, $this->countRowsByColumn('image_to_tag', 'image_id', $imageId));
+    self::assertSame(0, $this->countRowsByColumn('resource_tag', 'resource_id', $imageId));
   }
 
   private function bootParties(): void {
@@ -60,7 +61,7 @@ final class ImageCascadeTest extends HttpTestCase {
 
     $commentId = $this->postComment($this->readerToken, $imageId, 'first');
     $this->postComment($this->ownerToken, $imageId, 'reply', $commentId);
-    self::assertSame(1, $this->countRowsByColumn('image_to_tag', 'image_id', $imageId));
+    self::assertSame(1, $this->countRowsByColumn('resource_tag', 'resource_id', $imageId));
 
     return $imageId;
   }

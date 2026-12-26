@@ -6,9 +6,11 @@ namespace Tests\Integration\Http\Image;
 
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\Integration\Http\HttpTestCase;
 
+#[Group('sc-1220')]
 final class BatchReassignFlushFailureTest extends HttpTestCase {
   private function connection(): Connection {
     /** @var EntityManagerInterface $entityManager */
@@ -35,7 +37,7 @@ final class BatchReassignFlushFailureTest extends HttpTestCase {
    */
   private function tagIdsOf(string $imageId): array {
     /** @var list<string> $tagIds */
-    $tagIds = $this->connection()->fetchFirstColumn('SELECT tag_id FROM image_to_tag WHERE image_id = ?', [$imageId]);
+    $tagIds = $this->connection()->fetchFirstColumn('SELECT tag_id FROM resource_tag WHERE resource_id = ?', [$imageId]);
 
     return $tagIds;
   }

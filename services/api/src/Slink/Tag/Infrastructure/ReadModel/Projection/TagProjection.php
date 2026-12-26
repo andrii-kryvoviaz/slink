@@ -123,7 +123,7 @@ final class TagProjection extends AbstractProjection {
     $tagView = $this->entityManager->getReference(TagView::class, $event->tagId->toString());
 
     if ($imageView instanceof ImageView && $tagView instanceof TagView) {
-      $imageView->addTag($tagView);
+      $imageView->getResource()->addTag($tagView);
       $imageView->touch();
       $this->imageRepository->add($imageView);
     }
@@ -139,7 +139,7 @@ final class TagProjection extends AbstractProjection {
     $tagView = $this->entityManager->getReference(TagView::class, $event->tagId->toString());
 
     if ($imageView instanceof ImageView && $tagView instanceof TagView) {
-      $imageView->removeTag($tagView);
+      $imageView->getResource()->removeTag($tagView);
       $imageView->touch();
       $this->imageRepository->add($imageView);
     }
@@ -152,13 +152,13 @@ final class TagProjection extends AbstractProjection {
       return;
     }
 
-    $imageView->clearTags();
+    $imageView->getResource()->clearTags();
     $imageView->touch();
 
     foreach ($event->tags->getTags() as $tagId) {
       $tagView = $this->entityManager->getReference(TagView::class, $tagId->toString());
       if ($tagView instanceof TagView) {
-        $imageView->addTag($tagView);
+        $imageView->getResource()->addTag($tagView);
       }
     }
 

@@ -701,86 +701,6 @@
         },
         "foreignKeys": []
     },
-    "image_to_tag": {
-        "columns": {
-            "image_id": {
-                "type": "CHAR(36)",
-                "notNull": true,
-                "default": null,
-                "primaryKey": 1
-            },
-            "tag_id": {
-                "type": "CHAR(36)",
-                "notNull": true,
-                "default": null,
-                "primaryKey": 2
-            }
-        },
-        "indexes": {
-            "IDX_FAA82145BAD26311": {
-                "unique": false,
-                "columns": [
-                    {
-                        "name": "tag_id",
-                        "descending": false,
-                        "collation": "BINARY"
-                    }
-                ],
-                "sql": "CREATE INDEX IDX_FAA82145BAD26311 ON image_to_tag (tag_id)"
-            },
-            "IDX_FAA821453DA5256D": {
-                "unique": false,
-                "columns": [
-                    {
-                        "name": "image_id",
-                        "descending": false,
-                        "collation": "BINARY"
-                    }
-                ],
-                "sql": "CREATE INDEX IDX_FAA821453DA5256D ON image_to_tag (image_id)"
-            },
-            "sqlite_autoindex_image_to_tag_1": {
-                "unique": true,
-                "columns": [
-                    {
-                        "name": "image_id",
-                        "descending": false,
-                        "collation": "BINARY"
-                    },
-                    {
-                        "name": "tag_id",
-                        "descending": false,
-                        "collation": "BINARY"
-                    }
-                ],
-                "sql": null
-            }
-        },
-        "foreignKeys": {
-            "tag_id -> tag": {
-                "from": [
-                    "tag_id"
-                ],
-                "to": [
-                    "uuid"
-                ],
-                "target": "tag",
-                "onUpdate": "NO ACTION",
-                "onDelete": "CASCADE"
-            },
-            "image_id -> image": {
-                "from": [
-                    "image_id"
-                ],
-                "to": [
-                    "uuid"
-                ],
-                "target": "image",
-                "onUpdate": "NO ACTION",
-                "onDelete": "CASCADE"
-            }
-        }
-    },
     "messenger_messages": {
         "columns": {
             "id": {
@@ -1386,6 +1306,86 @@
                 "target": "user",
                 "onUpdate": "NO ACTION",
                 "onDelete": "NO ACTION"
+            }
+        }
+    },
+    "resource_tag": {
+        "columns": {
+            "resource_id": {
+                "type": "CHAR(36)",
+                "notNull": true,
+                "default": null,
+                "primaryKey": 1
+            },
+            "tag_id": {
+                "type": "CHAR(36)",
+                "notNull": true,
+                "default": null,
+                "primaryKey": 2
+            }
+        },
+        "indexes": {
+            "IDX_23D039CA89329D25": {
+                "unique": false,
+                "columns": [
+                    {
+                        "name": "resource_id",
+                        "descending": false,
+                        "collation": "BINARY"
+                    }
+                ],
+                "sql": "CREATE INDEX IDX_23D039CA89329D25 ON resource_tag (resource_id)"
+            },
+            "IDX_23D039CABAD26311": {
+                "unique": false,
+                "columns": [
+                    {
+                        "name": "tag_id",
+                        "descending": false,
+                        "collation": "BINARY"
+                    }
+                ],
+                "sql": "CREATE INDEX IDX_23D039CABAD26311 ON resource_tag (tag_id)"
+            },
+            "sqlite_autoindex_resource_tag_1": {
+                "unique": true,
+                "columns": [
+                    {
+                        "name": "resource_id",
+                        "descending": false,
+                        "collation": "BINARY"
+                    },
+                    {
+                        "name": "tag_id",
+                        "descending": false,
+                        "collation": "BINARY"
+                    }
+                ],
+                "sql": null
+            }
+        },
+        "foreignKeys": {
+            "resource_id -> resource": {
+                "from": [
+                    "resource_id"
+                ],
+                "to": [
+                    "uuid"
+                ],
+                "target": "resource",
+                "onUpdate": "NO ACTION",
+                "onDelete": "CASCADE"
+            },
+            "tag_id -> tag": {
+                "from": [
+                    "tag_id"
+                ],
+                "to": [
+                    "uuid"
+                ],
+                "target": "tag",
+                "onUpdate": "NO ACTION",
+                "onDelete": "CASCADE"
             }
         }
     },

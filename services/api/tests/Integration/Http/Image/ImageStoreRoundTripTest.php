@@ -28,6 +28,7 @@ use Tests\Integration\Http\Store\ViewBackedStoreRoundTripTestCase;
  */
 #[Group('sc-1179')]
 #[Group('sc-1215')]
+#[Group('sc-1220')]
 final class ImageStoreRoundTripTest extends ViewBackedStoreRoundTripTestCase {
   use DrivesImageWrites;
 
@@ -97,7 +98,7 @@ final class ImageStoreRoundTripTest extends ViewBackedStoreRoundTripTestCase {
       'height' => (int) $row['height'],
       'sha1Hash' => $row['sha1_hash'],
       'tagIds' => $this->readModel()->fetchFirstColumn(
-        'SELECT tag_id FROM image_to_tag WHERE image_id = ? ORDER BY tag_id',
+        'SELECT tag_id FROM resource_tag WHERE resource_id = ? ORDER BY tag_id',
         [$id->toString()],
       ),
       'license' => $this->storedLicense($id),

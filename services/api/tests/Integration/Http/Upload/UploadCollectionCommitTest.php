@@ -12,6 +12,7 @@ use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Tests\Integration\Http\HttpTestCase;
 
 #[Group('sc-1607')]
+#[Group('sc-1220')]
 final class UploadCollectionCommitTest extends HttpTestCase {
   private const string FAIL_TRIGGER = 'fail_upload_item_insert';
 
@@ -36,7 +37,7 @@ final class UploadCollectionCommitTest extends HttpTestCase {
   }
 
   private function tagLinks(): int {
-    return (int) $this->connection()->fetchOne('SELECT COUNT(*) FROM image_to_tag');
+    return (int) $this->connection()->fetchOne('SELECT COUNT(*) FROM resource_tag');
   }
 
   private function itemRows(string $collectionId): int {

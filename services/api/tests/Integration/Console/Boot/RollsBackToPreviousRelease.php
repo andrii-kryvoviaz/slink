@@ -89,6 +89,7 @@ trait RollsBackToPreviousRelease {
       ));
     }
 
+    $target->executeStatement('INSERT INTO main.image_to_tag (image_id, tag_id) SELECT resource_id, tag_id FROM source.resource_tag');
     $target->executeStatement('DETACH DATABASE source');
   }
 

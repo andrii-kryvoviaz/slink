@@ -9,19 +9,20 @@ use Doctrine\ORM\QueryBuilder;
 use Doctrine\ORM\Tools\Pagination\Paginator;
 use Doctrine\Persistence\ManagerRegistry;
 use Override;
-use Slink\Shared\Domain\Exception\NotFoundException;
-use Slink\Tag\Infrastructure\ReadModel\View\TagView;
 use Slink\Image\Domain\Filter\ImageListFilter;
 use Slink\Image\Domain\Repository\ImageRepositoryInterface;
 use Slink\Image\Infrastructure\ReadModel\View\ImageView;
 use Slink\Resource\Domain\Service\VisibilityInterface;
+use Slink\Shared\Domain\Exception\NotFoundException;
 use Slink\Shared\Domain\ValueObject\ID;
 use Slink\Shared\Infrastructure\Pagination\CursorPaginationTrait;
 use Slink\Shared\Infrastructure\Persistence\ReadModel\AbstractRepository;
+use Slink\Tag\Infrastructure\ReadModel\Repository\TagFilter;
 use Slink\User\Domain\Enum\UserStatus;
 
 final class ImageRepository extends AbstractRepository implements ImageRepositoryInterface {
   use CursorPaginationTrait;
+  use TagFilter;
 
   static protected function entityClass(): string {
     return ImageView::class;
@@ -142,31 +143,8 @@ final class ImageRepository extends AbstractRepository implements ImageRepositor
     }
 
     $tagFilterData = $imageListFilter->getTagFilterData();
-    if (!$tagFilterData || !$tagFilterData->hasTagFilters()) {
-    } elseif ($tagFilterData->requireAllTags()) {
-      foreach ($tagFilterData->getTagPaths() as $index => $tagPath) {
-        $qb->andWhere(
-          $qb->expr()->exists(
-            $this->getEntityManager()->createQueryBuilder()
-              ->select('1')
-              ->from(TagView::class, "subTag{$index}")
-              ->where("subTag{$index}.path = :tagPath{$index} OR subTag{$index}.path LIKE :tagPathLike{$index}")
-              ->andWhere("subTag{$index} MEMBER OF image.tags")
-              ->getDQL()
-          )
-        )
-        ->setParameter("tagPath{$index}", $tagPath)
-        ->setParameter("tagPathLike{$index}", $tagPath . '/%');
-      }
-    } else {
-      $qb->join('image.tags', 'tags');
-      $pathConditions = [];
-      foreach ($tagFilterData->getTagPaths() as $index => $tagPath) {
-        $pathConditions[] = "tags.path = :tagPath{$index} OR tags.path LIKE :tagPathLike{$index}";
-        $qb->setParameter("tagPath{$index}", $tagPath)
-           ->setParameter("tagPathLike{$index}", $tagPath . '/%');
-      }
-      $qb->andWhere('(' . implode(' OR ', $pathConditions) . ')');
+    if ($tagFilterData) {
+      $this->applyTagFilter($qb, 'resource', $tagFilterData);
     }
 
     [$alias, $field] = $this->sortField($imageListFilter->getOrderBy() ?? 'attributes.createdAt');

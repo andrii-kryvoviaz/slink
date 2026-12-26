@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Slink\Image\Infrastructure\ReadModel\View;
 
 use DateTimeInterface;
-use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
 use Slink\Image\Domain\Enum\License;
@@ -23,7 +22,6 @@ use Slink\Shared\Domain\ValueObject\Date\DateTime;
 use Slink\Shared\Domain\ValueObject\ID;
 use Slink\Shared\Infrastructure\Persistence\ReadModel\AbstractView;
 use Slink\Shared\Infrastructure\Persistence\ReadModel\VersionedView;
-use Slink\Tag\Infrastructure\ReadModel\View\TagView;
 use Slink\User\Domain\ValueObject\GuestUser;
 use Slink\User\Infrastructure\ReadModel\View\UserView;
 use Symfony\Component\Serializer\Attribute\Groups;
@@ -34,12 +32,6 @@ use Symfony\Component\Serializer\Attribute\SerializedName;
 #[ORM\HasLifecycleCallbacks]
 class ImageView extends AbstractView implements CursorAwareInterface, OwnerAwareInterface, HasResource {
   use VersionedView;
-
-  #[ORM\ManyToMany(targetEntity: TagView::class)]
-  #[ORM\JoinTable(name: 'image_to_tag')]
-  #[ORM\JoinColumn(name: 'image_id', referencedColumnName: 'uuid', onDelete: 'CASCADE')]
-  #[ORM\InverseJoinColumn(name: 'tag_id', referencedColumnName: 'uuid', onDelete: 'CASCADE')]
-  private Collection $tags;
 
   #[ORM\OneToOne(targetEntity: ImageLicenseView::class, mappedBy: 'image', cascade: ['persist', 'remove'], fetch: 'EAGER')]
   private ?ImageLicenseView $license = null;
@@ -69,7 +61,6 @@ class ImageView extends AbstractView implements CursorAwareInterface, OwnerAware
     #[Groups(['public'])]
     private ?ImageMetadata  $metadata = null,
   ) {
-    $this->tags = new ArrayCollection();
   }
 
   #[ORM\PostLoad]
@@ -200,23 +191,7 @@ class ImageView extends AbstractView implements CursorAwareInterface, OwnerAware
   #[Groups(['private'])]
   #[SerializedName('tags')]
   public function getTags(): Collection {
-    return $this->tags;
-  }
-
-  public function addTag(TagView $tag): void {
-    if (!$this->tags->contains($tag)) {
-      $this->tags->add($tag);
-    }
-  }
-
-  public function removeTag(TagView $tag): void {
-    if ($this->tags->contains($tag)) {
-      $this->tags->removeElement($tag);
-    }
-  }
-
-  public function clearTags(): void {
-    $this->tags->clear();
+    return $this->resource->getTags();
   }
 
   public function getLicenseView(): ?ImageLicenseView {

@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace Tests\Integration\Http\Concurrency;
 
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 
+#[Group('sc-1220')]
 final class ConcurrentImageTagTest extends ConcurrentRequestTestCase {
   private string $ownerToken = '';
   private string $attachedTagId = '';
@@ -53,7 +55,7 @@ final class ConcurrentImageTagTest extends ConcurrentRequestTestCase {
   private function tagNamesOf(string $imageId): array {
     /** @var list<string> $names */
     $names = $this->connection()->fetchFirstColumn(
-      'SELECT t.name FROM image_to_tag it JOIN tag t ON t.uuid = it.tag_id WHERE it.image_id = ? ORDER BY t.name',
+      'SELECT t.name FROM resource_tag rt JOIN tag t ON t.uuid = rt.tag_id WHERE rt.resource_id = ? ORDER BY t.name',
       [$imageId],
     );
 

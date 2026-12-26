@@ -16,6 +16,7 @@ use Tests\Integration\Http\HttpTestCase;
 
 #[Group('sc-1179')]
 #[Group('sc-1215')]
+#[Group('sc-1220')]
 final class ImageStoreUpgradeTest extends HttpTestCase {
   use DrivesImageWrites;
   use RollsBackToPreviousRelease;
@@ -108,7 +109,7 @@ final class ImageStoreUpgradeTest extends HttpTestCase {
     self::assertSame(
       [$this->freeTagId],
       $this->doctrine()->getConnection()->fetchFirstColumn(
-        'SELECT tag_id FROM image_to_tag WHERE image_id = ?',
+        'SELECT tag_id FROM resource_tag WHERE resource_id = ?',
         [$this->imageId],
       ),
     );
