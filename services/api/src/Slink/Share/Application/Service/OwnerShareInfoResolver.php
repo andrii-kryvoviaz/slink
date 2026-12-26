@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Slink\Share\Application\Service;
 
-use Slink\Share\Domain\Enum\ShareableType;
 use Slink\Share\Domain\Repository\ShareRepositoryInterface;
 use Slink\Share\Domain\Service\OwnerShareInfoResolverInterface;
 use Slink\Share\Domain\Service\ShareServiceInterface;
@@ -20,8 +19,7 @@ final readonly class OwnerShareInfoResolver implements OwnerShareInfoResolverInt
   ) {}
 
   public function resolve(
-    string $shareableId,
-    ShareableType $type,
+    string $resourceId,
     ?ID $ownerId,
     ?ID $viewerId,
   ): ?ShareResponse {
@@ -29,7 +27,7 @@ final readonly class OwnerShareInfoResolver implements OwnerShareInfoResolverInt
       return null;
     }
 
-    $share = $this->shareRepository->findByShareable($shareableId, $type);
+    $share = $this->shareRepository->findByShareable($resourceId);
 
     if ($share === null) {
       return null;

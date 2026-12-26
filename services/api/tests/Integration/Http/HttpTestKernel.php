@@ -11,7 +11,7 @@ use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Tests\Integration\Http\Double\NullServerSentEventPublisher;
 use Tests\Integration\Http\Double\StubOAuthAdapter;
 
-final class HttpTestKernel extends Kernel implements CompilerPassInterface {
+class HttpTestKernel extends Kernel implements CompilerPassInterface {
   #[\Override]
   public function getProjectDir(): string {
     return \dirname(__DIR__, 3);

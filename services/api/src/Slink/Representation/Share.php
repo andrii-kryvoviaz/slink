@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Slink\Representation;
 
 use DateTimeInterface;
-use Slink\Share\Domain\Enum\ShareableType;
+use Slink\Resource\Domain\Enum\ResourceType;
 use Slink\Share\Infrastructure\ReadModel\View\ShareView;
 use Slink\Shared\Domain\Contract\CursorAwareInterface;
 use Slink\Shared\Domain\ValueObject\Date\DateTime;
@@ -44,8 +44,8 @@ final class Share implements CursorAwareInterface {
   }
 
   #[Groups(['public'])]
-  public ShareableType $type {
-    get => $this->view->getShareable()->getShareableType();
+  public ResourceType $type {
+    get => $this->view->getResourceType();
   }
 
   #[Groups(['public'])]

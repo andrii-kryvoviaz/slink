@@ -9,7 +9,6 @@ use Slink\Share\Application\Command\CreateShare\CreateShareCommand;
 use Slink\Share\Application\Command\CreateShare\CreateShareResult;
 use Slink\Share\Domain\Service\ShareServiceInterface;
 use Slink\Share\Domain\Service\ShareUrlBuilderInterface;
-use Slink\Share\Domain\ValueObject\ShareableReference;
 use Slink\Share\Domain\ValueObject\ShareParams;
 use Slink\Share\Domain\ValueObject\ShareResponse;
 use Slink\Shared\Application\Command\CommandTrait;
@@ -50,8 +49,7 @@ final readonly class ShareImageController {
       $request->filter
     );
 
-    $shareable = ShareableReference::forImage(ID::fromString($id));
-    $params = ShareParams::withTargetPath($shareable, $targetPath);
+    $params = ShareParams::withTargetPath(ID::fromString($id), $targetPath);
     $command = new CreateShareCommand($params);
 
     /** @var CreateShareResult $result */

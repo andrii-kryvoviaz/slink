@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Slink\Representation\Provider;
 
 use Closure;
-use Slink\Share\Domain\Enum\ShareableType;
+use Slink\Resource\Domain\Enum\ResourceType;
 use Slink\Share\Domain\Service\ShareableMetaProviderInterface;
 use Slink\Share\Infrastructure\ReadModel\View\ShareView;
 use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
@@ -21,14 +21,13 @@ final readonly class ShareableMetaResolver {
 
   /**
    * @param list<ShareView> $shares
-   * @return Closure(string, ShareableType): array{id: string, name: string, previewUrl: ?string, width?: int, height?: int, format?: string}
+   * @return Closure(string, ResourceType): array{id: string, name: string, previewUrl: ?string, width?: int, height?: int, format?: string}
    */
   public function resolver(array $shares): Closure {
     /** @var array<string, array<string, bool>> $idsByType */
     $idsByType = [];
     foreach ($shares as $share) {
-      $ref = $share->getShareable();
-      $idsByType[$ref->getShareableType()->value][$ref->getShareableId()] = true;
+      $idsByType[$share->getResourceType()->value][$share->getResourceId()] = true;
     }
 
     /** @var array<string, array<string, array{id: string, name: string, previewUrl: ?string, width?: int, height?: int, format?: string}>> $metaByType */
@@ -39,7 +38,7 @@ final readonly class ShareableMetaResolver {
       $metaByType[$type->value] = $provider->resolve($ids);
     }
 
-    return static fn(string $id, ShareableType $type): array =>
+    return static fn(string $id, ResourceType $type): array =>
       $metaByType[$type->value][$id] ?? ['id' => $id, 'name' => $id, 'previewUrl' => null];
   }
 }

@@ -1461,6 +1461,12 @@
                 "default": null,
                 "primaryKey": 1
             },
+            "resource_id": {
+                "type": "CHAR(36)",
+                "notNull": true,
+                "default": null,
+                "primaryKey": 0
+            },
             "target_url": {
                 "type": "VARCHAR(2048)",
                 "notNull": true,
@@ -1469,18 +1475,6 @@
             },
             "created_at": {
                 "type": "DATETIME",
-                "notNull": true,
-                "default": null,
-                "primaryKey": 0
-            },
-            "shareable_id": {
-                "type": "CHAR(36)",
-                "notNull": true,
-                "default": null,
-                "primaryKey": 0
-            },
-            "shareable_type": {
-                "type": "VARCHAR(32)",
                 "notNull": true,
                 "default": null,
                 "primaryKey": 0
@@ -1511,6 +1505,17 @@
             }
         },
         "indexes": {
+            "idx_share_resource": {
+                "unique": false,
+                "columns": [
+                    {
+                        "name": "resource_id",
+                        "descending": false,
+                        "collation": "BINARY"
+                    }
+                ],
+                "sql": "CREATE INDEX idx_share_resource ON share (resource_id)"
+            },
             "idx_share_expires_at": {
                 "unique": false,
                 "columns": [
@@ -1520,7 +1525,7 @@
                         "collation": "BINARY"
                     }
                 ],
-                "sql": "CREATE INDEX idx_share_expires_at ON \"share\" (expires_at)"
+                "sql": "CREATE INDEX idx_share_expires_at ON share (expires_at)"
             },
             "idx_share_listing": {
                 "unique": false,
@@ -1541,23 +1546,7 @@
                         "collation": "BINARY"
                     }
                 ],
-                "sql": "CREATE INDEX idx_share_listing ON \"share\" (is_published, created_at, uuid)"
-            },
-            "idx_share_shareable": {
-                "unique": false,
-                "columns": [
-                    {
-                        "name": "shareable_id",
-                        "descending": false,
-                        "collation": "BINARY"
-                    },
-                    {
-                        "name": "shareable_type",
-                        "descending": false,
-                        "collation": "BINARY"
-                    }
-                ],
-                "sql": "CREATE INDEX idx_share_shareable ON share (shareable_id, shareable_type)"
+                "sql": "CREATE INDEX idx_share_listing ON share (is_published, created_at, uuid)"
             },
             "idx_share_target_url": {
                 "unique": false,
@@ -1582,7 +1571,19 @@
                 "sql": null
             }
         },
-        "foreignKeys": []
+        "foreignKeys": {
+            "resource_id -> resource": {
+                "from": [
+                    "resource_id"
+                ],
+                "to": [
+                    "uuid"
+                ],
+                "target": "resource",
+                "onUpdate": "NO ACTION",
+                "onDelete": "CASCADE"
+            }
+        }
     },
     "short_url": {
         "columns": {

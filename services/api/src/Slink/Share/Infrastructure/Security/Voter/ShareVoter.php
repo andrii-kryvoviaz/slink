@@ -4,10 +4,9 @@ declare(strict_types=1);
 
 namespace Slink\Share\Infrastructure\Security\Voter;
 
+use Slink\Share\Application\Service\ShareableOwnerResolver;
 use Slink\Share\Domain\Enum\ShareAccess;
-use Slink\Share\Domain\Service\ShareableOwnerResolverInterface;
 use Slink\Share\Domain\Share;
-use Slink\Share\Domain\ValueObject\ShareableReference;
 use Slink\Share\Infrastructure\ReadModel\View\ShareView;
 use Slink\Shared\Domain\ValueObject\ID;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
@@ -16,7 +15,7 @@ use Symfony\Component\Security\Core\Authorization\Voter\Voter;
 
 final class ShareVoter extends Voter {
   public function __construct(
-    private readonly ShareableOwnerResolverInterface $ownerResolver,
+    private readonly ShareableOwnerResolver $ownerResolver,
   ) {}
 
   protected function supports(mixed $attribute, mixed $subject): bool {
@@ -24,27 +23,15 @@ final class ShareVoter extends Voter {
       return false;
     }
 
-    if ($subject instanceof ShareView) {
-      return true;
-    }
-
-    if ($subject instanceof Share) {
-      return true;
-    }
-
-    if ($subject instanceof ShareableReference) {
-      return true;
-    }
-
-    return false;
+    return $subject instanceof ShareView || $subject instanceof Share || $subject instanceof ID;
   }
 
   protected function voteOnAttribute(mixed $attribute, mixed $subject, TokenInterface $token, ?Vote $vote = null): bool {
     return $this->isOwner($subject, $token);
   }
 
-  private function isOwner(mixed $subject, TokenInterface $token): bool {
-    $ownerId = $this->resolveOwnerId($subject);
+  private function isOwner(ShareView|Share|ID $subject, TokenInterface $token): bool {
+    $ownerId = $this->ownerResolver->resolveOwnerId($this->resourceIdOf($subject));
 
     if ($ownerId === null) {
       return false;
@@ -59,29 +46,15 @@ final class ShareVoter extends Voter {
     return ID::fromString($ownerId)->equals(ID::fromString($userIdentifier));
   }
 
-  private function resolveOwnerId(mixed $subject): ?string {
-    $shareable = $this->extractShareable($subject);
-
-    if ($shareable === null) {
-      return null;
-    }
-
-    return $this->ownerResolver->resolveOwnerId($shareable);
-  }
-
-  private function extractShareable(mixed $subject): ?ShareableReference {
-    if ($subject instanceof ShareView) {
-      return $subject->getShareable();
-    }
-
-    if ($subject instanceof Share) {
-      return $subject->getShareable();
-    }
-
-    if ($subject instanceof ShareableReference) {
+  private function resourceIdOf(ShareView|Share|ID $subject): ID {
+    if ($subject instanceof ID) {
       return $subject;
     }
 
-    return null;
+    if ($subject instanceof ShareView) {
+      return ID::fromString($subject->getResourceId());
+    }
+
+    return $subject->getResourceId();
   }
 }

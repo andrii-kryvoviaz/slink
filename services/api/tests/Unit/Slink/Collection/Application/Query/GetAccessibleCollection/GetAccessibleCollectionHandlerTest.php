@@ -13,9 +13,7 @@ use Slink\Collection\Application\Query\GetAccessibleCollection\GetAccessibleColl
 use Slink\Collection\Domain\Repository\CollectionRepositoryInterface;
 use Slink\Collection\Infrastructure\ReadModel\View\CollectionView;
 use Slink\Resource\Domain\Enum\ResourceType;
-use Slink\Share\Domain\Enum\ShareableType;
 use Slink\Share\Domain\Service\OwnerShareInfoResolverInterface;
-use Slink\Share\Domain\ValueObject\ShareableReference;
 use Slink\Share\Domain\ValueObject\ShareResponse;
 use Slink\Share\Infrastructure\ReadModel\View\ShareView;
 use Slink\Shared\Application\Http\Item;
@@ -57,12 +55,9 @@ final class GetAccessibleCollectionHandlerTest extends TestCase {
   }
 
   private function createShareResponse(string $shareId = 'share-id', string $shareUrl = 'https://example.com/c/abc'): ShareResponse {
-    $shareable = $this->createStub(ShareableReference::class);
-    $shareable->method('getShareableType')->willReturn(ShareableType::Collection);
-
     $share = $this->createStub(ShareView::class);
     $share->method('getId')->willReturn($shareId);
-    $share->method('getShareable')->willReturn($shareable);
+    $share->method('getResourceType')->willReturn(ResourceType::Collection);
     $share->method('getExpiresAt')->willReturn(null);
 
     return ShareResponse::fromShare($share, $shareUrl);
@@ -136,6 +131,6 @@ final class GetAccessibleCollectionHandlerTest extends TestCase {
     $this->assertIsArray($result->resource['sharing']);
     $this->assertSame('share-id', $result->resource['sharing']['shareId']);
     $this->assertSame('https://example.com/c/abc', $result->resource['sharing']['shareUrl']);
-    $this->assertSame(ShareableType::Collection->value, $result->resource['sharing']['type']);
+    $this->assertSame(ResourceType::Collection->value, $result->resource['sharing']['type']);
   }
 }

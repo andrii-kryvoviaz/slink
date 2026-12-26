@@ -8,7 +8,6 @@ use Slink\Share\Application\Command\CreateShare\CreateShareCommand;
 use Slink\Share\Application\Command\PublishShare\PublishShareCommand;
 use Slink\Share\Domain\Service\ShareServiceInterface;
 use Slink\Share\Domain\Service\ShareUrlBuilderInterface;
-use Slink\Share\Domain\ValueObject\ShareableReference;
 use Slink\Share\Domain\ValueObject\ShareParams;
 use Slink\Shared\Application\Command\CommandBusInterface;
 use Slink\Shared\Application\Query\QueryHandlerInterface;
@@ -60,8 +59,7 @@ final readonly class GetExternalUploadResponseHandler implements QueryHandlerInt
     bool $autoPublish = false,
   ): string {
     $targetPath = $this->shareUrlBuilder->buildTargetPath($imageId, $fileName, $width, $height, $crop);
-    $shareable = ShareableReference::forImage(ID::fromString($imageId));
-    $params = ShareParams::withTargetPath($shareable, $targetPath);
+    $params = ShareParams::withTargetPath(ID::fromString($imageId), $targetPath);
 
     $result = $this->commandBus->handleSync(new CreateShareCommand($params));
     $share = $result->getShare();

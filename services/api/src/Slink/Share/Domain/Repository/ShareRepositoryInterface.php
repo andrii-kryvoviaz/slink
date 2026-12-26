@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Slink\Share\Domain\Repository;
 
 use Doctrine\ORM\Tools\Pagination\Paginator;
-use Slink\Share\Domain\Enum\ShareableType;
 use Slink\Share\Domain\Filter\ShareListFilter;
 use Slink\Share\Domain\ValueObject\TargetPath;
 use Slink\Share\Infrastructure\ReadModel\View\ShareView;
@@ -19,10 +18,10 @@ interface ShareRepositoryInterface {
 
   public function findByTargetPath(TargetPath $targetPath): ?ShareView;
 
-  public function findByShareable(string $shareableId, ShareableType $shareableType): ?ShareView;
+  public function findByShareable(string $resourceId): ?ShareView;
 
   /** @return ShareView[] */
-  public function findAllByShareable(string $shareableId, ShareableType $shareableType): array;
+  public function findAllByShareable(string $resourceId): array;
 
   /** @return iterable<ShareView> */
   public function findAllUnpublished(): iterable;

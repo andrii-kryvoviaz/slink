@@ -8,7 +8,6 @@ use Slink\Collection\Application\Query\GetCollection\GetCollectionQuery;
 use Slink\Share\Application\Command\CreateShare\CreateShareCommand;
 use Slink\Share\Application\Command\CreateShare\CreateShareResult;
 use Slink\Share\Domain\Service\ShareServiceInterface;
-use Slink\Share\Domain\ValueObject\ShareableReference;
 use Slink\Share\Domain\ValueObject\ShareParams;
 use Slink\Share\Domain\ValueObject\ShareResponse;
 use Slink\Shared\Application\Command\CommandTrait;
@@ -47,8 +46,7 @@ final readonly class ShareCollectionController {
       return ApiResponse::empty(Response::HTTP_NOT_FOUND);
     }
 
-    $shareable = ShareableReference::forCollection(ID::fromString($id));
-    $params = ShareParams::fromShareable($shareable);
+    $params = ShareParams::fromShareable(ID::fromString($id));
     $command = new CreateShareCommand($params);
 
     /** @var CreateShareResult $result */

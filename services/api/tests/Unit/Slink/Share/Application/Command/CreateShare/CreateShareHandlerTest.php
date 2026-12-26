@@ -8,25 +8,35 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
+use Slink\Image\Domain\Image;
+use Slink\Resource\Domain\Enum\ResourceType;
+use Slink\Resource\Domain\Repository\ResourceRepositoryInterface;
+use Slink\Resource\Domain\Service\ResourceAdapterInterface;
+use Slink\Resource\Infrastructure\ReadModel\View\ResourceView;
+use Slink\Resource\Infrastructure\Service\ResourceAdapterLocator;
 use Slink\Share\Application\Command\CreateShare\CreateShareCommand;
 use Slink\Share\Application\Command\CreateShare\CreateShareHandler;
+use Slink\Share\Application\Service\ShareAdapterLocator;
 use Slink\Share\Domain\Event\ShortUrlWasRegenerated;
 use Slink\Share\Domain\Repository\ShareStoreRepositoryInterface;
+use Slink\Share\Domain\Service\ShareableMetaProviderInterface;
 use Slink\Share\Domain\Service\ShareServiceInterface;
 use Slink\Share\Domain\Share;
-use Slink\Share\Domain\ValueObject\ShareableReference;
 use Slink\Share\Domain\ValueObject\ShareContext;
 use Slink\Share\Domain\ValueObject\ShareParams;
 use Slink\Share\Domain\ValueObject\TargetPath;
 use Slink\Shared\Domain\Exception\NotFoundException;
 use Slink\Shared\Domain\ValueObject\Date\DateTime;
 use Slink\Shared\Domain\ValueObject\ID;
+use Symfony\Component\DependencyInjection\ServiceLocator;
 use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 
 final class CreateShareHandlerTest extends TestCase {
   private ShareStoreRepositoryInterface&MockObject $shareStore;
-  private ShareServiceInterface $shareService;
+  private ShareServiceInterface&Stub $shareService;
   private AuthorizationCheckerInterface&Stub $access;
+  private ResourceRepositoryInterface&Stub $resources;
+  private ID $resourceId;
   private CreateShareHandler $handler;
 
   protected function setUp(): void {
@@ -36,53 +46,57 @@ final class CreateShareHandlerTest extends TestCase {
     $this->shareService = $this->createStub(ShareServiceInterface::class);
     $this->access = $this->createStub(AuthorizationCheckerInterface::class);
     $this->access->method('isGranted')->willReturn(true);
-    $this->handler = new CreateShareHandler($this->shareStore, $this->shareService, $this->access);
+    $this->resourceId = ID::generate();
+
+    $resource = $this->createStub(ResourceView::class);
+    $resource->method('getType')->willReturn(ResourceType::Image);
+    $this->resources = $this->createStub(ResourceRepositoryInterface::class);
+    $this->resources->method('findById')->willReturn($resource);
+
+    $this->handler = $this->handlerWith($this->access);
   }
 
   #[Test]
   public function itCreatesNewShareWhenNoneExists(): void {
-    $shareable = ShareableReference::forImage(ID::generate());
     $targetPath = TargetPath::fromString('/image/file.jpg');
-    $context = ShareContext::for($shareable)->withShortUrl(ID::generate(), 'NEWCODE12');
+    $context = (new ShareContext())->withShortUrl(ID::generate(), 'NEWCODE12');
 
     $this->shareService->method('buildContext')->willReturn($context);
     $this->shareStore->method('findByTargetPath')->willReturn(null);
     $this->shareStore->expects($this->once())->method('store');
 
-    $result = ($this->handler)(new CreateShareCommand(ShareParams::withTargetPath($shareable, $targetPath)));
+    $result = ($this->handler)(new CreateShareCommand(ShareParams::withTargetPath($this->resourceId, $targetPath)));
 
     $this->assertTrue($result->wasCreated());
   }
 
   #[Test]
   public function itThrowsNotFoundWhenCreateIsNotGranted(): void {
-    $shareable = ShareableReference::forImage(ID::generate());
     $targetPath = TargetPath::fromString('/image/file.jpg');
 
     $access = $this->createStub(AuthorizationCheckerInterface::class);
     $access->method('isGranted')->willReturn(false);
-    $handler = new CreateShareHandler($this->shareStore, $this->shareService, $access);
+    $handler = $this->handlerWith($access);
 
     $this->shareStore->expects($this->never())->method('store');
     $this->expectException(NotFoundException::class);
 
-    $handler(new CreateShareCommand(ShareParams::withTargetPath($shareable, $targetPath)));
+    $handler(new CreateShareCommand(ShareParams::withTargetPath($this->resourceId, $targetPath)));
   }
 
   #[Test]
   public function itRegeneratesShortUrlWhenExistingShareHasStaleCodeAndIsUnpublished(): void {
-    $shareable = ShareableReference::forImage(ID::generate());
     $targetPath = TargetPath::fromString('/image/file.jpg');
     $candidateLong = 'NEWLONGERCODE';
 
-    $share = $this->existingShareWithShortCode($shareable, $targetPath, 'OLDSHORT');
-    $context = ShareContext::for($shareable)->withShortUrl(ID::generate(), $candidateLong);
+    $share = $this->existingShareWithShortCode($targetPath, 'OLDSHORT');
+    $context = (new ShareContext())->withShortUrl(ID::generate(), $candidateLong);
 
     $this->shareService->method('buildContext')->willReturn($context);
     $this->shareStore->method('findByTargetPath')->willReturn($share);
     $this->shareStore->expects($this->once())->method('store')->with($share);
 
-    $result = ($this->handler)(new CreateShareCommand(ShareParams::withTargetPath($shareable, $targetPath)));
+    $result = ($this->handler)(new CreateShareCommand(ShareParams::withTargetPath($this->resourceId, $targetPath)));
 
     $events = $share->releaseEvents();
     $regenEvents = array_values(array_filter($events, fn($event): bool => $event instanceof ShortUrlWasRegenerated));
@@ -95,20 +109,19 @@ final class CreateShareHandlerTest extends TestCase {
 
   #[Test]
   public function itDoesNotRegenerateShortUrlWhenExistingShareIsPublished(): void {
-    $shareable = ShareableReference::forImage(ID::generate());
     $targetPath = TargetPath::fromString('/image/file.jpg');
 
-    $share = $this->existingShareWithShortCode($shareable, $targetPath, 'OLDSHORT');
+    $share = $this->existingShareWithShortCode($targetPath, 'OLDSHORT');
     $share->publish();
     $share->releaseEvents();
 
-    $context = ShareContext::for($shareable)->withShortUrl(ID::generate(), 'NEWLONGERCODE');
+    $context = (new ShareContext())->withShortUrl(ID::generate(), 'NEWLONGERCODE');
 
     $this->shareService->method('buildContext')->willReturn($context);
     $this->shareStore->method('findByTargetPath')->willReturn($share);
     $this->shareStore->expects($this->once())->method('store')->with($share);
 
-    $result = ($this->handler)(new CreateShareCommand(ShareParams::withTargetPath($shareable, $targetPath)));
+    $result = ($this->handler)(new CreateShareCommand(ShareParams::withTargetPath($this->resourceId, $targetPath)));
 
     $events = $share->releaseEvents();
     $regenEvents = array_filter($events, fn($event): bool => $event instanceof ShortUrlWasRegenerated);
@@ -120,17 +133,16 @@ final class CreateShareHandlerTest extends TestCase {
 
   #[Test]
   public function itDoesNotRegenerateShortUrlWhenExistingCodeAlreadyMatchesConfiguredLength(): void {
-    $shareable = ShareableReference::forImage(ID::generate());
     $targetPath = TargetPath::fromString('/image/file.jpg');
 
-    $share = $this->existingShareWithShortCode($shareable, $targetPath, 'CODE0008');
-    $context = ShareContext::for($shareable)->withShortUrl(ID::generate(), 'NEWCODE9');
+    $share = $this->existingShareWithShortCode($targetPath, 'CODE0008');
+    $context = (new ShareContext())->withShortUrl(ID::generate(), 'NEWCODE9');
 
     $this->shareService->method('buildContext')->willReturn($context);
     $this->shareStore->method('findByTargetPath')->willReturn($share);
     $this->shareStore->expects($this->once())->method('store')->with($share);
 
-    ($this->handler)(new CreateShareCommand(ShareParams::withTargetPath($shareable, $targetPath)));
+    ($this->handler)(new CreateShareCommand(ShareParams::withTargetPath($this->resourceId, $targetPath)));
 
     $events = $share->releaseEvents();
     $regenEvents = array_filter($events, fn($event): bool => $event instanceof ShortUrlWasRegenerated);
@@ -141,17 +153,15 @@ final class CreateShareHandlerTest extends TestCase {
 
   #[Test]
   public function itDoesNotRegenerateWhenUrlShorteningIsDisabledOnContext(): void {
-    $shareable = ShareableReference::forImage(ID::generate());
     $targetPath = TargetPath::fromString('/image/file.jpg');
 
-    $share = $this->existingShareWithShortCode($shareable, $targetPath, 'OLDSHORT');
-    $contextWithoutShortUrl = ShareContext::for($shareable);
+    $share = $this->existingShareWithShortCode($targetPath, 'OLDSHORT');
 
-    $this->shareService->method('buildContext')->willReturn($contextWithoutShortUrl);
+    $this->shareService->method('buildContext')->willReturn(new ShareContext());
     $this->shareStore->method('findByTargetPath')->willReturn($share);
     $this->shareStore->expects($this->once())->method('store')->with($share);
 
-    ($this->handler)(new CreateShareCommand(ShareParams::withTargetPath($shareable, $targetPath)));
+    ($this->handler)(new CreateShareCommand(ShareParams::withTargetPath($this->resourceId, $targetPath)));
 
     $events = $share->releaseEvents();
     $regenEvents = array_filter($events, fn($event): bool => $event instanceof ShortUrlWasRegenerated);
@@ -160,13 +170,39 @@ final class CreateShareHandlerTest extends TestCase {
     $this->assertSame('OLDSHORT', $share->getShortCode());
   }
 
-  private function existingShareWithShortCode(ShareableReference $shareable, TargetPath $targetPath, string $shortCode): Share {
+  private function handlerWith(AuthorizationCheckerInterface $access): CreateShareHandler {
+    $resourceAdapter = $this->createStub(ResourceAdapterInterface::class);
+    $resourceAdapter->method('resourceClass')->willReturn(Image::class);
+
+    return new CreateShareHandler(
+      $this->shareStore,
+      $this->shareService,
+      $access,
+      new ShareAdapterLocator([$this->shareAdapter()]),
+      new ResourceAdapterLocator(new ServiceLocator(['image' => fn() => $resourceAdapter])),
+      $this->resources,
+    );
+  }
+
+  private function shareAdapter(): ShareableMetaProviderInterface {
+    $adapter = $this->createStub(ShareableMetaProviderInterface::class);
+    $adapter->method('supports')->willReturn(ResourceType::Image);
+    $adapter->method('prefix')->willReturn('i');
+    $adapter->method('targetPath')->willReturn(TargetPath::fromString('/image/file.jpg'));
+    $adapter->method('autoPublish')->willReturn(false);
+
+    return $adapter;
+  }
+
+  private function existingShareWithShortCode(TargetPath $targetPath, string $shortCode): Share {
     $share = Share::create(
       ID::generate(),
-      $shareable,
+      $this->resourceId,
+      ResourceType::Image,
       $targetPath,
       DateTime::now(),
-      ShareContext::for($shareable),
+      new ShareContext(),
+      false,
     );
     $share->addShortUrl(ID::generate(), $shortCode);
 

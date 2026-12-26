@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Integration\Http\Share;
 
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Slink\Image\Domain\Repository\ImageRepositoryInterface;
 use Slink\Shared\Infrastructure\DataMigration\DataMigrationRunner;
@@ -13,6 +14,7 @@ use Tests\Integration\Http\HttpTestCase;
 
 final class SeedImageSharesMigrationTest extends HttpTestCase {
   #[Test]
+  #[Group('sc-1218')]
   public function seedsShareForImageWithoutOneWhenNoSecurityTokenIsPresent(): void {
     $this->createUser('migration-owner@local.test', 'migrationowner', self::PASSWORD);
     $ownerToken = $this->login('migrationowner', self::PASSWORD);
@@ -26,6 +28,7 @@ final class SeedImageSharesMigrationTest extends HttpTestCase {
     $this->runMigration();
 
     self::assertSame(1, $this->countRowsByColumn('share', 'target_url', $targetPath));
+    self::assertSame(1, $this->countRowsByColumn('share', 'resource_id', $imageId));
   }
 
   #[Test]

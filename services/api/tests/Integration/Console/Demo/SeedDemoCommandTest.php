@@ -19,7 +19,6 @@ use Slink\Notification\Domain\Filter\NotificationListFilter;
 use Slink\Notification\Domain\Repository\NotificationRepositoryInterface;
 use Slink\Notification\Infrastructure\ReadModel\View\NotificationView;
 use Slink\Settings\Domain\Provider\ConfigurationProviderInterface;
-use Slink\Share\Domain\Enum\ShareableType;
 use Slink\Share\Domain\Repository\ShareRepositoryInterface;
 use Slink\Share\Infrastructure\ReadModel\View\ShareView;
 use Slink\Shared\Domain\ValueObject\ID;
@@ -570,7 +569,7 @@ final class SeedDemoCommandTest extends HttpTestCase {
   }
 
   private function imageShareOf(string $fileName, ID $userId): ShareView {
-    $shares = $this->shares()->findAllByShareable($this->imageOf($fileName, $userId)->getUuid(), ShareableType::Image);
+    $shares = $this->shares()->findAllByShareable($this->imageOf($fileName, $userId)->getUuid());
     self::assertCount(1, $shares, $fileName);
 
     return $shares[0];
@@ -584,7 +583,7 @@ final class SeedDemoCommandTest extends HttpTestCase {
   }
 
   private function collectionShareOrNull(string $name, ID $userId): ?ShareView {
-    return $this->shares()->findByShareable($this->collectionIdOf($name, $userId), ShareableType::Collection);
+    return $this->shares()->findByShareable($this->collectionIdOf($name, $userId));
   }
 
   /**

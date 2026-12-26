@@ -6,7 +6,6 @@ namespace Tests\Integration\Http\Access;
 
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\Test;
-use Slink\Share\Domain\Enum\ShareableType;
 use Slink\Share\Domain\Repository\ShareRepositoryInterface;
 use Tests\Integration\Http\HttpTestCase;
 
@@ -181,9 +180,9 @@ final class CollectionShareAccessTest extends HttpTestCase {
 
     /** @var ShareRepositoryInterface $shareRepository */
     $shareRepository = static::getContainer()->get(ShareRepositoryInterface::class);
-    self::assertNotNull($shareRepository->findByShareable($collection, ShareableType::Collection));
-    self::assertNotNull($shareRepository->findByShareable($imageA, ShareableType::Image));
-    self::assertNotNull($shareRepository->findByShareable($imageB, ShareableType::Image));
+    self::assertNotNull($shareRepository->findByShareable($collection));
+    self::assertNotNull($shareRepository->findByShareable($imageA));
+    self::assertNotNull($shareRepository->findByShareable($imageB));
 
     self::assertSame(
       204,
@@ -202,15 +201,15 @@ final class CollectionShareAccessTest extends HttpTestCase {
     $entityManager->clear();
 
     self::assertNull(
-      $shareRepository->findByShareable($collection, ShareableType::Collection),
+      $shareRepository->findByShareable($collection),
       'Collection share must be revoked when the collection is deleted.',
     );
     self::assertNull(
-      $shareRepository->findByShareable($imageA, ShareableType::Image),
+      $shareRepository->findByShareable($imageA),
       'Share for the first member image must be revoked when the collection is deleted with its images.',
     );
     self::assertNull(
-      $shareRepository->findByShareable($imageB, ShareableType::Image),
+      $shareRepository->findByShareable($imageB),
       'Share for the second member image must be revoked when the collection is deleted with its images.',
     );
   }
@@ -232,8 +231,8 @@ final class CollectionShareAccessTest extends HttpTestCase {
 
     /** @var ShareRepositoryInterface $shareRepository */
     $shareRepository = static::getContainer()->get(ShareRepositoryInterface::class);
-    self::assertNotNull($shareRepository->findByShareable($collection, ShareableType::Collection));
-    self::assertNotNull($shareRepository->findByShareable($image, ShareableType::Image));
+    self::assertNotNull($shareRepository->findByShareable($collection));
+    self::assertNotNull($shareRepository->findByShareable($image));
 
     self::assertSame(
       204,
@@ -252,11 +251,11 @@ final class CollectionShareAccessTest extends HttpTestCase {
     $entityManager->clear();
 
     self::assertNull(
-      $shareRepository->findByShareable($collection, ShareableType::Collection),
+      $shareRepository->findByShareable($collection),
       'Collection share must be revoked when the collection is deleted.',
     );
     self::assertNotNull(
-      $shareRepository->findByShareable($image, ShareableType::Image),
+      $shareRepository->findByShareable($image),
       'An independent image share must survive deletion of a collection that merely contained the image (deleteImages=false).',
     );
   }

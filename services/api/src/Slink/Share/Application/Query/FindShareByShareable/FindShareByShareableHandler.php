@@ -15,9 +15,6 @@ final readonly class FindShareByShareableHandler implements QueryHandlerInterfac
   }
 
   public function __invoke(FindShareByShareableQuery $query): ?ShareView {
-    return $this->shareRepository->findByShareable(
-      $query->getShareableId(),
-      $query->getShareableType(),
-    );
+    return $this->shareRepository->findByShareable($query->getShareableId());
   }
 }

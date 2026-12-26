@@ -22,6 +22,14 @@ final class ResourceRepository extends AbstractRepository implements ResourceRep
     $this->getEntityManager()->remove($resource);
   }
 
+  public function findById(string $id): ?ResourceView {
+    return $this->createQueryBuilder('resource')
+      ->where('resource.uuid = :id')
+      ->setParameter('id', $id)
+      ->getQuery()
+      ->getOneOrNullResult();
+  }
+
   public function countView(ID $resourceId, ?ID $viewerId = null): void {
     $qb = $this->createQueryBuilder('resource')
       ->update()

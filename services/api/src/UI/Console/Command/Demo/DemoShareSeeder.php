@@ -12,7 +12,6 @@ use Slink\Share\Application\Command\SetShareExpiration\SetShareExpirationCommand
 use Slink\Share\Application\Command\SetSharePassword\SetSharePasswordCommand;
 use Slink\Share\Domain\Service\ShareUrlBuilderInterface;
 use Slink\Share\Domain\Share;
-use Slink\Share\Domain\ValueObject\ShareableReference;
 use Slink\Share\Domain\ValueObject\ShareParams;
 use Slink\Shared\Application\Command\CommandTrait;
 use Slink\Shared\Domain\ValueObject\ID;
@@ -51,15 +50,13 @@ final class DemoShareSeeder {
     }
 
     foreach (array_intersect_key($collectionIds, array_flip(self::SHARED_COLLECTIONS)) as $name => $collectionId) {
-      $shareable = ShareableReference::forCollection(ID::fromString($collectionId));
-      $report->attempt($name, fn() => $this->ensureShare(ShareParams::fromShareable($shareable), $name, $report));
+      $report->attempt($name, fn() => $this->ensureShare(ShareParams::fromShareable(ID::fromString($collectionId)), $name, $report));
     }
   }
 
   private function seedImageShare(string $fileName, ImageView $image, DemoSeedReport $report): void {
     $targetPath = $this->shareUrlBuilder->buildTargetPath($image->getUuid(), $image->getFileName(), null, null, false);
-    $shareable = ShareableReference::forImage(ID::fromString($image->getUuid()));
-    $share = $this->ensureShare(ShareParams::withTargetPath($shareable, $targetPath), $fileName, $report);
+    $share = $this->ensureShare(ShareParams::withTargetPath(ID::fromString($image->getUuid()), $targetPath), $fileName, $report);
 
     $this->ensurePublished($share, $fileName, $report);
 

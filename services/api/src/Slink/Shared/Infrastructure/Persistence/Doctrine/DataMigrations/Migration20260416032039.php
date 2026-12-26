@@ -7,12 +7,13 @@ namespace Slink\Shared\Infrastructure\Persistence\Doctrine\DataMigrations;
 use Doctrine\ORM\EntityManagerInterface;
 use Slink\Image\Domain\Filter\ImageListFilter;
 use Slink\Image\Domain\Repository\ImageRepositoryInterface;
+use Slink\Resource\Domain\Enum\ResourceType;
+use Slink\Share\Application\Service\ShareAdapterLocator;
 use Slink\Share\Domain\Repository\ShareRepositoryInterface;
 use Slink\Share\Domain\Repository\ShareStoreRepositoryInterface;
 use Slink\Share\Domain\Service\ShareServiceInterface;
 use Slink\Share\Domain\Service\ShareUrlBuilderInterface;
 use Slink\Share\Domain\Share;
-use Slink\Share\Domain\ValueObject\ShareableReference;
 use Slink\Shared\Domain\ValueObject\Date\DateTime;
 use Slink\Shared\Domain\ValueObject\ID;
 use Slink\Shared\Infrastructure\DataMigration\DataMigrationInterface;
@@ -27,6 +28,7 @@ final class Migration20260416032039 implements DataMigrationInterface {
     private readonly ShareServiceInterface $shareService,
     private readonly ShareUrlBuilderInterface $shareUrlBuilder,
     private readonly EntityManagerInterface $entityManager,
+    private readonly ShareAdapterLocator $adapters,
   ) {}
 
   public function up(): void {
@@ -48,10 +50,18 @@ final class Migration20260416032039 implements DataMigrationInterface {
           continue;
         }
 
-        $shareable = ShareableReference::forImage(ID::fromString($imageView->getUuid()));
-        $context = $this->shareService->buildContext($shareable);
+        $context = $this->shareService->buildContext();
+        $autoPublish = $this->adapters->get(ResourceType::Image)->autoPublish();
 
-        $share = Share::create(ID::generate(), $shareable, $targetPath, DateTime::now(), $context);
+        $share = Share::create(
+          ID::generate(),
+          ID::fromString($imageView->getUuid()),
+          ResourceType::Image,
+          $targetPath,
+          DateTime::now(),
+          $context,
+          $autoPublish,
+        );
         $this->shareStore->store($share);
 
         if (++$count % self::BATCH_SIZE === 0) {

@@ -59,12 +59,13 @@ final class ResourceTableTest extends KernelTestCase {
       'comment' => 'SELECT uuid, image_id, user_id, content FROM comment ORDER BY uuid',
       'tag link' => 'SELECT image_id, tag_id FROM image_to_tag ORDER BY image_id, tag_id',
       'notification' => 'SELECT uuid, user_id, reference_id, related_comment_id, actor_id FROM notification ORDER BY uuid',
-      'share' => 'SELECT uuid, shareable_id, shareable_type, target_url, is_published FROM share ORDER BY uuid',
+      'share' => 'SELECT uuid, shareable_id AS resource, shareable_type AS type, target_url, is_published FROM share ORDER BY uuid',
       'collection item' => 'SELECT uuid, collection_id, item_id, position FROM collection_item ORDER BY uuid',
     ];
     $before = \array_map($legacy->fetchAllAssociative(...), $kept);
 
     $head = $this->migrate();
+    $kept['share'] = 'SELECT s.uuid, s.resource_id AS resource, r.type, s.target_url, s.is_published FROM share s JOIN resource r ON r.uuid = s.resource_id ORDER BY s.uuid';
 
     self::assertSame(
       $this->expectedResources(),
@@ -92,6 +93,7 @@ final class ResourceTableTest extends KernelTestCase {
       $expected[$table] = $this->rows($legacy, $table, self::moved[$table] ?? []);
     }
 
+    $expected['share'] = \array_map($this->referencingItsResource(...), $expected['share']);
     $expected['user'] = \array_map(static fn (array $row): array => [...$row, 'token_version' => 0], $expected['user']);
 
     $head = $this->migrate();
@@ -262,6 +264,17 @@ final class ResourceTableTest extends KernelTestCase {
     $this->seedShare($connection, 'b0000000-0000-4000-8000-000000000001', self::PUBLIC_IMAGE);
     $this->seedItem($connection, 'c0000000-0000-4000-8000-000000000001', self::COLLECTION, self::PRIVATE_IMAGE);
     $this->seedItem($connection, 'c0000000-0000-4000-8000-000000000002', self::OTHER_COLLECTION, self::LICENSED_IMAGE);
+  }
+
+  /**
+   * @param array<string, mixed> $share
+   * @return array<string, mixed>
+   */
+  private function referencingItsResource(array $share): array {
+    $share['resource_id'] = $share['shareable_id'];
+    unset($share['shareable_id'], $share['shareable_type']);
+
+    return $share;
   }
 
   /**

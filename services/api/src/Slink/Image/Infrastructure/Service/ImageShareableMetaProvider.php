@@ -6,8 +6,9 @@ namespace Slink\Image\Infrastructure\Service;
 
 use Slink\Image\Domain\Repository\ImageRepositoryInterface;
 use Slink\Resource\Domain\Enum\ResourceAccess;
-use Slink\Share\Domain\Enum\ShareableType;
+use Slink\Resource\Domain\Enum\ResourceType;
 use Slink\Share\Domain\Service\ShareableMetaProviderInterface;
+use Slink\Share\Domain\ValueObject\TargetPath;
 use Slink\Shared\Infrastructure\Security\Voter\GuestAccessVoter;
 
 final readonly class ImageShareableMetaProvider implements ShareableMetaProviderInterface {
@@ -16,8 +17,20 @@ final readonly class ImageShareableMetaProvider implements ShareableMetaProvider
     private ImageResourceAdapter $adapter,
   ) {}
 
-  public function supports(): ShareableType {
-    return ShareableType::Image;
+  public function supports(): ResourceType {
+    return ResourceType::Image;
+  }
+
+  public function prefix(): string {
+    return 'i';
+  }
+
+  public function targetPath(string $id): TargetPath {
+    return TargetPath::fromString('/image/' . $id);
+  }
+
+  public function autoPublish(): bool {
+    return false;
   }
 
   public function guestGate(): string {

@@ -7,7 +7,6 @@ namespace Slink\Share\Application\Service;
 use Slink\Share\Domain\Service\ShareFeatureHandlerInterface;
 use Slink\Share\Domain\Service\ShareServiceInterface;
 use Slink\Share\Domain\Share;
-use Slink\Share\Domain\ValueObject\ShareableReference;
 use Slink\Share\Domain\ValueObject\ShareContext;
 use Slink\Share\Infrastructure\ReadModel\View\ShareView;
 use Symfony\Component\DependencyInjection\Attribute\AsAlias;
@@ -24,10 +23,11 @@ final readonly class ShareService implements ShareServiceInterface {
     private string $origin,
     #[AutowireIterator('share.feature_handler')]
     private iterable $featureHandlers,
+    private ShareAdapterLocator $adapters,
   ) {}
 
-  public function buildContext(ShareableReference $shareable): ShareContext {
-    $context = ShareContext::for($shareable);
+  public function buildContext(): ShareContext {
+    $context = new ShareContext();
 
     foreach ($this->featureHandlers as $handler) {
       if ($handler->supports($context)) {
@@ -39,10 +39,9 @@ final readonly class ShareService implements ShareServiceInterface {
   }
 
   public function resolveUrl(ShareView|Share $share, bool $isAbsolute = true): string {
-    $context = ShareContext::for($share->getShareable());
+    $context = new ShareContext();
     $shortCode = $this->resolveShortCode($share, $context);
-    $type = $share->getShareable()->getShareableType();
-    $prefix = $type->urlPrefix();
+    $prefix = $this->adapters->get($share->getResourceType())->prefix();
     $origin = $isAbsolute ? rtrim($this->origin, '/') : '';
     $targetPath = ltrim((string) $share->getTargetPath(), '/');
 

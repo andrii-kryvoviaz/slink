@@ -6,7 +6,6 @@ namespace Tests\Integration\Http\Access;
 
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\Test;
-use Slink\Share\Domain\Enum\ShareableType;
 use Slink\Share\Domain\Repository\ShareRepositoryInterface;
 use Tests\Integration\Http\HttpTestCase;
 
@@ -166,7 +165,7 @@ final class DirectImageAccessTest extends HttpTestCase {
 
     /** @var ShareRepositoryInterface $shareRepository */
     $shareRepository = static::getContainer()->get(ShareRepositoryInterface::class);
-    self::assertNotNull($shareRepository->findByShareable($image, ShareableType::Image));
+    self::assertNotNull($shareRepository->findByShareable($image));
 
     self::assertContains(
       $this->apiRequest('DELETE', \sprintf('/api/image/%s', $image), $this->ownerToken),
@@ -178,7 +177,7 @@ final class DirectImageAccessTest extends HttpTestCase {
     $entityManager = static::getContainer()->get(EntityManagerInterface::class);
     $entityManager->clear();
 
-    self::assertNull($shareRepository->findByShareable($image, ShareableType::Image));
+    self::assertNull($shareRepository->findByShareable($image));
   }
 
   #[Test]
@@ -192,7 +191,7 @@ final class DirectImageAccessTest extends HttpTestCase {
 
     /** @var ShareRepositoryInterface $shareRepository */
     $shareRepository = static::getContainer()->get(ShareRepositoryInterface::class);
-    self::assertNotNull($shareRepository->findByShareable($image, ShareableType::Image));
+    self::assertNotNull($shareRepository->findByShareable($image));
 
     self::assertContains(
       $this->apiRequest('DELETE', \sprintf('/api/image/%s', $image), $this->ownerToken),
@@ -205,7 +204,7 @@ final class DirectImageAccessTest extends HttpTestCase {
     $entityManager->clear();
 
     self::assertNull(
-      $shareRepository->findByShareable($image, ShareableType::Image),
+      $shareRepository->findByShareable($image),
       'Unpublished share for a deleted image must also be revoked.',
     );
   }

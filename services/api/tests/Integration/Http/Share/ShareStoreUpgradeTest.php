@@ -49,7 +49,7 @@ final class ShareStoreUpgradeTest extends HttpTestCase {
     $this->forgetLoadedRows();
     $share = $this->shareStore()->get(ID::fromString($this->shareId));
 
-    self::assertSame($this->imageId, $share->getShareableId());
+    self::assertSame($this->imageId, $share->getResourceId()->toString());
     self::assertSame($stored['target_url'], $share->getTargetPath()->toString());
     self::assertSame($stored['password_hash'], $share->getAccessControl()->passwordHash);
     self::assertSame($this->shortCodeOf($this->shareId), $share->getShortCode());
@@ -75,7 +75,7 @@ final class ShareStoreUpgradeTest extends HttpTestCase {
   #[Test]
   public function sharingAnImageAgainReturnsItsShareFromThePreviousRelease(): void {
     self::assertSame($this->shareId, $this->shareImage($this->imageId, $this->ownerToken));
-    self::assertSame(1, $this->countRowsByColumn('share', 'shareable_id', $this->imageId));
+    self::assertSame(1, $this->countRowsByColumn('share', 'resource_id', $this->imageId));
   }
 
   #[Test]

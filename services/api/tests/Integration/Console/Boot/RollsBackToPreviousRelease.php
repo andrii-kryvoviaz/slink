@@ -58,7 +58,18 @@ trait RollsBackToPreviousRelease {
 
     foreach ($columns as $table => $names) {
       $shared = $this->shared($target, $table);
+      $own = \implode(', ', \array_map(static fn (string $column): string => 't.' . $column, \explode(', ', $names)));
       $target->executeStatement(\sprintf('DELETE FROM main."%s"', $table));
+
+      if ($table === 'share' && !$this->keeps('share', 'shareable_id', $target)) {
+        $target->executeStatement(\sprintf(
+          'INSERT INTO main."share" (%1$s, shareable_id, shareable_type) SELECT %2$s, t.resource_id, r.type FROM source."share" t JOIN source.resource r ON r.uuid = t.resource_id',
+          $names,
+          $own,
+        ));
+
+        continue;
+      }
 
       if ($shared === []) {
         $target->executeStatement(\sprintf('INSERT INTO main."%1$s" (%2$s) SELECT %2$s FROM source."%1$s"', $table, $names));
@@ -68,7 +79,6 @@ trait RollsBackToPreviousRelease {
 
       $inserted = \implode(', ', \array_map(static fn (string $column): string => \sprintf('"%s"', $column), $shared));
       $selected = \implode(', ', \array_map(static fn (string $column): string => \sprintf('r."%s"', $column), $shared));
-      $own = \implode(', ', \array_map(static fn (string $column): string => 't.' . $column, \explode(', ', $names)));
       $target->executeStatement(\sprintf(
         'INSERT INTO main."%1$s" (%2$s, %3$s) SELECT %4$s, %5$s FROM source."%1$s" t JOIN source.resource r ON r.uuid = t.uuid',
         $table,
@@ -80,6 +90,10 @@ trait RollsBackToPreviousRelease {
     }
 
     $target->executeStatement('DETACH DATABASE source');
+  }
+
+  private function keeps(string $table, string $column, Connection $target): bool {
+    return $target->fetchOne('SELECT COUNT(*) FROM pragma_table_info(?, \'source\') WHERE name = ?', [$table, $column]) > 0;
   }
 
   /**

@@ -4,12 +4,13 @@ declare(strict_types=1);
 
 namespace Slink\Share\Application\Query\ListSharesExists;
 
+use Slink\Resource\Domain\Enum\ResourceType;
+use Slink\Share\Application\Query\ListShares\ListSharesQuery;
 use Slink\Share\Domain\Enum\ShareExpiryFilter;
 use Slink\Share\Domain\Enum\ShareProtectionFilter;
-use Slink\Share\Domain\Enum\ShareTypeFilter;
-use Slink\Share\Domain\Enum\ShareableType;
 use Slink\Shared\Application\Query\QueryInterface;
 use Slink\Shared\Infrastructure\MessageBus\EnvelopedMessage;
+use Symfony\Component\Validator\Constraints as Assert;
 
 final readonly class ListSharesExistsQuery implements QueryInterface {
   use EnvelopedMessage;
@@ -18,9 +19,10 @@ final readonly class ListSharesExistsQuery implements QueryInterface {
     private ?string $searchTerm = null,
     private ?ShareExpiryFilter $expiry = null,
     private ?ShareProtectionFilter $protection = null,
-    private ?ShareTypeFilter $type = null,
+    #[Assert\Choice(callback: [ListSharesQuery::class, 'typeChoices'])]
+    private ?string $type = null,
     private ?string $shareableId = null,
-    private ?ShareableType $shareableType = null,
+    private ?ResourceType $shareableType = null,
   ) {
   }
 
@@ -36,15 +38,15 @@ final readonly class ListSharesExistsQuery implements QueryInterface {
     return $this->protection;
   }
 
-  public function getType(): ?ShareableType {
-    return $this->type?->toShareableType();
+  public function getType(): ?ResourceType {
+    return ListSharesQuery::resolveType($this->type);
   }
 
   public function getShareableId(): ?string {
     return $this->shareableId;
   }
 
-  public function getShareableType(): ?ShareableType {
+  public function getShareableType(): ?ResourceType {
     return $this->shareableType;
   }
 }

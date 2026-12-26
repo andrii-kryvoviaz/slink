@@ -4,44 +4,15 @@ declare(strict_types=1);
 
 namespace Slink\Share\Application\Service;
 
-use Slink\Collection\Domain\Repository\CollectionRepositoryInterface;
-use Slink\Image\Domain\Repository\ImageRepositoryInterface;
-use Slink\Share\Domain\Enum\ShareableType;
-use Slink\Share\Domain\Service\ShareableOwnerResolverInterface;
-use Slink\Share\Domain\ValueObject\ShareableReference;
-use Symfony\Component\DependencyInjection\Attribute\AsAlias;
+use Slink\Resource\Domain\Repository\ResourceRepositoryInterface;
+use Slink\Shared\Domain\ValueObject\ID;
 
-#[AsAlias(ShareableOwnerResolverInterface::class)]
-final readonly class ShareableOwnerResolver implements ShareableOwnerResolverInterface {
+final readonly class ShareableOwnerResolver {
   public function __construct(
-    private ImageRepositoryInterface $imageRepository,
-    private CollectionRepositoryInterface $collectionRepository,
+    private ResourceRepositoryInterface $resourceRepository,
   ) {}
 
-  public function resolveOwnerId(ShareableReference $shareable): ?string {
-    return match ($shareable->getShareableType()) {
-      ShareableType::Image => $this->resolveImageOwnerId($shareable->getShareableId()),
-      ShareableType::Collection => $this->resolveCollectionOwnerId($shareable->getShareableId()),
-    };
-  }
-
-  private function resolveImageOwnerId(string $imageId): ?string {
-    try {
-      $image = $this->imageRepository->oneById($imageId);
-    } catch (\Throwable) {
-      return null;
-    }
-
-    return $image->getUser()?->getUuid();
-  }
-
-  private function resolveCollectionOwnerId(string $collectionId): ?string {
-    $collection = $this->collectionRepository->findById($collectionId);
-
-    if ($collection === null) {
-      return null;
-    }
-
-    return $collection->getUserId();
+  public function resolveOwnerId(ID $resourceId): ?string {
+    return $this->resourceRepository->findById($resourceId->toString())?->getUser()?->getUuid();
   }
 }

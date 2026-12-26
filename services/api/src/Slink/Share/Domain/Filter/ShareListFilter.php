@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Slink\Share\Domain\Filter;
 
+use Slink\Resource\Domain\Enum\ResourceType;
 use Slink\Share\Domain\Enum\ShareExpiryFilter;
 use Slink\Share\Domain\Enum\ShareProtectionFilter;
-use Slink\Share\Domain\Enum\ShareableType;
 
 final readonly class ShareListFilter {
   public function __construct(
@@ -17,9 +17,9 @@ final readonly class ShareListFilter {
     private ?string $searchTerm = null,
     private ?ShareExpiryFilter $expiry = null,
     private ?ShareProtectionFilter $protection = null,
-    private ?ShareableType $type = null,
+    private ?ResourceType $type = null,
     private ?string $shareableId = null,
-    private ?ShareableType $shareableType = null,
+    private ?ResourceType $shareableType = null,
     private ?string $userId = null,
   ) {
   }
@@ -52,7 +52,7 @@ final readonly class ShareListFilter {
     return $this->protection;
   }
 
-  public function getType(): ?ShareableType {
+  public function getType(): ?ResourceType {
     return $this->type;
   }
 
@@ -60,7 +60,7 @@ final readonly class ShareListFilter {
     return $this->shareableId;
   }
 
-  public function getShareableType(): ?ShareableType {
+  public function getShareableType(): ?ResourceType {
     return $this->shareableType;
   }
 

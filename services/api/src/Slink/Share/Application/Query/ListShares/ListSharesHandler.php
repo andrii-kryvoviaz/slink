@@ -50,8 +50,8 @@ final readonly class ListSharesHandler implements QueryHandlerInterface {
           view: $share,
           url: $this->shareService->resolveUrl($share),
           shareableMeta: $resolveMeta(
-            $share->getShareable()->getShareableId(),
-            $share->getShareable()->getShareableType(),
+            $share->getResourceId(),
+            $share->getResourceType(),
           ),
         ),
         extra: ['id' => $share->getId()],

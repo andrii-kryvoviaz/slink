@@ -6,7 +6,6 @@ namespace Slink\Collection\Application\Query\GetAccessibleCollection;
 
 use Slink\Collection\Domain\Repository\CollectionRepositoryInterface;
 use Slink\Resource\Domain\Enum\ResourceAccess;
-use Slink\Share\Domain\Enum\ShareableType;
 use Slink\Share\Domain\Service\OwnerShareInfoResolverInterface;
 use Slink\Shared\Application\Http\Item;
 use Slink\Shared\Application\Query\QueryHandlerInterface;
@@ -34,7 +33,6 @@ final readonly class GetAccessibleCollectionHandler implements QueryHandlerInter
 
     $sharing = $this->ownerShareInfoResolver->resolve(
       $query->getId(),
-      ShareableType::Collection,
       ID::fromUnknown($collection->getUserId()),
       ID::fromUnknown($userId),
     );

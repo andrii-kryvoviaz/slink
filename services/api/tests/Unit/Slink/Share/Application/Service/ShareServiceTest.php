@@ -5,13 +5,13 @@ declare(strict_types=1);
 namespace Tests\Unit\Slink\Share\Application\Service;
 
 use PHPUnit\Framework\Attributes\Test;
-use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
+use Slink\Resource\Domain\Enum\ResourceType;
+use Slink\Share\Application\Service\ShareAdapterLocator;
 use Slink\Share\Application\Service\ShareService;
-use Slink\Share\Domain\Enum\ShareableType;
+use Slink\Share\Domain\Service\ShareableMetaProviderInterface;
 use Slink\Share\Domain\Service\ShareFeatureHandlerInterface;
 use Slink\Share\Domain\Share;
-use Slink\Share\Domain\ValueObject\ShareableReference;
 use Slink\Share\Domain\ValueObject\ShareContext;
 use Slink\Share\Domain\ValueObject\TargetPath;
 use Slink\Share\Infrastructure\ReadModel\View\ShareView;
@@ -29,19 +29,32 @@ final class ShareServiceTest extends TestCase {
     return $handler;
   }
 
+  private function adapters(): ShareAdapterLocator {
+    return new ShareAdapterLocator([
+      $this->adapter(ResourceType::Image, 'i'),
+      $this->adapter(ResourceType::Collection, 'c'),
+    ]);
+  }
+
+  private function adapter(ResourceType $type, string $prefix): ShareableMetaProviderInterface {
+    $adapter = $this->createStub(ShareableMetaProviderInterface::class);
+    $adapter->method('supports')->willReturn($type);
+    $adapter->method('prefix')->willReturn($prefix);
+
+    return $adapter;
+  }
+
   #[Test]
   public function itBuildsContextWithFeatureHandlers(): void {
-    $shareable = ShareableReference::forImage(ID::generate());
-
     $handler1 = $this->createStub(ShareFeatureHandlerInterface::class);
     $handler1->method('supports')->willReturn(true);
     $handler1->method('enhance')->willReturnCallback(
       fn(ShareContext $ctx) => $ctx->withShortUrl(ID::generate(), 'abc123')
     );
 
-    $service = new ShareService(self::ORIGIN, [$handler1]);
+    $service = new ShareService(self::ORIGIN, [$handler1], $this->adapters());
 
-    $context = $service->buildContext($shareable);
+    $context = $service->buildContext();
 
     $this->assertTrue($context->hasShortUrl());
     $this->assertEquals('abc123', $context->getShortCode());
@@ -49,15 +62,13 @@ final class ShareServiceTest extends TestCase {
 
   #[Test]
   public function itSkipsUnsupportedFeatureHandlers(): void {
-    $shareable = ShareableReference::forImage(ID::generate());
-
     $handler1 = $this->createMock(ShareFeatureHandlerInterface::class);
     $handler1->method('supports')->willReturn(false);
     $handler1->expects($this->never())->method('enhance');
 
-    $service = new ShareService(self::ORIGIN, [$handler1]);
+    $service = new ShareService(self::ORIGIN, [$handler1], $this->adapters());
 
-    $context = $service->buildContext($shareable);
+    $context = $service->buildContext();
 
     $this->assertFalse($context->hasShortUrl());
   }
@@ -67,14 +78,12 @@ final class ShareServiceTest extends TestCase {
     $shortUrlView = $this->createStub(ShortUrlView::class);
     $shortUrlView->method('getShortCode')->willReturn('xyz789');
 
-    $shareable = ShareableReference::forImage(ID::fromString('12345678-1234-1234-1234-123456789abc'));
-
     $shareView = $this->createStub(ShareView::class);
     $shareView->method('getShortUrl')->willReturn($shortUrlView);
-    $shareView->method('getShareable')->willReturn($shareable);
+    $shareView->method('getResourceType')->willReturn(ResourceType::Image);
     $shareView->method('getTargetPath')->willReturn('/image/test.jpg');
 
-    $service = new ShareService(self::ORIGIN, [$this->createSupportingHandler()]);
+    $service = new ShareService(self::ORIGIN, [$this->createSupportingHandler()], $this->adapters());
 
     $url = $service->resolveUrl($shareView);
 
@@ -83,14 +92,12 @@ final class ShareServiceTest extends TestCase {
 
   #[Test]
   public function itResolvesUrlWithShortCodeForShare(): void {
-    $shareable = ShareableReference::forCollection(ID::fromString('12345678-1234-1234-1234-123456789abc'));
-
     $share = $this->createStub(Share::class);
     $share->method('getShortCode')->willReturn('col123');
-    $share->method('getShareable')->willReturn($shareable);
+    $share->method('getResourceType')->willReturn(ResourceType::Collection);
     $share->method('getTargetPath')->willReturn(TargetPath::fromString('/collection/test'));
 
-    $service = new ShareService(self::ORIGIN, [$this->createSupportingHandler()]);
+    $service = new ShareService(self::ORIGIN, [$this->createSupportingHandler()], $this->adapters());
 
     $url = $service->resolveUrl($share);
 
@@ -99,14 +106,12 @@ final class ShareServiceTest extends TestCase {
 
   #[Test]
   public function itResolvesUrlWithTargetUrlWhenNoShortCode(): void {
-    $shareable = ShareableReference::forImage(ID::fromString('12345678-1234-1234-1234-123456789abc'));
-
     $shareView = $this->createStub(ShareView::class);
     $shareView->method('getShortUrl')->willReturn(null);
-    $shareView->method('getShareable')->willReturn($shareable);
+    $shareView->method('getResourceType')->willReturn(ResourceType::Image);
     $shareView->method('getTargetPath')->willReturn('/image/test.jpg');
 
-    $service = new ShareService(self::ORIGIN, []);
+    $service = new ShareService(self::ORIGIN, [], $this->adapters());
 
     $url = $service->resolveUrl($shareView);
 
