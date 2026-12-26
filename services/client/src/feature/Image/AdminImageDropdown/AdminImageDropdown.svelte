@@ -8,7 +8,7 @@
 
   import Icon from '@iconify/svelte';
 
-  import type { ImageItem } from '@slink/api/Response';
+  import type { MediaItem } from '@slink/api/Response';
 
   import { account } from '@slink/lib/auth/account.svelte';
   import { use } from '@slink/lib/state';
@@ -16,7 +16,7 @@
   import { Images } from '@slink/lib/state/entity';
 
   interface Props {
-    image: ImageItem;
+    image: MediaItem;
   }
 
   let { image = $bindable() }: Props = $props();

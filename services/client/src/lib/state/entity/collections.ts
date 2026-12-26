@@ -1,8 +1,10 @@
 import { ApiClient } from '@slink/api';
 
+import { NotFoundException } from '@slink/api/Exceptions';
 import type { CollectionResponse } from '@slink/api/Response';
 
 import { signal, use } from '@slink/lib/state';
+import { report } from '@slink/lib/state/core/operation';
 import { type Options, search } from '@slink/lib/state/core/search.svelte';
 import { action } from '@slink/lib/state/entity/action';
 import { Scoped } from '@slink/lib/state/entity/scoped';
@@ -28,6 +30,11 @@ export class Collections extends Scoped<CollectionResponse> {
       get pending() {
         return pending();
       },
+      setPublic: bind(
+        this.publicity,
+        (isPublic: boolean) => ({ isPublic }),
+        report,
+      ),
       remove: bind(this.erase, (images: boolean) => ({ images })),
       rename: (fields: Parameters<typeof ApiClient.collection.update>[1]) =>
         this.update(id(), fields),
@@ -60,11 +67,6 @@ export class Collections extends Scoped<CollectionResponse> {
     return value;
   };
   readonly share = (id: string) => this.shares.issue({ collectionId: id });
-  readonly detach = async (id: string, item: string): Promise<void> => {
-    this.signal.throwIfAborted();
-    await ApiClient.collection.removeItem(id, item);
-    this.signal.throwIfAborted();
-  };
   private readonly revision = this.commands.command(
     async ({
       id,
@@ -82,6 +84,16 @@ export class Collections extends Scoped<CollectionResponse> {
         },
       ],
     }),
+  );
+  readonly publicity = this.commands.command(
+    async ({ id, isPublic }: { id: string; isPublic: boolean }) => {
+      const { failed } = await ApiClient.feed.expose([id], isPublic);
+      if (failed.length > 0) throw new NotFoundException();
+      return {
+        value: undefined,
+        changes: [{ kind: 'patch' as const, id, value: { isPublic } }],
+      };
+    },
   );
   readonly erase = this.commands.command(
     async ({ id, images }: { id: string; images: boolean }) => {

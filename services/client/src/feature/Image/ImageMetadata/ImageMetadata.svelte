@@ -5,14 +5,14 @@
   import { bytesToSize } from '#lib/utils/bytesConverter.js';
   import { plural } from '#lib/utils/i18n/index.js';
 
-  import type { ImageItem } from '@slink/api/Response';
+  import type { MediaItem } from '@slink/api/Response';
 
   import { metadataContainerTheme } from './ImageMetadata.theme';
 
   type Gap = 'sm' | 'md';
 
   interface Props {
-    item: ImageItem;
+    item: MediaItem;
     gap?: Gap;
     showBookmarkCount?: boolean;
   }

@@ -2,12 +2,12 @@
   import { Tile } from '@slink/feature/Resource';
   import { Link } from '@slink/ui/components/link';
 
-  import type { ImageItem } from '@slink/api/Response';
+  import type { MediaItem } from '@slink/api/Response';
 
   import { PreviewUrl } from '@slink/utils/url';
 
   interface Props {
-    item: ImageItem;
+    item: MediaItem;
   }
 
   let { item }: Props = $props();

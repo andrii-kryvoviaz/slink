@@ -3,7 +3,7 @@
 
   import type { Attachment } from 'svelte/attachments';
 
-  import type { MediaItem } from '@slink/lib/state/PostViewerState.svelte';
+  import type { MediaItem } from '@slink/api/Response';
 
   import PostViewerSidebar from './PostViewerSidebar.svelte';
 

@@ -892,12 +892,14 @@ msgstr "已复制！"
 #: src/feature/Image/Actions/ImageVisibilityAction/ImageVisibilityAction.svelte
 #: src/feature/Image/Actions/ImageVisibilityAction/ImageVisibilityAction.svelte
 #: src/feature/Image/History/HistoryActionsMenu.svelte
+#: src/routes/collection/[id]/Collection.svelte
 msgid "Make private"
 msgstr "设为私密"
 
 #: src/feature/Image/Actions/ImageVisibilityAction/ImageVisibilityAction.svelte
 #: src/feature/Image/Actions/ImageVisibilityAction/ImageVisibilityAction.svelte
 #: src/feature/Image/History/HistoryActionsMenu.svelte
+#: src/routes/collection/[id]/Collection.svelte
 msgid "Make public"
 msgstr "设为公开"
 
@@ -1072,7 +1074,7 @@ msgstr "上一条"
 msgid "Next post"
 msgstr "下一条"
 
-#. 0: image.attributes.views
+#. 0: image.views
 #: src/feature/Image/PostViewer/PostViewerSidebar.svelte
 msgid "<0/> {0} views"
 msgstr "<0/> {0} 次查看"
@@ -5067,11 +5069,11 @@ msgstr "编辑 SSO 提供方"
 msgid "FAQ"
 msgstr "常见问题"
 
-#: src/lib/auth/sso.language.ts
 #: src/lib/utils/i18n/messages/api.language.ts
 msgid "This was changed by someone else. Reload and try again."
 msgstr "此内容已被他人更改，请刷新页面后重试。"
 
+#: src/lib/auth/sso.language.ts
 #: src/lib/utils/i18n/messages/api.language.ts
 #: src/routes/profile/(auth)/sso/callback/+page.server.ts
 msgid "Sign-in could not be completed. Please start again."
@@ -5092,6 +5094,12 @@ msgstr "未授予访问权限，请重试并允许访问。"
 #: src/feature/Settings/ImageSettings/ImageSettings.svelte
 msgid "New uploads are added to Explore automatically, and their owners cannot remove them. Images that are already private stay private until their owner publishes them."
 msgstr "新上传的内容会自动添加到“发现”，所有者无法将其移除。已经设为私密的图片保持私密，直到所有者将其发布。"
+
+#: src/feature/Image/Explore/ExploreGridView/ExploreGridView.svelte
+#: src/feature/Image/Explore/ExploreListView/ExploreListView.svelte
+msgid "# item"
+msgid_plural "# items"
+msgstr[0] "# 项"
 
 #: src/routes/profile/(auth)/sso/link/[id]/+page.svelte
 #: src/routes/profile/(auth)/sso/link/[id]/+page.svelte

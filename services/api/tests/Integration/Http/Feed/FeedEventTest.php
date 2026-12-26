@@ -57,13 +57,20 @@ final class FeedEventTest extends HttpTestCase {
   public function eventsCarryTheTextAsTyped(): void {
     $text = 'Don\'t <b>"x"</b> &lt; &amp;';
     $imageId = $this->uploadImage($this->token, true);
+    $collectionId = $this->createCollection($this->token);
+    $this->addToExplore($this->token, $collectionId);
     $this->consumeAll();
 
     $this->change('PATCH', '/api/image/' . $imageId, ['description' => $text, 'alt' => $text]);
     $this->consumeAll();
     $image = $this->latestResource();
 
+    $this->change('PATCH', '/api/collection', ['id' => $collectionId, 'name' => $text, 'description' => $text]);
+    $this->consumeAll();
+    $collection = $this->latestResource();
+
     self::assertSame([$text, $text], [$image['description'], $image['media']['alt'] ?? null]);
+    self::assertSame([$text, $text], [$collection['description'], $collection['collection']['name'] ?? null]);
   }
 
   #[Test]

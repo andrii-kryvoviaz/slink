@@ -1,9 +1,9 @@
 import { cva } from 'class-variance-authority';
 import { tv } from 'tailwind-variants';
 
-import type { ImageItem } from '@slink/api/Response';
+import type { MediaItem } from '@slink/api/Response';
 
-export function createActionBarImage(item: ImageItem) {
+export function createActionBarImage(item: MediaItem) {
   return {
     id: item.id,
     fileName: item.media.fileName,

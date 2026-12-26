@@ -6,6 +6,7 @@ namespace Slink\Collection\Application\Query\GetAccessibleCollection;
 
 use Slink\Collection\Domain\Repository\CollectionRepositoryInterface;
 use Slink\Resource\Domain\Enum\ResourceAccess;
+use Slink\Resource\Domain\Service\VisibilityInterface;
 use Slink\Share\Domain\Service\OwnerShareInfoResolverInterface;
 use Slink\Shared\Application\Http\Item;
 use Slink\Shared\Application\Query\QueryHandlerInterface;
@@ -17,6 +18,7 @@ final readonly class GetAccessibleCollectionHandler implements QueryHandlerInter
     private CollectionRepositoryInterface $collectionRepository,
     private OwnerShareInfoResolverInterface $ownerShareInfoResolver,
     private AuthorizationCheckerInterface $access,
+    private VisibilityInterface $visibility,
   ) {
   }
 
@@ -37,7 +39,11 @@ final readonly class GetAccessibleCollectionHandler implements QueryHandlerInter
       ID::fromUnknown($userId),
     );
 
-    $extra = $sharing !== null ? ['sharing' => $sharing->toPayload()] : [];
+    $extra = ['isPublic' => $this->visibility->isPublic(ID::fromString($query->getId()))];
+
+    if ($sharing !== null) {
+      $extra['sharing'] = $sharing->toPayload();
+    }
 
     return Item::fromEntity($collection, $extra);
   }

@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { AbstractResource } from '@slink/api/AbstractResource';
+import { AbstractResource, type Page } from '@slink/api/AbstractResource';
 import { failed, processed } from '@slink/api/Response/Common/Batch';
 import { id } from '@slink/api/Response/Common/Fields';
 import { details } from '@slink/api/Response/Image/ImageDetailsResponse';
@@ -131,31 +131,21 @@ export class ImageResource extends AbstractResource {
     return this.get(`/media/${id}`, { response: resource });
   }
 
-  public followMedia(next: string, limit: number) {
-    return this.follow(next, limit, mediaListing);
-  }
-
   public getHistory({
-    limit,
-    cursor,
     tagIds,
     requireAllTags,
-  }: {
-    limit: number;
-    cursor?: string;
-    tagIds: string[];
-    requireAllTags: boolean;
-  }) {
-    return this.get('/media', {
-      response: mediaListing,
-      query: {
-        limit,
-        cursor,
+    ...page
+  }: Page & { tagIds: string[]; requireAllTags: boolean }) {
+    return this.page(
+      '/media',
+      {
+        ...page,
         includeTags: true,
         tagIds,
         requireAllTags: requireAllTags || undefined,
       },
-    });
+      mediaListing,
+    );
   }
 
   public async adminUpdateDetails(

@@ -15,6 +15,8 @@ use Symfony\Component\Security\Core\Authorization\Voter\Vote;
 use Symfony\Component\Security\Core\Authorization\Voter\Voter;
 
 final class ExploreVoter extends Voter {
+  private const array TYPES = [ResourceType::Image, ResourceType::Collection];
+
   public function __construct(
     private readonly VisibilityInterface $visibility,
     private readonly AccessDecisionManagerInterface $decisionManager,
@@ -26,7 +28,7 @@ final class ExploreVoter extends Voter {
   protected function supports(mixed $attribute, mixed $subject): bool {
     return \in_array($attribute, [ResourceAccess::View, ResourceAccess::Detail], true)
       && $subject instanceof Resource
-      && $subject->type() === ResourceType::Image;
+      && \in_array($subject->type(), self::TYPES, true);
   }
 
   /**

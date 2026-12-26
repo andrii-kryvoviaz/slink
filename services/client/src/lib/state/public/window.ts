@@ -1,12 +1,12 @@
 import type { FeedItem } from '@slink/api/Response';
-import { key } from '@slink/api/Response/Feed/FeedResponse';
+import { type Placement, key } from '@slink/api/Response/Feed/FeedResponse';
 
 import type { Listing } from '@slink/lib/state/core/feed/Feed.svelte';
 import type { Query } from '@slink/lib/state/core/feed/paging';
 
 export type Batch = Readonly<{
   rows: readonly FeedItem[];
-  arrivals: ReadonlyMap<string, FeedItem>;
+  arrivals: ReadonlyMap<string, Placement>;
   size: number;
   sync: boolean;
   more: boolean;
@@ -18,7 +18,7 @@ export type Snapshot = Listing<FeedItem> & {
 
 const limits = { catchup: 96 } as const;
 
-export function older(row: FeedItem, than: FeedItem) {
+export function older(row: Placement, than: Placement) {
   if (row.position !== than.position) return row.position < than.position;
   return row.id < than.id;
 }
@@ -65,7 +65,7 @@ export async function read(
 function prefix(
   head: FeedItem[],
   rows: readonly FeedItem[],
-  arrivals: ReadonlyMap<string, FeedItem>,
+  arrivals: ReadonlyMap<string, Placement>,
 ) {
   const first = rows.find((row) => !arrivals.has(key(row)));
   const last = head[arrivals.size];
@@ -91,7 +91,7 @@ function edge(rows: FeedItem[], tail: FeedItem | undefined, loaded: number) {
 function extension(
   loaded: number,
   head: FeedItem[],
-  arrivals: ReadonlyMap<string, FeedItem>,
+  arrivals: ReadonlyMap<string, Placement>,
   has: (id: string) => boolean,
 ) {
   const added = new Set(arrivals.keys());

@@ -892,12 +892,14 @@ msgstr "Скопійовано!"
 #: src/feature/Image/Actions/ImageVisibilityAction/ImageVisibilityAction.svelte
 #: src/feature/Image/Actions/ImageVisibilityAction/ImageVisibilityAction.svelte
 #: src/feature/Image/History/HistoryActionsMenu.svelte
+#: src/routes/collection/[id]/Collection.svelte
 msgid "Make private"
 msgstr "Зробити приватним"
 
 #: src/feature/Image/Actions/ImageVisibilityAction/ImageVisibilityAction.svelte
 #: src/feature/Image/Actions/ImageVisibilityAction/ImageVisibilityAction.svelte
 #: src/feature/Image/History/HistoryActionsMenu.svelte
+#: src/routes/collection/[id]/Collection.svelte
 msgid "Make public"
 msgstr "Зробити публічним"
 
@@ -1072,7 +1074,7 @@ msgstr "Попередній допис"
 msgid "Next post"
 msgstr "Наступний допис"
 
-#. 0: image.attributes.views
+#. 0: image.views
 #: src/feature/Image/PostViewer/PostViewerSidebar.svelte
 msgid "<0/> {0} views"
 msgstr "<0/> {0} переглядів"
@@ -5132,11 +5134,11 @@ msgstr "Редагувати SSO-провайдера"
 msgid "FAQ"
 msgstr "FAQ"
 
-#: src/lib/auth/sso.language.ts
 #: src/lib/utils/i18n/messages/api.language.ts
 msgid "This was changed by someone else. Reload and try again."
 msgstr "Хтось інший уже це змінив. Оновіть сторінку і спробуйте ще раз."
 
+#: src/lib/auth/sso.language.ts
 #: src/lib/utils/i18n/messages/api.language.ts
 #: src/routes/profile/(auth)/sso/callback/+page.server.ts
 msgid "Sign-in could not be completed. Please start again."
@@ -5157,6 +5159,15 @@ msgstr "Доступ не надано. Спробуйте ще раз і доз
 #: src/feature/Settings/ImageSettings/ImageSettings.svelte
 msgid "New uploads are added to Explore automatically, and their owners cannot remove them. Images that are already private stay private until their owner publishes them."
 msgstr "Нові завантаження автоматично додаються в «Огляд», і власники не можуть їх прибрати. Уже приватні зображення залишаються приватними, доки власник їх не опублікує."
+
+#: src/feature/Image/Explore/ExploreGridView/ExploreGridView.svelte
+#: src/feature/Image/Explore/ExploreListView/ExploreListView.svelte
+msgid "# item"
+msgid_plural "# items"
+msgstr[0] "# елемент"
+msgstr[1] "# елементи"
+msgstr[2] "# елементів"
+msgstr[3] "# елементів"
 
 #: src/routes/profile/(auth)/sso/link/[id]/+page.svelte
 #: src/routes/profile/(auth)/sso/link/[id]/+page.svelte

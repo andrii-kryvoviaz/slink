@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 import { placement } from '@slink/api/Response/Feed/FeedResponse';
 import {
-  resource,
+  revision,
   unavailable,
 } from '@slink/api/Response/Resource/ResourceResponse';
 
@@ -12,11 +12,11 @@ export const change = z.discriminatedUnion('event', [
   z.object({
     event: z.literal(ImageFeedEventType.Added),
     item: placement.optional(),
-    resource,
+    resource: revision,
   }),
   z.object({
     event: z.literal(ImageFeedEventType.Updated),
-    resource,
+    resource: revision,
   }),
   z.object({
     event: z.literal(ImageFeedEventType.Removed),

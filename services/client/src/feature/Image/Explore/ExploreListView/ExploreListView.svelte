@@ -12,11 +12,16 @@
   import { ImageTagList } from '@slink/feature/Tag';
   import { UserAvatar } from '@slink/feature/User';
 
+  import { plural } from '#lib/utils/i18n/index.js';
   import Icon from '@iconify/svelte';
   import { fade, fly } from 'svelte/transition';
 
+  import { hasMedia } from '@slink/api/Response/Resource/ResourceResponse';
+
+  import { routes } from '@slink/utils/url';
+
   import { exploreListRowTheme } from '../ExploreView.theme';
-  import { hasMedia } from '../ExploreView.types';
+  import { isCollection } from '../ExploreView.types';
   import type { ExploreViewProps } from '../ExploreView.types';
 
   let {
@@ -123,6 +128,26 @@
                 {/if}
               </div>
             {/if}
+          </div>
+        </div>
+      {:else if isCollection(image)}
+        {@const { name, itemCount } = image.collection}
+        <div class={theme.root()}>
+          <a
+            href={routes.collection.detail(image.id)}
+            class={theme.link()}
+            aria-label={name}
+          ></a>
+          <div class={theme.listRail()}>
+            <div class={theme.frame()}>
+              <Tile item={image} class="h-full w-full" />
+            </div>
+          </div>
+          <div class={theme.body()}>
+            <p class={theme.name()}>{name}</p>
+            <p class={theme.noDescription()}>
+              {plural(itemCount, ['# item', '# items'])}
+            </p>
           </div>
         </div>
       {:else}

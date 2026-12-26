@@ -1,4 +1,4 @@
-import { AbstractResource } from '@slink/api/AbstractResource';
+import { AbstractResource, type Page } from '@slink/api/AbstractResource';
 import { processed } from '@slink/api/Response/Common/Batch';
 import {
   type FeedItemsResponse,
@@ -7,36 +7,27 @@ import {
 
 import type { SearchFilter } from '@slink/utils/url';
 
-export type FeedItemsQuery = SearchFilter & {
-  limit: number;
-  cursor?: string;
-  type?: readonly string[];
-};
+export type FeedItemsQuery = SearchFilter & Page;
 
 const limits = { items: 100 } as const;
 
 export class FeedResource extends AbstractResource {
-  public getItems(feed: string, query: FeedItemsQuery) {
-    return this.fill(query.limit, (limit) =>
-      this.get(`/feeds/${feed}/items`, {
-        response: items,
-        query: { ...query, limit },
-      }),
-    );
-  }
-
-  public followItems(next: string, limit: number) {
-    return this.fill(limit, (limit) => this.follow(next, limit, items));
-  }
-
-  private async fill(
-    limit: number,
-    read: (limit: number) => Promise<FeedItemsResponse>,
+  public async getItems(
+    feed: string,
+    query: FeedItemsQuery,
   ): Promise<FeedItemsResponse> {
-    const page = await read(Math.min(limit, limits.items));
+    const { limit } = query;
+    const page = await this.page(
+      `/feeds/${feed}/items`,
+      { ...query, limit: Math.min(limit, limits.items) },
+      items,
+    );
     const { next } = page.meta;
     if (limit <= limits.items || !next) return page;
-    const rest = await this.followItems(next, limit - limits.items);
+    const rest = await this.getItems(feed, {
+      next,
+      limit: limit - limits.items,
+    });
     return { data: [...page.data, ...rest.data], meta: rest.meta };
   }
 

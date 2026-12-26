@@ -1,10 +1,10 @@
 <script lang="ts">
   import { Link } from '@slink/ui/components/link';
 
-  import type { ImageItem } from '@slink/api/Response';
+  import type { MediaItem } from '@slink/api/Response';
 
   interface Props {
-    item: ImageItem;
+    item: MediaItem;
   }
 
   let { item }: Props = $props();

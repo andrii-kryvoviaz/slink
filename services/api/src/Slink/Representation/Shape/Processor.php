@@ -60,7 +60,7 @@ final readonly class Processor {
     }
 
     $shapes = $this->resources($resourceIds, $options);
-    $groupCounts = $this->items->countByFeedIds($groupIds);
+    $groupCounts = $this->items->countByFeedIds($groupIds, $options->audience());
     $rows = [];
 
     foreach ($items as $item) {

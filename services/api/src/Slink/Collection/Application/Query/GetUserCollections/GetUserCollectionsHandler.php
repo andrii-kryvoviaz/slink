@@ -9,6 +9,7 @@ use Slink\Feed\Domain\Repository\ItemRepositoryInterface;
 use Slink\Collection\Domain\Repository\CollectionRepositoryInterface;
 use Slink\Collection\Domain\Service\CollectionCoverGeneratorInterface;
 use Slink\Collection\Infrastructure\ReadModel\View\CollectionView;
+use Slink\Resource\Domain\Service\VisibilityInterface;
 use Slink\Shared\Application\Http\Collection;
 use Slink\Shared\Application\Http\Item;
 use Slink\Shared\Application\Query\QueryHandlerInterface;
@@ -20,6 +21,7 @@ final readonly class GetUserCollectionsHandler implements QueryHandlerInterface 
     private ItemRepositoryInterface  $items,
     private CollectionCoverGeneratorInterface  $coverGenerator,
     private CursorPaginator                    $cursorPaginator,
+    private VisibilityInterface                $visibility,
   ) {
   }
 
@@ -37,11 +39,13 @@ final readonly class GetUserCollectionsHandler implements QueryHandlerInterface 
     $collectionIds = array_map(static fn(CollectionView $c) => $c->getId(), $collections);
     $itemCounts = $this->items->countByCollectionIds($collectionIds);
     $coverUrls = $this->coverGenerator->getCoverUrlsByIds($collectionIds);
+    $publicIds = array_flip($this->visibility->among($collectionIds));
 
     $items = array_map(
       static fn(CollectionView $c) => Item::fromEntity($c, [
         'itemCount' => $itemCounts[$c->getId()] ?? 0,
         'coverImage' => $coverUrls[$c->getId()] ?? null,
+        'isPublic' => isset($publicIds[$c->getId()]),
       ]),
       $collections,
     );

@@ -96,23 +96,25 @@ final class CollectionAccessContractTest extends HttpTestCase {
   }
 
   #[Test]
+  #[Group('sc-1723')]
   public function itemsExistRequiresSignInWhenCollectionSharesDo(): void {
     $this->setAccessSettings(['allowUnauthenticatedAccess' => true, 'requireAuthForCollectionShares' => true]);
     $this->bootCollection();
     $this->publishCollection();
 
     self::assertSame(401, $this->sendJson('GET', $this->path('items/exists')));
-    self::assertSame(401, $this->sendJson('GET', $this->path('items')));
+    self::assertSame(404, $this->sendJson('GET', $this->path('items')));
   }
 
   #[Test]
-  public function coverIsServedToTheOwnerOnly(): void {
+  #[Group('sc-1723')]
+  public function coverOfAPrivateCollectionIsServedToTheOwnerOnly(): void {
     $this->bootCollection();
 
     self::assertSame(200, $this->sendJson('GET', $this->path('cover'), $this->ownerToken));
     self::assertSame('image/avif', $this->client->getResponse()->headers->get('content-type'));
-    self::assertSame(403, $this->sendJson('GET', $this->path('cover'), $this->nonOwnerToken));
-    self::assertSame(401, $this->sendJson('GET', $this->path('cover')));
+    self::assertSame(404, $this->sendJson('GET', $this->path('cover'), $this->nonOwnerToken));
+    self::assertSame(404, $this->sendJson('GET', $this->path('cover')));
   }
 
   #[Test]

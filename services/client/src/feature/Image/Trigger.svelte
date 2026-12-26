@@ -1,11 +1,11 @@
 <script lang="ts">
-  import type { ImageItem } from '@slink/api/Response';
+  import type { MediaItem } from '@slink/api/Response';
 
   import { use } from '@slink/lib/state';
   import { Viewer } from '@slink/lib/state/PostViewerState.svelte';
 
   interface Props {
-    image: ImageItem;
+    image: MediaItem;
   }
 
   let { image }: Props = $props();

@@ -8,6 +8,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Slink\Feed\Domain\Item;
+use Slink\Feed\Domain\Repository\ItemRepositoryInterface;
 use Symfony\Bridge\Doctrine\Middleware\Debug\DebugDataHolder;
 use Tests\Integration\Http\DrivesContracts;
 use Tests\Integration\Http\DrivesFeeds;
@@ -73,6 +74,42 @@ final class FeedQueryTest extends HttpTestCase {
       \count($this->selectsOf(200, 'GET', \sprintf('/api/collection/%s/items', $small))),
       $this->selectsOf(200, 'GET', \sprintf('/api/collection/%s/items', $large)),
     );
+  }
+
+  #[Test]
+  public function theFirstImagesAreFoundThroughTheItemsOfTheNamedCollections(): void {
+    $this->createUser('feed-query-other@local.test', 'feedqueryother', self::PASSWORD);
+    $foreign = $this->uploadImage($this->login('feedqueryother', self::PASSWORD), true);
+    $expected = [];
+
+    for ($index = 0; $index < 12; $index++) {
+      [$collection, $images] = $this->collectionOf(2);
+      $this->seedCollectionItem($collection, $foreign);
+      $expected[$collection] = [$images[0]];
+    }
+
+    $this->collectionOf(1);
+    $this->database();
+    /** @var ItemRepositoryInterface $items */
+    $items = static::getContainer()->get(ItemRepositoryInterface::class);
+    /** @var DebugDataHolder $holder */
+    $holder = static::getContainer()->get('doctrine.debug_data_holder');
+    $holder->reset();
+
+    self::assertEquals($expected, $items->getFirstImageIdsByCollectionIds(\array_keys($expected), 1));
+
+    /** @var list<array{sql: string, params: array<int, mixed>}> $queries */
+    $queries = $holder->getData()['read_model'] ?? [];
+    self::assertCount(1, $queries);
+    $steps = \array_column($this->database()->fetchAllAssociative(
+      'EXPLAIN QUERY PLAN ' . $queries[0]['sql'],
+      \array_values($queries[0]['params']),
+    ), 'detail');
+    $reads = \array_values(\preg_grep('/^(SEARCH|SCAN) [ir]/', $steps) ?: []);
+
+    self::assertCount(2, $reads);
+    self::assertMatchesRegularExpression('/^SEARCH i\w* USING .*\(root_id=/', $reads[0]);
+    self::assertMatchesRegularExpression('/^SEARCH r\w* USING .*\(uuid=/', $reads[1]);
   }
 
   #[Test]

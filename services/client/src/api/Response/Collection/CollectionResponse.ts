@@ -6,6 +6,7 @@ import { share } from '@slink/api/Response/Share/ShareResponse';
 
 export const collection = reference.extend({
   userId: id,
+  isPublic: z.boolean(),
   description: z.string().nullable(),
   itemCount: z.number().optional(),
   coverImage: z.string().nullish(),

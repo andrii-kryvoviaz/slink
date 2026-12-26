@@ -8,17 +8,24 @@ use Slink\Resource\Domain\Enum\ResourceType;
 use Slink\Collection\Domain\Service\CollectionScopedImageUrlBuilderInterface;
 use Slink\Image\Domain\Filter\ImageListFilter;
 use Slink\Image\Domain\Repository\ImageRepositoryInterface;
+use Slink\Image\Domain\Service\PublicImageUrlBuilderInterface;
 use Slink\Representation\Context\ItemContext;
 use Slink\Representation\Contract\ContextInterface;
 use Slink\Representation\Contract\ItemProviderInterface;
 use Slink\Representation\ProviderTag;
+use Slink\Resource\Domain\Service\VisibilityInterface;
+use Slink\Shared\Infrastructure\Security\Voter\GuestAccessVoter;
 use Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag;
+use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 
 #[AutoconfigureTag(ProviderTag::CollectionItem->value)]
 final readonly class CollectionScopedImageUrlProvider implements ItemProviderInterface {
   public function __construct(
     private ImageRepositoryInterface $imageRepository,
-    private CollectionScopedImageUrlBuilderInterface $urlBuilder,
+    private CollectionScopedImageUrlBuilderInterface $scopedUrls,
+    private PublicImageUrlBuilderInterface $publicUrls,
+    private VisibilityInterface $visibility,
+    private AuthorizationCheckerInterface $access,
   ) {
   }
 
@@ -64,16 +71,32 @@ final readonly class CollectionScopedImageUrlProvider implements ItemProviderInt
       uuids: $imageIds,
     ));
 
+    $publicIds = array_flip($this->publicAmong($imageIds));
     $result = [];
 
     foreach ($images as $image) {
-      $result[$image->getUuid()] = $this->urlBuilder->build(
-        $image->getUuid(),
-        $image->getFileName(),
-        $collectionId,
-      );
+      $id = $image->getUuid();
+
+      if (isset($publicIds[$id])) {
+        $result[$id] = $this->publicUrls->build($id, $image->getFileName());
+        continue;
+      }
+
+      $result[$id] = $this->scopedUrls->build($id, $image->getFileName(), $collectionId);
     }
 
     return $result;
+  }
+
+  /**
+   * @param array<string> $imageIds
+   * @return list<string>
+   */
+  private function publicAmong(array $imageIds): array {
+    if (!$this->access->isGranted(GuestAccessVoter::GUEST_VIEW_ALLOWED)) {
+      return [];
+    }
+
+    return $this->visibility->among(array_values($imageIds));
   }
 }

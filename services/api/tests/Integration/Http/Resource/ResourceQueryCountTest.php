@@ -7,6 +7,7 @@ namespace Tests\Integration\Http\Resource;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\TestWith;
 use Slink\Resource\Domain\Repository\ResourceRepositoryInterface;
 use Symfony\Bridge\Doctrine\Middleware\Debug\DebugDataHolder;
 use Tests\Integration\Http\DrivesContracts;
@@ -111,5 +112,29 @@ final class ResourceQueryCountTest extends HttpTestCase {
 
     self::assertNotSame([], $queries);
     self::assertSame([], \array_filter($queries, static fn (string $sql): bool => \str_contains($sql, '"image"')));
+  }
+
+  #[Test]
+  #[Group('sc-1723')]
+  #[TestWith(['/api/feeds/%s/items?limit=1'])]
+  #[TestWith(['/api/collection/%s/items?limit=1'])]
+  public function aPublishedCollectionRunsTheSameQueriesForAnyNumberOfForeignImages(string $path): void {
+    $this->seed();
+    $this->setAccessSettings(['allowUnauthenticatedAccess' => true]);
+    $collectionId = $this->createCollection($this->ownerToken);
+    $this->addImageToCollection($this->ownerToken, $collectionId, $this->uploadImage($this->ownerToken, false));
+    $this->addToExplore($this->ownerToken, $collectionId);
+    $read = fn (): array => $this->queriesOf(
+      fn () => self::assertCount(1, $this->rows(\sprintf($path, $collectionId))),
+    );
+
+    $this->seedCollectionItem($collectionId, $this->uploadImage($this->nonOwnerToken, false));
+    $single = $read();
+
+    for ($index = 0; $index < 3; $index++) {
+      $this->seedCollectionItem($collectionId, $this->uploadImage($this->nonOwnerToken, false));
+    }
+
+    self::assertCount(\count($single), $read());
   }
 }

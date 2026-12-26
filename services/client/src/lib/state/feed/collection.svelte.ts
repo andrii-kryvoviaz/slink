@@ -35,13 +35,10 @@ export class Collection {
     description: 0,
   });
   private readonly query: Query<CollectionResponse>;
-  private readonly drop = mutation(async ({ id: itemId }: { id: string }) => {
-    const row = this.feed.get(itemId);
-    const collection = this.current;
-    if (row?.resource?.type === 'image' && collection)
-      await this.images.collection(itemId, collection, false);
-    else await this.shared.detach(this.id, itemId);
-  }).pipe(
+  private readonly drop = mutation(
+    ({ id, collection }: { id: string; collection: CollectionResponse }) =>
+      this.images.collection(id, collection, false),
+  ).pipe(
     key(({ id }) => id),
     success((_, { id }) => this.feed.remove([id])),
   );
@@ -89,9 +86,10 @@ export class Collection {
   }
 
   async remove(itemId: string) {
-    if (this.drop.has(itemId)) return;
+    const collection = this.current;
+    if (!collection || this.drop.has(itemId)) return;
     try {
-      await this.drop({ id: itemId });
+      await this.drop({ id: itemId, collection });
     } catch (error) {
       if (!this.signal.aborted)
         printErrorsAsToastMessage(

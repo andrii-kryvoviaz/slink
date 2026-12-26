@@ -50,16 +50,31 @@ const media = shared.extend({
   type: z.enum(['image', 'video']),
   media: file,
 });
-const album = shared.extend({ type: z.literal('collection'), collection });
+const album = shared.extend({
+  type: z.literal('collection'),
+  bookmarkCount: z.number().default(0),
+  collection,
+});
 
 export const resource = z.discriminatedUnion('type', [media, album]);
+export const revision = z.discriminatedUnion('type', [
+  media,
+  album.extend({ collection: collection.partial({ itemCount: true }) }),
+]);
 export const unavailable = z.object({ id, type: z.string() });
 
 export type ResourceItem = z.infer<typeof resource>;
-export type ImageItem = z.infer<typeof media>;
+export type MediaItem = z.infer<typeof media>;
+export type CollectionItem = Extract<ResourceItem, { type: 'collection' }>;
 export type UnavailableItem = z.infer<typeof unavailable>;
 
 export const isResource = (
   item: ResourceItem | UnavailableItem,
 ): item is ResourceItem => 'owner' in item;
+
+export const hasMedia = (
+  item: ResourceItem | UnavailableItem,
+): item is MediaItem & { type: 'image' } =>
+  isResource(item) && item.type === 'image';
+
 export const mediaListing = feed(media);

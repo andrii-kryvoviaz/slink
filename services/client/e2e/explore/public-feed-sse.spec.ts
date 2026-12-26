@@ -513,21 +513,17 @@ test.describe('Public feed SSE', () => {
       const image = data.find(({ resource }) => resource.id === imageId);
       expect(image).toBeDefined();
       const resource = image!.resource;
-      const name = 'Ignored collection';
+      const name = 'Ignored video';
       const description = 'Rendered from the live event';
       const events = [
         {
           event: 'resource_added',
           item: { ...image!, id: crypto.randomUUID(), resource: undefined },
           resource: {
-            type: 'collection',
+            ...resource,
+            type: 'video',
             id: crypto.randomUUID(),
-            owner: resource.owner,
-            isPublic: true,
-            views: 0,
-            createdAt: resource.createdAt,
-            bookmarkCount: 0,
-            collection: { name, itemCount: 1, coverUrl: resource.media.url },
+            description: name,
           },
         },
         {
@@ -577,8 +573,8 @@ test.describe('Public feed SSE', () => {
   );
 
   test(
-    'reads only images for Explore while a collection is in the feed',
-    { tag: ['@serial', '@sc-1223'] },
+    'lists a published collection beside the images of the feed',
+    { tag: ['@serial', '@sc-1223', '@sc-1723'] },
     async ({ page, actor, explorePage }) => {
       const owner = await actor('owner');
       const imageId = await owner.content.uploadImage({ isPublic: true });
@@ -593,9 +589,10 @@ test.describe('Public feed SSE', () => {
         );
         await explorePage.open();
         const { searchParams } = new URL((await listing).url());
-        expect(searchParams.getAll('type[]')).toEqual(['image']);
+        expect(searchParams.getAll('type[]')).toEqual([]);
         await expect(explorePage.cardFor(imageId)).toBeVisible();
-        await expect(page.getByText(name)).toHaveCount(0);
+        await expect(explorePage.collectionLink(collectionId)).toBeVisible();
+        await expect(page.getByText(name).first()).toBeVisible();
       } finally {
         await owner.content.setMediaVisibility([collectionId], false);
       }

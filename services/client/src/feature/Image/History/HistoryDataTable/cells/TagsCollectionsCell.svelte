@@ -2,10 +2,10 @@
   import { ImageCollectionList } from '@slink/feature/Collection';
   import { ImageTagList } from '@slink/feature/Tag';
 
-  import type { ImageItem } from '@slink/api/Response';
+  import type { MediaItem } from '@slink/api/Response';
 
   interface Props {
-    item: ImageItem;
+    item: MediaItem;
   }
 
   let { item }: Props = $props();

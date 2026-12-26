@@ -84,7 +84,7 @@ export class ContentApi {
   }
 
   private explore(limit: number): string {
-    return `/api/feeds/explore/items?type[]=image&limit=${limit}`;
+    return `/api/feeds/explore/items?limit=${limit}`;
   }
 
   private async ids(path: string): Promise<string[]> {
@@ -202,6 +202,10 @@ export class ContentApi {
     });
 
     return data?.id ?? data?.data?.id ?? data;
+  }
+
+  async renameCollection(id: string, name: string): Promise<void> {
+    await this.http.request('PATCH', '/api/collection', { id, name });
   }
 
   async deleteCollection(

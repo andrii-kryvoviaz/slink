@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Slink\Collection\Application\Query\GetCollectionCover;
 
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Slink\Collection\Application\Query\GetCollectionCover\GetCollectionCoverHandler;
@@ -12,7 +13,6 @@ use Slink\Feed\Domain\Repository\ItemRepositoryInterface;
 use Slink\Collection\Domain\Repository\CollectionRepositoryInterface;
 use Slink\Collection\Domain\Service\CollectionCoverGeneratorInterface;
 use Slink\Collection\Infrastructure\ReadModel\View\CollectionView;
-use Slink\Shared\Domain\Exception\ForbiddenException;
 use Slink\Shared\Domain\Exception\NotFoundException;
 use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 
@@ -57,7 +57,8 @@ final class GetCollectionCoverHandlerTest extends TestCase {
   }
 
   #[Test]
-  public function itThrowsForbiddenExceptionWhenUserIsNotOwner(): void {
+  #[Group('sc-1723')]
+  public function itThrowsNotFoundExceptionWhenTheCollectionMayNotBeViewed(): void {
     $collectionId = 'collection-id';
     $ownerId = 'owner-id';
     $userId = 'other-user-id';
@@ -83,7 +84,7 @@ final class GetCollectionCoverHandlerTest extends TestCase {
 
     $query = new GetCollectionCoverQuery($collectionId);
 
-    $this->expectException(ForbiddenException::class);
+    $this->expectException(NotFoundException::class);
 
     ($handler)($query, $userId);
   }

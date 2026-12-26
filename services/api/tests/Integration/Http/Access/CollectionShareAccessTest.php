@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Integration\Http\Access;
 
 use Doctrine\ORM\EntityManagerInterface;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Slink\Share\Domain\Repository\ShareRepositoryInterface;
 use Tests\Integration\Http\HttpTestCase;
@@ -66,13 +67,14 @@ final class CollectionShareAccessTest extends HttpTestCase {
   }
 
   #[Test]
-  public function anonymousIsUnauthorizedForSharedCollectionWhenFlagOn(): void {
+  #[Group('sc-1723')]
+  public function sharedCollectionIsHiddenFromAnonymousWhenFlagOn(): void {
     $this->setAccessSettings(['requireAuthForCollectionShares' => true]);
     $this->bootActors();
     $collection = $this->sharedCollection();
 
-    self::assertSame(401, $this->apiRequest('GET', $this->url($collection)));
-    self::assertSame(401, $this->apiRequest('GET', $this->url($collection) . '/download'));
+    self::assertSame(404, $this->apiRequest('GET', $this->url($collection)));
+    self::assertSame(404, $this->apiRequest('GET', $this->url($collection) . '/download'));
   }
 
   #[Test]

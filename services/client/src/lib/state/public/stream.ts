@@ -1,7 +1,7 @@
 import { ApiClient } from '@slink/api';
 
 import type { FeedItem, ResourceItem } from '@slink/api/Response';
-import { key } from '@slink/api/Response/Feed/FeedResponse';
+import { type Placement, key } from '@slink/api/Response/Feed/FeedResponse';
 import { change } from '@slink/api/Response/Image/Event';
 
 import { ImageFeedEventType } from '@slink/lib/enum/ImageFeedEventType';
@@ -17,33 +17,22 @@ import type { SearchFilter } from '@slink/utils/url';
 
 import { older, read } from './window';
 
-export const types: readonly ResourceItem['type'][] = ['image'];
-
 function list({ limit, cursor }: Pick<Query, 'limit' | 'cursor'>) {
-  return ApiClient.feed.getItems('explore', {
-    limit,
-    cursor,
-    type: types,
-  });
+  return ApiClient.feed.getItems('explore', { limit, cursor });
 }
 
-const changes = change.transform((message): Change<FeedItem, ResourceItem> => {
+const changes = change.transform((message): Change<Placement, ResourceItem> => {
   if (message.event === ImageFeedEventType.Removed) {
-    return { id: message.resource.id, remove: true };
+    return { id: message.resource.id };
   }
   const { resource } = message;
-  if (!types.includes(resource.type)) return { id: resource.id };
-  if (message.event === ImageFeedEventType.Added && message.item) {
-    return {
-      id: resource.id,
-      value: resource,
-      item: { ...message.item, resource },
-    };
+  if (message.event === ImageFeedEventType.Added) {
+    return { id: resource.id, value: resource, item: message.item };
   }
   return { id: resource.id, value: resource };
 });
 
-const catchup: Catchup<FeedItem, SearchFilter, FeedItem> = async (
+const catchup: Catchup<FeedItem, SearchFilter, Placement> = async (
   feed,
   arrivals,
   { sync, signal },
@@ -90,7 +79,7 @@ const catchup: Catchup<FeedItem, SearchFilter, FeedItem> = async (
   }
 };
 
-export const stream = live<FeedItem, SearchFilter, ResourceItem, FeedItem>(
+export const stream = live<FeedItem, SearchFilter, ResourceItem, Placement>(
   topics.explore,
   changes,
   catchup,

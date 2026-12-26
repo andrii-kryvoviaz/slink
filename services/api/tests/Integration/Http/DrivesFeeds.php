@@ -118,7 +118,7 @@ trait DrivesFeeds {
     ));
   }
 
-  private function coverOf(string $token, string $collectionId): string {
+  private function coverOf(?string $token, string $collectionId): string {
     $this->database();
     $status = $this->apiRequest('GET', \sprintf('/api/collection/%s/cover', $collectionId), $token);
     self::assertSame(200, $status);
@@ -139,7 +139,7 @@ trait DrivesFeeds {
   /**
    * @return list<string>
    */
-  private function zippedFiles(string $token, string $collectionId): array {
+  private function zippedFiles(?string $token, string $collectionId): array {
     $this->database();
     $status = $this->apiRequest('GET', \sprintf('/api/collection/%s/download', $collectionId), $token);
     self::assertSame(200, $status);

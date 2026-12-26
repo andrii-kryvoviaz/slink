@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Integration\Http\Access;
 
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\Integration\Http\HttpTestCase;
 
@@ -43,7 +44,8 @@ final class CrossCuttingAccessTest extends HttpTestCase {
   }
 
   #[Test]
-  public function togglingCollectionShareFlagDeniesAnonymousCollectionWith401(): void {
+  #[Group('sc-1723')]
+  public function togglingCollectionShareFlagDeniesAnonymousCollectionWith404(): void {
     $this->setAccessSettings(['requireAuthForCollectionShares' => false]);
     $this->bootActors();
 
@@ -56,7 +58,7 @@ final class CrossCuttingAccessTest extends HttpTestCase {
     self::assertSame(200, $this->apiRequest('GET', \sprintf('/api/collection/%s', $collection)));
 
     $this->setAccessSettings(['requireAuthForCollectionShares' => true]);
-    self::assertSame(401, $this->apiRequest('GET', \sprintf('/api/collection/%s', $collection)));
+    self::assertSame(404, $this->apiRequest('GET', \sprintf('/api/collection/%s', $collection)));
   }
 
   #[Test]

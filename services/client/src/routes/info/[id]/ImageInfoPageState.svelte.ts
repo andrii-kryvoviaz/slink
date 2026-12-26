@@ -1,7 +1,7 @@
 import type { ImageFilter, ImageParams } from '@slink/feature/Image';
 
 import type { Tag } from '@slink/api/Resources/TagResource';
-import type { ImageItem, ResourceItem } from '@slink/api/Response';
+import type { MediaItem, ResourceItem } from '@slink/api/Response';
 import type { CollectionReference } from '@slink/api/Response/Collection/CollectionResponse';
 
 import { use } from '@slink/lib/state';
@@ -145,7 +145,7 @@ export class ImageInfoPageState {
     });
   }
 
-  get tile(): Pick<ImageItem, 'type' | 'media'> {
+  get tile(): Pick<MediaItem, 'type' | 'media'> {
     const { fileName, alt, mimeType, width, height, size } = this.image;
     const url = PreviewUrl.image(fileName, {
       width: 1600,

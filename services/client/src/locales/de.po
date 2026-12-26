@@ -892,12 +892,14 @@ msgstr "Kopiert!"
 #: src/feature/Image/Actions/ImageVisibilityAction/ImageVisibilityAction.svelte
 #: src/feature/Image/Actions/ImageVisibilityAction/ImageVisibilityAction.svelte
 #: src/feature/Image/History/HistoryActionsMenu.svelte
+#: src/routes/collection/[id]/Collection.svelte
 msgid "Make private"
 msgstr "Privat machen"
 
 #: src/feature/Image/Actions/ImageVisibilityAction/ImageVisibilityAction.svelte
 #: src/feature/Image/Actions/ImageVisibilityAction/ImageVisibilityAction.svelte
 #: src/feature/Image/History/HistoryActionsMenu.svelte
+#: src/routes/collection/[id]/Collection.svelte
 msgid "Make public"
 msgstr "Öffentlich machen"
 
@@ -1072,7 +1074,7 @@ msgstr "Vorheriger Beitrag"
 msgid "Next post"
 msgstr "Nächster Beitrag"
 
-#. 0: image.attributes.views
+#. 0: image.views
 #: src/feature/Image/PostViewer/PostViewerSidebar.svelte
 msgid "<0/> {0} views"
 msgstr "<0/> {0} Aufrufe"
@@ -5096,11 +5098,11 @@ msgstr "SSO-Anbieter bearbeiten"
 msgid "FAQ"
 msgstr "FAQ"
 
-#: src/lib/auth/sso.language.ts
 #: src/lib/utils/i18n/messages/api.language.ts
 msgid "This was changed by someone else. Reload and try again."
 msgstr "Dies wurde von jemand anderem geändert. Bitte laden Sie die Seite neu und versuchen Sie es erneut."
 
+#: src/lib/auth/sso.language.ts
 #: src/lib/utils/i18n/messages/api.language.ts
 #: src/routes/profile/(auth)/sso/callback/+page.server.ts
 msgid "Sign-in could not be completed. Please start again."
@@ -5121,6 +5123,13 @@ msgstr "Der Zugriff wurde nicht gewährt. Bitte versuchen Sie es erneut und erla
 #: src/feature/Settings/ImageSettings/ImageSettings.svelte
 msgid "New uploads are added to Explore automatically, and their owners cannot remove them. Images that are already private stay private until their owner publishes them."
 msgstr "Neue Uploads werden automatisch zu „Entdecken“ hinzugefügt, und ihre Besitzer können sie nicht entfernen. Bereits private Bilder bleiben privat, bis ihr Besitzer sie veröffentlicht."
+
+#: src/feature/Image/Explore/ExploreGridView/ExploreGridView.svelte
+#: src/feature/Image/Explore/ExploreListView/ExploreListView.svelte
+msgid "# item"
+msgid_plural "# items"
+msgstr[0] "# Element"
+msgstr[1] "# Elemente"
 
 #: src/routes/profile/(auth)/sso/link/[id]/+page.svelte
 #: src/routes/profile/(auth)/sso/link/[id]/+page.svelte

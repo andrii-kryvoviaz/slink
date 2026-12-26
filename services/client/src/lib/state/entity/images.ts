@@ -5,7 +5,7 @@ import { SvelteMap, SvelteSet } from 'svelte/reactivity';
 import { NotFoundException } from '@slink/api/Exceptions';
 import type {
   CollectionResponse,
-  ImageItem,
+  MediaItem,
   ResourceItem,
 } from '@slink/api/Response';
 import type { CollectionReference } from '@slink/api/Response/Collection/CollectionResponse';
@@ -48,7 +48,7 @@ function membership<Value>(
 type Edit = { id: string; attributes: Details; admin: boolean };
 
 function patch({ description, alt }: Details) {
-  const changes: DeepPartial<ImageItem> = {};
+  const changes: DeepPartial<MediaItem> = {};
   if (description !== undefined) changes.description = description;
   if (alt !== undefined) changes.media = { alt };
   return changes;

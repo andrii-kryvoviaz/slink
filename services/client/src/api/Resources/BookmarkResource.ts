@@ -1,4 +1,4 @@
-import { AbstractResource } from '@slink/api/AbstractResource';
+import { AbstractResource, type Page } from '@slink/api/AbstractResource';
 import {
   type BookmarkStatusResponse,
   bookmarked,
@@ -24,22 +24,8 @@ export class BookmarkResource extends AbstractResource {
     });
   }
 
-  public getUserBookmarks(limit: number = 10, cursor?: string) {
-    const searchParams = new URLSearchParams({
-      limit: limit.toString(),
-    });
-
-    if (cursor) {
-      searchParams.append('cursor', cursor);
-    }
-
-    return this.get(`/bookmarks?${searchParams.toString()}`, {
-      response: bookmarks,
-    });
-  }
-
-  public followBookmarks(next: string, limit: number) {
-    return this.follow(next, limit, bookmarks);
+  public getUserBookmarks(page: Page) {
+    return this.page('/bookmarks', page, bookmarks);
   }
 
   public getImageBookmarkers(

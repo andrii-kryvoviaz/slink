@@ -11,13 +11,12 @@
 
   import Icon from '@iconify/svelte';
 
+  import type { MediaItem } from '@slink/api/Response';
+
   import { account } from '@slink/lib/auth/account.svelte';
   import { features } from '@slink/lib/settings';
   import { use } from '@slink/lib/state';
-  import {
-    type MediaItem,
-    Viewer,
-  } from '@slink/lib/state/PostViewerState.svelte';
+  import { Viewer } from '@slink/lib/state/PostViewerState.svelte';
 
   import CommentsSkeleton from './CommentsSkeleton.svelte';
   import PostViewerDescription from './PostViewerDescription.svelte';
@@ -60,12 +59,10 @@
           <Icon icon="heroicons:eye" class="w-3 h-3 mr-1" />
           {image.views}
         </Badge>
-        {#if 'media' in image}
-          <Badge variant="glass" size="xs">
-            <Icon icon="heroicons:photo" class="w-3 h-3 mr-1" />
-            {image.media.width}×{image.media.height}
-          </Badge>
-        {/if}
+        <Badge variant="glass" size="xs">
+          <Icon icon="heroicons:photo" class="w-3 h-3 mr-1" />
+          {image.media.width}×{image.media.height}
+        </Badge>
       </div>
     </div>
 
@@ -75,25 +72,21 @@
           <Icon icon="heroicons:eye" class="w-3.5 h-3.5 mr-1.5" />
           {image.views} views
         </Badge>
-        {#if 'media' in image}
-          <Badge variant="glass" size="sm" class="whitespace-nowrap">
-            <Icon icon="heroicons:photo" class="w-3.5 h-3.5 mr-1.5" />
-            {image.media.width}×{image.media.height}
-          </Badge>
-        {/if}
+        <Badge variant="glass" size="sm" class="whitespace-nowrap">
+          <Icon icon="heroicons:photo" class="w-3.5 h-3.5 mr-1.5" />
+          {image.media.width}×{image.media.height}
+        </Badge>
       </div>
       <div class="flex items-center gap-2 shrink-0">
         <Toolbar.Root>
-          {#if 'media' in image}
-            <DownloadButton
-              imageUrl={image.media.url}
-              fileName={image.media.fileName}
-              size="md"
-              variant="toolbar"
-              tooltipVariant="dark"
-            />
-          {/if}
-          {#if image.type === 'image' && account.is(image.owner.id)}
+          <DownloadButton
+            imageUrl={image.media.url}
+            fileName={image.media.fileName}
+            size="md"
+            variant="toolbar"
+            tooltipVariant="dark"
+          />
+          {#if account.is(image.owner.id)}
             <Toolbar.Separator />
             <CopyLinkButton
               image={{ id: image.id, fileName: image.media.fileName }}
@@ -116,7 +109,7 @@
       </div>
     </div>
 
-    {#if features.licensing && image.type === 'image' && image.media.license}
+    {#if features.licensing && image.media.license}
       <div class="mt-4 text-right">
         <LicenseInfo license={image.media.license} size="sm" variant="text" />
       </div>

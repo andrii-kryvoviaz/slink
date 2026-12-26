@@ -11,7 +11,7 @@ import type { ColumnDef } from '@tanstack/table-core';
 
 import { bytesToSize } from '#lib/utils/bytesConverter.js';
 
-import type { ImageItem } from '@slink/api/Response';
+import type { MediaItem } from '@slink/api/Response';
 
 import type { Selection } from '@slink/lib/state/core/selection.svelte';
 
@@ -23,9 +23,9 @@ import HistoryThumbnailCell from './cells/HistoryThumbnailCell.svelte';
 import TagsCollectionsCell from './cells/TagsCollectionsCell.svelte';
 
 export function createHistoryColumns(
-  selection: Selection<ImageItem>,
-  getItems: () => ImageItem[],
-): ColumnDef<DataTableFeatures, ImageItem>[] {
+  selection: Selection<MediaItem>,
+  getItems: () => MediaItem[],
+): ColumnDef<DataTableFeatures, MediaItem>[] {
   return [
     {
       id: 'select',

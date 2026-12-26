@@ -66,38 +66,40 @@ test.describe(
   'Order of live rows on Explore',
   { tag: ['@serial', '@sc-1713'] },
   () => {
-    test('a published collection adds nothing to the read of a published image', async ({
-      page,
-      actor,
-      explorePage,
-      layoutControls,
-    }) => {
-      const owner = await actor('owner');
-      const before = await fill(owner);
-      await list(layoutControls);
-      const held = await hold(explorePage);
-      await shows(explorePage, before);
-      const stream = await record(explorePage);
-      const added = await owner.content.uploadImage({ isPublic: true });
-      const image = await stream.waitForEvent(topic, isAdded(added));
-      const { media, ...shared } = image.resource;
-      const collection = {
-        ...image,
-        item: { ...image.item, id: crypto.randomUUID() },
-        resource: {
-          ...shared,
-          id: crypto.randomUUID(),
-          type: 'collection',
-          collection: { name: 'Not listed', itemCount: 1, coverUrl: media.url },
-        },
-      };
-      const requests = captureListingRequests(page);
+    test(
+      'a collection and an image published together are listed in feed order',
+      { tag: '@sc-1723' },
+      async ({ page, actor, explorePage, layoutControls }) => {
+        const owner = await actor('owner');
+        const before = await fill(owner);
+        const collection = await owner.content.createCollection({
+          name: 'Listed between images',
+        });
+        await list(layoutControls);
+        const held = await hold(explorePage);
+        await shows(explorePage, before);
+        const stream = await record(explorePage);
 
-      await deliver(held, [collection, image]);
+        try {
+          await owner.content.setMediaVisibility([collection], true);
+          const image = await owner.content.uploadImage({ isPublic: true });
+          const events = [
+            await stream.waitForEvent(topic, isAdded(collection)),
+            await stream.waitForEvent(topic, isAdded(image)),
+          ];
+          const requests = captureListingRequests(page);
 
-      await shows(explorePage, [added, ...before]);
-      expect(sizes(requests)).toEqual([2]);
-    });
+          await deliver(held, events);
+
+          await shows(explorePage, [image, collection, ...before]);
+          expect(Math.max(0, ...sizes(requests))).toBeLessThanOrEqual(
+            limits.page,
+          );
+        } finally {
+          await owner.content.setMediaVisibility([collection], false);
+        }
+      },
+    );
 
     test('a catch-up keeps the last row when a newer one of the same second has a lower item id', async ({
       actor,

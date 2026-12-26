@@ -15,10 +15,12 @@ use Slink\Feed\Domain\Enum\FeedType;
 use Slink\Feed\Domain\Feed;
 use Slink\Feed\Domain\Item;
 use Slink\Feed\Domain\Repository\ItemRepositoryInterface;
+use Slink\Feed\Domain\ValueObject\Audience;
 use Slink\Feed\Domain\ValueObject\FeedItemFilter;
 use Slink\Feed\Domain\ValueObject\ItemCursor;
 use Slink\Image\Infrastructure\ReadModel\View\ImageView;
 use Slink\Resource\Domain\Enum\ResourceType;
+use Slink\Resource\Infrastructure\ReadModel\View\ResourceView;
 use Slink\Shared\Domain\ValueObject\ID;
 use Slink\Shared\Infrastructure\Pagination\CursorPaginationTrait;
 use Slink\Shared\Infrastructure\Persistence\ReadModel\AbstractRepository;
@@ -27,6 +29,7 @@ use Slink\User\Domain\Enum\UserStatus;
 
 final class ItemRepository extends AbstractRepository implements ItemRepositoryInterface {
   use CursorPaginationTrait;
+  use Listed;
   use Search;
 
   static protected function entityClass(): string {
@@ -142,7 +145,7 @@ final class ItemRepository extends AbstractRepository implements ItemRepositoryI
     ));
   }
 
-  public function getCollectionItemsByCursor(string $collectionId, int $limit, ?string $cursor = null): Paginator {
+  public function getCollectionItemsByCursor(string $collectionId, int $limit, ?string $cursor = null, ?Audience $audience = null): Paginator {
     $qb = $this->createQueryBuilder('i')
       ->addSelect('r')
       ->join('i.resource', 'r')
@@ -152,6 +155,8 @@ final class ItemRepository extends AbstractRepository implements ItemRepositoryI
       ->addOrderBy('i.uuid', 'DESC')
       ->setMaxResults($limit + 1);
 
+    $this->admit($qb, $audience);
+
     if ($cursor) {
       $this->applyCursorPagination($qb, $cursor, 'addedAt', 'desc', 'uuid', 'i');
     }
@@ -159,18 +164,21 @@ final class ItemRepository extends AbstractRepository implements ItemRepositoryI
     return new Paginator($qb->getQuery(), false);
   }
 
-  public function countCollectionItems(string $collectionId): int {
-    return $this->countByCollectionId($collectionId);
+  public function countCollectionItems(string $collectionId, ?Audience $audience = null): int {
+    $qb = $this->createQueryBuilder('i')
+      ->select('COUNT(i.uuid)')
+      ->leftJoin('i.resource', 'r')
+      ->where('IDENTITY(i.root) = :collectionId')
+      ->andWhere('i.resource IS NOT NULL')
+      ->setParameter('collectionId', $collectionId);
+
+    $this->admit($qb, $audience);
+
+    return (int) $qb->getQuery()->getSingleScalarResult();
   }
 
   public function countByCollectionId(string $collectionId): int {
-    return (int) $this->createQueryBuilder('i')
-      ->select('COUNT(i.uuid)')
-      ->where('IDENTITY(i.root) = :collectionId')
-      ->andWhere('i.resource IS NOT NULL')
-      ->setParameter('collectionId', $collectionId)
-      ->getQuery()
-      ->getSingleScalarResult();
+    return $this->countCollectionItems($collectionId);
   }
 
   public function existsByCollectionId(string $collectionId): bool {
@@ -186,19 +194,23 @@ final class ItemRepository extends AbstractRepository implements ItemRepositoryI
     return (bool) $result;
   }
 
-  public function countByCollectionIds(array $collectionIds): array {
+  public function countByCollectionIds(array $collectionIds, ?Audience $audience = null): array {
     if (empty($collectionIds)) {
       return [];
     }
 
-    $results = $this->createQueryBuilder('i')
+    $qb = $this->createQueryBuilder('i')
       ->select('IDENTITY(i.root) AS collectionId, COUNT(i.uuid) AS itemCount')
+      ->leftJoin('i.resource', 'r')
       ->where('IDENTITY(i.root) IN (:collectionIds)')
       ->andWhere('i.resource IS NOT NULL')
       ->setParameter('collectionIds', $collectionIds)
-      ->groupBy('i.root')
-      ->getQuery()
-      ->getResult();
+      ->groupBy('i.root');
+
+    $this->excludeDeletedOwners($qb);
+    $this->admit($qb, $audience);
+
+    $results = $qb->getQuery()->getResult();
 
     $counts = [];
     foreach ($results as $row) {
@@ -350,18 +362,22 @@ final class ItemRepository extends AbstractRepository implements ItemRepositoryI
       ->getSingleScalarResult();
   }
 
-  public function countByFeedIds(array $feedIds): array {
+  public function countByFeedIds(array $feedIds, ?Audience $audience = null): array {
     if ($feedIds === []) {
       return [];
     }
 
-    $results = $this->createQueryBuilder('i')
+    $qb = $this->createQueryBuilder('i')
       ->select('IDENTITY(i.feed) AS feedId, COUNT(i.uuid) AS itemCount')
+      ->leftJoin('i.resource', 'r')
       ->where('IDENTITY(i.feed) IN (:feedIds)')
       ->setParameter('feedIds', $feedIds)
-      ->groupBy('i.feed')
-      ->getQuery()
-      ->getResult();
+      ->groupBy('i.feed');
+
+    $this->excludeDeletedOwners($qb);
+    $this->admit($qb, $audience);
+
+    $results = $qb->getQuery()->getResult();
 
     $counts = [];
     foreach ($results as $row) {
@@ -375,11 +391,11 @@ final class ItemRepository extends AbstractRepository implements ItemRepositoryI
     $qb = $this->createQueryBuilder('i')
       ->leftJoin('i.resource', 'r')
       ->leftJoin('i.group', 'g')
-      ->leftJoin('r.user', 'u')
       ->where('IDENTITY(i.feed) = :feedId')
-      ->andWhere('(r.user IS NULL OR u.status != :ownerStatus)')
-      ->setParameter('feedId', $feed->getUuid())
-      ->setParameter('ownerStatus', UserStatus::Deleted);
+      ->setParameter('feedId', $feed->getUuid());
+
+    $this->excludeDeletedOwners($qb);
+    $this->admit($qb, $filter->audience);
 
     if ($filter->types !== []) {
       $qb->andWhere('r.type IN (:types)')
@@ -387,11 +403,41 @@ final class ItemRepository extends AbstractRepository implements ItemRepositoryI
     }
 
     if ($filter->searchTerm !== null && $filter->searchTerm !== '') {
-      $qb->leftJoin(ImageView::class, 'img', 'WITH', 'img.uuid = r.uuid');
-      $this->applySearch($qb, $filter->searchTerm, $filter->searchBy, 'u', 'img.attributes.description');
+      $qb->leftJoin(ImageView::class, 'img', 'WITH', 'img.uuid = r.uuid')
+        ->leftJoin(CollectionView::class, 'col', 'WITH', 'col.uuid = r.uuid');
+      $this->applySearch($qb, $filter->searchTerm, $filter->searchBy, 'u', 'img.attributes.description', 'col.name', 'col.description');
     }
 
     return $qb;
+  }
+
+  private function excludeDeletedOwners(QueryBuilder $qb): void {
+    $qb->leftJoin('r.user', 'u')
+      ->andWhere('(r.user IS NULL OR u.status != :ownerStatus)')
+      ->setParameter('ownerStatus', UserStatus::Deleted);
+  }
+
+  private function admit(QueryBuilder $qb, ?Audience $audience): void {
+    if ($audience === null) {
+      return;
+    }
+
+    $admitted = ['i.resource IS NULL', 'IDENTITY(i.addedBy) = IDENTITY(r.user)'];
+
+    if ($audience->viewerId !== null) {
+      $admitted[] = 'IDENTITY(r.user) = :viewerId';
+      $admitted[] = sprintf(
+        'EXISTS (SELECT owned.uuid FROM %s owned WHERE owned.uuid = IDENTITY(i.root) AND IDENTITY(owned.user) = :viewerId)',
+        ResourceView::class,
+      );
+      $qb->setParameter('viewerId', $audience->viewerId);
+    }
+
+    if ($audience->explore) {
+      $admitted[] = $this->listed('r');
+    }
+
+    $qb->andWhere($qb->expr()->orX(...$admitted));
   }
 
   private function applyFeedCursor(QueryBuilder $qb, string $field, ItemCursor $cursor): void {

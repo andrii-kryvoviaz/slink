@@ -4,35 +4,20 @@
     CollectionItemDropdown,
     CollectionViewPreferences,
   } from '@slink/feature/Collection';
-  import {
-    CardActionsOverlay,
-    DimensionsBadge,
-    LicenseInfo,
-    PostViewer,
-    ViewCountBadge,
-  } from '@slink/feature/Image';
-  import {
-    imageCardVariants,
-    interactive,
-  } from '@slink/feature/Image/ImageView.theme';
-  import MediaTrigger from '@slink/feature/Image/Trigger.svelte';
+  import { MediaCard, PostViewer } from '@slink/feature/Image';
   import { EmptyState, GhostGrid, Masonry, Title } from '@slink/feature/Layout';
   import { ExploreSkeleton } from '@slink/feature/Layout';
-  import { Tile } from '@slink/feature/Resource';
   import * as Share from '@slink/feature/Share';
   import { Share as Sharing } from '@slink/feature/Share/State/State.svelte';
-  import {
-    EditableText,
-    ExpandableText,
-    FormattedDate,
-  } from '@slink/feature/Text';
-  import { UserAvatar } from '@slink/feature/User';
+  import { EditableText, FormattedDate } from '@slink/feature/Text';
   import * as Feed from '@slink/feeds/core';
   import { BackLink } from '@slink/ui/components/back-link';
   import { Button } from '@slink/ui/components/button';
 
   import Icon from '@iconify/svelte';
-  import { fade, fly } from 'svelte/transition';
+  import { fade } from 'svelte/transition';
+
+  import { hasMedia } from '@slink/api/Response/Resource/ResourceResponse';
 
   import { intersect } from '@slink/lib/actions/intersect';
   import { account } from '@slink/lib/auth/account.svelte';
@@ -55,10 +40,10 @@
   const state = new Collection(data, feed);
   const collection = $derived(state.current);
   const isOwner = $derived(account.is(collection?.userId));
-  const tiles = $derived(feed.items.filter(({ resource }) => resource));
-  const hasMedia = $derived(feed.pages.total > 0);
+  const tiles = $derived(feed.items.flatMap(({ resource }) => resource ?? []));
 
   const collections = use(Collections);
+  const { setPublic } = collections.item(() => data.collectionId);
   const share = use(Sharing, {
     fetchShare: () => collections.share(data.collectionId),
     initial: data.collection?.sharing ?? null,
@@ -85,11 +70,7 @@
   </div>
 {/snippet}
 
-<Feed.Viewer
-  {feed}
-  media={(row) => row.resource}
-  unavailable={state.unavailable}
->
+<Feed.Viewer {feed} unavailable={state.unavailable}>
   {#if state.unavailable}
     <Title name="Collection" />
     <main class="min-h-full">
@@ -123,7 +104,7 @@
 
           {#if collection}
             <div
-              class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between"
+              class="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between"
             >
               <div class="min-w-0 flex-1">
                 <div class="flex items-center gap-3">
@@ -184,7 +165,7 @@
                   </p>
                 {/if}
               </div>
-              <div class="shrink-0 h-10 flex items-center gap-2">
+              <div class="shrink-0 min-h-10 flex flex-wrap items-center gap-2">
                 {#if isOwner}
                   <Button
                     variant="glass"
@@ -195,6 +176,33 @@
                   >
                     <Icon icon="ph:plus" class="h-4 w-4" />
                     Add images
+                  </Button>
+                  <Button
+                    variant="glass"
+                    size="sm"
+                    rounded="full"
+                    class="flex flex-row gap-2"
+                    loading={setPublic.pending}
+                    onclick={() => setPublic(!collection.isPublic)}
+                    aria-label={collection.isPublic
+                      ? 'Make private'
+                      : 'Make public'}
+                  >
+                    {#snippet leftIcon()}
+                      <Icon
+                        icon={collection.isPublic
+                          ? 'lucide:eye'
+                          : 'lucide:eye-off'}
+                        class="h-4 w-4"
+                      />
+                    {/snippet}
+                    <span class="hidden lg:inline">
+                      {#if collection.isPublic}
+                        Make private
+                      {:else}
+                        Make public
+                      {/if}
+                    </span>
                   </Button>
                   <Share.Provider state={share}>
                     <Share.Popover
@@ -227,7 +235,9 @@
                               />
                             {/if}
                           {/snippet}
-                          {share.isInitialized ? 'Manage' : 'Share'}
+                          <span class="hidden lg:inline">
+                            {share.isInitialized ? 'Manage' : 'Share'}
+                          </span>
                         </Button>
                       {/snippet}
 
@@ -260,7 +270,7 @@
                     </Share.Popover>
                   </Share.Provider>
                 {/if}
-                {#if hasMedia}
+                {#if feed.pages.total > 0}
                   <CollectionDownloadButton collectionId={data.collectionId} />
                 {/if}
                 <CollectionViewPreferences
@@ -333,108 +343,25 @@
           {/snippet}
           <div class="contents" inert={feed.replacing}>
             <Masonry items={tiles}>
-              {#snippet itemTemplate(item)}
-                {#if item.resource?.type === 'image'}
-                  {@const image = item.resource}
-                  <div
-                    in:fly={{
-                      y: 20,
-                      duration: 300,
-                      delay: Math.random() * 100,
-                    }}
-                    class={imageCardVariants({
-                      border: 'token',
-                      class: interactive,
-                    })}
-                    data-slot="media-card"
+              {#snippet itemTemplate(image)}
+                {#if hasMedia(image)}
+                  <MediaCard
+                    media={image}
+                    showLicense={!isOwner && features.licensing}
+                    showBookmark={false}
+                    clickThrough={false}
                   >
-                    <MediaTrigger {image} />
-                    <div class="relative">
-                      <Tile item={image} />
-
-                      <div
-                        class="absolute inset-0 bg-linear-to-t from-scrim/60 via-scrim/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-200"
-                      ></div>
-
-                      <div
-                        class="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none"
-                      >
-                        <div
-                          class="w-14 h-14 rounded-full bg-scrim/50 flex items-center justify-center"
-                        >
-                          <Icon
-                            icon="ph:arrows-out"
-                            class="w-7 h-7 text-on-surface-inverse"
-                          />
-                        </div>
-                      </div>
-
-                      <div
-                        class="absolute bottom-2 left-2 flex items-center gap-1.5"
-                      >
-                        <ViewCountBadge count={image.views} variant="overlay" />
-                        <DimensionsBadge
-                          width={image.media.width}
-                          height={image.media.height}
-                          variant="overlay"
-                        />
-                      </div>
-
-                      {#if !isOwner && features.licensing && image.media.license}
-                        <div class="absolute bottom-2 right-2 z-20">
-                          <LicenseInfo
-                            license={image.media.license}
-                            variant="overlay"
-                            size="sm"
+                    {#snippet menu()}
+                      {#if isOwner}
+                        <div class="relative z-20">
+                          <CollectionItemDropdown
+                            loading={state.removing.has(image.id)}
+                            onRemove={() => state.remove(image.id)}
                           />
                         </div>
                       {/if}
-
-                      <CardActionsOverlay
-                        image={{
-                          id: image.id,
-                          fileName: image.media.fileName,
-                          url: image.media.url,
-                          ownerId: image.owner.id,
-                        }}
-                      />
-                    </div>
-
-                    <div class="p-3">
-                      <div class="flex items-center gap-2.5">
-                        <UserAvatar size="sm" user={image.owner} />
-                        <div class="flex-1 min-w-0">
-                          <p
-                            class="font-medium text-foreground text-sm leading-tight truncate"
-                          >
-                            {image.owner.displayName}
-                          </p>
-                          <div class="text-xs text-foreground-muted mt-0.5">
-                            <FormattedDate date={image.createdAt.timestamp} />
-                          </div>
-                        </div>
-                        {#if isOwner}
-                          <div class="relative z-20">
-                            <CollectionItemDropdown
-                              loading={state.removing.has(image.id)}
-                              onRemove={() => state.remove(image.id)}
-                            />
-                          </div>
-                        {/if}
-                      </div>
-
-                      {#if image.description?.trim()}
-                        <div
-                          class="relative z-20 mt-3 text-sm text-foreground-muted leading-relaxed"
-                        >
-                          <ExpandableText
-                            maxLines={2}
-                            text={image.description}
-                          />
-                        </div>
-                      {/if}
-                    </div>
-                  </div>
+                    {/snippet}
+                  </MediaCard>
                 {/if}
               {/snippet}
             </Masonry>

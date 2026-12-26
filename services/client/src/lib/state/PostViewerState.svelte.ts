@@ -2,7 +2,8 @@ import { ApiClient } from '@slink/api';
 
 import { SvelteSet } from 'svelte/reactivity';
 
-import type { ResourceItem } from '@slink/api/Response';
+import type { MediaItem } from '@slink/api/Response';
+import { hasMedia } from '@slink/api/Response/Resource/ResourceResponse';
 
 import { unavailable } from '@slink/lib/state/core/access';
 import type { Feed } from '@slink/lib/state/core/feed/Feed.svelte';
@@ -10,8 +11,6 @@ import { close } from '@slink/lib/state/scope';
 import type { Link } from '@slink/lib/state/viewer/Link';
 
 import type { Direction } from '@slink/utils/ui/keyboard';
-
-export type MediaItem = ResourceItem;
 
 export interface MediaFeed {
   readonly media: MediaItem[];
@@ -28,16 +27,6 @@ function appendable(feed: MediaFeed['feed'] | undefined) {
   return Boolean(feed?.ready && feed.more);
 }
 
-const stages = {
-  image: true,
-  video: false,
-  collection: false,
-} as const satisfies Record<MediaItem['type'], boolean>;
-
-function staged({ media }: Source) {
-  return media.filter(({ type }) => stages[type]);
-}
-
 const limits = { render: 1, preload: 2, remaining: 3 } as const;
 
 export class Viewer {
@@ -46,10 +35,7 @@ export class Viewer {
   private request = $state.raw<{ id: string; phase: 'loading' | 'failed' }>();
   readonly failed = $derived(this.request?.phase === 'failed');
 
-  private readonly rows = $derived.by(() => {
-    if (!this.selection) return [];
-    return staged(this.selection.source);
-  });
+  private readonly rows = $derived(this.selection?.source.media ?? []);
   private readonly index = $derived(
     this.rows.findIndex((item) => item.id === this.selection?.id),
   );
@@ -98,7 +84,7 @@ export class Viewer {
   open(id: string) {
     return this.select(
       this.input,
-      staged(this.input).findIndex((item) => item.id === id),
+      this.input.media.findIndex((item) => item.id === id),
     );
   }
 
@@ -127,8 +113,7 @@ export class Viewer {
   }
 
   private select(source: Source, index: number) {
-    const rows = staged(source);
-    const item = rows[index];
+    const item = source.media[index];
     if (!item) return false;
 
     this.request = undefined;
@@ -136,7 +121,7 @@ export class Viewer {
     this.opened = true;
     void this.input.link.write(item.id);
 
-    const remaining = rows.length - index - 1;
+    const remaining = source.media.length - index - 1;
     if (remaining <= limits.remaining && appendable(source.feed)) {
       void source.feed?.next();
     }
@@ -178,7 +163,8 @@ export class Viewer {
       this.request === request && this.input.link.post === id;
     try {
       const media = await ApiClient.image.getMedia(id);
-      if (!current() || this.select({ media: [media] }, 0)) return;
+      if (!current()) return;
+      if (hasMedia(media) && this.select({ media: [media] }, 0)) return;
       return this.input.link.write();
     } catch (cause) {
       if (!current()) return;

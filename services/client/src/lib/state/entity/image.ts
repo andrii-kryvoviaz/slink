@@ -1,7 +1,7 @@
 import type {
   BookmarkItem,
   FeedItem,
-  ImageItem,
+  MediaItem,
   ResourceItem,
 } from '@slink/api/Response';
 import { isResource } from '@slink/api/Response/Resource/ResourceResponse';
@@ -12,7 +12,7 @@ type Shapes = {
   explore: FeedItem;
   bookmarks: BookmarkItem;
   collection: FeedItem;
-  history: ImageItem;
+  history: MediaItem;
 };
 
 const placed: Projection<FeedItem, ResourceItem> = {
@@ -44,7 +44,7 @@ export const adapters: {
   history: {
     read: (image) => ({ kind: 'full', value: image }),
     write: (resource, row) => {
-      if (resource.type === 'image') return resource;
+      if ('media' in resource) return resource;
       return row;
     },
   },

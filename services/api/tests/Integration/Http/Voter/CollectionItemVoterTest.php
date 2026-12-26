@@ -27,6 +27,53 @@ final class CollectionItemVoterTest extends AccessTestCase {
   }
 
   #[Test]
+  #[Group('sc-1723')]
+  #[TestWith(['nonOwner'])]
+  #[TestWith(['guest'])]
+  public function aPrivateImageInAPublishedCollectionIsViewedAndNothingMore(string $actor): void {
+    $this->bootActors();
+    $imageId = $this->uploadImage($this->ownerToken, false);
+    $collectionId = $this->collectionWith($imageId);
+    $this->addToExplore($this->ownerToken, $collectionId);
+    $resource = $this->imageResource($imageId);
+
+    self::assertSame(['View'], $this->grantedBy('CollectionItemVoter', $actor, $resource));
+    self::assertTrue($this->viewsItem($actor, self::context($resource, collectionId: $collectionId)));
+
+    $this->removeFromExplore($this->ownerToken, $collectionId);
+    $resource = $this->imageResource($imageId);
+
+    self::assertFalse($this->viewsItem($actor, $resource));
+    self::assertFalse($this->viewsItem($actor, self::context($resource, collectionId: $collectionId)));
+  }
+
+  #[Test]
+  #[Group('sc-1723')]
+  public function anImageInAPublishedCollectionStaysClosedUnlessItsOwnerAddedIt(): void {
+    $this->bootActors();
+    $foreign = $this->uploadImage($this->ownerToken, false);
+    $unowned = $this->uploadImage($this->nonOwnerToken, false);
+    $added = $this->uploadImage($this->nonOwnerToken, false);
+    $collectionId = $this->createCollection($this->nonOwnerToken);
+    $this->seedCollectionItem($collectionId, $foreign);
+    $this->seedCollectionItem($collectionId, $unowned);
+    $this->seedCollectionItem($collectionId, $added);
+    $this->removeOwner($unowned);
+    $this->addToExplore($this->nonOwnerToken, $collectionId);
+
+    self::assertTrue($this->viewsItem('guest', self::context($this->imageResource($added), collectionId: $collectionId)));
+
+    foreach ([$foreign, $unowned] as $imageId) {
+      $resource = $this->imageResource($imageId);
+
+      foreach (['nonOwner', 'guest'] as $actor) {
+        self::assertFalse($this->viewsItem($actor, $resource));
+        self::assertFalse($this->viewsItem($actor, self::context($resource, collectionId: $collectionId)));
+      }
+    }
+  }
+
+  #[Test]
   public function anImageInNoSharedCollectionStaysClosed(): void {
     $this->bootActors();
     $loose = $this->uploadImage($this->ownerToken, false);

@@ -8,6 +8,7 @@ use Doctrine\ORM\Tools\Pagination\Paginator;
 use Slink\Collection\Infrastructure\ReadModel\View\CollectionView;
 use Slink\Feed\Domain\Feed;
 use Slink\Feed\Domain\Item;
+use Slink\Feed\Domain\ValueObject\Audience;
 use Slink\Feed\Domain\ValueObject\FeedItemFilter;
 use Slink\Feed\Domain\ValueObject\ItemCursor;
 use Slink\Shared\Domain\ValueObject\ID;
@@ -44,9 +45,9 @@ interface ItemRepositoryInterface {
   /**
    * @return Paginator<Item>
    */
-  public function getCollectionItemsByCursor(string $collectionId, int $limit, ?string $cursor = null): Paginator;
+  public function getCollectionItemsByCursor(string $collectionId, int $limit, ?string $cursor = null, ?Audience $audience = null): Paginator;
 
-  public function countCollectionItems(string $collectionId): int;
+  public function countCollectionItems(string $collectionId, ?Audience $audience = null): int;
 
   public function countByCollectionId(string $collectionId): int;
 
@@ -56,7 +57,7 @@ interface ItemRepositoryInterface {
    * @param string[] $collectionIds
    * @return array<string, int>
    */
-  public function countByCollectionIds(array $collectionIds): array;
+  public function countByCollectionIds(array $collectionIds, ?Audience $audience = null): array;
 
   /**
    * @param string[] $imageIds
@@ -97,5 +98,5 @@ interface ItemRepositoryInterface {
    * @param string[] $feedIds
    * @return array<string, int>
    */
-  public function countByFeedIds(array $feedIds): array;
+  public function countByFeedIds(array $feedIds, ?Audience $audience = null): array;
 }

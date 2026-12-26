@@ -1,8 +1,13 @@
 <script lang="ts">
   import ImagePlaceholder from '@slink/feature/Image/Placeholder/ImagePlaceholder.svelte';
+  import { LazyImage } from '@slink/ui/components/lazy-image';
   import type { ComponentProps } from 'svelte';
 
-  import type { ImageItem, ResourceItem } from '@slink/api/Response';
+  import Icon from '@iconify/svelte';
+
+  import type { MediaItem, ResourceItem } from '@slink/api/Response';
+
+  import { cn } from '@slink/utils/ui';
 
   type Placeholder = Omit<
     ComponentProps<typeof ImagePlaceholder>,
@@ -10,11 +15,11 @@
   >;
 
   interface Props extends Placeholder {
-    item: ResourceItem | Pick<ImageItem, 'type' | 'media'>;
+    item: ResourceItem | Pick<MediaItem, 'type' | 'media'>;
     src?: string;
   }
 
-  let { item, src, ...placeholder }: Props = $props();
+  let { item, src, ...rest }: Props = $props();
 </script>
 
 {#if item.type === 'image'}
@@ -27,6 +32,20 @@
       mimeType: item.media.mimeType,
       size: item.media.size,
     }}
-    {...placeholder}
+    {...rest}
   />
+{:else if item.type === 'collection'}
+  <LazyImage
+    src={item.collection.coverUrl ?? undefined}
+    alt={item.collection.name}
+    class="h-full w-full object-cover"
+    containerClass={cn('overflow-hidden bg-muted', rest.class)}
+  >
+    {#snippet placeholder()}
+      <Icon
+        icon="ph:folder-simple-duotone"
+        class="h-12 w-12 text-foreground-subtle"
+      />
+    {/snippet}
+  </LazyImage>
 {/if}

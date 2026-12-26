@@ -19,6 +19,7 @@ export const feedItem = z.union([
 ]);
 export const items = feed(feedItem);
 
+export type Placement = z.infer<typeof placement>;
 export type FeedItem = z.infer<typeof feedItem>;
 export type FeedItemsResponse = z.infer<typeof items>;
 

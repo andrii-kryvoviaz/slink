@@ -44,6 +44,34 @@ final class ExploreVoterTest extends AccessTestCase {
   }
 
   #[Test]
+  #[Group('sc-1723')]
+  #[TestWith(['nonOwner'])]
+  #[TestWith(['guest'])]
+  public function aCollectionOnExploreIsViewedAndNothingMore(string $actor): void {
+    $this->bootActors();
+    $collectionId = $this->collectionWith();
+    $this->addToExplore($this->ownerToken, $collectionId);
+
+    self::assertSame(['View', 'Detail'], $this->grantedBy('ExploreVoter', $actor, $this->collectionResource($collectionId)));
+
+    $this->removeFromExplore($this->ownerToken, $collectionId);
+    self::assertSame([], $this->grantedBy('ExploreVoter', $actor, $this->collectionResource($collectionId)));
+  }
+
+  #[Test]
+  #[Group('sc-1723')]
+  public function aGuestIsRefusedACollectionOnExploreWhenUnauthenticatedAccessIsOff(): void {
+    $this->bootActors();
+    $collectionId = $this->collectionWith();
+    $this->addToExplore($this->ownerToken, $collectionId);
+    $resource = $this->collectionResource($collectionId);
+    $this->setAccessSettings(['allowUnauthenticatedAccess' => false]);
+
+    self::assertSame([], $this->grantedBy('ExploreVoter', 'guest', $resource));
+    self::assertSame(['View', 'Detail'], $this->grantedBy('ExploreVoter', 'nonOwner', $resource));
+  }
+
+  #[Test]
   public function aCollectionAndATypeWithoutImagesAreNotOnExplore(): void {
     $this->bootActors();
     $collection = $this->collectionResource($this->collectionWith());

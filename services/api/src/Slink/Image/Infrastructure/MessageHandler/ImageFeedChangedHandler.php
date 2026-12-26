@@ -45,7 +45,7 @@ final readonly class ImageFeedChangedHandler {
   private function payload(ImageFeedChanged $message): array {
     $this->doctrine->getManager('read_model')->clear();
     $resourceId = $message->resourceId;
-    $resource = $this->processor->resources([$resourceId], new Options())[$resourceId] ?? null;
+    $resource = $this->processor->resources([$resourceId], new Options(counted: false))[$resourceId] ?? null;
 
     if ($resource !== null && $resource['isPublic'] === true) {
       return [

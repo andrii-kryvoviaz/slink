@@ -13,6 +13,7 @@ use Slink\Collection\Application\Query\GetAccessibleCollection\GetAccessibleColl
 use Slink\Collection\Domain\Repository\CollectionRepositoryInterface;
 use Slink\Collection\Infrastructure\ReadModel\View\CollectionView;
 use Slink\Resource\Domain\Enum\ResourceType;
+use Slink\Resource\Domain\Service\VisibilityInterface;
 use Slink\Share\Domain\Service\OwnerShareInfoResolverInterface;
 use Slink\Share\Domain\ValueObject\ShareResponse;
 use Slink\Share\Infrastructure\ReadModel\View\ShareView;
@@ -42,6 +43,7 @@ final class GetAccessibleCollectionHandlerTest extends TestCase {
       $this->collectionRepository,
       $this->ownerShareInfoResolver,
       $this->access,
+      $this->createStub(VisibilityInterface::class),
     );
   }
 

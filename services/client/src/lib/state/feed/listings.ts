@@ -3,7 +3,7 @@ import type {
   BookmarkItem,
   BookmarkerItem,
   CollectionResponse,
-  ImageItem,
+  MediaItem,
   NotificationItem,
   ShareListItemResponse,
   UserListingItem,
@@ -22,7 +22,7 @@ import { adapters } from '@slink/lib/state/entity/image';
 import { listing } from '@slink/lib/state/feed/listing';
 import type { Scope } from '@slink/lib/state/feed/shares.svelte';
 import type { Filter as TagFilter } from '@slink/lib/state/feed/tags.svelte';
-import { stream, types } from '@slink/lib/state/public/stream';
+import { stream } from '@slink/lib/state/public/stream';
 import { Shares, adapter } from '@slink/lib/state/shares.svelte';
 
 import {
@@ -34,7 +34,7 @@ const limits = { links: 100, bookmarkers: 12 } as const;
 const timing = { inbox: 30 } as const;
 
 export const history = listing({
-  key: (image: ImageItem) => image.id,
+  key: (image: MediaItem) => image.id,
   paging: paging.link,
   table: 'history',
   url: tagFilter,
@@ -42,10 +42,8 @@ export const history = listing({
     store: () => use(stores.Images).store,
     ...adapters.history,
   },
-  load: ({ limit, cursor, next }, filter, api) => {
-    if (next) return api.image.followMedia(next, limit);
-    return api.image.getHistory({ limit, cursor, ...filter });
-  },
+  load: ({ limit, cursor, next }, filter, api) =>
+    api.image.getHistory({ limit, cursor, next, ...filter }),
 });
 
 export const explore = listing({
@@ -57,15 +55,8 @@ export const explore = listing({
     ...adapters.explore,
     extensions: [stream],
   },
-  load: ({ limit, cursor, next }, filter, api) => {
-    if (next) return api.feed.followItems(next, limit);
-    return api.feed.getItems('explore', {
-      limit,
-      cursor,
-      type: types,
-      ...filter,
-    });
-  },
+  load: ({ limit, cursor, next }, filter, api) =>
+    api.feed.getItems('explore', { limit, cursor, next, ...filter }),
 });
 
 export const bookmarks = listing({
@@ -79,10 +70,8 @@ export const bookmarks = listing({
     const bookmarks = use(Bookmarks);
     return [(feed) => bookmarks.watch(feed.refresh)];
   },
-  load: ({ limit, cursor, next }, _filter, api) => {
-    if (next) return api.bookmark.followBookmarks(next, limit);
-    return api.bookmark.getUserBookmarks(limit, cursor);
-  },
+  load: ({ limit, cursor, next }, _filter, api) =>
+    api.bookmark.getUserBookmarks({ limit, cursor, next }),
 });
 
 export const bookmarkers = listing({
@@ -110,10 +99,8 @@ export const collection = listing({
     store: () => use(stores.Images).store,
     ...adapters.collection,
   },
-  load: ({ cursor, limit, next }, id: string, api) => {
-    if (next) return api.feed.followItems(next, limit);
-    return api.feed.getItems(id, { cursor, limit });
-  },
+  load: ({ limit, cursor, next }, id: string, api) =>
+    api.feed.getItems(id, { limit, cursor, next }),
 });
 
 export const shares = listing({

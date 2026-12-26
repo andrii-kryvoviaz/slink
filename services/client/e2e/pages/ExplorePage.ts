@@ -38,12 +38,30 @@ export class ExplorePage extends MediaFeedPage {
         const image = row.querySelector<HTMLImageElement>(
           'img[src*="/image/"]',
         );
-        if (!image) throw new Error('Missing Explore thumbnail');
+        if (!image) {
+          const link = row.querySelector<HTMLAnchorElement>(
+            'a[href*="/collection/"]',
+          );
+          if (!link) throw new Error('Missing Explore thumbnail');
+          return new URL(link.href).pathname.split('/').pop() ?? '';
+        }
         const file = new URL(image.src).pathname.split('/').pop();
         if (!file) throw new Error('Missing Explore image filename');
         return file.split('.')[0];
       }),
     );
+  }
+
+  collectionLink(collectionId: string) {
+    return this.page
+      .locator(`main a[href$="/collection/${collectionId}"]`)
+      .first();
+  }
+
+  collectionRow(collectionId: string) {
+    return this.listRows.filter({
+      has: this.page.locator(`a[href$="/collection/${collectionId}"]`),
+    });
   }
 
   async open() {

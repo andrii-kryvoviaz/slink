@@ -8,6 +8,12 @@ type Options<S extends z.ZodType = z.ZodType> = RequestOptions & {
   invalid?: string;
 };
 
+export type Page = {
+  limit: number;
+  cursor?: string;
+  next?: string;
+};
+
 const raw = z.unknown();
 const origin = '/api';
 
@@ -49,14 +55,15 @@ export abstract class AbstractResource {
     this.patch = request(client, 'PATCH');
   }
 
-  protected follow<S extends z.ZodType>(
-    next: string,
-    limit: number,
+  protected page<S extends z.ZodType>(
+    path: string,
+    { next, ...query }: Page & Record<string, unknown>,
     response: S,
   ) {
-    const [path, search] = next.slice(origin.length).split('?');
-    const query = new URLSearchParams(search);
-    query.set('limit', String(limit));
-    return this.get(`${path}?${query}`, { response });
+    if (!next) return this.get(path, { response, query });
+    const [following, search] = next.slice(origin.length).split('?');
+    const params = new URLSearchParams(search);
+    params.set('limit', String(query.limit));
+    return this.get(`${following}?${params}`, { response });
   }
 }

@@ -14,6 +14,7 @@ final readonly class FeedItemFilter {
     public array $types = [],
     public ?string $searchTerm = null,
     public ?string $searchBy = null,
+    public ?Audience $audience = null,
   ) {
   }
 }

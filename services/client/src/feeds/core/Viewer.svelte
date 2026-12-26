@@ -1,11 +1,11 @@
-<script lang="ts" generics="T extends object">
+<script lang="ts">
   import { type Snippet, untrack } from 'svelte';
 
+  import type { ResourceItem, UnavailableItem } from '@slink/api/Response';
+  import { hasMedia } from '@slink/api/Response/Resource/ResourceResponse';
+
   import { use } from '@slink/lib/state';
-  import {
-    type MediaItem,
-    Viewer,
-  } from '@slink/lib/state/PostViewerState.svelte';
+  import { Viewer } from '@slink/lib/state/PostViewerState.svelte';
   import { current } from '@slink/lib/state/core/url.svelte';
   import { Link } from '@slink/lib/state/viewer/Link';
 
@@ -13,15 +13,18 @@
   import type { Scope } from './context';
 
   interface Props {
-    feed: Omit<Scope['feed'], 'items'> & { readonly items: T[] };
-    media: (row: T) => MediaItem | null | undefined;
+    feed: Omit<Scope['feed'], 'items'> & {
+      readonly items: { resource?: ResourceItem | UnavailableItem }[];
+    };
     unavailable?: boolean;
     children: Snippet;
   }
 
-  let { feed, media, unavailable, children }: Props = $props();
+  let { feed, unavailable, children }: Props = $props();
 
-  const items = $derived(feed.items.flatMap((row) => media(row) ?? []));
+  const items = $derived(
+    feed.items.flatMap(({ resource }) => resource ?? []).filter(hasMedia),
+  );
 
   const link = new Link();
   const state = use(Viewer, {

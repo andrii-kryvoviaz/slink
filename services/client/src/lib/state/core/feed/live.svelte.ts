@@ -21,7 +21,6 @@ const timing = {
 
 export type Change<A, E> = {
   id: string;
-  remove?: true;
   value?: DeepPartial<E>;
   item?: A;
 };
@@ -98,13 +97,12 @@ export function live<T extends object, F, E extends object, A extends object>(
       retry = 0;
     };
 
-    const receive = ({ id, remove, value, item }: Change<A, E>) => {
-      if (remove) {
+    const receive = ({ id, value, item }: Change<A, E>) => {
+      if (!value) {
         arrivals.delete(id);
         feed.remove([id]);
         return;
       }
-      if (!value) return;
       if (feed.has(id)) store.patch(id, value);
       if (!item) return;
       arrivals.set(id, item);

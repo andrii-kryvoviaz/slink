@@ -41,14 +41,27 @@ final readonly class Collection implements ShapeInterface {
 
     $collectionIds = array_values(array_map(static fn (CollectionView $collection): string => $collection->getUuid(), $views));
     $publicIds = array_flip($this->visibility->among($collectionIds));
-    $itemCounts = $this->items->countByCollectionIds($collectionIds);
     $coverUrls = $this->covers->getCoverUrlsByIds($collectionIds);
+    $itemCounts = [];
+
+    if ($options->counted) {
+      $itemCounts = $this->items->countByCollectionIds($collectionIds, $options->audience());
+    }
 
     $shapes = [];
 
     foreach ($views as $collection) {
       $id = $collection->getUuid();
       $resource = $collection->getResource();
+
+      $card = [
+        'name' => $collection->getName(),
+        'coverUrl' => $coverUrls[$id] ?? null,
+      ];
+
+      if ($options->counted) {
+        $card['itemCount'] = $itemCounts[$id] ?? 0;
+      }
 
       $shapes[$id] = [
         'id' => $id,
@@ -59,11 +72,7 @@ final readonly class Collection implements ShapeInterface {
         'createdAt' => $this->date($collection->getCreatedAt(), $id),
         'updatedAt' => $this->date($collection->getUpdatedAt(), $id),
         'description' => $collection->getDescription(),
-        'collection' => [
-          'name' => $collection->getName(),
-          'itemCount' => $itemCounts[$id] ?? 0,
-          'coverUrl' => $coverUrls[$id] ?? null,
-        ],
+        'collection' => $card,
       ];
     }
 
