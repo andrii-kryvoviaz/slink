@@ -9,9 +9,9 @@ use Slink\Collection\Domain\Service\CollectionScopedImageUrlBuilderInterface;
 use Slink\Collection\Infrastructure\ReadModel\View\CollectionView;
 use Slink\Feed\Domain\Repository\ItemRepositoryInterface;
 use Slink\Media\Domain\Enum\License;
-use Slink\Image\Domain\Filter\ImageListFilter;
-use Slink\Image\Domain\Repository\ImageRepositoryInterface;
+use Slink\Media\Domain\Repository\MediaRepositoryInterface;
 use Slink\Image\Domain\Service\PublicImageUrlBuilderInterface;
+use Slink\Media\Domain\Service\MediaInspectorInterface;
 use Slink\Media\Infrastructure\ReadModel\View\MediaView;
 use Slink\Representation\Contract\ShapeInterface;
 use Slink\Representation\ShapeTag;
@@ -28,7 +28,7 @@ use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
 #[AutoconfigureTag(ShapeTag::Resource->value)]
 final readonly class Media implements ShapeInterface {
   public function __construct(
-    private ImageRepositoryInterface $images,
+    private MediaRepositoryInterface $images,
     private BookmarkRepositoryInterface $bookmarks,
     private ItemRepositoryInterface $items,
     private VisibilityInterface $visibility,
@@ -36,6 +36,7 @@ final readonly class Media implements ShapeInterface {
     private CollectionScopedImageUrlBuilderInterface $scopedUrls,
     private NormalizerInterface $normalizer,
     private AuthorizationCheckerInterface $access,
+    private MediaInspectorInterface $inspector,
   ) {
   }
 
@@ -44,10 +45,10 @@ final readonly class Media implements ShapeInterface {
       return [];
     }
 
-    $views = iterator_to_array($this->images->geImageList(new ImageListFilter(
-      limit: count($ids),
-      uuids: $ids,
-    )), preserve_keys: false);
+    $views = array_values(array_filter(
+      $this->images->findByIds($ids),
+      static fn (MediaView $view): bool => $view->getUser()?->isDeleted() !== true,
+    ));
 
     if ($views === []) {
       return [];
@@ -103,6 +104,10 @@ final readonly class Media implements ShapeInterface {
         $shape['tags'] = $isOwner ? $this->tags($image) : [];
       }
 
+      if ($options->detailed) {
+        $shape = [...$shape, ...$this->details($image)];
+      }
+
       $shapes[$id] = $shape;
     }
 
@@ -133,6 +138,19 @@ final readonly class Media implements ShapeInterface {
 
   private function isOwner(MediaView $image, ?string $viewerUserId): bool {
     return Viewer::fromIdentifier($viewerUserId)->owns($image);
+  }
+
+  /**
+   * @return array{supportsResize: bool, supportsFormatConversion: bool, isAnimated: bool}
+   */
+  private function details(MediaView $image): array {
+    $mimeType = $image->getMimeType();
+
+    return [
+      'supportsResize' => $this->inspector->supportsResize($mimeType),
+      'supportsFormatConversion' => $this->inspector->supportsFormatConversion($mimeType),
+      'isAnimated' => $this->inspector->isAnimated($image->key(), $mimeType),
+    ];
   }
 
   private function url(MediaView $image, bool $opensPublic, bool $isOwner, ?string $collectionId): ?string {

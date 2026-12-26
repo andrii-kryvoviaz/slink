@@ -6,6 +6,7 @@ namespace Slink\Representation;
 
 use DateTimeInterface;
 use Slink\Resource\Domain\Enum\ResourceType;
+use Slink\Resource\Domain\ValueObject\Card;
 use Slink\Share\Infrastructure\ReadModel\View\ShareView;
 use Slink\Shared\Domain\Contract\CursorAwareInterface;
 use Slink\Shared\Domain\ValueObject\Date\DateTime;
@@ -17,13 +18,10 @@ final class Share implements CursorAwareInterface {
    */
   private readonly array $parsedTarget;
 
-  /**
-   * @param array{id: string, name: string, previewUrl: ?string, width?: int, height?: int, format?: string} $shareableMeta
-   */
   public function __construct(
     private readonly ShareView $view,
     private readonly string $url,
-    private readonly array $shareableMeta,
+    private readonly ?Card $card,
   ) {
     $this->parsedTarget = self::parseTargetPath($this->view->getTargetPath());
   }
@@ -76,20 +74,39 @@ final class Share implements CursorAwareInterface {
     get => $this->view->getCreatedAt();
   }
 
-  /** @var array{id: string, name: string, previewUrl: ?string, width?: int, height?: int, format?: string} */
+  /** @var array{id: string, name: string, previewUrl: ?string, format?: string, width?: ?int, height?: ?int} */
   #[Groups(['public'])]
   public array $shareable {
-    get => $this->shareableMeta;
+    get {
+      $id = $this->view->getResourceId();
+
+      if ($this->card === null) {
+        return ['id' => $id, 'name' => $id, 'previewUrl' => null];
+      }
+
+      $shareable = ['id' => $id, 'name' => $this->card->title, 'previewUrl' => $this->card->cover];
+
+      if ($this->card->format === null) {
+        return $shareable;
+      }
+
+      return [
+        ...$shareable,
+        'format' => $this->card->format,
+        'width' => $this->card->width,
+        'height' => $this->card->height,
+      ];
+    }
   }
 
   /** @var array{width: ?int, height: ?int, filter: ?string, format: ?string} */
   #[Groups(['public'])]
   public array $variant {
     get => [
-      'width' => $this->parsedTarget['width'] ?? $this->shareableMeta['width'] ?? null,
-      'height' => $this->parsedTarget['height'] ?? $this->shareableMeta['height'] ?? null,
+      'width' => $this->parsedTarget['width'] ?? $this->card?->width,
+      'height' => $this->parsedTarget['height'] ?? $this->card?->height,
       'filter' => $this->parsedTarget['filter'],
-      'format' => $this->parsedTarget['format'] ?? $this->shareableMeta['format'] ?? null,
+      'format' => $this->parsedTarget['format'] ?? $this->card?->format,
     ];
   }
 

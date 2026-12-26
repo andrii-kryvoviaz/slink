@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace UI\Http\Rest\Controller\Image;
 
-use Slink\Image\Application\Query\GetImageContent\GetImageContentQuery;
 use Slink\Media\Application\Command\AddMediaViewCount\AddMediaViewCountCommand;
+use Slink\Media\Application\Query\GetMediaContent\GetMediaContentQuery;
 use Slink\Shared\Application\Command\CommandTrait;
 use Slink\Shared\Application\Query\QueryTrait;
 use Slink\User\Infrastructure\Auth\JwtUser;
@@ -24,14 +24,14 @@ final readonly class GetImageController {
   use QueryTrait;
 
   public function __invoke(
-    #[MapQueryString] GetImageContentQuery $query,
+    #[MapQueryString] GetMediaContentQuery $query,
     string $id,
     string $ext,
     #[CurrentUser] ?JwtUser $user = null,
   ): ContentResponse {
     $imageData = $this->ask(
       $query
-        ->withImageId($id)
+        ->withMediaId($id)
         ->withFormat($ext)
         ->withUserId($user?->getIdentifier()),
     );

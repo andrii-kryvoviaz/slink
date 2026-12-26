@@ -4,23 +4,15 @@ declare(strict_types=1);
 
 namespace Slink\Media\Infrastructure\Service;
 
-use Slink\Image\Domain\Repository\ImageRepositoryInterface;
 use Slink\Resource\Domain\Enum\ResourceAccess;
 use Slink\Resource\Domain\Enum\ResourceType;
 use Slink\Share\Domain\Service\ShareableMetaProviderInterface;
 use Slink\Share\Domain\ValueObject\TargetPath;
 use Slink\Shared\Infrastructure\Security\Voter\GuestAccessVoter;
+use Symfony\Component\DependencyInjection\Attribute\AsTaggedItem;
 
+#[AsTaggedItem(ResourceType::Image->value)]
 final readonly class MediaShareableMetaProvider implements ShareableMetaProviderInterface {
-  public function __construct(
-    private ImageRepositoryInterface $imageRepository,
-    private MediaResourceAdapter $adapter,
-  ) {}
-
-  public function supports(): ResourceType {
-    return ResourceType::Image;
-  }
-
   public function prefix(): string {
     return 'i';
   }
@@ -39,31 +31,5 @@ final readonly class MediaShareableMetaProvider implements ShareableMetaProvider
 
   public function grants(): ResourceAccess {
     return ResourceAccess::Original;
-  }
-
-  public function resolve(array $ids): array {
-    if ($ids === []) {
-      return [];
-    }
-
-    $meta = [];
-    foreach ($this->imageRepository->findByIds($ids) as $image) {
-      $card = $this->adapter->card($image);
-      $metadata = $image->getMetadata();
-      $entry = [
-        'id' => $image->getUuid(),
-        'name' => $card['title'],
-        'previewUrl' => $card['cover'],
-        'format' => strtolower($image->getAttributes()->getExtension()),
-      ];
-
-      if ($metadata !== null) {
-        $entry = [...$entry, ...$metadata->getKind()->facts()];
-      }
-
-      $meta[$image->getUuid()] = $entry;
-    }
-
-    return $meta;
   }
 }

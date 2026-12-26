@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Slink\Tag\Infrastructure\ReadModel\Repository;
 
 use Doctrine\ORM\QueryBuilder;
-use Slink\Image\Domain\Filter\TagFilterData;
+use Slink\Tag\Domain\Filter\TagFilterData;
 use Slink\Resource\Infrastructure\ReadModel\View\ResourceView;
 
 trait TagFilter {

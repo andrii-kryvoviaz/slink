@@ -7,6 +7,7 @@ namespace Slink\Resource\Infrastructure\Service;
 use Psr\Container\ContainerInterface;
 use Slink\Resource\Domain\Enum\ResourceType;
 use Slink\Resource\Domain\Service\ResourceAdapterInterface;
+use Slink\Resource\Domain\ValueObject\Card;
 use Slink\Resource\Infrastructure\ReadModel\View\ResourceView;
 use Symfony\Component\DependencyInjection\Attribute\AutowireLocator;
 
@@ -37,7 +38,7 @@ final readonly class ResourceAdapterLocator {
 
   /**
    * @param list<ResourceView> $resources
-   * @return array<string, array{title: string, cover: ?string, link: string}>
+   * @return array<string, Card>
    */
   public function resolve(array $resources): array {
     $idsByType = [];

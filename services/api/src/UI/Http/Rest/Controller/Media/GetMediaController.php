@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace UI\Http\Rest\Controller\Media;
 
-use Slink\Image\Application\Query\GetMedia\GetMediaQuery;
+use Slink\Media\Application\Query\GetMedia\GetMediaQuery;
 use Slink\Shared\Application\Query\QueryTrait;
 use Slink\User\Infrastructure\Auth\JwtUser;
 use Symfony\Component\HttpKernel\Attribute\AsController;

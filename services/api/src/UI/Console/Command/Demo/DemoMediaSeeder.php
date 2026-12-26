@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace UI\Console\Command\Demo;
 
 use Slink\Image\Application\Command\UploadImage\UploadImageCommand;
-use Slink\Image\Domain\Repository\ImageRepositoryInterface;
+use Slink\Media\Domain\Repository\MediaRepositoryInterface;
 use Slink\Media\Infrastructure\ReadModel\View\MediaView;
 use Slink\Shared\Application\Command\CommandTrait;
 use Slink\Shared\Domain\ValueObject\ID;
@@ -17,7 +17,7 @@ final class DemoMediaSeeder {
   private const array SUPPORTED_EXTENSIONS = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'avif', 'bmp', 'tga', 'svg'];
 
   public function __construct(
-    private readonly ImageRepositoryInterface $imageRepository,
+    private readonly MediaRepositoryInterface $mediaRepository,
   ) {
   }
 
@@ -60,7 +60,7 @@ final class DemoMediaSeeder {
   private function ensureImage(ID $userId, string $path, DemoSeedReport $report): MediaView {
     $fileName = basename($path);
     $hash = sha1_file($path) ?: throw new \RuntimeException('Unable to hash the picture');
-    $existing = $this->imageRepository->findBySha1Hash($hash, $userId);
+    $existing = $this->mediaRepository->findBySha1Hash($hash, $userId);
 
     if ($existing !== null) {
       $report->skipped($fileName);
@@ -72,6 +72,6 @@ final class DemoMediaSeeder {
     $this->handle($command->withContext(['userId' => $userId->toString()]));
     $report->created($fileName);
 
-    return $this->imageRepository->oneById($command->getId()->toString());
+    return $this->mediaRepository->oneById($command->getId()->toString());
   }
 }

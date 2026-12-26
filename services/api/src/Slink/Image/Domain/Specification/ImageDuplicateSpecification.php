@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Slink\Image\Domain\Specification;
 
 use Slink\Image\Domain\Exception\DuplicateImageException;
-use Slink\Image\Domain\Repository\ImageRepositoryInterface;
+use Slink\Media\Domain\Repository\MediaRepositoryInterface;
 use Slink\Media\Domain\Specification\DuplicateSpecificationInterface;
 use Slink\Media\Domain\ValueObject\MediaMetadata;
 use Slink\Settings\Domain\Provider\ConfigurationProviderInterface;
@@ -13,7 +13,7 @@ use Slink\Shared\Domain\ValueObject\ID;
 
 final readonly class ImageDuplicateSpecification implements DuplicateSpecificationInterface {
   public function __construct(
-    private ImageRepositoryInterface       $imageRepository,
+    private MediaRepositoryInterface       $mediaRepository,
     private ConfigurationProviderInterface $configurationProvider
   ) {
   }
@@ -29,7 +29,7 @@ final readonly class ImageDuplicateSpecification implements DuplicateSpecificati
       return;
     }
 
-    $existingImage = $this->imageRepository->findBySha1Hash($sha1Hash, $userId);
+    $existingImage = $this->mediaRepository->findBySha1Hash($sha1Hash, $userId);
 
     if ($existingImage !== null) {
       throw new DuplicateImageException($existingImage);

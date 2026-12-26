@@ -4,8 +4,9 @@ declare(strict_types=1);
 
 namespace Slink\Share\Application\Query\ListShares;
 
-use Slink\Representation\Provider\ShareableMetaResolver;
 use Slink\Representation\Share;
+use Slink\Resource\Infrastructure\ReadModel\View\ResourceView;
+use Slink\Resource\Infrastructure\Service\ResourceAdapterLocator;
 use Slink\Share\Domain\Filter\ShareListFilter;
 use Slink\Share\Domain\Repository\ShareRepositoryInterface;
 use Slink\Share\Domain\Service\ShareServiceInterface;
@@ -19,7 +20,7 @@ final readonly class ListSharesHandler implements QueryHandlerInterface {
   public function __construct(
     private ShareRepositoryInterface $shareRepository,
     private ShareServiceInterface $shareService,
-    private ShareableMetaResolver $metaResolver,
+    private ResourceAdapterLocator $adapters,
     private CursorPaginator $cursorPaginator,
   ) {}
 
@@ -41,17 +42,14 @@ final readonly class ListSharesHandler implements QueryHandlerInterface {
     $shares = iterator_to_array($this->shareRepository->getShareList($filter));
     $total = $this->shareRepository->countShareList($filter);
 
-    $resolveMeta = $this->metaResolver->resolver($shares);
+    $cards = $this->adapters->resolve(array_map(static fn(ShareView $share): ResourceView => $share->getResource(), $shares));
 
     $items = array_map(
       fn(ShareView $share): Item => Item::fromEntity(
         new Share(
           view: $share,
           url: $this->shareService->resolveUrl($share),
-          shareableMeta: $resolveMeta(
-            $share->getResourceId(),
-            $share->getResourceType(),
-          ),
+          card: $cards[$share->getResourceId()] ?? null,
         ),
         extra: ['id' => $share->getId()],
       ),

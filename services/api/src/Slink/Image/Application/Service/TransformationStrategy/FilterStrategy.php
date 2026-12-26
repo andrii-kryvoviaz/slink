@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace Slink\Image\Application\Service\TransformationStrategy;
 
-use Slink\Image\Domain\Enum\ImageFilter;
 use Slink\Image\Domain\Service\ImageTransformationStrategyInterface;
 use Slink\Image\Domain\ValueObject\ImageTransformationRequest;
 use Slink\Image\Domain\ValueObject\Operation\Filter;
 use Slink\Image\Domain\ValueObject\Operation\ImageOperation;
+use Slink\Media\Domain\Enum\ImageFilter;
 use Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag;
 
 #[AutoconfigureTag('image.transformation_strategy', ['priority' => -100])]

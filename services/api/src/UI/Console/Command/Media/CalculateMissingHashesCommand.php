@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace UI\Console\Command\Media;
 
-use Slink\Image\Domain\Repository\ImageRepositoryInterface;
+use Slink\Media\Domain\Repository\MediaRepositoryInterface;
 use Slink\Media\Application\Command\CalculateMediaHash\CalculateMediaHashCommand;
 use Slink\Shared\Application\Command\CommandBusInterface;
 use Slink\Shared\Domain\ValueObject\ID;
@@ -22,7 +22,7 @@ use Symfony\Component\Console\Style\SymfonyStyle;
 )]
 final class CalculateMissingHashesCommand extends Command {
   public function __construct(
-    private readonly ImageRepositoryInterface $imageRepository,
+    private readonly MediaRepositoryInterface $mediaRepository,
     private readonly CommandBusInterface      $commandBus
   ) {
     parent::__construct();
@@ -59,7 +59,7 @@ final class CalculateMissingHashesCommand extends Command {
       $io->note('Running in DRY RUN mode - no changes will be made');
     }
 
-    $imagesWithoutHash = $this->imageRepository->findImagesWithoutSha1Hash();
+    $imagesWithoutHash = $this->mediaRepository->findWithoutSha1Hash();
     $totalImages = count($imagesWithoutHash);
 
     if ($totalImages === 0) {

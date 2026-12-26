@@ -4,9 +4,10 @@ declare(strict_types=1);
 
 namespace Slink\Image\Application\Service\Upload\Stage;
 
-use Slink\Image\Application\Service\Upload\UploadContext;
-use Slink\Image\Application\Service\Upload\UploadPhase;
-use Slink\Image\Application\Service\Upload\UploadStageInterface;
+use Slink\Media\Application\Service\Upload\UploadContext;
+use Slink\Media\Application\Service\Upload\UploadPhase;
+use Slink\Media\Application\Service\Upload\UploadStageInterface;
+use Slink\Resource\Domain\Enum\ResourceType;
 use Slink\Image\Domain\Service\ImageConversionResolverInterface;
 use Slink\Image\Domain\Service\ImageFileTransformerInterface;
 use Slink\Image\Domain\ValueObject\ImageConversionOptions;
@@ -18,6 +19,10 @@ final readonly class FormatConversionStage implements UploadStageInterface {
     private ImageConversionResolverInterface $conversionResolver,
     private ImageFileTransformerInterface $imageTransformer,
   ) {
+  }
+
+  public function appliesTo(ResourceType $type): bool {
+    return $type === ResourceType::Image;
   }
 
   public function process(UploadContext $context): UploadContext {

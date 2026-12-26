@@ -42,6 +42,7 @@ final class ResourceFeedChangeListenerTest extends TestCase {
   private function imageView(bool $isPublic): MediaView {
     $image = $this->createStub(MediaView::class);
     $image->method('resource')->willReturn(self::resourceFor(ResourceType::Image, ID::generate()));
+    $image->method('getResource')->willReturn(new ResourceView(self::UUID, ResourceType::Image, null, 0, DateTime::now()));
     $image->method('getAttributes')->willReturn(MediaAttributes::create('photo.png', 'a photo'));
     $image->method('getUuid')->willReturn(self::UUID);
 

@@ -8,9 +8,8 @@ use Jcupitt\Vips\Image as VipsImage;
 use Slink\Feed\Domain\Repository\ItemRepositoryInterface;
 use Slink\Collection\Domain\Service\CollageBuilderInterface;
 use Slink\Collection\Domain\Service\CollectionCoverGeneratorInterface;
-use Slink\Image\Domain\Repository\ImageRepositoryInterface;
-use Slink\Media\Infrastructure\ReadModel\View\MediaView;
-use Slink\Shared\Domain\Exception\NotFoundException;
+use Slink\Media\Domain\Media;
+use Slink\Media\Domain\Repository\MediaStoreRepositoryInterface;
 use Slink\Shared\Domain\FileSystem\Storage\Key;
 use Slink\Shared\Domain\FileSystem\Storage\StorageInterface;
 use Symfony\Component\Clock\Clock;
@@ -24,7 +23,7 @@ final class CollectionCoverGenerator implements CollectionCoverGeneratorInterfac
 
   public function __construct(
     private readonly StorageInterface $storage,
-    private readonly ImageRepositoryInterface $imageRepository,
+    private readonly MediaStoreRepositoryInterface $mediaStore,
     private readonly CollageBuilderInterface $collageBuilder,
     private readonly ItemRepositoryInterface $items,
   ) {
@@ -115,36 +114,29 @@ final class CollectionCoverGenerator implements CollectionCoverGeneratorInterfac
    * @return list<?string>
    */
   private function readFiles(array $imageIds): array {
+    $media = $this->mediaStore->getByIds(array_values($imageIds));
     $files = [];
 
     foreach ($imageIds as $imageId) {
-      $image = $this->find($imageId);
-
-      if ($image === null) {
+      if (!$media->has($imageId)) {
         continue;
       }
 
-      if (str_starts_with($image->getMimeType(), 'image/svg')) {
+      $item = $media->get($imageId);
+
+      if (str_starts_with($item->getMetadata()->getMimeType(), 'image/svg')) {
         continue;
       }
 
-      $files[] = $this->readFile($image);
+      $files[] = $this->readFile($item);
     }
 
     return $files;
   }
 
-  private function find(string $imageId): ?MediaView {
+  private function readFile(Media $media): ?string {
     try {
-      return $this->imageRepository->oneById($imageId);
-    } catch (NotFoundException) {
-      return null;
-    }
-  }
-
-  private function readFile(MediaView $image): ?string {
-    try {
-      return $this->storage->images()->read($image->key());
+      return $this->storage->images()->read(Key::parse($media->previewFile()));
     } catch (Throwable) {
       return null;
     }

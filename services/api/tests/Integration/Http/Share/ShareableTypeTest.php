@@ -8,18 +8,15 @@ use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
-use Slink\Resource\Domain\Enum\ResourceAccess;
 use Slink\Resource\Domain\Enum\ResourceType;
 use Slink\Resource\Domain\Resource;
 use Slink\Share\Application\Command\CreateShare\CreateShareCommand;
 use Slink\Share\Application\Command\CreateShare\CreateShareResult;
-use Slink\Share\Domain\Service\ShareableMetaProviderInterface;
 use Slink\Share\Domain\ValueObject\ShareParams;
 use Slink\Share\Domain\ValueObject\TargetPath;
 use Slink\Shared\Domain\Exception\NotFoundException;
 use Slink\Shared\Domain\ValueObject\Date\DateTime;
 use Slink\Shared\Domain\ValueObject\ID;
-use Slink\Shared\Infrastructure\Security\Voter\GuestAccessVoter;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 use Tests\Integration\Http\Double\Clip;
 use Tests\Integration\Http\Double\VideoResourceAdapter;
@@ -120,30 +117,7 @@ final class ShareableTypeTest extends AccessTestCase {
    * @param class-string $resourceClass
    */
   private function register(string $resourceClass, Resource $video): void {
-    $id = $video->id()->toString();
-    $adapter = $this->createStub(ShareableMetaProviderInterface::class);
-
-    foreach ($this->answersFor($id) as $method => $answer) {
-      $adapter->method($method)->willReturn($answer);
-    }
-
     static::getContainer()->set(ShareTypeKernel::RESOURCE_ADAPTER, new VideoResourceAdapter($resourceClass, $video));
-    static::getContainer()->set(ShareTypeKernel::SHARE_ADAPTER, $adapter);
-  }
-
-  /**
-   * @return array<string, mixed>
-   */
-  private function answersFor(string $id): array {
-    return [
-      'supports' => ResourceType::Video,
-      'guestGate' => GuestAccessVoter::GUEST_COLLECTION_SHARE_ALLOWED,
-      'grants' => ResourceAccess::View,
-      'prefix' => 'v',
-      'targetPath' => TargetPath::fromString('/video/' . $id),
-      'autoPublish' => true,
-      'resolve' => [$id => ['id' => $id, 'name' => 'holiday clip', 'previewUrl' => null]],
-    ];
   }
 
   private function video(): Resource {

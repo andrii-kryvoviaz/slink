@@ -6,7 +6,7 @@ namespace Tests\Integration\Http\Share;
 
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
-use Slink\Image\Domain\Repository\ImageRepositoryInterface;
+use Slink\Media\Domain\Repository\MediaRepositoryInterface;
 use Slink\Shared\Infrastructure\DataMigration\DataMigrationRunner;
 use Slink\Shared\Infrastructure\Persistence\Doctrine\DataMigrations\Migration20260416032039;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
@@ -49,8 +49,8 @@ final class SeedImageSharesMigrationTest extends HttpTestCase {
   }
 
   private function imageFileName(string $imageId): string {
-    /** @var ImageRepositoryInterface $imageRepository */
-    $imageRepository = static::getContainer()->get(ImageRepositoryInterface::class);
+    /** @var MediaRepositoryInterface $imageRepository */
+    $imageRepository = static::getContainer()->get(MediaRepositoryInterface::class);
 
     return $imageRepository->oneById($imageId)->getFileName();
   }

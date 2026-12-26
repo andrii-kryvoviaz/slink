@@ -6,7 +6,7 @@ namespace Tests\Integration\Http\Voter;
 
 use Doctrine\ORM\EntityManagerInterface;
 use Slink\Collection\Domain\Repository\CollectionRepositoryInterface;
-use Slink\Image\Domain\Repository\ImageRepositoryInterface;
+use Slink\Media\Domain\Repository\MediaRepositoryInterface;
 use Slink\Resource\Domain\Resource;
 use Slink\Share\Domain\Repository\ShareRepositoryInterface;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
@@ -44,8 +44,8 @@ abstract class AccessTestCase extends HttpTestCase {
   protected function imageResource(string $imageId): Resource {
     $this->forgetLoadedRows();
 
-    /** @var ImageRepositoryInterface $images */
-    $images = static::getContainer()->get(ImageRepositoryInterface::class);
+    /** @var MediaRepositoryInterface $images */
+    $images = static::getContainer()->get(MediaRepositoryInterface::class);
 
     return $images->oneById($imageId)->resource();
   }

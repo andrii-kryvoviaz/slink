@@ -9,7 +9,7 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Slink\Bookmark\Domain\Exception\PrivateImageBookmarkException;
 use Slink\Bookmark\Domain\Specification\PublicImageBookmarkSpecification;
-use Slink\Image\Domain\Repository\ImageRepositoryInterface;
+use Slink\Media\Domain\Repository\MediaRepositoryInterface;
 use Slink\Media\Domain\ValueObject\MediaAttributes;
 use Slink\Media\Infrastructure\ReadModel\View\MediaView;
 use Slink\Resource\Domain\Enum\ResourceType;
@@ -27,7 +27,7 @@ final class PublicImageBookmarkSpecificationTest extends TestCase {
     $image->method('resource')->willReturn(self::resourceFor(ResourceType::Image, ID::generate()));
     $image->method('getAttributes')->willReturn(MediaAttributes::create('photo.png', 'a photo'));
 
-    $repository = $this->createStub(ImageRepositoryInterface::class);
+    $repository = $this->createStub(MediaRepositoryInterface::class);
     $repository->method('oneById')->willReturn($image);
 
     return self::assembled(

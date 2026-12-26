@@ -8,6 +8,7 @@ use DateTimeInterface;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
 use Slink\Media\Domain\Enum\License;
+use Slink\Resource\Domain\Enum\ResourceType;
 use Slink\Media\Domain\ValueObject\MediaAttributes;
 use Slink\Media\Domain\ValueObject\MediaMetadata;
 use Slink\Media\Infrastructure\ReadModel\Repository\MediaRepository;
@@ -96,6 +97,10 @@ class MediaView extends AbstractView implements CursorAwareInterface, OwnerAware
    */
   public function getFileName(): string {
     return $this->attributes->getFileName();
+  }
+
+  public function type(): ResourceType {
+    return $this->resource->getType();
   }
 
   public function key(): Key {

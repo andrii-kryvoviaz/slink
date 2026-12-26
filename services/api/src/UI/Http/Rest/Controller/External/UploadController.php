@@ -6,7 +6,7 @@ namespace UI\Http\Rest\Controller\External;
 
 use Slink\Image\Application\Command\UploadImage\UploadImageCommand;
 use Slink\Image\Application\Command\UploadImage\UploadImageResult;
-use Slink\Image\Application\Query\GetExternalUploadResponse\GetExternalUploadResponseQuery;
+use Slink\Share\Application\Query\GetExternalUploadResponse\GetExternalUploadResponseQuery;
 use Slink\Shared\Application\Command\CommandTrait;
 use Slink\Shared\Application\Http\RequestValueResolver\FileRequestValueResolver;
 use Slink\Shared\Application\Query\QueryTrait;

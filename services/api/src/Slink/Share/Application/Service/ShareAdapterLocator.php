@@ -6,25 +6,24 @@ namespace Slink\Share\Application\Service;
 
 use Slink\Resource\Domain\Enum\ResourceType;
 use Slink\Share\Domain\Service\ShareableMetaProviderInterface;
-use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
+use Symfony\Component\DependencyInjection\Attribute\AutowireLocator;
+use Symfony\Contracts\Service\ServiceProviderInterface;
 
 final readonly class ShareAdapterLocator {
   /**
-   * @param iterable<ShareableMetaProviderInterface> $adapters
+   * @param ServiceProviderInterface<ShareableMetaProviderInterface> $adapters
    */
   public function __construct(
-    #[AutowireIterator(ShareableMetaProviderInterface::class)]
-    private iterable $adapters,
+    #[AutowireLocator(ShareableMetaProviderInterface::class)]
+    private ServiceProviderInterface $adapters,
   ) {}
 
   public function find(ResourceType $type): ?ShareableMetaProviderInterface {
-    foreach ($this->adapters as $adapter) {
-      if ($adapter->supports() === $type) {
-        return $adapter;
-      }
+    if (!$this->adapters->has($type->value)) {
+      return null;
     }
 
-    return null;
+    return $this->adapters->get($type->value);
   }
 
   public function get(ResourceType $type): ShareableMetaProviderInterface {

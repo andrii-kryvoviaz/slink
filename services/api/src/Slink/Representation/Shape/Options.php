@@ -13,6 +13,7 @@ final readonly class Options {
     public ?string $collectionId = null,
     public bool $explore = true,
     public bool $counted = true,
+    public bool $detailed = false,
   ) {
   }
 

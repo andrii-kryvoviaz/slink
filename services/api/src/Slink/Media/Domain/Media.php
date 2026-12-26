@@ -71,6 +71,10 @@ final class Media extends AbstractAggregateRoot implements Commentable, Bookmark
     return $media;
   }
 
+  public function previewFile(): string {
+    return $this->metadata->getKind()->preview($this->attributes->getFileName());
+  }
+
   public function resource(): Resource {
     return $this->resource;
   }

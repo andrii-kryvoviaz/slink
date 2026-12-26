@@ -11,7 +11,7 @@ use Slink\Image\Application\Service\Upload\Stage\SanitizationStage;
 use Slink\Image\Domain\Service\ImageAnalyzerInterface;
 use Slink\Image\Domain\Service\ImageSanitizerInterface;
 use Symfony\Component\HttpFoundation\File\File;
-use Tests\Unit\Slink\Image\Application\Service\Upload\UploadContextFactoryTrait;
+use Tests\Unit\Slink\Media\Application\Service\Upload\UploadContextFactoryTrait;
 
 class SanitizationStageTest extends TestCase {
   use UploadContextFactoryTrait;

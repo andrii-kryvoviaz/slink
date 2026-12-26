@@ -8,9 +8,8 @@ use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Slink\Image\Domain\Exception\DuplicateImageException;
-use Slink\Image\Domain\Repository\ImageRepositoryInterface;
+use Slink\Media\Domain\Repository\MediaRepositoryInterface;
 use Slink\Image\Domain\Specification\ImageDuplicateSpecification;
-use Slink\Media\Domain\Service\MediaHashCalculatorInterface;
 use Slink\Media\Domain\ValueObject\Image;
 use Slink\Media\Domain\ValueObject\MediaAttributes;
 use Slink\Media\Domain\ValueObject\MediaMetadata;
@@ -28,7 +27,7 @@ final class ImageDuplicateSpecificationTest extends TestCase {
 
     $existingImage = $this->createMockImageView($userId, $sha1Hash);
 
-    $repository = $this->createMock(ImageRepositoryInterface::class);
+    $repository = $this->createMock(MediaRepositoryInterface::class);
     $repository->expects($this->once())
       ->method('findBySha1Hash')
       ->with($sha1Hash, $userId)
@@ -48,7 +47,7 @@ final class ImageDuplicateSpecificationTest extends TestCase {
     $userId = ID::generate();
     $sha1Hash = 'test_hash';
 
-    $repository = $this->createMock(ImageRepositoryInterface::class);
+    $repository = $this->createMock(MediaRepositoryInterface::class);
     $repository->expects($this->once())
       ->method('findBySha1Hash')
       ->with($sha1Hash, $userId)
@@ -67,7 +66,7 @@ final class ImageDuplicateSpecificationTest extends TestCase {
   public function itAllowsUploadForGuestUserEvenWithSameHash(): void {
     $sha1Hash = 'test_hash';
 
-    $repository = $this->createMock(ImageRepositoryInterface::class);
+    $repository = $this->createMock(MediaRepositoryInterface::class);
     $repository->expects($this->once())
       ->method('findBySha1Hash')
       ->with($sha1Hash, null)
@@ -85,7 +84,7 @@ final class ImageDuplicateSpecificationTest extends TestCase {
     $userId = ID::generate();
     $sha1Hash = 'test_hash';
 
-    $repository = $this->createMock(ImageRepositoryInterface::class);
+    $repository = $this->createMock(MediaRepositoryInterface::class);
     $repository->expects($this->never())
       ->method('findBySha1Hash');
 
@@ -98,7 +97,7 @@ final class ImageDuplicateSpecificationTest extends TestCase {
 
   #[Test]
   public function itSkipsDuplicateCheckWhenTheMetadataHasNoHash(): void {
-    $repository = $this->createMock(ImageRepositoryInterface::class);
+    $repository = $this->createMock(MediaRepositoryInterface::class);
     $repository->expects($this->never())
       ->method('findBySha1Hash');
 
@@ -114,7 +113,7 @@ final class ImageDuplicateSpecificationTest extends TestCase {
     $userId = ID::generate();
     $sha1Hash = 'test_hash';
 
-    $repository = $this->createMock(ImageRepositoryInterface::class);
+    $repository = $this->createMock(MediaRepositoryInterface::class);
     $repository->expects($this->once())
       ->method('findBySha1Hash')
       ->with($sha1Hash, $userId)

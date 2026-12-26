@@ -181,14 +181,13 @@ final class CreateShareHandlerTest extends TestCase {
       $this->shareStore,
       $this->shareService,
       $access,
-      new ShareAdapterLocator([$this->shareAdapter()]),
+      new ShareAdapterLocator(new ServiceLocator(['image' => fn() => $this->shareAdapter()])),
       new Capability($this->resources, new ResourceAdapterLocator(new ServiceLocator(['image' => fn() => $resourceAdapter]))),
     );
   }
 
   private function shareAdapter(): ShareableMetaProviderInterface {
     $adapter = $this->createStub(ShareableMetaProviderInterface::class);
-    $adapter->method('supports')->willReturn(ResourceType::Image);
     $adapter->method('prefix')->willReturn('i');
     $adapter->method('targetPath')->willReturn(TargetPath::fromString('/image/file.jpg'));
     $adapter->method('autoPublish')->willReturn(false);

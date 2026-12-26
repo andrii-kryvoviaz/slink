@@ -15,7 +15,6 @@ use Slink\Comment\Infrastructure\ReadModel\View\CommentView;
 use Slink\Media\Application\Command\TagMedia\TagMediaCommand;
 use Slink\Media\Domain\Repository\MediaRepositoryInterface;
 use Slink\Image\Application\Command\UploadImage\UploadImageCommand;
-use Slink\Image\Domain\Repository\ImageRepositoryInterface;
 use Slink\Media\Infrastructure\ReadModel\View\MediaView;
 use Slink\Notification\Domain\Filter\NotificationListFilter;
 use Slink\Notification\Domain\Repository\NotificationRepositoryInterface;
@@ -649,9 +648,9 @@ final class SeedDemoCommandTest extends HttpTestCase {
     return $repository;
   }
 
-  private function images(): ImageRepositoryInterface {
-    /** @var ImageRepositoryInterface $repository */
-    $repository = static::getContainer()->get(ImageRepositoryInterface::class);
+  private function images(): MediaRepositoryInterface {
+    /** @var MediaRepositoryInterface $repository */
+    $repository = static::getContainer()->get(MediaRepositoryInterface::class);
 
     return $repository;
   }

@@ -7,14 +7,14 @@ namespace Tests\Unit\Slink\Media\Infrastructure\Service;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
-use Slink\Image\Domain\Repository\ImageRepositoryInterface;
-use Slink\Image\Domain\Repository\ImageStoreRepositoryInterface;
+use Slink\Media\Domain\Media;
+use Slink\Media\Domain\Repository\MediaStoreRepositoryInterface;
+use Slink\Media\Domain\ValueObject\Image;
 use Slink\Media\Domain\ValueObject\MediaAttributes;
-use Slink\Media\Infrastructure\ReadModel\View\MediaView;
+use Slink\Media\Domain\ValueObject\MediaMetadata;
 use Slink\Media\Infrastructure\Service\MediaResourceAdapter;
-use Slink\Resource\Domain\Enum\ResourceType;
-use Slink\Resource\Infrastructure\ReadModel\View\ResourceView;
-use Slink\Shared\Domain\ValueObject\Date\DateTime;
+use Slink\Resource\Domain\ValueObject\Card;
+use Slink\Shared\Domain\DataStructures\HashMap;
 use Slink\Shared\Domain\ValueObject\ID;
 
 #[Group('sc-1216')]
@@ -22,20 +22,17 @@ final class MediaResourceAdapterTest extends TestCase {
   #[Test]
   public function theCardOfAnImageLinksToItsPage(): void {
     $id = ID::generate()->toString();
-    $image = new MediaView(
-      $id,
-      new ResourceView($id, ResourceType::Image, null, 0, DateTime::fromString('2021-02-03 04:05:06')),
+    $image = Media::create(
+      ID::fromString($id),
+      null,
       MediaAttributes::create('stored.png', 'Stored'),
+      new MediaMetadata(1024, 'image/png', new Image(8, 6)),
     );
-    $images = $this->createStub(ImageRepositoryInterface::class);
-    $images->method('findByIds')->willReturn([$image]);
+    $media = $this->createStub(MediaStoreRepositoryInterface::class);
+    $media->method('getByIds')->willReturn(new HashMap([$id => $image]));
 
-    self::assertSame([
-      $id => [
-        'title' => 'stored.png',
-        'cover' => '/media/stored.png',
-        'link' => '/info/' . $id,
-      ],
-    ], new MediaResourceAdapter($images, $this->createStub(ImageStoreRepositoryInterface::class))->resolve([$id]));
+    self::assertEquals([
+      $id => new Card('stored.png', '/media/stored.png', '/info/' . $id, 'stored.png', 'png', 8, 6),
+    ], new MediaResourceAdapter($media)->resolve([$id]));
   }
 }

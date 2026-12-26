@@ -8,10 +8,12 @@ use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\TestWith;
 use Tests\Integration\Http\HttpTestCase;
+use Tests\Integration\Http\Image\DrivesFeedDelivery;
 use Tests\Integration\Http\ReelKernel;
 
 #[Group('sc-2141')]
 final class MediaSubtypeTest extends HttpTestCase {
+  use DrivesFeedDelivery;
   use DrivesMedia;
 
   protected static ?string $class = null;
@@ -116,6 +118,67 @@ final class MediaSubtypeTest extends HttpTestCase {
 
     self::assertSame('cc-by', $this->column($image, 'license'));
     self::assertSame('cc-by', $this->column($reel, 'license'));
+  }
+
+  #[Test]
+  public function aCollectionIsDownloadedWithMediaOfEveryKind(): void {
+    $this->bootParties();
+    $image = $this->furnished();
+    $reel = $this->reel();
+    $names = [];
+
+    $this->succeed('GET', \sprintf('/api/collections/%s/download', $this->collectionId), $this->ownerToken);
+    $path = (string) \tempnam(\sys_get_temp_dir(), 'slink_reel_zip_');
+    \file_put_contents($path, $this->client->getInternalResponse()->getContent());
+    $archive = new \ZipArchive();
+    self::assertTrue($archive->open($path));
+
+    for ($index = 0; $index < $archive->numFiles; $index++) {
+      $names[] = \explode('-', (string) $archive->getNameIndex($index), 2)[1];
+    }
+
+    $archive->close();
+    \unlink($path);
+
+    self::assertSame([$this->file($image)->toString(), $this->file($reel)->toString()], $names);
+  }
+
+  #[Test]
+  public function anotherKindOfMediaIsAnnouncedAndListedAsItselfAndNotAsAnImage(): void {
+    $this->bootParties();
+    $this->recordFeedPublications();
+    $id = $this->reel();
+    $this->database()->executeStatement('DELETE FROM message_queue');
+    $this->publisher->messages = [];
+
+    $this->succeed('PATCH', '/api/media/' . $id, $this->ownerToken, ['description' => 'a reel']);
+    $this->consumeOne();
+
+    self::assertCount(1, $this->publisher->messages);
+    self::assertShapedAsAReel($id, $this->publisher->messages[0]['data']['resource']);
+
+    $this->succeed('GET', '/api/feeds/explore/items', $this->ownerToken);
+    /** @var array{data: list<array{resource: array<string, mixed>}>} $explored */
+    $explored = $this->responsePayload();
+    self::assertCount(1, $explored['data']);
+    self::assertShapedAsAReel($id, $explored['data'][0]['resource']);
+
+    $image = $this->uploadImage($this->ownerToken, false);
+    $this->succeed('GET', '/api/media', $this->ownerToken);
+    /** @var array{data: list<array<string, mixed>>} $listed */
+    $listed = $this->responsePayload();
+    self::assertSame([$image => 'image', $id => 'video'], \array_column($listed['data'], 'type', 'id'));
+    self::assertShapedAsAReel($id, $listed['data'][1]);
+  }
+
+  /**
+   * @param array<string, mixed> $shape
+   */
+  private static function assertShapedAsAReel(string $id, array $shape): void {
+    self::assertSame([$id, 'video'], [$shape['id'], $shape['type']]);
+    self::assertIsArray($shape['media']);
+    self::assertSame(['url', 'fileName', 'alt', 'mimeType', 'duration', 'size', 'license'], \array_keys($shape['media']));
+    self::assertSame(12, $shape['media']['duration']);
   }
 
   private function reel(): string {

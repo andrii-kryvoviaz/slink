@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Slink\Image\Application\Command\UploadImage;
 
+use Slink\Media\Domain\Exception\UnsupportedMediaTypeException;
 use Slink\Shared\Application\Command\CommandInterface;
 use Slink\Shared\Domain\ValueObject\ID;
 use Slink\Shared\Infrastructure\MessageBus\EnvelopedMessage;
@@ -23,14 +24,7 @@ final readonly class UploadImageCommand implements CommandInterface {
    * @param array<string> $collectionIds
    */
   public function __construct(
-    #[Assert\Image(
-      mimeTypesMessage: <<<'MESSAGE'
-        The mime type {{ type }} is not supported.
-        <a href="/help/faq#supported-image-formats"
-            class="text-indigo-500 hover:text-indigo-700 mt-2 block"
-        >See supported formats</a>
-        MESSAGE,
-    )]
+    #[Assert\Image(mimeTypesMessage: UnsupportedMediaTypeException::TEMPLATE)]
     private File $image,
     
     private bool $isPublic = false,

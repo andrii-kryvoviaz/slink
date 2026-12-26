@@ -17,6 +17,10 @@ final readonly class Image implements Kind {
     return ResourceType::Image;
   }
 
+  public function preview(string $file): string {
+    return $file;
+  }
+
   public function facts(): array {
     return ['width' => $this->width, 'height' => $this->height];
   }

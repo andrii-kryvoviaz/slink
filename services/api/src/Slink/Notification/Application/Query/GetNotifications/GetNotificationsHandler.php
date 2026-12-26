@@ -7,8 +7,8 @@ namespace Slink\Notification\Application\Query\GetNotifications;
 use Slink\Image\Domain\Service\PublicImageUrlBuilderInterface;
 use Slink\Notification\Domain\Repository\NotificationRepositoryInterface;
 use Slink\Notification\Infrastructure\ReadModel\View\NotificationView;
-use Slink\Resource\Domain\Enum\ResourceType;
 use Slink\Resource\Domain\Service\VisibilityInterface;
+use Slink\Resource\Domain\ValueObject\Card;
 use Slink\Resource\Infrastructure\ReadModel\View\ResourceView;
 use Slink\Resource\Infrastructure\Service\ResourceAdapterLocator;
 use Slink\Share\Domain\Service\ShareUrlBuilderInterface;
@@ -64,7 +64,7 @@ final readonly class GetNotificationsHandler implements QueryHandlerInterface {
   }
 
   /**
-   * @param array<string, array{title: string, cover: ?string, link: string}> $cards
+   * @param array<string, Card> $cards
    * @param list<string> $publicIds
    * @return array{id: string, type: string, fileName: ?string, title: ?string, link: ?string, previewUrl: ?string}
    */
@@ -76,21 +76,21 @@ final readonly class GetNotificationsHandler implements QueryHandlerInterface {
     return [
       'id' => $id,
       'type' => $resource->getType()->value,
-      'fileName' => $card['title'] ?? null,
-      'title' => $card['title'] ?? null,
-      'link' => $card['link'] ?? null,
-      'previewUrl' => $this->previewUrl($resource, $notification->getUserId(), $card['title'] ?? null, in_array($id, $publicIds, true)),
+      'fileName' => $card?->title,
+      'title' => $card?->title,
+      'link' => $card?->link,
+      'previewUrl' => $this->previewUrl($resource, $notification->getUserId(), $card?->preview, in_array($id, $publicIds, true)),
     ];
   }
 
-  private function previewUrl(ResourceView $resource, string $userId, ?string $fileName, bool $isPublic): ?string {
-    if ($fileName === null || $resource->getType() !== ResourceType::Image) {
+  private function previewUrl(ResourceView $resource, string $userId, ?string $preview, bool $isPublic): ?string {
+    if ($preview === null) {
       return null;
     }
 
     if (Viewer::fromIdentifier($userId)->owns($resource)) {
       return $this->shareUrlBuilder
-        ->buildTargetPath($resource->getUuid(), $fileName, self::PREVIEW_SIZE, self::PREVIEW_SIZE, true, 'webp')
+        ->buildTargetPath($resource->getUuid(), $preview, self::PREVIEW_SIZE, self::PREVIEW_SIZE, true, 'webp')
         ->toString();
     }
 

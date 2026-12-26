@@ -224,6 +224,17 @@ final class MediaStoreRoundTripTest extends ViewBackedStoreRoundTripTestCase {
   }
 
   #[Test]
+  public function aChangedDescriptionLeavesAnUnknownStoredLicenseInPlace(): void {
+    $id = $this->createAggregate();
+    $this->readModel()->executeStatement("UPDATE media SET license = 'retired-license' WHERE uuid = ?", [$id->toString()]);
+
+    self::assertWriteSucceeded($this->updateImage($id->toString(), ['description' => 'changed']));
+
+    self::assertSame('changed', $this->imageColumn($id->toString(), 'description'));
+    self::assertSame('retired-license', $this->imageColumn($id->toString(), 'license'));
+  }
+
+  #[Test]
   public function anImageWithoutAStoredLicenseReloadsWithoutALicense(): void {
     $id = $this->createAggregate();
     $this->readModel()->executeStatement('UPDATE media SET license = NULL WHERE uuid = ?', [$id->toString()]);

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Slink\Shared\Application\Boot\Step;
 
-use Slink\Image\Domain\Repository\ImageRepositoryInterface;
+use Slink\Media\Domain\Repository\MediaRepositoryInterface;
 use Slink\Media\Application\Command\CalculateMediaHash\CalculateMediaHashCommand;
 use Slink\Shared\Application\Boot\BootCategory;
 use Slink\Shared\Application\Boot\BootContext;
@@ -18,7 +18,7 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
 #[AsTaggedItem(priority: 60)]
 final readonly class MediaHashIntegrityStep implements BootStepInterface {
   public function __construct(
-    private ImageRepositoryInterface $imageRepository,
+    private MediaRepositoryInterface $mediaRepository,
     private CommandBusInterface $commandBus,
     #[Autowire('%env(bool:default::SKIP_HASH_CALCULATION)%')]
     private bool $skipHashCalculation,
@@ -37,7 +37,7 @@ final readonly class MediaHashIntegrityStep implements BootStepInterface {
       return BootResult::skipped('env:SKIP_HASH_CALCULATION=true');
     }
 
-    $missing = $this->imageRepository->findImagesWithoutSha1Hash();
+    $missing = $this->mediaRepository->findWithoutSha1Hash();
     $total = count($missing);
 
     if ($total === 0) {

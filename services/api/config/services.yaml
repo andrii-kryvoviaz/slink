@@ -8,8 +8,6 @@ parameters:
   secret_file: '%env(trim:file:APP_SECRET_FILE)%'
   slink.runtime_dir: '/app/etc/runtime'
   slink.message_queue_transport: feed
-  image.public_max_width: 1920
-  image.thumbnail_size: 80
 
   exception_to_status:
     Slink\Share\Domain\Exception\SharePasswordRequiredException: 423
@@ -20,6 +18,7 @@ parameters:
     Slink\User\Domain\Exception\ApiKeyNotFoundException: 404
     Slink\Shared\Domain\Exception\NotFoundException: 404
     Slink\Shared\Domain\Exception\DemoForbiddenException: 403
+    Slink\Media\Domain\Exception\UnsupportedMediaTypeException: 422
     Slink\User\Domain\Exception\OidcDiscoveryException: 502
     Slink\Image\Infrastructure\ChunkedUpload\Exception\InvalidUploadTokenException: 401
     Slink\Image\Infrastructure\ChunkedUpload\Exception\ExpiredUploadTokenException: 410

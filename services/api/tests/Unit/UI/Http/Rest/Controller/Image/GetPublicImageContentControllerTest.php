@@ -6,7 +6,8 @@ namespace Tests\Unit\UI\Http\Rest\Controller\Image;
 
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
-use Slink\Image\Application\Query\GetPublicImageContent\GetPublicImageContentQuery;
+use Slink\Media\Application\Query\GetPublicContent\GetPublicContentQuery;
+use Slink\Media\Domain\Enum\Rendition;
 use Slink\Shared\Application\Command\CommandBusInterface;
 use Slink\Shared\Application\Http\Item;
 use Slink\Shared\Application\Query\QueryBusInterface;
@@ -47,8 +48,9 @@ final class GetPublicImageContentControllerTest extends TestCase {
       ->expects($this->once())
       ->method('ask')
       ->with($this->callback(static function (mixed $query): bool {
-        return $query instanceof GetPublicImageContentQuery
-          && $query->imageId === 'image-id';
+        return $query instanceof GetPublicContentQuery
+          && $query->mediaId === 'image-id'
+          && $query->rendition === Rendition::Preview;
       }))
       ->willReturn(Item::fromContent('binary-bytes', 'image/png'));
 

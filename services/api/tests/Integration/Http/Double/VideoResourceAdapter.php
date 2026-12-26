@@ -7,6 +7,7 @@ namespace Tests\Integration\Http\Double;
 use Slink\Resource\Domain\HasResource;
 use Slink\Resource\Domain\Resource;
 use Slink\Resource\Domain\Service\ResourceAdapterInterface;
+use Slink\Resource\Domain\ValueObject\Card;
 use Slink\Shared\Domain\ValueObject\ID;
 
 final readonly class VideoResourceAdapter implements ResourceAdapterInterface {
@@ -34,6 +35,12 @@ final readonly class VideoResourceAdapter implements ResourceAdapterInterface {
 
   #[\Override]
   public function resolve(array $ids): array {
-    return [];
+    $cards = [];
+
+    foreach ($ids as $id) {
+      $cards[$id] = new Card('holiday clip', null, '/video/' . $id);
+    }
+
+    return $cards;
   }
 }

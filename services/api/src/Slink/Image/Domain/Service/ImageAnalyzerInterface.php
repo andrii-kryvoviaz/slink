@@ -2,15 +2,8 @@
 
 namespace Slink\Image\Domain\Service;
 
-use Symfony\Component\HttpFoundation\File\File;
 
 interface ImageAnalyzerInterface {
-  /**
-   * @param File $file
-   * @return array<string, mixed>
-   */
-  public function analyze(File $file): array;
-  
   /**
    * @param ?string $mimeType
    * @return bool
@@ -40,9 +33,4 @@ interface ImageAnalyzerInterface {
   public function supportsAnimation(?string $mimeType): bool;
 
   public function isAnimated(string $content): bool;
- 
-  /**
-   * @return array<string, mixed>
-   */
-  public function toPayload(): array;
 }

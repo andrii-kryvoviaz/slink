@@ -11,6 +11,7 @@ use Slink\Collection\Domain\Service\CollectionCoverGeneratorInterface;
 use Slink\Resource\Domain\Enum\ResourceType;
 use Slink\Resource\Domain\HasResource;
 use Slink\Resource\Domain\Service\ResourceAdapterInterface;
+use Slink\Resource\Domain\ValueObject\Card;
 use Slink\Shared\Domain\ValueObject\ID;
 use Symfony\Component\DependencyInjection\Attribute\AsTaggedItem;
 
@@ -40,11 +41,11 @@ final readonly class CollectionResourceAdapter implements ResourceAdapterInterfa
     $cards = [];
     foreach ($this->collectionRepository->findByIds($ids) as $collection) {
       $id = $collection->getId();
-      $cards[$id] = [
-        'title' => $collection->getName(),
-        'cover' => $coverUrls[$id] ?? null,
-        'link' => '/collection/' . $id,
-      ];
+      $cards[$id] = new Card(
+        title: $collection->getName(),
+        cover: $coverUrls[$id] ?? null,
+        link: '/collection/' . $id,
+      );
     }
 
     return $cards;

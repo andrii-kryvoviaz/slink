@@ -4,7 +4,8 @@ declare(strict_types=1);
 
 namespace UI\Http\Rest\Controller\Image;
 
-use Slink\Image\Application\Query\GetPublicImageThumbnail\GetPublicImageThumbnailQuery;
+use Slink\Media\Application\Query\GetPublicContent\GetPublicContentQuery;
+use Slink\Media\Domain\Enum\Rendition;
 use Slink\Shared\Application\Query\QueryTrait;
 use Slink\Shared\Infrastructure\Security\Voter\GuestAccessVoter;
 use Symfony\Component\HttpKernel\Attribute\AsController;
@@ -20,6 +21,6 @@ final readonly class GetPublicImageThumbnailController {
   use QueryTrait;
 
   public function __invoke(string $id): ContentResponse {
-    return ContentResponse::file($this->ask(new GetPublicImageThumbnailQuery($id)));
+    return ContentResponse::file($this->ask(new GetPublicContentQuery($id, Rendition::Thumbnail)));
   }
 }

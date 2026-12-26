@@ -100,6 +100,26 @@ final class ResourceQueryCountTest extends HttpTestCase {
   }
 
   #[Test]
+  public function aListLoadsTheTagsOfItsImagesTogether(): void {
+    $this->seed();
+    $tagId = $this->createTag($this->ownerToken, 'query-count');
+
+    for ($index = 0; $index < 2; $index++) {
+      $imageId = $this->uploadImage($this->ownerToken, false);
+      self::assertSame(204, $this->sendJson('POST', \sprintf('/api/media/%s/tags/%s', $imageId, $tagId), $this->ownerToken));
+    }
+
+    $queries = $this->queriesOf(function () use ($tagId): void {
+      foreach ($this->rows('/api/media?includeTags=1', $this->ownerToken) as $row) {
+        self::assertIsArray($row['tags']);
+        self::assertSame([$tagId], \array_column($row['tags'], 'id'));
+      }
+    });
+
+    self::assertSame([], \array_filter($queries, static fn (string $sql): bool => \str_contains($sql, 'resource_tag.resource_id = ?')));
+  }
+
+  #[Test]
   public function aCollectionResourceIsReadWithoutTheImageTable(): void {
     $this->seed();
     $collectionId = $this->createCollection($this->ownerToken);

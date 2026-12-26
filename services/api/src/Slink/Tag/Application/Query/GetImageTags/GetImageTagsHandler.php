@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Slink\Tag\Application\Query\GetImageTags;
 
 use Doctrine\ORM\NonUniqueResultException;
-use Slink\Image\Domain\Repository\ImageRepositoryInterface;
+use Slink\Media\Domain\Repository\MediaRepositoryInterface;
 use Slink\Shared\Application\Http\Collection;
 use Slink\Shared\Application\Http\Item;
 use Slink\Shared\Application\Query\QueryHandlerInterface;
@@ -17,7 +17,7 @@ use Slink\Tag\Domain\Repository\TagRepositoryInterface;
 final readonly class GetImageTagsHandler implements QueryHandlerInterface {
   public function __construct(
     private TagRepositoryInterface   $tagRepository,
-    private ImageRepositoryInterface $imageRepository,
+    private MediaRepositoryInterface $mediaRepository,
   ) {
   }
 
@@ -28,7 +28,7 @@ final readonly class GetImageTagsHandler implements QueryHandlerInterface {
   public function __invoke(GetImageTagsQuery $query, string $userId): Collection {
     $imageId = ID::fromString($query->getImageId());
 
-    $image = $this->imageRepository->oneById($imageId->toString());
+    $image = $this->mediaRepository->oneById($imageId->toString());
     $ownerUuid = $image->getUser()?->getUuid();
 
     $ownerId = $ownerUuid ? ID::fromString($ownerUuid) : null;

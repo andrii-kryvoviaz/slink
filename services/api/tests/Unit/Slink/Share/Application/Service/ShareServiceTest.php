@@ -17,6 +17,7 @@ use Slink\Share\Domain\ValueObject\TargetPath;
 use Slink\Share\Infrastructure\ReadModel\View\ShareView;
 use Slink\Share\Infrastructure\ReadModel\View\ShortUrlView;
 use Slink\Shared\Domain\ValueObject\ID;
+use Symfony\Component\DependencyInjection\ServiceLocator;
 
 final class ShareServiceTest extends TestCase {
   private const string ORIGIN = 'https://example.com';
@@ -30,15 +31,14 @@ final class ShareServiceTest extends TestCase {
   }
 
   private function adapters(): ShareAdapterLocator {
-    return new ShareAdapterLocator([
-      $this->adapter(ResourceType::Image, 'i'),
-      $this->adapter(ResourceType::Collection, 'c'),
-    ]);
+    return new ShareAdapterLocator(new ServiceLocator([
+      ResourceType::Image->value => fn() => $this->adapter('i'),
+      ResourceType::Collection->value => fn() => $this->adapter('c'),
+    ]));
   }
 
-  private function adapter(ResourceType $type, string $prefix): ShareableMetaProviderInterface {
+  private function adapter(string $prefix): ShareableMetaProviderInterface {
     $adapter = $this->createStub(ShareableMetaProviderInterface::class);
-    $adapter->method('supports')->willReturn($type);
     $adapter->method('prefix')->willReturn($prefix);
 
     return $adapter;

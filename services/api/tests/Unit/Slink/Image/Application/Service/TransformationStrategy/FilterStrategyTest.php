@@ -7,9 +7,9 @@ namespace Tests\Unit\Slink\Image\Application\Service\TransformationStrategy;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Slink\Image\Application\Service\TransformationStrategy\FilterStrategy;
-use Slink\Image\Domain\Enum\ImageFilter;
 use Slink\Image\Domain\ValueObject\ImageTransformationRequest;
 use Slink\Image\Domain\ValueObject\Operation\Filter;
+use Slink\Media\Domain\Enum\ImageFilter;
 
 final class FilterStrategyTest extends TestCase {
     private FilterStrategy $strategy;

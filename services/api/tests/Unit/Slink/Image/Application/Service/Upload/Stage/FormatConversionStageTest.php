@@ -14,7 +14,7 @@ use Slink\Image\Domain\Service\ImageConversionResolverInterface;
 use Slink\Image\Domain\Service\ImageFileTransformerInterface;
 use Slink\Image\Domain\ValueObject\ImageConversionOptions;
 use Symfony\Component\HttpFoundation\File\File;
-use Tests\Unit\Slink\Image\Application\Service\Upload\UploadContextFactoryTrait;
+use Tests\Unit\Slink\Media\Application\Service\Upload\UploadContextFactoryTrait;
 
 class FormatConversionStageTest extends TestCase {
   use UploadContextFactoryTrait;

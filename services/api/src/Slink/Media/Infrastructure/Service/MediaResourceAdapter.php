@@ -4,21 +4,19 @@ declare(strict_types=1);
 
 namespace Slink\Media\Infrastructure\Service;
 
-use Slink\Image\Domain\Repository\ImageRepositoryInterface;
-use Slink\Image\Domain\Repository\ImageStoreRepositoryInterface;
 use Slink\Media\Domain\Media;
-use Slink\Media\Infrastructure\ReadModel\View\MediaView;
+use Slink\Media\Domain\Repository\MediaStoreRepositoryInterface;
 use Slink\Resource\Domain\Enum\ResourceType;
 use Slink\Resource\Domain\HasResource;
 use Slink\Resource\Domain\Service\ResourceAdapterInterface;
+use Slink\Resource\Domain\ValueObject\Card;
 use Slink\Shared\Domain\ValueObject\ID;
 use Symfony\Component\DependencyInjection\Attribute\AsTaggedItem;
 
 #[AsTaggedItem(ResourceType::Image->value)]
 final readonly class MediaResourceAdapter implements ResourceAdapterInterface {
   public function __construct(
-    private ImageRepositoryInterface $imageRepository,
-    private ImageStoreRepositoryInterface $imageStore,
+    private MediaStoreRepositoryInterface $mediaStore,
   ) {}
 
   public function resourceClass(): string {
@@ -26,7 +24,7 @@ final readonly class MediaResourceAdapter implements ResourceAdapterInterface {
   }
 
   public function load(ID $id): HasResource {
-    return $this->imageStore->get($id);
+    return $this->mediaStore->get($id);
   }
 
   public function resolve(array $ids): array {
@@ -35,23 +33,21 @@ final readonly class MediaResourceAdapter implements ResourceAdapterInterface {
     }
 
     $cards = [];
-    foreach ($this->imageRepository->findByIds($ids) as $image) {
-      $cards[$image->getUuid()] = $this->card($image);
+    foreach ($this->mediaStore->getByIds($ids)->toArray() as $id => $media) {
+      $file = $media->previewFile();
+      $attributes = $media->getAttributes();
+      $facts = $media->getMetadata()->getKind()->facts();
+      $cards[$id] = new Card(
+        title: $attributes->getFileName(),
+        cover: '/media/' . $file,
+        link: '/info/' . $id,
+        preview: $file,
+        format: strtolower($attributes->getExtension()),
+        width: $facts['width'] ?? null,
+        height: $facts['height'] ?? null,
+      );
     }
 
     return $cards;
-  }
-
-  /**
-   * @return array{title: string, cover: string, link: string}
-   */
-  public function card(MediaView $image): array {
-    $fileName = $image->getFileName();
-
-    return [
-      'title' => $fileName,
-      'cover' => '/media/' . $fileName,
-      'link' => '/info/' . $image->getUuid(),
-    ];
   }
 }

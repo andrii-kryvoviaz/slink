@@ -74,6 +74,10 @@ enum MediaFormat: string {
     return ResourceType::Image;
   }
 
+  public static function fromMimeType(?string $mimeType): ?self {
+    return array_find(self::cases(), static fn (self $format): bool => in_array($mimeType, $format->mimeTypes(), true));
+  }
+
   /**
    * @return list<string>
    */

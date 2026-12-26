@@ -7,7 +7,7 @@ namespace Tests\Unit\Slink\Tag\Application\Query\GetImageTags;
 use Doctrine\ORM\NonUniqueResultException;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
-use Slink\Image\Domain\Repository\ImageRepositoryInterface;
+use Slink\Media\Domain\Repository\MediaRepositoryInterface;
 use Slink\Media\Infrastructure\ReadModel\View\MediaView;
 use Slink\Shared\Application\Http\Collection;
 use Slink\Shared\Application\Http\Item;
@@ -24,7 +24,7 @@ final class GetImageTagsHandlerTest extends TestCase {
   #[Test]
   public function itReturnsTagsForOwnedImage(): void {
     $tagRepository = $this->createMock(TagRepositoryInterface::class);
-    $imageRepository = $this->createMock(ImageRepositoryInterface::class);
+    $imageRepository = $this->createMock(MediaRepositoryInterface::class);
     $imageView = $this->createStub(MediaView::class);
     $userView = $this->createStub(UserView::class);
     $tagView1 = $this->createStub(TagView::class);
@@ -65,7 +65,7 @@ final class GetImageTagsHandlerTest extends TestCase {
   #[Test]
   public function itThrowsAccessDeniedWhenUserDoesNotOwnImage(): void {
     $tagRepository = $this->createMock(TagRepositoryInterface::class);
-    $imageRepository = $this->createMock(ImageRepositoryInterface::class);
+    $imageRepository = $this->createMock(MediaRepositoryInterface::class);
     $imageView = $this->createStub(MediaView::class);
     $userView = $this->createStub(UserView::class);
     
@@ -96,7 +96,7 @@ final class GetImageTagsHandlerTest extends TestCase {
   #[Test]
   public function itThrowsAccessDeniedWhenImageHasNoOwner(): void {
     $tagRepository = $this->createMock(TagRepositoryInterface::class);
-    $imageRepository = $this->createMock(ImageRepositoryInterface::class);
+    $imageRepository = $this->createMock(MediaRepositoryInterface::class);
     $imageView = $this->createStub(MediaView::class);
     
     $imageId = 'image-123';
@@ -124,7 +124,7 @@ final class GetImageTagsHandlerTest extends TestCase {
   #[Test]
   public function itThrowsNotFoundExceptionWhenImageDoesNotExist(): void {
     $tagRepository = $this->createMock(TagRepositoryInterface::class);
-    $imageRepository = $this->createMock(ImageRepositoryInterface::class);
+    $imageRepository = $this->createMock(MediaRepositoryInterface::class);
     
     $imageId = 'non-existent-image';
     $userId = 'user-123';
@@ -148,7 +148,7 @@ final class GetImageTagsHandlerTest extends TestCase {
   #[Test]
   public function itThrowsNonUniqueResultExceptionWhenRepositoryFails(): void {
     $tagRepository = $this->createMock(TagRepositoryInterface::class);
-    $imageRepository = $this->createMock(ImageRepositoryInterface::class);
+    $imageRepository = $this->createMock(MediaRepositoryInterface::class);
     
     $imageId = 'duplicate-image';
     $userId = 'user-123';

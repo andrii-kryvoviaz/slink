@@ -58,7 +58,7 @@ final class ResourceFeedChangeListener {
     $changeSet = $em->getUnitOfWork()->getEntityChangeSet($image);
 
     if ($this->hasRelevantChanges($changeSet)) {
-      $this->enqueueForPublicId($image->getUuid(), ResourceType::Image, ResourceFeedEventType::Updated);
+      $this->enqueueForPublicId($image->getUuid(), $image->getResource()->getType(), ResourceFeedEventType::Updated);
     }
   }
 
@@ -84,12 +84,8 @@ final class ResourceFeedChangeListener {
     $em = $args->getObjectManager();
 
     foreach ($em->getUnitOfWork()->getScheduledEntityDeletions() as $entity) {
-      if ($entity instanceof MediaView) {
-        $this->withdraw($entity->getUuid(), ResourceType::Image);
-      }
-
-      if ($entity instanceof CollectionView) {
-        $this->withdraw($entity->getUuid(), ResourceType::Collection);
+      if ($entity instanceof MediaView || $entity instanceof CollectionView) {
+        $this->withdraw($entity->getUuid(), $entity->getResource()->getType());
       }
 
       if ($entity instanceof Item && $entity->isExplore() && $entity->getResource() !== null) {

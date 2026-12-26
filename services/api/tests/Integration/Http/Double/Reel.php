@@ -15,6 +15,11 @@ final readonly class Reel implements Kind {
     return ResourceType::Video;
   }
 
+  #[\Override]
+  public function preview(string $file): string {
+    return $file;
+  }
+
   /**
    * @return array{duration: int}
    */

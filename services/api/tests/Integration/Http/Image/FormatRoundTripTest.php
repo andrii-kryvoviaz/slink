@@ -7,7 +7,7 @@ namespace Tests\Integration\Http\Image;
 use Jcupitt\Vips\Image as VipsImage;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
-use Slink\Image\Domain\Repository\ImageRepositoryInterface;
+use Slink\Media\Domain\Repository\MediaRepositoryInterface;
 use Slink\Image\Domain\Service\ImageFileTransformerInterface;
 use Slink\Shared\Domain\Service\UrlSignatureInterface;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
@@ -703,8 +703,8 @@ final class FormatRoundTripTest extends HttpTestCase {
   }
 
   private function storedHash(string $imageId): ?string {
-    /** @var ImageRepositoryInterface $images */
-    $images = static::getContainer()->get(ImageRepositoryInterface::class);
+    /** @var MediaRepositoryInterface $images */
+    $images = static::getContainer()->get(MediaRepositoryInterface::class);
 
     return $images->oneById($imageId)->getMetadata()?->getSha1Hash();
   }

@@ -6,7 +6,7 @@ namespace Tests\Unit\UI\Http\Rest\Controller\Image;
 
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
-use Slink\Image\Application\Query\GetImageContent\GetImageContentQuery;
+use Slink\Media\Application\Query\GetMediaContent\GetMediaContentQuery;
 use Slink\Shared\Application\Command\CommandBusInterface;
 use Slink\Shared\Application\Http\Item;
 use Slink\Shared\Application\Query\QueryBusInterface;
@@ -33,7 +33,7 @@ final class GetImageControllerTest extends TestCase {
 
     $controller = $this->controller($queryBus);
 
-    $response = $controller(new GetImageContentQuery(), 'image-id', 'png');
+    $response = $controller(new GetMediaContentQuery(), 'image-id', 'png');
 
     $this->assertInstanceOf(ContentResponse::class, $response);
     $this->assertSame(Response::HTTP_OK, $response->getStatusCode());

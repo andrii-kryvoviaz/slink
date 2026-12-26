@@ -6,8 +6,6 @@ namespace Slink\Media\Domain\ValueObject;
 
 use Doctrine\ORM\Mapping as ORM;
 use Slink\Shared\Domain\ValueObject\AbstractValueObject;
-use Slink\Shared\Infrastructure\Attribute\Groups;
-use Symfony\Component\Serializer\Attribute\SerializedName;
 
 #[ORM\Embeddable]
 final readonly class MediaMetadata extends AbstractValueObject {
@@ -20,19 +18,15 @@ final readonly class MediaMetadata extends AbstractValueObject {
    */
   public function __construct(
     #[ORM\Column(type: 'integer')]
-    #[Groups(['public'])]
     private int     $size,
 
     #[ORM\Column(type: 'string')]
-    #[Groups(['public'])]
-    #[SerializedName('mimeType')]
     private string  $mimeType,
 
     #[ORM\Column(type: 'kind')]
     private Kind    $kind,
 
     #[ORM\Column(type: 'string', length: 40, nullable: true)]
-    #[SerializedName('sha1Hash')]
     private ?string $sha1Hash = null,
   ) {
   }
@@ -58,16 +52,6 @@ final readonly class MediaMetadata extends AbstractValueObject {
     return $this->kind;
   }
 
-  #[Groups(['public'])]
-  public function getWidth(): ?int {
-    return $this->kind->facts()['width'] ?? null;
-  }
-
-  #[Groups(['public'])]
-  public function getHeight(): ?int {
-    return $this->kind->facts()['height'] ?? null;
-  }
-
   /**
    * @return string|null
    */
@@ -81,19 +65,6 @@ final readonly class MediaMetadata extends AbstractValueObject {
    */
   public function withHash(string $sha1Hash): self {
     return clone($this, ['sha1Hash' => $sha1Hash]);
-  }
-
-  /**
-   * @return array<string, int|string|null>
-   */
-  #[\Override]
-  public function jsonSerialize(): array {
-    return [
-      'size' => $this->size,
-      'mime_type' => $this->mimeType,
-      ...$this->kind->facts(),
-      'sha1_hash' => $this->sha1Hash,
-    ];
   }
 
   #[\Override]

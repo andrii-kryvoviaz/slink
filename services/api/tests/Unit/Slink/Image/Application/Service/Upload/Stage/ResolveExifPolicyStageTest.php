@@ -13,7 +13,7 @@ use Slink\User\Domain\Enum\ExifMetadataPreference;
 use Slink\User\Domain\ValueObject\UserPreferences;
 use Symfony\Component\HttpFoundation\File\File;
 use Tests\Support\MemoryProvider;
-use Tests\Unit\Slink\Image\Application\Service\Upload\UploadContextFactoryTrait;
+use Tests\Unit\Slink\Media\Application\Service\Upload\UploadContextFactoryTrait;
 
 class ResolveExifPolicyStageTest extends TestCase {
   use UploadContextFactoryTrait;

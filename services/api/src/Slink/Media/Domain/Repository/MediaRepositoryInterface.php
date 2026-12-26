@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Slink\Media\Domain\Repository;
 
+use Doctrine\ORM\Tools\Pagination\Paginator;
 use Slink\Media\Domain\Enum\License;
+use Slink\Media\Domain\Filter\MediaListFilter;
 use Slink\Media\Infrastructure\ReadModel\View\MediaView;
 use Slink\Shared\Domain\Exception\NotFoundException;
 use Slink\Shared\Domain\ValueObject\ID;
@@ -29,6 +31,20 @@ interface MediaRepositoryInterface {
    * @return list<MediaView>
    */
   public function findByUserId(ID $userId): array;
+
+  public function findBySha1Hash(string $sha1Hash, ?ID $userId = null): ?MediaView;
+
+  /**
+   * @return MediaView[]
+   */
+  public function findWithoutSha1Hash(): array;
+
+  /**
+   * @return Paginator<MediaView>
+   */
+  public function findByFilter(MediaListFilter $filter): Paginator;
+
+  public function countByFilter(MediaListFilter $filter): int;
 
   public function replaceLicense(ID $userId, License $license): void;
 }

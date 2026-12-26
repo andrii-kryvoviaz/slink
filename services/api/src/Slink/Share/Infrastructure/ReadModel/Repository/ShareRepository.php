@@ -106,7 +106,10 @@ final class ShareRepository extends AbstractRepository implements ShareRepositor
    */
   #[Override]
   public function getShareList(ShareListFilter $filter): Paginator {
-    $qb = $this->buildShareListQuery($filter);
+    $qb = $this->buildShareListQuery($filter)
+      ->addSelect('res', 'user', 'shortUrl')
+      ->leftJoin('res.user', 'user')
+      ->leftJoin('s.shortUrl', 'shortUrl');
 
     if ($limit = $filter->getLimit()) {
       $qb->setMaxResults($limit + 1);

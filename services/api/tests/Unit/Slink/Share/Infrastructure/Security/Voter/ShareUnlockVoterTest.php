@@ -16,6 +16,7 @@ use Slink\Share\Infrastructure\ReadModel\View\ShareView;
 use Slink\Share\Infrastructure\Security\Voter\ShareUnlockVoter;
 use Slink\Shared\Domain\ValueObject\ID;
 use Slink\Shared\Infrastructure\Security\Voter\GuestAccessVoter;
+use Symfony\Component\DependencyInjection\ServiceLocator;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
 use Symfony\Component\Security\Core\Authorization\AccessDecisionManager;
 use Symfony\Component\Security\Core\Authorization\Voter\VoterInterface;
@@ -32,17 +33,16 @@ final class ShareUnlockVoterTest extends TestCase {
    */
   private function createVoter(array $access = []): ShareUnlockVoter {
     return new ShareUnlockVoter(
-      new ShareAdapterLocator([
-        $this->adapter(ResourceType::Image, GuestAccessVoter::GUEST_MEDIA_SHARE_ALLOWED),
-        $this->adapter(ResourceType::Collection, GuestAccessVoter::GUEST_COLLECTION_SHARE_ALLOWED),
-      ]),
+      new ShareAdapterLocator(new ServiceLocator([
+        ResourceType::Image->value => fn() => $this->adapter(GuestAccessVoter::GUEST_MEDIA_SHARE_ALLOWED),
+        ResourceType::Collection->value => fn() => $this->adapter(GuestAccessVoter::GUEST_COLLECTION_SHARE_ALLOWED),
+      ])),
       new AccessDecisionManager([new GuestAccessVoter(new MemoryProvider($access))]),
     );
   }
 
-  private function adapter(ResourceType $type, string $guestGate): ShareableMetaProviderInterface {
+  private function adapter(string $guestGate): ShareableMetaProviderInterface {
     $adapter = $this->createStub(ShareableMetaProviderInterface::class);
-    $adapter->method('supports')->willReturn($type);
     $adapter->method('guestGate')->willReturn($guestGate);
 
     return $adapter;

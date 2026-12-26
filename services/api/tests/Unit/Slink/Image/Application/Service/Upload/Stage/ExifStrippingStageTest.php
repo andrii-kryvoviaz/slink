@@ -12,7 +12,7 @@ use Slink\Image\Domain\Service\ImageAnalyzerInterface;
 use Slink\Image\Domain\Service\ImageFileTransformerInterface;
 use Slink\Shared\Domain\FileSystem\Checksum;
 use Symfony\Component\HttpFoundation\File\File;
-use Tests\Unit\Slink\Image\Application\Service\Upload\UploadContextFactoryTrait;
+use Tests\Unit\Slink\Media\Application\Service\Upload\UploadContextFactoryTrait;
 
 class ExifStrippingStageTest extends TestCase {
   use UploadContextFactoryTrait;

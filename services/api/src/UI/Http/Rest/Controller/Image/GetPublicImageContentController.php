@@ -4,8 +4,9 @@ declare(strict_types=1);
 
 namespace UI\Http\Rest\Controller\Image;
 
-use Slink\Image\Application\Query\GetPublicImageContent\GetPublicImageContentQuery;
 use Slink\Media\Application\Command\AddMediaViewCount\AddMediaViewCountCommand;
+use Slink\Media\Application\Query\GetPublicContent\GetPublicContentQuery;
+use Slink\Media\Domain\Enum\Rendition;
 use Slink\Shared\Application\Command\CommandTrait;
 use Slink\Shared\Application\Query\QueryTrait;
 use Slink\Shared\Infrastructure\Security\Voter\GuestAccessVoter;
@@ -29,7 +30,7 @@ final readonly class GetPublicImageContentController {
     string $id,
     #[CurrentUser] ?JwtUser $user = null,
   ): ContentResponse {
-    $imageData = $this->ask(new GetPublicImageContentQuery($id));
+    $imageData = $this->ask(new GetPublicContentQuery($id, Rendition::Preview));
 
     $this->handle((new AddMediaViewCountCommand($id))->withContext([
       'userId' => $user?->getIdentifier(),
