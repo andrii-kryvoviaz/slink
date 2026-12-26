@@ -9,11 +9,13 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Slink\Collection\Domain\Repository\CollectionRepositoryInterface;
+use Slink\Collection\Domain\Repository\CollectionStoreRepositoryInterface;
 use Slink\Collection\Domain\Service\CollectionCoverGeneratorInterface;
 use Slink\Collection\Infrastructure\ReadModel\View\CollectionView;
 use Slink\Collection\Infrastructure\Service\CollectionResourceAdapter;
 use Slink\Collection\Infrastructure\Service\CollectionShareableMetaProvider;
 use Slink\Image\Domain\Repository\ImageRepositoryInterface;
+use Slink\Image\Domain\Repository\ImageStoreRepositoryInterface;
 use Slink\Image\Infrastructure\ReadModel\View\ImageView;
 use Slink\Image\Infrastructure\Service\ImageResourceAdapter;
 use Slink\Image\Infrastructure\Service\ImageShareableMetaProvider;
@@ -60,18 +62,23 @@ final class ListSharesHandlerTest extends TestCase {
       $this->shareRepository,
       $this->shareService,
       new ShareableMetaResolver([
-        new ImageShareableMetaProvider($this->imageRepository, new ImageResourceAdapter($this->imageRepository)),
+        new ImageShareableMetaProvider($this->imageRepository, $this->imageAdapter()),
         new CollectionShareableMetaProvider($this->resourceAdapters()),
       ]),
       new CursorPaginator(),
     );
   }
 
+  private function imageAdapter(): ImageResourceAdapter {
+    return new ImageResourceAdapter($this->imageRepository, $this->createStub(ImageStoreRepositoryInterface::class));
+  }
+
   private function resourceAdapters(): ResourceAdapterLocator {
     return new ResourceAdapterLocator(new ServiceLocator([
-      ResourceType::Image->value => fn(): ImageResourceAdapter => new ImageResourceAdapter($this->imageRepository),
+      ResourceType::Image->value => fn(): ImageResourceAdapter => $this->imageAdapter(),
       ResourceType::Collection->value => fn(): CollectionResourceAdapter => new CollectionResourceAdapter(
         $this->collectionRepository,
+        $this->createStub(CollectionStoreRepositoryInterface::class),
         $this->collectionCoverGenerator,
       ),
     ]));

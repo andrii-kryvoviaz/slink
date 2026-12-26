@@ -5,8 +5,6 @@ declare(strict_types=1);
 namespace Slink\Collection\Infrastructure\ReadModel\View;
 
 use DateTimeInterface;
-use Doctrine\Common\Collections\ArrayCollection;
-use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
 use Slink\Collection\Infrastructure\ReadModel\Repository\CollectionRepository;
 use Slink\Resource\Domain\HasResource;
@@ -26,9 +24,6 @@ use Symfony\Component\Serializer\Attribute\SerializedName;
 #[ORM\Entity(repositoryClass: CollectionRepository::class)]
 class CollectionView extends AbstractView implements OwnerAwareInterface, CursorAwareInterface, HasResource {
   use VersionedView;
-
-  #[ORM\OneToMany(targetEntity: CollectionItemView::class, mappedBy: 'collection', cascade: ['remove'], orphanRemoval: true)]
-  private Collection $items;
 
   public function __construct(
     #[ORM\Id]
@@ -53,7 +48,6 @@ class CollectionView extends AbstractView implements OwnerAwareInterface, Cursor
     #[Groups(['public'])]
     private ?DateTime $updatedAt = null,
   ) {
-    $this->items = new ArrayCollection();
   }
 
   public function getId(): string {
@@ -90,10 +84,6 @@ class CollectionView extends AbstractView implements OwnerAwareInterface, Cursor
 
   public function isOwnedBy(?ID $userId): bool {
     return $this->resource->isOwnedBy($userId);
-  }
-
-  public function getItems(): Collection {
-    return $this->items;
   }
 
   public function getName(): string {

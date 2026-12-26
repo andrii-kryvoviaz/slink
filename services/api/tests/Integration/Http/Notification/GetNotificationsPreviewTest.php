@@ -55,7 +55,7 @@ final class GetNotificationsPreviewTest extends HttpTestCase {
     self::assertCount(1, $payload['data']);
 
     $reference = $payload['data'][0]['reference'];
-    self::assertSame(['id', 'fileName', 'previewUrl'], \array_keys($reference));
+    self::assertSame(['id', 'type', 'fileName', 'title', 'link', 'previewUrl'], \array_keys($reference));
     self::assertSame($this->imageId, $reference['id']);
 
     return $reference;

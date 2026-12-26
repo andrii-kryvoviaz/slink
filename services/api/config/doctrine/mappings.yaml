@@ -36,3 +36,6 @@ parameters:
     Resource:
       dir: '%kernel.project_dir%/src/Slink/Resource/Infrastructure/ReadModel/View'
       prefix: 'Slink\Resource\Infrastructure\ReadModel\View'
+    Feed:
+      dir: '%kernel.project_dir%/src/Slink/Feed/Domain'
+      prefix: 'Slink\Feed\Domain'

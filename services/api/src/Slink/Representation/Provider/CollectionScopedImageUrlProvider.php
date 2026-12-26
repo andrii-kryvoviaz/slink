@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Slink\Representation\Provider;
 
-use Slink\Collection\Domain\Enum\ItemType;
+use Slink\Resource\Domain\Enum\ResourceType;
 use Slink\Collection\Domain\Service\CollectionScopedImageUrlBuilderInterface;
 use Slink\Image\Domain\Filter\ImageListFilter;
 use Slink\Image\Domain\Repository\ImageRepositoryInterface;
@@ -26,8 +26,8 @@ final readonly class CollectionScopedImageUrlProvider implements ItemProviderInt
     return 'urls';
   }
 
-  public function supportsItemType(ItemType $type): bool {
-    return $type === ItemType::Image;
+  public function supportsItemType(ResourceType $type): bool {
+    return $type === ResourceType::Image;
   }
 
   public function supports(ContextInterface $context): bool {
@@ -39,7 +39,7 @@ final readonly class CollectionScopedImageUrlProvider implements ItemProviderInt
       return false;
     }
 
-    return $context->hasItemsOfType(ItemType::Image);
+    return $context->hasItemsOfType(ResourceType::Image);
   }
 
   /**
@@ -53,7 +53,7 @@ final readonly class CollectionScopedImageUrlProvider implements ItemProviderInt
       return [];
     }
 
-    $imageIds = $context->getItemIdsByType(ItemType::Image);
+    $imageIds = $context->getItemIdsByType(ResourceType::Image);
 
     if (empty($imageIds)) {
       return [];

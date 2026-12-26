@@ -6,7 +6,7 @@ namespace Slink\Comment\Infrastructure\ReadModel\View;
 
 use Doctrine\ORM\Mapping as ORM;
 use Slink\Comment\Infrastructure\ReadModel\Repository\CommentRepository;
-use Slink\Image\Infrastructure\ReadModel\View\ImageView;
+use Slink\Resource\Infrastructure\ReadModel\View\ResourceView;
 use Slink\Shared\Domain\ValueObject\Date\DateTime;
 use Slink\Shared\Infrastructure\Persistence\ReadModel\AbstractView;
 use Slink\Shared\Infrastructure\Persistence\ReadModel\VersionedView;
@@ -16,7 +16,7 @@ use Symfony\Component\Serializer\Attribute\SerializedName;
 
 #[ORM\Table(name: '`comment`')]
 #[ORM\Entity(repositoryClass: CommentRepository::class)]
-#[ORM\Index(columns: ['image_id', 'created_at'], name: 'idx_comment_image_created')]
+#[ORM\Index(columns: ['resource_id', 'created_at'], name: 'idx_comment_resource_created')]
 #[ORM\Index(columns: ['user_id'], name: 'idx_comment_user')]
 #[ORM\Index(columns: ['referenced_comment_id'], name: 'idx_comment_referenced')]
 class CommentView extends AbstractView {
@@ -31,9 +31,9 @@ class CommentView extends AbstractView {
     #[ORM\Column(type: 'uuid')]
     private string $uuid,
 
-    #[ORM\ManyToOne(targetEntity: ImageView::class)]
-    #[ORM\JoinColumn(name: 'image_id', referencedColumnName: 'uuid', nullable: false, onDelete: 'CASCADE')]
-    private readonly ImageView $image,
+    #[ORM\ManyToOne(targetEntity: ResourceView::class)]
+    #[ORM\JoinColumn(name: 'resource_id', referencedColumnName: 'uuid', nullable: false, onDelete: 'CASCADE')]
+    private readonly ResourceView $resource,
 
     #[ORM\ManyToOne(targetEntity: UserView::class, fetch: 'EAGER')]
     #[ORM\JoinColumn(name: 'user_id', referencedColumnName: 'uuid', nullable: false)]
@@ -67,12 +67,12 @@ class CommentView extends AbstractView {
     return $this->uuid;
   }
 
-  public function getImage(): ImageView {
-    return $this->image;
+  public function getResource(): ResourceView {
+    return $this->resource;
   }
 
-  public function getImageId(): string {
-    return $this->image->getUuid();
+  public function getResourceId(): string {
+    return $this->resource->getUuid();
   }
 
   public function getUser(): ?UserView {

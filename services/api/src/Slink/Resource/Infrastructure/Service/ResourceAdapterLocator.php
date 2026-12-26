@@ -7,6 +7,7 @@ namespace Slink\Resource\Infrastructure\Service;
 use Psr\Container\ContainerInterface;
 use Slink\Resource\Domain\Enum\ResourceType;
 use Slink\Resource\Domain\Service\ResourceAdapterInterface;
+use Slink\Resource\Infrastructure\ReadModel\View\ResourceView;
 use Symfony\Component\DependencyInjection\Attribute\AutowireLocator;
 
 final readonly class ResourceAdapterLocator {
@@ -32,5 +33,23 @@ final readonly class ResourceAdapterLocator {
 
   public function supports(ResourceType $type, string $capability): bool {
     return is_a($this->get($type)->resourceClass(), $capability, true);
+  }
+
+  /**
+   * @param list<ResourceView> $resources
+   * @return array<string, array{title: string, cover: ?string, link: string}>
+   */
+  public function resolve(array $resources): array {
+    $idsByType = [];
+    foreach ($resources as $resource) {
+      $idsByType[$resource->getType()->value][$resource->getUuid()] = true;
+    }
+
+    $cards = [];
+    foreach ($idsByType as $type => $ids) {
+      $cards += $this->get(ResourceType::from($type))->resolve(array_keys($ids));
+    }
+
+    return $cards;
   }
 }

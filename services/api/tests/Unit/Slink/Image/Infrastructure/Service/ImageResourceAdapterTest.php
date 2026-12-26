@@ -8,6 +8,7 @@ use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Slink\Image\Domain\Repository\ImageRepositoryInterface;
+use Slink\Image\Domain\Repository\ImageStoreRepositoryInterface;
 use Slink\Image\Domain\ValueObject\ImageAttributes;
 use Slink\Image\Infrastructure\ReadModel\View\ImageView;
 use Slink\Image\Infrastructure\Service\ImageResourceAdapter;
@@ -35,6 +36,6 @@ final class ImageResourceAdapterTest extends TestCase {
         'cover' => '/image/stored.png',
         'link' => '/info/' . $id,
       ],
-    ], new ImageResourceAdapter($images)->resolve([$id]));
+    ], new ImageResourceAdapter($images, $this->createStub(ImageStoreRepositoryInterface::class))->resolve([$id]));
   }
 }

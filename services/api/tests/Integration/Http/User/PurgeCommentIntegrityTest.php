@@ -60,11 +60,11 @@ final class PurgeCommentIntegrityTest extends HttpTestCase {
     $memberImage = $this->uploadImage($memberToken, true);
     $this->postComment($nonOwnerToken, $memberImage, 'nonOwner comment on member image');
 
-    self::assertSame(1, $this->countRowsByColumn('comment', 'image_id', $memberImage));
+    self::assertSame(1, $this->countRowsByColumn('comment', 'resource_id', $memberImage));
 
     self::assertSame(204, $this->purge($memberId), 'Purge failed: ' . (string) $this->client->getResponse()->getContent());
 
-    self::assertSame(0, $this->countRowsByColumn('comment', 'image_id', $memberImage));
+    self::assertSame(0, $this->countRowsByColumn('comment', 'resource_id', $memberImage));
 
     self::assertSame(404, $this->apiRequest('GET', \sprintf('/api/image/%s/comments', $memberImage), $nonOwnerToken));
   }

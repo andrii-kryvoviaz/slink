@@ -1,0 +1,66 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Slink\Feed\Domain;
+
+use Doctrine\ORM\Mapping as ORM;
+use Slink\Feed\Domain\Enum\FeedType;
+use Slink\Resource\Domain\Enum\ResourceType;
+use Slink\Shared\Domain\Exception\InvalidArgumentException;
+
+#[ORM\Table(name: '`feed`')]
+#[ORM\Entity]
+class Feed {
+  private function __construct(
+    #[ORM\Id]
+    #[ORM\Column(type: 'uuid')]
+    private string $uuid,
+
+    #[ORM\Column(type: 'string', length: 16, enumType: FeedType::class)]
+    private FeedType $type,
+
+    #[ORM\ManyToOne(targetEntity: Feed::class)]
+    #[ORM\JoinColumn(name: 'root_id', referencedColumnName: 'uuid', nullable: true, onDelete: 'CASCADE')]
+    private ?Feed $root = null,
+
+    #[ORM\Column(type: 'string', length: 105, nullable: true)]
+    private ?string $name = null,
+  ) {
+  }
+
+  public static function explore(string $uuid): self {
+    return new self($uuid, FeedType::Explore);
+  }
+
+  public static function collection(string $uuid): self {
+    return new self($uuid, FeedType::Collection);
+  }
+
+  public function getUuid(): string {
+    return $this->uuid;
+  }
+
+  public function getType(): FeedType {
+    return $this->type;
+  }
+
+  public function getName(): ?string {
+    return $this->name;
+  }
+
+  public function rootFeed(): self {
+    return $this->root ?? $this;
+  }
+
+  /**
+   * @throws InvalidArgumentException
+   */
+  public function ensureAccepts(ResourceType $type): void {
+    if ($this->rootFeed()->type === FeedType::Explore || $type->isMedia()) {
+      return;
+    }
+
+    throw new InvalidArgumentException('Only images can be added to a collection.', 'resourceIds');
+  }
+}

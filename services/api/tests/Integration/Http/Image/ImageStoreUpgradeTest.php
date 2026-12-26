@@ -158,8 +158,8 @@ final class ImageStoreUpgradeTest extends HttpTestCase {
     self::assertSame(200, $this->send('GET', '/api/images', $this->ownerToken));
     self::assertStringContainsString($imageId, (string) $this->client->getResponse()->getContent());
 
-    self::assertSame(1, $this->countRowsByColumn('collection_item', 'item_id', $imageId));
-    self::assertSame(1, $this->countRowsByColumn('bookmark', 'image_id', $imageId));
+    self::assertSame(1, $this->countRowsByColumn('item', 'resource_id', $imageId));
+    self::assertSame(1, $this->countRowsByColumn('bookmark', 'resource_id', $imageId));
   }
 
   private function imageStore(): ImageStoreRepositoryInterface {

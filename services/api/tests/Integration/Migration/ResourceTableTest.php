@@ -43,9 +43,21 @@ final class ResourceTableTest extends KernelTestCase {
     self::OTHER_COLLECTION => ['owner' => self::NON_OWNER, 'createdAt' => '2024-07-08 09:10:11'],
   ];
 
+  private const string items = <<<'SQL'
+    SELECT item.uuid, item.feed_id AS collection_id, item.resource_id AS item_id, resource.type AS item_type, item.position, item.added_at
+    FROM item LEFT JOIN resource ON resource.uuid = item.resource_id
+    ORDER BY item.uuid
+    SQL;
+
   private const array moved = [
     'image' => ['user_id', 'views', 'created_at'],
     'collection' => ['user_id', 'created_at'],
+  ];
+
+  private const array renamed = [
+    'bookmark' => 'image_id',
+    'comment' => 'image_id',
+    'notification' => 'reference_id',
   ];
 
   #[Test]
@@ -56,23 +68,36 @@ final class ResourceTableTest extends KernelTestCase {
       'image' => 'SELECT uuid, file_name, description, alt, is_public, updated_at, size, mime_type, width, height, sha1_hash FROM image ORDER BY uuid',
       'licence' => 'SELECT uuid, image_id, license FROM image_license ORDER BY uuid',
       'collection' => 'SELECT uuid, name, description, updated_at FROM collection ORDER BY uuid',
-      'bookmark' => 'SELECT uuid, user_id, image_id FROM bookmark ORDER BY uuid',
-      'comment' => 'SELECT uuid, image_id, user_id, content FROM comment ORDER BY uuid',
-      'notification' => 'SELECT uuid, user_id, reference_id, related_comment_id, actor_id FROM notification ORDER BY uuid',
       'share' => 'SELECT uuid, shareable_id AS resource, shareable_type AS type, target_url, is_published FROM share ORDER BY uuid',
-      'collection item' => 'SELECT uuid, collection_id, item_id, position FROM collection_item ORDER BY uuid',
+      'collection item' => 'SELECT uuid, collection_id, item_id, position, added_at FROM collection_item ORDER BY uuid',
     ];
     $before = \array_map($legacy->fetchAllAssociative(...), $kept);
     $links = $this->legacyLinks($legacy);
+    $referencing = [
+      'bookmark' => 'SELECT uuid, user_id, %s AS target FROM bookmark ORDER BY uuid',
+      'comment' => 'SELECT uuid, %s AS target, user_id, content FROM comment ORDER BY uuid',
+      'notification' => 'SELECT uuid, user_id, %s AS target, related_comment_id, actor_id FROM notification ORDER BY uuid',
+    ];
+
+    foreach ($referencing as $table => $query) {
+      $before[$table] = $legacy->fetchAllAssociative(\sprintf($query, self::renamed[$table]));
+    }
 
     $head = $this->migrate();
     $kept['share'] = 'SELECT s.uuid, s.resource_id AS resource, r.type, s.target_url, s.is_published FROM share s JOIN resource r ON r.uuid = s.resource_id ORDER BY s.uuid';
+    $kept['collection item'] = 'SELECT uuid, feed_id AS collection_id, resource_id AS item_id, position, added_at FROM item ORDER BY uuid';
 
     self::assertSame(
       $this->expectedResources(),
       $head->fetchAllAssociative('SELECT uuid, type, user_id, views, created_at FROM resource ORDER BY uuid'),
     );
-    self::assertSame($before, \array_map($head->fetchAllAssociative(...), $kept));
+    $after = \array_map($head->fetchAllAssociative(...), $kept);
+
+    foreach ($referencing as $table => $query) {
+      $after[$table] = $head->fetchAllAssociative(\sprintf($query, 'resource_id'));
+    }
+
+    self::assertSame($before, $after);
     self::assertSame($links, $this->migratedLinks($head));
 
     foreach (self::moved as $table => $columns) {
@@ -94,6 +119,10 @@ final class ResourceTableTest extends KernelTestCase {
 
     foreach ($tables as $table) {
       $expected[$table] = $this->rows($legacy, $table, self::moved[$table] ?? []);
+
+      if (\array_key_exists($table, self::renamed)) {
+        $expected[$table] = $this->renamedRows($expected[$table], self::renamed[$table]);
+      }
     }
 
     $expected['share'] = \array_map($this->referencingItsResource(...), $expected['share']);
@@ -101,9 +130,9 @@ final class ResourceTableTest extends KernelTestCase {
 
     $head = $this->migrate();
 
-    $actual = [];
+    $actual = ['collection_item' => $head->fetchAllAssociative(self::items)];
 
-    foreach ($tables as $table) {
+    foreach (\array_diff($tables, ['collection_item']) as $table) {
       $actual[$table] = $this->rows($head, $table);
     }
 
@@ -201,9 +230,9 @@ final class ResourceTableTest extends KernelTestCase {
       $head->fetchFirstColumn('SELECT uuid FROM image'),
     );
     self::assertSame([self::OTHER_COLLECTION], $head->fetchFirstColumn('SELECT uuid FROM collection'));
-    self::assertSame([], $head->fetchFirstColumn('SELECT uuid FROM comment WHERE image_id = ?', [self::PRIVATE_IMAGE]));
+    self::assertSame([], $head->fetchFirstColumn('SELECT uuid FROM comment WHERE resource_id = ?', [self::PRIVATE_IMAGE]));
     self::assertSame([], $head->fetchFirstColumn('SELECT tag_id FROM resource_tag WHERE resource_id = ?', [self::PRIVATE_IMAGE]));
-    self::assertSame([], $head->fetchFirstColumn('SELECT uuid FROM collection_item WHERE collection_id = ?', [self::COLLECTION]));
+    self::assertSame([], $head->fetchFirstColumn('SELECT uuid FROM item WHERE feed_id = ?', [self::COLLECTION]));
   }
 
   #[Test]
@@ -351,6 +380,22 @@ final class ResourceTableTest extends KernelTestCase {
     ));
 
     return $rows;
+  }
+
+  /**
+   * @param list<array<string, mixed>> $rows
+   * @return list<array<string, mixed>>
+   */
+  private function renamedRows(array $rows, string $column): array {
+    return \array_map(
+      static function (array $row) use ($column): array {
+        $row['resource_id'] = $row[$column];
+        unset($row[$column]);
+
+        return $row;
+      },
+      $rows,
+    );
   }
 
   /**

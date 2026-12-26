@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Slink\Representation;
 
 use DateTimeInterface;
-use Slink\Collection\Infrastructure\ReadModel\View\CollectionItemView;
+use Slink\Feed\Domain\Item as FeedItem;
 use Slink\Representation\Contract\RepresentationInterface;
 use Slink\Shared\Application\Http\Item as HttpItem;
 use Slink\Shared\Domain\Contract\CursorAwareInterface;
@@ -15,28 +15,28 @@ use Symfony\Component\Serializer\Attribute\SerializedName;
 
 final class Item implements RepresentationInterface, CursorAwareInterface {
   public function __construct(
-    private readonly CollectionItemView $item,
+    private readonly FeedItem $item,
     private readonly Data $data = new Data(),
   ) {
   }
 
   public function getType(): string {
-    return CollectionItemView::class;
+    return FeedItem::class;
   }
 
   #[Groups(['public'])]
   public string $id {
-    get => $this->item->getId();
+    get => $this->item->getUuid();
   }
 
   #[Groups(['public'])]
   public string $itemId {
-    get => $this->item->getItemId();
+    get => $this->item->getResourceId();
   }
 
   #[Groups(['public'])]
   public string $itemType {
-    get => $this->item->getItemType()->value;
+    get => $this->item->getResourceType()->value;
   }
 
   #[Groups(['public'])]
@@ -54,7 +54,7 @@ final class Item implements RepresentationInterface, CursorAwareInterface {
   #[SerializedName('item')]
   public ?array $itemData {
     get {
-      $item = $this->data->get('items', $this->item->getItemId());
+      $item = $this->data->get('items', $this->item->getResourceId());
 
       if ($item instanceof HttpItem && is_array($item->resource)) {
         return $item->resource;
@@ -67,17 +67,17 @@ final class Item implements RepresentationInterface, CursorAwareInterface {
   #[Groups(['public'])]
   public ?string $url {
     get {
-      $url = $this->data->get('urls', $this->item->getItemId());
+      $url = $this->data->get('urls', $this->item->getResourceId());
 
       return is_string($url) ? $url : null;
     }
   }
 
   public function getCursorId(): string {
-    return $this->item->getCursorId();
+    return $this->item->getUuid();
   }
 
   public function getCursorTimestamp(): DateTimeInterface {
-    return $this->item->getCursorTimestamp();
+    return $this->item->getAddedAt()->toDateTimeImmutable();
   }
 }

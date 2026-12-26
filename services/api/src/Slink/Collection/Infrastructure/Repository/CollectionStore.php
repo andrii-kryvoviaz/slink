@@ -6,12 +6,10 @@ namespace Slink\Collection\Infrastructure\Repository;
 
 use EventSauce\EventSourcing\MessageDispatcher;
 use Slink\Collection\Domain\Collection;
-use Slink\Collection\Domain\Repository\CollectionItemRepositoryInterface;
 use Slink\Collection\Domain\Repository\CollectionRepositoryInterface;
 use Slink\Collection\Domain\Repository\CollectionStoreRepositoryInterface;
 use Slink\Collection\Infrastructure\ReadModel\View\CollectionView;
 use Slink\Resource\Domain\Enum\ResourceType;
-use Slink\Shared\Domain\DataStructures\HashMap;
 use Slink\Shared\Domain\Exception\NotFoundException;
 use Slink\Shared\Domain\ValueObject\ID;
 use Slink\Shared\Infrastructure\Persistence\ReadModel\AbstractViewBackedStore;
@@ -23,7 +21,6 @@ final class CollectionStore extends AbstractViewBackedStore implements Collectio
   public function __construct(
     MessageDispatcher $messageDispatcher,
     private readonly CollectionRepositoryInterface $collectionRepository,
-    private readonly CollectionItemRepositoryInterface $collectionItemRepository,
   ) {
     parent::__construct($messageDispatcher);
   }
@@ -43,10 +40,7 @@ final class CollectionStore extends AbstractViewBackedStore implements Collectio
   }
 
   protected function hydrate(object $view): object {
-    return Collection::fromView(
-      $view,
-      $this->collectionItemRepository->getItemsForHydration($view->getUuid()),
-    );
+    return Collection::fromView($view);
   }
 
   public function store(Collection $collection): void {
@@ -55,16 +49,5 @@ final class CollectionStore extends AbstractViewBackedStore implements Collectio
 
   public function get(ID $id): Collection {
     return $this->retrieve($id);
-  }
-
-  public function getByIds(array $ids): HashMap {
-    $map = new HashMap();
-    foreach ($ids as $id) {
-      try {
-        $map->set($id, $this->get(ID::fromString($id)));
-      } catch (NotFoundException) {
-      }
-    }
-    return $map;
   }
 }

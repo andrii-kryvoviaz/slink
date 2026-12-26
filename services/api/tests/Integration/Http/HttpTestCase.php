@@ -5,8 +5,6 @@ declare(strict_types=1);
 namespace Tests\Integration\Http;
 
 use Doctrine\ORM\EntityManagerInterface;
-use Slink\Collection\Domain\Enum\ItemType;
-use Slink\Collection\Domain\Repository\CollectionStoreRepositoryInterface;
 use Slink\Settings\Application\Command\SaveSettings\SaveSettingsCommand;
 use Slink\Shared\Application\Command\CommandBusInterface;
 use Slink\Shared\Domain\ValueObject\ID;
@@ -679,17 +677,20 @@ abstract class HttpTestCase extends WebTestCase {
   }
 
   protected function seedCollectionItem(string $collectionId, string $imageId): void {
-    $container = static::getContainer();
-
-    /** @var CollectionStoreRepositoryInterface $store */
-    $store = $container->get(CollectionStoreRepositoryInterface::class);
-    $collection = $store->get(ID::fromString($collectionId));
-    $collection->addItem(ID::fromString($imageId), ItemType::Image);
-    $store->store($collection);
-
     /** @var EntityManagerInterface $entityManager */
-    $entityManager = $container->get(EntityManagerInterface::class);
-    $entityManager->flush();
+    $entityManager = static::getContainer()->get(EntityManagerInterface::class);
+    $entityManager->getConnection()->executeStatement(
+      'INSERT INTO item (uuid, feed_id, root_id, resource_id, position, added_by, added_at)
+        SELECT ?, uuid, uuid, ?, ?, user_id, ? FROM resource WHERE uuid = ?',
+      [
+        ID::generate()->toString(),
+        $imageId,
+        \sprintf('%.6F', \microtime(true)),
+        \gmdate('Y-m-d H:i:s'),
+        $collectionId,
+      ],
+    );
+    $entityManager->clear();
   }
 
   protected function createImageShare(string $token, string $imageId): string {

@@ -53,7 +53,7 @@ final class ChildViewLoadWritesTest extends HttpTestCase {
 
     $newImageId = $this->uploadImage($this->ownerToken, false);
 
-    $updates = $this->updatesIssuedTo('collection_item', function () use ($collectionId, $newImageId): void {
+    $updates = $this->updatesIssuedTo('item', function () use ($collectionId, $newImageId): void {
       $status = $this->apiRequest(
         'POST',
         \sprintf('/api/collection/%s/items/%s', $collectionId, $newImageId),

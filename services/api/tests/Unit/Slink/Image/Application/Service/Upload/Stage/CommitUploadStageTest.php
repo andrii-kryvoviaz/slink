@@ -9,9 +9,14 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\MockObject\Exception;
 use PHPUnit\Framework\TestCase;
 use Slink\Collection\Domain\Collection;
-use Slink\Collection\Domain\Repository\CollectionStoreRepositoryInterface;
 use Slink\Collection\Domain\ValueObject\CollectionDescription;
 use Slink\Collection\Domain\ValueObject\CollectionName;
+use Slink\Feed\Application\Command\AddItems\AddItemsCommand;
+use Slink\Feed\Application\Command\AddItems\AddItemsHandler;
+use Slink\Feed\Domain\Feed;
+use Slink\Feed\Domain\Item;
+use Slink\Feed\Domain\Repository\FeedRepositoryInterface;
+use Slink\Feed\Domain\Repository\ItemRepositoryInterface;
 use Slink\Image\Application\Service\ImageTagAssigner;
 use Slink\Image\Application\Service\Upload\Stage\CommitUploadStage;
 use Slink\Image\Application\Service\Upload\UploadContext;
@@ -22,12 +27,17 @@ use Slink\Image\Domain\Repository\ImageStoreRepositoryInterface;
 use Slink\Image\Domain\Specification\ImageDuplicateSpecificationInterface;
 use Slink\Image\Domain\ValueObject\ImageMetadata;
 use Slink\Image\Infrastructure\ReadModel\View\ImageView;
+use Slink\Resource\Domain\Enum\ResourceType;
+use Slink\Resource\Domain\Repository\ResourceRepositoryInterface;
+use Slink\Resource\Infrastructure\ReadModel\View\ResourceView;
 use Slink\Shared\Domain\Exception\Date\DateTimeException;
+use Slink\Shared\Domain\ValueObject\Date\DateTime;
 use Slink\Shared\Domain\FileSystem\Storage\Key;
 use Slink\Shared\Domain\FileSystem\Storage\StorageInterface;
 use Slink\Shared\Domain\FileSystem\Storage\StoreInterface;
 use Slink\Shared\Domain\ValueObject\ID;
 use Symfony\Component\HttpFoundation\File\File;
+use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 use Tests\Unit\Slink\Image\Application\Service\Upload\UploadContextFactoryTrait;
 
 class CommitUploadStageTest extends TestCase {
@@ -67,6 +77,29 @@ class CommitUploadStageTest extends TestCase {
     );
   }
 
+  /**
+   * @throws Exception
+   */
+  private function addItems(?ItemRepositoryInterface $items = null): AddItemsHandler {
+    $feeds = $this->createStub(FeedRepositoryInterface::class);
+    $feeds->method('oneById')->willReturnCallback(static fn (string $id): Feed => Feed::collection($id));
+
+    $resources = $this->createStub(ResourceRepositoryInterface::class);
+    $resources->method('findById')->willReturnCallback(
+      static fn (string $id): ResourceView => new ResourceView($id, ResourceType::Image, null, 0, DateTime::now()),
+    );
+
+    $access = $this->createStub(AuthorizationCheckerInterface::class);
+    $access->method('isGranted')->willReturn(true);
+
+    return new AddItemsHandler(
+      $feeds,
+      $items ?? $this->createStub(ItemRepositoryInterface::class),
+      $resources,
+      $access,
+    );
+  }
+
   private function creationContext(): ImageCreationContext {
     return new ImageCreationContext($this->createStub(ImageDuplicateSpecificationInterface::class));
   }
@@ -95,12 +128,12 @@ class CommitUploadStageTest extends TestCase {
       $calls[] = 'store';
     });
 
-    $collectionStore = $this->createMock(CollectionStoreRepositoryInterface::class);
-    $collectionStore->expects($this->once())->method('store')->willReturnCallback(static function () use (&$calls): void {
+    $items = $this->createMock(ItemRepositoryInterface::class);
+    $items->expects($this->once())->method('add')->willReturnCallback(static function () use (&$calls): void {
       $calls[] = 'collections';
     });
 
-    $stage = new CommitUploadStage($this->creationContext(), $tagAssigner, $storage, $imageRepository, $collectionStore);
+    $stage = new CommitUploadStage($this->creationContext(), $tagAssigner, $storage, $imageRepository, $this->addItems($items));
 
     $stage->process($this->describedContext());
 
@@ -116,10 +149,10 @@ class CommitUploadStageTest extends TestCase {
   public function itAddsTheImageToEachLoadedCollection(): void {
     $stored = [];
 
-    $collectionStore = $this->createMock(CollectionStoreRepositoryInterface::class);
-    $collectionStore->expects($this->exactly(2))->method('store')->willReturnCallback(
-      static function (Collection $collection) use (&$stored): void {
-        $stored[] = $collection;
+    $items = $this->createMock(ItemRepositoryInterface::class);
+    $items->expects($this->exactly(2))->method('add')->willReturnCallback(
+      static function (Item $item) use (&$stored): void {
+        $stored[] = $item->getRoot()->getUuid();
       },
     );
 
@@ -128,12 +161,17 @@ class CommitUploadStageTest extends TestCase {
       $this->createStub(ImageTagAssigner::class),
       $this->createStub(StorageInterface::class),
       $this->createStub(ImageStoreRepositoryInterface::class),
-      $collectionStore,
+      $this->addItems($items),
     );
 
-    $stage->process($this->describedContext()->withCollections([$this->loadedCollection(), $this->loadedCollection()]));
+    $first = $this->loadedCollection();
+    $second = $this->loadedCollection();
+    $stage->process($this->describedContext()->withCollections([$first, $second]));
 
-    $this->assertSame([1, 1], \array_map(static fn(Collection $collection): int => $collection->getItems()->count(), $stored));
+    $this->assertSame(
+      [$first->aggregateRootId()->toString(), $second->aggregateRootId()->toString()],
+      $stored,
+    );
   }
 
   /**
@@ -155,10 +193,10 @@ class CommitUploadStageTest extends TestCase {
     $imageRepository = $this->createMock(ImageStoreRepositoryInterface::class);
     $imageRepository->expects($this->never())->method('store');
 
-    $collectionStore = $this->createMock(CollectionStoreRepositoryInterface::class);
-    $collectionStore->expects($this->never())->method('store');
+    $items = $this->createMock(ItemRepositoryInterface::class);
+    $items->expects($this->never())->method('add');
 
-    $stage = new CommitUploadStage($this->creationContext(), $tagAssigner, $storage, $imageRepository, $collectionStore);
+    $stage = new CommitUploadStage($this->creationContext(), $tagAssigner, $storage, $imageRepository, $this->addItems($items));
 
     $this->expectException(UnauthorizedTagAccessException::class);
 
@@ -178,15 +216,15 @@ class CommitUploadStageTest extends TestCase {
     $imageRepository = $this->createMock(ImageStoreRepositoryInterface::class);
     $imageRepository->expects($this->never())->method('store');
 
-    $collectionStore = $this->createMock(CollectionStoreRepositoryInterface::class);
-    $collectionStore->expects($this->never())->method('store');
+    $items = $this->createMock(ItemRepositoryInterface::class);
+    $items->expects($this->never())->method('add');
 
     $stage = new CommitUploadStage(
       $this->creationContext(),
       $this->createStub(ImageTagAssigner::class),
       $storage,
       $imageRepository,
-      $collectionStore,
+      $this->addItems($items),
     );
 
     $this->expectException(\RuntimeException::class);
@@ -218,10 +256,10 @@ class CommitUploadStageTest extends TestCase {
     $imageRepository = $this->createMock(ImageStoreRepositoryInterface::class);
     $imageRepository->expects($this->never())->method('store');
 
-    $collectionStore = $this->createMock(CollectionStoreRepositoryInterface::class);
-    $collectionStore->expects($this->never())->method('store');
+    $items = $this->createMock(ItemRepositoryInterface::class);
+    $items->expects($this->never())->method('add');
 
-    $stage = new CommitUploadStage($creationContext, $tagAssigner, $storage, $imageRepository, $collectionStore);
+    $stage = new CommitUploadStage($creationContext, $tagAssigner, $storage, $imageRepository, $this->addItems($items));
 
     $this->expectException(DuplicateImageException::class);
 

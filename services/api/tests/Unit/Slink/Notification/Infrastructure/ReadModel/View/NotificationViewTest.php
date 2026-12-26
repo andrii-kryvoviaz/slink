@@ -7,7 +7,7 @@ namespace Tests\Unit\Slink\Notification\Infrastructure\ReadModel\View;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Slink\Comment\Infrastructure\ReadModel\View\CommentView;
-use Slink\Image\Infrastructure\ReadModel\View\ImageView;
+use Slink\Resource\Infrastructure\ReadModel\View\ResourceView;
 use Slink\Notification\Domain\Enum\NotificationType;
 use Slink\Notification\Infrastructure\ReadModel\View\NotificationView;
 use Slink\Shared\Domain\ValueObject\Date\DateTime;
@@ -37,7 +37,7 @@ final class NotificationViewTest extends TestCase {
   private function createComment(string $content, ?DateTime $deletedAt = null): CommentView {
     return new CommentView(
       ID::generate()->toString(),
-      $this->createStub(ImageView::class),
+      $this->createStub(ResourceView::class),
       $this->createUser(),
       $content,
       DateTime::now(),
@@ -51,7 +51,7 @@ final class NotificationViewTest extends TestCase {
       ID::generate()->toString(),
       $this->createUser(),
       NotificationType::COMMENT,
-      $this->createStub(ImageView::class),
+      $this->createStub(ResourceView::class),
       $relatedComment,
       $actor,
       DateTime::now(),

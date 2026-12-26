@@ -7,7 +7,7 @@ namespace Slink\Image\Application\Query\GetImageById;
 use Doctrine\ORM\NonUniqueResultException;
 use Ramsey\Uuid\Uuid;
 use Slink\Bookmark\Domain\Repository\BookmarkRepositoryInterface;
-use Slink\Collection\Domain\Repository\CollectionItemRepositoryInterface;
+use Slink\Feed\Domain\Repository\ItemRepositoryInterface;
 use Slink\Collection\Infrastructure\ReadModel\View\CollectionView;
 use Slink\Image\Domain\Repository\ImageRepositoryInterface;
 use Slink\Image\Domain\Service\ImageAnalyzerInterface;
@@ -25,7 +25,7 @@ final readonly class GetImageByIdHandler implements QueryHandlerInterface {
     private ImageRepositoryInterface $repository,
     private ImageAnalyzerInterface $imageAnalyzer,
     private StorageInterface $storage,
-    private CollectionItemRepositoryInterface $collectionItemRepository,
+    private ItemRepositoryInterface $items,
     private BookmarkRepositoryInterface $bookmarkRepository,
   ) {
   }
@@ -51,12 +51,12 @@ final readonly class GetImageByIdHandler implements QueryHandlerInterface {
 
     $imageId = (string) $imageView->getUuid();
     $fileName = $imageView->getFileName();
-    $collectionsByImageId = $this->collectionItemRepository->getCollectionsByImageIds([$imageId]);
+    $collectionsByImageId = $this->items->getCollectionsByImageIds([$imageId]);
     $collections = $collectionsByImageId[$imageId] ?? [];
 
     return Item::fromPayload(ImageView::class, [
       ...$imageView->toPayload(),
-      'bookmarkCount' => $this->bookmarkRepository->countByImageId($imageId),
+      'bookmarkCount' => $this->bookmarkRepository->countByResourceId($imageId),
       'supportsResize' => $supportsResize,
       'supportsFormatConversion' => $this->imageAnalyzer->supportsFormatConversion($mimeType),
       'isAnimated' => $isAnimated,

@@ -13,6 +13,12 @@ trait RollsBackToPreviousRelease {
   use MigratesFromBaseline;
   use RunsBootCommand;
 
+  private const array referencesByLegacyColumn = [
+    'bookmark' => 'image_id',
+    'comment' => 'image_id',
+    'notification' => 'reference_id',
+  ];
+
   /** @var array<string, int> */
   private array $sessions = [];
 
@@ -60,6 +66,18 @@ trait RollsBackToPreviousRelease {
       $shared = $this->shared($target, $table);
       $own = \implode(', ', \array_map(static fn (string $column): string => 't.' . $column, \explode(', ', $names)));
       $target->executeStatement(\sprintf('DELETE FROM main."%s"', $table));
+
+      if (\array_key_exists($table, self::referencesByLegacyColumn)) {
+        $target->executeStatement(\sprintf(
+          'INSERT INTO main."%1$s" (%2$s, %3$s) SELECT %4$s, t.resource_id FROM source."%1$s" t',
+          $table,
+          $names,
+          self::referencesByLegacyColumn[$table],
+          $own,
+        ));
+
+        continue;
+      }
 
       if ($table === 'share' && !$this->keeps('share', 'shareable_id', $target)) {
         $target->executeStatement(\sprintf(

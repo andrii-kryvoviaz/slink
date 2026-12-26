@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Slink\Collection\Infrastructure\Service;
 
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
-use Slink\Collection\Domain\Repository\CollectionItemRepositoryInterface;
+use Slink\Feed\Domain\Repository\ItemRepositoryInterface;
 use Slink\Collection\Domain\Service\CollageBuilderInterface;
 use Slink\Collection\Infrastructure\Service\CollectionCoverGenerator;
 use Slink\Image\Domain\Repository\ImageRepositoryInterface;
@@ -15,13 +17,14 @@ use Slink\Image\Infrastructure\ReadModel\View\ImageView;
 use Slink\Shared\Domain\FileSystem\Storage\Key;
 use Slink\Shared\Domain\FileSystem\Storage\StorageInterface;
 use Slink\Shared\Domain\FileSystem\Storage\StoreInterface;
+use Slink\Shared\Infrastructure\Exception\Storage\AmazonS3Exception;
 
 final class CollectionCoverGeneratorTest extends TestCase {
   private StoreInterface $images;
   private StoreInterface $cache;
   private ImageRepositoryInterface $imageRepository;
   private CollageBuilderInterface $collageBuilder;
-  private CollectionItemRepositoryInterface $collectionItemRepository;
+  private ItemRepositoryInterface $collectionItemRepository;
   private CollectionCoverGenerator $generator;
 
   protected function setUp(): void {
@@ -29,7 +32,7 @@ final class CollectionCoverGeneratorTest extends TestCase {
     $this->cache = $this->createStub(StoreInterface::class);
     $this->imageRepository = $this->createStub(ImageRepositoryInterface::class);
     $this->collageBuilder = $this->createStub(CollageBuilderInterface::class);
-    $this->collectionItemRepository = $this->createStub(CollectionItemRepositoryInterface::class);
+    $this->collectionItemRepository = $this->createStub(ItemRepositoryInterface::class);
 
     $this->generator = new CollectionCoverGenerator(
       $this->storage($this->images, $this->cache),
@@ -58,7 +61,7 @@ final class CollectionCoverGeneratorTest extends TestCase {
 
   #[Test]
   public function itReturnsCoverUrlsByIdsForCollectionsWithItems(): void {
-    $collectionItemRepository = $this->createMock(CollectionItemRepositoryInterface::class);
+    $collectionItemRepository = $this->createMock(ItemRepositoryInterface::class);
     $collectionItemRepository
       ->expects($this->once())
       ->method('getFirstImageIdsByCollectionIds')
@@ -99,7 +102,7 @@ final class CollectionCoverGeneratorTest extends TestCase {
 
     $this->cache
       ->method('read')
-      ->willReturnCallback(fn (Key $key): ?string => $key == Key::of('collection-id', 'avif') ? $cachedContent : null);
+      ->willReturnCallback(fn (Key $key): ?string => $key == $this->coverKey('image-1') ? $cachedContent : null);
 
     $result = $this->generator->getCoverContent($collectionId, $imageIds);
 
@@ -144,9 +147,9 @@ final class CollectionCoverGeneratorTest extends TestCase {
     $cache
       ->expects($this->once())
       ->method('write')
-      ->with(Key::of('collection-id', 'avif'), $generatedContent);
+      ->with($this->coverKey('image-1'), $generatedContent);
 
-    $generator = new CollectionCoverGenerator($this->storage($images, $cache), $imageRepository, $collageBuilder, $this->createStub(CollectionItemRepositoryInterface::class));
+    $generator = new CollectionCoverGenerator($this->storage($images, $cache), $imageRepository, $collageBuilder, $this->createStub(ItemRepositoryInterface::class));
     $result = $generator->getCoverContent($collectionId, $imageIds);
 
     $this->assertEquals($generatedContent, $result);
@@ -183,7 +186,7 @@ final class CollectionCoverGeneratorTest extends TestCase {
       ->expects($this->never())
       ->method('write');
 
-    $generator = new CollectionCoverGenerator($this->storage($images, $cache), $imageRepository, $collageBuilder, $this->createStub(CollectionItemRepositoryInterface::class));
+    $generator = new CollectionCoverGenerator($this->storage($images, $cache), $imageRepository, $collageBuilder, $this->createStub(ItemRepositoryInterface::class));
     $result = $generator->getCoverContent($collectionId, $imageIds);
 
     $this->assertNull($result);
@@ -203,8 +206,71 @@ final class CollectionCoverGeneratorTest extends TestCase {
       ->method('delete')
       ->with(Key::of('collection-id', 'avif'));
 
-    $generator = new CollectionCoverGenerator($this->storage($images, $cache), $imageRepository, $collageBuilder, $this->createStub(CollectionItemRepositoryInterface::class));
+    $cache
+      ->expects($this->once())
+      ->method('purge')
+      ->with(Key::of('collection-id', 'avif'));
+
+    $generator = new CollectionCoverGenerator($this->storage($images, $cache), $imageRepository, $collageBuilder, $this->createStub(ItemRepositoryInterface::class));
     $generator->invalidateCover($collectionId);
+  }
+
+  #[Test]
+  #[Group('sc-1723')]
+  public function itInvalidatesOnAStorageThatRefusesToList(): void {
+    $cache = $this->createMock(StoreInterface::class);
+    $cache
+      ->method('purge')
+      ->willThrowException(new AmazonS3Exception('Access Denied'));
+    $cache
+      ->expects($this->once())
+      ->method('delete')
+      ->with(Key::of('collection-id', 'avif'));
+
+    $generator = new CollectionCoverGenerator($this->storage($this->images, $cache), $this->imageRepository, $this->collageBuilder, $this->collectionItemRepository);
+    $generator->invalidateCover('collection-id');
+  }
+
+  #[Test]
+  #[TestWith(['delete', null])]
+  #[TestWith(['write', null])]
+  #[TestWith(['delete', 'raw-image-bytes'])]
+  #[TestWith(['write', 'raw-image-bytes'])]
+  public function itShowsACoverEvenWhenTheCacheFails(string $operation, ?string $file): void {
+    $cache = $this->createStub(StoreInterface::class);
+    $cache->method('read')->willReturn(null);
+    $cache->method($operation)->willThrowException(new AmazonS3Exception('Service Unavailable'));
+    $this->images->method('read')->willReturn($file);
+    $image = $this->createStub(ImageView::class);
+    $image->method('key')->willReturn(Key::parse('image-1.jpg'));
+    $image->method('getMimeType')->willReturn('image/jpeg');
+    $this->imageRepository->method('oneById')->willReturn($image);
+    $this->collageBuilder->method('build')->willReturn('picture');
+
+    $generator = new CollectionCoverGenerator($this->storage($this->images, $cache), $this->imageRepository, $this->collageBuilder, $this->collectionItemRepository);
+
+    $this->assertSame('picture', $generator->getCoverContent('collection-id', ['image-1']));
+  }
+
+  #[Test]
+  public function itCachesACompleteCoverOnAStorageThatRefusesToDelete(): void {
+    $cache = $this->createMock(StoreInterface::class);
+    $cache->method('read')->willReturn(null);
+    $cache->method('delete')->willThrowException(new AmazonS3Exception('Access Denied'));
+    $cache
+      ->expects($this->once())
+      ->method('write')
+      ->with($this->coverKey('image-1'), 'picture');
+    $this->images->method('read')->willReturn('raw-image-bytes');
+    $image = $this->createStub(ImageView::class);
+    $image->method('key')->willReturn(Key::parse('image-1.jpg'));
+    $image->method('getMimeType')->willReturn('image/jpeg');
+    $this->imageRepository->method('oneById')->willReturn($image);
+    $this->collageBuilder->method('build')->willReturn('picture');
+
+    $generator = new CollectionCoverGenerator($this->storage($this->images, $cache), $this->imageRepository, $this->collageBuilder, $this->collectionItemRepository);
+
+    $this->assertSame('picture', $generator->getCoverContent('collection-id', ['image-1']));
   }
 
   #[Test]
@@ -243,10 +309,14 @@ final class CollectionCoverGeneratorTest extends TestCase {
       ->expects($this->never())
       ->method('write');
 
-    $generator = new CollectionCoverGenerator($this->storage($images, $cache), $imageRepository, $collageBuilder, $this->createStub(CollectionItemRepositoryInterface::class));
+    $generator = new CollectionCoverGenerator($this->storage($images, $cache), $imageRepository, $collageBuilder, $this->createStub(ItemRepositoryInterface::class));
     $result = $generator->getCoverContent($collectionId, $imageIds);
 
     $this->assertNull($result);
+  }
+
+  private function coverKey(string ...$imageIds): Key {
+    return Key::of('collection-id', 'avif')->variant(\hash('xxh128', \implode(',', $imageIds)));
   }
 
   private function storage(StoreInterface $images, StoreInterface $cache): StorageInterface {

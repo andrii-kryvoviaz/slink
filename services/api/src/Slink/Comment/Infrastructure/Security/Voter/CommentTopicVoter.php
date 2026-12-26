@@ -4,8 +4,9 @@ declare(strict_types=1);
 
 namespace Slink\Comment\Infrastructure\Security\Voter;
 
-use Slink\Comment\Domain\Enum\CommentAccess;
 use Slink\Comment\Domain\ValueObject\CommentTopic;
+use Slink\Resource\Domain\Enum\ResourceAccess;
+use Slink\Resource\Domain\Repository\ResourceRepositoryInterface;
 use Slink\Shared\Domain\Enum\TopicAccess;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
 use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
@@ -14,6 +15,7 @@ use Symfony\Component\Security\Core\Authorization\Voter\Voter;
 
 final class CommentTopicVoter extends Voter {
   public function __construct(
+    private readonly ResourceRepositoryInterface $resources,
     private readonly AuthorizationCheckerInterface $access,
   ) {}
 
@@ -32,6 +34,12 @@ final class CommentTopicVoter extends Voter {
       return false;
     }
 
-    return $this->access->isGranted(CommentAccess::View, $subject->getImageId()->toString());
+    $resource = $this->resources->findById($subject->getImageId()->toString());
+
+    if ($resource === null) {
+      return false;
+    }
+
+    return $this->access->isGranted(ResourceAccess::View, $resource->toResource());
   }
 }

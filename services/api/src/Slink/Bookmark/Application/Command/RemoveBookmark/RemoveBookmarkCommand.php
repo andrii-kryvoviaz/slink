@@ -11,7 +11,7 @@ final readonly class RemoveBookmarkCommand implements CommandInterface {
   use EnvelopedMessage;
 
   public function __construct(
-    public string $imageId,
+    public string $resourceId,
   ) {
   }
 }

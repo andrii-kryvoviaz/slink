@@ -54,11 +54,11 @@ final readonly class ImageFeedChangeListener {
   }
 
   public function postPersistBookmark(BookmarkView $bookmark, PostPersistEventArgs $args): void {
-    $this->enqueueForPublic($bookmark->getImage(), ImageFeedEventType::Updated);
+    $this->enqueueForPublicId($bookmark->getResourceId(), ImageFeedEventType::Updated);
   }
 
   public function postRemoveBookmark(BookmarkView $bookmark, PostRemoveEventArgs $args): void {
-    $this->enqueueForPublic($bookmark->getImage(), ImageFeedEventType::Updated);
+    $this->enqueueForPublicId($bookmark->getResourceId(), ImageFeedEventType::Updated);
   }
 
   public function onFlush(OnFlushEventArgs $args): void {
@@ -99,11 +99,15 @@ final readonly class ImageFeedChangeListener {
   }
 
   private function enqueueForPublic(ImageView $image, ImageFeedEventType $eventType): void {
-    if (!$this->isPublic($image)) {
+    $this->enqueueForPublicId($image->getUuid(), $eventType);
+  }
+
+  private function enqueueForPublicId(string $imageId, ImageFeedEventType $eventType): void {
+    if (!$this->visibility->isPublic(ID::fromString($imageId))) {
       return;
     }
 
-    $this->enqueue($image->getUuid(), $eventType);
+    $this->enqueue($imageId, $eventType);
   }
 
   private function enqueue(string $imageId, ImageFeedEventType $eventType): void {

@@ -120,7 +120,7 @@ final class BookmarkRoundTripTest extends HttpTestCase {
     self::assertNotNull($user);
     self::assertNotNull($image);
 
-    $entityManager->persist(new BookmarkView(ID::generate()->toString(), $user, $image, DateTime::now()));
+    $entityManager->persist(new BookmarkView(ID::generate()->toString(), $user, $image->getResource(), DateTime::now()));
     $entityManager->flush();
     $entityManager->clear();
   }

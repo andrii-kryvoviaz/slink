@@ -14,7 +14,7 @@ final class BatchReassignCollectionsTest extends HttpTestCase {
     $entityManager = static::getContainer()->get(EntityManagerInterface::class);
 
     return (int) $entityManager->getConnection()->fetchOne(
-      'SELECT COUNT(*) FROM collection_item WHERE collection_id = ? AND item_id = ?',
+      'SELECT COUNT(*) FROM item WHERE root_id = ? AND resource_id = ?',
       [$collectionId, $imageId],
     );
   }

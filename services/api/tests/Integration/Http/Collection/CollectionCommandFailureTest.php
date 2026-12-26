@@ -25,7 +25,7 @@ final class CollectionCommandFailureTest extends HttpTestCase {
   private function itemIdsOf(string $collectionId): array {
     /** @var list<string> $itemIds */
     $itemIds = $this->connection()->fetchFirstColumn(
-      'SELECT item_id FROM collection_item WHERE collection_id = ? ORDER BY position',
+      'SELECT resource_id FROM item WHERE root_id = ? ORDER BY position',
       [$collectionId],
     );
 
@@ -42,7 +42,7 @@ final class CollectionCommandFailureTest extends HttpTestCase {
     $this->addImageToCollection($token, $collectionId, $keptId);
     $connection = $this->connection();
     $connection->executeStatement(
-      'CREATE TRIGGER fail_added_item_insert BEFORE INSERT ON collection_item WHEN NEW.item_id = '
+      'CREATE TRIGGER fail_added_item_insert BEFORE INSERT ON item WHEN NEW.resource_id = '
       . $connection->quote($failedId)
       . " BEGIN SELECT RAISE(ABORT, 'injected item insert failure'); END",
     );

@@ -4,11 +4,10 @@ declare(strict_types=1);
 
 namespace UI\Console\Command\Demo;
 
-use Slink\Collection\Application\Command\AddItemToCollection\AddItemToCollectionCommand;
 use Slink\Collection\Application\Command\CreateCollection\CreateCollectionCommand;
-use Slink\Collection\Domain\Enum\ItemType;
-use Slink\Collection\Domain\Repository\CollectionItemRepositoryInterface;
 use Slink\Collection\Domain\Repository\CollectionRepositoryInterface;
+use Slink\Feed\Application\Command\AddItems\AddItemsCommand;
+use Slink\Feed\Domain\Repository\ItemRepositoryInterface;
 use Slink\Image\Infrastructure\ReadModel\View\ImageView;
 use Slink\Shared\Application\Command\CommandTrait;
 use Slink\Shared\Domain\ValueObject\ID;
@@ -68,7 +67,7 @@ final class DemoCollectionSeeder {
 
   public function __construct(
     private readonly CollectionRepositoryInterface $collectionRepository,
-    private readonly CollectionItemRepositoryInterface $collectionItemRepository,
+    private readonly ItemRepositoryInterface $items,
   ) {
   }
 
@@ -143,13 +142,13 @@ final class DemoCollectionSeeder {
   }
 
   private function addItem(ID $userId, string $collectionId, string $imageId, string $label, DemoSeedReport $report): void {
-    if ($this->collectionItemRepository->findByCollectionAndItemId($collectionId, $imageId) !== null) {
+    if ($this->items->findByResource($collectionId, $imageId) !== null) {
       $report->skipped($label);
 
       return;
     }
 
-    $command = new AddItemToCollectionCommand($collectionId, $imageId, ItemType::Image);
+    $command = new AddItemsCommand($collectionId, [$imageId]);
     $this->handle($command->withContext(['userId' => $userId->toString()]));
     $report->created($label);
   }

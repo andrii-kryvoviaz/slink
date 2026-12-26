@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Slink\Representation\Provider;
 
 use Slink\Bookmark\Domain\Repository\BookmarkRepositoryInterface;
-use Slink\Collection\Domain\Enum\ItemType;
+use Slink\Resource\Domain\Enum\ResourceType;
 use Slink\Image\Domain\Filter\ImageListFilter;
 use Slink\Image\Domain\Repository\ImageRepositoryInterface;
 use Slink\Representation\Context\ItemContext;
@@ -27,8 +27,8 @@ final readonly class ImageItemDataProvider implements ItemProviderInterface {
     return 'items';
   }
 
-  public function supportsItemType(ItemType $type): bool {
-    return $type === ItemType::Image;
+  public function supportsItemType(ResourceType $type): bool {
+    return $type === ResourceType::Image;
   }
 
   public function supports(ContextInterface $context): bool {
@@ -36,7 +36,7 @@ final readonly class ImageItemDataProvider implements ItemProviderInterface {
       return false;
     }
 
-    return $context->hasItemsOfType(ItemType::Image);
+    return $context->hasItemsOfType(ResourceType::Image);
   }
 
   /**
@@ -44,7 +44,7 @@ final readonly class ImageItemDataProvider implements ItemProviderInterface {
    * @return array<string, Item>
    */
   public function fetch(ContextInterface $context): array {
-    $imageIds = $context->getItemIdsByType(ItemType::Image);
+    $imageIds = $context->getItemIdsByType(ResourceType::Image);
 
     if (empty($imageIds)) {
       return [];
@@ -54,7 +54,7 @@ final readonly class ImageItemDataProvider implements ItemProviderInterface {
       limit: count($imageIds),
       uuids: $imageIds
     ));
-    $bookmarkCounts = $this->bookmarkRepository->countByImageIds($imageIds);
+    $bookmarkCounts = $this->bookmarkRepository->countByResourceIds($imageIds);
     $result = [];
 
     foreach ($images as $image) {

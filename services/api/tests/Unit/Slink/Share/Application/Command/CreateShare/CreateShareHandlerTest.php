@@ -9,8 +9,10 @@ use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Slink\Image\Domain\Image;
+use Slink\Resource\Application\Guard\Capability;
 use Slink\Resource\Domain\Enum\ResourceType;
 use Slink\Resource\Domain\Repository\ResourceRepositoryInterface;
+use Slink\Resource\Domain\Resource;
 use Slink\Resource\Domain\Service\ResourceAdapterInterface;
 use Slink\Resource\Infrastructure\ReadModel\View\ResourceView;
 use Slink\Resource\Infrastructure\Service\ResourceAdapterLocator;
@@ -50,6 +52,7 @@ final class CreateShareHandlerTest extends TestCase {
 
     $resource = $this->createStub(ResourceView::class);
     $resource->method('getType')->willReturn(ResourceType::Image);
+    $resource->method('toResource')->willReturn(Resource::create(ID::generate(), ResourceType::Image, null, DateTime::now()));
     $this->resources = $this->createStub(ResourceRepositoryInterface::class);
     $this->resources->method('findById')->willReturn($resource);
 
@@ -179,8 +182,7 @@ final class CreateShareHandlerTest extends TestCase {
       $this->shareService,
       $access,
       new ShareAdapterLocator([$this->shareAdapter()]),
-      new ResourceAdapterLocator(new ServiceLocator(['image' => fn() => $resourceAdapter])),
-      $this->resources,
+      new Capability($this->resources, new ResourceAdapterLocator(new ServiceLocator(['image' => fn() => $resourceAdapter]))),
     );
   }
 

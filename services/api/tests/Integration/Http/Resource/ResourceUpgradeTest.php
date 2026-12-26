@@ -43,8 +43,18 @@ final class ResourceUpgradeTest extends HttpTestCase {
     $this->view($this->guestImageId);
     $this->view($this->imageId);
     $this->served = $this->responses();
+    $membership = $this->connection()->fetchAssociative('SELECT uuid, position, added_at FROM item WHERE root_id = ?', [$this->collectionId]);
+    self::assertIsArray($membership);
 
     $this->rollBackToPreviousRelease();
+    $this->connection()->insert('collection_item', [
+      'uuid' => $membership['uuid'],
+      'collection_id' => $this->collectionId,
+      'item_id' => $this->imageId,
+      'item_type' => 'image',
+      'position' => \sprintf('%.6F', (float) $membership['position']),
+      'added_at' => $membership['added_at'],
+    ]);
     $this->bootApplicationOnPreviousReleaseDatabase();
   }
 

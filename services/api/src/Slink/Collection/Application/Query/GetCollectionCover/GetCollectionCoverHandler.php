@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Slink\Collection\Application\Query\GetCollectionCover;
 
-use Slink\Collection\Domain\Repository\CollectionItemRepositoryInterface;
+use Slink\Feed\Domain\Repository\ItemRepositoryInterface;
 use Slink\Collection\Domain\Repository\CollectionRepositoryInterface;
 use Slink\Collection\Domain\Service\CollectionCoverGeneratorInterface;
 use Slink\Resource\Domain\Enum\ResourceAccess;
@@ -16,7 +16,7 @@ use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 final readonly class GetCollectionCoverHandler implements QueryHandlerInterface {
   public function __construct(
     private CollectionRepositoryInterface $collectionRepository,
-    private CollectionItemRepositoryInterface $collectionItemRepository,
+    private ItemRepositoryInterface $items,
     private CollectionCoverGeneratorInterface $coverGenerator,
     private AuthorizationCheckerInterface $access,
   ) {
@@ -33,7 +33,7 @@ final readonly class GetCollectionCoverHandler implements QueryHandlerInterface 
       throw new ForbiddenException();
     }
 
-    $imageIds = $this->collectionItemRepository->getFirstImageIdsByCollectionIds([$query->getId()], 5);
+    $imageIds = $this->items->getFirstImageIdsByCollectionIds([$query->getId()], 5);
     $collectionImageIds = $imageIds[$query->getId()] ?? [];
 
     if (empty($collectionImageIds)) {

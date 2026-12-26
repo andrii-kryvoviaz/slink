@@ -64,7 +64,7 @@ final class ConcurrentBookmarkTest extends ConcurrentRequestTestCase {
     self::assertSame(201, $this->apiRequest('POST', $this->bookmarkPath($imageId), $this->readerTokens[0]));
 
     self::assertSame(\array_fill(0, self::READERS - 1, 201), $overlapping);
-    self::assertSame(self::READERS, $this->countRowsByColumn('bookmark', 'image_id', $imageId));
+    self::assertSame(self::READERS, $this->countRowsByColumn('bookmark', 'resource_id', $imageId));
     self::assertSame(self::READERS, $this->bookmarkCountOf($imageId));
   }
 
@@ -81,7 +81,7 @@ final class ConcurrentBookmarkTest extends ConcurrentRequestTestCase {
 
     self::assertContains($edit, [200, 204]);
     self::assertSame('winner caption', $this->imageColumn($imageId, 'description'));
-    self::assertSame(1, $this->countRowsByColumn('bookmark', 'image_id', $imageId));
+    self::assertSame(1, $this->countRowsByColumn('bookmark', 'resource_id', $imageId));
   }
 
   #[Test]
@@ -100,6 +100,6 @@ final class ConcurrentBookmarkTest extends ConcurrentRequestTestCase {
 
     self::assertSame(201, $bookmark);
     self::assertSame('owner caption', $this->imageColumn($imageId, 'description'));
-    self::assertSame(1, $this->countRowsByColumn('bookmark', 'image_id', $imageId));
+    self::assertSame(1, $this->countRowsByColumn('bookmark', 'resource_id', $imageId));
   }
 }

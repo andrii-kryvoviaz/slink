@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Slink\Resource\Infrastructure\ReadModel\Repository;
 
+use Ramsey\Uuid\Uuid;
 use Slink\Resource\Domain\Repository\ResourceRepositoryInterface;
 use Slink\Resource\Infrastructure\ReadModel\View\ResourceView;
 use Slink\Shared\Domain\ValueObject\ID;
@@ -23,11 +24,27 @@ final class ResourceRepository extends AbstractRepository implements ResourceRep
   }
 
   public function findById(string $id): ?ResourceView {
-    return $this->createQueryBuilder('resource')
-      ->where('resource.uuid = :id')
-      ->setParameter('id', $id)
+    if (!Uuid::isValid($id)) {
+      return null;
+    }
+
+    $resource = $this->find($id);
+
+    return $resource instanceof ResourceView ? $resource : null;
+  }
+
+  public function preload(array $ids): void {
+    $ids = array_values(array_filter($ids, Uuid::isValid(...)));
+
+    if ($ids === []) {
+      return;
+    }
+
+    $this->createQueryBuilder('resource')
+      ->where('resource.uuid IN (:ids)')
+      ->setParameter('ids', $ids)
       ->getQuery()
-      ->getOneOrNullResult();
+      ->getResult();
   }
 
   public function countView(ID $resourceId, ?ID $viewerId = null): void {

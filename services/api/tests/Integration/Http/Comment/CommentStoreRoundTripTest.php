@@ -66,7 +66,7 @@ final class CommentStoreRoundTripTest extends ViewBackedStoreRoundTripTestCase {
   #[\Override]
   protected function aggregateState(object $aggregate): array {
     return [
-      'imageId' => $aggregate->getImageId()->toString(),
+      'resourceId' => $aggregate->getResourceId()->toString(),
       'authorId' => $aggregate->getUserId()->toString(),
       'referencedCommentId' => $aggregate->getReferencedCommentId()?->toString(),
       'content' => $aggregate->getContent()->toString(),
@@ -82,7 +82,7 @@ final class CommentStoreRoundTripTest extends ViewBackedStoreRoundTripTestCase {
     self::assertIsArray($row);
 
     return [
-      'imageId' => $row['image_id'],
+      'resourceId' => $row['resource_id'],
       'authorId' => $row['user_id'],
       'referencedCommentId' => $row['referenced_comment_id'],
       'content' => $row['content'],

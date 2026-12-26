@@ -4,11 +4,10 @@ declare(strict_types=1);
 
 namespace Slink\Share\Application\Command\CreateShare;
 
-use Slink\Resource\Domain\Repository\ResourceRepositoryInterface;
+use Slink\Resource\Application\Guard\Capability;
+use Slink\Resource\Domain\Enum\ResourceAccess;
 use Slink\Resource\Domain\Shareable;
-use Slink\Resource\Infrastructure\Service\ResourceAdapterLocator;
 use Slink\Share\Application\Service\ShareAdapterLocator;
-use Slink\Share\Domain\Enum\ShareAccess;
 use Slink\Share\Domain\Repository\ShareStoreRepositoryInterface;
 use Slink\Share\Domain\Service\ShareServiceInterface;
 use Slink\Share\Domain\Share;
@@ -24,28 +23,22 @@ final readonly class CreateShareHandler implements CommandHandlerInterface {
     private ShareServiceInterface $shareService,
     private AuthorizationCheckerInterface $access,
     private ShareAdapterLocator $adapters,
-    private ResourceAdapterLocator $resources,
-    private ResourceRepositoryInterface $resourceRepository,
+    private Capability $capability,
   ) {
   }
 
   public function __invoke(CreateShareCommand $command): CreateShareResult {
     $params = $command->getParams();
     $resourceId = $params->getResourceId();
-    $resource = $this->resourceRepository->findById($resourceId->toString());
-
-    if ($resource === null) {
-      throw new NotFoundException();
-    }
-
+    $resource = $this->capability->ensure($resourceId->toString(), Shareable::class);
     $type = $resource->getType();
     $adapter = $this->adapters->find($type);
 
-    if ($adapter === null || !$this->resources->supports($type, Shareable::class)) {
+    if ($adapter === null) {
       throw new NotFoundException();
     }
 
-    if (!$this->access->isGranted(ShareAccess::Create, $resourceId)) {
+    if (!$this->access->isGranted(ResourceAccess::Edit, $resource->toResource())) {
       throw new NotFoundException();
     }
 

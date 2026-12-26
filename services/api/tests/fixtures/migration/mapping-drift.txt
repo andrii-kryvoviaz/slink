@@ -44,35 +44,6 @@ CREATE TABLE image_license (uuid CHAR(36) NOT NULL, image_id CHAR(36) NOT NULL, 
 INSERT INTO image_license (uuid, image_id, license) SELECT uuid, image_id, license FROM __temp__image_license
 DROP TABLE __temp__image_license
 CREATE UNIQUE INDEX UNIQ_C278A3C53DA5256D ON image_license (image_id)
-CREATE TEMPORARY TABLE __temp__comment AS SELECT uuid, referenced_comment_id, image_id, user_id, content, created_at, updated_at, deleted_at, version FROM comment
-DROP TABLE comment
-CREATE TABLE comment (uuid CHAR(36) NOT NULL, referenced_comment_id CHAR(36) DEFAULT NULL, image_id CHAR(36) NOT NULL, user_id CHAR(36) NOT NULL, content CLOB NOT NULL, created_at DATETIME NOT NULL, updated_at DATETIME DEFAULT NULL, deleted_at DATETIME DEFAULT NULL, version INTEGER DEFAULT 1 NOT NULL, PRIMARY KEY (uuid), CONSTRAINT FK_9474526C18AE5D55 FOREIGN KEY (referenced_comment_id) REFERENCES comment (uuid) ON UPDATE NO ACTION ON DELETE NO ACTION NOT DEFERRABLE INITIALLY IMMEDIATE, CONSTRAINT FK_9474526C3DA5256D FOREIGN KEY (image_id) REFERENCES image (uuid) ON UPDATE NO ACTION ON DELETE CASCADE NOT DEFERRABLE INITIALLY IMMEDIATE, CONSTRAINT FK_9474526CA76ED395 FOREIGN KEY (user_id) REFERENCES user (uuid) ON UPDATE NO ACTION ON DELETE NO ACTION NOT DEFERRABLE INITIALLY IMMEDIATE)
-INSERT INTO comment (uuid, referenced_comment_id, image_id, user_id, content, created_at, updated_at, deleted_at, version) SELECT uuid, referenced_comment_id, image_id, user_id, content, created_at, updated_at, deleted_at, version FROM __temp__comment
-DROP TABLE __temp__comment
-CREATE INDEX idx_comment_referenced ON comment (referenced_comment_id)
-CREATE INDEX idx_comment_user ON comment (user_id)
-CREATE INDEX idx_comment_image_created ON comment (image_id, created_at)
-CREATE INDEX IDX_9474526C3DA5256D ON comment (image_id)
-CREATE TEMPORARY TABLE __temp__notification AS SELECT uuid, user_id, reference_id, related_comment_id, actor_id, type, created_at, is_read, read_at, version FROM notification
-DROP TABLE notification
-CREATE TABLE notification (uuid CHAR(36) NOT NULL, user_id CHAR(36) NOT NULL, reference_id CHAR(36) NOT NULL, related_comment_id CHAR(36) DEFAULT NULL, actor_id CHAR(36) DEFAULT NULL, type VARCHAR(50) NOT NULL, created_at DATETIME NOT NULL, is_read BOOLEAN NOT NULL, read_at DATETIME DEFAULT NULL, version INTEGER DEFAULT 1 NOT NULL, PRIMARY KEY (uuid), CONSTRAINT FK_BF5476CAA76ED395 FOREIGN KEY (user_id) REFERENCES user (uuid) ON UPDATE NO ACTION ON DELETE NO ACTION NOT DEFERRABLE INITIALLY IMMEDIATE, CONSTRAINT FK_BF5476CA1645DEA9 FOREIGN KEY (reference_id) REFERENCES image (uuid) ON UPDATE NO ACTION ON DELETE NO ACTION NOT DEFERRABLE INITIALLY IMMEDIATE, CONSTRAINT FK_BF5476CA72A475A3 FOREIGN KEY (related_comment_id) REFERENCES comment (uuid) ON UPDATE NO ACTION ON DELETE NO ACTION NOT DEFERRABLE INITIALLY IMMEDIATE, CONSTRAINT FK_BF5476CA10DAF24A FOREIGN KEY (actor_id) REFERENCES user (uuid) ON UPDATE NO ACTION ON DELETE NO ACTION NOT DEFERRABLE INITIALLY IMMEDIATE)
-INSERT INTO notification (uuid, user_id, reference_id, related_comment_id, actor_id, type, created_at, is_read, read_at, version) SELECT uuid, user_id, reference_id, related_comment_id, actor_id, type, created_at, is_read, read_at, version FROM __temp__notification
-DROP TABLE __temp__notification
-CREATE INDEX idx_notification_user_created ON notification (user_id, created_at)
-CREATE INDEX idx_notification_user_read_created ON notification (user_id, is_read, created_at)
-CREATE INDEX IDX_BF5476CA10DAF24A ON notification (actor_id)
-CREATE INDEX IDX_BF5476CA72A475A3 ON notification (related_comment_id)
-CREATE INDEX IDX_BF5476CA1645DEA9 ON notification (reference_id)
-CREATE INDEX IDX_BF5476CAA76ED395 ON notification (user_id)
-CREATE TEMPORARY TABLE __temp__bookmark AS SELECT uuid, user_id, image_id, created_at, version FROM bookmark
-DROP TABLE bookmark
-CREATE TABLE bookmark (uuid CHAR(36) NOT NULL, user_id CHAR(36) NOT NULL, image_id CHAR(36) NOT NULL, created_at DATETIME NOT NULL, version INTEGER DEFAULT 1 NOT NULL, PRIMARY KEY (uuid), CONSTRAINT FK_DA62921DA76ED395 FOREIGN KEY (user_id) REFERENCES user (uuid) ON UPDATE NO ACTION ON DELETE NO ACTION NOT DEFERRABLE INITIALLY IMMEDIATE, CONSTRAINT FK_DA62921D3DA5256D FOREIGN KEY (image_id) REFERENCES image (uuid) ON UPDATE NO ACTION ON DELETE NO ACTION NOT DEFERRABLE INITIALLY IMMEDIATE)
-INSERT INTO bookmark (uuid, user_id, image_id, created_at, version) SELECT uuid, user_id, image_id, created_at, version FROM __temp__bookmark
-DROP TABLE __temp__bookmark
-CREATE UNIQUE INDEX unique_user_image_bookmark ON bookmark (user_id, image_id)
-CREATE INDEX idx_bookmark_image ON bookmark (image_id)
-CREATE INDEX idx_bookmark_user_created ON bookmark (user_id, created_at)
-CREATE INDEX IDX_DA62921DA76ED395 ON bookmark (user_id)
 CREATE TEMPORARY TABLE __temp__short_url AS SELECT uuid, share_id, short_code FROM short_url
 DROP TABLE short_url
 CREATE TABLE short_url (uuid CHAR(36) NOT NULL, share_id CHAR(36) NOT NULL, short_code VARCHAR(32) NOT NULL, PRIMARY KEY (uuid), CONSTRAINT FK_833605312AE63FDB FOREIGN KEY (share_id) REFERENCES share (uuid) ON UPDATE NO ACTION ON DELETE CASCADE NOT DEFERRABLE INITIALLY IMMEDIATE)

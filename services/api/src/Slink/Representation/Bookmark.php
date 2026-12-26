@@ -35,7 +35,7 @@ final class Bookmark implements RepresentationInterface, CursorAwareInterface {
   /** @var array<string, mixed> */
   #[Groups(['public'])]
   public array $image {
-    get => $this->data->get('images', $this->bookmark->getImageId()) ?? ['id' => $this->bookmark->getImageId()];
+    get => $this->data->get('images', $this->bookmark->getResourceId()) ?? ['id' => $this->bookmark->getResourceId()];
   }
 
   public function getCursorId(): string {

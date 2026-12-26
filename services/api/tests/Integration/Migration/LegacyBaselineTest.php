@@ -94,7 +94,7 @@ final class LegacyBaselineTest extends HttpTestCase {
 
     $head = $this->migrate();
 
-    self::assertSame([], $head->fetchFirstColumn('SELECT uuid FROM collection_item'));
+    self::assertSame([], $head->fetchFirstColumn('SELECT uuid FROM item'));
   }
 
   #[Test]

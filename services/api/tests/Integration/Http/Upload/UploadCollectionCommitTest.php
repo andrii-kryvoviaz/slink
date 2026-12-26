@@ -41,7 +41,7 @@ final class UploadCollectionCommitTest extends HttpTestCase {
   }
 
   private function itemRows(string $collectionId): int {
-    return $this->countRowsByColumn('collection_item', 'collection_id', $collectionId);
+    return $this->countRowsByColumn('item', 'root_id', $collectionId);
   }
 
   private function pngBytes(): string {
@@ -77,7 +77,7 @@ final class UploadCollectionCommitTest extends HttpTestCase {
 
   private function failItemInsertsInto(string $collectionId): void {
     $this->connection()->executeStatement(
-      'CREATE TRIGGER ' . self::FAIL_TRIGGER . ' BEFORE INSERT ON collection_item WHEN NEW.collection_id = '
+      'CREATE TRIGGER ' . self::FAIL_TRIGGER . ' BEFORE INSERT ON item WHEN NEW.root_id = '
       . $this->connection()->quote($collectionId)
       . " BEGIN SELECT RAISE(ABORT, 'injected item insert failure'); END",
     );
@@ -96,7 +96,7 @@ final class UploadCollectionCommitTest extends HttpTestCase {
    */
   private function itemIdsOf(string $collectionId): array {
     /** @var list<string> $itemIds */
-    $itemIds = $this->connection()->fetchFirstColumn('SELECT item_id FROM collection_item WHERE collection_id = ?', [$collectionId]);
+    $itemIds = $this->connection()->fetchFirstColumn('SELECT resource_id FROM item WHERE root_id = ?', [$collectionId]);
 
     return $itemIds;
   }

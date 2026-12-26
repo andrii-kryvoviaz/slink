@@ -115,7 +115,7 @@ final class FlatStoresUpgradeTest extends HttpTestCase {
     $notification = $this->notifications()->get(ID::fromString($this->notificationId));
     self::assertTrue($notification->isRead());
     self::assertSame($this->ownerId, $notification->getUserId()->toString());
-    self::assertSame($this->imageId, $notification->getReferenceId()->toString());
+    self::assertSame($this->imageId, $notification->getResourceId()->toString());
   }
 
   #[Test]

@@ -11,7 +11,7 @@ final readonly class GetBookmarkStatusQuery implements QueryInterface {
   use EnvelopedMessage;
 
   public function __construct(
-    public string $imageId,
+    public string $resourceId,
   ) {
   }
 }

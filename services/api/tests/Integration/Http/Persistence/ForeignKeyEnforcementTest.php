@@ -46,7 +46,7 @@ final class ForeignKeyEnforcementTest extends HttpTestCase {
 
     $this->connection()->insert('comment', [
       'uuid' => self::COMMENT,
-      'image_id' => self::MISSING,
+      'resource_id' => self::MISSING,
       'user_id' => $userId,
       'content' => 'comment on nothing',
       'created_at' => '2025-01-01 00:00:00',

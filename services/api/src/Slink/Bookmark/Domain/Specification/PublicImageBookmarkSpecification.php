@@ -14,8 +14,8 @@ final readonly class PublicImageBookmarkSpecification implements PublicImageBook
   ) {
   }
 
-  public function ensureImageIsPublic(ID $imageId): void {
-    if (!$this->visibility->isPublic($imageId)) {
+  public function ensureResourceIsPublic(ID $resourceId): void {
+    if (!$this->visibility->isPublic($resourceId)) {
       throw new PrivateImageBookmarkException();
     }
   }

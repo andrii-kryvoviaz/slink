@@ -89,7 +89,7 @@ final class CommentChangeListenerTest extends TestCase {
 
   private function createCommentStub(): CommentView {
     $comment = $this->createStub(CommentView::class);
-    $comment->method('getImageId')->willReturn('image-123');
+    $comment->method('getResourceId')->willReturn('image-123');
     $comment->method('getId')->willReturn('comment-1');
 
     return $comment;

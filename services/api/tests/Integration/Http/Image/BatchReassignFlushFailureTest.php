@@ -25,7 +25,7 @@ final class BatchReassignFlushFailureTest extends HttpTestCase {
   private function itemIdsOf(string $collectionId): array {
     /** @var list<string> $itemIds */
     $itemIds = $this->connection()->fetchFirstColumn(
-      'SELECT item_id FROM collection_item WHERE collection_id = ? ORDER BY position',
+      'SELECT resource_id FROM item WHERE root_id = ? ORDER BY position',
       [$collectionId],
     );
 
@@ -53,7 +53,7 @@ final class BatchReassignFlushFailureTest extends HttpTestCase {
     $lastId = $this->uploadImage($token, false);
     $connection = $this->connection();
     $connection->executeStatement(
-      'CREATE TRIGGER fail_broken_item_insert BEFORE INSERT ON collection_item WHEN NEW.item_id = '
+      'CREATE TRIGGER fail_broken_item_insert BEFORE INSERT ON item WHEN NEW.resource_id = '
       . $connection->quote($brokenId)
       . " BEGIN SELECT RAISE(ABORT, 'injected item insert failure'); END",
     );
@@ -79,5 +79,65 @@ final class BatchReassignFlushFailureTest extends HttpTestCase {
     self::assertStringNotContainsString('closed', $result['failed'][0]['reason']);
     self::assertSame([$firstId, $lastId], $this->itemIdsOf($collectionId));
     self::assertSame([$tagId], $this->tagIdsOf($lastId));
+  }
+
+  /**
+   * @param array<string, array{collectionIds: list<mixed>}> $assignments
+   * @return array{processed: list<string>, failed: list<string>}
+   */
+  private function reassign(string $token, array $assignments): array {
+    self::assertSame(200, $this->sendJson('PUT', '/api/images/batch', $token, ['assignments' => $assignments]));
+
+    /** @var array{processed: list<string>, failed: list<array{id: string, reason: string}>} $result */
+    $result = $this->responsePayload();
+
+    return ['processed' => $result['processed'], 'failed' => \array_column($result['failed'], 'id')];
+  }
+
+  #[Test]
+  #[Group('sc-1221')]
+  public function anImageWhoseSecondCollectionFailsToSaveKeepsNoEarlierCollectionChange(): void {
+    $this->createUser('batch-flush-owner@local.test', 'batchflushowner', self::PASSWORD);
+    $token = $this->login('batchflushowner', self::PASSWORD);
+    $held = $this->createCollection($token);
+    $first = $this->createCollection($token);
+    $broken = $this->createCollection($token);
+    $imageId = $this->uploadImage($token, false);
+    $this->addImageToCollection($token, $held, $imageId);
+    $connection = $this->connection();
+    $connection->executeStatement(
+      'CREATE TRIGGER fail_broken_item_insert BEFORE INSERT ON item WHEN NEW.root_id = '
+      . $connection->quote($broken)
+      . " BEGIN SELECT RAISE(ABORT, 'injected item insert failure'); END",
+    );
+
+    try {
+      $result = $this->reassign($token, [$imageId => ['collectionIds' => [$first, $broken]]]);
+    } finally {
+      $connection->executeStatement('DROP TRIGGER fail_broken_item_insert');
+    }
+
+    self::assertSame(['processed' => [], 'failed' => [$imageId]], $result);
+    self::assertSame([$imageId], $this->itemIdsOf($held));
+    self::assertSame([], $this->itemIdsOf($first));
+    self::assertSame([], $this->itemIdsOf($broken));
+  }
+
+  #[Test]
+  #[Group('sc-1221')]
+  public function anImageRefusedHalfwayLeavesNothingForTheNextImageToSave(): void {
+    $this->createUser('batch-flush-owner@local.test', 'batchflushowner', self::PASSWORD);
+    $token = $this->login('batchflushowner', self::PASSWORD);
+    $collectionId = $this->createCollection($token);
+    $refused = $this->uploadImage($token, false);
+    $next = $this->uploadImage($token, false);
+
+    $result = $this->reassign($token, [
+      $refused => ['collectionIds' => [$collectionId, 1]],
+      $next => ['collectionIds' => [$collectionId]],
+    ]);
+
+    self::assertSame(['processed' => [$next], 'failed' => [$refused]], $result);
+    self::assertSame([$next], $this->itemIdsOf($collectionId));
   }
 }

@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Slink\Representation\Context;
 
-use Slink\Collection\Domain\Enum\ItemType;
-use Slink\Collection\Infrastructure\ReadModel\View\CollectionItemView;
+use Slink\Feed\Domain\Item;
+use Slink\Resource\Domain\Enum\ResourceType;
 
 final readonly class ItemContext extends AbstractContext {
   /**
@@ -24,15 +24,15 @@ final readonly class ItemContext extends AbstractContext {
   }
 
   /**
-   * @param iterable<CollectionItemView> $items
+   * @param iterable<Item> $items
    */
   public function withItems(iterable $items): self {
     $itemIds = [];
     $itemIdsByType = [];
 
     foreach ($items as $item) {
-      $itemId = $item->getItemId();
-      $type = $item->getItemType()->value;
+      $itemId = $item->getResourceId();
+      $type = $item->getResourceType()->value;
 
       $itemIds[] = $itemId;
       $itemIdsByType[$type] ??= [];
@@ -65,11 +65,11 @@ final readonly class ItemContext extends AbstractContext {
   /**
    * @return array<string>
    */
-  public function getItemIdsByType(ItemType $type): array {
+  public function getItemIdsByType(ResourceType $type): array {
     return $this->itemIdsByType[$type->value] ?? [];
   }
 
-  public function hasItemsOfType(ItemType $type): bool {
+  public function hasItemsOfType(ResourceType $type): bool {
     return !empty($this->itemIdsByType[$type->value]);
   }
 }

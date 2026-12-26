@@ -7,5 +7,5 @@ namespace Slink\Bookmark\Domain\Specification;
 use Slink\Shared\Domain\ValueObject\ID;
 
 interface PublicImageBookmarkSpecificationInterface {
-  public function ensureImageIsPublic(ID $imageId): void;
+  public function ensureResourceIsPublic(ID $resourceId): void;
 }

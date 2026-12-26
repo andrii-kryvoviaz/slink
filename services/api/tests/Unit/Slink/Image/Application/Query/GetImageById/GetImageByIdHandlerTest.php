@@ -10,7 +10,7 @@ use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Ramsey\Uuid\Uuid;
 use Slink\Bookmark\Domain\Repository\BookmarkRepositoryInterface;
-use Slink\Collection\Domain\Repository\CollectionItemRepositoryInterface;
+use Slink\Feed\Domain\Repository\ItemRepositoryInterface;
 use Slink\Image\Application\Query\GetImageById\GetImageByIdHandler;
 use Slink\Image\Application\Query\GetImageById\GetImageByIdQuery;
 use Slink\Image\Domain\Repository\ImageRepositoryInterface;
@@ -27,7 +27,7 @@ final class GetImageByIdHandlerTest extends TestCase {
   private ImageRepositoryInterface&MockObject $repository;
   private ImageAnalyzerInterface $analyser;
   private StorageInterface $storage;
-  private CollectionItemRepositoryInterface $collectionItemRepository;
+  private ItemRepositoryInterface $collectionItemRepository;
   private BookmarkRepositoryInterface&Stub $bookmarkRepository;
 
   public function setUp(): void {
@@ -36,7 +36,7 @@ final class GetImageByIdHandlerTest extends TestCase {
     $this->repository = $this->createMock(ImageRepositoryInterface::class);
     $this->analyser = $this->createStub(ImageAnalyzerInterface::class);
     $this->storage = $this->createStub(StorageInterface::class);
-    $this->collectionItemRepository = $this->createStub(CollectionItemRepositoryInterface::class);
+    $this->collectionItemRepository = $this->createStub(ItemRepositoryInterface::class);
     $this->bookmarkRepository = $this->createStub(BookmarkRepositoryInterface::class);
   }
 
@@ -97,7 +97,7 @@ final class GetImageByIdHandlerTest extends TestCase {
     $imageView = $this->stubImageView($id, 'photo.jpg', 1920);
     $this->repository->method('oneById')->willReturn($imageView);
     $this->analyser->method('supportsAnimation')->willReturn(false);
-    $this->bookmarkRepository->method('countByImageId')->willReturn(4);
+    $this->bookmarkRepository->method('countByResourceId')->willReturn(4);
 
     $payload = $this->resourceFromHandler(new GetImageByIdQuery($id));
 

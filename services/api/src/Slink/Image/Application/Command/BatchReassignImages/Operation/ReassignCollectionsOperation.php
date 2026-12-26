@@ -4,20 +4,24 @@ declare(strict_types=1);
 
 namespace Slink\Image\Application\Command\BatchReassignImages\Operation;
 
-use Slink\Collection\Domain\Collection;
-use Slink\Collection\Domain\Enum\ItemType;
-use Slink\Collection\Domain\Repository\CollectionItemRepositoryInterface;
-use Slink\Collection\Domain\Repository\CollectionStoreRepositoryInterface;
+use Slink\Feed\Application\Command\AddItems\AddItemsCommand;
+use Slink\Feed\Application\Command\AddItems\AddItemsHandler;
+use Slink\Feed\Application\Command\RemoveItems\RemoveItemsCommand;
+use Slink\Feed\Application\Command\RemoveItems\RemoveItemsHandler;
+use Slink\Feed\Domain\Repository\ItemRepositoryInterface;
 use Slink\Image\Application\Command\BatchReassignImages\BatchReassignImagesCommand;
 use Slink\Image\Domain\Image;
+use Slink\Shared\Domain\Exception\ForbiddenException;
+use Slink\Shared\Domain\Exception\NotFoundException;
 use Slink\Shared\Domain\ValueObject\ID;
 use Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag;
 
 #[AutoconfigureTag('batch_reassign.operation')]
 final class ReassignCollectionsOperation implements BatchReassignOperationInterface {
   public function __construct(
-    private readonly CollectionStoreRepositoryInterface $collectionRepository,
-    private readonly CollectionItemRepositoryInterface $collectionItemRepository,
+    private readonly ItemRepositoryInterface $items,
+    private readonly AddItemsHandler $addItems,
+    private readonly RemoveItemsHandler $removeItems,
   ) {}
 
   public function supports(BatchReassignImagesCommand $command, string $imageId): bool {
@@ -30,37 +34,25 @@ final class ReassignCollectionsOperation implements BatchReassignOperationInterf
       return;
     }
 
-    $currentIds = $this->collectionItemRepository->getCollectionIdsByImageIds([$imageId])[$imageId] ?? [];
-    $itemId = $image->aggregateRootId();
+    $currentIds = $this->items->getCollectionIdsByImageIds([$imageId])[$imageId] ?? [];
+    $actorId = $userId->toString();
 
     foreach (array_diff($desiredIds, $currentIds) as $collectionId) {
-      $this->changeCollection($collectionId, $userId, static function (Collection $collection) use ($itemId): void {
-        $collection->addItem($itemId, ItemType::Image);
-      });
+      $this->attempt(fn () => ($this->addItems)(new AddItemsCommand($collectionId, [$imageId]), $actorId));
     }
 
     foreach (array_diff($currentIds, $desiredIds) as $collectionId) {
-      $this->changeCollection($collectionId, $userId, static function (Collection $collection) use ($itemId): void {
-        $collection->removeItem($itemId);
-      });
+      $this->attempt(fn () => ($this->removeItems)(new RemoveItemsCommand($collectionId, [$imageId]), $actorId));
     }
   }
 
-  private function changeCollection(string $collectionId, ID $userId, \Closure $change): void {
-    $collections = $this->collectionRepository->getByIds([$collectionId]);
-
-    if (!$collections->has($collectionId)) {
-      return;
+  /**
+   * @param \Closure(): mixed $change
+   */
+  private function attempt(\Closure $change): void {
+    try {
+      $change();
+    } catch (NotFoundException|ForbiddenException) {
     }
-
-    $collection = $collections->get($collectionId);
-
-    if (!$collection->isOwnedBy($userId)) {
-      return;
-    }
-
-    $change($collection);
-
-    $this->collectionRepository->store($collection);
   }
 }

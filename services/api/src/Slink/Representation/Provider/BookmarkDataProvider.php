@@ -32,7 +32,7 @@ final readonly class BookmarkDataProvider implements ImageProviderInterface {
    * @return array<string, BookmarkStatus>
    */
   public function fetch(ContextInterface $context): array {
-    $counts = $this->repository->countByImageIds($context->imageIds);
+    $counts = $this->repository->countByResourceIds($context->imageIds);
     $bookmarked = array_flip($this->bookmarkedImageIds($context));
     $statuses = [];
 
@@ -54,6 +54,6 @@ final readonly class BookmarkDataProvider implements ImageProviderInterface {
       return [];
     }
 
-    return $this->repository->getBookmarkedImageIds($context->viewerUserId, $context->imageIds);
+    return $this->repository->getBookmarkedResourceIds($context->viewerUserId, $context->imageIds);
   }
 }

@@ -26,7 +26,7 @@ final readonly class GetImageListByIdHandler implements QueryHandlerInterface {
       uuids: $query->getUuid()
     ));
     
-    $bookmarkCounts = $this->bookmarkRepository->countByImageIds($query->getUuid());
+    $bookmarkCounts = $this->bookmarkRepository->countByResourceIds($query->getUuid());
 
     return array_map(
       fn($image) => Item::fromEntity($image, ['bookmarkCount' => $bookmarkCounts[$image->getUuid()] ?? 0]),

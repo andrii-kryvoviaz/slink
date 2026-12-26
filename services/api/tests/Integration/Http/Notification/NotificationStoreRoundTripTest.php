@@ -51,7 +51,7 @@ final class NotificationStoreRoundTripTest extends ViewBackedStoreRoundTripTestC
     return [
       'userId' => $aggregate->getUserId()->toString(),
       'type' => $aggregate->getType()->value,
-      'referenceId' => $aggregate->getReferenceId()->toString(),
+      'resourceId' => $aggregate->getResourceId()->toString(),
       'relatedCommentId' => $aggregate->getRelatedCommentId()?->toString(),
       'actorId' => $aggregate->getActorId()?->toString(),
       'createdAt' => $aggregate->getCreatedAt()->format(self::TIMESTAMP_FORMAT),
@@ -67,7 +67,7 @@ final class NotificationStoreRoundTripTest extends ViewBackedStoreRoundTripTestC
     return [
       'userId' => $row['user_id'],
       'type' => $row['type'],
-      'referenceId' => $row['reference_id'],
+      'resourceId' => $row['resource_id'],
       'relatedCommentId' => $row['related_comment_id'],
       'actorId' => $row['actor_id'],
       'createdAt' => $this->secondsOf($row['created_at']),
@@ -104,7 +104,7 @@ final class NotificationStoreRoundTripTest extends ViewBackedStoreRoundTripTestC
 
     self::assertSame(NotificationType::ADDED_TO_BOOKMARKS, $notification->getType());
     self::assertSame($this->ownerId, $notification->getUserId()->toString());
-    self::assertSame($this->imageId, $notification->getReferenceId()->toString());
+    self::assertSame($this->imageId, $notification->getResourceId()->toString());
     self::assertSame($this->actorId, $notification->getActorId()?->toString());
     self::assertNull($notification->getRelatedCommentId());
   }

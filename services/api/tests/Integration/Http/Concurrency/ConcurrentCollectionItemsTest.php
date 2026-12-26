@@ -237,12 +237,12 @@ final class ConcurrentCollectionItemsTest extends ConcurrentRequestTestCase {
 
     self::assertContains($overlapping['status'] ?? null, self::SUCCESS, $overlapping['body'] ?? '');
     self::assertContains($status, self::SUCCESS, $body);
-    self::assertSame(1, $this->countRowsByColumn('collection_item', 'collection_id', $collectionId));
+    self::assertSame(1, $this->countRowsByColumn('item', 'root_id', $collectionId));
     self::assertSame([$imageId], $this->listedItemIds($collectionId));
 
     $alreadyInCollection = $this->add($collectionId, $imageId);
     self::assertSame($alreadyInCollection, $status, $body);
-    self::assertSame(1, $this->countRowsByColumn('collection_item', 'collection_id', $collectionId));
+    self::assertSame(1, $this->countRowsByColumn('item', 'root_id', $collectionId));
   }
 
   #[Test]
@@ -359,14 +359,14 @@ final class ConcurrentCollectionItemsTest extends ConcurrentRequestTestCase {
     if ($write === 'batchAdd') {
       self::assertSame([], $this->batchResult($body)['failed'], $body);
       self::assertSame([$imageId], $this->batchResult($body)['processed'], $body);
-      self::assertSame(1, $this->countRowsByColumn('collection_item', 'collection_id', $otherCollectionId));
+      self::assertSame(1, $this->countRowsByColumn('item', 'root_id', $otherCollectionId));
     }
 
     if ($overlap === 'batchAdd') {
       self::assertSame([], $this->batchResult($overlapping['body'] ?? '')['failed'], $overlapping['body'] ?? '');
     }
 
-    self::assertSame(1, $this->countRowsByColumn('collection_item', 'collection_id', $collectionId));
+    self::assertSame(1, $this->countRowsByColumn('item', 'root_id', $collectionId));
   }
 
   #[Test]
@@ -395,8 +395,8 @@ final class ConcurrentCollectionItemsTest extends ConcurrentRequestTestCase {
     self::assertContains($status, self::SUCCESS, $body);
     self::assertSame([], $this->batchResult($body)['failed'], $body);
     self::assertSame([$committed, $raced], $this->batchResult($body)['processed'], $body);
-    self::assertSame(2, $this->countRowsByColumn('collection_item', 'collection_id', $collectionId));
-    self::assertSame(2, $this->countRowsByColumn('collection_item', 'collection_id', $otherCollectionId));
+    self::assertSame(2, $this->countRowsByColumn('item', 'root_id', $collectionId));
+    self::assertSame(2, $this->countRowsByColumn('item', 'root_id', $otherCollectionId));
     $this->assertListsExactly([$committed, $raced], $collectionId);
     $this->assertListsExactly([$committed, $raced], $otherCollectionId);
   }

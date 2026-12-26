@@ -4,16 +4,10 @@ declare(strict_types=1);
 
 namespace Slink\Collection\Domain;
 
-use Slink\Collection\Domain\Enum\ItemType;
-use Slink\Collection\Domain\Event\CollectionItemsWereReordered;
 use Slink\Collection\Domain\Event\CollectionWasCreated;
 use Slink\Collection\Domain\Event\CollectionWasDeleted;
 use Slink\Collection\Domain\Event\CollectionWasUpdated;
-use Slink\Collection\Domain\Event\ItemWasAddedToCollection;
-use Slink\Collection\Domain\Event\ItemWasRemovedFromCollection;
 use Slink\Collection\Domain\ValueObject\CollectionDescription;
-use Slink\Collection\Domain\ValueObject\CollectionItem;
-use Slink\Collection\Domain\ValueObject\CollectionItemSet;
 use Slink\Collection\Domain\ValueObject\CollectionName;
 use Slink\Collection\Infrastructure\ReadModel\View\CollectionView;
 use Slink\Resource\Domain\Enum\ResourceType;
@@ -29,13 +23,11 @@ final class Collection extends AbstractAggregateRoot implements OwnerAwareInterf
   private Resource $resource;
   private CollectionName $name;
   private CollectionDescription $description;
-  private CollectionItemSet $items;
   private ?DateTime $updatedAt = null;
 
   protected function __construct(ID $id, Resource $resource) {
     parent::__construct($id);
     $this->resource = $resource;
-    $this->items = CollectionItemSet::empty();
   }
 
   public static function create(
@@ -58,15 +50,11 @@ final class Collection extends AbstractAggregateRoot implements OwnerAwareInterf
     return $collection;
   }
 
-  /**
-   * @param list<CollectionItem> $items
-   */
-  public static function fromView(CollectionView $view, array $items): self {
+  public static function fromView(CollectionView $view): self {
     $collection = new self(ID::fromString($view->getUuid()), $view->resource());
     $collection->name = CollectionName::fromStored($view->getName());
     $collection->description = CollectionDescription::fromStored($view->getDescription());
     $collection->updatedAt = $view->getUpdatedAt();
-    $collection->items = CollectionItemSet::create($items);
 
     return $collection;
   }
@@ -87,44 +75,6 @@ final class Collection extends AbstractAggregateRoot implements OwnerAwareInterf
     ));
   }
 
-  public function addItem(ID $itemId, ItemType $itemType): void {
-    if ($this->items->contains($itemId)) {
-      return;
-    }
-
-    $addedAt = DateTime::now();
-    $item = CollectionItem::create($itemId, $itemType, (float) $addedAt->format('U.u'), $addedAt);
-
-    $this->recordThat(new ItemWasAddedToCollection(
-      $this->aggregateRootId(),
-      $item,
-    ));
-  }
-
-  public function removeItem(ID $itemId): void {
-    if (!$this->items->contains($itemId)) {
-      return;
-    }
-
-    $this->recordThat(new ItemWasRemovedFromCollection(
-      $this->aggregateRootId(),
-      $itemId,
-    ));
-  }
-
-  /**
-   * @param array<string> $orderedItemIds
-   */
-  public function reorderItems(array $orderedItemIds): void {
-    $this->recordThat(new CollectionItemsWereReordered(
-      $this->aggregateRootId(),
-      array_map(
-        static fn(CollectionItem $item): string => $item->getItemId()->toString(),
-        $this->items->reorder($orderedItemIds)->getItems(),
-      ),
-    ));
-  }
-
   protected function applyCollectionWasCreated(CollectionWasCreated $event): void {
     $this->name = $event->name;
     $this->description = $event->description;
@@ -134,18 +84,6 @@ final class Collection extends AbstractAggregateRoot implements OwnerAwareInterf
     $this->name = $event->name;
     $this->description = $event->description;
     $this->updatedAt = $event->updatedAt;
-  }
-
-  protected function applyItemWasAddedToCollection(ItemWasAddedToCollection $event): void {
-    $this->items = $this->items->add($event->item);
-  }
-
-  protected function applyItemWasRemovedFromCollection(ItemWasRemovedFromCollection $event): void {
-    $this->items = $this->items->remove($event->itemId);
-  }
-
-  protected function applyCollectionItemsWereReordered(CollectionItemsWereReordered $event): void {
-    $this->items = $this->items->reorder($event->orderedItemIds);
   }
 
   public function resource(): Resource {
@@ -162,10 +100,6 @@ final class Collection extends AbstractAggregateRoot implements OwnerAwareInterf
 
   public function getDescription(): CollectionDescription {
     return $this->description;
-  }
-
-  public function getItems(): CollectionItemSet {
-    return $this->items;
   }
 
   public function getCreatedAt(): DateTime {

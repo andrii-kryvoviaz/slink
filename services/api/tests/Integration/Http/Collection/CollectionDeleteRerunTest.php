@@ -74,7 +74,7 @@ final class CollectionDeleteRerunTest extends HttpTestCase {
       self::assertSame(500, $this->deleteCollectionWithImages($token, $collectionId));
       self::assertSame(
         1,
-        $this->countWhere('collection_item', 'item_id', $stuckId),
+        $this->countWhere('item', 'resource_id', $stuckId),
         'The item of the image that failed to delete must stay in its collection.',
       );
     } finally {
@@ -88,7 +88,7 @@ final class CollectionDeleteRerunTest extends HttpTestCase {
     );
 
     self::assertSame(0, $this->countWhere('collection', 'uuid', $collectionId));
-    self::assertSame(0, $this->countWhere('collection_item', 'collection_id', $collectionId));
+    self::assertSame(0, $this->countWhere('item', 'root_id', $collectionId));
 
     foreach ($imageIds as $imageId) {
       self::assertSame(0, $this->countWhere('image', 'uuid', $imageId), 'Image row must be gone.');

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Slink\Notification\Infrastructure\EventListener;
 
 use Slink\Comment\Domain\Event\CommentWasCreated;
-use Slink\Image\Domain\Repository\ImageRepositoryInterface;
+use Slink\Resource\Domain\Repository\ResourceRepositoryInterface;
 use Slink\Notification\Domain\Enum\NotificationType;
 use Slink\Notification\Domain\Notification;
 use Slink\Notification\Domain\Repository\NotificationStoreRepositoryInterface;
@@ -16,38 +16,37 @@ use Slink\Shared\Infrastructure\Persistence\ReadModel\AbstractProjection;
 final class CommentNotificationListener extends AbstractProjection {
   public function __construct(
     private readonly NotificationStoreRepositoryInterface $notificationStore,
-    private readonly ImageRepositoryInterface $imageRepository,
+    private readonly ResourceRepositoryInterface $resourceRepository,
     private readonly CommentReferenceResolverInterface $commentReferenceResolver,
   ) {
   }
 
   public function handleCommentWasCreated(CommentWasCreated $event): void {
-    $image = $this->imageRepository->oneById($event->imageId->toString());
-    $imageOwner = $image->getUser();
+    $resourceOwner = $this->resourceRepository->findById($event->resourceId->toString())?->getUser();
 
-    if ($imageOwner === null) {
+    if ($resourceOwner === null) {
       return;
     }
 
     $commentAuthorId = $event->userId->toString();
-    $imageOwnerId = $imageOwner->getUuid();
+    $resourceOwnerId = $resourceOwner->getUuid();
     $referencedCommentAuthorId = null;
 
     if ($event->referencedCommentId !== null) {
       $referencedCommentAuthorId = $this->notifyReferencedCommentAuthor($event, $commentAuthorId);
     }
 
-    if ($commentAuthorId !== $imageOwnerId && $imageOwnerId !== $referencedCommentAuthorId) {
-      $this->notifyImageOwner($event, $imageOwnerId);
+    if ($commentAuthorId !== $resourceOwnerId && $resourceOwnerId !== $referencedCommentAuthorId) {
+      $this->notifyResourceOwner($event, $resourceOwnerId);
     }
   }
 
-  private function notifyImageOwner(CommentWasCreated $event, string $imageOwnerId): void {
+  private function notifyResourceOwner(CommentWasCreated $event, string $resourceOwnerId): void {
     $notification = Notification::create(
       ID::generate(),
-      ID::fromString($imageOwnerId),
+      ID::fromString($resourceOwnerId),
       NotificationType::COMMENT,
-      $event->imageId,
+      $event->resourceId,
       $event->id,
       $event->userId,
     );
@@ -72,7 +71,7 @@ final class CommentNotificationListener extends AbstractProjection {
       ID::generate(),
       ID::fromString($referencedAuthorId),
       NotificationType::COMMENT_REPLY,
-      $event->imageId,
+      $event->resourceId,
       $event->id,
       $event->userId,
     );

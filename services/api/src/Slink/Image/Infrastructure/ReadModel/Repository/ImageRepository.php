@@ -259,6 +259,8 @@ final class ImageRepository extends AbstractRepository implements ImageRepositor
     }
 
     return $this->createQueryBuilder('image')
+      ->leftJoin('image.license', 'license')
+      ->addSelect('license')
       ->where('image.uuid IN (:ids)')
       ->setParameter('ids', $ids)
       ->getQuery()

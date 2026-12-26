@@ -76,6 +76,8 @@ final readonly class BatchReassignImagesHandler implements CommandHandlerInterfa
 
   private function recoverEntityManager(): void {
     if ($this->entityManager->isOpen()) {
+      $this->entityManager->clear();
+
       return;
     }
 

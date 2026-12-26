@@ -160,7 +160,7 @@ final class DemoCommentSeeder {
     }
 
     $command = new CreateCommentCommand($content, $referencedCommentId);
-    $this->handle($command->withContext(['imageId' => $image->getUuid(), 'userId' => $actor->getUuid()]));
+    $this->handle($command->withContext(['resourceId' => $image->getUuid(), 'userId' => $actor->getUuid()]));
     $report->created($label);
   }
 
@@ -168,11 +168,11 @@ final class DemoCommentSeeder {
    * @return array<string, string>
    */
   private function existingComments(string $imageId): array {
-    $limit = max(1, $this->commentRepository->countByImageId($imageId));
+    $limit = max(1, $this->commentRepository->countByResourceId($imageId));
     $comments = [];
 
     /** @var CommentView $comment */
-    foreach ($this->commentRepository->findByImageId($imageId, 1, $limit) as $comment) {
+    foreach ($this->commentRepository->findByResourceId($imageId, 1, $limit) as $comment) {
       $comments[$this->key((string) $comment->getUserId(), $comment->getContent())] = $comment->getId();
     }
 

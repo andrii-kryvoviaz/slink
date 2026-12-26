@@ -8,7 +8,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Slink\Bookmark\Domain\Repository\BookmarkRepositoryInterface;
-use Slink\Collection\Domain\Repository\CollectionItemRepositoryInterface;
+use Slink\Feed\Domain\Repository\ItemRepositoryInterface;
 use Slink\Collection\Domain\Repository\CollectionRepositoryInterface;
 use Slink\Comment\Domain\Repository\CommentRepositoryInterface;
 use Slink\Comment\Infrastructure\ReadModel\View\CommentView;
@@ -360,7 +360,7 @@ final class SeedDemoCommandTest extends HttpTestCase {
 
     $actual = [];
     foreach (\array_unique(\array_column(self::COMMENTS, 0)) as $fileName) {
-      foreach ($this->commentRepository()->findByImageId($this->imageOf($fileName, $userId)->getUuid(), 1, 100) as $comment) {
+      foreach ($this->commentRepository()->findByResourceId($this->imageOf($fileName, $userId)->getUuid(), 1, 100) as $comment) {
         $actual[] = $this->describeComment($fileName, $comment);
         $parent = $comment->getReferencedComment();
 
@@ -553,8 +553,12 @@ final class SeedDemoCommandTest extends HttpTestCase {
     }
 
     $fileNames = [];
-    foreach ($this->collectionItems()->getByCollectionIdSorted($this->collectionIdOf($name, $userId)) as $item) {
-      $fileNames[] = $fileNamesById[$item->getItemId()];
+    $itemIds = $this->entityManager()->getConnection()->fetchFirstColumn(
+      'SELECT resource_id FROM "item" WHERE root_id = ? AND resource_id IS NOT NULL ORDER BY position ASC',
+      [$this->collectionIdOf($name, $userId)],
+    );
+    foreach ($itemIds as $itemId) {
+      $fileNames[] = $fileNamesById[$itemId];
     }
 
     return $fileNames;
@@ -595,7 +599,7 @@ final class SeedDemoCommandTest extends HttpTestCase {
     $connection = $this->entityManager()->getConnection();
     $counts = [];
 
-    foreach (['image', 'tag', 'resource_tag', 'collection', 'collection_item', 'share', 'short_url', 'oauth_provider', 'user', 'bookmark', 'comment', 'notification'] as $table) {
+    foreach (['image', 'tag', 'resource_tag', 'collection', 'item', 'share', 'short_url', 'oauth_provider', 'user', 'bookmark', 'comment', 'notification'] as $table) {
       $counts[$table] = (int) $connection->fetchOne(\sprintf('SELECT COUNT(*) FROM "%s"', $table));
     }
 
@@ -654,13 +658,6 @@ final class SeedDemoCommandTest extends HttpTestCase {
   private function collections(): CollectionRepositoryInterface {
     /** @var CollectionRepositoryInterface $repository */
     $repository = static::getContainer()->get(CollectionRepositoryInterface::class);
-
-    return $repository;
-  }
-
-  private function collectionItems(): CollectionItemRepositoryInterface {
-    /** @var CollectionItemRepositoryInterface $repository */
-    $repository = static::getContainer()->get(CollectionItemRepositoryInterface::class);
 
     return $repository;
   }

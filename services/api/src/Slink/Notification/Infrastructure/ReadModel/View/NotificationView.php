@@ -6,8 +6,8 @@ namespace Slink\Notification\Infrastructure\ReadModel\View;
 
 use Doctrine\ORM\Mapping as ORM;
 use Slink\Comment\Infrastructure\ReadModel\View\CommentView;
-use Slink\Image\Infrastructure\ReadModel\View\ImageView;
 use Slink\Notification\Domain\Enum\NotificationType;
+use Slink\Resource\Infrastructure\ReadModel\View\ResourceView;
 use Slink\Notification\Infrastructure\ReadModel\Repository\NotificationRepository;
 use Slink\Shared\Domain\ValueObject\Date\DateTime;
 use Slink\Shared\Infrastructure\Persistence\ReadModel\AbstractView;
@@ -35,9 +35,9 @@ class NotificationView extends AbstractView {
     #[ORM\Column(type: 'string', length: 50, enumType: NotificationType::class)]
     private readonly NotificationType $type,
 
-    #[ORM\ManyToOne(targetEntity: ImageView::class, fetch: 'EAGER')]
-    #[ORM\JoinColumn(name: 'reference_id', referencedColumnName: 'uuid', nullable: false)]
-    private readonly ImageView $reference,
+    #[ORM\ManyToOne(targetEntity: ResourceView::class, fetch: 'EAGER')]
+    #[ORM\JoinColumn(name: 'resource_id', referencedColumnName: 'uuid', nullable: false, onDelete: 'CASCADE')]
+    private readonly ResourceView $reference,
 
     #[ORM\ManyToOne(targetEntity: CommentView::class, fetch: 'EAGER')]
     #[ORM\JoinColumn(name: 'related_comment_id', referencedColumnName: 'uuid', nullable: true)]
@@ -122,20 +122,8 @@ class NotificationView extends AbstractView {
     return $this->type->getLabel();
   }
 
-  public function getReference(): ImageView {
+  public function getReference(): ResourceView {
     return $this->reference;
-  }
-
-  /**
-   * @return array<string, string>
-   */
-  #[Groups(['public'])]
-  #[SerializedName('reference')]
-  public function getReferenceSummary(): array {
-    return [
-      'id' => $this->reference->getUuid(),
-      'fileName' => $this->reference->getAttributes()->getFileName(),
-    ];
   }
 
   public function getRelatedComment(): ?CommentView {

@@ -6,10 +6,12 @@ namespace Slink\Image\Application\Service\Upload\Stage;
 
 use Slink\Collection\Domain\Exception\CollectionAccessDeniedException;
 use Slink\Collection\Domain\Repository\CollectionStoreRepositoryInterface;
+use Slink\Feed\Domain\Enum\FeedAccess;
+use Slink\Feed\Domain\Repository\FeedRepositoryInterface;
+use Slink\Feed\Domain\ValueObject\FeedAccessContext;
 use Slink\Image\Application\Service\Upload\UploadContext;
 use Slink\Image\Application\Service\Upload\UploadPhase;
 use Slink\Image\Application\Service\Upload\UploadStageInterface;
-use Slink\Resource\Domain\Enum\ResourceAccess;
 use Slink\Shared\Domain\ValueObject\ID;
 use Symfony\Component\DependencyInjection\Attribute\AsTaggedItem;
 use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
@@ -18,6 +20,7 @@ use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 final readonly class AuthorizeCollectionsStage implements UploadStageInterface {
   public function __construct(
     private CollectionStoreRepositoryInterface $collectionStore,
+    private FeedRepositoryInterface $feeds,
     private AuthorizationCheckerInterface $access,
   ) {
   }
@@ -31,8 +34,9 @@ final readonly class AuthorizeCollectionsStage implements UploadStageInterface {
 
     foreach (\array_unique($context->collectionIds()) as $collectionId) {
       $collection = $this->collectionStore->get(ID::fromString($collectionId));
+      $feed = $this->feeds->oneById($collectionId);
 
-      if (!$this->access->isGranted(ResourceAccess::ManageItems, $collection->resource())) {
+      if (!$this->access->isGranted(FeedAccess::Add, new FeedAccessContext($feed))) {
         throw new CollectionAccessDeniedException();
       }
 

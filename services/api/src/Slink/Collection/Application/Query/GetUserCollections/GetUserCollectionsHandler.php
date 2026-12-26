@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Slink\Collection\Application\Query\GetUserCollections;
 
 use Slink\Collection\Domain\Filter\CollectionListFilter;
-use Slink\Collection\Domain\Repository\CollectionItemRepositoryInterface;
+use Slink\Feed\Domain\Repository\ItemRepositoryInterface;
 use Slink\Collection\Domain\Repository\CollectionRepositoryInterface;
 use Slink\Collection\Domain\Service\CollectionCoverGeneratorInterface;
 use Slink\Collection\Infrastructure\ReadModel\View\CollectionView;
@@ -17,7 +17,7 @@ use Slink\Shared\Infrastructure\Pagination\CursorPaginator;
 final readonly class GetUserCollectionsHandler implements QueryHandlerInterface {
   public function __construct(
     private CollectionRepositoryInterface     $collectionRepository,
-    private CollectionItemRepositoryInterface  $collectionItemRepository,
+    private ItemRepositoryInterface  $items,
     private CollectionCoverGeneratorInterface  $coverGenerator,
     private CursorPaginator                    $cursorPaginator,
   ) {
@@ -35,7 +35,7 @@ final readonly class GetUserCollectionsHandler implements QueryHandlerInterface 
 
     $collections = iterator_to_array($paginator, preserve_keys: false);
     $collectionIds = array_map(static fn(CollectionView $c) => $c->getId(), $collections);
-    $itemCounts = $this->collectionItemRepository->countByCollectionIds($collectionIds);
+    $itemCounts = $this->items->countByCollectionIds($collectionIds);
     $coverUrls = $this->coverGenerator->getCoverUrlsByIds($collectionIds);
 
     $items = array_map(

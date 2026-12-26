@@ -7,7 +7,6 @@ namespace Tests\Integration\Http\Voter;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\TestWith;
-use Slink\Comment\Domain\Enum\CommentAccess;
 use Slink\Resource\Domain\Enum\ResourceType;
 use Slink\Resource\Domain\Resource;
 use Slink\Share\Domain\Exception\ShareExpiredException;
@@ -64,7 +63,7 @@ final class ResourceAccessTest extends AccessTestCase {
     self::assertTrue($this->may($actor, 'Original', self::context($resource, targetPath: $path)));
     self::assertFalse($this->may($actor, 'Original', self::context($resource, targetPath: $otherSize)));
     self::assertFalse($this->may($actor, 'View', $resource));
-    self::assertFalse($this->decide($actor, CommentAccess::View, $imageId));
+    self::assertSame(404, $this->fetch($actor, \sprintf('/media/%s/comments', $imageId)));
     self::assertSame(200, $this->fetch($actor, $path));
     self::assertSame(404, $this->fetch($actor, $otherSize));
     self::assertSame(404, $this->fetch($actor, \sprintf('/image/%s.png', $imageId)));
@@ -95,10 +94,10 @@ final class ResourceAccessTest extends AccessTestCase {
 
     self::assertFalse($this->may('guest', 'View', $collection));
     self::assertFalse($this->may('guest', 'View', $image));
-    self::assertFalse($this->decide('guest', CommentAccess::View, $imageId));
+    self::assertSame(404, $this->fetch('guest', \sprintf('/media/%s/comments', $imageId)));
     self::assertTrue($this->may('nonOwner', 'View', $collection));
     self::assertTrue($this->may('nonOwner', 'View', $image));
-    self::assertTrue($this->decide('nonOwner', CommentAccess::View, $imageId));
+    self::assertSame(200, $this->fetch('nonOwner', \sprintf('/media/%s/comments', $imageId)));
   }
 
   #[Test]
@@ -111,7 +110,7 @@ final class ResourceAccessTest extends AccessTestCase {
     );
 
     self::assertFalse($this->may('nonOwner', 'View', $this->imageResource($imageId)));
-    self::assertFalse($this->decide('nonOwner', CommentAccess::View, $imageId));
+    self::assertSame(404, $this->fetch('nonOwner', \sprintf('/media/%s/comments', $imageId)));
   }
 
   #[Test]

@@ -16,13 +16,11 @@ interface BookmarkRepositoryInterface extends ServiceEntityRepositoryInterface {
 
   public function deleteByUserId(string $userId): void;
 
-  public function deleteByImageId(string $imageId): void;
-
   public function oneById(string $id): BookmarkView;
 
   public function findById(string $id): ?BookmarkView;
 
-  public function findByUserIdAndImageId(string $userId, string $imageId): ?BookmarkView;
+  public function findByUserIdAndResourceId(string $userId, string $resourceId): ?BookmarkView;
 
   /**
    * @return Paginator<BookmarkView>
@@ -33,26 +31,26 @@ interface BookmarkRepositoryInterface extends ServiceEntityRepositoryInterface {
 
   public function existsByUserId(string $userId): bool;
 
-  public function countByImageId(string $imageId): int;
+  public function countByResourceId(string $resourceId): int;
 
-  public function isBookmarkedByUser(string $imageId, string $userId): bool;
+  public function isBookmarkedByUser(string $resourceId, string $userId): bool;
 
-  public function getBookmarkStatus(string $imageId, string $userId): BookmarkStatus;
+  public function getBookmarkStatus(string $resourceId, string $userId): BookmarkStatus;
 
   /**
-   * @param array<string> $imageIds
+   * @param array<string> $resourceIds
    * @return array<string>
    */
-  public function getBookmarkedImageIds(string $userId, array $imageIds): array;
+  public function getBookmarkedResourceIds(string $userId, array $resourceIds): array;
 
   /**
-   * @param array<string> $imageIds
+   * @param array<string> $resourceIds
    * @return array<string, int>
    */
-  public function countByImageIds(array $imageIds): array;
+  public function countByResourceIds(array $resourceIds): array;
 
   /**
    * @return Paginator<BookmarkView>
    */
-  public function findByImageId(string $imageId, int $limit, ?string $cursor = null): Paginator;
+  public function findByResourceId(string $resourceId, int $limit, ?string $cursor = null): Paginator;
 }

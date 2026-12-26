@@ -8,11 +8,11 @@ use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Slink\Comment\Infrastructure\ReadModel\View\CommentView;
-use Slink\Image\Infrastructure\ReadModel\View\ImageView;
 use Slink\Notification\Domain\Enum\NotificationType;
 use Slink\Notification\Domain\Event\NotificationWasRead;
 use Slink\Notification\Domain\Notification;
 use Slink\Notification\Infrastructure\ReadModel\View\NotificationView;
+use Slink\Resource\Infrastructure\ReadModel\View\ResourceView;
 use Slink\Shared\Domain\ValueObject\Date\DateTime;
 use Slink\Shared\Domain\ValueObject\ID;
 use Slink\User\Infrastructure\ReadModel\View\UserView;
@@ -33,7 +33,7 @@ final class NotificationTest extends TestCase {
 
     $this->assertEquals($userId, $notification->getUserId());
     $this->assertEquals(NotificationType::COMMENT, $notification->getType());
-    $this->assertEquals($referenceId, $notification->getReferenceId());
+    $this->assertEquals($referenceId, $notification->getResourceId());
     $this->assertFalse($notification->isRead());
     $this->assertNull($notification->getReadAt());
   }
@@ -100,7 +100,7 @@ final class NotificationTest extends TestCase {
 
     $this->assertEquals($userId, $notification->getUserId());
     $this->assertEquals(NotificationType::COMMENT_REPLY, $notification->getType());
-    $this->assertEquals($referenceId, $notification->getReferenceId());
+    $this->assertEquals($referenceId, $notification->getResourceId());
     $this->assertEquals($relatedCommentId, $notification->getRelatedCommentId());
     $this->assertEquals($actorId, $notification->getActorId());
   }
@@ -120,7 +120,7 @@ final class NotificationTest extends TestCase {
       $id->toString(),
       $this->createUserView($recipientId),
       NotificationType::COMMENT_REPLY,
-      $this->createImageView($imageId),
+      $this->createResourceView($imageId),
       $this->createCommentView($commentId),
       $this->createUserView($actorId),
       $createdAt,
@@ -131,7 +131,7 @@ final class NotificationTest extends TestCase {
     $this->assertTrue($id->equals($notification->aggregateRootId()));
     $this->assertSame($recipientId->toString(), $notification->getUserId()->toString());
     $this->assertSame(NotificationType::COMMENT_REPLY, $notification->getType());
-    $this->assertSame($imageId->toString(), $notification->getReferenceId()->toString());
+    $this->assertSame($imageId->toString(), $notification->getResourceId()->toString());
     $this->assertSame($commentId->toString(), $notification->getRelatedCommentId()?->toString());
     $this->assertSame($actorId->toString(), $notification->getActorId()?->toString());
     $this->assertTrue($createdAt->equals($notification->getCreatedAt()));
@@ -177,7 +177,7 @@ final class NotificationTest extends TestCase {
       ID::generate()->toString(),
       $this->createUserView(ID::generate()),
       NotificationType::COMMENT,
-      $this->createImageView(ID::generate()),
+      $this->createResourceView(ID::generate()),
       null,
       null,
       DateTime::now(),
@@ -196,7 +196,7 @@ final class NotificationTest extends TestCase {
       ID::generate()->toString(),
       $this->createUserView(ID::generate()),
       NotificationType::ADDED_TO_BOOKMARKS,
-      $this->createImageView(ID::generate()),
+      $this->createResourceView(ID::generate()),
       null,
       null,
       DateTime::now(),
@@ -210,8 +210,8 @@ final class NotificationTest extends TestCase {
     return $user;
   }
 
-  private function createImageView(ID $id): ImageView {
-    $image = $this->createStub(ImageView::class);
+  private function createResourceView(ID $id): ResourceView {
+    $image = $this->createStub(ResourceView::class);
     $image->method('getUuid')->willReturn($id->toString());
 
     return $image;
@@ -220,7 +220,7 @@ final class NotificationTest extends TestCase {
   private function createCommentView(ID $id): CommentView {
     return new CommentView(
       $id->toString(),
-      $this->createImageView(ID::generate()),
+      $this->createResourceView(ID::generate()),
       $this->createUserView(ID::generate()),
       'related words',
       DateTime::now(),

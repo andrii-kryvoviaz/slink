@@ -7,21 +7,28 @@ namespace Tests\Unit\Slink\Image\Application\Command\BatchReassignImages\Operati
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\MockObject\Exception;
 use PHPUnit\Framework\TestCase;
-use Slink\Collection\Domain\Collection;
-use Slink\Collection\Domain\Repository\CollectionItemRepositoryInterface;
-use Slink\Collection\Domain\Repository\CollectionStoreRepositoryInterface;
+use Slink\Feed\Application\Command\AddItems\AddItemsHandler;
+use Slink\Feed\Application\Command\RemoveItems\RemoveItemsHandler;
+use Slink\Feed\Domain\Feed;
+use Slink\Feed\Domain\Item;
+use Slink\Feed\Domain\Repository\FeedRepositoryInterface;
+use Slink\Feed\Domain\Repository\ItemRepositoryInterface;
+use Slink\Feed\Domain\ValueObject\FeedAccessContext;
 use Slink\Image\Application\Command\BatchReassignImages\BatchReassignImagesCommand;
 use Slink\Image\Application\Command\BatchReassignImages\Operation\ReassignCollectionsOperation;
 use Slink\Image\Domain\Image;
-use Slink\Shared\Domain\DataStructures\HashMap;
+use Slink\Resource\Domain\Enum\ResourceType;
+use Slink\Resource\Domain\Repository\ResourceRepositoryInterface;
+use Slink\Resource\Infrastructure\ReadModel\View\ResourceView;
+use Slink\Shared\Domain\ValueObject\Date\DateTime;
 use Slink\Shared\Domain\ValueObject\ID;
+use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 
 final class ReassignCollectionsOperationTest extends TestCase {
   private const USER_ID = '123e4567-e89b-12d3-a456-426614174000';
   private const IMAGE_ID = '11111111-1111-1111-1111-111111111111';
   private const COLLECTION_ID_1 = '55555555-5555-5555-5555-555555555555';
   private const COLLECTION_ID_2 = '66666666-6666-6666-6666-666666666666';
-  private const OTHER_USER_ID = '99999999-9999-9999-9999-999999999999';
 
   /**
    * @throws Exception
@@ -32,10 +39,7 @@ final class ReassignCollectionsOperationTest extends TestCase {
       self::IMAGE_ID => ['collectionIds' => [self::COLLECTION_ID_1]],
     ]);
 
-    $collectionRepository = $this->createStub(CollectionStoreRepositoryInterface::class);
-    $collectionItemRepository = $this->createStub(CollectionItemRepositoryInterface::class);
-
-    $operation = new ReassignCollectionsOperation($collectionRepository, $collectionItemRepository);
+    $operation = $this->operation($this->createStub(ItemRepositoryInterface::class));
 
     $this->assertTrue($operation->supports($command, self::IMAGE_ID));
   }
@@ -49,10 +53,7 @@ final class ReassignCollectionsOperationTest extends TestCase {
       self::IMAGE_ID => ['tagIds' => ['33333333-3333-3333-3333-333333333333']],
     ]);
 
-    $collectionRepository = $this->createStub(CollectionStoreRepositoryInterface::class);
-    $collectionItemRepository = $this->createStub(CollectionItemRepositoryInterface::class);
-
-    $operation = new ReassignCollectionsOperation($collectionRepository, $collectionItemRepository);
+    $operation = $this->operation($this->createStub(ItemRepositoryInterface::class));
 
     $this->assertFalse($operation->supports($command, self::IMAGE_ID));
   }
@@ -61,78 +62,82 @@ final class ReassignCollectionsOperationTest extends TestCase {
    * @throws Exception
    */
   #[Test]
-  public function itAddsAndRemovesCollections(): void {
+  public function itAddsToAndRemovesFromCollections(): void {
     $command = new BatchReassignImagesCommand([
       self::IMAGE_ID => ['collectionIds' => [self::COLLECTION_ID_2]],
     ]);
-    $userId = ID::fromString(self::USER_ID);
-    $imageId = ID::fromString(self::IMAGE_ID);
-
-    $collectionItemRepository = $this->createStub(CollectionItemRepositoryInterface::class);
-    $collectionItemRepository->method('getCollectionIdsByImageIds')->willReturn([
-      self::IMAGE_ID => [self::COLLECTION_ID_1],
+    $held = $this->heldItem();
+    $items = $this->createMock(ItemRepositoryInterface::class);
+    $items->method('getCollectionIdsByImageIds')->willReturn([self::IMAGE_ID => [self::COLLECTION_ID_1]]);
+    $items->method('findByResources')->willReturnMap([
+      [self::COLLECTION_ID_1, [self::IMAGE_ID], [self::IMAGE_ID => $held]],
+      [self::COLLECTION_ID_2, [self::IMAGE_ID], []],
     ]);
+    $items->expects($this->once())->method('add')->with($this->callback(
+      static fn (Item $item): bool => $item->getRoot()->getUuid() === self::COLLECTION_ID_2
+        && $item->getResourceId() === self::IMAGE_ID,
+    ));
+    $items->expects($this->once())->method('remove')->with($held);
 
-    $collectionToRemove = $this->createMock(Collection::class);
-    $collectionToRemove->method('isOwnedBy')->willReturnMap([[$userId, true]]);
-    $collectionToRemove->expects($this->once())->method('removeItem')->with($imageId);
-
-    $collectionToAdd = $this->createMock(Collection::class);
-    $collectionToAdd->method('isOwnedBy')->willReturnMap([[$userId, true]]);
-    $collectionToAdd->expects($this->once())->method('addItem');
-
-    $collectionsMap = new HashMap();
-    $collectionsMap->set(self::COLLECTION_ID_1, $collectionToRemove);
-    $collectionsMap->set(self::COLLECTION_ID_2, $collectionToAdd);
-
-    $collectionRepository = $this->createMock(CollectionStoreRepositoryInterface::class);
-    $collectionRepository->method('getByIds')->willReturn($collectionsMap);
-    $collectionRepository->expects($this->exactly(2))->method('store');
-
-    $image = $this->createStub(Image::class);
-    $image->method('aggregateRootId')->willReturn($imageId);
-
-    $operation = new ReassignCollectionsOperation($collectionRepository, $collectionItemRepository);
-    $operation->apply($image, $command, self::IMAGE_ID, $userId);
+    $this->operation($items)->apply($this->createStub(Image::class), $command, self::IMAGE_ID, ID::fromString(self::USER_ID));
   }
 
   /**
    * @throws Exception
    */
   #[Test]
-  public function itSkipsCollectionsNotOwnedByUser(): void {
+  public function itKeepsGoingWhenTheFeedRefusesOneCollection(): void {
     $command = new BatchReassignImagesCommand([
       self::IMAGE_ID => ['collectionIds' => [self::COLLECTION_ID_1, self::COLLECTION_ID_2]],
     ]);
-    $userId = ID::fromString(self::USER_ID);
-    $otherUserId = ID::fromString(self::OTHER_USER_ID);
-    $imageId = ID::fromString(self::IMAGE_ID);
+    $added = [];
+    $items = $this->createStub(ItemRepositoryInterface::class);
+    $items->method('getCollectionIdsByImageIds')->willReturn([]);
+    $items->method('add')->willReturnCallback(static function (Item $item) use (&$added): void {
+      $added[] = $item->getRoot()->getUuid();
+    });
 
-    $collectionItemRepository = $this->createStub(CollectionItemRepositoryInterface::class);
-    $collectionItemRepository->method('getCollectionIdsByImageIds')->willReturn([
-      self::IMAGE_ID => [],
-    ]);
+    $this->operation($items, self::COLLECTION_ID_1)
+      ->apply($this->createStub(Image::class), $command, self::IMAGE_ID, ID::fromString(self::USER_ID));
 
-    $ownedCollection = $this->createMock(Collection::class);
-    $ownedCollection->method('isOwnedBy')->willReturnMap([[$userId, true]]);
-    $ownedCollection->expects($this->once())->method('addItem');
+    $this->assertSame([self::COLLECTION_ID_2], $added);
+  }
 
-    $otherCollection = $this->createMock(Collection::class);
-    $otherCollection->method('isOwnedBy')->willReturnMap([[$userId, false]]);
-    $otherCollection->expects($this->never())->method('addItem');
+  private function heldItem(): Item {
+    return Item::ofResource(
+      ID::generate()->toString(),
+      Feed::collection(self::COLLECTION_ID_1),
+      $this->resource(),
+      null,
+      1.0,
+      DateTime::now(),
+    );
+  }
 
-    $collectionsMap = new HashMap();
-    $collectionsMap->set(self::COLLECTION_ID_1, $ownedCollection);
-    $collectionsMap->set(self::COLLECTION_ID_2, $otherCollection);
+  private function resource(): ResourceView {
+    return new ResourceView(self::IMAGE_ID, ResourceType::Image, null, 0, DateTime::now());
+  }
 
-    $collectionRepository = $this->createMock(CollectionStoreRepositoryInterface::class);
-    $collectionRepository->method('getByIds')->willReturn($collectionsMap);
-    $collectionRepository->expects($this->once())->method('store')->with($ownedCollection);
+  /**
+   * @throws Exception
+   */
+  private function operation(ItemRepositoryInterface $items, ?string $refusedFeed = null): ReassignCollectionsOperation {
+    $feeds = $this->createStub(FeedRepositoryInterface::class);
+    $feeds->method('oneById')->willReturnCallback(static fn (string $id): Feed => Feed::collection($id));
 
-    $image = $this->createStub(Image::class);
-    $image->method('aggregateRootId')->willReturn($imageId);
+    $resources = $this->createStub(ResourceRepositoryInterface::class);
+    $resources->method('findById')->willReturn($this->resource());
 
-    $operation = new ReassignCollectionsOperation($collectionRepository, $collectionItemRepository);
-    $operation->apply($image, $command, self::IMAGE_ID, $userId);
+    $access = $this->createStub(AuthorizationCheckerInterface::class);
+    $access->method('isGranted')->willReturnCallback(
+      static fn (mixed $attribute, mixed $subject): bool => !$subject instanceof FeedAccessContext
+        || $subject->feed->getUuid() !== $refusedFeed,
+    );
+
+    return new ReassignCollectionsOperation(
+      $items,
+      new AddItemsHandler($feeds, $items, $resources, $access),
+      new RemoveItemsHandler($feeds, $items, $resources, $access),
+    );
   }
 }

@@ -17,7 +17,7 @@ final readonly class RemoveBookmarkHandler implements CommandHandlerInterface {
   }
 
   public function __invoke(RemoveBookmarkCommand $command, string $userId): void {
-    $bookmarkView = $this->bookmarkRepository->findByUserIdAndImageId($userId, $command->imageId);
+    $bookmarkView = $this->bookmarkRepository->findByUserIdAndResourceId($userId, $command->resourceId);
 
     if ($bookmarkView === null) {
       return;

@@ -104,7 +104,7 @@ final class ResourceTest extends TestCase {
     );
 
     $this->assertOwnedOnlyBy($ownerId, $view);
-    $this->assertOwnedOnlyBy($ownerId, Collection::fromView($view, []));
+    $this->assertOwnedOnlyBy($ownerId, Collection::fromView($view));
   }
 
   private function assertOwnedOnlyBy(ID $ownerId, object $holder): void {

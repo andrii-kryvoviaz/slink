@@ -38,7 +38,7 @@ final class UploadRepeatedCollectionTest extends HttpTestCase {
 
     $imageId = $this->extractId((string) $this->client->getResponse()->getContent());
 
-    self::assertSame(1, $this->countRowsByColumn('collection_item', 'collection_id', $collectionId));
-    self::assertSame(1, $this->countRowsByColumn('collection_item', 'item_id', $imageId));
+    self::assertSame(1, $this->countRowsByColumn('item', 'root_id', $collectionId));
+    self::assertSame(1, $this->countRowsByColumn('item', 'resource_id', $imageId));
   }
 }

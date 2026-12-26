@@ -41,6 +41,13 @@ final readonly class ID extends AbstractValueObject implements AggregateRootId {
   public static function generate(): static {
     return new self(Uuid::uuid4()->toString());
   }
+
+  /**
+   * @return static
+   */
+  public static function ordered(): static {
+    return new self(Uuid::uuid7()->toString());
+  }
   
   /**
    * @return string

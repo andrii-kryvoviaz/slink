@@ -14,7 +14,7 @@ interface CommentRepositoryInterface extends ServiceEntityRepositoryInterface {
 
   public function oneById(string $id): CommentView;
 
-  public function findByImageId(string $imageId, int $page = 1, int $limit = 20): Paginator;
+  public function findByResourceId(string $resourceId, int $page = 1, int $limit = 20): Paginator;
 
-  public function countByImageId(string $imageId): int;
+  public function countByResourceId(string $resourceId): int;
 }

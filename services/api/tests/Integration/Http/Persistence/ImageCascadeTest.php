@@ -26,9 +26,9 @@ final class ImageCascadeTest extends HttpTestCase {
     $status = $this->apiRequest('DELETE', \sprintf('/api/image/%s', $deleted), $this->ownerToken);
 
     self::assertContains($status, [200, 204], 'Delete failed: ' . (string) $this->client->getResponse()->getContent());
-    self::assertSame(0, $this->countRowsByColumn('comment', 'image_id', $deleted));
+    self::assertSame(0, $this->countRowsByColumn('comment', 'resource_id', $deleted));
     self::assertSame(0, $this->countRowsByColumn('resource_tag', 'resource_id', $deleted));
-    self::assertSame(2, $this->countRowsByColumn('comment', 'image_id', $kept));
+    self::assertSame(2, $this->countRowsByColumn('comment', 'resource_id', $kept));
     self::assertSame(1, $this->countRowsByColumn('resource_tag', 'resource_id', $kept));
   }
 
@@ -41,8 +41,45 @@ final class ImageCascadeTest extends HttpTestCase {
 
     self::assertSame(204, $status, 'Purge failed: ' . (string) $this->client->getResponse()->getContent());
     self::assertSame(0, $this->countRowsByColumn('image', 'uuid', $imageId));
-    self::assertSame(0, $this->countRowsByColumn('comment', 'image_id', $imageId));
+    self::assertSame(0, $this->countRowsByColumn('comment', 'resource_id', $imageId));
     self::assertSame(0, $this->countRowsByColumn('resource_tag', 'resource_id', $imageId));
+  }
+
+  #[Test]
+  #[Group('sc-1219')]
+  public function deletingAnImageLeavesNoBookmarkCommentOrNotificationForIt(): void {
+    $this->bootParties();
+    $deleted = $this->bookmarkedAndCommentedImage();
+    $kept = $this->bookmarkedAndCommentedImage();
+
+    $status = $this->apiRequest('DELETE', \sprintf('/api/image/%s', $deleted), $this->ownerToken);
+
+    self::assertContains($status, [200, 204], 'Delete failed: ' . (string) $this->client->getResponse()->getContent());
+    self::assertSame(['bookmark' => 0, 'comment' => 0, 'notification' => 0], $this->satellites($deleted));
+    self::assertSame(['bookmark' => 1, 'comment' => 2, 'notification' => 3], $this->satellites($kept));
+  }
+
+  private function bookmarkedAndCommentedImage(): string {
+    $imageId = $this->uploadImage($this->ownerToken, true);
+    $status = $this->apiRequest('POST', \sprintf('/api/image/%s/bookmark', $imageId), $this->readerToken);
+    self::assertSame(201, $status, 'Bookmark failed: ' . (string) $this->client->getResponse()->getContent());
+
+    $commentId = $this->postComment($this->readerToken, $imageId, 'first');
+    $this->postComment($this->ownerToken, $imageId, 'reply', $commentId);
+    self::assertSame(['bookmark' => 1, 'comment' => 2, 'notification' => 3], $this->satellites($imageId));
+
+    return $imageId;
+  }
+
+  /**
+   * @return array{bookmark: int, comment: int, notification: int}
+   */
+  private function satellites(string $imageId): array {
+    return [
+      'bookmark' => $this->countRowsByColumn('bookmark', 'resource_id', $imageId),
+      'comment' => $this->countRowsByColumn('comment', 'resource_id', $imageId),
+      'notification' => $this->countRowsByColumn('notification', 'resource_id', $imageId),
+    ];
   }
 
   private function bootParties(): void {

@@ -29,7 +29,7 @@ final class ReplyCleanupTest extends KernelTestCase {
     $this->seedComment($legacy, self::REPLY, self::OTHER_IMAGE, self::OWNER, self::COMMENT);
 
     $head = $this->migrate();
-    $head->delete('image', ['uuid' => self::IMAGE]);
+    $head->delete('resource', ['uuid' => self::IMAGE]);
 
     self::assertSame(
       [['uuid' => self::REPLY, 'referenced_comment_id' => null]],

@@ -44,7 +44,7 @@ final class PublicImageBookmarkSpecificationTest extends TestCase {
     $this->expectException(PrivateImageBookmarkException::class);
     $this->expectExceptionMessage('Cannot bookmark a private image');
 
-    $specification->ensureImageIsPublic(ID::generate());
+    $specification->ensureResourceIsPublic(ID::generate());
   }
 
   #[Test]
@@ -53,6 +53,6 @@ final class PublicImageBookmarkSpecificationTest extends TestCase {
 
     $this->expectNotToPerformAssertions();
 
-    $specification->ensureImageIsPublic(ID::generate());
+    $specification->ensureResourceIsPublic(ID::generate());
   }
 }

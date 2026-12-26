@@ -140,7 +140,7 @@ final class ImageFeedChangeListenerTest extends TestCase {
 
   private function bookmarkOn(ImageView $image): BookmarkView {
     $bookmark = $this->createStub(BookmarkView::class);
-    $bookmark->method('getImage')->willReturn($image);
+    $bookmark->method('getResourceId')->willReturn($image->getUuid());
 
     return $bookmark;
   }

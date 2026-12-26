@@ -10,5 +10,10 @@ use Slink\Shared\Domain\ValueObject\ID;
 interface ResourceRepositoryInterface {
   public function findById(string $id): ?ResourceView;
 
+  /**
+   * @param list<string> $ids
+   */
+  public function preload(array $ids): void;
+
   public function countView(ID $resourceId, ?ID $viewerId = null): void;
 }

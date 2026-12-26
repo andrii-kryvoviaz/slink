@@ -26,7 +26,7 @@ final readonly class BookmarkContext extends AbstractContext {
     $imageIds = [];
 
     foreach ($bookmarks as $bookmark) {
-      $imageIds[] = $bookmark->getImageId();
+      $imageIds[] = $bookmark->getResourceId();
     }
 
     return new self($this->getGroups(), $imageIds, $this->viewerUserId);

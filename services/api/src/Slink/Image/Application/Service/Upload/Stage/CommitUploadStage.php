@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Slink\Image\Application\Service\Upload\Stage;
 
-use Slink\Collection\Domain\Enum\ItemType;
-use Slink\Collection\Domain\Repository\CollectionStoreRepositoryInterface;
+use Slink\Feed\Application\Command\AddItems\AddItemsCommand;
+use Slink\Feed\Application\Command\AddItems\AddItemsHandler;
 use Slink\Image\Application\Service\ImageTagAssigner;
 use Slink\Image\Application\Service\Upload\UploadContext;
 use Slink\Image\Application\Service\Upload\UploadPhase;
@@ -23,7 +23,7 @@ final readonly class CommitUploadStage implements UploadStageInterface {
     private ImageTagAssigner $tagAssigner,
     private StorageInterface $storage,
     private ImageStoreRepositoryInterface $imageRepository,
-    private CollectionStoreRepositoryInterface $collectionStore,
+    private AddItemsHandler $addItems,
   ) {
   }
 
@@ -43,9 +43,14 @@ final readonly class CommitUploadStage implements UploadStageInterface {
 
     $this->imageRepository->store($image);
 
+    $userId = $context->userId()?->toString();
+
+    if ($userId === null) {
+      return $context;
+    }
+
     foreach ($context->collections() as $collection) {
-      $collection->addItem($context->id(), ItemType::Image);
-      $this->collectionStore->store($collection);
+      ($this->addItems)(new AddItemsCommand($collection->aggregateRootId()->toString(), [$context->id()->toString()]), $userId);
     }
 
     return $context;

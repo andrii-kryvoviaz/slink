@@ -53,6 +53,15 @@ final class OrphanCleanupTest extends KernelTestCase {
   private const string ORPHAN_SHORT_URL = 'a0000000-0000-4000-8000-000000000002';
   private const string MISSING = '55555555-5555-4555-8555-555555555555';
 
+  private const array items = [
+    'uuid' => 'item.uuid',
+    'collection_id' => 'item.feed_id',
+    'item_id' => 'item.resource_id',
+    'item_type' => 'resource.type',
+    'position' => 'item.position',
+    'added_at' => 'item.added_at',
+  ];
+
   private const array keys = [
     'user' => ['uuid'],
     'user_to_role' => ['user_id', 'role'],
@@ -94,11 +103,16 @@ final class OrphanCleanupTest extends KernelTestCase {
       \array_values($expected['image_to_tag']),
       $head->fetchAllAssociative('SELECT resource_id AS image_id, tag_id FROM resource_tag'),
     );
-    unset($expected['image_to_tag'], $columns['image_to_tag']);
+    self::assertSame(
+      \array_values($expected['collection_item']),
+      $head->fetchAllAssociative($this->migratedItems($columns['collection_item'])),
+    );
+    unset($expected['image_to_tag'], $columns['image_to_tag'], $expected['collection_item'], $columns['collection_item']);
     $kept = $this->columnsOf($head);
     $actual = $this->tables($head, $this->shared($columns, $kept));
     self::assertSame($this->only($expected, $kept), $actual);
     self::assertNull($head->fetchOne('SELECT user_id FROM resource WHERE uuid = ?', [self::ORPHAN_IMAGE]));
+    self::assertSame([self::ITEM], $head->fetchFirstColumn('SELECT uuid FROM item ORDER BY uuid'));
     self::assertSame([], $head->fetchAllAssociative('PRAGMA foreign_key_check'));
   }
 
@@ -118,7 +132,7 @@ final class OrphanCleanupTest extends KernelTestCase {
 
     $head = $this->migrate();
 
-    self::assertSame([], $head->fetchFirstColumn('SELECT uuid FROM collection_item'));
+    self::assertSame([], $head->fetchFirstColumn('SELECT uuid FROM item'));
     self::assertSame([], $head->fetchFirstColumn('SELECT tag_id FROM resource_tag'));
     self::assertSame(
       [['uuid' => self::CHILD_TAG, 'parent_id' => null]],
@@ -175,7 +189,7 @@ final class OrphanCleanupTest extends KernelTestCase {
     self::assertSame([self::COLLECTION], $head->fetchFirstColumn('SELECT uuid FROM collection'));
     self::assertSame(
       [self::ITEM, self::ORPHAN_ITEM],
-      $head->fetchFirstColumn('SELECT uuid FROM collection_item ORDER BY uuid'),
+      $head->fetchFirstColumn('SELECT uuid FROM item ORDER BY uuid'),
     );
     self::assertEquals(1, $head->fetchOne('PRAGMA foreign_keys'));
   }
@@ -203,7 +217,19 @@ final class OrphanCleanupTest extends KernelTestCase {
     self::assertEquals(1, $connection->fetchOne('PRAGMA foreign_keys'));
     self::assertSame(
       'CASCADE',
-      $connection->fetchOne("SELECT on_delete FROM pragma_foreign_key_list('comment') WHERE \"from\" = 'image_id'"),
+      $connection->fetchOne("SELECT on_delete FROM pragma_foreign_key_list('comment') WHERE \"from\" = 'resource_id'"),
+    );
+  }
+
+  /**
+   * @param list<string> $columns
+   */
+  private function migratedItems(array $columns): string {
+    $selected = \array_map(static fn (string $column): string => self::items[$column] . ' AS ' . $column, $columns);
+
+    return \sprintf(
+      'SELECT %s FROM item LEFT JOIN resource ON resource.uuid = item.resource_id ORDER BY item.uuid',
+      \implode(', ', $selected),
     );
   }
 

@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace UI\Http\Rest\Controller\Collection;
 
-use Slink\Collection\Application\Command\RemoveItemFromCollection\RemoveItemFromCollectionCommand;
+use Slink\Collection\Domain\Exception\CollectionAccessDeniedException;
+use Slink\Feed\Application\Command\RemoveItems\RemoveItemsCommand;
 use Slink\Shared\Application\Command\CommandTrait;
+use Slink\Feed\Domain\Exception\FeedAccessDeniedException;
 use Slink\User\Infrastructure\Auth\JwtUser;
 use Symfony\Component\HttpKernel\Attribute\AsController;
 use Symfony\Component\Routing\Attribute\Route;
@@ -24,8 +26,12 @@ final readonly class RemoveItemFromCollectionController {
     string $id,
     string $itemId,
   ): ApiResponse {
-    $command = new RemoveItemFromCollectionCommand($id, $itemId);
-    $this->handleSync($command->withContext(['userId' => $user->getIdentifier()]));
+    $command = new RemoveItemsCommand($id, [$itemId]);
+    try {
+      $this->handleSync($command->withContext(['userId' => $user->getIdentifier()]));
+    } catch (FeedAccessDeniedException) {
+      throw new CollectionAccessDeniedException();
+    }
 
     return ApiResponse::empty();
   }

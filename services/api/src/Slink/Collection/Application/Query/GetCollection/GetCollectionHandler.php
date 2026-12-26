@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Slink\Collection\Application\Query\GetCollection;
 
 use Slink\Collection\Domain\Exception\CollectionAccessDeniedException;
-use Slink\Collection\Domain\Repository\CollectionItemRepositoryInterface;
+use Slink\Feed\Domain\Repository\ItemRepositoryInterface;
 use Slink\Collection\Domain\Repository\CollectionRepositoryInterface;
 use Slink\Resource\Domain\Enum\ResourceAccess;
 use Slink\Shared\Application\Http\Item;
@@ -15,7 +15,7 @@ use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 final readonly class GetCollectionHandler implements QueryHandlerInterface {
   public function __construct(
     private CollectionRepositoryInterface $collectionRepository,
-    private CollectionItemRepositoryInterface $collectionItemRepository,
+    private ItemRepositoryInterface $items,
     private AuthorizationCheckerInterface $access,
   ) {
   }
@@ -31,7 +31,7 @@ final readonly class GetCollectionHandler implements QueryHandlerInterface {
       throw new CollectionAccessDeniedException();
     }
 
-    $itemCount = $this->collectionItemRepository->countByCollectionId($query->getId());
+    $itemCount = $this->items->countByCollectionId($query->getId());
 
     return Item::fromEntity($collection, ['itemCount' => $itemCount]);
   }

@@ -6,6 +6,7 @@ namespace UI\Http\Rest\Controller\Comment;
 
 use Slink\Comment\Application\Command\CreateComment\CreateCommentCommand;
 use Slink\Comment\Domain\Repository\CommentRepositoryInterface;
+use Slink\Resource\Domain\Commentable;
 use Slink\Shared\Application\Command\CommandTrait;
 use Slink\Shared\Application\Http\Item;
 use Slink\User\Infrastructure\Auth\JwtUser;
@@ -17,7 +18,8 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 use UI\Http\Rest\Response\ApiResponse;
 
 #[AsController]
-#[Route(path: '/image/{imageId}/comments', name: 'create_comment', methods: ['POST'])]
+#[Route(path: '/{type}/{id}/comments', name: 'create_resource_comment', methods: ['POST'], requirements: ['type' => 'media|collections'])]
+#[Route(path: '/image/{id}/comments', name: 'create_comment', methods: ['POST'], defaults: ['type' => 'media'])]
 #[IsGranted('IS_AUTHENTICATED_FULLY')]
 final readonly class CreateCommentController {
   use CommandTrait;
@@ -30,10 +32,10 @@ final readonly class CreateCommentController {
   public function __invoke(
     #[MapRequestPayload] CreateCommentCommand $command,
     #[CurrentUser] JwtUser $user,
-    string $imageId,
+    Commentable $subject,
   ): ApiResponse {
     $commentId = $this->handleSync($command->withContext([
-      'imageId' => $imageId,
+      'resourceId' => $subject->resource()->id()->toString(),
       'userId' => $user->getIdentifier(),
     ]));
 

@@ -45,7 +45,7 @@ final class ConcurrentUploadIntoCollectionTest extends ConcurrentRequestTestCase
    */
   private function itemIdsOf(string $collectionId): array {
     /** @var list<string> $itemIds */
-    $itemIds = $this->connection()->fetchFirstColumn('SELECT item_id FROM collection_item WHERE collection_id = ?', [$collectionId]);
+    $itemIds = $this->connection()->fetchFirstColumn('SELECT resource_id FROM item WHERE root_id = ?', [$collectionId]);
     \sort($itemIds);
 
     return $itemIds;

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Slink\Resource\Domain\Service;
 
+use Slink\Resource\Domain\HasResource;
+use Slink\Shared\Domain\ValueObject\ID;
 use Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag;
 
 #[AutoconfigureTag]
@@ -12,6 +14,8 @@ interface ResourceAdapterInterface {
    * @return class-string
    */
   public function resourceClass(): string;
+
+  public function load(ID $id): HasResource;
 
   /**
    * @param list<string> $ids

@@ -11,7 +11,6 @@ use PHPUnit\Framework\Attributes\Test;
 use Slink\Collection\Domain\Collection;
 use Slink\Collection\Domain\Repository\CollectionStoreRepositoryInterface;
 use Slink\Collection\Domain\ValueObject\CollectionDescription;
-use Slink\Collection\Domain\ValueObject\CollectionItem;
 use Slink\Collection\Domain\ValueObject\CollectionName;
 use Slink\Shared\Domain\Exception\NotFoundException;
 use Slink\Shared\Domain\ValueObject\ID;
@@ -60,15 +59,6 @@ final class CollectionStoreRoundTripTest extends ViewBackedStoreRoundTripTestCas
       'ownerId' => $aggregate->getUserId()->toString(),
       'createdAt' => $aggregate->getCreatedAt()->format(self::TIMESTAMP_FORMAT),
       'updatedAt' => $aggregate->getUpdatedAt()?->format(self::TIMESTAMP_FORMAT),
-      'items' => \array_map(
-        fn (CollectionItem $item): array => [
-          'itemId' => $item->getItemId()->toString(),
-          'itemType' => $item->getItemType()->value,
-          'position' => $item->getPosition(),
-          'addedAt' => $item->getAddedAt()->format(self::TIMESTAMP_FORMAT),
-        ],
-        \array_values($aggregate->getItems()->getSortedItems()),
-      ),
     ];
   }
 
@@ -86,15 +76,6 @@ final class CollectionStoreRoundTripTest extends ViewBackedStoreRoundTripTestCas
       'ownerId' => $row['user_id'],
       'createdAt' => $this->secondsOf($row['created_at']),
       'updatedAt' => $this->secondsOf($row['updated_at']),
-      'items' => \array_map(
-        fn (array $item): array => [
-          'itemId' => $item['item_id'],
-          'itemType' => $item['item_type'],
-          'position' => (float) $item['position'],
-          'addedAt' => $this->secondsOf($item['added_at']),
-        ],
-        $this->itemRows($id->toString()),
-      ),
     ];
   }
 
@@ -135,7 +116,7 @@ final class CollectionStoreRoundTripTest extends ViewBackedStoreRoundTripTestCas
       ['2021-02-03 04:05:06', $collectionId],
     );
     $this->readModel()->executeStatement(
-      'UPDATE "collection_item" SET position = ?, added_at = ? WHERE collection_id = ?',
+      'UPDATE "item" SET position = ?, added_at = ? WHERE root_id = ?',
       [7.5, '2023-04-05 06:07:08', $collectionId],
     );
 
@@ -146,12 +127,10 @@ final class CollectionStoreRoundTripTest extends ViewBackedStoreRoundTripTestCas
     self::assertSame($this->ownerId, $collection->getUserId()->toString());
     self::assertSame('2021-02-03 04:05:06', $collection->getCreatedAt()->format(self::TIMESTAMP_FORMAT));
     self::assertSame('2022-03-04 05:06:07', $collection->getUpdatedAt()?->format(self::TIMESTAMP_FORMAT));
-    self::assertSame(1, $collection->getItems()->count());
-    $item = $collection->getItems()->get(ID::fromString($imageId));
-    self::assertInstanceOf(CollectionItem::class, $item);
-    self::assertSame('image', $item->getItemType()->value);
-    self::assertSame(7.5, $item->getPosition());
-    self::assertSame('2023-04-05 06:07:08', $item->getAddedAt()->format(self::TIMESTAMP_FORMAT));
+    self::assertSame([$imageId], $this->storedItemIds($collectionId));
+    [$item] = $this->itemRows($collectionId);
+    self::assertSame(7.5, (float) $item['position']);
+    self::assertSame('2023-04-05 06:07:08', $this->secondsOf($item['added_at']));
   }
 
   #[Test]
@@ -165,7 +144,7 @@ final class CollectionStoreRoundTripTest extends ViewBackedStoreRoundTripTestCas
     self::assertSame('functional-collection', $collection->getName()->toString());
     self::assertSame('', $collection->getDescription()->toString());
     self::assertNull($collection->getUpdatedAt());
-    self::assertSame(0, $collection->getItems()->count());
+    self::assertSame([], $this->storedItemIds($collectionId));
   }
 
   #[Test]
@@ -175,7 +154,7 @@ final class CollectionStoreRoundTripTest extends ViewBackedStoreRoundTripTestCas
 
     $this->deleteImage($second);
 
-    self::assertSame([$first, $third], $this->reloadedItemIds($collectionId));
+    self::assertSame([$first, $third], $this->storedItemIds($collectionId));
   }
 
   #[Test]
@@ -187,7 +166,6 @@ final class CollectionStoreRoundTripTest extends ViewBackedStoreRoundTripTestCas
     $this->reorderSucceeds($collectionId, [$third, $first]);
 
     self::assertSame([$third, $first], $this->storedItemIds($collectionId));
-    self::assertSame([$third, $first], $this->reloadedItemIds($collectionId));
   }
 
   #[Test]
@@ -199,7 +177,6 @@ final class CollectionStoreRoundTripTest extends ViewBackedStoreRoundTripTestCas
     self::assertSame(204, $this->removeItem($collectionId, $first));
 
     self::assertSame([$third], $this->storedItemIds($collectionId));
-    self::assertSame([$third], $this->reloadedItemIds($collectionId));
   }
 
   #[Test]
@@ -355,21 +332,9 @@ final class CollectionStoreRoundTripTest extends ViewBackedStoreRoundTripTestCas
     self::assertSame(204, $this->apiRequest('DELETE', '/api/user/' . $this->ownerId, $adminToken));
 
     self::assertSame(0, $this->countRowsByColumn('collection', 'uuid', $collectionId));
-    self::assertSame(0, $this->countRowsByColumn('collection_item', 'collection_id', $collectionId));
+    self::assertSame(0, $this->countRowsByColumn('item', 'root_id', $collectionId));
     $this->expectException(NotFoundException::class);
     $this->reload(ID::fromString($collectionId));
-  }
-
-  #[Test]
-  public function loadingManyReturnsTheCollectionsFoundAndLeavesTheMissingOnesOut(): void {
-    $this->bootOwner();
-    $collectionId = $this->createCollection($this->ownerToken);
-    $this->entityManager()->clear();
-
-    $collections = $this->collectionStore()->getByIds([$collectionId, self::UNKNOWN_COLLECTION_ID]);
-
-    self::assertTrue($collections->has($collectionId));
-    self::assertFalse($collections->has(self::UNKNOWN_COLLECTION_ID));
   }
 
   #[Test]
@@ -384,28 +349,9 @@ final class CollectionStoreRoundTripTest extends ViewBackedStoreRoundTripTestCas
     $this->readModel()->executeStatement("UPDATE resource SET type = 'image' WHERE uuid = ?", [$collectionId]);
     $this->entityManager()->clear();
 
-    self::assertFalse($this->collectionStore()->getByIds([$collectionId])->has($collectionId));
-
     $this->expectException(NotFoundException::class);
 
     $this->reload(ID::fromString($collectionId));
-  }
-
-  #[Test]
-  public function loadingManyLeavesADeletedCollectionOutAndSurfacesAFailureToHydrateAnother(): void {
-    $this->bootOwner();
-    $deletedId = $this->createCollection($this->ownerToken);
-    self::assertSame(204, $this->deleteCollection($deletedId));
-    $brokenId = $this->createCollection($this->ownerToken);
-    $this->addItem($brokenId, $this->uploadImage($this->ownerToken, false));
-    $this->readModel()->executeStatement('UPDATE "collection_item" SET item_type = ? WHERE collection_id = ?', ['unknown', $brokenId]);
-    $this->entityManager()->clear();
-
-    self::assertFalse($this->collectionStore()->getByIds([$deletedId])->has($deletedId));
-
-    $this->expectException(\ValueError::class);
-
-    $this->collectionStore()->getByIds([$deletedId, $brokenId]);
   }
 
   #[Test]
@@ -572,7 +518,7 @@ final class CollectionStoreRoundTripTest extends ViewBackedStoreRoundTripTestCas
       [200, 204],
       (string) $this->client->getResponse()->getContent(),
     );
-    self::assertSame(0, $this->countRowsByColumn('collection_item', 'item_id', $imageId));
+    self::assertSame(0, $this->countRowsByColumn('item', 'resource_id', $imageId));
   }
 
   private function renameAndStore(ContainerInterface $container, Collection $collection, string $name): void {
@@ -589,7 +535,7 @@ final class CollectionStoreRoundTripTest extends ViewBackedStoreRoundTripTestCas
    */
   private function itemRows(string $collectionId): array {
     return $this->readModel()->fetchAllAssociative(
-      'SELECT * FROM "collection_item" WHERE collection_id = ? ORDER BY position ASC',
+      'SELECT resource_id AS item_id, position, added_at FROM "item" WHERE root_id = ? AND resource_id IS NOT NULL ORDER BY position ASC',
       [$collectionId],
     );
   }
@@ -599,16 +545,6 @@ final class CollectionStoreRoundTripTest extends ViewBackedStoreRoundTripTestCas
    */
   private function storedItemIds(string $collectionId): array {
     return \array_column($this->itemRows($collectionId), 'item_id');
-  }
-
-  /**
-   * @return list<string>
-   */
-  private function reloadedItemIds(string $collectionId): array {
-    return \array_map(
-      static fn (CollectionItem $item): string => $item->getItemId()->toString(),
-      \array_values($this->reload(ID::fromString($collectionId))->getItems()->getSortedItems()),
-    );
   }
 
   private function collectionStore(): CollectionStoreRepositoryInterface {

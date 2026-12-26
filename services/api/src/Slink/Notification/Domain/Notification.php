@@ -15,7 +15,7 @@ use Slink\Shared\Domain\ValueObject\ID;
 final class Notification extends AbstractAggregateRoot {
   private ID $userId;
   private NotificationType $type;
-  private ID $referenceId;
+  private ID $resourceId;
   private ?ID $relatedCommentId = null;
   private ?ID $actorId = null;
   private DateTime $createdAt;
@@ -25,7 +25,7 @@ final class Notification extends AbstractAggregateRoot {
     ID $id,
     ID $userId,
     NotificationType $type,
-    ID $referenceId,
+    ID $resourceId,
     ?ID $relatedCommentId = null,
     ?ID $actorId = null,
   ): self {
@@ -36,7 +36,7 @@ final class Notification extends AbstractAggregateRoot {
       $id,
       $userId,
       $type,
-      $referenceId,
+      $resourceId,
       $relatedCommentId,
       $actorId,
       $now,
@@ -49,7 +49,7 @@ final class Notification extends AbstractAggregateRoot {
     $notification = new self(ID::fromString($view->getId()));
     $notification->userId = ID::fromString($view->getUserId());
     $notification->type = $view->getType();
-    $notification->referenceId = ID::fromString($view->getReference()->getUuid());
+    $notification->resourceId = ID::fromString($view->getReference()->getUuid());
     $notification->relatedCommentId = ID::fromUnknown($view->getRelatedComment()?->getId());
     $notification->actorId = ID::fromUnknown($view->getActor()?->getUuid());
     $notification->createdAt = $view->getCreatedAt();
@@ -72,7 +72,7 @@ final class Notification extends AbstractAggregateRoot {
   public function applyNotificationWasCreated(NotificationWasCreated $event): void {
     $this->userId = $event->userId;
     $this->type = $event->type;
-    $this->referenceId = $event->referenceId;
+    $this->resourceId = $event->resourceId;
     $this->relatedCommentId = $event->relatedCommentId;
     $this->actorId = $event->actorId;
     $this->createdAt = $event->createdAt;
@@ -90,8 +90,8 @@ final class Notification extends AbstractAggregateRoot {
     return $this->type;
   }
 
-  public function getReferenceId(): ID {
-    return $this->referenceId;
+  public function getResourceId(): ID {
+    return $this->resourceId;
   }
 
   public function getRelatedCommentId(): ?ID {

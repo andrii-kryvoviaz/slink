@@ -7,7 +7,7 @@ namespace Tests\Unit\Slink\Comment\Infrastructure\ReadModel\View;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Slink\Comment\Infrastructure\ReadModel\View\CommentView;
-use Slink\Image\Infrastructure\ReadModel\View\ImageView;
+use Slink\Resource\Infrastructure\ReadModel\View\ResourceView;
 use Slink\Shared\Domain\ValueObject\Date\DateTime;
 use Slink\Shared\Domain\ValueObject\ID;
 use Slink\User\Domain\Enum\UserStatus;
@@ -35,7 +35,7 @@ final class CommentViewTest extends TestCase {
   private function createComment(UserView $user): CommentView {
     return new CommentView(
       ID::generate()->toString(),
-      $this->createStub(ImageView::class),
+      $this->createStub(ResourceView::class),
       $user,
       'Test comment',
       DateTime::now(),

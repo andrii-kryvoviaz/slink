@@ -56,7 +56,7 @@ final class PurgeThirdPartyIntegrityTest extends HttpTestCase {
     $entityManager = static::getContainer()->get(EntityManagerInterface::class);
 
     return (int) $entityManager->getConnection()->fetchOne(
-      'SELECT COUNT(*) FROM "notification" WHERE user_id = :userId AND reference_id = :imageId',
+      'SELECT COUNT(*) FROM "notification" WHERE user_id = :userId AND resource_id = :imageId',
       ['userId' => $userId, 'imageId' => $imageId],
     );
   }

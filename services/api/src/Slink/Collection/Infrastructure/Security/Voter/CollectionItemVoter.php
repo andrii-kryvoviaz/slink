@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Slink\Collection\Infrastructure\Security\Voter;
 
-use Slink\Collection\Domain\Repository\CollectionItemRepositoryInterface;
 use Slink\Collection\Domain\Repository\CollectionRepositoryInterface;
 use Slink\Collection\Domain\ValueObject\ItemAccessContext;
+use Slink\Feed\Domain\Repository\ItemRepositoryInterface;
 use Slink\Resource\Domain\Enum\ResourceAccess;
 use Slink\Resource\Domain\Resource;
 use Slink\Share\Application\Service\ShareAccessGuard;
@@ -19,7 +19,7 @@ use Symfony\Component\Security\Core\Authorization\Voter\Voter;
 #[AutoconfigureTag('security.voter', ['priority' => -10])]
 final class CollectionItemVoter extends Voter {
   public function __construct(
-    private readonly CollectionItemRepositoryInterface $itemRepository,
+    private readonly ItemRepositoryInterface $items,
     private readonly CollectionRepositoryInterface $collectionRepository,
     private readonly AccessDecisionManagerInterface $decisionManager,
     private readonly ShareAccessGuard $accessGuard,
@@ -44,10 +44,8 @@ final class CollectionItemVoter extends Voter {
       return false;
     }
 
-    $resource = $subject->resource();
-
     return $this->accessGuard->any(\array_map(
-      fn (string $collectionId): \Closure => fn (): bool => $this->viewsThrough($collectionId, $resource, $token),
+      fn (string $collectionId): \Closure => fn (): bool => $this->viewsThrough($collectionId, $token),
       $this->collectionIdsOf($subject),
     ));
   }
@@ -57,8 +55,13 @@ final class CollectionItemVoter extends Voter {
    */
   private function collectionIdsOf(Resource|ItemAccessContext $subject): array {
     $resource = $subject->resource();
-    $imageId = $resource->id()->toString();
-    $memberOf = $this->itemRepository->getCollectionIdsByImageIds([$imageId])[$imageId] ?? [];
+    $ownerId = $resource->ownerId();
+
+    if ($ownerId === null) {
+      return [];
+    }
+
+    $memberOf = $this->items->getCollectionIdsAddedBy($resource->id()->toString(), $ownerId->toString());
 
     if ($subject instanceof Resource) {
       return $memberOf;
@@ -67,19 +70,13 @@ final class CollectionItemVoter extends Voter {
     return \array_intersect($memberOf, [$subject->collectionId->toString()]);
   }
 
-  private function viewsThrough(string $collectionId, Resource $resource, TokenInterface $token): bool {
+  private function viewsThrough(string $collectionId, TokenInterface $token): bool {
     $collection = $this->collectionRepository->findById($collectionId);
 
     if ($collection === null) {
       return false;
     }
 
-    $collectionResource = $collection->resource();
-
-    if (!$resource->isOwnedBy($collectionResource->ownerId())) {
-      return false;
-    }
-
-    return $this->decisionManager->decide($token, [ResourceAccess::View], $collectionResource);
+    return $this->decisionManager->decide($token, [ResourceAccess::View], $collection->resource());
   }
 }

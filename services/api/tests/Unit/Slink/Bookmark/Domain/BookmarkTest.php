@@ -15,7 +15,7 @@ use Slink\Bookmark\Domain\Exception\SelfBookmarkException;
 use Slink\Bookmark\Domain\Specification\PublicImageBookmarkSpecificationInterface;
 use Slink\Bookmark\Domain\Specification\SelfBookmarkSpecificationInterface;
 use Slink\Bookmark\Infrastructure\ReadModel\View\BookmarkView;
-use Slink\Image\Infrastructure\ReadModel\View\ImageView;
+use Slink\Resource\Infrastructure\ReadModel\View\ResourceView;
 use Slink\Shared\Domain\ValueObject\Date\DateTime;
 use Slink\Shared\Domain\ValueObject\ID;
 use Slink\User\Infrastructure\ReadModel\View\UserView;
@@ -29,7 +29,7 @@ final class BookmarkTest extends TestCase {
 
     $bookmark = Bookmark::create($id, $imageId, $userId, $this->createContext());
 
-    $this->assertEquals($imageId, $bookmark->getImageId());
+    $this->assertEquals($imageId, $bookmark->getResourceId());
     $this->assertEquals($userId, $bookmark->getUserId());
     $this->assertInstanceOf(DateTime::class, $bookmark->getCreatedAt());
   }
@@ -82,7 +82,7 @@ final class BookmarkTest extends TestCase {
     $publicSpecification = $this->createMock(PublicImageBookmarkSpecificationInterface::class);
     $publicSpecification
       ->expects($this->once())
-      ->method('ensureImageIsPublic')
+      ->method('ensureResourceIsPublic')
       ->with($imageId)
       ->willThrowException(new PrivateImageBookmarkException());
 
@@ -102,7 +102,7 @@ final class BookmarkTest extends TestCase {
     $bookmark = Bookmark::fromView($this->createView($id, $imageId, $userId, $createdAt));
 
     $this->assertTrue($id->equals($bookmark->aggregateRootId()));
-    $this->assertSame($imageId->toString(), $bookmark->getImageId()->toString());
+    $this->assertSame($imageId->toString(), $bookmark->getResourceId()->toString());
     $this->assertSame($userId->toString(), $bookmark->getUserId()->toString());
     $this->assertTrue($createdAt->equals($bookmark->getCreatedAt()));
   }
@@ -147,7 +147,7 @@ final class BookmarkTest extends TestCase {
     $user = $this->createStub(UserView::class);
     $user->method('getUuid')->willReturn(($userId ?? ID::generate())->toString());
 
-    $image = $this->createStub(ImageView::class);
+    $image = $this->createStub(ResourceView::class);
     $image->method('getUuid')->willReturn(($imageId ?? ID::generate())->toString());
 
     return new BookmarkView(

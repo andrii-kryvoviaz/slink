@@ -43,7 +43,7 @@ final readonly class ImageFeedChangedHandler {
       $payload = $this->serializer->normalize($image, context: ['groups' => ['public', 'feed']]);
 
       if (is_array($payload)) {
-        $payload['bookmarkCount'] = $this->bookmarkRepository->countByImageId($message->imageId);
+        $payload['bookmarkCount'] = $this->bookmarkRepository->countByResourceId($message->imageId);
       }
 
       $this->publisher->publish(ImageTopic::feed(), [

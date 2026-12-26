@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Slink\Collection\Application\Query\GetCollectionItems;
 
-use Slink\Collection\Domain\Repository\CollectionItemRepositoryInterface;
+use Slink\Feed\Domain\Repository\ItemRepositoryInterface;
 use Slink\Representation\Context\ItemContext;
 use Slink\Representation\Processor\ItemProcessor;
 use Slink\Shared\Application\Http\Collection;
@@ -13,21 +13,21 @@ use Slink\Shared\Infrastructure\Pagination\CursorPaginator;
 
 final readonly class GetCollectionItemsHandler implements QueryHandlerInterface {
   public function __construct(
-    private CollectionItemRepositoryInterface $collectionItemRepository,
+    private ItemRepositoryInterface $items,
     private ItemProcessor $resourceProcessor,
     private CursorPaginator $cursorPaginator,
   ) {
   }
 
   public function __invoke(GetCollectionItemsQuery $query): Collection {
-    $paginator = $this->collectionItemRepository->getCollectionItemsByCursor(
+    $paginator = $this->items->getCollectionItemsByCursor(
       $query->getCollectionId(),
       $query->getLimit(),
       $query->getCursor()
     );
 
     $items = iterator_to_array($paginator);
-    $total = $this->collectionItemRepository->countCollectionItems($query->getCollectionId());
+    $total = $this->items->countCollectionItems($query->getCollectionId());
 
     $context = (new ItemContext())->withItems($items);
 

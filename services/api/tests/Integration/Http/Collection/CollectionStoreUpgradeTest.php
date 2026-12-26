@@ -9,7 +9,6 @@ use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Slink\Collection\Domain\Collection;
 use Slink\Collection\Domain\Repository\CollectionStoreRepositoryInterface;
-use Slink\Collection\Domain\ValueObject\CollectionItem;
 use Slink\Shared\Domain\ValueObject\ID;
 use Tests\Integration\Console\Boot\RollsBackToPreviousRelease;
 use Tests\Integration\Http\HttpTestCase;
@@ -32,11 +31,23 @@ final class CollectionStoreUpgradeTest extends HttpTestCase {
     $this->collectionId = $this->createCollection($this->ownerToken);
     $this->firstImageId = $this->uploadImage($this->ownerToken, false);
     $this->secondImageId = $this->uploadImage($this->ownerToken, false);
-    $this->addImageToCollection($this->ownerToken, $this->collectionId, $this->firstImageId);
-    $this->addImageToCollection($this->ownerToken, $this->collectionId, $this->secondImageId);
 
     $this->rollBackToPreviousRelease();
+    $this->seedPreviousReleaseItems();
     $this->bootApplicationOnPreviousReleaseDatabase();
+  }
+
+  private function seedPreviousReleaseItems(): void {
+    foreach ([$this->firstImageId, $this->secondImageId] as $index => $imageId) {
+      $this->entityManager()->getConnection()->insert('collection_item', [
+        'uuid' => ID::generate()->toString(),
+        'collection_id' => $this->collectionId,
+        'item_id' => $imageId,
+        'item_type' => 'image',
+        'position' => $index + 1,
+        'added_at' => '2025-01-01 00:00:00',
+      ]);
+    }
   }
 
   #[Test]
@@ -188,9 +199,9 @@ final class CollectionStoreUpgradeTest extends HttpTestCase {
    * @return list<string>
    */
   private function itemIdsOf(Collection $collection): array {
-    return \array_map(
-      static fn (CollectionItem $item): string => $item->getItemId()->toString(),
-      \array_values($collection->getItems()->getSortedItems()),
+    return $this->entityManager()->getConnection()->fetchFirstColumn(
+      'SELECT resource_id FROM "item" WHERE root_id = ? AND resource_id IS NOT NULL ORDER BY position ASC',
+      [$collection->aggregateRootId()->toString()],
     );
   }
 

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Slink\Collection\Application\Query\GetCollectionArchive;
 
-use Slink\Collection\Domain\Repository\CollectionItemRepositoryInterface;
+use Slink\Feed\Domain\Repository\ItemRepositoryInterface;
 use Slink\Collection\Domain\Repository\CollectionRepositoryInterface;
 use Slink\Collection\Domain\Service\CollectionArchiveWriterInterface;
 use Slink\Collection\Domain\ValueObject\CollectionArchive;
@@ -16,7 +16,7 @@ use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 final readonly class GetCollectionArchiveHandler implements QueryHandlerInterface {
   public function __construct(
     private CollectionRepositoryInterface $collectionRepository,
-    private CollectionItemRepositoryInterface $collectionItemRepository,
+    private ItemRepositoryInterface $items,
     private AuthorizationCheckerInterface $access,
     private CollectionArchiveWriterInterface $archiveWriter,
   ) {
@@ -33,7 +33,7 @@ final readonly class GetCollectionArchiveHandler implements QueryHandlerInterfac
       return null;
     }
 
-    $files = iterator_to_array($this->collectionItemRepository->getOwnedImageFiles($query->getId()), false);
+    $files = iterator_to_array($this->items->getOwnedImageFiles($query->getId()), false);
     if ($files === []) {
       return null;
     }

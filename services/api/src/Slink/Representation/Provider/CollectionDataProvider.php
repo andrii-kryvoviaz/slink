@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Slink\Representation\Provider;
 
-use Slink\Collection\Domain\Repository\CollectionItemRepositoryInterface;
+use Slink\Feed\Domain\Repository\ItemRepositoryInterface;
 use Slink\Collection\Infrastructure\ReadModel\View\CollectionView;
 use Slink\Representation\Context\ImageContext;
 use Slink\Representation\Contract\ContextInterface;
@@ -16,7 +16,7 @@ use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
 #[AutoconfigureTag(ProviderTag::Image->value)]
 final readonly class CollectionDataProvider implements ImageProviderInterface {
   public function __construct(
-    private CollectionItemRepositoryInterface $repository,
+    private ItemRepositoryInterface $items,
     private NormalizerInterface $normalizer,
   ) {
   }
@@ -39,7 +39,7 @@ final readonly class CollectionDataProvider implements ImageProviderInterface {
         fn(CollectionView $c) => $this->normalizer->normalize($c, context: ['groups' => ['reference']]),
         $collections
       ),
-      $this->repository->getCollectionsByImageIds($context->imageIds)
+      $this->items->getCollectionsByImageIds($context->imageIds)
     );
   }
 }

@@ -106,7 +106,7 @@
                 "default": null,
                 "primaryKey": 0
             },
-            "image_id": {
+            "resource_id": {
                 "type": "CHAR(36)",
                 "notNull": true,
                 "default": null,
@@ -126,7 +126,7 @@
             }
         },
         "indexes": {
-            "unique_user_image_bookmark": {
+            "unique_user_resource_bookmark": {
                 "unique": true,
                 "columns": [
                     {
@@ -135,23 +135,23 @@
                         "collation": "BINARY"
                     },
                     {
-                        "name": "image_id",
+                        "name": "resource_id",
                         "descending": false,
                         "collation": "BINARY"
                     }
                 ],
-                "sql": "CREATE UNIQUE INDEX unique_user_image_bookmark ON \"bookmark\" (user_id, image_id)"
+                "sql": "CREATE UNIQUE INDEX unique_user_resource_bookmark ON bookmark (user_id, resource_id)"
             },
-            "idx_bookmark_image": {
+            "idx_bookmark_resource": {
                 "unique": false,
                 "columns": [
                     {
-                        "name": "image_id",
+                        "name": "resource_id",
                         "descending": false,
                         "collation": "BINARY"
                     }
                 ],
-                "sql": "CREATE INDEX idx_bookmark_image ON \"bookmark\" (image_id)"
+                "sql": "CREATE INDEX idx_bookmark_resource ON bookmark (resource_id)"
             },
             "idx_bookmark_user_created": {
                 "unique": false,
@@ -167,7 +167,7 @@
                         "collation": "BINARY"
                     }
                 ],
-                "sql": "CREATE INDEX idx_bookmark_user_created ON \"bookmark\" (user_id, created_at)"
+                "sql": "CREATE INDEX idx_bookmark_user_created ON bookmark (user_id, created_at)"
             },
             "IDX_DA62921DA76ED395": {
                 "unique": false,
@@ -178,7 +178,7 @@
                         "collation": "BINARY"
                     }
                 ],
-                "sql": "CREATE INDEX IDX_DA62921DA76ED395 ON \"bookmark\" (user_id)"
+                "sql": "CREATE INDEX IDX_DA62921DA76ED395 ON bookmark (user_id)"
             },
             "sqlite_autoindex_bookmark_1": {
                 "unique": true,
@@ -193,16 +193,16 @@
             }
         },
         "foreignKeys": {
-            "image_id -> image": {
+            "resource_id -> resource": {
                 "from": [
-                    "image_id"
+                    "resource_id"
                 ],
                 "to": [
                     "uuid"
                 ],
-                "target": "image",
+                "target": "resource",
                 "onUpdate": "NO ACTION",
-                "onDelete": "NO ACTION"
+                "onDelete": "CASCADE"
             },
             "user_id -> user": {
                 "from": [
@@ -277,126 +277,6 @@
             }
         }
     },
-    "collection_item": {
-        "columns": {
-            "uuid": {
-                "type": "CHAR(36)",
-                "notNull": true,
-                "default": null,
-                "primaryKey": 1
-            },
-            "item_id": {
-                "type": "CHAR(36)",
-                "notNull": true,
-                "default": null,
-                "primaryKey": 0
-            },
-            "item_type": {
-                "type": "VARCHAR(32)",
-                "notNull": true,
-                "default": null,
-                "primaryKey": 0
-            },
-            "position": {
-                "type": "DOUBLE PRECISION",
-                "notNull": true,
-                "default": null,
-                "primaryKey": 0
-            },
-            "added_at": {
-                "type": "DATETIME",
-                "notNull": true,
-                "default": null,
-                "primaryKey": 0
-            },
-            "collection_id": {
-                "type": "CHAR(36)",
-                "notNull": true,
-                "default": null,
-                "primaryKey": 0
-            }
-        },
-        "indexes": {
-            "idx_collection_item_item_id": {
-                "unique": false,
-                "columns": [
-                    {
-                        "name": "item_id",
-                        "descending": false,
-                        "collation": "BINARY"
-                    }
-                ],
-                "sql": "CREATE INDEX idx_collection_item_item_id ON \"collection_item\" (item_id)"
-            },
-            "unique_collection_item": {
-                "unique": true,
-                "columns": [
-                    {
-                        "name": "collection_id",
-                        "descending": false,
-                        "collation": "BINARY"
-                    },
-                    {
-                        "name": "item_id",
-                        "descending": false,
-                        "collation": "BINARY"
-                    }
-                ],
-                "sql": "CREATE UNIQUE INDEX unique_collection_item ON \"collection_item\" (collection_id, item_id)"
-            },
-            "idx_collection_item_position": {
-                "unique": false,
-                "columns": [
-                    {
-                        "name": "collection_id",
-                        "descending": false,
-                        "collation": "BINARY"
-                    },
-                    {
-                        "name": "position",
-                        "descending": false,
-                        "collation": "BINARY"
-                    }
-                ],
-                "sql": "CREATE INDEX idx_collection_item_position ON \"collection_item\" (collection_id, position)"
-            },
-            "IDX_556C09F0514956FD": {
-                "unique": false,
-                "columns": [
-                    {
-                        "name": "collection_id",
-                        "descending": false,
-                        "collation": "BINARY"
-                    }
-                ],
-                "sql": "CREATE INDEX IDX_556C09F0514956FD ON \"collection_item\" (collection_id)"
-            },
-            "sqlite_autoindex_collection_item_1": {
-                "unique": true,
-                "columns": [
-                    {
-                        "name": "uuid",
-                        "descending": false,
-                        "collation": "BINARY"
-                    }
-                ],
-                "sql": null
-            }
-        },
-        "foreignKeys": {
-            "collection_id -> collection": {
-                "from": [
-                    "collection_id"
-                ],
-                "to": [
-                    "uuid"
-                ],
-                "target": "collection",
-                "onUpdate": "NO ACTION",
-                "onDelete": "CASCADE"
-            }
-        }
-    },
     "comment": {
         "columns": {
             "uuid": {
@@ -411,7 +291,7 @@
                 "default": "NULL",
                 "primaryKey": 0
             },
-            "image_id": {
+            "resource_id": {
                 "type": "CHAR(36)",
                 "notNull": true,
                 "default": null,
@@ -464,7 +344,7 @@
                         "collation": "BINARY"
                     }
                 ],
-                "sql": "CREATE INDEX idx_comment_referenced ON \"comment\" (referenced_comment_id)"
+                "sql": "CREATE INDEX idx_comment_referenced ON comment (referenced_comment_id)"
             },
             "idx_comment_user": {
                 "unique": false,
@@ -475,13 +355,13 @@
                         "collation": "BINARY"
                     }
                 ],
-                "sql": "CREATE INDEX idx_comment_user ON \"comment\" (user_id)"
+                "sql": "CREATE INDEX idx_comment_user ON comment (user_id)"
             },
-            "idx_comment_image_created": {
+            "idx_comment_resource_created": {
                 "unique": false,
                 "columns": [
                     {
-                        "name": "image_id",
+                        "name": "resource_id",
                         "descending": false,
                         "collation": "BINARY"
                     },
@@ -491,18 +371,18 @@
                         "collation": "BINARY"
                     }
                 ],
-                "sql": "CREATE INDEX idx_comment_image_created ON \"comment\" (image_id, created_at)"
+                "sql": "CREATE INDEX idx_comment_resource_created ON comment (resource_id, created_at)"
             },
-            "IDX_9474526C3DA5256D": {
+            "IDX_9474526C89329D25": {
                 "unique": false,
                 "columns": [
                     {
-                        "name": "image_id",
+                        "name": "resource_id",
                         "descending": false,
                         "collation": "BINARY"
                     }
                 ],
-                "sql": "CREATE INDEX IDX_9474526C3DA5256D ON \"comment\" (image_id)"
+                "sql": "CREATE INDEX IDX_9474526C89329D25 ON comment (resource_id)"
             },
             "sqlite_autoindex_comment_1": {
                 "unique": true,
@@ -528,14 +408,14 @@
                 "onUpdate": "NO ACTION",
                 "onDelete": "NO ACTION"
             },
-            "image_id -> image": {
+            "resource_id -> resource": {
                 "from": [
-                    "image_id"
+                    "resource_id"
                 ],
                 "to": [
                     "uuid"
                 ],
-                "target": "image",
+                "target": "resource",
                 "onUpdate": "NO ACTION",
                 "onDelete": "CASCADE"
             },
@@ -549,6 +429,71 @@
                 "target": "comment",
                 "onUpdate": "NO ACTION",
                 "onDelete": "NO ACTION"
+            }
+        }
+    },
+    "feed": {
+        "columns": {
+            "uuid": {
+                "type": "CHAR(36)",
+                "notNull": true,
+                "default": null,
+                "primaryKey": 1
+            },
+            "type": {
+                "type": "VARCHAR(16)",
+                "notNull": true,
+                "default": null,
+                "primaryKey": 0
+            },
+            "name": {
+                "type": "VARCHAR(105)",
+                "notNull": false,
+                "default": "NULL",
+                "primaryKey": 0
+            },
+            "root_id": {
+                "type": "CHAR(36)",
+                "notNull": false,
+                "default": "NULL",
+                "primaryKey": 0
+            }
+        },
+        "indexes": {
+            "IDX_234044AB79066886": {
+                "unique": false,
+                "columns": [
+                    {
+                        "name": "root_id",
+                        "descending": false,
+                        "collation": "BINARY"
+                    }
+                ],
+                "sql": "CREATE INDEX IDX_234044AB79066886 ON feed (root_id)"
+            },
+            "sqlite_autoindex_feed_1": {
+                "unique": true,
+                "columns": [
+                    {
+                        "name": "uuid",
+                        "descending": false,
+                        "collation": "BINARY"
+                    }
+                ],
+                "sql": null
+            }
+        },
+        "foreignKeys": {
+            "root_id -> feed": {
+                "from": [
+                    "root_id"
+                ],
+                "to": [
+                    "uuid"
+                ],
+                "target": "feed",
+                "onUpdate": "NO ACTION",
+                "onDelete": "CASCADE"
             }
         }
     },
@@ -701,6 +646,231 @@
         },
         "foreignKeys": []
     },
+    "item": {
+        "columns": {
+            "uuid": {
+                "type": "CHAR(36)",
+                "notNull": true,
+                "default": null,
+                "primaryKey": 1
+            },
+            "feed_id": {
+                "type": "CHAR(36)",
+                "notNull": true,
+                "default": null,
+                "primaryKey": 0
+            },
+            "root_id": {
+                "type": "CHAR(36)",
+                "notNull": true,
+                "default": null,
+                "primaryKey": 0
+            },
+            "resource_id": {
+                "type": "CHAR(36)",
+                "notNull": false,
+                "default": "NULL",
+                "primaryKey": 0
+            },
+            "group_id": {
+                "type": "CHAR(36)",
+                "notNull": false,
+                "default": "NULL",
+                "primaryKey": 0
+            },
+            "position": {
+                "type": "DOUBLE PRECISION",
+                "notNull": true,
+                "default": null,
+                "primaryKey": 0
+            },
+            "added_by": {
+                "type": "CHAR(36)",
+                "notNull": false,
+                "default": "NULL",
+                "primaryKey": 0
+            },
+            "added_at": {
+                "type": "DATETIME",
+                "notNull": true,
+                "default": null,
+                "primaryKey": 0
+            }
+        },
+        "indexes": {
+            "IDX_1F1B251E699B6BAF": {
+                "unique": false,
+                "columns": [
+                    {
+                        "name": "added_by",
+                        "descending": false,
+                        "collation": "BINARY"
+                    }
+                ],
+                "sql": "CREATE INDEX IDX_1F1B251E699B6BAF ON item (added_by)"
+            },
+            "IDX_1F1B251E89329D25": {
+                "unique": false,
+                "columns": [
+                    {
+                        "name": "resource_id",
+                        "descending": false,
+                        "collation": "BINARY"
+                    }
+                ],
+                "sql": "CREATE INDEX IDX_1F1B251E89329D25 ON item (resource_id)"
+            },
+            "IDX_1F1B251E79066886": {
+                "unique": false,
+                "columns": [
+                    {
+                        "name": "root_id",
+                        "descending": false,
+                        "collation": "BINARY"
+                    }
+                ],
+                "sql": "CREATE INDEX IDX_1F1B251E79066886 ON item (root_id)"
+            },
+            "IDX_1F1B251E51A5BC03": {
+                "unique": false,
+                "columns": [
+                    {
+                        "name": "feed_id",
+                        "descending": false,
+                        "collation": "BINARY"
+                    }
+                ],
+                "sql": "CREATE INDEX IDX_1F1B251E51A5BC03 ON item (feed_id)"
+            },
+            "unique_item_group": {
+                "unique": true,
+                "columns": [
+                    {
+                        "name": "group_id",
+                        "descending": false,
+                        "collation": "BINARY"
+                    }
+                ],
+                "sql": "CREATE UNIQUE INDEX unique_item_group ON item (group_id)"
+            },
+            "unique_item_resource": {
+                "unique": true,
+                "columns": [
+                    {
+                        "name": "root_id",
+                        "descending": false,
+                        "collation": "BINARY"
+                    },
+                    {
+                        "name": "resource_id",
+                        "descending": false,
+                        "collation": "BINARY"
+                    }
+                ],
+                "sql": "CREATE UNIQUE INDEX unique_item_resource ON item (root_id, resource_id)"
+            },
+            "idx_item_feed_added_at": {
+                "unique": false,
+                "columns": [
+                    {
+                        "name": "feed_id",
+                        "descending": false,
+                        "collation": "BINARY"
+                    },
+                    {
+                        "name": "added_at",
+                        "descending": false,
+                        "collation": "BINARY"
+                    }
+                ],
+                "sql": "CREATE INDEX idx_item_feed_added_at ON item (feed_id, added_at)"
+            },
+            "idx_item_feed_position": {
+                "unique": false,
+                "columns": [
+                    {
+                        "name": "feed_id",
+                        "descending": false,
+                        "collation": "BINARY"
+                    },
+                    {
+                        "name": "position",
+                        "descending": false,
+                        "collation": "BINARY"
+                    }
+                ],
+                "sql": "CREATE INDEX idx_item_feed_position ON item (feed_id, position)"
+            },
+            "sqlite_autoindex_item_1": {
+                "unique": true,
+                "columns": [
+                    {
+                        "name": "uuid",
+                        "descending": false,
+                        "collation": "BINARY"
+                    }
+                ],
+                "sql": null
+            }
+        },
+        "foreignKeys": {
+            "added_by -> user": {
+                "from": [
+                    "added_by"
+                ],
+                "to": [
+                    "uuid"
+                ],
+                "target": "user",
+                "onUpdate": "NO ACTION",
+                "onDelete": "SET NULL"
+            },
+            "group_id -> feed": {
+                "from": [
+                    "group_id"
+                ],
+                "to": [
+                    "uuid"
+                ],
+                "target": "feed",
+                "onUpdate": "NO ACTION",
+                "onDelete": "CASCADE"
+            },
+            "resource_id -> resource": {
+                "from": [
+                    "resource_id"
+                ],
+                "to": [
+                    "uuid"
+                ],
+                "target": "resource",
+                "onUpdate": "NO ACTION",
+                "onDelete": "CASCADE"
+            },
+            "root_id -> feed": {
+                "from": [
+                    "root_id"
+                ],
+                "to": [
+                    "uuid"
+                ],
+                "target": "feed",
+                "onUpdate": "NO ACTION",
+                "onDelete": "CASCADE"
+            },
+            "feed_id -> feed": {
+                "from": [
+                    "feed_id"
+                ],
+                "to": [
+                    "uuid"
+                ],
+                "target": "feed",
+                "onUpdate": "NO ACTION",
+                "onDelete": "CASCADE"
+            }
+        }
+    },
     "messenger_messages": {
         "columns": {
             "id": {
@@ -797,7 +967,7 @@
                 "default": null,
                 "primaryKey": 0
             },
-            "reference_id": {
+            "resource_id": {
                 "type": "CHAR(36)",
                 "notNull": true,
                 "default": null,
@@ -861,7 +1031,7 @@
                         "collation": "BINARY"
                     }
                 ],
-                "sql": "CREATE INDEX idx_notification_user_created ON \"notification\" (user_id, created_at)"
+                "sql": "CREATE INDEX idx_notification_user_created ON notification (user_id, created_at)"
             },
             "idx_notification_user_read_created": {
                 "unique": false,
@@ -882,7 +1052,7 @@
                         "collation": "BINARY"
                     }
                 ],
-                "sql": "CREATE INDEX idx_notification_user_read_created ON \"notification\" (user_id, is_read, created_at)"
+                "sql": "CREATE INDEX idx_notification_user_read_created ON notification (user_id, is_read, created_at)"
             },
             "IDX_BF5476CA10DAF24A": {
                 "unique": false,
@@ -893,7 +1063,7 @@
                         "collation": "BINARY"
                     }
                 ],
-                "sql": "CREATE INDEX IDX_BF5476CA10DAF24A ON \"notification\" (actor_id)"
+                "sql": "CREATE INDEX IDX_BF5476CA10DAF24A ON notification (actor_id)"
             },
             "IDX_BF5476CA72A475A3": {
                 "unique": false,
@@ -904,18 +1074,18 @@
                         "collation": "BINARY"
                     }
                 ],
-                "sql": "CREATE INDEX IDX_BF5476CA72A475A3 ON \"notification\" (related_comment_id)"
+                "sql": "CREATE INDEX IDX_BF5476CA72A475A3 ON notification (related_comment_id)"
             },
-            "IDX_BF5476CA1645DEA9": {
+            "IDX_BF5476CA89329D25": {
                 "unique": false,
                 "columns": [
                     {
-                        "name": "reference_id",
+                        "name": "resource_id",
                         "descending": false,
                         "collation": "BINARY"
                     }
                 ],
-                "sql": "CREATE INDEX IDX_BF5476CA1645DEA9 ON \"notification\" (reference_id)"
+                "sql": "CREATE INDEX IDX_BF5476CA89329D25 ON notification (resource_id)"
             },
             "IDX_BF5476CAA76ED395": {
                 "unique": false,
@@ -926,7 +1096,7 @@
                         "collation": "BINARY"
                     }
                 ],
-                "sql": "CREATE INDEX IDX_BF5476CAA76ED395 ON \"notification\" (user_id)"
+                "sql": "CREATE INDEX IDX_BF5476CAA76ED395 ON notification (user_id)"
             },
             "sqlite_autoindex_notification_1": {
                 "unique": true,
@@ -963,16 +1133,16 @@
                 "onUpdate": "NO ACTION",
                 "onDelete": "NO ACTION"
             },
-            "reference_id -> image": {
+            "resource_id -> resource": {
                 "from": [
-                    "reference_id"
+                    "resource_id"
                 ],
                 "to": [
                     "uuid"
                 ],
-                "target": "image",
+                "target": "resource",
                 "onUpdate": "NO ACTION",
-                "onDelete": "NO ACTION"
+                "onDelete": "CASCADE"
             },
             "user_id -> user": {
                 "from": [
