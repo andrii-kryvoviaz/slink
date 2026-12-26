@@ -17,6 +17,7 @@ use Slink\Shared\Domain\ValueObject\ID;
 use Tests\Support\MemoryProvider;
 
 #[Group('sc-1215')]
+#[Group('sc-1227')]
 final class ImageDuplicateSpecificationTest extends TestCase {
   #[Test]
   public function itThrowsExceptionWhenDuplicateFoundForSameUser(): void {
@@ -31,7 +32,7 @@ final class ImageDuplicateSpecificationTest extends TestCase {
       ->with($sha1Hash, $userId)
       ->willReturn($existingImage);
 
-    $configurationProvider = new MemoryProvider(['image.enableDeduplication' => true]);
+    $configurationProvider = new MemoryProvider(['media.enableDeduplication' => true]);
 
     $specification = new ImageDuplicateSpecification($repository, $configurationProvider);
 
@@ -51,7 +52,7 @@ final class ImageDuplicateSpecificationTest extends TestCase {
       ->with($sha1Hash, $userId)
       ->willReturn(null);
 
-    $configurationProvider = new MemoryProvider(['image.enableDeduplication' => true]);
+    $configurationProvider = new MemoryProvider(['media.enableDeduplication' => true]);
 
     $specification = new ImageDuplicateSpecification($repository, $configurationProvider);
 
@@ -70,7 +71,7 @@ final class ImageDuplicateSpecificationTest extends TestCase {
       ->with($sha1Hash, null)
       ->willReturn(null);
 
-    $configurationProvider = new MemoryProvider(['image.enableDeduplication' => true]);
+    $configurationProvider = new MemoryProvider(['media.enableDeduplication' => true]);
 
     $specification = new ImageDuplicateSpecification($repository, $configurationProvider);
 
@@ -86,7 +87,7 @@ final class ImageDuplicateSpecificationTest extends TestCase {
     $repository->expects($this->never())
       ->method('findBySha1Hash');
 
-    $configurationProvider = new MemoryProvider(['image.enableDeduplication' => false]);
+    $configurationProvider = new MemoryProvider(['media.enableDeduplication' => false]);
 
     $specification = new ImageDuplicateSpecification($repository, $configurationProvider);
 
@@ -99,7 +100,7 @@ final class ImageDuplicateSpecificationTest extends TestCase {
     $repository->expects($this->never())
       ->method('findBySha1Hash');
 
-    $configurationProvider = new MemoryProvider(['image.enableDeduplication' => true]);
+    $configurationProvider = new MemoryProvider(['media.enableDeduplication' => true]);
 
     $specification = new ImageDuplicateSpecification($repository, $configurationProvider);
 
@@ -117,7 +118,7 @@ final class ImageDuplicateSpecificationTest extends TestCase {
       ->with($sha1Hash, $userId)
       ->willReturn(null);
 
-    $configurationProvider = new MemoryProvider(['image.enableDeduplication' => null]);
+    $configurationProvider = new MemoryProvider(['media.enableDeduplication' => null]);
 
     $specification = new ImageDuplicateSpecification($repository, $configurationProvider);
 

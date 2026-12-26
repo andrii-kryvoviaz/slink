@@ -10,7 +10,7 @@ export const load: PageServerLoad = async ({ locals, parent }) => {
 
   const { globalSettings } = locals;
 
-  const licensingEnabled = globalSettings?.image?.enableLicensing ?? false;
+  const licensingEnabled = globalSettings?.media?.enableLicensing ?? false;
 
   const preferences = locals.userPreferences ?? null;
 

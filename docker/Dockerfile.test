@@ -39,6 +39,6 @@ RUN mv .env.example .env && \
     chmod 777 var/functional-test
 
 ENV APP_ENV=test \
-    IMAGE_MAX_SIZE=5M
+    MEDIA_MAX_SIZE=5M
 
 ENTRYPOINT []

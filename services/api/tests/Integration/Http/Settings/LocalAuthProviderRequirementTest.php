@@ -11,6 +11,7 @@ use Slink\User\Application\Command\DeleteOAuthProvider\DeleteOAuthProviderComman
 use Tests\Integration\Http\HttpTestCase;
 
 #[Group('sc-1136')]
+#[Group('sc-1227')]
 final class LocalAuthProviderRequirementTest extends HttpTestCase {
   private const string ENV_DEFAULT = 'USER_LOCAL_AUTH_ENABLED';
   private const string VIOLATION_PROPERTY = 'localAuthEnabled';
@@ -58,12 +59,18 @@ final class LocalAuthProviderRequirementTest extends HttpTestCase {
     yield 'image' => [
       'image',
       [
-        'maxSize' => '7M',
         'stripExifMetadata' => true,
         'compressionQuality' => 80,
-        'allowOnlyPublicImages' => true,
       ],
-      'allowOnlyPublicImages',
+      'stripExifMetadata',
+    ];
+    yield 'media' => [
+      'media',
+      [
+        'maxSize' => '7M',
+        'allowOnlyPublicMedia' => true,
+      ],
+      'allowOnlyPublicMedia',
     ];
   }
 

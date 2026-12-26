@@ -20,6 +20,7 @@ use Slink\Shared\Domain\ValueObject\ID;
 use Tests\Support\MemoryProvider;
 
 #[Group('sc-1215')]
+#[Group('sc-1227')]
 final class ImageTest extends TestCase {
   #[Test]
   public function itCreatesImage(): void {
@@ -89,7 +90,7 @@ final class ImageTest extends TestCase {
       ->with($sha1Hash, $userId)
       ->willReturn($existingImage);
 
-    $configurationProvider = new MemoryProvider(['image.enableDeduplication' => true]);
+    $configurationProvider = new MemoryProvider(['media.enableDeduplication' => true]);
 
     $duplicateSpecification = new ImageDuplicateSpecification($repository, $configurationProvider);
     $context = new ImageCreationContext($duplicateSpecification);

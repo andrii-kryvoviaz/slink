@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Integration\Http\Upload;
 
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Slink\Image\Infrastructure\ChunkedUpload\UploadToken;
@@ -11,6 +12,7 @@ use Slink\Image\Infrastructure\ChunkedUpload\UploadTokenCodec;
 use Slink\Settings\Domain\Provider\ConfigurationProviderInterface;
 use Tests\Integration\Http\HttpTestCase;
 
+#[Group('sc-1227')]
 final class ChunkedUploadTest extends HttpTestCase {
   private string $authToken = '';
 
@@ -18,7 +20,7 @@ final class ChunkedUploadTest extends HttpTestCase {
     /** @var ConfigurationProviderInterface<object> $provider */
     $provider = static::getContainer()->get(ConfigurationProviderInterface::class);
 
-    return \max(1, convertSizeToBytes((string) $provider->get('image.chunkSize')));
+    return \max(1, convertSizeToBytes((string) $provider->get('media.chunkSize')));
   }
 
   /**
@@ -238,7 +240,8 @@ final class ChunkedUploadTest extends HttpTestCase {
   #[Test]
   public function itStripsMetadataFromAnImageUploadedInChunks(): void {
     $this->authToken = $this->actor('owner');
-    $this->saveSettings('image', ['maxSize' => '15M', 'stripExifMetadata' => true]);
+    $this->saveSettings('media', ['maxSize' => '15M']);
+    $this->saveSettings('image', ['stripExifMetadata' => true]);
 
     $chunkSize = $this->chunkSize();
     $bytes = $this->multiChunkPng($chunkSize);

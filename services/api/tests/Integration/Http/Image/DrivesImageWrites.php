@@ -28,7 +28,7 @@ trait DrivesImageWrites {
   }
 
   private function bootActors(): void {
-    $this->saveSettings('image', ['maxSize' => '5M', 'enableLicensing' => true]);
+    $this->saveSettings('media', ['maxSize' => '5M', 'enableLicensing' => true]);
     $this->adminToken = $this->bootAdmin();
     $this->ownerId = $this->createUser('image-owner@local.test', 'imageowner', self::PASSWORD);
     $this->ownerToken = $this->login('imageowner', self::PASSWORD);

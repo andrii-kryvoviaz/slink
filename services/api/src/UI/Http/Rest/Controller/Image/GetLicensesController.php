@@ -20,7 +20,7 @@ final readonly class GetLicensesController {
   }
 
   public function __invoke(): ApiResponse {
-    if (!$this->configurationProvider->get('image.enableLicensing')) {
+    if (!$this->configurationProvider->get('media.enableLicensing')) {
       return ApiResponse::fromPayload(['licenses' => []]);
     }
 

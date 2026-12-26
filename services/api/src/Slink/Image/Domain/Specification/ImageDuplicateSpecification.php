@@ -19,7 +19,7 @@ final readonly class ImageDuplicateSpecification implements ImageDuplicateSpecif
 
   public function ensureNoDuplicate(ImageMetadata $metadata, ?ID $userId = null): void {
     $sha1Hash = $metadata->getSha1Hash();
-    $deduplicationEnabled = $this->configurationProvider->get('image.enableDeduplication') ?? true;
+    $deduplicationEnabled = $this->configurationProvider->get('media.enableDeduplication') ?? true;
 
     if (!$sha1Hash || !$deduplicationEnabled) {
       return;

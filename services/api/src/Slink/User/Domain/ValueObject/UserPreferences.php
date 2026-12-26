@@ -13,6 +13,11 @@ use Slink\User\Domain\Enum\ExifMetadataPreference;
 use Slink\User\Domain\Enum\LandingPage;
 
 final readonly class UserPreferences extends AbstractCompoundValueObject {
+  private const array LEGACY_KEYS = [
+    'image.defaultVisibility' => 'media.defaultVisibility',
+    'image.externalUploadAutoPublish' => 'media.externalUploadAutoPublish',
+  ];
+
   /**
    * @param array<string, string|bool|null> $data
    */
@@ -37,13 +42,13 @@ final readonly class UserPreferences extends AbstractCompoundValueObject {
   }
 
   public function getDefaultVisibility(): ?DefaultVisibility {
-    return isset($this->data['image.defaultVisibility']) && is_string($this->data['image.defaultVisibility'])
-      ? DefaultVisibility::tryFrom($this->data['image.defaultVisibility'])
+    return isset($this->data['media.defaultVisibility']) && is_string($this->data['media.defaultVisibility'])
+      ? DefaultVisibility::tryFrom($this->data['media.defaultVisibility'])
       : null;
   }
 
   public function withDefaultVisibility(?DefaultVisibility $visibility): self {
-    return new self([...$this->data, 'image.defaultVisibility' => $visibility?->value]);
+    return new self([...$this->data, 'media.defaultVisibility' => $visibility?->value]);
   }
 
   public function resolveVisibility(bool $requested): bool {
@@ -71,7 +76,7 @@ final readonly class UserPreferences extends AbstractCompoundValueObject {
   }
 
   public function getExternalUploadAutoPublish(): bool {
-    return (bool) ($this->data['image.externalUploadAutoPublish'] ?? false);
+    return (bool) ($this->data['media.externalUploadAutoPublish'] ?? false);
   }
 
   public function getExifMetadataPreference(): ExifMetadataPreference {
@@ -98,6 +103,18 @@ final readonly class UserPreferences extends AbstractCompoundValueObject {
    * @param array<string, string|bool|null> $payload
    */
   public static function fromPayload(array $payload): static {
+    foreach (self::LEGACY_KEYS as $legacy => $key) {
+      if (!array_key_exists($legacy, $payload)) {
+        continue;
+      }
+
+      if (!array_key_exists($key, $payload)) {
+        $payload[$key] = $payload[$legacy];
+      }
+
+      unset($payload[$legacy]);
+    }
+
     return new self($payload);
   }
 }

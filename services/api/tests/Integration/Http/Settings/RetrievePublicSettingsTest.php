@@ -5,42 +5,51 @@ declare(strict_types=1);
 namespace Tests\Integration\Http\Settings;
 
 use Doctrine\ORM\EntityManagerInterface;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Slink\Media\Domain\Enum\MediaFormat;
 use Slink\Settings\Domain\Enum\SettingCategory;
 use Slink\Settings\Domain\Repository\SettingsRepositoryInterface;
 use Tests\Integration\Http\HttpTestCase;
 
+#[Group('sc-1227')]
 final class RetrievePublicSettingsTest extends HttpTestCase {
   #[Test]
   public function itExposesAllowedFormatLabelsForRestrictedMask(): void {
     $this->seedAllowedFormats(MediaFormat::Png->bit() | MediaFormat::Jpeg->bit());
 
-    $image = $this->requestPublicImageSettings();
+    $media = $this->requestPublicSettings('media');
 
-    self::assertSame(['PNG', 'JPEG'], $image['allowedFormatLabels'] ?? null);
-    self::assertSame(['image/png', 'image/jpeg', 'image/jpg'], $image['allowedMimeTypes'] ?? null);
+    self::assertSame(['PNG', 'JPEG'], $media['allowedFormatLabels'] ?? null);
+    self::assertSame(['image/png', 'image/jpeg', 'image/jpg'], $media['allowedMimeTypes'] ?? null);
   }
 
   #[Test]
   public function itExposesAllFormatLabelsByDefaultWithoutLeakingTheMask(): void {
-    $image = $this->requestPublicImageSettings();
+    $media = $this->requestPublicSettings('media');
 
     $expectedLabels = array_map(
       static fn (MediaFormat $format): string => $format->label(),
       MediaFormat::cases(),
     );
 
-    self::assertSame($expectedLabels, $image['allowedFormatLabels'] ?? null);
-    self::assertArrayNotHasKey('allowedFormats', $image);
-    self::assertMatchesRegularExpression('/^\d+[kM]$/', $image['maxSize'] ?? '');
+    self::assertSame($expectedLabels, $media['allowedFormatLabels'] ?? null);
+    self::assertArrayNotHasKey('allowedFormats', $media);
+    self::assertMatchesRegularExpression('/^\d+[kM]$/', $media['maxSize'] ?? '');
   }
 
-  /**
-   * @return array<string, mixed>
-   */
-  private function requestPublicImageSettings(): array {
-    return $this->requestPublicSettings('image');
+  #[Test]
+  public function itServesTheUploadRulesInTheMediaBlockAndNoneInTheImageBlock(): void {
+    $media = $this->requestPublicSettings('media');
+    $image = $this->requestPublicSettings('image');
+
+    foreach (['maxSize', 'chunkSize', 'allowedMimeTypes', 'allowedFormatLabels', 'enableLicensing', 'allowOnlyPublicMedia'] as $key) {
+      self::assertArrayHasKey($key, $media);
+      self::assertArrayNotHasKey($key, $image);
+    }
+
+    self::assertArrayNotHasKey('allowOnlyPublicImages', $image);
+    self::assertArrayNotHasKey('allowOnlyPublicImages', $media);
   }
 
   /**
@@ -66,8 +75,8 @@ final class RetrievePublicSettingsTest extends HttpTestCase {
     $repository = static::getContainer()->get(SettingsRepositoryInterface::class);
 
     $repository->setBulk([
-      'image.allowedFormats' => $mask,
-    ], SettingCategory::Image);
+      'media.allowedFormats' => $mask,
+    ], SettingCategory::from('media'));
 
     /** @var EntityManagerInterface $entityManager */
     $entityManager = static::getContainer()->get(EntityManagerInterface::class);

@@ -20,6 +20,7 @@ use Tests\Support\VisibilitySeams;
 use Tests\Unit\Slink\Image\Application\Service\Upload\UploadContextFactoryTrait;
 
 #[Group('sc-1716')]
+#[Group('sc-1227')]
 class ResolveVisibilityStageTest extends TestCase {
   use AccessSeams;
   use UploadContextFactoryTrait;
@@ -47,7 +48,7 @@ class ResolveVisibilityStageTest extends TestCase {
   #[Test]
   #[DataProvider('visibilityMatrixProvider')]
   public function itResolvesVisibility(?DefaultVisibility $preference, bool $requestedPublic, bool $allowOnlyPublic, bool $guest, bool $expected): void {
-    $configProvider = new MemoryProvider(['image.allowOnlyPublicImages' => $allowOnlyPublic]);
+    $configProvider = new MemoryProvider(['media.allowOnlyPublicMedia' => $allowOnlyPublic]);
 
     $policy = self::assembled(self::classIn('Feed', 'ExplorePolicy'), $configProvider);
     $stage = self::assembled(ResolveVisibilityStage::class, $policy);
@@ -55,7 +56,7 @@ class ResolveVisibilityStageTest extends TestCase {
     $file = $this->createStub(File::class);
     $context = $this
       ->uploadContext($file, userId: $guest ? null : ID::generate(), requestedPublic: $requestedPublic)
-      ->withPreferences(UserPreferences::fromPayload(['image.defaultVisibility' => $preference?->value]));
+      ->withPreferences(UserPreferences::fromPayload(['media.defaultVisibility' => $preference?->value]));
 
     $result = $stage->process($context);
 

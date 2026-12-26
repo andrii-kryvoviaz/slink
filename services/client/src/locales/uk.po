@@ -1333,15 +1333,11 @@ msgstr "WEBP (Рекомендовано)"
 msgid "Image Settings"
 msgstr "Зображення"
 
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
-msgid "Configure image upload limits and processing options"
-msgstr "Налаштуйте обмеження завантаження та параметри обробки зображень"
-
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "Maximum Image Size"
 msgstr "Максимальний розмір зображення"
 
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "Set the maximum size limit for image uploads"
 msgstr "Встановіть максимальний розмір для завантаження зображень"
 
@@ -1353,19 +1349,19 @@ msgstr "Видалити EXIF-метадані"
 msgid "Automatically remove metadata from uploaded images for privacy"
 msgstr "Автоматично видаляти метадані із завантажених зображень для конфіденційності"
 
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "Allow Only Public Images"
 msgstr "Дозволити лише публічні зображення"
 
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "Enable Image Deduplication"
 msgstr "Увімкнути дедуплікацію зображень"
 
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "Detect and reject duplicate images during upload"
 msgstr "Виявляти та відхиляти дублікати зображень під час завантаження"
 
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "Only applies to new uploads. Existing images are not affected."
 msgstr "Застосовується лише до нових завантажень. Наявні зображення не зачіпаються."
 
@@ -1414,11 +1410,11 @@ msgstr "Обробка анімованих зображень потребує 
 msgid "Converting to {0} will result in loss of animation."
 msgstr "Конвертація у {0} призведе до втрати анімації."
 
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "Enable Licensing"
 msgstr "Увімкнути ліцензування"
 
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "Allow users to set licenses on their images (Creative Commons, etc.)"
 msgstr "Дозволити користувачам встановлювати ліцензії на зображення (Creative Commons тощо)"
 
@@ -2520,7 +2516,7 @@ msgstr "Налаштуйте провайдери сховищ та керува
 msgid "Visibility Options"
 msgstr "Параметри видимості"
 
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
 #: src/lib/settings/themes.svelte.ts
 #: src/routes/help/faq/+page.svelte
 msgid "Default"
@@ -4169,11 +4165,11 @@ msgstr "Не вдалося завантажити: сесію завантаж�
 msgid "Provider actions"
 msgstr "Дії провайдера"
 
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "Upload Chunk Size"
 msgstr "Розмір фрагмента завантаження"
 
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "Size of each upload chunk. Smaller chunks improve resumability on slow connections"
 msgstr "Розмір кожного фрагмента завантаження. Менші фрагменти покращують відновлення завантаження на повільних зʼєднаннях."
 
@@ -4452,15 +4448,15 @@ msgstr "Не вдалося створити колекцію"
 msgid "Copy link options"
 msgstr "Параметри копіювання посилання"
 
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "Allowed Upload Formats"
 msgstr "Дозволені формати завантаження"
 
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "Choose which media formats users may upload. At least one format is required."
 msgstr "Оберіть, які формати медіа можуть завантажувати користувачі. Потрібен щонайменше один формат."
 
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "Allowed upload formats"
 msgstr "Дозволені формати завантаження"
 
@@ -5156,7 +5152,7 @@ msgstr "Увійдіть через провайдера, а потім спро
 msgid "Access wasn't granted. Please try again and allow access."
 msgstr "Доступ не надано. Спробуйте ще раз і дозвольте доступ."
 
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "New uploads are added to Explore automatically, and their owners cannot remove them. Images that are already private stay private until their owner publishes them."
 msgstr "Нові завантаження автоматично додаються в «Огляд», і власники не можуть їх прибрати. Уже приватні зображення залишаються приватними, доки власник їх не опублікує."
 
@@ -5194,3 +5190,15 @@ msgstr "Обліковий запис з email {0} вже існує"
 #: src/routes/profile/(auth)/sso/link/[id]/+page.svelte
 msgid "If you don't know it, ask an administrator to reset it."
 msgstr "Якщо ви його не знаєте, попросіть адміністратора скинути його."
+
+#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+msgid "Configure image processing options"
+msgstr "Налаштуйте параметри обробки зображень"
+
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
+msgid "Media Settings"
+msgstr "Медіа"
+
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
+msgid "Configure upload limits, allowed formats and licensing for media"
+msgstr "Налаштуйте обмеження завантаження, дозволені формати та ліцензування медіа"

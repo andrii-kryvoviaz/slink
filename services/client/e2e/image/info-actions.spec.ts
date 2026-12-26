@@ -462,7 +462,7 @@ test.describe('Image info page actions', () => {
       },
       async ({ hold, api, page, imageInfoPage, settingsApi }) => {
         if (setting === 'license')
-          await settingsApi.set('image', { enableLicensing: true });
+          await settingsApi.set('media', { enableLicensing: true });
         const imageId = await api.content.uploadImage({
           isPublic: setting === 'license',
         });
@@ -621,7 +621,7 @@ test.describe('Image info page license', { tag: '@serial' }, () => {
     imageInfoPage,
     settingsApi,
   }) => {
-    await settingsApi.set('image', { enableLicensing: true });
+    await settingsApi.set('media', { enableLicensing: true });
 
     const imageId = await api.content.uploadImage({ isPublic: true });
     const description = `Licensed description ${Date.now()}`;
@@ -657,7 +657,7 @@ test.describe('Image info page license', { tag: '@serial' }, () => {
     imageInfoPage,
     settingsApi,
   }) => {
-    await settingsApi.set('image', { enableLicensing: true });
+    await settingsApi.set('media', { enableLicensing: true });
 
     const imageId = await api.content.uploadImage({ isPublic: false });
     const description = `Held description ${Date.now()}`;

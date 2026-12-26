@@ -20,7 +20,7 @@ final readonly class ResolveLicenseStage implements UploadStageInterface {
   }
 
   public function process(UploadContext $context): UploadContext {
-    if (!$this->configurationProvider->get('image.enableLicensing')) {
+    if (!$this->configurationProvider->get('media.enableLicensing')) {
       return $context;
     }
 

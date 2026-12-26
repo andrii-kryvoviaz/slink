@@ -10,6 +10,7 @@ use Slink\Settings\Domain\ValueObject\AbstractSettingsValueObject;
 use Slink\Settings\Domain\ValueObject\Access\AccessSettings;
 use Slink\Settings\Domain\ValueObject\Customization\CustomizationSettings;
 use Slink\Settings\Domain\ValueObject\Image\ImageSettings;
+use Slink\Settings\Domain\ValueObject\Media\MediaSettings;
 use Slink\Settings\Domain\ValueObject\Share\ShareSettings;
 use Slink\Settings\Domain\ValueObject\Storage\StorageSettings;
 use Slink\Settings\Domain\ValueObject\User\UserSettings;
@@ -41,6 +42,7 @@ final class Settings extends AbstractAggregateRoot {
   private ?StorageSettings $storage = null;
   private ?UserSettings $user = null;
   private ?ImageSettings $image = null;
+  private ?MediaSettings $media = null;
   private ?AccessSettings $access = null;
   private ?ShareSettings $share = null;
   private ?CustomizationSettings $customization = null;
@@ -49,6 +51,7 @@ final class Settings extends AbstractAggregateRoot {
    * @param array<string, mixed>|null $storage
    * @param array<string, mixed>|null $user
    * @param array<string, mixed>|null $image
+   * @param array<string, mixed>|null $media
    * @param array<string, mixed>|null $access
    * @param array<string, mixed>|null $share
    * @param array<string, mixed>|null $customization
@@ -57,6 +60,7 @@ final class Settings extends AbstractAggregateRoot {
     ?array $storage,
     ?array $user,
     ?array $image,
+    ?array $media,
     ?array $access,
     ?array $share,
     ?array $customization,
@@ -66,6 +70,7 @@ final class Settings extends AbstractAggregateRoot {
     $settings->storage = self::hydrateCategory($storage, StorageSettings::fromPayload(...));
     $settings->user = self::hydrateCategory($user, UserSettings::fromPayload(...));
     $settings->image = self::hydrateCategory($image, ImageSettings::fromPayload(...));
+    $settings->media = self::hydrateCategory($media, MediaSettings::fromPayload(...));
     $settings->access = self::hydrateCategory($access, AccessSettings::fromPayload(...));
     $settings->share = self::hydrateCategory($share, ShareSettings::fromPayload(...));
     $settings->customization = self::hydrateCategory($customization, CustomizationSettings::fromPayload(...));

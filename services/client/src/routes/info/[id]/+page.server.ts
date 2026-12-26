@@ -8,7 +8,7 @@ export const load: PageServerLoad = async ({ params, locals, parent }) => {
   const parentData = await parent();
 
   const licensingEnabled =
-    parentData.globalSettings?.image?.enableLicensing ?? false;
+    parentData.globalSettings?.media?.enableLicensing ?? false;
 
   try {
     const image = await locals.api.image.getDetails(params.id);

@@ -49,7 +49,7 @@ export class Preferences {
   }
   get isPublic() {
     return (
-      this.input.forced || this.value['image.defaultVisibility'] === 'public'
+      this.input.forced || this.value['media.defaultVisibility'] === 'public'
     );
   }
   get saving() {
@@ -76,7 +76,7 @@ export class Preferences {
     if (this.input.forced || this.saving) return;
     try {
       await this.update({
-        'image.defaultVisibility': this.isPublic ? 'private' : 'public',
+        'media.defaultVisibility': this.isPublic ? 'private' : 'public',
       });
     } catch {}
   }

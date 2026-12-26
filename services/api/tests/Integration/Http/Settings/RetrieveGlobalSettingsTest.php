@@ -12,10 +12,11 @@ use Slink\Settings\Domain\Enum\SettingCategory;
 use Slink\Settings\Domain\Repository\SettingsRepositoryInterface;
 use Tests\Integration\Http\HttpTestCase;
 
+#[Group('sc-1227')]
 final class RetrieveGlobalSettingsTest extends HttpTestCase {
   #[Test]
-  public function itReturnsDefaultAllowedFormatsWhenStoredImageSettingsPredateThem(): void {
-    $this->seedLegacyImageSettings();
+  public function itReturnsDefaultAllowedFormatsWhenStoredMediaSettingsPredateThem(): void {
+    $this->seedSettingsWithoutAllowedFormats();
 
     $adminId = $this->createUser('admin@example.com', 'admin', self::PASSWORD);
     $this->grantAdmin($adminId);
@@ -32,12 +33,12 @@ final class RetrieveGlobalSettingsTest extends HttpTestCase {
     $response = $this->client->getResponse();
     self::assertSame(200, $response->getStatusCode(), (string) $response->getContent());
 
-    /** @var array{image?: array<string, mixed>} $payload */
+    /** @var array{media?: array<string, mixed>, image?: array<string, mixed>} $payload */
     $payload = \json_decode((string) $response->getContent(), true, 512, JSON_THROW_ON_ERROR);
 
-    self::assertArrayHasKey('image', $payload);
-    self::assertSame('10M', $payload['image']['maxSize'] ?? null);
-    self::assertSame(-1, $payload['image']['allowedFormats'] ?? null);
+    self::assertSame('10M', $payload['media']['maxSize'] ?? null);
+    self::assertSame(-1, $payload['media']['allowedFormats'] ?? null);
+    self::assertSame(71, $payload['image']['compressionQuality'] ?? null);
   }
 
   #[Test]
@@ -145,16 +146,18 @@ final class RetrieveGlobalSettingsTest extends HttpTestCase {
     $entityManager->flush();
   }
 
-  private function seedLegacyImageSettings(): void {
+  private function seedSettingsWithoutAllowedFormats(): void {
     /** @var SettingsRepositoryInterface $repository */
     $repository = static::getContainer()->get(SettingsRepositoryInterface::class);
 
     $repository->setBulk([
-      'image.maxSize' => '10M',
+      'media.maxSize' => '10M',
+      'media.allowOnlyPublicMedia' => false,
+      'media.enableDeduplication' => true,
+    ], SettingCategory::from('media'));
+    $repository->setBulk([
       'image.stripExifMetadata' => true,
       'image.compressionQuality' => 71,
-      'image.allowOnlyPublicImages' => false,
-      'image.enableDeduplication' => true,
     ], SettingCategory::Image);
 
     /** @var EntityManagerInterface $entityManager */

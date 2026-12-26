@@ -11,9 +11,9 @@ import { BasePage } from './BasePage';
 export class ImageSettingsPage extends BasePage {
   static readonly URL = '/admin/settings/image';
 
-  readonly maxSizeInput = this.page.locator('input[name="imageMaxSize"]');
+  readonly maxSizeInput = this.page.locator('input[name$="MaxSize"]');
   readonly onlyPublicSwitch = this.page.locator(
-    'xpath=//input[@name="imageAllowOnlyPublicImages"]/preceding-sibling::*[@role="switch"][1]',
+    'xpath=//input[contains(@name, "AllowOnlyPublic")]/preceding-sibling::*[@role="switch"][1]',
   );
   readonly onlyPublicNotice = this.page.getByText(
     'New uploads are added to Explore automatically, and their owners cannot remove them. Images that are already private stay private until their owner publishes them.',

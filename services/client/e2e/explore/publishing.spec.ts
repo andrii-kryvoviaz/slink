@@ -18,7 +18,7 @@ test.describe(
     let api: ApiClient;
 
     test.beforeEach(async ({ browser, settingsApi }) => {
-      await settingsApi.set('image', { allowOnlyPublicImages: false });
+      await settingsApi.set('media', { allowOnlyPublicMedia: false });
       const account = unique('only');
       api = await provisionUser(account);
       context = await signInContext(browser, account);
@@ -33,7 +33,7 @@ test.describe(
       settingsApi,
     }) => {
       const image = await api.content.uploadImage({ isPublic: false });
-      await settingsApi.set('image', { allowOnlyPublicImages: true });
+      await settingsApi.set('media', { allowOnlyPublicMedia: true });
       const info = new ImageInfoPage(page);
 
       await info.goto(image);
@@ -67,7 +67,7 @@ test.describe(
         api.content.uploadImage({ isPublic: true }),
         api.content.uploadImage({ isPublic: false }),
       ]);
-      await settingsApi.set('image', { allowOnlyPublicImages: true });
+      await settingsApi.set('media', { allowOnlyPublicMedia: true });
       const history = new HistoryPage(page);
       await history.useGridView();
       await history.goto();
@@ -94,7 +94,7 @@ test(
   'the image settings explain what Allow Only Public Images does while it is on',
   { tag: ['@serial', '@sc-1720'] },
   async ({ page, settingsApi }) => {
-    await settingsApi.set('image', { allowOnlyPublicImages: false });
+    await settingsApi.set('media', { allowOnlyPublicMedia: false });
     const settings = new ImageSettingsPage(page);
     await settings.goto();
     await expect(settings.onlyPublicSwitch).toHaveAttribute(

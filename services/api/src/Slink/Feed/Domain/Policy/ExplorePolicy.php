@@ -18,7 +18,7 @@ final readonly class ExplorePolicy {
   }
 
   public function admission(): Admission {
-    if ($this->configurationProvider->get('image.allowOnlyPublicImages')) {
+    if ($this->configurationProvider->get('media.allowOnlyPublicMedia')) {
       return Admission::Automatic;
     }
 

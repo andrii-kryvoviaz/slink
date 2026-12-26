@@ -59,13 +59,15 @@ trait DrivesExplore {
   }
 
   private function allowOnlyPublicImages(bool $enabled = true): void {
-    $this->saveSettings('image', [
+    $this->saveSettings('media', [
       'maxSize' => '15M',
       'allowedFormats' => MediaFormat::Png->bit(),
+      'allowOnlyPublicMedia' => $enabled,
+      'enableDeduplication' => false,
+    ]);
+    $this->saveSettings('image', [
       'stripExifMetadata' => true,
       'compressionQuality' => 80,
-      'allowOnlyPublicImages' => $enabled,
-      'enableDeduplication' => false,
     ]);
   }
 

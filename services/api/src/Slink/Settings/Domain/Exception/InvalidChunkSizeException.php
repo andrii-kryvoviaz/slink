@@ -12,6 +12,6 @@ class InvalidChunkSizeException extends SpecificationException {
   }
 
   function getProperty(): string {
-    return 'image.chunkSize';
+    return 'media.chunkSize';
   }
 }

@@ -10,6 +10,7 @@ use Tests\Integration\Console\Boot\RollsBackToPreviousRelease;
 use Tests\Integration\Http\HttpTestCase;
 
 #[Group('sc-1181')]
+#[Group('sc-1227')]
 final class SettingsStoreUpgradeTest extends HttpTestCase {
   use ReloadsSettings;
   use RollsBackToPreviousRelease;
@@ -24,7 +25,8 @@ final class SettingsStoreUpgradeTest extends HttpTestCase {
 
     $this->adminToken = $this->bootAdmin();
     $this->collectionId = $this->createCollection($this->adminToken);
-    $this->saveSettings('image', ['maxSize' => '7M', 'compressionQuality' => 66]);
+    $this->saveSettings('media', ['maxSize' => '7M']);
+    $this->saveSettings('image', ['compressionQuality' => 66]);
     $this->saveSettings('access', [
       'allowGuestUploads' => true,
       'allowUnauthenticatedAccess' => false,
@@ -52,7 +54,7 @@ final class SettingsStoreUpgradeTest extends HttpTestCase {
   public function settingsSavedBeforeTheUpgradeLoadUnchangedFromTheirRows(): void {
     $settings = $this->reloadSettings();
 
-    self::assertSame('7M', $settings->get('image.maxSize'));
+    self::assertSame('7M', $settings->get('media.maxSize'));
     self::assertSame(66, $settings->get('image.compressionQuality'));
     self::assertTrue($settings->get('access.allowGuestUploads'));
     self::assertSame('s3', $settings->get('storage.provider'));
@@ -65,7 +67,7 @@ final class SettingsStoreUpgradeTest extends HttpTestCase {
 
     $settings = $this->reloadSettings();
     self::assertSame(12, $settings->get('share.shortUrlLength'));
-    self::assertSame('7M', $settings->get('image.maxSize'));
+    self::assertSame('7M', $settings->get('media.maxSize'));
     self::assertSame(self::S3_SECRET, $this->decryptedRow('storage.adapter.s3.secret'));
   }
 

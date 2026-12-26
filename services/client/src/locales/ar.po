@@ -1333,15 +1333,11 @@ msgstr "WEBP (موصى به)"
 msgid "Image Settings"
 msgstr "إعدادات الصور"
 
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
-msgid "Configure image upload limits and processing options"
-msgstr "اضبط حدود رفع الصور وخيارات المعالجة"
-
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "Maximum Image Size"
 msgstr "الحد الأقصى لحجم الصورة"
 
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "Set the maximum size limit for image uploads"
 msgstr "حدّد الحد الأقصى لحجم الصور المرفوعة"
 
@@ -1353,19 +1349,19 @@ msgstr "إزالة بيانات EXIF الوصفية"
 msgid "Automatically remove metadata from uploaded images for privacy"
 msgstr "إزالة البيانات الوصفية تلقائيًا من الصور المرفوعة حفاظًا على الخصوصية"
 
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "Allow Only Public Images"
 msgstr "السماح بالصور العامة فقط"
 
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "Enable Image Deduplication"
 msgstr "تفعيل منع تكرار الصور"
 
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "Detect and reject duplicate images during upload"
 msgstr "اكتشاف الصور المكررة ورفضها أثناء الرفع"
 
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "Only applies to new uploads. Existing images are not affected."
 msgstr "ينطبق على الصور المرفوعة الجديدة فقط. لا تتأثر الصور الحالية."
 
@@ -1414,11 +1410,11 @@ msgstr "معالجة الصور المتحركة تستهلك المعالج ب�
 msgid "Converting to {0} will result in loss of animation."
 msgstr "التحويل إلى {0} سيؤدي إلى فقدان الحركة."
 
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "Enable Licensing"
 msgstr "تفعيل الترخيص"
 
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "Allow users to set licenses on their images (Creative Commons, etc.)"
 msgstr "السماح للمستخدمين بتعيين تراخيص لصورهم (Creative Commons وغيرها)"
 
@@ -2520,7 +2516,7 @@ msgstr "اضبط مزوّدي التخزين وإدارة ذاكرة التخز�
 msgid "Visibility Options"
 msgstr "خيارات الظهور"
 
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
 #: src/lib/settings/themes.svelte.ts
 #: src/routes/help/faq/+page.svelte
 msgid "Default"
@@ -4211,11 +4207,11 @@ msgstr "فشل الرفع: انتهت صلاحية جلسة الرفع"
 msgid "Provider actions"
 msgstr "إجراءات المزوّد"
 
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "Upload Chunk Size"
 msgstr "حجم جزء الرفع"
 
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "Size of each upload chunk. Smaller chunks improve resumability on slow connections"
 msgstr "حجم كل جزء من أجزاء الرفع. الأجزاء الأصغر تحسّن إمكانية استئناف الرفع على الاتصالات البطيئة"
 
@@ -4497,15 +4493,15 @@ msgstr "فشل إنشاء المجموعة"
 msgid "Copy link options"
 msgstr "خيارات نسخ الرابط"
 
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "Allowed Upload Formats"
 msgstr "صيغ الرفع المسموح بها"
 
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "Choose which media formats users may upload. At least one format is required."
 msgstr "اختر صيغ الوسائط التي يمكن للمستخدمين رفعها. يلزم اختيار صيغة واحدة على الأقل."
 
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "Allowed upload formats"
 msgstr "صيغ الرفع المسموح بها"
 
@@ -5236,7 +5232,7 @@ msgstr "سجّل الدخول لدى المزوّد، ثم حاول مرة أخ�
 msgid "Access wasn't granted. Please try again and allow access."
 msgstr "لم يُمنح الإذن بالوصول. يُرجى المحاولة مرة أخرى والسماح بالوصول."
 
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "New uploads are added to Explore automatically, and their owners cannot remove them. Images that are already private stay private until their owner publishes them."
 msgstr "تُضاف الملفات المرفوعة الجديدة إلى «استكشاف» تلقائيًا، ولا يمكن لأصحابها إزالتها. تبقى الصور الخاصة حاليًا خاصة إلى أن ينشرها أصحابها."
 
@@ -5276,3 +5272,15 @@ msgstr "يوجد بالفعل حساب بالبريد الإلكتروني {0}"
 #: src/routes/profile/(auth)/sso/link/[id]/+page.svelte
 msgid "If you don't know it, ask an administrator to reset it."
 msgstr "إذا كنت لا تعرفها، فاطلب من أحد المشرفين إعادة تعيينها."
+
+#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+msgid "Configure image processing options"
+msgstr "اضبط خيارات معالجة الصور"
+
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
+msgid "Media Settings"
+msgstr "إعدادات الوسائط"
+
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
+msgid "Configure upload limits, allowed formats and licensing for media"
+msgstr "اضبط حدود رفع الوسائط والصيغ المسموح بها والترخيص"

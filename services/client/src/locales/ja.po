@@ -1333,15 +1333,11 @@ msgstr "WEBP（推奨）"
 msgid "Image Settings"
 msgstr "画像設定"
 
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
-msgid "Configure image upload limits and processing options"
-msgstr "画像のアップロード制限と処理オプションを設定"
-
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "Maximum Image Size"
 msgstr "画像の最大サイズ"
 
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "Set the maximum size limit for image uploads"
 msgstr "画像アップロードの最大サイズ制限を設定"
 
@@ -1353,19 +1349,19 @@ msgstr "EXIFメタデータを除去"
 msgid "Automatically remove metadata from uploaded images for privacy"
 msgstr "プライバシー保護のため、アップロードされた画像からメタデータを自動的に除去します"
 
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "Allow Only Public Images"
 msgstr "公開画像のみ許可"
 
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "Enable Image Deduplication"
 msgstr "画像の重複排除を有効化"
 
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "Detect and reject duplicate images during upload"
 msgstr "アップロード時に重複画像を検出して拒否します"
 
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "Only applies to new uploads. Existing images are not affected."
 msgstr "新規アップロードにのみ適用されます。既存の画像には影響しません。"
 
@@ -1414,11 +1410,11 @@ msgstr "アニメーション画像の処理はCPU負荷が高く、アップロ
 msgid "Converting to {0} will result in loss of animation."
 msgstr "{0}に変換すると、アニメーションが失われます。"
 
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "Enable Licensing"
 msgstr "ライセンス機能を有効化"
 
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "Allow users to set licenses on their images (Creative Commons, etc.)"
 msgstr "ユーザーが画像にライセンス（Creative Commonsなど）を設定できるようにする"
 
@@ -2520,7 +2516,7 @@ msgstr "ストレージプロバイダーとキャッシュ管理を設定"
 msgid "Visibility Options"
 msgstr "公開設定オプション"
 
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
 #: src/lib/settings/themes.svelte.ts
 #: src/routes/help/faq/+page.svelte
 msgid "Default"
@@ -4141,11 +4137,11 @@ msgstr "アップロードに失敗しました: アップロードセッショ�
 msgid "Provider actions"
 msgstr "プロバイダーの操作"
 
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "Upload Chunk Size"
 msgstr "アップロードチャンクサイズ"
 
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "Size of each upload chunk. Smaller chunks improve resumability on slow connections"
 msgstr "アップロードチャンク1つあたりのサイズ。チャンクを小さくすると、低速回線での再開性が向上します"
 
@@ -4422,15 +4418,15 @@ msgstr "コレクションの作成に失敗しました"
 msgid "Copy link options"
 msgstr "リンクコピーのオプション"
 
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "Allowed Upload Formats"
 msgstr "許可するアップロードフォーマット"
 
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "Choose which media formats users may upload. At least one format is required."
 msgstr "ユーザーがアップロードできるメディアフォーマットを選択してください。少なくとも1つのフォーマットが必要です。"
 
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "Allowed upload formats"
 msgstr "許可されたアップロード形式"
 
@@ -5091,7 +5087,7 @@ msgstr "プロバイダーにサインインしてから、もう一度お試し
 msgid "Access wasn't granted. Please try again and allow access."
 msgstr "アクセスが許可されませんでした。もう一度お試しのうえ、アクセスを許可してください。"
 
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "New uploads are added to Explore automatically, and their owners cannot remove them. Images that are already private stay private until their owner publishes them."
 msgstr "新しいアップロードは自動的に「探索」に追加され、所有者は削除できません。すでに非公開の画像は、所有者が公開するまで非公開のままです。"
 
@@ -5126,3 +5122,15 @@ msgstr "メールアドレス {0} のアカウントは既に存在します"
 #: src/routes/profile/(auth)/sso/link/[id]/+page.svelte
 msgid "If you don't know it, ask an administrator to reset it."
 msgstr "パスワードがわからない場合は、管理者にリセットを依頼してください。"
+
+#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+msgid "Configure image processing options"
+msgstr "画像の処理オプションを設定"
+
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
+msgid "Media Settings"
+msgstr "メディア設定"
+
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
+msgid "Configure upload limits, allowed formats and licensing for media"
+msgstr "メディアのアップロード制限、許可する形式、ライセンスを設定"

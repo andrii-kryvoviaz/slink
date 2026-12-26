@@ -12,6 +12,7 @@ enum SettingCategory: string {
   
   case User = 'user';
   case Image = 'image';
+  case Media = 'media';
   case Storage = 'storage';
   case Access = 'access';
   case Share = 'share';

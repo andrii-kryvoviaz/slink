@@ -1333,15 +1333,11 @@ msgstr "WEBP (zalecany)"
 msgid "Image Settings"
 msgstr "Ustawienia obrazów"
 
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
-msgid "Configure image upload limits and processing options"
-msgstr "Skonfiguruj limity przesyłania obrazów i opcje przetwarzania"
-
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "Maximum Image Size"
 msgstr "Maksymalny rozmiar obrazu"
 
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "Set the maximum size limit for image uploads"
 msgstr "Ustaw maksymalny limit rozmiaru dla przesyłanych obrazów"
 
@@ -1353,19 +1349,19 @@ msgstr "Usuń metadane EXIF"
 msgid "Automatically remove metadata from uploaded images for privacy"
 msgstr "Automatycznie usuwa metadane z przesyłanych obrazów w celu ochrony prywatności"
 
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "Allow Only Public Images"
 msgstr "Zezwalaj tylko na publiczne obrazy"
 
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "Enable Image Deduplication"
 msgstr "Włącz deduplikację obrazów"
 
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "Detect and reject duplicate images during upload"
 msgstr "Wykrywa i odrzuca zduplikowane obrazy podczas przesyłania"
 
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "Only applies to new uploads. Existing images are not affected."
 msgstr "Dotyczy tylko nowych przesłań. Istniejące obrazy nie są objęte tą opcją."
 
@@ -1414,11 +1410,11 @@ msgstr "Przetwarzanie animowanych obrazów jest zasobochłonne i może spowolni�
 msgid "Converting to {0} will result in loss of animation."
 msgstr "Konwersja do {0} spowoduje utratę animacji."
 
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "Enable Licensing"
 msgstr "Włącz licencjonowanie"
 
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "Allow users to set licenses on their images (Creative Commons, etc.)"
 msgstr "Zezwól użytkownikom na ustawianie licencji dla swoich obrazów (Creative Commons itp.)"
 
@@ -2520,7 +2516,7 @@ msgstr "Skonfiguruj dostawców pamięci masowej i zarządzanie pamięcią podrę
 msgid "Visibility Options"
 msgstr "Opcje widoczności"
 
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
 #: src/lib/settings/themes.svelte.ts
 #: src/routes/help/faq/+page.svelte
 msgid "Default"
@@ -4183,11 +4179,11 @@ msgstr "Przesyłanie nie powiodło się: sesja przesyłania wygasła"
 msgid "Provider actions"
 msgstr "Akcje dostawcy"
 
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "Upload Chunk Size"
 msgstr "Rozmiar fragmentu przesyłania"
 
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "Size of each upload chunk. Smaller chunks improve resumability on slow connections"
 msgstr "Rozmiar każdego fragmentu przesyłania. Mniejsze fragmenty ułatwiają wznawianie przy wolnych połączeniach."
 
@@ -4467,15 +4463,15 @@ msgstr "Nie udało się utworzyć kolekcji"
 msgid "Copy link options"
 msgstr "Opcje kopiowania linku"
 
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "Allowed Upload Formats"
 msgstr "Dozwolone formaty przesyłania"
 
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "Choose which media formats users may upload. At least one format is required."
 msgstr "Wybierz, jakie formaty multimediów mogą przesyłać użytkownicy. Wymagany jest co najmniej jeden format."
 
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "Allowed upload formats"
 msgstr "Dozwolone formaty przesyłania"
 
@@ -5178,7 +5174,7 @@ msgstr "Zaloguj się u dostawcy, a następnie spróbuj ponownie."
 msgid "Access wasn't granted. Please try again and allow access."
 msgstr "Nie udzielono dostępu. Spróbuj ponownie i zezwól na dostęp."
 
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "New uploads are added to Explore automatically, and their owners cannot remove them. Images that are already private stay private until their owner publishes them."
 msgstr "Nowe przesłane pliki są automatycznie dodawane do sekcji Odkrywaj, a ich właściciele nie mogą ich usunąć. Obrazy, które są już prywatne, pozostają prywatne, dopóki właściciel ich nie opublikuje."
 
@@ -5216,3 +5212,15 @@ msgstr "Konto z adresem e-mail {0} już istnieje"
 #: src/routes/profile/(auth)/sso/link/[id]/+page.svelte
 msgid "If you don't know it, ask an administrator to reset it."
 msgstr "Jeśli go nie znasz, poproś administratora o jego zresetowanie."
+
+#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+msgid "Configure image processing options"
+msgstr "Skonfiguruj opcje przetwarzania obrazów"
+
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
+msgid "Media Settings"
+msgstr "Ustawienia multimediów"
+
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
+msgid "Configure upload limits, allowed formats and licensing for media"
+msgstr "Skonfiguruj limity przesyłania, dozwolone formaty i licencjonowanie multimediów"

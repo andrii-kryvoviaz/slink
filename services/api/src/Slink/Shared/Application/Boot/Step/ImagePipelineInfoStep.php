@@ -43,8 +43,8 @@ final readonly class ImagePipelineInfoStep implements BootStepInterface {
       $rows[] = ['Convert Animated Images', $this->boolLabel('image.convertAnimatedImages')];
     }
 
-    $rows[] = ['Image Deduplication', $this->boolLabel('image.enableDeduplication')];
-    $rows[] = ['Image Licensing', $this->boolLabel('image.enableLicensing')];
+    $rows[] = ['Image Deduplication', $this->boolLabel('media.enableDeduplication')];
+    $rows[] = ['Image Licensing', $this->boolLabel('media.enableLicensing')];
     $rows[] = ['Restrict to Public Images', $this->toggleLabel($this->explore->admission() === Admission::Automatic)];
 
     return BootResult::settings($rows);

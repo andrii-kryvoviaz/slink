@@ -37,6 +37,7 @@ final class SettingsStore extends AbstractViewBackedStore implements SettingStor
       $this->category($rows, 'storage'),
       $this->category($rows, 'user'),
       $this->category($rows, 'image'),
+      $this->category($rows, 'media'),
       $this->category($rows, 'access'),
       $this->category($rows, 'share'),
       $this->category($rows, 'customization'),

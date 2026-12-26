@@ -1333,15 +1333,11 @@ msgstr "WEBP（推荐）"
 msgid "Image Settings"
 msgstr "图像设置"
 
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
-msgid "Configure image upload limits and processing options"
-msgstr "配置图片上传限制和处理选项"
-
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "Maximum Image Size"
 msgstr "图片最大尺寸"
 
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "Set the maximum size limit for image uploads"
 msgstr "设置图片上传的最大值"
 
@@ -1353,19 +1349,19 @@ msgstr "移除 EXIF 元数据"
 msgid "Automatically remove metadata from uploaded images for privacy"
 msgstr "为保护隐私，自动移除上传图片中的元数据"
 
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "Allow Only Public Images"
 msgstr "仅允许公开图片"
 
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "Enable Image Deduplication"
 msgstr "启用图片去重"
 
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "Detect and reject duplicate images during upload"
 msgstr "上传时检测并拒绝重复图片"
 
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "Only applies to new uploads. Existing images are not affected."
 msgstr "仅对新上传生效，已有图片不受影响。"
 
@@ -1414,11 +1410,11 @@ msgstr "处理动态图片会占用较多 CPU，可能导致上传变慢。"
 msgid "Converting to {0} will result in loss of animation."
 msgstr "转换为 {0} 会导致动画丢失。"
 
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "Enable Licensing"
 msgstr "启用授权许可"
 
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "Allow users to set licenses on their images (Creative Commons, etc.)"
 msgstr "允许用户为图片设置许可（如 Creative Commons）"
 
@@ -2520,7 +2516,7 @@ msgstr "配置存储提供方与缓存管理"
 msgid "Visibility Options"
 msgstr "可见性选项"
 
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
 #: src/lib/settings/themes.svelte.ts
 #: src/routes/help/faq/+page.svelte
 msgid "Default"
@@ -4141,11 +4137,11 @@ msgstr "上传失败：上传会话已过期"
 msgid "Provider actions"
 msgstr "提供商操作"
 
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "Upload Chunk Size"
 msgstr "上传分块大小"
 
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "Size of each upload chunk. Smaller chunks improve resumability on slow connections"
 msgstr "每个上传分块的大小。较小的分块可在慢速连接下提升断点续传能力。"
 
@@ -4422,15 +4418,15 @@ msgstr "创建合集失败"
 msgid "Copy link options"
 msgstr "复制链接选项"
 
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "Allowed Upload Formats"
 msgstr "允许的上传格式"
 
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "Choose which media formats users may upload. At least one format is required."
 msgstr "选择用户可上传的媒体格式。至少需要一种格式。"
 
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "Allowed upload formats"
 msgstr "允许的上传格式"
 
@@ -5091,7 +5087,7 @@ msgstr "请先登录身份提供方，然后重试。"
 msgid "Access wasn't granted. Please try again and allow access."
 msgstr "未授予访问权限，请重试并允许访问。"
 
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "New uploads are added to Explore automatically, and their owners cannot remove them. Images that are already private stay private until their owner publishes them."
 msgstr "新上传的内容会自动添加到“发现”，所有者无法将其移除。已经设为私密的图片保持私密，直到所有者将其发布。"
 
@@ -5126,3 +5122,15 @@ msgstr "邮箱为 {0} 的账号已存在"
 #: src/routes/profile/(auth)/sso/link/[id]/+page.svelte
 msgid "If you don't know it, ask an administrator to reset it."
 msgstr "如果你不知道密码，请联系管理员重置。"
+
+#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+msgid "Configure image processing options"
+msgstr "配置图片处理选项"
+
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
+msgid "Media Settings"
+msgstr "媒体设置"
+
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
+msgid "Configure upload limits, allowed formats and licensing for media"
+msgstr "配置媒体的上传限制、允许的格式和许可"

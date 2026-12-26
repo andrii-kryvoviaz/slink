@@ -4,11 +4,14 @@ declare(strict_types=1);
 
 namespace Tests\Integration\Http\Upload;
 
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\TestWith;
 use Slink\Media\Domain\Enum\MediaFormat;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Tests\Integration\Http\HttpTestCase;
 
+#[Group('sc-1227')]
 final class UploadValidationTest extends HttpTestCase {
   private string $token = '';
 
@@ -119,10 +122,23 @@ final class UploadValidationTest extends HttpTestCase {
     self::assertSame(422, $this->upload($file));
   }
 
+  /**
+   * @param list<int> $expected
+   */
+  #[Test]
+  #[TestWith(['1M', [413, 422]])]
+  #[TestWith(['2M', [200, 201]])]
+  public function theMediaMaxSizeDecidesWhetherAnUploadIsAccepted(string $maxSize, array $expected): void {
+    $this->token = $this->actor('owner');
+    $this->saveSettings('media', ['maxSize' => $maxSize]);
+
+    self::assertContains($this->upload($this->oversizedPng(1536 * 1024)), $expected);
+  }
+
   #[Test]
   public function disallowedFormatIsRejectedWhenAllowedFormatsRestricted(): void {
     $this->token = $this->actor('owner');
-    $this->saveSettings('image', ['maxSize' => '5M', 'allowedFormats' => MediaFormat::Png->bit()]);
+    $this->saveSettings('media', ['maxSize' => '5M', 'allowedFormats' => MediaFormat::Png->bit()]);
 
     self::assertSame(422, $this->upload($this->sampleGif()));
   }
@@ -130,7 +146,7 @@ final class UploadValidationTest extends HttpTestCase {
   #[Test]
   public function allowedFormatPassesWhenAllowedFormatsRestricted(): void {
     $this->token = $this->actor('owner');
-    $this->saveSettings('image', ['maxSize' => '5M', 'allowedFormats' => MediaFormat::Png->bit()]);
+    $this->saveSettings('media', ['maxSize' => '5M', 'allowedFormats' => MediaFormat::Png->bit()]);
 
     self::assertContains($this->upload($this->sampleImage()), [200, 201]);
   }

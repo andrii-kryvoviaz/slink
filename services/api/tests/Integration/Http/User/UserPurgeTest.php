@@ -22,6 +22,7 @@ use Tests\Integration\Http\Double\StubOAuthAdapter;
 use Tests\Integration\Http\HttpTestCase;
 
 #[Group('sc-1222')]
+#[Group('sc-1227')]
 final class UserPurgeTest extends HttpTestCase {
   private string $adminToken = '';
 
@@ -371,7 +372,7 @@ final class UserPurgeTest extends HttpTestCase {
       '/api/user/preferences',
       $memberToken,
       ['CONTENT_TYPE' => 'application/json'],
-      \json_encode(['image.defaultVisibility' => 'private'], JSON_THROW_ON_ERROR),
+      \json_encode(['media.defaultVisibility' => 'private'], JSON_THROW_ON_ERROR),
     );
     self::assertContains($preferencesUpdate, [200, 204], 'Update preferences failed: ' . (string) $this->client->getResponse()->getContent());
 
@@ -406,7 +407,7 @@ final class UserPurgeTest extends HttpTestCase {
 
     self::assertSame(200, $this->apiRequest('GET', '/api/user/preferences', $freshToken));
     $preferences = $this->responsePayload();
-    self::assertArrayNotHasKey('image.defaultVisibility', $preferences['data'] ?? []);
+    self::assertArrayNotHasKey('media.defaultVisibility', $preferences['data'] ?? []);
   }
 
   #[Test]

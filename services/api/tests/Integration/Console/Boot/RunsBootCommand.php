@@ -23,9 +23,11 @@ trait RunsBootCommand {
 
   /** @return array{int, string} */
   private function bootResult(): array {
-    $metadata = $this->createStub(ProjectMetadataExtractor::class);
-    $metadata->method('version')->willReturn('test');
-    static::getContainer()->set(ProjectMetadataExtractor::class, $metadata);
+    if (!static::getContainer()->initialized(ProjectMetadataExtractor::class)) {
+      $metadata = $this->createStub(ProjectMetadataExtractor::class);
+      $metadata->method('version')->willReturn('test');
+      static::getContainer()->set(ProjectMetadataExtractor::class, $metadata);
+    }
 
     $environment = getenv('APP_ENV');
     $debug = getenv('APP_DEBUG');

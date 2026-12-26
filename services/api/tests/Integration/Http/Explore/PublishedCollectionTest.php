@@ -13,6 +13,7 @@ use Tests\Integration\Http\DrivesFeeds;
 use Tests\Integration\Http\Voter\AccessTestCase;
 
 #[Group('sc-1723')]
+#[Group('sc-1227')]
 final class PublishedCollectionTest extends AccessTestCase {
   use DrivesContracts;
   use DrivesExplore;
@@ -235,7 +236,7 @@ final class PublishedCollectionTest extends AccessTestCase {
     } else {
       $this->database();
       $this->assertSucceeded(
-        $this->sendJson('PATCH', '/api/user/preferences', $this->ownerToken, ['image.defaultVisibility' => 'public']),
+        $this->sendJson('PATCH', '/api/user/preferences', $this->ownerToken, ['media.defaultVisibility' => 'public']),
       );
     }
 

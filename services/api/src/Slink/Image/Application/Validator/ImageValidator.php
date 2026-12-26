@@ -29,8 +29,8 @@ final class ImageValidator extends BaseImageValidator {
    */
   #[\Override]
   public function validate(mixed $value, Constraint $constraint): void {
-    $constraint->maxSize = $this->configurationProvider->get('image.maxSize');
-    $constraint->mimeTypes = MediaFormat::resolveMimeTypes((int) $this->configurationProvider->get('image.allowedFormats'));
+    $constraint->maxSize = $this->configurationProvider->get('media.maxSize');
+    $constraint->mimeTypes = MediaFormat::resolveMimeTypes((int) $this->configurationProvider->get('media.allowedFormats'));
 
     parent::validate($value, $constraint);
   }

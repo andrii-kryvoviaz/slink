@@ -10,13 +10,13 @@ test(
   'server-rendered upload defaults follow each authenticated account',
   { tag: '@serial' },
   async ({ browser, signIn, baseURL, settingsApi }) => {
-    await settingsApi.set('image', { allowOnlyPublicImages: false });
+    await settingsApi.set('media', { allowOnlyPublicMedia: false });
     const sessions = await Promise.all(
       (['public', 'private'] as const).map(async (visibility) => {
         const account = unique('visibility');
         const api = await provisionUser(account);
         await api.preferences.updatePreferences({
-          'image.defaultVisibility': visibility,
+          'media.defaultVisibility': visibility,
         });
         const signed = await signIn(account);
         const context = await browser.newContext({

@@ -13,6 +13,7 @@ use Tests\Support\AccessSeams;
 use Tests\Support\VisibilitySeams;
 
 #[Group('sc-1716')]
+#[Group('sc-1227')]
 final class AdmissionTest extends TestCase {
   use AccessSeams;
   use VisibilitySeams;
@@ -26,6 +27,14 @@ final class AdmissionTest extends TestCase {
 
   #[Test]
   public function theExplorePolicyIsTheOnlyReaderOfTheSettingOutsideTheSettingsModule(): void {
+    self::assertSame(['ExplorePolicy.php'], self::sourcesNaming('allowOnlyPublicMedia'));
+    self::assertSame([], self::sourcesNaming('allowOnlyPublicImages'));
+  }
+
+  /**
+   * @return list<string>
+   */
+  private static function sourcesNaming(string $setting): array {
     $root = \dirname(__DIR__, 4) . '/src';
     $files = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($root, \FilesystemIterator::SKIP_DOTS));
     $readers = [];
@@ -36,12 +45,16 @@ final class AdmissionTest extends TestCase {
         continue;
       }
 
-      if (\str_contains((string) \file_get_contents($file->getPathname()), 'allowOnlyPublicImages')) {
+      if (\str_contains($file->getPathname(), '/DataMigrations/')) {
+        continue;
+      }
+
+      if (\str_contains((string) \file_get_contents($file->getPathname()), $setting)) {
         $readers[] = $file->getFilename();
       }
     }
 
-    self::assertSame(['ExplorePolicy.php'], $readers);
+    return $readers;
   }
 
   private static function admission(string $case): mixed {
@@ -50,7 +63,7 @@ final class AdmissionTest extends TestCase {
 
   private function admittedBy(string $policy, bool $enabled): mixed {
     $settings = $this->createStub(ConfigurationProviderInterface::class);
-    $settings->method('get')->willReturnMap([['image.allowOnlyPublicImages', $enabled]]);
+    $settings->method('get')->willReturnMap([['media.allowOnlyPublicMedia', $enabled]]);
 
     return self::ask(self::assembled(self::classIn('Feed', $policy), $settings));
   }

@@ -1333,15 +1333,11 @@ msgstr "WEBP (Consigliato)"
 msgid "Image Settings"
 msgstr "Impostazioni immagine"
 
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
-msgid "Configure image upload limits and processing options"
-msgstr "Configura i limiti di caricamento e le opzioni di elaborazione delle immagini"
-
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "Maximum Image Size"
 msgstr "Dimensione massima immagine"
 
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "Set the maximum size limit for image uploads"
 msgstr "Imposta il limite massimo di dimensione per i caricamenti di immagini"
 
@@ -1353,19 +1349,19 @@ msgstr "Rimuovi metadati EXIF"
 msgid "Automatically remove metadata from uploaded images for privacy"
 msgstr "Rimuovi automaticamente i metadati dalle immagini caricate per la privacy"
 
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "Allow Only Public Images"
 msgstr "Consenti solo immagini pubbliche"
 
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "Enable Image Deduplication"
 msgstr "Abilita deduplicazione immagini"
 
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "Detect and reject duplicate images during upload"
 msgstr "Rileva e rifiuta le immagini duplicate durante il caricamento"
 
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "Only applies to new uploads. Existing images are not affected."
 msgstr "Si applica solo ai nuovi caricamenti. Le immagini esistenti non sono interessate."
 
@@ -1414,11 +1410,11 @@ msgstr "L'elaborazione di immagini animate è intensiva per la CPU e potrebbe ra
 msgid "Converting to {0} will result in loss of animation."
 msgstr "La conversione in {0} comporterà la perdita dell'animazione."
 
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "Enable Licensing"
 msgstr "Abilita licenze"
 
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "Allow users to set licenses on their images (Creative Commons, etc.)"
 msgstr "Consenti agli utenti di impostare licenze sulle proprie immagini (Creative Commons, ecc.)"
 
@@ -2520,7 +2516,7 @@ msgstr "Configura i provider di archiviazione e la gestione della cache"
 msgid "Visibility Options"
 msgstr "Opzioni di visibilità"
 
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
 #: src/lib/settings/themes.svelte.ts
 #: src/routes/help/faq/+page.svelte
 msgid "Default"
@@ -4155,11 +4151,11 @@ msgstr "Caricamento non riuscito: sessione di caricamento scaduta"
 msgid "Provider actions"
 msgstr "Azioni del provider"
 
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "Upload Chunk Size"
 msgstr "Dimensione dei blocchi di caricamento"
 
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "Size of each upload chunk. Smaller chunks improve resumability on slow connections"
 msgstr "Dimensione di ogni blocco di caricamento. Blocchi più piccoli migliorano la ripresa su connessioni lente"
 
@@ -4437,15 +4433,15 @@ msgstr "Creazione della raccolta non riuscita"
 msgid "Copy link options"
 msgstr "Opzioni di copia del link"
 
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "Allowed Upload Formats"
 msgstr "Formati di caricamento consentiti"
 
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "Choose which media formats users may upload. At least one format is required."
 msgstr "Scegli quali formati multimediali gli utenti possono caricare. È richiesto almeno un formato."
 
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "Allowed upload formats"
 msgstr "Formati di caricamento consentiti"
 
@@ -5127,7 +5123,7 @@ msgstr "Accedi al provider e riprova."
 msgid "Access wasn't granted. Please try again and allow access."
 msgstr "Autorizzazione non concessa. Riprova e consenti l'accesso."
 
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "New uploads are added to Explore automatically, and their owners cannot remove them. Images that are already private stay private until their owner publishes them."
 msgstr "I nuovi caricamenti vengono aggiunti automaticamente a Esplora e i loro proprietari non possono rimuoverli. Le immagini già private restano private finché il proprietario non le pubblica."
 
@@ -5164,3 +5160,15 @@ msgstr "Esiste già un account con l'email {0}"
 #: src/routes/profile/(auth)/sso/link/[id]/+page.svelte
 msgid "If you don't know it, ask an administrator to reset it."
 msgstr "Se non la conosci, chiedi a un amministratore di reimpostarla."
+
+#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+msgid "Configure image processing options"
+msgstr "Configura le opzioni di elaborazione delle immagini"
+
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
+msgid "Media Settings"
+msgstr "Impostazioni contenuti"
+
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
+msgid "Configure upload limits, allowed formats and licensing for media"
+msgstr "Configura i limiti di caricamento, i formati consentiti e le licenze dei contenuti"

@@ -26,9 +26,9 @@ test.describe('Preferences persistence', { tag: '@serial' }, () => {
   test('saves every field through the UI and leaves untouched fields alone', async ({
     settingsApi,
   }) => {
-    await settingsApi.set('image', {
+    await settingsApi.set('media', {
       enableLicensing: true,
-      allowOnlyPublicImages: false,
+      allowOnlyPublicMedia: false,
     });
 
     await preferencesPage.goto();

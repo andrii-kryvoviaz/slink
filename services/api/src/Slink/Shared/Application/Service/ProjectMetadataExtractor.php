@@ -40,7 +40,7 @@ final readonly class ProjectMetadataExtractor {
     return [
       ['Timezone', date_default_timezone_get().' (<comment>'. new \DateTimeImmutable()->format(\DateTimeInterface::W3C).'</>)'],
       ['Storage', $this->configurationProvider->get('storage.provider')],
-      ['Max Upload', $this->configurationProvider->get('image.maxSize')],
+      ['Max Upload', $this->configurationProvider->get('media.maxSize')],
       ['Strip Exif', $this->filterBoolean($this->configurationProvider->get('image.stripExifMetadata'))],
       ['Compression', $this->configurationProvider->get('image.compressionQuality') . '%'],
       ['Sign-Up', $this->filterBoolean($this->configurationProvider->get('user.allowRegistration'), 'Enabled', 'Disabled')],

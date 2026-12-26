@@ -556,7 +556,7 @@ abstract class HttpTestCase extends WebTestCase {
       '/api/user/preferences',
       $token,
       ['CONTENT_TYPE' => 'application/json'],
-      \json_encode(['image.externalUploadAutoPublish' => true], JSON_THROW_ON_ERROR),
+      \json_encode(['media.externalUploadAutoPublish' => true], JSON_THROW_ON_ERROR),
     );
 
     self::assertContains($status, [200, 204], 'Enabling auto-publish failed.');

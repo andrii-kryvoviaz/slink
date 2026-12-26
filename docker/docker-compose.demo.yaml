@@ -11,7 +11,7 @@ services:
       - USER_ALLOW_GUEST_UPLOADS=false
       - USER_ALLOW_UNAUTHENTICATED_ACCESS=true
       - USER_PASSWORD_REQUIREMENTS=3
-      - IMAGE_MAX_SIZE=2M
+      - MEDIA_MAX_SIZE=2M
       - STORAGE_PROVIDER=local
     volumes:
       - demo_data:/app/var/data

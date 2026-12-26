@@ -39,7 +39,7 @@ test.describe(
 
     test.beforeEach(async ({ browser, settingsApi }) => {
       await settingsApi.set('access', { allowUnauthenticatedAccess: true });
-      await settingsApi.set('image', { allowOnlyPublicImages: false });
+      await settingsApi.set('media', { allowOnlyPublicMedia: false });
       account = unique('publisher');
       owner = await provisionUser(account);
       name = `Published ${Date.now()} set`;
@@ -179,7 +179,7 @@ test.describe(
       api,
     }) => {
       await owner.content.setMediaVisibility([id], true);
-      await settingsApi.set('image', { allowOnlyPublicImages: true });
+      await settingsApi.set('media', { allowOnlyPublicMedia: true });
       expect((await api.content.getCollection(id)).status).toBe(200);
 
       await collection.goto(id);

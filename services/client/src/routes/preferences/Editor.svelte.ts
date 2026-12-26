@@ -24,13 +24,13 @@ export class Editor {
   locale: Locale;
   theme: Theme;
   landingPage: LandingPage;
-  visibility: NonNullable<UserPreferencesResponse['image.defaultVisibility']>;
+  visibility: NonNullable<UserPreferencesResponse['media.defaultVisibility']>;
   exifPreference: NonNullable<
     UserPreferencesResponse['image.stripExifMetadataOverride']
   >;
   externalUploadAutoPublish: boolean;
   license: LicenseId;
-  syncToImages = $state(false);
+  syncToMedia = $state(false);
 
   constructor(input: Input) {
     const owner = use(Preferences);
@@ -41,13 +41,13 @@ export class Editor {
       reset: false,
       fallback: () => messages.general.somethingWentWrong,
       start: () => {
-        submitted = this.syncToImages;
+        submitted = this.syncToMedia;
       },
       success: async (result) => {
         const parsed = changes.safeParse(result.preferences);
         if (parsed.success) await owner.commit(parsed.data);
         if (!owner.active) return;
-        if (this.syncToImages === submitted) this.syncToImages = false;
+        if (this.syncToMedia === submitted) this.syncToMedia = false;
         toast.success(messages.preferences.updated);
       },
     });
@@ -57,13 +57,13 @@ export class Editor {
       preferences?.['navigation.landingPage'] ?? LandingPage.Explore,
     );
     this.visibility = $state(
-      preferences?.['image.defaultVisibility'] ?? 'private',
+      preferences?.['media.defaultVisibility'] ?? 'private',
     );
     this.exifPreference = $state(
       preferences?.['image.stripExifMetadataOverride'] ?? 'default',
     );
     this.externalUploadAutoPublish = $state(
-      preferences?.['image.externalUploadAutoPublish'] ?? false,
+      preferences?.['media.externalUploadAutoPublish'] ?? false,
     );
     this.license = $state(
       preferences?.['license.default'] ?? 'all-rights-reserved',

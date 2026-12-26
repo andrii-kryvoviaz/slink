@@ -187,7 +187,7 @@
         {#snippet title()}
           Image Uploads
         {/snippet}
-        {#if !data.uploadPolicy.allowOnlyPublicImages}
+        {#if !data.uploadPolicy.allowOnlyPublicMedia}
           <SettingItem>
             {#snippet label()}
               Default Visibility
@@ -199,7 +199,7 @@
               items={visibilityOptions}
               bind:value={formState.visibility}
               placeholder="Select visibility..."
-              name="image.defaultVisibility"
+              name="media.defaultVisibility"
             />
           </SettingItem>
         {/if}
@@ -227,7 +227,7 @@
             Make uploads from API tools (e.g. ShareX) immediately shareable.
           {/snippet}
           <Switch
-            name="image.externalUploadAutoPublish"
+            name="media.externalUploadAutoPublish"
             bind:checked={formState.externalUploadAutoPublish}
           />
         </SettingItem>
@@ -295,8 +295,8 @@
               Apply this license to all your existing images
             {/snippet}
             <Switch
-              name="license.syncToImages"
-              bind:checked={formState.syncToImages}
+              name="license.syncToMedia"
+              bind:checked={formState.syncToMedia}
             />
           </SettingItem>
         </SettingsSection>

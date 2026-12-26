@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace Tests\Integration\Http\Authorization;
 
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\Integration\Http\HttpTestCase;
 
+#[Group('sc-1227')]
 final class CrossUserWriteTest extends HttpTestCase {
   private string $ownerToken = '';
   private string $otherToken = '';
@@ -80,10 +82,10 @@ final class CrossUserWriteTest extends HttpTestCase {
     $status = $this->apiRequest('GET', '/api/settings', $this->adminToken);
     self::assertSame(200, $status, 'Read settings failed: ' . (string) $this->client->getResponse()->getContent());
 
-    /** @var array{image?: array<string, mixed>} $payload */
+    /** @var array{media?: array<string, mixed>} $payload */
     $payload = $this->responsePayload();
 
-    return $payload['image']['maxSize'] ?? null;
+    return $payload['media']['maxSize'] ?? null;
   }
 
   #[Test]
@@ -98,7 +100,7 @@ final class CrossUserWriteTest extends HttpTestCase {
       '/api/settings',
       $this->otherToken,
       ['CONTENT_TYPE' => 'application/json'],
-      \json_encode(['category' => 'image', 'settings' => ['maxSize' => '7M']], JSON_THROW_ON_ERROR),
+      \json_encode(['category' => 'media', 'settings' => ['maxSize' => '7M']], JSON_THROW_ON_ERROR),
     ), (string) $this->client->getResponse()->getContent());
 
     self::assertSame($before, $this->maxSize());

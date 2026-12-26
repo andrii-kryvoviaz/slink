@@ -48,7 +48,7 @@ final readonly class UpdateImageHandler implements CommandHandlerInterface {
 
     $image->updateAttributes($attributes);
 
-    if ($this->configurationProvider->get('image.enableLicensing') && $command->hasLicense()) {
+    if ($this->configurationProvider->get('media.enableLicensing') && $command->hasLicense()) {
       $image->updateLicense($command->getLicense());
     }
 

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Slink\User\Domain\ValueObject;
 
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
@@ -12,6 +13,7 @@ use Slink\User\Domain\Enum\ExifMetadataPreference;
 use Slink\User\Domain\Enum\LandingPage;
 use Slink\User\Domain\ValueObject\UserPreferences;
 
+#[Group('sc-1227')]
 final class UserPreferencesTest extends TestCase {
     #[Test]
     public function itCreatesEmptyPreferences(): void {
@@ -60,7 +62,7 @@ final class UserPreferencesTest extends TestCase {
 
     #[Test]
     public function itDefaultsExternalUploadAutoPublishToFalseFromNullPayload(): void {
-        $preferences = UserPreferences::fromPayload(['image.externalUploadAutoPublish' => null]);
+        $preferences = UserPreferences::fromPayload(['media.externalUploadAutoPublish' => null]);
 
         $this->assertFalse($preferences->getExternalUploadAutoPublish());
     }
@@ -74,12 +76,12 @@ final class UserPreferencesTest extends TestCase {
 
     #[Test]
     public function itRoundTripsExternalUploadAutoPublishThroughPayload(): void {
-        $preferences = UserPreferences::empty()->applyChanges(['image.externalUploadAutoPublish' => true]);
+        $preferences = UserPreferences::empty()->applyChanges(['media.externalUploadAutoPublish' => true]);
 
         $payload = $preferences->toPayload();
 
-        $this->assertArrayHasKey('image.externalUploadAutoPublish', $payload);
-        $this->assertTrue($payload['image.externalUploadAutoPublish']);
+        $this->assertArrayHasKey('media.externalUploadAutoPublish', $payload);
+        $this->assertTrue($payload['media.externalUploadAutoPublish']);
 
         $restored = UserPreferences::fromPayload($payload);
 
@@ -87,19 +89,34 @@ final class UserPreferencesTest extends TestCase {
     }
 
     #[Test]
-    public function itAppliesExternalUploadAutoPublishChange(): void {
-        $preferences = UserPreferences::fromPayload(['image.externalUploadAutoPublish' => false]);
+    public function itResolvesPreferencesStoredUnderTheOldKeys(): void {
+        $preferences = UserPreferences::fromPayload([
+            'image.defaultVisibility' => 'public',
+            'image.externalUploadAutoPublish' => true,
+        ]);
 
-        $updated = $preferences->applyChanges(['image.externalUploadAutoPublish' => true]);
+        $this->assertTrue($preferences->resolveVisibility(false));
+        $this->assertTrue($preferences->getExternalUploadAutoPublish());
+        $this->assertEquals([
+            'media.defaultVisibility' => 'public',
+            'media.externalUploadAutoPublish' => true,
+        ], $preferences->toPayload());
+    }
+
+    #[Test]
+    public function itAppliesExternalUploadAutoPublishChange(): void {
+        $preferences = UserPreferences::fromPayload(['media.externalUploadAutoPublish' => false]);
+
+        $updated = $preferences->applyChanges(['media.externalUploadAutoPublish' => true]);
 
         $this->assertTrue($updated->getExternalUploadAutoPublish());
     }
 
     #[Test]
     public function itDoesNotClearExternalUploadAutoPublishWhenNullApplied(): void {
-        $preferences = UserPreferences::fromPayload(['image.externalUploadAutoPublish' => true]);
+        $preferences = UserPreferences::fromPayload(['media.externalUploadAutoPublish' => true]);
 
-        $updated = $preferences->applyChanges(['image.externalUploadAutoPublish' => null]);
+        $updated = $preferences->applyChanges(['media.externalUploadAutoPublish' => null]);
 
         $this->assertTrue($updated->getExternalUploadAutoPublish());
     }
@@ -152,8 +169,8 @@ final class UserPreferencesTest extends TestCase {
      * @param array<string, string> $payload
      */
     #[Test]
-    #[TestWith([['image.defaultVisibility' => 'public'], false, true], 'public wins over requested private')]
-    #[TestWith([['image.defaultVisibility' => 'private'], true, false], 'private wins over requested public')]
+    #[TestWith([['media.defaultVisibility' => 'public'], false, true], 'public wins over requested private')]
+    #[TestWith([['media.defaultVisibility' => 'private'], true, false], 'private wins over requested public')]
     #[TestWith([[], true, true], 'unset follows requested public')]
     #[TestWith([[], false, false], 'unset follows requested private')]
     public function itResolvesVisibility(array $payload, bool $requested, bool $expected): void {

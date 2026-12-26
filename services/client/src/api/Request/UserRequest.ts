@@ -12,7 +12,7 @@ export type UserListFilter = {
 };
 
 const patch = changes.extend({
-  'license.syncToImages': z.boolean().optional(),
+  'license.syncToMedia': z.boolean().optional(),
 });
 
 const toggle = z
@@ -24,8 +24,8 @@ const toggle = z
   .optional();
 
 export const form = patch.extend({
-  'image.externalUploadAutoPublish': toggle,
-  'license.syncToImages': toggle,
+  'media.externalUploadAutoPublish': toggle,
+  'license.syncToMedia': toggle,
 });
 
 export type UserPreferencesPatch = z.output<typeof patch>;

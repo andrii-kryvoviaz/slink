@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Slink\User\Application\Command\UpdateUserPreferences;
 
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Slink\Image\Domain\Enum\License;
@@ -35,6 +36,7 @@ use Symfony\Component\Serializer\Normalizer\ObjectNormalizer;
 use Symfony\Component\Serializer\Serializer;
 use Tests\Support\MemoryProvider;
 
+#[Group('sc-1227')]
 final class UpdateUserPreferencesHandlerTest extends TestCase {
 
     #[Test]
@@ -66,7 +68,7 @@ final class UpdateUserPreferencesHandlerTest extends TestCase {
         $user->expects($this->never())
             ->method('syncLicense');
 
-        $handler = new UpdateUserPreferencesHandler($userStore, new MemoryProvider(['image.enableLicensing' => true]), $this->normalizer(), $this->lock());
+        $handler = new UpdateUserPreferencesHandler($userStore, new MemoryProvider(['media.enableLicensing' => true]), $this->normalizer(), $this->lock());
         $handler($command, $userId);
     }
 
@@ -97,7 +99,7 @@ final class UpdateUserPreferencesHandlerTest extends TestCase {
             ->method('store')
             ->with($user);
 
-        $handler = new UpdateUserPreferencesHandler($userStore, new MemoryProvider(['image.enableLicensing' => true]), $this->normalizer(), $this->lock());
+        $handler = new UpdateUserPreferencesHandler($userStore, new MemoryProvider(['media.enableLicensing' => true]), $this->normalizer(), $this->lock());
         $handler($command, $userId);
     }
 
@@ -146,7 +148,7 @@ final class UpdateUserPreferencesHandlerTest extends TestCase {
         $user->expects($this->once())
             ->method('syncLicense');
 
-        $handler = new UpdateUserPreferencesHandler($userStore, new MemoryProvider(['image.enableLicensing' => true]), $this->normalizer(), $this->lock());
+        $handler = new UpdateUserPreferencesHandler($userStore, new MemoryProvider(['media.enableLicensing' => true]), $this->normalizer(), $this->lock());
         $handler($command, $userId);
     }
 
@@ -203,10 +205,10 @@ final class UpdateUserPreferencesHandlerTest extends TestCase {
                 $this->assertEqualsCanonicalizing([
                     'license.default',
                     'navigation.landingPage',
-                    'image.defaultVisibility',
+                    'media.defaultVisibility',
                     'display.language',
                     'display.theme',
-                    'image.externalUploadAutoPublish',
+                    'media.externalUploadAutoPublish',
                     'image.stripExifMetadataOverride',
                 ], array_keys($prefs->toPayload()));
 
@@ -222,7 +224,7 @@ final class UpdateUserPreferencesHandlerTest extends TestCase {
         $userStore->expects($this->once())
             ->method('store');
 
-        $handler = new UpdateUserPreferencesHandler($userStore, new MemoryProvider(['image.enableLicensing' => true]), $this->normalizer(), $this->lock());
+        $handler = new UpdateUserPreferencesHandler($userStore, new MemoryProvider(['media.enableLicensing' => true]), $this->normalizer(), $this->lock());
         $handler($command, $userId);
     }
 
@@ -263,7 +265,7 @@ final class UpdateUserPreferencesHandlerTest extends TestCase {
             },
         );
 
-        $handler = new UpdateUserPreferencesHandler($userStore, new MemoryProvider(['image.enableLicensing' => true]), $this->normalizer(), new ResourceLock($lockFactory));
+        $handler = new UpdateUserPreferencesHandler($userStore, new MemoryProvider(['media.enableLicensing' => true]), $this->normalizer(), new ResourceLock($lockFactory));
         $handler($command, $userId);
 
         $this->assertSame(['load' => true, 'store' => true], $lockedWhile);
@@ -304,7 +306,7 @@ final class UpdateUserPreferencesHandlerTest extends TestCase {
 
         $handler = new UpdateUserPreferencesHandler(
             $userStore,
-            new MemoryProvider(['image.enableLicensing' => $licensing]),
+            new MemoryProvider(['media.enableLicensing' => $licensing]),
             $this->normalizer(),
             $this->lock(),
         );

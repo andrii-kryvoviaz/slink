@@ -14,6 +14,7 @@ use Tests\Integration\Http\DrivesExplore;
 use Tests\Integration\Http\Voter\AccessTestCase;
 
 #[Group('sc-1716')]
+#[Group('sc-1227')]
 final class ExploreMembershipTest extends AccessTestCase {
   use DrivesExplore;
 
@@ -159,7 +160,7 @@ final class ExploreMembershipTest extends AccessTestCase {
 
   private function prefer(string $visibility): void {
     self::assertContains(
-      $this->sendJson('PATCH', '/api/user/preferences', $this->ownerToken, ['image.defaultVisibility' => $visibility]),
+      $this->sendJson('PATCH', '/api/user/preferences', $this->ownerToken, ['media.defaultVisibility' => $visibility]),
       [200, 204],
     );
   }

@@ -13,6 +13,7 @@ use Tests\Integration\Http\Voter\AccessTestCase;
 use Tests\Support\VisibilitySeams;
 
 #[Group('sc-1711')]
+#[Group('sc-1227')]
 final class VisibilityTest extends AccessTestCase {
   use VisibilitySeams;
 
@@ -170,13 +171,15 @@ final class VisibilityTest extends AccessTestCase {
   }
 
   private function allowOnlyPublicImages(): void {
-    $this->saveSettings('image', [
+    $this->saveSettings('media', [
       'maxSize' => '15M',
       'allowedFormats' => MediaFormat::Png->bit(),
+      'allowOnlyPublicMedia' => true,
+      'enableDeduplication' => false,
+    ]);
+    $this->saveSettings('image', [
       'stripExifMetadata' => true,
       'compressionQuality' => 80,
-      'allowOnlyPublicImages' => true,
-      'enableDeduplication' => false,
     ]);
   }
 

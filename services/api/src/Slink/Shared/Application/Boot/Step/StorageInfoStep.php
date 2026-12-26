@@ -28,8 +28,8 @@ final readonly class StorageInfoStep implements BootStepInterface {
   public function run(BootContext $context): BootResult {
     return BootResult::settings([
       ['Storage Provider', (string) $this->config->get('storage.provider')],
-      ['Maximum Upload File Size', (string) $this->config->get('image.maxSize')],
-      ['Upload Chunk Size', (string) $this->config->get('image.chunkSize')],
+      ['Maximum Upload File Size', (string) $this->config->get('media.maxSize')],
+      ['Upload Chunk Size', (string) $this->config->get('media.chunkSize')],
     ]);
   }
 }

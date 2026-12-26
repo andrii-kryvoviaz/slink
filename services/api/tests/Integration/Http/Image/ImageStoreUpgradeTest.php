@@ -18,6 +18,7 @@ use Tests\Integration\Http\HttpTestCase;
 #[Group('sc-1179')]
 #[Group('sc-1215')]
 #[Group('sc-1220')]
+#[Group('sc-1227')]
 final class ImageStoreUpgradeTest extends HttpTestCase {
   use DrivesExplore;
   use DrivesImageWrites;
@@ -119,7 +120,7 @@ final class ImageStoreUpgradeTest extends HttpTestCase {
   public function aDefaultLicenseSyncReachesAnImageFromThePreviousRelease(): void {
     self::assertWriteSucceeded($this->send('PATCH', '/api/user/preferences', $this->ownerToken, [
       'license.default' => 'cc0',
-      'license.syncToImages' => true,
+      'license.syncToMedia' => true,
     ]));
 
     self::assertSame(

@@ -12,6 +12,6 @@ class InvalidImageMaxSizeException extends SpecificationException {
   }
   
   function getProperty(): string {
-    return 'image.maxSize';
+    return 'media.maxSize';
   }
 }

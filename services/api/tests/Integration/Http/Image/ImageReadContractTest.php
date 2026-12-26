@@ -11,6 +11,7 @@ use Tests\Integration\Http\DrivesContracts;
 use Tests\Integration\Http\HttpTestCase;
 
 #[Group('sc-1211')]
+#[Group('sc-1227')]
 final class ImageReadContractTest extends HttpTestCase {
   use DrivesContracts;
 
@@ -150,18 +151,18 @@ final class ImageReadContractTest extends HttpTestCase {
 
   #[Test]
   public function licensesAreEmptyWhenLicensingIsOff(): void {
-    $this->useEnv(['IMAGE_ENABLE_LICENSING' => 'false']);
+    $this->useEnv(['MEDIA_ENABLE_LICENSING' => 'false']);
 
     self::assertSame(['licenses' => []], $this->read('/api/licenses'));
   }
 
   #[Test]
   public function licensesAreListedToGuestsEvenWhenUnauthenticatedAccessIsOff(): void {
-    $previous = $_ENV['IMAGE_ENABLE_LICENSING'] ?? 'false';
+    $previous = $_ENV['MEDIA_ENABLE_LICENSING'] ?? 'false';
     self::assertIsString($previous);
 
     try {
-      $this->useEnv(['IMAGE_ENABLE_LICENSING' => 'true']);
+      $this->useEnv(['MEDIA_ENABLE_LICENSING' => 'true']);
       $this->setAccessSettings(['allowUnauthenticatedAccess' => false]);
 
       $licenses = $this->read('/api/licenses')['licenses'];
@@ -174,7 +175,7 @@ final class ImageReadContractTest extends HttpTestCase {
         self::assertSame(['id', 'title', 'name', 'description', 'url', 'isCreativeCommons'], \array_keys($license));
       }
     } finally {
-      $this->useEnv(['IMAGE_ENABLE_LICENSING' => $previous]);
+      $this->useEnv(['MEDIA_ENABLE_LICENSING' => $previous]);
     }
   }
 }

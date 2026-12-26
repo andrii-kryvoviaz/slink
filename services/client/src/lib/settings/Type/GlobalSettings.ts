@@ -4,6 +4,7 @@ import { access } from '@slink/lib/settings/Type/AccessSettings';
 import { customization } from '@slink/lib/settings/Type/CustomizationSettings';
 import { demo } from '@slink/lib/settings/Type/DemoSettings';
 import { image } from '@slink/lib/settings/Type/ImageSettings';
+import { media } from '@slink/lib/settings/Type/MediaSettings';
 import { share } from '@slink/lib/settings/Type/ShareSettings';
 import { storage } from '@slink/lib/settings/Type/StorageSettings';
 import { user } from '@slink/lib/settings/Type/UserSettings';
@@ -12,6 +13,7 @@ export const settings = z.object({
   storage,
   user,
   image,
+  media,
   access,
   share,
   demo,
@@ -26,12 +28,12 @@ export const visible = z.object({
       autoRedirectProviderId: true,
     })
     .nullable(),
-  image: image
+  image: image.pick({ stripExifMetadata: true }).nullable(),
+  media: media
     .pick({
       maxSize: true,
       chunkSize: true,
-      stripExifMetadata: true,
-      allowOnlyPublicImages: true,
+      allowOnlyPublicMedia: true,
       enableLicensing: true,
       allowedMimeTypes: true,
       allowedFormatLabels: true,

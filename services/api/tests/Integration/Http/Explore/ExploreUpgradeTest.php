@@ -4,8 +4,12 @@ declare(strict_types=1);
 
 namespace Tests\Integration\Http\Explore;
 
+use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
+use Slink\Media\Domain\Enum\MediaFormat;
+use Slink\Settings\Domain\Enum\SettingCategory;
+use Slink\Settings\Domain\Repository\SettingsRepositoryInterface;
 use Symfony\Component\Clock\ClockInterface;
 use Tests\Integration\Console\Boot\RollsBackToPreviousRelease;
 use Tests\Integration\Http\DrivesExplore;
@@ -57,7 +61,7 @@ final class ExploreUpgradeTest extends HttpTestCase {
 
   #[Test]
   public function anUpgradeWithOnlyPublicImagesAllowedListsNoPrivateImage(): void {
-    $this->allowOnlyPublicImages();
+    $this->storeLegacyOnlyPublicSetting();
 
     $this->upgrade();
 
@@ -85,6 +89,23 @@ final class ExploreUpgradeTest extends HttpTestCase {
     self::assertEqualsCanonicalizing($expected, $this->exploreList());
     self::assertSame(404, $this->sendJson('GET', \sprintf('/api/image/%s/public', $this->published)));
     self::assertSame(200, $this->sendJson('GET', \sprintf('/api/image/%s/public', $this->private)));
+  }
+
+  private function storeLegacyOnlyPublicSetting(): void {
+    $settings = static::getContainer()->get(SettingsRepositoryInterface::class);
+    self::assertInstanceOf(SettingsRepositoryInterface::class, $settings);
+    $settings->setBulk([
+      'image.maxSize' => '15M',
+      'image.allowedFormats' => MediaFormat::Png->bit(),
+      'image.stripExifMetadata' => true,
+      'image.compressionQuality' => 80,
+      'image.allowOnlyPublicImages' => true,
+      'image.enableDeduplication' => false,
+    ], SettingCategory::Image);
+
+    $entityManager = static::getContainer()->get(EntityManagerInterface::class);
+    self::assertInstanceOf(EntityManagerInterface::class, $entityManager);
+    $entityManager->flush();
   }
 
   private function upgrade(): void {

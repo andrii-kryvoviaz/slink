@@ -1,13 +1,13 @@
-import type { ImageSettings } from '@slink/lib/settings/Type/ImageSettings';
+import type { MediaSettings } from '@slink/lib/settings/Type/MediaSettings';
 
 import type { LayoutServerLoad } from './$types';
 
-const ensureAllowedFormats = (image?: Partial<ImageSettings>): void => {
-  if (!image) {
+const ensureAllowedFormats = (media?: Partial<MediaSettings>): void => {
+  if (!media) {
     return;
   }
 
-  image.allowedFormats ??= -1;
+  media.allowedFormats ??= -1;
 };
 
 export const load: LayoutServerLoad = async ({ parent, locals, depends }) => {
@@ -21,8 +21,8 @@ export const load: LayoutServerLoad = async ({ parent, locals, depends }) => {
     api.setting.getSettings({ provider: 'default' }),
   ]);
 
-  ensureAllowedFormats(adminSettings.image);
-  ensureAllowedFormats(defaultSettings.image);
+  ensureAllowedFormats(adminSettings.media);
+  ensureAllowedFormats(defaultSettings.media);
 
   return {
     adminSettings,

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Slink\Image\Application\Service\Upload\Stage;
 
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\MockObject\Exception;
 use PHPUnit\Framework\TestCase;
@@ -14,6 +15,7 @@ use Symfony\Component\HttpFoundation\File\File;
 use Tests\Support\MemoryProvider;
 use Tests\Unit\Slink\Image\Application\Service\Upload\UploadContextFactoryTrait;
 
+#[Group('sc-1227')]
 class ResolveLicenseStageTest extends TestCase {
   use UploadContextFactoryTrait;
 
@@ -22,7 +24,7 @@ class ResolveLicenseStageTest extends TestCase {
    */
   #[Test]
   public function itLeavesContextUnchangedWhenLicensingDisabled(): void {
-    $configProvider = new MemoryProvider(['image.enableLicensing' => false]);
+    $configProvider = new MemoryProvider(['media.enableLicensing' => false]);
 
     $stage = new ResolveLicenseStage($configProvider);
 
@@ -41,7 +43,7 @@ class ResolveLicenseStageTest extends TestCase {
    */
   #[Test]
   public function itAppliesPreferenceLicenseWhenLicensingEnabled(): void {
-    $configProvider = new MemoryProvider(['image.enableLicensing' => true]);
+    $configProvider = new MemoryProvider(['media.enableLicensing' => true]);
 
     $stage = new ResolveLicenseStage($configProvider);
 

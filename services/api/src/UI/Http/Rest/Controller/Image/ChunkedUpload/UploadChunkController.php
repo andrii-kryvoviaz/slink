@@ -86,7 +86,7 @@ final readonly class UploadChunkController {
     }
 
     $content = $request->getContent();
-    $chunkSize = convertSizeToBytes((string) $this->configurationProvider->get('image.chunkSize'));
+    $chunkSize = convertSizeToBytes((string) $this->configurationProvider->get('media.chunkSize'));
 
     if (\strlen($content) > $chunkSize) {
       throw new ChunkTooLargeException();
