@@ -11,7 +11,7 @@ final class PublicImageByIdAccessTest extends HttpTestCase {
   private string $ownerToken = '';
 
   private function url(string $imageId): string {
-    return \sprintf('/api/image/%s/public', $imageId);
+    return \sprintf('/api/media/%s', $imageId);
   }
 
   private function sharedImage(): string {
@@ -33,7 +33,7 @@ final class PublicImageByIdAccessTest extends HttpTestCase {
 
     $status = $this->apiRequest(
       'PATCH',
-      \sprintf('/api/image/%s', $image),
+      \sprintf('/api/media/%s', $image),
       $this->ownerToken,
       ['CONTENT_TYPE' => 'application/json'],
       \json_encode(['alt' => 'A public cat', 'description' => 'public caption'], JSON_THROW_ON_ERROR),
@@ -42,14 +42,12 @@ final class PublicImageByIdAccessTest extends HttpTestCase {
 
     self::assertSame(200, $this->apiRequest('GET', $this->url($image)));
 
-    $data = $this->responsePayload()['data'];
+    $data = $this->responsePayload();
 
-    self::assertIsArray($data);
     self::assertArrayNotHasKey('tags', $data);
-    self::assertFalse($data['isBookmarked']);
-    self::assertSame('A public cat', $data['attributes']['alt'] ?? null);
-    self::assertSame('public caption', $data['attributes']['caption'] ?? null);
-    self::assertArrayNotHasKey('description', $data['attributes']);
+    self::assertArrayNotHasKey('isBookmarked', $data);
+    self::assertSame('A public cat', $data['media']['alt'] ?? null);
+    self::assertSame('public caption', $data['description'] ?? null);
   }
 
   #[Test]

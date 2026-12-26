@@ -36,7 +36,7 @@ final class NotificationReferenceTest extends HttpTestCase {
     $references = \array_column($this->rows('/api/notifications', $ownerToken), 'reference');
 
     foreach ($references as $index => $reference) {
-      self::assertStringStartsWith(\sprintf('/image/%s.webp?width=80&height=80&crop=1&s=', $reference['id']), $reference['previewUrl']);
+      self::assertStringStartsWith(\sprintf('/media/%s.webp?width=80&height=80&crop=1&s=', $reference['id']), $reference['previewUrl']);
       unset($references[$index]['previewUrl']);
     }
 

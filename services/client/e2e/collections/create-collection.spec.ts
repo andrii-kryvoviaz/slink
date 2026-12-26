@@ -9,7 +9,7 @@ test.describe('Create collection', () => {
     const second = `Second ${Date.now()}`;
     const releases = new Map<string, () => void>();
     await page.route(
-      (url) => url.pathname === '/api/collection',
+      (url) => url.pathname === '/api/collections',
       async (route) => {
         if (route.request().method() !== 'POST') return route.continue();
         const { name }: { name: string } = route.request().postDataJSON();
@@ -80,15 +80,16 @@ test.describe('Collection name validation', () => {
     await collectionsPage.goto();
     await collectionsPage.openCreateDialog();
     await page.route(
-      (url) => url.pathname === '/api/collection',
-      (route) =>
-        route.fulfill({
+      (url) => url.pathname === '/api/collections',
+      (route) => {
+        if (route.request().method() !== 'POST') return route.fallback();
+        return route.fulfill({
           status: 422,
           json: {
             error: { violations: [null, { property: 'name', message }] },
           },
-        }),
-      { times: 1 },
+        });
+      },
     );
 
     await collectionsPage.description.fill('Draft description');

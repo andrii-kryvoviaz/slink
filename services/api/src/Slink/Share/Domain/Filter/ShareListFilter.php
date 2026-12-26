@@ -19,7 +19,6 @@ final readonly class ShareListFilter {
     private ?ShareProtectionFilter $protection = null,
     private ?ResourceType $type = null,
     private ?string $shareableId = null,
-    private ?ResourceType $shareableType = null,
     private ?string $userId = null,
   ) {
   }
@@ -58,10 +57,6 @@ final readonly class ShareListFilter {
 
   public function getShareableId(): ?string {
     return $this->shareableId;
-  }
-
-  public function getShareableType(): ?ResourceType {
-    return $this->shareableType;
   }
 
   public function getUserId(): ?string {

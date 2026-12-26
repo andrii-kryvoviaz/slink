@@ -15,7 +15,9 @@ test.describe('Share publish roundtrip', () => {
 
     const shareLoaded = page.waitForResponse(
       (response) =>
-        response.url().includes(`/api/image/${imageId}/share`) && response.ok(),
+        response.request().method() === 'POST' &&
+        response.url().includes(`/api/media/${imageId}/shares`) &&
+        response.ok(),
     );
 
     await imageInfoPage.goto(imageId);
@@ -47,7 +49,7 @@ test.describe('Share publish roundtrip', () => {
       const response = await visitor.goto(clipboardUrl);
       expect(response?.status()).toBe(200);
       expect(response?.headers()['content-type']).toContain('image');
-      await expect(visitor).toHaveURL(/\/image\/[0-9a-fA-F-]+\.[a-z0-9]+/);
+      await expect(visitor).toHaveURL(/\/media\/[0-9a-fA-F-]+\.[a-z0-9]+/);
       await expect(visitor).not.toHaveURL(/\/image\/unavailable/);
     } finally {
       await context.close();

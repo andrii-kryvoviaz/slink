@@ -9,11 +9,12 @@ use Slink\Shared\Application\Query\QueryTrait;
 use Slink\Shared\Infrastructure\Security\Voter\GuestAccessVoter;
 use Symfony\Component\HttpKernel\Attribute\AsController;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Routing\Requirement\Requirement;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 use UI\Http\Rest\Response\ContentResponse;
 
 #[AsController]
-#[Route(path: '/image/public/{id}/thumbnail', name: 'get_public_image_thumbnail', methods: ['GET'])]
+#[Route(path: '/media/public/{id}/thumbnail', name: 'get_public_image_thumbnail', methods: ['GET'], requirements: ['id' => Requirement::UUID])]
 #[IsGranted(GuestAccessVoter::GUEST_VIEW_ALLOWED)]
 final readonly class GetPublicImageThumbnailController {
   use QueryTrait;

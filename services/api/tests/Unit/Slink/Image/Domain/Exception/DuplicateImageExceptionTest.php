@@ -12,6 +12,9 @@ use Slink\Media\Domain\ValueObject\Image;
 use Slink\Media\Domain\ValueObject\MediaAttributes;
 use Slink\Media\Domain\ValueObject\MediaMetadata;
 use Slink\Media\Infrastructure\ReadModel\View\MediaView;
+use Slink\Resource\Domain\Enum\ResourceType;
+use Slink\Resource\Infrastructure\ReadModel\View\ResourceView;
+use Slink\Shared\Domain\ValueObject\Date\DateTime;
 use Slink\User\Infrastructure\ReadModel\View\UserView;
 
 #[Group('sc-1215')]
@@ -57,12 +60,13 @@ final class DuplicateImageExceptionTest extends TestCase {
   }
 
   private function createImageView(?UserView $user, string $fileName, ?string $sha1Hash = 'default_hash'): MediaView {
-    $attributes = MediaAttributes::create($fileName, 'Test description', true);
+    $attributes = MediaAttributes::create($fileName, 'Test description');
     $metadata = new MediaMetadata(1024, 'image/jpeg', new Image(800, 600), $sha1Hash);
 
     $view = $this->createStub(MediaView::class);
     $view->method('getUuid')->willReturn('test-uuid-123');
     $view->method('getUser')->willReturn($user);
+    $view->method('getResource')->willReturn(new ResourceView('test-uuid-123', ResourceType::Image, $user, 0, DateTime::now()));
     $view->method('getAttributes')->willReturn($attributes);
     $view->method('getMetadata')->willReturn($metadata);
 

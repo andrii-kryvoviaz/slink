@@ -66,7 +66,7 @@ final class MediaStoreUpgradeTest extends HttpTestCase {
   }
 
   #[Test]
-  #[DataProvider('singleImageWrites')]
+  #[DataProvider('imageWrites')]
   public function aWriteOnAnImageFromThePreviousReleaseSucceeds(string $write): void {
     self::assertWriteSucceeded($this->performWrite($write, $this->imageId));
   }
@@ -101,8 +101,8 @@ final class MediaStoreUpgradeTest extends HttpTestCase {
 
   #[Test]
   public function batchDeleteRemovesAnImageFromThePreviousRelease(): void {
-    self::assertSame(200, $this->send('DELETE', '/api/images/batch-delete', $this->ownerToken, [
-      'imageIds' => [$this->imageId],
+    self::assertSame(200, $this->send('DELETE', '/api/media/batch', $this->ownerToken, [
+      'mediaIds' => [$this->imageId],
     ]));
 
     self::assertSame(0, $this->countRowsByColumn('media', 'uuid', $this->imageId));
@@ -117,7 +117,7 @@ final class MediaStoreUpgradeTest extends HttpTestCase {
 
   #[Test]
   public function batchReassignRetagsAnImageFromThePreviousRelease(): void {
-    self::assertSame(200, $this->send('PUT', '/api/images/batch', $this->ownerToken, [
+    self::assertSame(200, $this->send('PUT', '/api/media/batch', $this->ownerToken, [
       'assignments' => [$this->imageId => ['tagIds' => [$this->freeTagId]]],
     ]));
 
@@ -171,8 +171,8 @@ final class MediaStoreUpgradeTest extends HttpTestCase {
     self::assertWriteSucceeded($this->performWrite('addToCollection', $imageId));
     self::assertNotSame('', $this->createImageShare($this->ownerToken, $imageId));
     self::assertNotSame('', $this->postComment($this->adminToken, $imageId, 'nice'));
-    self::assertWriteSucceeded($this->send('POST', \sprintf('/api/image/%s/bookmark', $imageId), $this->adminToken));
-    self::assertSame(200, $this->send('GET', '/api/images', $this->ownerToken));
+    self::assertWriteSucceeded($this->send('POST', \sprintf('/api/media/%s/bookmark', $imageId), $this->adminToken));
+    self::assertSame(200, $this->send('GET', '/api/feeds/explore/items', $this->ownerToken));
     self::assertStringContainsString($imageId, (string) $this->client->getResponse()->getContent());
 
     self::assertSame(2, $this->countRowsByColumn('item', 'resource_id', $imageId));
@@ -192,7 +192,7 @@ final class MediaStoreUpgradeTest extends HttpTestCase {
     /** @var UrlSignatureInterface $signature */
     $signature = static::getContainer()->get(UrlSignatureInterface::class);
 
-    self::assertContains($this->send('POST', \sprintf('/api/image/%s/share?width=1', $imageId), $this->ownerToken), [200, 201]);
+    self::assertContains($this->send('POST', \sprintf('/api/media/%s/shares?width=1', $imageId), $this->ownerToken), [200, 201]);
     $this->publishShare($this->ownerToken, $this->extractId((string) $this->client->getResponse()->getContent()));
 
     return \sprintf('/api/image/%s.png?width=1&s=%s', $imageId, $signature->sign($imageId, ['width' => 1]));

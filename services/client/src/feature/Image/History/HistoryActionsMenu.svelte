@@ -1,7 +1,6 @@
 <script lang="ts">
   import { CollectionPicker } from '@slink/feature/Collection';
   import {
-    type ImageActionTarget,
     ImageActions,
     ImageDeletePopover,
     shareFormats,
@@ -18,8 +17,10 @@
   import { page } from '$app/state';
   import Icon from '@iconify/svelte';
 
+  import type { MediaItem } from '@slink/api/Response';
+
   interface Props {
-    image: ImageActionTarget;
+    image: MediaItem;
   }
 
   let { image }: Props = $props();

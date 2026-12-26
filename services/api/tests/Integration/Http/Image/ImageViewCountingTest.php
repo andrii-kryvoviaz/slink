@@ -39,9 +39,9 @@ final class ImageViewCountingTest extends HttpTestCase {
   private function contentPath(string $route, string $imageId): string {
     return match ($route) {
       'image' => $this->publishedShareOf($imageId),
-      'public' => \sprintf('/api/image/public/%s.png', $imageId),
+      'public' => \sprintf('/api/media/public/%s.png', $imageId),
       'collection' => \sprintf(
-        '/api/image/collection/%s/items/%s.png',
+        '/api/media/collection/%s/items/%s.png',
         $this->sharedCollectionHolding($imageId),
         $imageId,
       ),
@@ -68,7 +68,7 @@ final class ImageViewCountingTest extends HttpTestCase {
   }
 
   private function guestImage(): string {
-    $this->client->request('POST', '/api/upload', ['isPublic' => 'true'], ['image' => $this->sampleImage()]);
+    $this->client->request('POST', '/api/media', ['isPublic' => 'true'], ['image' => $this->sampleImage()]);
     self::assertContains($this->client->getResponse()->getStatusCode(), [200, 201]);
 
     return $this->extractId((string) $this->client->getResponse()->getContent());
@@ -107,7 +107,7 @@ final class ImageViewCountingTest extends HttpTestCase {
   #[Test]
   public function anyViewerOfAGuestOwnedImageCounts(): void {
     $imageId = $this->guestImage();
-    $path = '/api/image/public/' . $imageId . '.png';
+    $path = '/api/media/public/' . $imageId . '.png';
 
     self::assertSame(200, $this->apiRequest('GET', $path, $this->ownerToken));
     self::assertSame(200, $this->apiRequest('GET', $path));
@@ -119,7 +119,7 @@ final class ImageViewCountingTest extends HttpTestCase {
   public function aDeniedContentRequestCountsNothing(): void {
     $imageId = $this->uploadImage($this->ownerToken, false);
 
-    self::assertNotSame(200, $this->apiRequest('GET', '/api/image/public/' . $imageId . '.png', $this->nonOwnerToken));
+    self::assertNotSame(200, $this->apiRequest('GET', '/api/media/public/' . $imageId . '.png', $this->nonOwnerToken));
 
     self::assertSame(0, $this->views($imageId));
   }
@@ -129,15 +129,15 @@ final class ImageViewCountingTest extends HttpTestCase {
     $imageId = $this->uploadImage($this->ownerToken, true);
     $collectionId = $this->sharedCollectionHolding($imageId);
 
-    self::assertSame(200, $this->apiRequest('GET', '/api/collection/' . $collectionId, $this->nonOwnerToken));
-    self::assertSame(200, $this->apiRequest('GET', \sprintf('/api/collection/%s/items', $collectionId), $this->nonOwnerToken));
+    self::assertSame(200, $this->apiRequest('GET', '/api/collections/' . $collectionId, $this->nonOwnerToken));
+    self::assertSame(200, $this->apiRequest('GET', \sprintf('/api/feeds/%s/items', $collectionId), $this->nonOwnerToken));
 
     self::assertSame(0, $this->views($collectionId));
   }
 
   #[Test]
   public function aMissingImageAnswersNotFoundAndCountsNothing(): void {
-    self::assertSame(404, $this->apiRequest('GET', '/api/image/public/' . self::UNKNOWN_ID . '.png'));
+    self::assertSame(404, $this->apiRequest('GET', '/api/media/public/' . self::UNKNOWN_ID . '.png'));
 
     self::assertSame(0, $this->countRowsByColumn('media', 'uuid', self::UNKNOWN_ID));
   }

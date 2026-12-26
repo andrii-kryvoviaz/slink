@@ -1,7 +1,7 @@
 import { ApiClient } from '@slink/api';
 
 import { NotFoundException } from '@slink/api/Exceptions';
-import type { CollectionResponse } from '@slink/api/Response';
+import type { CollectionItem } from '@slink/api/Response';
 
 import { signal, use } from '@slink/lib/state';
 import { report } from '@slink/lib/state/core/operation';
@@ -16,7 +16,7 @@ import { toast } from '@slink/utils/ui/toast-sonner.svelte';
 const timing = { minimum: 300 } as const;
 const limits = { search: 50 } as const;
 
-export class Collections extends Scoped<CollectionResponse> {
+export class Collections extends Scoped<CollectionItem> {
   query(term: () => string | null, options?: Options) {
     return search(term, this.search, options);
   }
@@ -44,29 +44,29 @@ export class Collections extends Scoped<CollectionResponse> {
   private readonly shares = use(Shares);
   readonly create = async (
     input: Parameters<typeof ApiClient.collection.create>[0],
-  ): Promise<CollectionResponse> => {
+  ): Promise<CollectionItem> => {
     this.signal.throwIfAborted();
     const value = await ApiClient.collection.create(input);
     this.signal.throwIfAborted();
     return value;
   };
-  readonly search = async (term: string): Promise<CollectionResponse[]> => {
+  readonly search = async (term: string): Promise<CollectionItem[]> => {
     this.signal.throwIfAborted();
-    const { data } = await ApiClient.collection.getList(
-      limits.search,
-      undefined,
-      term,
-    );
+    const { data } = await ApiClient.collection.getList({
+      limit: limits.search,
+      searchTerm: term,
+    });
     this.signal.throwIfAborted();
     return data;
   };
-  readonly details = async (id: string): Promise<CollectionResponse> => {
+  readonly details = async (id: string): Promise<CollectionItem> => {
     this.signal.throwIfAborted();
     const value = await ApiClient.collection.getById(id);
     this.signal.throwIfAborted();
     return value;
   };
-  readonly share = (id: string) => this.shares.issue({ collectionId: id });
+  readonly share = (id: string) =>
+    this.shares.issue({ type: 'collections', id });
   private readonly revision = this.commands.command(
     async ({
       id,

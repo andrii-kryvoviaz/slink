@@ -102,7 +102,7 @@ test('copying an existing protected share without edits preserves its password a
   const copied = await api.shares.createImageShare(image);
   expect(copied.shareId).toBe(share.shareId);
   expect(copied.requiresPassword).toBe(true);
-  expect(copied.expiresAt).toBe(protectedShare.expiresAt);
+  expect(copied.expiresAt).toEqual(protectedShare.expiresAt);
 });
 
 for (const attribute of ['expiration', 'password'] as const) {

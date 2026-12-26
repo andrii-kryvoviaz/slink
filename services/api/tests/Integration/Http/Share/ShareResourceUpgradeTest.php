@@ -52,7 +52,7 @@ final class ShareResourceUpgradeTest extends HttpTestCase {
       'unpublished short url' => '/i/' . $this->shortCodeOf($unpublished),
       'signed variant' => '/api' . $this->targetPathOf($resized),
       'unpublished variant' => '/api' . $this->targetPathOf($unpublished),
-      'protected collection' => '/api/collection/' . $this->collectionId,
+      'protected collection' => '/api/collections/' . $this->collectionId,
     ];
   }
 
@@ -127,7 +127,7 @@ final class ShareResourceUpgradeTest extends HttpTestCase {
   }
 
   private function variantShare(string $query): string {
-    self::assertSame(201, $this->apiRequest('POST', \sprintf('/api/image/%s/share%s', $this->imageId, $query), $this->ownerToken));
+    self::assertSame(201, $this->apiRequest('POST', \sprintf('/api/media/%s/shares%s', $this->imageId, $query), $this->ownerToken));
 
     return $this->extractId((string) $this->client->getResponse()->getContent());
   }

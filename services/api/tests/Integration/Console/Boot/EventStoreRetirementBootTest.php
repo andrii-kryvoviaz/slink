@@ -151,10 +151,10 @@ final class EventStoreRetirementBootTest extends HttpTestCase {
   private function deleteCollection(string $token, string $collectionId): int {
     return $this->apiRequest(
       'DELETE',
-      '/api/collection',
+      \sprintf('/api/collections/%s', $collectionId),
       $token,
       ['CONTENT_TYPE' => 'application/json'],
-      \json_encode(['id' => $collectionId, 'deleteImages' => false], JSON_THROW_ON_ERROR),
+      \json_encode(['deleteImages' => false], JSON_THROW_ON_ERROR),
     );
   }
 

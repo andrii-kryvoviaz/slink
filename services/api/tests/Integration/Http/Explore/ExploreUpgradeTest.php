@@ -50,6 +50,7 @@ final class ExploreUpgradeTest extends HttpTestCase {
 
   #[Test]
   public function aGuestSeesTheSameImagesInTheSameOrderAfterTheUpgrade(): void {
+    $this->explore()->executeStatement("UPDATE item SET uuid = resource_id WHERE root_id = (SELECT uuid FROM feed WHERE type = 'explore')");
     $before = $this->pages();
     self::assertEqualsCanonicalizing($this->public, $this->exploreList());
 
@@ -68,7 +69,7 @@ final class ExploreUpgradeTest extends HttpTestCase {
     $items = $this->exploreItems();
     self::assertEqualsCanonicalizing($this->public, \array_column($items, 'resource_id'));
     self::assertEqualsCanonicalizing($this->public, $this->exploreList());
-    self::assertSame(404, $this->sendJson('GET', \sprintf('/api/image/%s/public', $this->private)));
+    self::assertSame(404, $this->sendJson('GET', \sprintf('/api/media/%s', $this->private)));
     self::assertFalse($this->reportedPublic($this->private, $this->ownerToken));
 
     $this->allowOnlyPublicImages(false);
@@ -87,8 +88,8 @@ final class ExploreUpgradeTest extends HttpTestCase {
     $expected = [...\array_slice($this->public, 1), $this->private];
     self::assertEqualsCanonicalizing($expected, $this->explored());
     self::assertEqualsCanonicalizing($expected, $this->exploreList());
-    self::assertSame(404, $this->sendJson('GET', \sprintf('/api/image/%s/public', $this->published)));
-    self::assertSame(200, $this->sendJson('GET', \sprintf('/api/image/%s/public', $this->private)));
+    self::assertSame(404, $this->sendJson('GET', \sprintf('/api/media/%s', $this->published)));
+    self::assertSame(200, $this->sendJson('GET', \sprintf('/api/media/%s', $this->private)));
   }
 
   private function storeLegacyOnlyPublicSetting(): void {
@@ -119,7 +120,7 @@ final class ExploreUpgradeTest extends HttpTestCase {
   private function pages(): array {
     $pages = [];
 
-    foreach (['/api/images?limit=50', '/api/images?limit=2'] as $path) {
+    foreach (['/api/feeds/explore/items?limit=50', '/api/feeds/explore/items?limit=2'] as $path) {
       $this->explore();
       self::assertSame(200, $this->sendJson('GET', $path));
       $pages[] = $this->responsePayload();
@@ -129,7 +130,7 @@ final class ExploreUpgradeTest extends HttpTestCase {
   }
 
   private function guestImage(): string {
-    $this->client->request('POST', '/api/upload', ['isPublic' => 'true'], ['image' => $this->sampleImage()]);
+    $this->client->request('POST', '/api/media', ['isPublic' => 'true'], ['image' => $this->sampleImage()]);
     self::assertContains($this->client->getResponse()->getStatusCode(), [200, 201]);
 
     return $this->extractId((string) $this->client->getResponse()->getContent());

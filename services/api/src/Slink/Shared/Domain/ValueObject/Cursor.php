@@ -80,10 +80,6 @@ final readonly class Cursor {
     return self::fromEntityData($entity->getCursorTimestamp(), $entity->getCursorId());
   }
 
-  public function position(): string {
-    return $this->timestamp . ':' . $this->id;
-  }
-
   /**
    * @param string $jsonCursor
    * @return self|null

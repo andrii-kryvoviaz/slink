@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace UI\Http\Rest\Controller\Feed;
 
 use Slink\Feed\Application\Command\AddItems\AddItemsCommand;
-use Slink\Feed\Application\Service\Outcome;
+use Slink\Shared\Application\Batch\Outcome;
 use Slink\Shared\Application\Command\CommandTrait;
 use Slink\User\Infrastructure\Auth\JwtUser;
 use Symfony\Component\HttpKernel\Attribute\AsController;

@@ -3,7 +3,7 @@
 
   import { plural } from '#lib/utils/i18n/index.js';
 
-  import type { CollectionReference } from '@slink/api/Response/Collection/CollectionResponse';
+  import type { CollectionReference } from '@slink/api/Response';
 
   import { CollectionBadge } from '../CollectionBadge';
 

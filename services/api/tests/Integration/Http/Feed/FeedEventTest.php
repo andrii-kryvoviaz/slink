@@ -38,7 +38,7 @@ final class FeedEventTest extends HttpTestCase {
     $this->assertPublished('resource_added', $imageId);
     self::assertSame($this->explorePlacement($imageId), $this->latestPlacement());
 
-    $this->change('PATCH', '/api/image/' . $imageId, ['description' => 'edited caption']);
+    $this->change('PATCH', '/api/media/' . $imageId, ['description' => 'edited caption']);
     $this->consumeAll();
     $this->assertPublished('resource_updated', $imageId);
     self::assertSame('edited caption', $this->latestResource()['description'] ?? null);
@@ -61,11 +61,11 @@ final class FeedEventTest extends HttpTestCase {
     $this->addToExplore($this->token, $collectionId);
     $this->consumeAll();
 
-    $this->change('PATCH', '/api/image/' . $imageId, ['description' => $text, 'alt' => $text]);
+    $this->change('PATCH', '/api/media/' . $imageId, ['description' => $text, 'alt' => $text]);
     $this->consumeAll();
     $image = $this->latestResource();
 
-    $this->change('PATCH', '/api/collection', ['id' => $collectionId, 'name' => $text, 'description' => $text]);
+    $this->change('PATCH', '/api/collections/' . $collectionId, ['name' => $text, 'description' => $text]);
     $this->consumeAll();
     $collection = $this->latestResource();
 
@@ -93,12 +93,12 @@ final class FeedEventTest extends HttpTestCase {
     self::assertArrayNotHasKey('media', $added);
     self::assertArrayNotHasKey('isBookmarked', $added);
 
-    $this->change('PATCH', '/api/collection', ['id' => $collectionId, 'name' => 'renamed']);
+    $this->change('PATCH', \sprintf('/api/collections/%s', $collectionId), ['name' => 'renamed']);
     $this->consumeAll();
     $this->assertEvent('resource_updated', $collectionId);
     self::assertSame('renamed', $this->latestResource()['collection']['name'] ?? null);
 
-    $this->change('DELETE', '/api/collection', ['id' => $collectionId]);
+    $this->change('DELETE', \sprintf('/api/collections/%s', $collectionId), []);
     $this->consumeAll();
     $this->assertEvent('resource_removed', $collectionId);
     self::assertEquals(['id' => $collectionId, 'type' => 'collection'], $this->latestResource());

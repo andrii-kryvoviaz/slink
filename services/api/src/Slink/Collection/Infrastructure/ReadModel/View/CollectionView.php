@@ -17,8 +17,6 @@ use Slink\Shared\Domain\ValueObject\ID;
 use Slink\Shared\Infrastructure\Persistence\ReadModel\AbstractView;
 use Slink\Shared\Infrastructure\Persistence\ReadModel\VersionedView;
 use Slink\User\Infrastructure\ReadModel\View\UserView;
-use Symfony\Component\Serializer\Attribute\Groups;
-use Symfony\Component\Serializer\Attribute\SerializedName;
 
 #[ORM\Table(name: '`collection`')]
 #[ORM\Entity(repositoryClass: CollectionRepository::class)]
@@ -28,8 +26,6 @@ class CollectionView extends AbstractView implements OwnerAwareInterface, Cursor
   public function __construct(
     #[ORM\Id]
     #[ORM\Column(type: 'uuid')]
-    #[Groups(['public', 'reference'])]
-    #[SerializedName('id')]
     private string $uuid,
 
     #[ORM\OneToOne(targetEntity: ResourceView::class, fetch: 'EAGER')]
@@ -37,15 +33,12 @@ class CollectionView extends AbstractView implements OwnerAwareInterface, Cursor
     private ResourceView $resource,
 
     #[ORM\Column(type: 'string', length: 105)]
-    #[Groups(['public', 'reference'])]
     private string $name,
 
     #[ORM\Column(type: 'string', length: 500)]
-    #[Groups(['public'])]
     private string $description,
 
     #[ORM\Column(type: 'datetime_immutable', nullable: true)]
-    #[Groups(['public'])]
     private ?DateTime $updatedAt = null,
   ) {
   }
@@ -76,8 +69,6 @@ class CollectionView extends AbstractView implements OwnerAwareInterface, Cursor
     return $user;
   }
 
-  #[Groups(['public'])]
-  #[SerializedName('userId')]
   public function getUserId(): string {
     return $this->getUser()->getUuid();
   }
@@ -94,7 +85,6 @@ class CollectionView extends AbstractView implements OwnerAwareInterface, Cursor
     return $this->description;
   }
 
-  #[Groups(['public'])]
   public function getCreatedAt(): DateTime {
     return $this->resource->getCreatedAt();
   }

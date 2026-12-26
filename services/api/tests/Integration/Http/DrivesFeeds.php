@@ -120,7 +120,7 @@ trait DrivesFeeds {
 
   private function coverOf(?string $token, string $collectionId): string {
     $this->database();
-    $status = $this->apiRequest('GET', \sprintf('/api/collection/%s/cover', $collectionId), $token);
+    $status = $this->apiRequest('GET', \sprintf('/api/collections/%s/cover', $collectionId), $token);
     self::assertSame(200, $status);
 
     return $this->client->getInternalResponse()->getContent();
@@ -141,7 +141,7 @@ trait DrivesFeeds {
    */
   private function zippedFiles(?string $token, string $collectionId): array {
     $this->database();
-    $status = $this->apiRequest('GET', \sprintf('/api/collection/%s/download', $collectionId), $token);
+    $status = $this->apiRequest('GET', \sprintf('/api/collections/%s/download', $collectionId), $token);
     self::assertSame(200, $status);
 
     $path = (string) \tempnam(\sys_get_temp_dir(), 'slink_feed_zip_');

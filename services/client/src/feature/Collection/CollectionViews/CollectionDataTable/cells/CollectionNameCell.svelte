@@ -3,13 +3,15 @@
 
   import Icon from '@iconify/svelte';
 
-  import type { CollectionResponse } from '@slink/api/Response';
+  import type { CollectionItem } from '@slink/api/Response';
 
   interface Props {
-    collection: CollectionResponse;
+    collection: CollectionItem;
   }
 
   let { collection }: Props = $props();
+
+  const { name, coverUrl } = $derived(collection.collection);
 </script>
 
 <a
@@ -20,8 +22,8 @@
     class="w-10 h-10 rounded-md overflow-hidden bg-muted shrink-0 flex items-center justify-center"
   >
     <LazyImage
-      src={collection.coverImage}
-      alt={collection.name}
+      src={coverUrl}
+      alt={name}
       class="w-full h-full object-cover"
       containerClass="w-full h-full"
     >
@@ -36,6 +38,6 @@
   <span
     class="font-medium text-foreground truncate text-sm group-hover/name:text-info transition-colors"
   >
-    {collection.name}
+    {name}
   </span>
 </a>

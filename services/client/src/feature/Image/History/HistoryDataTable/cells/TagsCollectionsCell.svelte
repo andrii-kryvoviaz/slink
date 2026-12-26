@@ -14,11 +14,10 @@
 <div class="flex flex-col gap-1">
   {#if item.tags && item.tags.length > 0}
     <ImageTagList
-      imageId={item.id}
       variant="neon"
       showImageCount={false}
       removable={false}
-      initialTags={item.tags}
+      tags={item.tags}
       maxVisible={3}
       disableHover
     />

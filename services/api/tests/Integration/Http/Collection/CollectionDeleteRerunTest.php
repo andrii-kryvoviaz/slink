@@ -29,10 +29,10 @@ final class CollectionDeleteRerunTest extends HttpTestCase {
   private function deleteCollectionWithImages(string $token, string $collectionId): int {
     return $this->apiRequest(
       'DELETE',
-      '/api/collection',
+      \sprintf('/api/collections/%s', $collectionId),
       $token,
       ['CONTENT_TYPE' => 'application/json'],
-      \json_encode(['id' => $collectionId, 'deleteImages' => true], JSON_THROW_ON_ERROR),
+      \json_encode(['deleteImages' => true], JSON_THROW_ON_ERROR),
     );
   }
 

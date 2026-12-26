@@ -20,7 +20,7 @@ final class CommentAccessTest extends HttpTestCase {
   }
 
   private function commentsUrl(string $imageId): string {
-    return \sprintf('/api/image/%s/comments', $imageId);
+    return \sprintf('/api/media/%s/comments', $imageId);
   }
 
   private function getComments(string $imageId, ?string $token = null): int {

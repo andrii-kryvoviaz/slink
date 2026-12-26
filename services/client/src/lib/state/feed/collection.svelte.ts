@@ -1,4 +1,4 @@
-import type { CollectionResponse, FeedItem } from '@slink/api/Response';
+import type { CollectionItem, FeedItem } from '@slink/api/Response';
 
 import { signal, use } from '@slink/lib/state';
 import { unavailable } from '@slink/lib/state/core/access';
@@ -17,7 +17,7 @@ import { printErrorsAsToastMessage } from '@slink/utils/ui/printErrorsAsToastMes
 
 export type Input = Initial<
   FeedItem,
-  { collectionId: string; collection: CollectionResponse | null }
+  { collectionId: string; collection: CollectionItem | null }
 >;
 
 type Field = 'name' | 'description';
@@ -25,7 +25,7 @@ type Field = 'name' | 'description';
 export class Collection {
   private readonly id: string;
   private readonly feed: Feed<FeedItem, string>;
-  private readonly details: Read<CollectionResponse>;
+  private readonly details: Read<CollectionItem>;
 
   private readonly shared = use(Collections);
   private readonly images = use(Images);
@@ -34,9 +34,9 @@ export class Collection {
     name: 0,
     description: 0,
   });
-  private readonly query: Query<CollectionResponse>;
+  private readonly query: Query<CollectionItem>;
   private readonly drop = mutation(
-    ({ id, collection }: { id: string; collection: CollectionResponse }) =>
+    ({ id, collection }: { id: string; collection: CollectionItem }) =>
       this.images.collection(id, collection, false),
   ).pipe(
     key(({ id }) => id),
@@ -85,11 +85,11 @@ export class Collection {
     );
   }
 
-  async remove(itemId: string) {
+  async remove(resourceId: string) {
     const collection = this.current;
-    if (!collection || this.drop.has(itemId)) return;
+    if (!collection || this.drop.has(resourceId)) return;
     try {
-      await this.drop({ id: itemId, collection });
+      await this.drop({ id: resourceId, collection });
     } catch (error) {
       if (!this.signal.aborted)
         printErrorsAsToastMessage(

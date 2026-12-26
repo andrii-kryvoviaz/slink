@@ -39,10 +39,10 @@ trait DrivesMedia {
     $this->forget();
     $id = $this->uploadImage($this->ownerToken, true);
 
-    $this->succeed('POST', \sprintf('/api/images/%s/tags/%s', $id, $this->tagId), $this->ownerToken);
-    $this->succeed('POST', \sprintf('/api/collection/%s/items/%s', $this->collectionId, $id), $this->ownerToken);
-    $this->succeed('POST', \sprintf('/api/image/%s/share', $id), $this->ownerToken);
-    $this->succeed('POST', \sprintf('/api/image/%s/bookmark', $id), $this->readerToken);
+    $this->succeed('POST', \sprintf('/api/media/%s/tags/%s', $id, $this->tagId), $this->ownerToken);
+    $this->succeed('POST', \sprintf('/api/feeds/%s/items', $this->collectionId), $this->ownerToken, ['resourceIds' => [$id]]);
+    $this->succeed('POST', \sprintf('/api/media/%s/shares', $id), $this->ownerToken);
+    $this->succeed('POST', \sprintf('/api/media/%s/bookmark', $id), $this->readerToken);
 
     $this->forget();
     $commentId = $this->postComment($this->readerToken, $id, 'first');
@@ -127,9 +127,9 @@ trait DrivesMedia {
     $body = ['preserveOnDisk' => $preserveOnDisk];
 
     match ($way) {
-      'owner' => $this->succeed('DELETE', '/api/image/' . $id, $this->ownerToken, $body),
-      'admin' => $this->succeed('DELETE', '/api/admin/image/' . $id, $this->adminToken, $body),
-      'batch' => $this->succeed('DELETE', '/api/images/batch-delete', $this->ownerToken, $body + ['imageIds' => [$id]]),
+      'owner' => $this->succeed('DELETE', '/api/media/' . $id, $this->ownerToken, $body),
+      'admin' => $this->succeed('DELETE', '/api/admin/media/' . $id, $this->adminToken, $body),
+      'batch' => $this->succeed('DELETE', '/api/media/batch', $this->ownerToken, $body + ['mediaIds' => [$id]]),
       default => self::fail('Unknown way to delete ' . $way),
     };
   }

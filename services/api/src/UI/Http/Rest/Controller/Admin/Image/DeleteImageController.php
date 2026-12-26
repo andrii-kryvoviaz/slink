@@ -15,7 +15,7 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 use UI\Http\Rest\Response\ApiResponse;
 
 #[AsController]
-#[Route(path: '/admin/image/{id}', name: 'admin_delete_image', methods: ['DELETE'])]
+#[Route(path: '/admin/media/{id}', name: 'admin_delete_media', methods: ['DELETE'])]
 #[IsGranted(UserRole::Admin->value)]
 final class DeleteImageController {
   use CommandTrait;

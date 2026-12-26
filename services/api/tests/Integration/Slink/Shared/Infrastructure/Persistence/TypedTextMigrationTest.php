@@ -192,10 +192,10 @@ final class TypedTextMigrationTest extends HttpTestCase {
 
     $this->migration()->up();
 
-    self::assertLessThan(300, $this->requestJson('PATCH', '/api/collection', $token, ['id' => $id, 'description' => 'c & d']));
+    self::assertLessThan(300, $this->requestJson('PATCH', '/api/collections/' . $id, $token, ['description' => 'c & d']));
     self::assertSame(['Don\'t', 'c & d'], $this->row($id));
 
-    self::assertLessThan(300, $this->requestJson('PATCH', '/api/collection', $token, ['id' => $id, 'name' => 'Trip']));
+    self::assertLessThan(300, $this->requestJson('PATCH', '/api/collections/' . $id, $token, ['name' => 'Trip']));
     self::assertSame(['Trip', 'c & d'], $this->row($id));
   }
 
@@ -206,7 +206,7 @@ final class TypedTextMigrationTest extends HttpTestCase {
 
     $this->migration()->up();
 
-    self::assertLessThan(300, $this->requestJson('PATCH', '/api/collection', $token, ['id' => $id, 'name' => 'Trip']));
+    self::assertLessThan(300, $this->requestJson('PATCH', '/api/collections/' . $id, $token, ['name' => 'Trip']));
     self::assertSame(['Trip', 'a & b'], $this->row($id));
   }
 
@@ -214,7 +214,7 @@ final class TypedTextMigrationTest extends HttpTestCase {
   public function collectionEditedAfterTheStoreWasRetiredKeepsItsText(): void {
     $token = $this->actor('owner');
     $id = $this->createEdited($token, [['Don\'t', 'a & b'], ['Don&apos;t', 'a &amp; b']]);
-    self::assertLessThan(300, $this->requestJson('PATCH', '/api/collection', $token, ['id' => $id, 'name' => 'Trip']));
+    self::assertLessThan(300, $this->requestJson('PATCH', '/api/collections/' . $id, $token, ['name' => 'Trip']));
 
     $this->migration()->up();
 
@@ -256,7 +256,7 @@ final class TypedTextMigrationTest extends HttpTestCase {
     $echoed = [['Don\'t', 'a & b'], ['Don&apos;t', 'a &amp; b']];
     $token = $this->actor('owner');
     $deleted = $this->createEdited($token, $echoed);
-    self::assertLessThan(300, $this->requestJson('DELETE', '/api/collection', $token, ['id' => $deleted]));
+    self::assertLessThan(300, $this->requestJson('DELETE', '/api/collections/' . $deleted, $token, []));
     $orphan = $this->createEdited($token, $echoed);
     $rowOnly = $this->createEdited($token, $echoed);
     $this->legacyStore()->prepare('DELETE FROM event_store WHERE aggregate_root_id = ?')->execute([$rowOnly]);
@@ -422,7 +422,7 @@ final class TypedTextMigrationTest extends HttpTestCase {
   }
 
   private function edit(string $token, string $text): void {
-    self::assertSame(204, $this->requestJson('PATCH', '/api/image/' . $this->id('media'), $token, ['description' => $text, 'alt' => $text]));
+    self::assertSame(204, $this->requestJson('PATCH', '/api/media/' . $this->id('media'), $token, ['description' => $text, 'alt' => $text]));
     $this->record(self::IMAGE_UPDATED, $this->id('media'), ['attributes' => ['description' => $text, 'alt' => $text]]);
 
     $this->editCollection($token, $this->id('collection'), $text);
@@ -430,7 +430,7 @@ final class TypedTextMigrationTest extends HttpTestCase {
 
   private function editCollection(string $token, string $id, string $text): void {
     self::assertContains(
-      $this->requestJson('PATCH', '/api/collection', $token, ['id' => $id, 'name' => $text, 'description' => $text]),
+      $this->requestJson('PATCH', '/api/collections/' . $id, $token, ['name' => $text, 'description' => $text]),
       [200, 204],
     );
     $this->recordCollection(self::COLLECTION_UPDATED, $id, $text, $text);
@@ -441,14 +441,14 @@ final class TypedTextMigrationTest extends HttpTestCase {
    */
   private function createEdited(string $token, array $edits): string {
     [$name, $description] = \array_shift($edits);
-    self::assertSame(201, $this->requestJson('POST', '/api/collection', $token, ['name' => $name, 'description' => $description]));
+    self::assertSame(201, $this->requestJson('POST', '/api/collections', $token, ['name' => $name, 'description' => $description]));
     $id = $this->extractId((string) $this->client->getResponse()->getContent());
     $this->recordCollection(self::COLLECTION_CREATED, $id, $name, $description);
 
     foreach ($edits as [$name, $description]) {
       self::assertLessThan(
         300,
-        $this->requestJson('PATCH', '/api/collection', $token, ['id' => $id, 'name' => $name, 'description' => $description]),
+        $this->requestJson('PATCH', '/api/collections/' . $id, $token, ['name' => $name, 'description' => $description]),
       );
       $this->recordCollection(self::COLLECTION_UPDATED, $id, $name, $description);
     }

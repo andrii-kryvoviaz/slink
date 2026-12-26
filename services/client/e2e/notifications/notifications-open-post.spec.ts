@@ -202,6 +202,38 @@ test.describe('Notifications open post', () => {
     });
   }
 
+  test('says that an image shared only through a collection is unavailable', async ({
+    signIn,
+  }) => {
+    const owner = await provisionUser(unique('notif-sharer'));
+    const reader = unique('notif-commenter');
+    const readerApi = await provisionUser(reader);
+    const imageId = await owner.content.uploadImage({ isPublic: false });
+    const collectionId = await owner.content.createCollection({
+      name: `Shared ${Date.now()}`,
+    });
+    await owner.content.addImageToCollection(collectionId, imageId);
+    await owner.shares.publishCollectionShare(collectionId);
+    const commentId = await readerApi.content.createComment(imageId, 'Nice');
+    await owner.content.createReply(imageId, commentId, 'Thank you');
+
+    const page = await signIn(reader);
+    const errors = collectPageErrors(page);
+    const notificationsPage = new NotificationsPage(page);
+    await notificationsPage.goto();
+    await notificationsPage
+      .openPostButton(notificationsPage.entryByText('replied to your comment'))
+      .click();
+
+    const notice = page.getByRole('alert');
+    await expect(notice).toHaveText('Image unavailable');
+    await expectCleanExploreFallback(page, errors);
+    await expect(notice).toBeVisible();
+
+    await page.getByRole('button', { name: 'Dismiss' }).click();
+    await expect(notice).toBeHidden();
+  });
+
   async function failedPost(page: Page) {
     const { imageId } = offFirstPage;
     await pauseUpdates(page);

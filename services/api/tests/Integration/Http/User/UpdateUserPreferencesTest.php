@@ -65,13 +65,20 @@ final class UpdateUserPreferencesTest extends HttpTestCase {
     return $data;
   }
 
+  /**
+   * @return array<string, mixed>
+   */
+  private function readMedia(string $imageId): array {
+    $status = $this->apiRequest('GET', \sprintf('/api/media/%s', $imageId), $this->ownerToken);
+    self::assertSame(200, $status, 'Read failed: ' . (string) $this->client->getResponse()->getContent());
+
+    return $this->responsePayload();
+  }
+
   private function license(string $imageId, ?string $token = null): ?string {
-    self::assertSame(200, $this->apiRequest('GET', \sprintf('/api/image/%s/detail', $imageId), $token ?? $this->ownerToken));
+    self::assertSame(200, $this->apiRequest('GET', \sprintf('/api/media/%s', $imageId), $token ?? $this->ownerToken));
 
-    /** @var array{data?: array{license?: ?string}} $payload */
-    $payload = $this->responsePayload();
-
-    return $payload['data']['license'] ?? null;
+    return $this->responsePayload()['media']['license']['id'] ?? null;
   }
 
   /**
@@ -95,7 +102,7 @@ final class UpdateUserPreferencesTest extends HttpTestCase {
   private function changeLicense(string $imageId, string $license): void {
     self::assertContains($this->apiRequest(
       'PATCH',
-      '/api/image/' . $imageId,
+      '/api/media/' . $imageId,
       $this->ownerToken,
       ['CONTENT_TYPE' => 'application/json'],
       \json_encode(['license' => $license], JSON_THROW_ON_ERROR),
@@ -180,8 +187,8 @@ final class UpdateUserPreferencesTest extends HttpTestCase {
 
     $this->patch(['license.default' => 'cc-by', 'license.syncToMedia' => 'false']);
 
-    $detail = $this->read(\sprintf('/api/image/%s/detail', $imageId));
-    self::assertNotSame('cc-by', $detail['license'] ?? null);
+    $detail = $this->readMedia($imageId);
+    self::assertNotSame('cc-by', $detail['media']['license']['id'] ?? null);
   }
 
   #[Test]
@@ -209,13 +216,13 @@ final class UpdateUserPreferencesTest extends HttpTestCase {
     $this->saveSettings('media', ['maxSize' => '5M', 'enableLicensing' => true]);
     $imageId = $this->uploadImage($this->ownerToken, false);
 
-    $before = $this->read(\sprintf('/api/image/%s/detail', $imageId));
-    self::assertNotSame('cc-by', $before['license'] ?? null);
+    $before = $this->readMedia($imageId);
+    self::assertNotSame('cc-by', $before['media']['license']['id'] ?? null);
 
     $this->patch(['license.default' => 'cc-by', 'license.syncToMedia' => $syncToMedia]);
 
-    $detail = $this->read(\sprintf('/api/image/%s/detail', $imageId));
-    self::assertSame('cc-by', $detail['license'] ?? null);
+    $detail = $this->readMedia($imageId);
+    self::assertSame('cc-by', $detail['media']['license']['id'] ?? null);
 
     $preferences = $this->read('/api/user/preferences');
     self::assertArrayNotHasKey('license.syncToMedia', $preferences);
@@ -258,7 +265,7 @@ final class UpdateUserPreferencesTest extends HttpTestCase {
     foreach ($imageIds as $changed => $changedId) {
       self::assertContains($this->apiRequest(
         'PATCH',
-        '/api/image/' . $changedId,
+        '/api/media/' . $changedId,
         $this->ownerToken,
         ['CONTENT_TYPE' => 'application/json'],
         \json_encode(['license' => 'cc0'], JSON_THROW_ON_ERROR),
@@ -356,7 +363,7 @@ final class UpdateUserPreferencesTest extends HttpTestCase {
     self::assertSame('private', $after['media.defaultVisibility'] ?? null);
     self::assertFalse($after['media.externalUploadAutoPublish'] ?? null);
     self::assertSame($before, $after);
-    self::assertNotSame('cc-by', $this->read(\sprintf('/api/image/%s/detail', $imageId))['license'] ?? null);
+    self::assertNotSame('cc-by', $this->readMedia($imageId)['media']['license']['id'] ?? null);
   }
 
   #[Test]

@@ -24,10 +24,10 @@ final class CommentDeliveryTest extends HttpTestCase {
 
     $commentId = $this->postComment($readerToken, $imageId, 'first words');
     self::assertContains(
-      $this->sendJson('PATCH', '/api/comment/' . $commentId, $readerToken, ['content' => 'second words']),
+      $this->sendJson('PATCH', $this->commentPath($commentId), $readerToken, ['content' => 'second words']),
       [200, 204],
     );
-    self::assertContains($this->sendJson('DELETE', '/api/comment/' . $commentId, $readerToken), [200, 204]);
+    self::assertContains($this->sendJson('DELETE', $this->commentPath($commentId), $readerToken), [200, 204]);
 
     $comments = \array_values(\array_filter(
       $this->publisher->messages,

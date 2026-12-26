@@ -15,7 +15,7 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 use UI\Http\Rest\Response\ApiResponse;
 
 #[AsController]
-#[Route(path: '/admin/image/{id}', name: 'admin_update_image', methods: ['PATCH'])]
+#[Route(path: '/admin/media/{id}', name: 'admin_update_media', methods: ['PATCH'])]
 #[IsGranted(UserRole::Admin->value)]
 final readonly class UpdateImageController {
   use CommandTrait;

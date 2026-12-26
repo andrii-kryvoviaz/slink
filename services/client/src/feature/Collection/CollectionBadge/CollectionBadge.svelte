@@ -4,7 +4,7 @@
 
   import Icon from '@iconify/svelte';
 
-  import type { CollectionReference } from '@slink/api/Response/Collection/CollectionResponse';
+  import type { CollectionReference } from '@slink/api/Response';
 
   interface Props {
     collection: CollectionReference;

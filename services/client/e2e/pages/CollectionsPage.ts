@@ -55,7 +55,7 @@ export class CollectionsPage extends BasePage {
     const sent = this.page.waitForResponse(
       (response) =>
         response.request().method() === method &&
-        response.url().includes('/api/collection'),
+        response.url().includes('/api/collections'),
     );
 
     await input.fill(name);
@@ -127,7 +127,7 @@ export class CollectionsPage extends BasePage {
     const deleted = this.page.waitForResponse(
       (response) =>
         response.request().method() === 'DELETE' &&
-        response.url().includes('/api/collection'),
+        response.url().includes('/api/collections'),
     );
 
     await this.confirmDeleteButton.click();
@@ -150,7 +150,7 @@ export class CollectionsPage extends BasePage {
     const created = this.page.waitForResponse(
       (response) =>
         response.request().method() === 'POST' &&
-        response.url().includes('/api/collection'),
+        response.url().includes('/api/collections'),
     );
 
     await this.createDialog

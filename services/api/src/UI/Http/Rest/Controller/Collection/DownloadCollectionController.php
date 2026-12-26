@@ -14,7 +14,7 @@ use UI\Http\Rest\Response\ApiResponse;
 use UI\Http\Rest\Response\CollectionArchiveResponse;
 
 #[AsController]
-#[Route(path: '/collection/{id}/download', name: 'download_collection', methods: ['GET'], priority: 1)]
+#[Route(path: '/collections/{id}/download', name: 'download_collection', methods: ['GET'], priority: 1)]
 final readonly class DownloadCollectionController {
   use QueryTrait;
 

@@ -4,8 +4,8 @@ import { toast } from '#lib/utils/ui/toast-sonner.svelte.js';
 import { routes } from '#lib/utils/url/routes/index.js';
 
 import type { Tag } from '@slink/api/Resources/TagResource';
-import type { MediaItem } from '@slink/api/Response';
-import type { CollectionResponse } from '@slink/api/Response';
+import type { CollectionItem, MediaItem } from '@slink/api/Response';
+import type { BatchResult } from '@slink/api/Response/Common/Batch';
 
 import { use } from '@slink/lib/state';
 import { mutation } from '@slink/lib/state/core/mutation.svelte';
@@ -18,11 +18,6 @@ import { messages } from '@slink/lib/utils/i18n/messages/toast.language';
 import { assignment } from './assignment';
 
 const timing = { minimum: 300 } as const;
-
-export type BatchResult = {
-  processed: string[];
-  failed: Array<{ id: string; reason: string }>;
-};
 
 function countAssignments<T>(
   items: T[],
@@ -94,14 +89,17 @@ export class Batch {
             'Failed to reassign tags. Please try again later.',
           ),
       ),
-      collections: new Draft<CollectionResponse>(
+      collections: new Draft<CollectionItem>(
         () => ({
           counts: this.collectionAssignmentCounts,
           total: this.selectedItemCount,
         }),
         ({ added, removed }) => {
           const edits = {
-            added: added.map(({ id, name }) => ({ id, name })),
+            added: added.map(({ id, collection }) => ({
+              id,
+              name: collection.name,
+            })),
             removed,
           };
           return this.reassign(
@@ -209,10 +207,10 @@ export class Batch {
 
   remove = async (preserve: boolean) => {
     const ids = [...this.selectedIds];
-    const completion = await this.run(async () => {
-      const { deleted, failed } = await this.images.deletion(ids, preserve);
-      return { processed: deleted, failed };
-    }, messages.image.failedToDeleteBatch);
+    const completion = await this.run(
+      () => this.images.deletion(ids, preserve),
+      messages.image.failedToDeleteBatch,
+    );
     if (!completion) return;
     const { processed, failed } = completion.result;
     if (processed.length > 0) {

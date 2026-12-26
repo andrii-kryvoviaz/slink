@@ -216,6 +216,6 @@ export class SsoSession {
       { cookies, cookieManager: locals.cookies, fetch },
     );
 
-    redirect(302, '/');
+    redirect(302, locals.gateway.origin());
   }
 }

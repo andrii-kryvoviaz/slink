@@ -11,6 +11,7 @@ use Slink\Shared\Application\Query\QueryTrait;
 use Slink\User\Infrastructure\Auth\JwtUser;
 use Symfony\Component\HttpKernel\Attribute\AsController;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Routing\Requirement\Requirement;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use UI\Http\Rest\Response\ContentResponse;
 
@@ -19,6 +20,12 @@ use UI\Http\Rest\Response\ContentResponse;
   path: '/image/collection/{collectionId}/items/{itemId}.{ext}',
   name: 'get_collection_scoped_image_content',
   methods: ['GET'],
+)]
+#[Route(
+  path: '/media/collection/{collectionId}/items/{itemId}.{ext}',
+  name: 'get_collection_scoped_media_content',
+  methods: ['GET'],
+  requirements: ['collectionId' => Requirement::UUID, 'itemId' => Requirement::UUID],
 )]
 final readonly class GetCollectionScopedImageContentController {
   use CommandTrait;

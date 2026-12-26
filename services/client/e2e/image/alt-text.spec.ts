@@ -160,8 +160,8 @@ test.describe('Image alt text', () => {
       const imageId = await api.content.uploadImage();
       const { data } = await api.content.getImage(imageId);
       const { width, height } = (
-        data as { data: { width: number; height: number } }
-      ).data;
+        data as { media: { width: number; height: number } }
+      ).media;
 
       await imageInfoPage.goto(imageId);
       const hero = page.locator('main img[fetchpriority="high"]');
@@ -198,7 +198,7 @@ test.describe('Image alt text', () => {
 
       const patched = page.waitForResponse(
         (response) =>
-          new URL(response.url()).pathname === `/api/image/${imageId}` &&
+          new URL(response.url()).pathname === `/api/media/${imageId}` &&
           response.request().method() === 'PATCH',
       );
       await save();

@@ -104,7 +104,7 @@ final class OptimisticConflictResponseTest extends ConcurrentRequestTestCase {
   }
 
   private function winEditFromAnotherKernel(string $imageId, string $token): void {
-    $edit = $this->requestFromAnotherKernel('PATCH', '/api/image/' . $imageId, $token, [
+    $edit = $this->requestFromAnotherKernel('PATCH', '/api/media/' . $imageId, $token, [
       'description' => 'winner caption',
     ]);
 
@@ -118,7 +118,7 @@ final class OptimisticConflictResponseTest extends ConcurrentRequestTestCase {
   }
 
   private function deleteFromAnotherKernel(string $imageId, string $token): void {
-    $delete = $this->requestFromAnotherKernel('DELETE', '/api/image/' . $imageId, $token);
+    $delete = $this->requestFromAnotherKernel('DELETE', '/api/media/' . $imageId, $token);
 
     self::assertContains($delete['status'], [200, 204], $delete['body']);
   }
@@ -212,13 +212,13 @@ final class OptimisticConflictResponseTest extends ConcurrentRequestTestCase {
       $this->winEditFromAnotherKernel($imageId, $token);
     });
 
-    $this->assertConflict($this->sendJson('PATCH', '/api/image/' . $imageId, $token, [
+    $this->assertConflict($this->sendJson('PATCH', '/api/media/' . $imageId, $token, [
       'description' => 'loser caption',
     ]));
     self::assertSame('winner caption', $this->imageColumn($imageId, 'description'));
     self::assertSame(1, $this->pending());
 
-    self::assertContains($this->sendJson('PATCH', '/api/image/' . $imageId, $token, [
+    self::assertContains($this->sendJson('PATCH', '/api/media/' . $imageId, $token, [
       'description' => 'next caption',
     ]), [200, 204]);
     self::assertSame('next caption', $this->imageColumn($imageId, 'description'));
@@ -257,7 +257,7 @@ final class OptimisticConflictResponseTest extends ConcurrentRequestTestCase {
 
     self::assertSame(201, $this->publish($token, $imageId));
     self::assertSame(
-      ['processed' => [], 'failed' => [['id' => $imageId, 'reason' => 'Resource not found']]],
+      ['processed' => [], 'failed' => [['id' => $imageId, 'reason' => 'not_found']]],
       $this->responsePayload(),
     );
     self::assertSame([], $this->explored());
@@ -285,7 +285,7 @@ final class OptimisticConflictResponseTest extends ConcurrentRequestTestCase {
 
     self::assertSame(201, $this->publish($token, $deletedId, $otherId));
     self::assertSame(
-      ['processed' => [$otherId], 'failed' => [['id' => $deletedId, 'reason' => 'Resource not found']]],
+      ['processed' => [$otherId], 'failed' => [['id' => $deletedId, 'reason' => 'not_found']]],
       $this->responsePayload(),
     );
     self::assertSame([$otherId], $this->explored());
@@ -317,9 +317,9 @@ final class OptimisticConflictResponseTest extends ConcurrentRequestTestCase {
         'password' => self::NEW_PASSWORD,
         'confirm' => 'Different789!',
       ]),
-      'editByNonOwner' => $this->sendJson('PATCH', '/api/image/' . $imageId, $memberToken, ['description' => 'x']),
-      'editOfUnknownImage' => $this->sendJson('PATCH', '/api/image/' . self::UNKNOWN_ID, $targetToken, ['description' => 'x']),
-      'editWithInvalidBody' => $this->sendJson('PATCH', '/api/image/' . $imageId, $targetToken, ['description' => \str_repeat('x', 300)]),
+      'editByNonOwner' => $this->sendJson('PATCH', '/api/media/' . $imageId, $memberToken, ['description' => 'x']),
+      'editOfUnknownImage' => $this->sendJson('PATCH', '/api/media/' . self::UNKNOWN_ID, $targetToken, ['description' => 'x']),
+      'editWithInvalidBody' => $this->sendJson('PATCH', '/api/media/' . $imageId, $targetToken, ['description' => \str_repeat('x', 300)]),
       default => self::fail('Unknown write ' . $write),
     };
 

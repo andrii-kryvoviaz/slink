@@ -15,7 +15,9 @@ use Tests\Integration\Http\HttpTestCase;
 final class ImageReadContractTest extends HttpTestCase {
   use DrivesContracts;
 
-  private const array ROW_KEYS = ['id', 'owner', 'url', 'attributes', 'metadata', 'collections', 'tags'];
+  private const array ROW_KEYS = ['id', 'type', 'owner', 'isPublic', 'views', 'createdAt', 'updatedAt', 'bookmarkCount', 'description', 'media', 'isBookmarked', 'collections', 'tags'];
+
+  private const array MEDIA_KEYS = ['url', 'fileName', 'alt', 'mimeType', 'width', 'height', 'size', 'license'];
 
   private string $ownerId = '';
   private string $ownerToken = '';
@@ -36,7 +38,7 @@ final class ImageReadContractTest extends HttpTestCase {
     $public = $this->uploadImage($this->ownerToken, true);
     $theirs = $this->uploadImage($this->nonOwnerToken, true);
 
-    $payload = $this->read('/api/images/history?limit=10', $this->ownerToken);
+    $payload = $this->read('/api/media?limit=10&includeTags=true', $this->ownerToken);
 
     self::assertSame(['size' => 10, 'total' => 2], $payload['meta']);
     self::assertIsArray($payload['data']);
@@ -47,90 +49,35 @@ final class ImageReadContractTest extends HttpTestCase {
       self::assertSame(self::ROW_KEYS, \array_keys($row));
       self::assertSame(['id' => $this->ownerId, 'displayName' => 'contractowner'], $row['owner']);
       self::assertIsString($row['id']);
-      self::assertSame(\sprintf('/api/image/public/%s.png', $row['id']), $row['url']);
-      self::assertIsArray($row['attributes']);
-      self::assertSame(
-        ['fileName', 'caption', 'alt', 'isPublic', 'createdAt', 'views'],
-        \array_keys($row['attributes']),
-      );
-      self::assertIsArray($row['metadata']);
-      self::assertSame(['size', 'mimeType', 'width', 'height'], \array_keys($row['metadata']));
+      if ($row['isPublic']) {
+        self::assertSame(\sprintf('/api/media/public/%s.png', $row['id']), $row['media']['url']);
+      } else {
+        self::assertSame(\sprintf('/api/media/%s.png', $row['id']), $row['media']['url']);
+      }
+      self::assertSame(self::MEDIA_KEYS, \array_keys($row['media']));
     }
 
-    self::assertSame([$theirs], \array_column($this->rows('/api/images/history?limit=10', $this->nonOwnerToken), 'id'));
+    self::assertSame([$theirs], \array_column($this->rows('/api/media?limit=10', $this->nonOwnerToken), 'id'));
   }
 
   #[Test]
-  public function historyExistsAnswersForTheCallersImagesOnly(): void {
-    $this->bootActors();
-    $this->uploadImage($this->ownerToken, true);
-
-    self::assertSame(['exists' => true], $this->read('/api/images/history/exists', $this->ownerToken));
-    self::assertSame(['exists' => false], $this->read('/api/images/history/exists', $this->nonOwnerToken));
-  }
-
-  #[Test]
-  #[TestWith(['/api/images/history'])]
-  #[TestWith(['/api/images/history/exists'])]
-  #[TestWith(['/api/images/by-id?uuid[]=' . self::UNKNOWN_ID])]
-  #[TestWith(['/api/image/' . self::UNKNOWN_ID . '/detail'])]
+  #[TestWith(['/api/media'])]
   public function guestIsRefused(string $path): void {
     self::assertSame(401, $this->sendJson('GET', $path));
-  }
-
-  #[Test]
-  public function byIdReturnsOwnImagesAndOmitsThoseOfOthers(): void {
-    $this->bootActors();
-    $private = $this->uploadImage($this->ownerToken, false);
-    $public = $this->uploadImage($this->ownerToken, true);
-    $path = \sprintf('/api/images/by-id?uuid[]=%s&uuid[]=%s', $private, $public);
-
-    $rows = $this->rows($path, $this->ownerToken);
-
-    self::assertEqualsCanonicalizing([$private, $public], \array_column($rows, 'id'));
-
-    foreach ($rows as $row) {
-      self::assertSame(['id', 'attributes', 'metadata', 'owner', 'bookmarkCount'], \array_keys($row));
-      self::assertSame(['id' => $this->ownerId, 'displayName' => 'contractowner'], $row['owner']);
-      self::assertSame(0, $row['bookmarkCount']);
-    }
-
-    self::assertSame([], $this->rows($path, $this->nonOwnerToken));
-  }
-
-  #[Test]
-  public function existsIsOpenToGuestsAndSeesOnlyPublicImages(): void {
-    $this->bootActors();
-    $this->uploadImage($this->ownerToken, false);
-
-    self::assertSame(['exists' => false], $this->read('/api/images/exists'));
-
-    $this->uploadImage($this->ownerToken, true);
-
-    self::assertSame(['exists' => true], $this->read('/api/images/exists'));
-    self::assertSame(['exists' => true], $this->read('/api/images/exists', $this->nonOwnerToken));
-  }
-
-  #[Test]
-  public function existsRefusesGuestsWhenUnauthenticatedAccessIsOff(): void {
-    $this->setAccessSettings(['allowUnauthenticatedAccess' => false]);
-
-    self::assertSame(401, $this->sendJson('GET', '/api/images/exists'));
   }
 
   #[Test]
   public function detailIsRefusedToNonOwner(): void {
     $this->bootActors();
     $image = $this->uploadImage($this->ownerToken, false);
-    $path = \sprintf('/api/image/%s/detail', $image);
+    $path = \sprintf('/api/media/%s', $image);
 
-    self::assertSame(403, $this->sendJson('GET', $path, $this->nonOwnerToken));
+    self::assertSame(404, $this->sendJson('GET', $path, $this->nonOwnerToken));
 
-    $detail = $this->read($path, $this->ownerToken)['data'];
+    $detail = $this->read($path, $this->ownerToken);
 
-    self::assertIsArray($detail);
     self::assertSame($image, $detail['id']);
-    self::assertSame([], $detail['user']);
+    self::assertFalse($detail['isPublic']);
   }
 
   #[Test]
@@ -138,7 +85,7 @@ final class ImageReadContractTest extends HttpTestCase {
   #[TestWith([false])]
   public function onlyTheOwnerSharesAnImage(bool $isPublic): void {
     $this->bootActors();
-    $path = \sprintf('/api/image/%s/share', $this->uploadImage($this->ownerToken, $isPublic));
+    $path = \sprintf('/api/media/%s/shares', $this->uploadImage($this->ownerToken, $isPublic));
 
     self::assertSame(401, $this->sendJson('POST', $path));
     self::assertSame(404, $this->sendJson('POST', $path, $this->nonOwnerToken));

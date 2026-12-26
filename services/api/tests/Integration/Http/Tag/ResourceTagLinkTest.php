@@ -57,7 +57,7 @@ final class ResourceTagLinkTest extends HttpTestCase {
 
     self::assertSame(204, $status, (string) $this->client->getResponse()->getContent());
     self::assertSame([$tags['alps']], $this->linksOf($image));
-    self::assertSame([$image], \array_column($this->rows('/api/images/history?tagIds[]=' . $work, $this->ownerToken), 'id'));
+    self::assertSame([$image], \array_column($this->rows('/api/media?tagIds[]=' . $work, $this->ownerToken), 'id'));
   }
 
   #[Test]
@@ -77,7 +77,7 @@ final class ResourceTagLinkTest extends HttpTestCase {
     $image = $this->uploadAsGuest();
     $tag = $this->createTag($this->nonOwnerToken, 'found');
     $foreign = $this->createTag($this->ownerToken, 'foreign');
-    $list = \sprintf('/api/images/%s/tags', $image);
+    $list = \sprintf('/api/media/%s/tags', $image);
 
     self::assertSame(401, $this->sendJson('GET', $list));
     self::assertSame(401, $this->sendJson('POST', $this->imageTag($image, $tag)));
@@ -97,7 +97,7 @@ final class ResourceTagLinkTest extends HttpTestCase {
   }
 
   private function imageTag(string $imageId, string $tagId): string {
-    return \sprintf('/api/images/%s/tags/%s', $imageId, $tagId);
+    return \sprintf('/api/media/%s/tags/%s', $imageId, $tagId);
   }
 
   private function attach(string $imageId, string $tagId): void {
@@ -105,7 +105,7 @@ final class ResourceTagLinkTest extends HttpTestCase {
   }
 
   private function uploadAsGuest(): string {
-    $this->client->request('POST', '/api/upload', [], ['image' => $this->sampleImage()]);
+    $this->client->request('POST', '/api/media', [], ['image' => $this->sampleImage()]);
     $response = $this->client->getResponse();
     self::assertContains($response->getStatusCode(), [200, 201], (string) $response->getContent());
 

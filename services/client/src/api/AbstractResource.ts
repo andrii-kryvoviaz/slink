@@ -10,7 +10,6 @@ type Options<S extends z.ZodType = z.ZodType> = RequestOptions & {
 
 export type Page = {
   limit: number;
-  cursor?: string;
   next?: string;
 };
 

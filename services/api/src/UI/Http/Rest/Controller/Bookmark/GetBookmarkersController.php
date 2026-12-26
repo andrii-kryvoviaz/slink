@@ -18,7 +18,6 @@ use UI\Http\Rest\Response\ApiResponse;
 
 #[AsController]
 #[Route(path: '/{type}/{id}/bookmarkers', name: 'get_resource_bookmarkers', methods: ['GET'], requirements: ['type' => 'media|collections'])]
-#[Route(path: '/image/{id}/bookmarkers', name: 'get_image_bookmarkers', methods: ['GET'], defaults: ['type' => 'media'])]
 #[IsGranted('IS_AUTHENTICATED_FULLY')]
 final readonly class GetBookmarkersController {
   use QueryTrait;

@@ -36,9 +36,8 @@ final class CollectionDescriptionEventTest extends HttpTestCase {
     $this->consumeAll();
 
     $this->entityManager()->clear();
-    self::assertSame(200, $this->sendJson('PATCH', '/api/collection', $this->token, [
-      'id' => $collectionId,
-      'name' => 'functional-collection',
+    self::assertSame(200, $this->sendJson('PATCH', \sprintf('/api/collections/%s', $collectionId), $this->token, [
+            'name' => 'functional-collection',
       'description' => 'changed description',
     ]));
     $this->consumeAll();

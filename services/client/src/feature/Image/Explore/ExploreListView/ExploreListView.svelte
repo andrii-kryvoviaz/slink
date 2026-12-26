@@ -59,18 +59,7 @@
               {@render badge?.(image)}
             </div>
 
-            <CardActionsOverlay
-              image={{
-                id: image.id,
-                fileName: image.media.fileName,
-                url: image.media.url,
-                ownerId: image.owner.id,
-              }}
-              bookmark={{
-                isBookmarked: image.isBookmarked,
-                count: image.bookmarkCount,
-              }}
-            />
+            <CardActionsOverlay {image} />
           </div>
 
           <div class={theme.body()}>
@@ -109,11 +98,10 @@
                 {#if image.tags?.length}
                   <StopPropagation>
                     <ImageTagList
-                      imageId={image.id}
                       variant="neon"
                       showImageCount={false}
                       removable={false}
-                      initialTags={image.tags}
+                      tags={image.tags}
                       maxVisible={3}
                       disableHover
                     />

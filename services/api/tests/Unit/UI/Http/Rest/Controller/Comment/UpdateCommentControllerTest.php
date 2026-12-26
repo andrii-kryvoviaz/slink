@@ -7,14 +7,18 @@ namespace Tests\Unit\UI\Http\Rest\Controller\Comment;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Slink\Comment\Application\Command\UpdateComment\UpdateCommentCommand;
+use Slink\Resource\Domain\Commentable;
 use Slink\Shared\Application\Command\CommandBusInterface;
 use Slink\User\Infrastructure\Auth\JwtUser;
 use Symfony\Component\Messenger\Envelope;
 use Symfony\Component\Messenger\Stamp\HandlerArgumentsStamp;
+use Tests\Unit\UI\Http\Rest\Controller\Subjects;
 use UI\Http\Rest\Controller\Comment\UpdateCommentController;
 use UI\Http\Rest\Response\ApiResponse;
 
 final class UpdateCommentControllerTest extends TestCase {
+  use Subjects;
+
   #[Test]
   public function itUpdatesCommentSuccessfully(): void {
     $commandBus = $this->createMock(CommandBusInterface::class);
@@ -37,7 +41,7 @@ final class UpdateCommentControllerTest extends TestCase {
 
     $command = new UpdateCommentCommand('Updated content');
 
-    $response = $controller($command, $user, $commentId);
+    $response = $controller($command, $user, $this->subject(Commentable::class, 'image-123'), $commentId);
 
     $this->assertInstanceOf(ApiResponse::class, $response);
     $this->assertEquals(204, $response->getStatusCode());
@@ -63,7 +67,8 @@ final class UpdateCommentControllerTest extends TestCase {
           return false;
         }
         $context = $stamp->getAdditionalArguments();
-        return ($context['commentId'] ?? null) === $commentId;
+        return ($context['commentId'] ?? null) === $commentId
+          && ($context['resourceId'] ?? null) === 'image-123';
       }));
 
     $controller = new UpdateCommentController();
@@ -71,7 +76,7 @@ final class UpdateCommentControllerTest extends TestCase {
 
     $command = new UpdateCommentCommand('Updated content');
 
-    $controller($command, $user, $commentId);
+    $controller($command, $user, $this->subject(Commentable::class, 'image-123'), $commentId);
   }
 
   #[Test]
@@ -105,6 +110,6 @@ final class UpdateCommentControllerTest extends TestCase {
 
     $command = new UpdateCommentCommand('Updated content');
 
-    $controller($command, $user, $commentId);
+    $controller($command, $user, $this->subject(Commentable::class, 'image-123'), $commentId);
   }
 }

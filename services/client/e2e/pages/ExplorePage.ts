@@ -36,7 +36,7 @@ export class ExplorePage extends MediaFeedPage {
     return this.listRows.evaluateAll((rows) =>
       rows.map((row) => {
         const image = row.querySelector<HTMLImageElement>(
-          'img[src*="/image/"]',
+          'img[src*="/media/"]',
         );
         if (!image) {
           const link = row.querySelector<HTMLAnchorElement>(

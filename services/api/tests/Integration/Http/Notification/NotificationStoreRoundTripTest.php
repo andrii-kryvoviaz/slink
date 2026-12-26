@@ -96,7 +96,7 @@ final class NotificationStoreRoundTripTest extends ViewBackedStoreRoundTripTestC
   public function aBookmarkNotificationReloadsWithItsActorAndNoRelatedComment(): void {
     $this->bootParties();
     self::assertContains(
-      $this->apiRequest('POST', \sprintf('/api/image/%s/bookmark', $this->imageId), $this->actorToken),
+      $this->apiRequest('POST', \sprintf('/api/media/%s/bookmark', $this->imageId), $this->actorToken),
       [200, 201],
     );
 
@@ -154,7 +154,7 @@ final class NotificationStoreRoundTripTest extends ViewBackedStoreRoundTripTestC
     self::assertIsString($relatedCommentId);
 
     self::assertContains(
-      $this->apiRequest('DELETE', \sprintf('/api/comment/%s', $relatedCommentId), $this->actorToken),
+      $this->apiRequest('DELETE', $this->commentPath($relatedCommentId), $this->actorToken),
       [200, 202, 204],
     );
 
@@ -174,7 +174,7 @@ final class NotificationStoreRoundTripTest extends ViewBackedStoreRoundTripTestC
   public function aNotificationPurgedWithItsImageIsNotFound(): void {
     $notificationId = $this->createAggregate();
     self::assertContains(
-      $this->apiRequest('DELETE', \sprintf('/api/image/%s', $this->imageId), $this->ownerToken),
+      $this->apiRequest('DELETE', \sprintf('/api/media/%s', $this->imageId), $this->ownerToken),
       [200, 204],
     );
     self::assertSame(0, $this->countRowsByColumn('notification', 'uuid', $notificationId->toString()));

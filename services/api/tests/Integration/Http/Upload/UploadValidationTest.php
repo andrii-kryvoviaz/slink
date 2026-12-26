@@ -18,7 +18,7 @@ final class UploadValidationTest extends HttpTestCase {
   private function upload(UploadedFile $file): int {
     $this->client->request(
       'POST',
-      '/api/upload',
+      '/api/media',
       [],
       ['image' => $file],
       ['HTTP_AUTHORIZATION' => 'Bearer ' . $this->token],

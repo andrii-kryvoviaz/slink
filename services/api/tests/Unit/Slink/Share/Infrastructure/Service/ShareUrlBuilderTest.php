@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Tests\Unit\Slink\Share\Infrastructure\Service;
 
 use PHPUnit\Framework\Attributes\Test;
-use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Slink\Shared\Domain\Service\UrlSignatureInterface;
 use Slink\Share\Infrastructure\Service\ShareUrlBuilder;
@@ -37,7 +36,7 @@ final class ShareUrlBuilderTest extends TestCase {
     $builder = new ShareUrlBuilder($signatureService);
     $result = $builder->buildTargetPath($imageId, $fileName, $width, $height, $crop)->toString();
 
-    $this->assertStringContainsString('/image/test.jpg', $result);
+    $this->assertStringContainsString('/media/test.jpg', $result);
     $this->assertStringContainsString('width=800', $result);
     $this->assertStringContainsString('height=600', $result);
     $this->assertStringContainsString('crop=1', $result);
@@ -98,7 +97,7 @@ final class ShareUrlBuilderTest extends TestCase {
     $builder = new ShareUrlBuilder($signatureService);
     $result = $builder->buildTargetPath($imageId, $fileName, null, null, false)->toString();
 
-    $this->assertEquals('/image/test.jpg', $result);
+    $this->assertEquals('/media/test.jpg', $result);
   }
 
   #[Test]
@@ -114,7 +113,7 @@ final class ShareUrlBuilderTest extends TestCase {
     $builder = new ShareUrlBuilder($signatureService);
     $result = $builder->buildTargetPath($imageId, $fileName, null, null, false, 'webp')->toString();
 
-    $this->assertEquals('/image/test.webp', $result);
+    $this->assertEquals('/media/test.webp', $result);
   }
 
   #[Test]
@@ -134,7 +133,7 @@ final class ShareUrlBuilderTest extends TestCase {
     $builder = new ShareUrlBuilder($signatureService);
     $result = $builder->buildTargetPath($imageId, $fileName, $width, $height, false, 'avif')->toString();
 
-    $this->assertStringContainsString('/image/test.avif', $result);
+    $this->assertStringContainsString('/media/test.avif', $result);
     $this->assertStringContainsString('width=800', $result);
     $this->assertStringContainsString('height=600', $result);
     $this->assertStringContainsString('s=test_signature', $result);
@@ -147,7 +146,7 @@ final class ShareUrlBuilderTest extends TestCase {
 
     $result = $this->builder->buildTargetPath($imageId, $fileName, null, null, false, 'original')->toString();
 
-    $this->assertEquals('/image/test.png', $result);
+    $this->assertEquals('/media/test.png', $result);
   }
 
   #[Test]

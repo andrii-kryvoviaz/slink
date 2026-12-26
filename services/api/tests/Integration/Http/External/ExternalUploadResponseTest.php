@@ -67,9 +67,9 @@ final class ExternalUploadResponseTest extends HttpTestCase {
 
     self::assertIsString($payload['url']);
     self::assertIsString($payload['thumbnailUrl']);
-    self::assertMatchesRegularExpression('#^image/[^/?]+\.png$#', $payload['url']);
+    self::assertMatchesRegularExpression('#^media/[^/?]+\.png$#', $payload['url']);
     self::assertMatchesRegularExpression(
-      '#^image/[^/?]+\.png\?width=300&height=300&crop=1&s=[0-9a-f]{64}$#',
+      '#^media/[^/?]+\.png\?width=300&height=300&crop=1&s=[0-9a-f]{64}$#',
       $payload['thumbnailUrl'],
     );
     self::assertStringStartsWith($payload['url'] . '?', $payload['thumbnailUrl']);

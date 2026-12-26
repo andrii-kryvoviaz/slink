@@ -6,6 +6,7 @@ namespace Tests\Integration\Http\Authorization;
 
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\TestWith;
 use Tests\Integration\Http\HttpTestCase;
 
 #[Group('sc-1227')]
@@ -28,7 +29,7 @@ final class CrossUserWriteTest extends HttpTestCase {
   private function patchImage(string $token, string $imageId): int {
     return $this->apiRequest(
       'PATCH',
-      \sprintf('/api/image/%s', $imageId),
+      \sprintf('/api/media/%s', $imageId),
       $token,
       ['CONTENT_TYPE' => 'application/json'],
       \json_encode(['description' => 'hijacked', 'isPublic' => true], JSON_THROW_ON_ERROR),
@@ -40,7 +41,7 @@ final class CrossUserWriteTest extends HttpTestCase {
     $this->bootActors();
     $image = $this->uploadImage($this->ownerToken, true);
 
-    self::assertSame(403, $this->apiRequest('DELETE', \sprintf('/api/image/%s', $image), $this->otherToken));
+    self::assertSame(403, $this->apiRequest('DELETE', \sprintf('/api/media/%s', $image), $this->otherToken));
   }
 
   #[Test]
@@ -57,10 +58,26 @@ final class CrossUserWriteTest extends HttpTestCase {
     $collection = $this->createCollection($this->ownerToken);
     $image = $this->uploadImage($this->otherToken, false);
 
-    self::assertSame(400, $this->apiRequest(
+    self::assertSame(403, $this->sendJson(
       'POST',
-      \sprintf('/api/collection/%s/items/%s', $collection, $image),
+      \sprintf('/api/feeds/%s/items', $collection),
       $this->otherToken,
+      ['resourceIds' => [$image]],
+    ));
+  }
+
+  #[Test]
+  #[TestWith(['PATCH'])]
+  #[TestWith(['DELETE'])]
+  public function anAdminCannotAskToModerateThroughTheOwnerRoute(string $method): void {
+    $this->bootActors();
+    $image = $this->uploadImage($this->ownerToken, true);
+
+    self::assertSame(403, $this->sendJson(
+      $method,
+      \sprintf('/api/media/%s', $image),
+      $this->adminToken,
+      ['description' => 'hijacked', 'right' => 'resource.moderate'],
     ));
   }
 
@@ -71,7 +88,7 @@ final class CrossUserWriteTest extends HttpTestCase {
 
     self::assertSame(403, $this->apiRequest(
       'DELETE',
-      \sprintf('/api/admin/image/%s', $image),
+      \sprintf('/api/admin/media/%s', $image),
       $this->otherToken,
       ['CONTENT_TYPE' => 'application/json'],
       '{}',
@@ -113,12 +130,12 @@ final class CrossUserWriteTest extends HttpTestCase {
 
     self::assertContains($this->apiRequest(
       'DELETE',
-      \sprintf('/api/admin/image/%s', $image),
+      \sprintf('/api/admin/media/%s', $image),
       $this->adminToken,
       ['CONTENT_TYPE' => 'application/json'],
       '{}',
     ), [200, 204]);
-    self::assertSame(404, $this->apiRequest('GET', \sprintf('/api/image/%s/detail', $image), $this->ownerToken));
+    self::assertSame(404, $this->apiRequest('GET', \sprintf('/api/media/%s', $image), $this->ownerToken));
   }
 
   #[Test]

@@ -263,7 +263,7 @@ final class MediaSettingsUpgradeTest extends HttpTestCase {
   private function uploadStatus(UploadedFile $file): int {
     $this->client->request(
       'POST',
-      '/api/upload',
+      '/api/media',
       [],
       ['image' => $file],
       ['HTTP_AUTHORIZATION' => 'Bearer ' . $this->ownerToken],

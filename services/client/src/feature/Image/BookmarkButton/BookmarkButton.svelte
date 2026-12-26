@@ -6,10 +6,13 @@
   import { toast } from '#lib/utils/ui/toast-sonner.svelte.js';
   import Icon from '@iconify/svelte';
 
+  import type { MediaItem } from '@slink/api/Response';
+
   import { account } from '@slink/lib/auth/account.svelte';
   import { use } from '@slink/lib/state';
   import { Bookmarks } from '@slink/lib/state/bookmarks.svelte';
   import { Images } from '@slink/lib/state/entity';
+  import { Query } from '@slink/lib/state/entity/query';
   import { messages } from '@slink/lib/utils/i18n/messages/toast.language';
 
   import {
@@ -22,10 +25,7 @@
   } from './BookmarkButton.theme';
 
   interface Props {
-    imageId: string;
-    imageOwnerId: string;
-    isBookmarked?: boolean;
-    bookmarkCount?: number;
+    image: MediaItem;
     size?: BookmarkButtonSize;
     variant?: BookmarkButtonVariant;
     showCount?: boolean;
@@ -33,10 +33,7 @@
   }
 
   let {
-    imageId,
-    imageOwnerId,
-    isBookmarked = false,
-    bookmarkCount = 0,
+    image,
     size = 'md',
     variant = 'default',
     showCount = true,
@@ -44,16 +41,13 @@
   }: Props = $props();
 
   const model = use(Bookmarks);
-  const item = use(Images).item(() => imageId);
-  const base = $derived(
-    item.ready ? item.value : { isBookmarked, bookmarkCount },
-  );
-  const status = $derived(model.view(imageId, base));
+  new Query(use(Images).store, () => image.id);
+  const status = $derived(model.view(image.id, image));
   const active = $derived(status.isBookmarked);
   const count = $derived(status.bookmarkCount ?? 0);
   const isLoading = $derived(status.pending);
 
-  const isOwnImage = $derived(account.is(imageOwnerId));
+  const isOwnImage = $derived(account.is(image.owner.id));
 
   const handleClick = (e: MouseEvent) => {
     e.stopPropagation();
@@ -69,7 +63,7 @@
       return;
     }
 
-    void model.set({ id: imageId, value: !active, base: status });
+    void model.set({ id: image.id, value: !active, base: status });
   };
 
   const tooltipText = $derived(

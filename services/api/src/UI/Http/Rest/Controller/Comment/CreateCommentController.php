@@ -19,7 +19,6 @@ use UI\Http\Rest\Response\ApiResponse;
 
 #[AsController]
 #[Route(path: '/{type}/{id}/comments', name: 'create_resource_comment', methods: ['POST'], requirements: ['type' => 'media|collections'])]
-#[Route(path: '/image/{id}/comments', name: 'create_comment', methods: ['POST'], defaults: ['type' => 'media'])]
 #[IsGranted('IS_AUTHENTICATED_FULLY')]
 final readonly class CreateCommentController {
   use CommandTrait;

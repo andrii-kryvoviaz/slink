@@ -119,7 +119,7 @@ final class CollectionListingTest extends HttpTestCase {
       $imageId,
       $this->ownerId,
       false,
-      \sprintf('/image/collection/%s/items/%s.png', $this->collection, $imageId),
+      \sprintf('/api/media/collection/%s/items/%s.png', $this->collection, $imageId),
     );
     self::assertSame(7, $items[0]['resource']['views']);
   }

@@ -68,7 +68,7 @@ final class ShareableTypeTest extends AccessTestCase {
 
     self::assertSame([$expected], $this->listed('type=video'));
     self::assertSame([$expected], $this->listed('type=all'));
-    self::assertSame([$expected], $this->listed(\sprintf('shareableId=%s&shareableType=video', $video->id()->toString())));
+    self::assertSame([$expected], $this->listedAt(\sprintf('/api/media/%s/shares', $video->id()->toString())));
     self::assertSame([], $this->listed('type=image'));
     self::assertSame(['View'], $this->grantedBy('SharedResourceVoter', 'nonOwner', $video));
   }
@@ -127,7 +127,7 @@ final class ShareableTypeTest extends AccessTestCase {
       $adapter->method($method)->willReturn($answer);
     }
 
-    static::getContainer()->set(ShareTypeKernel::RESOURCE_ADAPTER, new VideoResourceAdapter($resourceClass));
+    static::getContainer()->set(ShareTypeKernel::RESOURCE_ADAPTER, new VideoResourceAdapter($resourceClass, $video));
     static::getContainer()->set(ShareTypeKernel::SHARE_ADAPTER, $adapter);
   }
 
@@ -177,8 +177,15 @@ final class ShareableTypeTest extends AccessTestCase {
    * @return list<array{shareId: string, type: string, shareUrl: string, name: string}>
    */
   private function listed(string $query): array {
+    return $this->listedAt('/api/shares?' . $query);
+  }
+
+  /**
+   * @return list<array{shareId: string, type: string, shareUrl: string, name: string}>
+   */
+  private function listedAt(string $url): array {
     $this->forgetLoadedRows();
-    self::assertSame(200, $this->apiRequest('GET', '/api/shares?' . $query, $this->ownerToken));
+    self::assertSame(200, $this->apiRequest('GET', $url, $this->ownerToken));
 
     /** @var array{data: list<array{shareId: string, type: string, shareUrl: string, shareable: array{name: string}}>} $payload */
     $payload = $this->responsePayload();

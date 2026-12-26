@@ -23,7 +23,7 @@ final readonly class ListSharesHandler implements QueryHandlerInterface {
     private CursorPaginator $cursorPaginator,
   ) {}
 
-  public function __invoke(ListSharesQuery $query, string $userId): Collection {
+  public function __invoke(ListSharesQuery $query, string $userId, ?string $shareableId = null): Collection {
     $filter = new ShareListFilter(
       limit: $query->getLimit(),
       orderBy: $query->getOrderBy(),
@@ -33,8 +33,7 @@ final readonly class ListSharesHandler implements QueryHandlerInterface {
       expiry: $query->getExpiry(),
       protection: $query->getProtection(),
       type: $query->getType(),
-      shareableId: $query->getShareableId(),
-      shareableType: $query->getShareableType(),
+      shareableId: $shareableId,
       userId: $userId,
     );
 

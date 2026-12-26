@@ -74,7 +74,7 @@ const flushRendering = (page: Page) =>
 const waitForReassign = (page: Page) =>
   page.waitForResponse(
     (response) =>
-      response.url().includes('/api/images/batch') &&
+      response.url().includes('/api/media/batch') &&
       response.request().method() === 'PUT',
   );
 

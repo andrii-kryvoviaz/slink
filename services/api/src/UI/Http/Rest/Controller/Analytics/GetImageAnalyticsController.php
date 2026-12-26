@@ -14,7 +14,7 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 use UI\Http\Rest\Response\ApiResponse;
 
 #[AsController]
-#[Route('/analytics/image', name: 'get_image_analytics', methods: ['GET'])]
+#[Route('/analytics/media', name: 'get_media_analytics', methods: ['GET'])]
 #[IsGranted(UserRole::Admin->value)]
 final readonly class GetImageAnalyticsController {
   use QueryTrait;

@@ -69,7 +69,7 @@ test.describe('Admin image analytics', () => {
     page,
   }) => {
     const intervals: string[] = [];
-    await page.route('**/api/analytics/image?*', async (route) => {
+    await page.route('**/api/analytics/media?*', async (route) => {
       intervals.push(
         new URL(route.request().url()).searchParams.get('dateInterval') ?? '',
       );
@@ -88,7 +88,7 @@ test.describe('Admin image analytics', () => {
     expect(intervals).toEqual(['current_year']);
 
     const changed = page.waitForResponse(
-      '**/api/analytics/image?dateInterval=today',
+      '**/api/analytics/media?dateInterval=today',
     );
     await card.locator('[data-slot="select-trigger"]').click();
     await page.getByRole('option', { name: 'Today', exact: true }).click();
@@ -97,7 +97,7 @@ test.describe('Admin image analytics', () => {
     expect(intervals).toEqual(['current_year', 'today']);
 
     const refreshed = page.waitForResponse(
-      '**/api/analytics/image?dateInterval=today',
+      '**/api/analytics/media?dateInterval=today',
     );
     await card.locator('button[data-button-root]').click();
     await refreshed;
@@ -107,7 +107,7 @@ test.describe('Admin image analytics', () => {
 
   for (const area of [
     { name: 'user', heading: 'Users', endpoint: '**/api/analytics/user*' },
-    { name: 'image', heading: 'Uploads', endpoint: '**/api/analytics/image?*' },
+    { name: 'image', heading: 'Uploads', endpoint: '**/api/analytics/media?*' },
   ] as const) {
     test(`retains ${area.name} analytics while refreshing`, async ({
       page,
@@ -174,17 +174,17 @@ test.describe('Admin image analytics', () => {
   }) => {
     const imageId = await api.content.uploadImage();
     const { data: image } = (await api.content.getImage(imageId)) as {
-      data: { data: { createdAt: string } };
+      data: { createdAt: { formattedDate: string } };
     };
     const bounds = expectedBounds(
-      Date.parse(`${image.data.createdAt.slice(0, 10)}T00:00:00Z`),
+      Date.parse(`${image.createdAt.formattedDate.slice(0, 10)}T00:00:00Z`),
     );
 
     const actual: Record<string, Bounds & { status: number }> = {};
 
     for (const interval of Object.keys(bounds)) {
       const response = await fetch(
-        `${API_URL}/api/analytics/image?dateInterval=${interval}`,
+        `${API_URL}/api/analytics/media?dateInterval=${interval}`,
         { headers: { Authorization: `Bearer ${api.token}` } },
       );
       const body = (await response.json()) as { data?: Point[] };

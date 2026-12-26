@@ -17,15 +17,15 @@ use Tests\Integration\Http\HttpTestCase;
 #[Group('sc-1222')]
 final class BookmarkRoundTripTest extends HttpTestCase {
   private function addBookmark(string $token, string $imageId): int {
-    return $this->apiRequest('POST', \sprintf('/api/image/%s/bookmark', $imageId), $token);
+    return $this->apiRequest('POST', \sprintf('/api/media/%s/bookmark', $imageId), $token);
   }
 
   private function removeBookmark(string $token, string $imageId): int {
-    return $this->apiRequest('DELETE', \sprintf('/api/image/%s/bookmark', $imageId), $token);
+    return $this->apiRequest('DELETE', \sprintf('/api/media/%s/bookmark', $imageId), $token);
   }
 
   private function bookmarkStatus(string $token, string $imageId): bool {
-    $this->apiRequest('GET', \sprintf('/api/image/%s/bookmark/status', $imageId), $token);
+    $this->apiRequest('GET', \sprintf('/api/media/%s/bookmark/status', $imageId), $token);
 
     $response = $this->client->getResponse();
     self::assertSame(200, $response->getStatusCode(), 'Bookmark status failed: ' . (string) $response->getContent());
@@ -75,7 +75,7 @@ final class BookmarkRoundTripTest extends HttpTestCase {
   }
 
   private function uploadGuestImage(): string {
-    $this->client->request('POST', '/api/upload', [], ['image' => $this->sampleImage()]);
+    $this->client->request('POST', '/api/media', [], ['image' => $this->sampleImage()]);
 
     $response = $this->client->getResponse();
     self::assertContains($response->getStatusCode(), [200, 201], 'Guest upload failed: ' . (string) $response->getContent());
@@ -95,7 +95,7 @@ final class BookmarkRoundTripTest extends HttpTestCase {
 
     $tagId = $this->extractId((string) $this->client->getResponse()->getContent());
 
-    $status = $this->apiRequest('POST', \sprintf('/api/images/%s/tags/%s', $imageId, $tagId), $token);
+    $status = $this->apiRequest('POST', \sprintf('/api/media/%s/tags/%s', $imageId, $tagId), $token);
     self::assertContains($status, [200, 201, 204], 'Tag image failed: ' . (string) $this->client->getResponse()->getContent());
 
     return $tagId;
@@ -235,7 +235,7 @@ final class BookmarkRoundTripTest extends HttpTestCase {
     self::assertArrayNotHasKey('image', $bookmarks[0]);
     self::assertSame($imageId, $resource['id'] ?? null);
     self::assertArrayNotHasKey('available', $resource);
-    self::assertSame(\sprintf('/api/image/public/%s.png', $imageId), $media['url'] ?? null, 'Bookmark listing must carry media.url.');
+    self::assertSame(\sprintf('/api/media/public/%s.png', $imageId), $media['url'] ?? null, 'Bookmark listing must carry media.url.');
     self::assertArrayHasKey('owner', $resource);
     self::assertArrayHasKey('fileName', $media);
     self::assertArrayHasKey('license', $media);
@@ -280,7 +280,7 @@ final class BookmarkRoundTripTest extends HttpTestCase {
 
     self::assertArrayNotHasKey('imageId', $bookmarks[0]);
     self::assertArrayNotHasKey('available', $resource);
-    self::assertSame(\sprintf('/api/image/public/%s.png', $imageId), $resource['media']['url'] ?? null, 'Bookmark listing must carry media.url for guest uploads.');
+    self::assertSame(\sprintf('/api/media/public/%s.png', $imageId), $resource['media']['url'] ?? null, 'Bookmark listing must carry media.url for guest uploads.');
     self::assertSame('guest', $resource['owner']['id'] ?? null);
   }
 
@@ -299,7 +299,7 @@ final class BookmarkRoundTripTest extends HttpTestCase {
 
     self::assertSame(
       404,
-      $this->apiRequest('GET', \sprintf('/api/image/%s/bookmark/status', $imageId), $nonOwnerToken),
+      $this->apiRequest('GET', \sprintf('/api/media/%s/bookmark/status', $imageId), $nonOwnerToken),
     );
     self::assertFalse($this->bookmarkStatus($ownerToken, $imageId));
   }

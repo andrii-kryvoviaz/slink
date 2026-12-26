@@ -15,7 +15,7 @@ final class TagAccessContractTest extends HttpTestCase {
   use DrivesContracts;
 
   private const array TAG_KEYS = [
-    'id', 'name', 'path', 'createdAt', 'updatedAt', 'isRoot', 'depth', 'imageCount', 'childCount',
+    'id', 'name', 'path', 'createdAt', 'updatedAt', 'isRoot', 'depth', 'resourceCount', 'childCount',
   ];
 
   private string $ownerToken = '';
@@ -38,14 +38,14 @@ final class TagAccessContractTest extends HttpTestCase {
   }
 
   private function imageTag(): string {
-    return \sprintf('/api/images/%s/tags/%s', $this->image, $this->tag);
+    return \sprintf('/api/media/%s/tags/%s', $this->image, $this->tag);
   }
 
   /**
    * @return list<array<string, mixed>>
    */
   private function imageTags(): array {
-    return $this->rows(\sprintf('/api/images/%s/tags', $this->image), $this->ownerToken);
+    return $this->rows(\sprintf('/api/media/%s/tags', $this->image), $this->ownerToken);
   }
 
   #[Test]
@@ -59,8 +59,8 @@ final class TagAccessContractTest extends HttpTestCase {
     self::assertSame(self::TAG_KEYS, \array_keys($rows[0]));
     self::assertSame($this->tag, $rows[0]['id']);
     self::assertSame('#alpha', $rows[0]['path']);
-    self::assertSame(400, $this->sendJson('GET', \sprintf('/api/images/%s/tags', $this->image), $this->nonOwnerToken));
-    self::assertSame(401, $this->sendJson('GET', \sprintf('/api/images/%s/tags', $this->image)));
+    self::assertSame(400, $this->sendJson('GET', \sprintf('/api/media/%s/tags', $this->image), $this->nonOwnerToken));
+    self::assertSame(401, $this->sendJson('GET', \sprintf('/api/media/%s/tags', $this->image)));
   }
 
   #[Test]
@@ -114,17 +114,14 @@ final class TagAccessContractTest extends HttpTestCase {
   }
 
   #[Test]
-  public function listAndExistsAnswerForTheCallersTagsOnly(): void {
+  public function listAnswersForTheCallersTagsOnly(): void {
     $this->bootTag();
 
-    self::assertSame(['exists' => true], $this->read('/api/tags/exists', $this->ownerToken));
-    self::assertSame(['exists' => false], $this->read('/api/tags/exists', $this->nonOwnerToken));
     self::assertSame([], $this->rows('/api/tags', $this->nonOwnerToken));
   }
 
   #[Test]
   #[TestWith(['GET', '/api/tags'])]
-  #[TestWith(['GET', '/api/tags/exists'])]
   #[TestWith(['POST', '/api/tags'])]
   public function guestIsRefused(string $method, string $path): void {
     self::assertSame(401, $this->sendJson($method, $path));

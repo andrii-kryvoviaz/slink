@@ -52,13 +52,12 @@ final class ResourceRowsTest extends HttpTestCase {
     $before = $this->resources();
     $clock->sleep(60);
 
-    self::assertContains($this->sendJson('PATCH', '/api/image/' . $imageId, $this->ownerToken, [
+    self::assertContains($this->sendJson('PATCH', '/api/media/' . $imageId, $this->ownerToken, [
       'description' => 'changed',
       'isPublic' => false,
     ]), [200, 204]);
-    self::assertContains($this->sendJson('PATCH', '/api/collection', $this->ownerToken, [
-      'id' => $collectionId,
-      'name' => 'renamed',
+    self::assertContains($this->sendJson('PATCH', \sprintf('/api/collections/%s', $collectionId), $this->ownerToken, [
+            'name' => 'renamed',
       'description' => 'changed',
     ]), [200, 204]);
 
@@ -77,11 +76,10 @@ final class ResourceRowsTest extends HttpTestCase {
     $this->addImageToCollection($this->ownerToken, $deletedCollectionId, $keptImageId);
     $this->addImageToCollection($this->ownerToken, $emptiedCollectionId, $containedImageId);
 
-    self::assertContains($this->apiRequest('DELETE', '/api/image/' . $deletedImageId, $this->ownerToken), [200, 204]);
-    self::assertSame(204, $this->sendJson('DELETE', '/api/collection', $this->ownerToken, ['id' => $deletedCollectionId]));
-    self::assertSame(204, $this->sendJson('DELETE', '/api/collection', $this->ownerToken, [
-      'id' => $emptiedCollectionId,
-      'deleteImages' => true,
+    self::assertContains($this->apiRequest('DELETE', '/api/media/' . $deletedImageId, $this->ownerToken), [200, 204]);
+    self::assertSame(204, $this->sendJson('DELETE', \sprintf('/api/collections/%s', $deletedCollectionId), $this->ownerToken));
+    self::assertSame(204, $this->sendJson('DELETE', \sprintf('/api/collections/%s', $emptiedCollectionId), $this->ownerToken, [
+            'deleteImages' => true,
     ]));
 
     $this->assertResources([
@@ -140,7 +138,7 @@ final class ResourceRowsTest extends HttpTestCase {
       self::assertSame(1, $this->connection()->executeStatement('UPDATE resource SET views = ? WHERE uuid = ?', [$views, $id]));
     }
 
-    self::assertSame(200, $this->apiRequest('GET', '/api/image/public/' . $lowId . '.png', $this->nonOwnerToken));
+    self::assertSame(200, $this->apiRequest('GET', '/api/media/public/' . $lowId . '.png', $this->nonOwnerToken));
 
     self::assertSame([$highId => 30, $middleId => 9, $lowId => 3], $this->listedByViews('desc'));
     self::assertSame([$lowId => 3, $middleId => 9, $highId => 30], $this->listedByViews('asc'));
@@ -152,14 +150,14 @@ final class ResourceRowsTest extends HttpTestCase {
    */
   private function listedByViews(string $order): array {
     $this->forgetLoadedRows();
-    self::assertSame(200, $this->apiRequest('GET', '/api/images?orderBy=attributes.views&order=' . $order, $this->ownerToken));
+    self::assertSame(200, $this->apiRequest('GET', '/api/media?orderBy=views&order=' . $order, $this->ownerToken));
 
-    /** @var array{data: list<array{id: string, attributes: array{views: int}}>} $payload */
+    /** @var array{data: list<array{id: string, views: int}>} $payload */
     $payload = $this->responsePayload();
     $listed = [];
 
     foreach ($payload['data'] as $row) {
-      $listed[$row['id']] = $row['attributes']['views'];
+      $listed[$row['id']] = $row['views'];
     }
 
     return $listed;
@@ -170,13 +168,12 @@ final class ResourceRowsTest extends HttpTestCase {
    */
   private function shownAttributes(string $imageId): array {
     $this->forgetLoadedRows();
-    self::assertSame(200, $this->apiRequest('GET', '/api/images/by-id?uuid[]=' . $imageId, $this->ownerToken));
+    self::assertSame(200, $this->apiRequest('GET', '/api/media/' . $imageId, $this->ownerToken));
 
-    /** @var array{data: list<array{attributes: array{createdAt: array{timestamp: int}, views: int}}>} $payload */
+    /** @var array{createdAt: array{timestamp: int}, views: int} $payload */
     $payload = $this->responsePayload();
-    self::assertCount(1, $payload['data']);
 
-    return $payload['data'][0]['attributes'];
+    return $payload;
   }
 
   private function createdAt(string $id): int {
@@ -188,14 +185,14 @@ final class ResourceRowsTest extends HttpTestCase {
 
   private function create(string $type): int {
     if ($type === 'collection') {
-      return $this->sendJson('POST', '/api/collection', $this->ownerToken, ['name' => 'refused']);
+      return $this->sendJson('POST', '/api/collections', $this->ownerToken, ['name' => 'refused']);
     }
 
     return $this->uploadImageWithFields($this->ownerToken, []);
   }
 
   private function guestImage(): string {
-    $this->client->request('POST', '/api/upload', ['isPublic' => 'true'], ['image' => $this->sampleImage()]);
+    $this->client->request('POST', '/api/media', ['isPublic' => 'true'], ['image' => $this->sampleImage()]);
     self::assertContains($this->client->getResponse()->getStatusCode(), [200, 201]);
 
     return $this->extractId((string) $this->client->getResponse()->getContent());

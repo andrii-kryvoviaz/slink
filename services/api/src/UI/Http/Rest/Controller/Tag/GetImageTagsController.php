@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace UI\Http\Rest\Controller\Tag;
 
+use Slink\Resource\Domain\Taggable;
 use Slink\Shared\Application\Query\QueryTrait;
 use Slink\Tag\Application\Query\GetImageTags\GetImageTagsQuery;
 use Slink\User\Domain\Contracts\UserInterface;
@@ -15,17 +16,17 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 use UI\Http\Rest\Response\ApiResponse;
 
 #[AsController]
-#[Route(path: '/images/{imageId}/tags', name: 'get_image_tags', methods: ['GET'])]
+#[Route(path: '/{type}/{id}/tags', name: 'get_resource_tags', methods: ['GET'], requirements: ['type' => 'media|collections'])]
 #[IsGranted('IS_AUTHENTICATED_FULLY')]
 final readonly class GetImageTagsController {
   use QueryTrait;
 
   public function __invoke(
     Request $request,
-    string $imageId,
+    Taggable $subject,
     #[CurrentUser] UserInterface $user
   ): ApiResponse {
-    $query = new GetImageTagsQuery($imageId);
+    $query = new GetImageTagsQuery($subject->resource()->id()->toString());
     
     $tags = $this->ask($query->withContext([
       'userId' => $user->getIdentifier()

@@ -31,17 +31,17 @@ export class ContentApi {
     const data = await this.http.request('GET', '/api/collections');
     const items = (data?.data ?? data ?? []) as Array<{
       id: unknown;
-      name: unknown;
+      collection: { name: unknown };
     }>;
 
-    return items.map(({ id, name }) => ({
+    return items.map(({ id, collection }) => ({
       id: String(id),
-      name: String(name),
+      name: String(collection.name),
     }));
   }
 
   async getCollection(id: string): Promise<{ status: number; data: unknown }> {
-    return this.http.requestRaw('GET', `/api/collection/${id}`);
+    return this.http.requestRaw('GET', `/api/collections/${id}`);
   }
 
   async getCollectionSharing(id: string): Promise<{ shareUrl: string } | null> {
@@ -57,20 +57,18 @@ export class ContentApi {
   }
 
   async getCollectionItems(id: string): Promise<CollectionItemSummary[]> {
-    const data = await this.http.request('GET', `/api/collection/${id}/items`);
-    const items = (data?.data ?? data ?? []) as Array<{
-      itemId: unknown;
-      url?: unknown;
-    }>;
+    const listing: {
+      data: Array<{ resource: { id: string; media?: { url?: string } } }>;
+    } = await this.http.request('GET', `/api/feeds/${id}/items`);
 
-    return items.map((item) => ({
-      itemId: String(item.itemId),
-      url: typeof item.url === 'string' ? item.url : null,
+    return listing.data.map(({ resource }) => ({
+      itemId: resource.id,
+      url: resource.media?.url ?? null,
     }));
   }
 
   listHistoryIds(limit = 100): Promise<string[]> {
-    return this.ids(`/api/images/history?limit=${limit}`);
+    return this.ids(`/api/media?limit=${limit}`);
   }
 
   async publicIds(limit: number): Promise<string[]> {
@@ -96,7 +94,7 @@ export class ContentApi {
   }
 
   async getImage(imageId: string): Promise<{ status: number; data: unknown }> {
-    return this.http.requestRaw('GET', `/api/image/${imageId}/detail`);
+    return this.http.requestRaw('GET', `/api/media/${imageId}`);
   }
 
   async getImageContent(
@@ -107,28 +105,29 @@ export class ContentApi {
     const query = new URLSearchParams(params);
     const { status } = await this.http.requestRaw(
       'GET',
-      `/api/image/${imageId}.${format}?${query}`,
+      `/api/media/${imageId}.${format}?${query}`,
     );
 
     return status;
   }
 
   async getImageDetail(imageId: string): Promise<ImageDetail> {
-    const data = await this.http.request('GET', `/api/image/${imageId}/detail`);
-    const payload = data?.data ?? data;
+    const detail: {
+      id: string;
+      media: { fileName: string; mimeType: string };
+    } = await this.http.request('GET', `/api/media/${imageId}`);
 
     return {
-      id: String(payload.id),
-      fileName: String(payload.fileName),
-      mimeType: String(payload.mimeType),
+      id: detail.id,
+      fileName: detail.media.fileName,
+      mimeType: detail.media.mimeType,
     };
   }
 
   async getImageVisibility(imageId: string): Promise<boolean> {
-    const data = await this.http.request('GET', `/api/image/${imageId}/detail`);
-    const payload = data?.data ?? data;
+    const detail = await this.http.request('GET', `/api/media/${imageId}`);
 
-    return Boolean(payload.isPublic);
+    return Boolean(detail.isPublic);
   }
 
   async setMediaVisibility(
@@ -156,17 +155,17 @@ export class ContentApi {
     imageId: string,
     changes: { description?: string; alt?: string },
   ): Promise<void> {
-    await this.http.request('PATCH', `/api/image/${imageId}`, changes);
+    await this.http.request('PATCH', `/api/media/${imageId}`, changes);
   }
 
   async deleteImage(imageId: string): Promise<void> {
-    await this.http.request('DELETE', `/api/image/${imageId}`, {
+    await this.http.request('DELETE', `/api/media/${imageId}`, {
       preserveOnDisk: false,
     });
   }
 
   async getImageTagIds(imageId: string): Promise<string[]> {
-    const data = await this.http.request('GET', `/api/images/${imageId}/tags`);
+    const data = await this.http.request('GET', `/api/media/${imageId}/tags`);
     const items = (data?.data ?? data ?? []) as Array<{ id: unknown }>;
 
     return items.map((item) => String(item.id));
@@ -188,7 +187,7 @@ export class ContentApi {
     form.append('image', blob, fileName);
     form.append('isPublic', isPublic ? '1' : '0');
 
-    const data = await this.http.postForm('/api/upload', form);
+    const data = await this.http.postForm('/api/media', form);
     return data.id ?? data.data?.id ?? data;
   }
 
@@ -196,7 +195,7 @@ export class ContentApi {
     name: string;
     description?: string;
   }): Promise<string> {
-    const data = await this.http.request('POST', '/api/collection', {
+    const data = await this.http.request('POST', '/api/collections', {
       name: options.name,
       description: options.description ?? '',
     });
@@ -205,7 +204,7 @@ export class ContentApi {
   }
 
   async renameCollection(id: string, name: string): Promise<void> {
-    await this.http.request('PATCH', '/api/collection', { id, name });
+    await this.http.request('PATCH', `/api/collections/${id}`, { name });
   }
 
   async deleteCollection(
@@ -214,7 +213,9 @@ export class ContentApi {
   ): Promise<void> {
     const { deleteImages = false } = options;
 
-    await this.http.request('DELETE', '/api/collection', { id, deleteImages });
+    await this.http.request('DELETE', `/api/collections/${id}`, {
+      deleteImages,
+    });
   }
 
   async createTag(name: string): Promise<string> {
@@ -240,11 +241,11 @@ export class ContentApi {
   }
 
   async tagImage(imageId: string, tagId: string): Promise<void> {
-    await this.http.request('POST', `/api/images/${imageId}/tags/${tagId}`);
+    await this.http.request('POST', `/api/media/${imageId}/tags/${tagId}`);
   }
 
   async untagImage(imageId: string, tagId: string): Promise<void> {
-    await this.http.request('DELETE', `/api/images/${imageId}/tags/${tagId}`);
+    await this.http.request('DELETE', `/api/media/${imageId}/tags/${tagId}`);
   }
 
   async createComment(imageId: string, content: string): Promise<string> {
@@ -262,16 +263,27 @@ export class ContentApi {
     });
   }
 
-  async editComment(commentId: string, content: string): Promise<void> {
-    await this.http.request('PATCH', `/api/comment/${commentId}`, { content });
+  async editComment(
+    imageId: string,
+    commentId: string,
+    content: string,
+  ): Promise<void> {
+    await this.http.request(
+      'PATCH',
+      `/api/media/${imageId}/comments/${commentId}`,
+      { content },
+    );
   }
 
-  async deleteComment(commentId: string): Promise<void> {
-    await this.http.request('DELETE', `/api/comment/${commentId}`);
+  async deleteComment(imageId: string, commentId: string): Promise<void> {
+    await this.http.request(
+      'DELETE',
+      `/api/media/${imageId}/comments/${commentId}`,
+    );
   }
 
   async bookmarkImage(imageId: string): Promise<void> {
-    await this.http.request('POST', `/api/image/${imageId}/bookmark`);
+    await this.http.request('POST', `/api/media/${imageId}/bookmark`);
   }
 
   private async postComment(
@@ -280,7 +292,7 @@ export class ContentApi {
   ): Promise<string> {
     const data = await this.http.request(
       'POST',
-      `/api/image/${imageId}/comments`,
+      `/api/media/${imageId}/comments`,
       body,
     );
 
@@ -291,9 +303,6 @@ export class ContentApi {
     collectionId: string,
     imageId: string,
   ): Promise<void> {
-    await this.http.request(
-      'POST',
-      `/api/collection/${collectionId}/items/${imageId}`,
-    );
+    await this.place('POST', collectionId, [imageId]);
   }
 }

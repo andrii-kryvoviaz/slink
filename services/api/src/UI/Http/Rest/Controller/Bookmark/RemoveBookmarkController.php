@@ -19,7 +19,6 @@ use UI\Http\Rest\Response\ApiResponse;
 
 #[AsController]
 #[Route(path: '/{type}/{id}/bookmark', name: 'remove_resource_bookmark', methods: ['DELETE'], requirements: ['type' => 'media|collections'])]
-#[Route(path: '/image/{id}/bookmark', name: 'remove_bookmark', methods: ['DELETE'], defaults: ['type' => 'media'])]
 #[IsGranted('IS_AUTHENTICATED_FULLY')]
 final readonly class RemoveBookmarkController {
   use CommandTrait;

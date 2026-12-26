@@ -12,11 +12,13 @@ use Slink\User\Infrastructure\Auth\JwtUser;
 use Symfony\Component\HttpKernel\Attribute\AsController;
 use Symfony\Component\HttpKernel\Attribute\MapQueryString;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Routing\Requirement\Requirement;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use UI\Http\Rest\Response\ContentResponse;
 
 #[AsController]
 #[Route(path: '/image/{id}.{ext}', name: 'get_image', methods: ['GET'])]
+#[Route(path: '/media/{id}.{ext}', name: 'get_media_content', methods: ['GET'], requirements: ['id' => Requirement::UUID])]
 final readonly class GetImageController {
   use CommandTrait;
   use QueryTrait;

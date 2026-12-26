@@ -75,7 +75,7 @@ final class MediaAddressTest extends HttpTestCase {
   }
 
   private function scoped(string $collectionId, string $imageId): string {
-    return \sprintf('/image/collection/%s/items/%s.png', $collectionId, $imageId);
+    return \sprintf('/api/media/collection/%s/items/%s.png', $collectionId, $imageId);
   }
 
   /**
@@ -100,8 +100,8 @@ final class MediaAddressTest extends HttpTestCase {
     self::assertIsArray($rows[0]['resource']);
     $this->assertImageResource($rows[0]['resource'], $imageId, $this->ownerId, true, $scoped);
     $this->assertImageResource($this->single($imageId, null), $imageId, $this->ownerId, true, $scoped);
-    self::assertSame(401, $this->sendJson('GET', \sprintf('/api/image/public/%s.png', $imageId)));
-    $this->assertAnswers('/api' . $scoped, null);
+    self::assertSame(401, $this->sendJson('GET', \sprintf('/api/media/public/%s.png', $imageId)));
+    $this->assertAnswers($scoped, null);
   }
 
   #[Test]
@@ -151,6 +151,6 @@ final class MediaAddressTest extends HttpTestCase {
     $scoped = $this->scoped($openCollectionId, $imageId);
 
     $this->assertImageResource($this->single($imageId, null), $imageId, $this->ownerId, false, $scoped);
-    $this->assertAnswers('/api' . $scoped, null);
+    $this->assertAnswers($scoped, null);
   }
 }

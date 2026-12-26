@@ -38,8 +38,8 @@ final class MediaProjection extends AbstractProjection {
       $event->id->toString(),
       $event->type,
       $this->owner($event->userId),
-      $event->attributes->getViews() ?? 0,
-      $event->attributes->getCreatedAt(),
+      0,
+      $event->createdAt,
     );
     $media = new MediaView($event->id->toString(), $resource, $event->attributes, $event->metadata);
     $media->setLicense($event->license);

@@ -306,15 +306,15 @@ final class RootViewVersionTest extends HttpTestCase {
     $this->seedOneRowPerRootTable();
     $this->upgradeFromPreviousRelease();
 
-    self::assertSame(200, $this->apiRequest('GET', \sprintf('/api/image/%s/detail', $this->imageId), $this->ownerToken));
-    self::assertSame(200, $this->apiRequest('GET', \sprintf('/api/image/%s/comments', $this->imageId), $this->ownerToken));
+    self::assertSame(200, $this->apiRequest('GET', \sprintf('/api/media/%s', $this->imageId), $this->ownerToken));
+    self::assertSame(200, $this->apiRequest('GET', \sprintf('/api/media/%s/comments', $this->imageId), $this->ownerToken));
     self::assertSame(200, $this->apiRequest('GET', '/api/bookmarks', $this->nonOwnerToken));
     self::assertSame(200, $this->apiRequest('GET', '/api/collections', $this->ownerToken));
     self::assertSame(200, $this->apiRequest('GET', '/api/notifications', $this->ownerToken));
     self::assertSame(200, $this->apiRequest('GET', '/api/tags', $this->ownerToken));
-    self::assertContains($this->apiRequest('DELETE', \sprintf('/api/image/%s/bookmark', $this->imageId), $this->nonOwnerToken), [200, 204]);
+    self::assertContains($this->apiRequest('DELETE', \sprintf('/api/media/%s/bookmark', $this->imageId), $this->nonOwnerToken), [200, 204]);
     self::assertContains(
-      $this->apiRequest('DELETE', \sprintf('/api/comment/%s', $this->commentId), $this->nonOwnerToken),
+      $this->apiRequest('DELETE', $this->commentPath($this->commentId), $this->nonOwnerToken),
       [200, 202, 204],
     );
   }
@@ -406,7 +406,7 @@ final class RootViewVersionTest extends HttpTestCase {
 
   private function bookmark(string $token, string $imageId): void {
     self::assertContains(
-      $this->apiRequest('POST', \sprintf('/api/image/%s/bookmark', $imageId), $token),
+      $this->apiRequest('POST', \sprintf('/api/media/%s/bookmark', $imageId), $token),
       [200, 201, 204],
     );
   }
@@ -414,7 +414,7 @@ final class RootViewVersionTest extends HttpTestCase {
   private function captionImage(string $token, string $imageId, string $description): void {
     $status = $this->apiRequest(
       'PATCH',
-      \sprintf('/api/image/%s', $imageId),
+      \sprintf('/api/media/%s', $imageId),
       $token,
       ['CONTENT_TYPE' => 'application/json'],
       \json_encode(['description' => $description], JSON_THROW_ON_ERROR),
@@ -426,7 +426,7 @@ final class RootViewVersionTest extends HttpTestCase {
   private function updateComment(string $token, string $commentId): int {
     return $this->apiRequest(
       'PATCH',
-      \sprintf('/api/comment/%s', $commentId),
+      $this->commentPath($commentId),
       $token,
       ['CONTENT_TYPE' => 'application/json'],
       \json_encode(['content' => 'edited after upgrade'], JSON_THROW_ON_ERROR),
@@ -436,10 +436,10 @@ final class RootViewVersionTest extends HttpTestCase {
   private function updateCollection(string $token, string $collectionId): int {
     return $this->apiRequest(
       'PATCH',
-      '/api/collection',
+      \sprintf('/api/collections/%s', $collectionId),
       $token,
       ['CONTENT_TYPE' => 'application/json'],
-      \json_encode(['id' => $collectionId, 'name' => 'renamed after upgrade', 'description' => ''], JSON_THROW_ON_ERROR),
+      \json_encode(['name' => 'renamed after upgrade', 'description' => ''], JSON_THROW_ON_ERROR),
     );
   }
 

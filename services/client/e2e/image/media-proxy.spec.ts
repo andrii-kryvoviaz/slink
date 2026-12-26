@@ -1,6 +1,25 @@
 import { expect, test } from '../fixtures/auth.fixture';
 
 test.describe('Image proxy route', () => {
+  for (const segment of ['image', 'media'] as const) {
+    test(
+      `does not expose API JSON under /${segment}`,
+      { tag: '@sc-1226' },
+      async ({ page, api }) => {
+        const imageId = await api.content.uploadImage();
+
+        for (const path of ['..%2Fuser', imageId, `${imageId}/detail`]) {
+          const response = await page.request.get(`/${segment}/${path}`);
+
+          expect(response.status(), path).toBe(404);
+          expect(
+            response.headers()['access-control-allow-origin'],
+          ).toBeUndefined();
+        }
+      },
+    );
+  }
+
   test('does not expose authenticated API JSON through path traversal', async ({
     page,
   }) => {
@@ -49,10 +68,12 @@ test.describe('Image proxy route', () => {
     const [item] = await api.content.getCollectionItems(collectionId);
 
     expect(item.url).toMatch(
-      new RegExp(`^/image/collection/${collectionId}/items/${imageId}\\.`),
+      new RegExp(
+        `^(/api)?/media/collection/${collectionId}/items/${imageId}\\.`,
+      ),
     );
 
-    const response = await page.request.get(item.url!);
+    const response = await page.request.get(item.url!.replace(/^\/api/, ''));
 
     expect(response.status()).toBe(200);
     expect(response.headers()['content-type']).toMatch(/^image\//);

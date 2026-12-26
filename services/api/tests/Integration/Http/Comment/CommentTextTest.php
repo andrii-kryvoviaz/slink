@@ -87,7 +87,7 @@ final class CommentTextTest extends HttpTestCase {
   public function deletedCommentHidesItsText(): void {
     $parentId = $this->postComment($this->ownerToken, $this->imageId, 'owner original words');
     $this->postComment($this->nonOwnerToken, $this->imageId, 'reply', $parentId);
-    self::assertSame(204, $this->apiRequest('DELETE', '/api/comment/' . $parentId, $this->ownerToken));
+    self::assertSame(204, $this->apiRequest('DELETE', $this->commentPath($parentId), $this->ownerToken));
 
     $comments = \array_column($this->fetchComments($this->imageId, $this->ownerToken), null, 'id');
     $reply = \array_find($comments, static fn(array $comment): bool => $comment['id'] !== $parentId);
@@ -133,7 +133,7 @@ final class CommentTextTest extends HttpTestCase {
   private function edit(string $commentId, string $text): void {
     self::assertSame(204, $this->apiRequest(
       'PATCH',
-      '/api/comment/' . $commentId,
+      $this->commentPath($commentId),
       $this->ownerToken,
       ['CONTENT_TYPE' => 'application/json'],
       \json_encode(['content' => $text], JSON_THROW_ON_ERROR),

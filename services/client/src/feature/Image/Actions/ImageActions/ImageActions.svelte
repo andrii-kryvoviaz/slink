@@ -2,16 +2,17 @@
   import { ImageActionsState } from '@slink/feature/Image/Actions/ImageActionsState.svelte';
   import {
     Actions,
-    type ImageActionTarget,
     type ImageActionsContext,
   } from '@slink/feature/Image/Actions/context';
   import { TooltipProvider } from '@slink/ui/components/tooltip';
   import type { Snippet } from 'svelte';
 
+  import type { MediaItem } from '@slink/api/Response';
+
   import { use } from '@slink/lib/state';
 
   interface Props {
-    image: ImageActionTarget;
+    image: MediaItem;
     layout?: 'default' | 'hero' | 'compact';
     compactAnchor?: HTMLElement;
     children: Snippet<[ImageActionsState]>;

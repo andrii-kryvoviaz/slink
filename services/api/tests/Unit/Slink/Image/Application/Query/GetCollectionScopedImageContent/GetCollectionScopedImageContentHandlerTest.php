@@ -56,7 +56,7 @@ final class GetCollectionScopedImageContentHandlerTest extends TestCase {
     $image->method('getUuid')->willReturn($itemId);
     $image->method('getFileName')->willReturn("{$itemId}.jpg");
     $image->method('getMimeType')->willReturn('image/jpeg');
-    $image->method('getAttributes')->willReturn(MediaAttributes::create($itemId, '', false));
+    $image->method('getAttributes')->willReturn(MediaAttributes::create($itemId, ''));
     $image->method('resource')->willReturn(self::resourceFor(ResourceType::Image, null));
 
     return $image;

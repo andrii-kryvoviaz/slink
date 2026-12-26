@@ -1,8 +1,8 @@
 import { ApiClient } from '@slink/api';
 
 import type { FeedItem, ResourceItem } from '@slink/api/Response';
+import { change } from '@slink/api/Response/Feed/Event';
 import { type Placement, key } from '@slink/api/Response/Feed/FeedResponse';
-import { change } from '@slink/api/Response/Image/Event';
 
 import { ResourceFeedEventType } from '@slink/lib/enum/ResourceFeedEventType';
 import { topics } from '@slink/lib/services/mercure.service';
@@ -17,8 +17,8 @@ import type { SearchFilter } from '@slink/utils/url';
 
 import { older, read } from './window';
 
-function list({ limit, cursor }: Pick<Query, 'limit' | 'cursor'>) {
-  return ApiClient.feed.getItems('explore', { limit, cursor });
+function list({ limit, next }: Pick<Query, 'limit' | 'next'>) {
+  return ApiClient.feed.getItems('explore', { limit, next });
 }
 
 const changes = change.transform((message): Change<Placement, ResourceItem> => {
@@ -65,8 +65,8 @@ const catchup: Catchup<FeedItem, SearchFilter, Placement> = async (
     const { kind, data } = snapshot;
     let { meta } = snapshot;
     if (kind !== 'window') {
-      const { nextCursor, next } = feed.pages;
-      meta = { ...meta, nextCursor, next };
+      const { next } = feed.pages;
+      meta = { ...meta, next };
     }
     let carried: string[] = [];
     if (kind === 'prepend') carried = rows.map(key);

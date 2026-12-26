@@ -57,7 +57,7 @@ final class FeedContentTest extends HttpTestCase {
     $this->putIntoGroup($this->seedGroup($this->collection), $this->collection, $grouped);
     self::assertCount(2, $this->feedsOf($this->collection));
 
-    $this->assertSucceeded($this->sendJson('DELETE', '/api/collection', $this->ownerToken, ['id' => $this->collection]));
+    $this->assertSucceeded($this->sendJson('DELETE', \sprintf('/api/collections/%s', $this->collection), $this->ownerToken));
 
     self::assertSame([], $this->feedsOf($this->collection));
     self::assertSame([], $this->everyItem());
@@ -73,7 +73,7 @@ final class FeedContentTest extends HttpTestCase {
     $this->added($this->ownerToken, $other, $deleted, $kept);
     $this->database();
 
-    $this->assertSucceeded($this->apiRequest('DELETE', \sprintf('/api/image/%s', $deleted), $this->ownerToken));
+    $this->assertSucceeded($this->apiRequest('DELETE', \sprintf('/api/media/%s', $deleted), $this->ownerToken));
 
     self::assertSame([$kept], $this->listed($this->collection));
     self::assertSame([$kept], $this->listed($other));
@@ -93,9 +93,8 @@ final class FeedContentTest extends HttpTestCase {
     $this->putIntoGroup($this->seedGroup($this->collection), $this->collection, $mine[0]);
     $this->database();
 
-    $this->assertSucceeded($this->sendJson('DELETE', '/api/collection', $this->ownerToken, [
-      'id' => $this->collection,
-      'deleteImages' => true,
+    $this->assertSucceeded($this->sendJson('DELETE', \sprintf('/api/collections/%s', $this->collection), $this->ownerToken, [
+            'deleteImages' => true,
     ]));
 
     self::assertSame([$theirs], $this->database()->fetchFirstColumn('SELECT uuid FROM media'));
@@ -110,7 +109,7 @@ final class FeedContentTest extends HttpTestCase {
     $this->putIntoGroup($this->seedGroup($this->collection), $this->collection, $second);
     $this->database();
 
-    self::assertSame(3, $this->rows('/api/collections', $this->ownerToken)[0]['itemCount']);
+    self::assertSame(3, $this->rows('/api/collections', $this->ownerToken)[0]['collection']['itemCount'] ?? null);
     self::assertSame($this->fileNames($first, $second, $third), $this->zippedFiles($this->ownerToken, $this->collection));
     $cover = $this->coverOf($this->ownerToken, $this->collection);
     self::assertSame($this->coverInOrder($this->ownerToken, $first, $second, $third), $cover);

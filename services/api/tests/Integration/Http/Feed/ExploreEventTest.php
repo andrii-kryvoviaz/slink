@@ -117,8 +117,8 @@ final class ExploreEventTest extends AccessTestCase {
     $this->database();
 
     match ($deletion) {
-      'batch' => $this->assertSucceeded($this->sendJson('DELETE', '/api/images/batch-delete', $this->ownerToken, ['imageIds' => $images])),
-      'collection' => $this->assertSucceeded($this->sendJson('DELETE', '/api/collection', $this->ownerToken, ['id' => $collectionId, 'deleteImages' => true])),
+      'batch' => $this->assertSucceeded($this->sendJson('DELETE', '/api/media/batch', $this->ownerToken, ['mediaIds' => $images])),
+      'collection' => $this->assertSucceeded($this->sendJson('DELETE', \sprintf('/api/collections/%s', $collectionId), $this->ownerToken, ['deleteImages' => true])),
       'purge' => $this->assertSucceeded($this->sendJson('DELETE', '/api/user/' . $this->ownerId, $adminToken)),
       default => $this->deleteAsAdmin($adminToken, $images),
     };
@@ -170,7 +170,7 @@ final class ExploreEventTest extends AccessTestCase {
   private function deleteAsAdmin(string $token, array $images): void {
     foreach ($images as $imageId) {
       $this->database();
-      $this->assertSucceeded($this->sendJson('DELETE', '/api/admin/image/' . $imageId, $token));
+      $this->assertSucceeded($this->sendJson('DELETE', '/api/admin/media/' . $imageId, $token));
     }
   }
 

@@ -38,10 +38,10 @@ final class ImageSearchTest extends HttpTestCase {
     $status = $this->apiRequest('GET', $path . '?' . \http_build_query(['limit' => 50, ...$query]), $token);
     self::assertSame(200, $status, 'Image list failed: ' . (string) $this->client->getResponse()->getContent());
 
-    /** @var list<array{id: string}> $rows */
+    /** @var list<array{id: string, resource?: array{id: string}}> $rows */
     $rows = $this->responsePayload()['data'] ?? [];
 
-    return \array_column($rows, 'id');
+    return \array_map(static fn (array $row): string => $row['resource']['id'] ?? $row['id'], $rows);
   }
 
   #[Test]
@@ -50,9 +50,9 @@ final class ImageSearchTest extends HttpTestCase {
     $ownerImage = $this->uploadDescribed($this->ownerToken, 'sunset');
     $nonOwnerImage = $this->uploadDescribed($this->nonOwnerToken, 'sunset');
 
-    self::assertSame([$ownerImage], $this->listIds('/api/images/history', $this->ownerToken));
-    self::assertSame([$ownerImage], $this->listIds('/api/images/history', $this->ownerToken, ['searchTerm' => 'sunset']));
-    self::assertSame([$nonOwnerImage], $this->listIds('/api/images/history', $this->nonOwnerToken));
+    self::assertSame([$ownerImage], $this->listIds('/api/media', $this->ownerToken));
+    self::assertSame([$ownerImage], $this->listIds('/api/media', $this->ownerToken, ['searchTerm' => 'sunset']));
+    self::assertSame([$nonOwnerImage], $this->listIds('/api/media', $this->nonOwnerToken));
   }
 
   /**
@@ -80,7 +80,7 @@ final class ImageSearchTest extends HttpTestCase {
 
     self::assertEqualsCanonicalizing(
       $expected,
-      \array_keys(\array_intersect($images, $this->listIds('/api/images', $this->ownerToken, $query))),
+      \array_keys(\array_intersect($images, $this->listIds('/api/feeds/explore/items', $this->ownerToken, $query))),
     );
   }
 }

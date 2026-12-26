@@ -1051,6 +1051,7 @@ msgid "Licensed under <0/>"
 msgstr "<0/>の下でライセンス"
 
 #: src/feature/Image/Placeholder/ImagePlaceholder.svelte
+#: src/feature/Image/PostViewer/PostViewer.svelte
 msgid "Image unavailable"
 msgstr "画像を利用できません"
 
@@ -1915,10 +1916,6 @@ msgstr "クリア"
 #: src/feature/Layout/DemoBadge/DemoBadge.svelte
 msgid "DEMO"
 msgstr "DEMO"
-
-#: src/feature/Tag/ImageTagList/ImageTagList.svelte
-msgid "No tags assigned to this image."
-msgstr "この画像にタグは割り当てられていません。"
 
 #: src/routes/collections/+page.svelte
 msgid "No collections yet"

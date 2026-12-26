@@ -42,6 +42,7 @@ final class ResourceUpgradeTest extends HttpTestCase {
     $this->view($this->guestImageId);
     $this->view($this->guestImageId);
     $this->view($this->imageId);
+    $this->connection()->executeStatement("UPDATE item SET uuid = resource_id WHERE root_id = (SELECT uuid FROM feed WHERE type = 'explore')");
     $this->served = $this->responses();
     $membership = $this->connection()->fetchAssociative('SELECT uuid, position, added_at FROM item WHERE root_id = ?', [$this->collectionId]);
     self::assertIsArray($membership);
@@ -89,9 +90,9 @@ final class ResourceUpgradeTest extends HttpTestCase {
     self::assertSame(3, (int) $this->resourceColumn($this->guestImageId, 'views'));
 
     $this->forgetLoadedRows();
-    self::assertContains($this->apiRequest('DELETE', '/api/image/' . $this->privateImageId, $this->ownerToken), [200, 204]);
+    self::assertContains($this->apiRequest('DELETE', '/api/media/' . $this->privateImageId, $this->ownerToken), [200, 204]);
     $this->forgetLoadedRows();
-    self::assertSame(204, $this->sendJson('DELETE', '/api/collection', $this->ownerToken, ['id' => $this->collectionId]));
+    self::assertSame(204, $this->sendJson('DELETE', \sprintf('/api/collections/%s', $this->collectionId), $this->ownerToken));
 
     self::assertEqualsCanonicalizing(
       [$this->imageId, $this->guestImageId],
@@ -104,17 +105,17 @@ final class ResourceUpgradeTest extends HttpTestCase {
    */
   private function responses(): array {
     $requests = [
-      'explore' => ['/api/images', $this->ownerToken],
-      'explore by views' => ['/api/images?orderBy=attributes.views', $this->ownerToken],
-      'explore by owner' => ['/api/images?searchBy=user&searchTerm=legacyowner', $this->ownerToken],
-      'history' => ['/api/images/history', $this->ownerToken],
-      'owned image' => [\sprintf('/api/image/%s/detail', $this->imageId), $this->ownerToken],
-      'private image' => [\sprintf('/api/image/%s/detail', $this->privateImageId), $this->ownerToken],
-      'guest image' => [\sprintf('/api/image/%s/public', $this->guestImageId), $this->ownerToken],
+      'explore' => ['/api/feeds/explore/items', $this->ownerToken],
+      'media by views' => ['/api/media?orderBy=views', $this->ownerToken],
+      'explore by owner' => ['/api/feeds/explore/items?searchBy=user&searchTerm=legacyowner', $this->ownerToken],
+      'history' => ['/api/media', $this->ownerToken],
+      'owned image' => [\sprintf('/api/media/%s', $this->imageId), $this->ownerToken],
+      'private image' => [\sprintf('/api/media/%s', $this->privateImageId), $this->ownerToken],
+      'guest image' => [\sprintf('/api/media/%s', $this->guestImageId), $this->ownerToken],
       'collections' => ['/api/collections', $this->ownerToken],
-      'collection items' => [\sprintf('/api/collection/%s/items', $this->collectionId), $this->ownerToken],
+      'collection items' => [\sprintf('/api/feeds/%s/items', $this->collectionId), $this->ownerToken],
       'shares' => ['/api/shares', $this->ownerToken],
-      'image analytics' => ['/api/analytics/image', $this->adminToken],
+      'image analytics' => ['/api/analytics/media', $this->adminToken],
     ];
     $responses = [];
 
@@ -130,11 +131,11 @@ final class ResourceUpgradeTest extends HttpTestCase {
 
   private function view(string $imageId): void {
     $this->forgetLoadedRows();
-    self::assertSame(200, $this->apiRequest('GET', '/api/image/public/' . $imageId . '.png'));
+    self::assertSame(200, $this->apiRequest('GET', '/api/media/public/' . $imageId . '.png'));
   }
 
   private function guestImage(): string {
-    $this->client->request('POST', '/api/upload', ['isPublic' => 'true'], ['image' => $this->sampleImage()]);
+    $this->client->request('POST', '/api/media', ['isPublic' => 'true'], ['image' => $this->sampleImage()]);
     self::assertContains($this->client->getResponse()->getStatusCode(), [200, 201]);
 
     return $this->extractId((string) $this->client->getResponse()->getContent());

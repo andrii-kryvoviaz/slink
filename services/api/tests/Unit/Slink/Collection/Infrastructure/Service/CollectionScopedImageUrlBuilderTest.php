@@ -16,7 +16,7 @@ final class CollectionScopedImageUrlBuilderTest extends TestCase {
     $url = $builder->build('image-id', 'test.jpg', 'collection-id');
 
     $this->assertSame(
-      '/image/collection/collection-id/items/image-id.jpg',
+      '/api/media/collection/collection-id/items/image-id.jpg',
       $url,
     );
   }

@@ -17,8 +17,6 @@ use Slink\Representation\Contract\ShapeInterface;
 use Slink\Representation\ShapeTag;
 use Slink\Resource\Domain\Service\VisibilityInterface;
 use Slink\Shared\Application\Security\Viewer;
-use Slink\Shared\Domain\ValueObject\Cursor;
-use Slink\Shared\Domain\ValueObject\Date\DateTime;
 use Slink\Shared\Infrastructure\Security\Voter\GuestAccessVoter;
 use Slink\Tag\Infrastructure\ReadModel\View\TagView;
 use Slink\User\Domain\ValueObject\GuestUser;
@@ -78,8 +76,8 @@ final readonly class Media implements ShapeInterface {
         'owner' => $this->owner($image->getOwner()),
         'isPublic' => $isPublic,
         'views' => $resource->getViews(),
-        'createdAt' => $this->date($resource->getCreatedAt(), $id),
-        'updatedAt' => $this->date($image->getAttributes()->getUpdatedAt(), $id),
+        'createdAt' => $this->normalizer->normalize($resource->getCreatedAt()),
+        'updatedAt' => $this->normalizer->normalize($image->getAttributes()->getUpdatedAt()),
         'bookmarkCount' => $bookmarkCounts[$id] ?? 0,
         'description' => $image->getDescription(),
         'media' => [
@@ -152,7 +150,7 @@ final readonly class Media implements ShapeInterface {
     if ($isOwner) {
       $extension = pathinfo($fileName, PATHINFO_EXTENSION);
 
-      return "/image/{$id}.{$extension}";
+      return "/api/media/{$id}.{$extension}";
     }
 
     return null;
@@ -184,20 +182,6 @@ final readonly class Media implements ShapeInterface {
    */
   private function owner(UserView|GuestUser $owner): array {
     return $this->normalized($owner);
-  }
-
-  /**
-   * @return array<string, mixed>|null
-   */
-  private function date(?DateTime $date, string $id): ?array {
-    if ($date === null) {
-      return null;
-    }
-
-    return [
-      'formattedDate' => Cursor::fromEntityData($date, $id)->timestamp,
-      'timestamp' => $date->getUnixTimeStamp(),
-    ];
   }
 
   /**

@@ -16,10 +16,7 @@
   import ImageMetadata from '../../ImageMetadata/ImageMetadata.svelte';
   import { imageCardVariants } from '../../ImageView.theme';
   import { HistoryItemLabels } from '../HistoryItemLabels';
-  import {
-    actionBarVisibilityVariants,
-    createActionBarImage,
-  } from '../HistoryView.theme';
+  import { actionBarVisibilityVariants } from '../HistoryView.theme';
   import type { HistoryViewProps } from '../HistoryView.types';
 
   let { items = [], selection }: HistoryViewProps = $props();
@@ -70,7 +67,7 @@
               selectionMode: selection?.selecting,
             })}
           >
-            <HistoryActionsToolbar image={createActionBarImage(item)} />
+            <HistoryActionsToolbar image={item} />
           </div>
         </StopPropagation>
       </div>

@@ -17,26 +17,20 @@ use Slink\Resource\Infrastructure\ReadModel\View\ResourceView;
 use Slink\Shared\Domain\Contract\CursorAwareInterface;
 use Slink\Shared\Domain\Contract\OwnerAwareInterface;
 use Slink\Shared\Domain\FileSystem\Storage\Key;
-use Slink\Shared\Domain\ValueObject\Cursor;
 use Slink\Shared\Domain\ValueObject\Date\DateTime;
 use Slink\Shared\Domain\ValueObject\ID;
 use Slink\Shared\Infrastructure\Persistence\ReadModel\AbstractView;
 use Slink\Shared\Infrastructure\Persistence\ReadModel\VersionedView;
 use Slink\User\Domain\ValueObject\GuestUser;
 use Slink\User\Infrastructure\ReadModel\View\UserView;
-use Symfony\Component\Serializer\Attribute\Groups;
-use Symfony\Component\Serializer\Attribute\SerializedName;
 
 #[ORM\Table(name: '`media`')]
 #[ORM\Entity(repositoryClass: MediaRepository::class)]
-#[ORM\HasLifecycleCallbacks]
 class MediaView extends AbstractView implements CursorAwareInterface, OwnerAwareInterface, HasResource {
   use VersionedView;
 
   #[ORM\Column(type: 'string', length: 32, nullable: true)]
   private ?string $license = null;
-
-  private ?bool $listed = null;
 
   /**
    * @param string $uuid
@@ -47,8 +41,6 @@ class MediaView extends AbstractView implements CursorAwareInterface, OwnerAware
   public function __construct(
     #[ORM\Id]
     #[ORM\Column(type: 'uuid')]
-    #[Groups(['public'])]
-    #[SerializedName('id')]
     private string          $uuid,
 
     #[ORM\OneToOne(targetEntity: ResourceView::class, fetch: 'EAGER')]
@@ -56,37 +48,18 @@ class MediaView extends AbstractView implements CursorAwareInterface, OwnerAware
     private ResourceView    $resource,
 
     #[ORM\Embedded(class: MediaAttributes::class, columnPrefix: false)]
-    #[Groups(['public'])]
     private MediaAttributes $attributes,
 
     #[ORM\Embedded(class: MediaMetadata::class, columnPrefix: false)]
-    #[Groups(['public'])]
     private ?MediaMetadata  $metadata = null,
   ) {
-  }
-
-  #[ORM\PostLoad]
-  public function hydrateAttributes(): void {
-    $this->attributes = $this->attributes->withResource($this->resource->getCreatedAt(), $this->resource->getViews(), false);
-  }
-
-  public function isResolved(): bool {
-    return $this->listed !== null;
-  }
-
-  public function resolve(bool $listed): void {
-    $this->listed = $listed;
   }
 
   /**
    * @return MediaAttributes
    */
   public function getAttributes(): MediaAttributes {
-    return $this->attributes->withResource(
-      $this->resource->getCreatedAt(),
-      $this->resource->getViews(),
-      $this->listed ?? $this->attributes->isPublic(),
-    );
+    return $this->attributes;
   }
 
   public function getResource(): ResourceView {
@@ -109,11 +82,6 @@ class MediaView extends AbstractView implements CursorAwareInterface, OwnerAware
    */
   public function getCursorTimestamp(): DateTimeInterface {
     return $this->resource->getCreatedAt();
-  }
-
-  #[Groups(['feed'])]
-  public function getPosition(): string {
-    return Cursor::fromEntity($this)->position();
   }
 
   /**
@@ -176,8 +144,6 @@ class MediaView extends AbstractView implements CursorAwareInterface, OwnerAware
     return $this->uuid;
   }
 
-  #[Groups(['public'])]
-  #[SerializedName('owner')]
   public function getOwner(): UserView|GuestUser {
     return $this->getUser() ?? GuestUser::create();
   }
@@ -202,8 +168,6 @@ class MediaView extends AbstractView implements CursorAwareInterface, OwnerAware
     $this->metadata = $metadata;
   }
 
-  #[Groups(['private'])]
-  #[SerializedName('tags')]
   public function getTags(): Collection {
     return $this->resource->getTags();
   }
@@ -214,22 +178,5 @@ class MediaView extends AbstractView implements CursorAwareInterface, OwnerAware
 
   public function setLicense(?License $license): void {
     $this->license = $license?->value;
-  }
-
-  /**
-   * @return array<string, mixed>
-   */
-  public function toPayload(): array {
-    $attributes = $this->getAttributes()->toPayload();
-    unset($attributes['description']);
-
-    return [
-      'id' => $this->uuid,
-      'user' => $this->getOwner(),
-      'license' => $this->license,
-      ...$attributes,
-      'caption' => $this->getDescription(),
-      ...$this->metadata ? $this->metadata->toPayload() : []
-    ];
   }
 }

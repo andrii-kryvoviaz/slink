@@ -104,7 +104,7 @@ abstract class AccessTestCase extends HttpTestCase {
    */
   protected function imageShare(string $imageId, string $query = ''): array {
     $this->forgetLoadedRows();
-    self::assertSame(201, $this->apiRequest('POST', \sprintf('/api/image/%s/share%s', $imageId, $query), $this->ownerToken));
+    self::assertSame(201, $this->apiRequest('POST', \sprintf('/api/media/%s/shares%s', $imageId, $query), $this->ownerToken));
     $shareId = $this->extractId((string) $this->client->getResponse()->getContent());
     $this->forgetLoadedRows();
 

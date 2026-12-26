@@ -12,8 +12,6 @@ use Slink\Representation\Contract\ShapeInterface;
 use Slink\Representation\ShapeTag;
 use Slink\Resource\Domain\Enum\ResourceType;
 use Slink\Resource\Domain\Service\VisibilityInterface;
-use Slink\Shared\Domain\ValueObject\Cursor;
-use Slink\Shared\Domain\ValueObject\Date\DateTime;
 use Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag;
 use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
 
@@ -69,8 +67,8 @@ final readonly class Collection implements ShapeInterface {
         'owner' => $this->owner($collection),
         'isPublic' => isset($publicIds[$id]),
         'views' => $resource->getViews(),
-        'createdAt' => $this->date($collection->getCreatedAt(), $id),
-        'updatedAt' => $this->date($collection->getUpdatedAt(), $id),
+        'createdAt' => $this->normalizer->normalize($collection->getCreatedAt()),
+        'updatedAt' => $this->normalizer->normalize($collection->getUpdatedAt()),
         'description' => $collection->getDescription(),
         'collection' => $card,
       ];
@@ -99,19 +97,5 @@ final readonly class Collection implements ShapeInterface {
     $normalized = $this->normalizer->normalize($collection->getUser(), context: ['groups' => ['public']]);
 
     return is_array($normalized) ? $normalized : [];
-  }
-
-  /**
-   * @return array<string, mixed>|null
-   */
-  private function date(?DateTime $date, string $id): ?array {
-    if ($date === null) {
-      return null;
-    }
-
-    return [
-      'formattedDate' => Cursor::fromEntityData($date, $id)->timestamp,
-      'timestamp' => $date->getUnixTimeStamp(),
-    ];
   }
 }

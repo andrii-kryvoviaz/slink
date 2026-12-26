@@ -24,6 +24,7 @@ use Slink\Resource\Domain\Shareable;
 use Slink\Resource\Domain\Taggable;
 use Slink\Shared\Domain\AbstractAggregateRoot;
 use Slink\Shared\Domain\Contract\OwnerAwareInterface;
+use Slink\Shared\Domain\ValueObject\Date\DateTime;
 use Slink\Shared\Domain\ValueObject\ID;
 
 final class Media extends AbstractAggregateRoot implements Commentable, Bookmarkable, Taggable, Shareable, OwnerAwareInterface {
@@ -49,9 +50,10 @@ final class Media extends AbstractAggregateRoot implements Commentable, Bookmark
     ?License $license = null,
   ): self {
     $type = $metadata->getKind()->type();
-    $media = new self($id, Resource::create($id, $type, $userId, $attributes->getCreatedAt()));
+    $createdAt = DateTime::now();
+    $media = new self($id, Resource::create($id, $type, $userId, $createdAt));
 
-    $media->recordThat(new MediaWasCreated($id, $userId, $attributes, $type, $metadata, $license));
+    $media->recordThat(new MediaWasCreated($id, $userId, $attributes, $type, $createdAt, $metadata, $license));
 
     return $media;
   }

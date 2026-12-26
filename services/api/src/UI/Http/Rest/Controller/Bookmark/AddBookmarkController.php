@@ -18,7 +18,6 @@ use UI\Http\Rest\Response\ApiResponse;
 
 #[AsController]
 #[Route(path: '/{type}/{id}/bookmark', name: 'add_resource_bookmark', methods: ['POST'], requirements: ['type' => 'media|collections'])]
-#[Route(path: '/image/{id}/bookmark', name: 'add_bookmark', methods: ['POST'], defaults: ['type' => 'media'])]
 #[IsGranted('IS_AUTHENTICATED_FULLY')]
 final readonly class AddBookmarkController {
   use CommandTrait;

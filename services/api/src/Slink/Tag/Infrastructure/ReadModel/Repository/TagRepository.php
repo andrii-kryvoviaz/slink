@@ -130,7 +130,7 @@ final class TagRepository extends AbstractRepository implements TagRepositoryInt
   }
 
   public function getAllByPage(int $page, TagListFilter $filter): Paginator {
-    return $this->paginate($this->buildOrderedTagListQuery($filter), $page, $filter->getLimit() ?: 50);
+    return $this->paginate($this->buildOrderedTagListQuery($filter), $page, $filter->getLimit() ?: TagListFilter::DEFAULT_LIMIT);
   }
 
   /**
@@ -157,14 +157,6 @@ final class TagRepository extends AbstractRepository implements TagRepositoryInt
     $qb->addOrderBy('t.uuid', $order);
 
     return $qb;
-  }
-
-  public function existsByFilter(TagListFilter $filter): bool {
-    $qb = $this->buildTagListQuery($filter)
-      ->select('1')
-      ->setMaxResults(1);
-
-    return (bool) $qb->getQuery()->getOneOrNullResult();
   }
 
   private function buildTagListQuery(TagListFilter $filter): QueryBuilder {

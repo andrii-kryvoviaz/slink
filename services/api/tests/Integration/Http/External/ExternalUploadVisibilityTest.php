@@ -39,17 +39,17 @@ final class ExternalUploadVisibilityTest extends HttpTestCase {
   }
 
   private function ownerReportedIsPublic(string $imageId): mixed {
-    $status = $this->apiRequest('GET', \sprintf('/api/image/%s/detail', $imageId), $this->ownerToken);
+    $status = $this->apiRequest('GET', \sprintf('/api/media/%s', $imageId), $this->ownerToken);
     self::assertSame(200, $status, 'Detail request failed: ' . (string) $this->client->getResponse()->getContent());
 
-    /** @var array{data?: array<string, mixed>} $payload */
+    /** @var array{isPublic?: bool} $payload */
     $payload = \json_decode((string) $this->client->getResponse()->getContent(), true, 512, JSON_THROW_ON_ERROR);
 
-    return $payload['data']['isPublic'] ?? null;
+    return $payload['isPublic'] ?? null;
   }
 
   private function anonymousContentStatus(string $imageId): int {
-    return $this->apiRequest('GET', \sprintf('/api/image/public/%s.png', $imageId));
+    return $this->apiRequest('GET', \sprintf('/api/media/public/%s.png', $imageId));
   }
 
   #[Test]

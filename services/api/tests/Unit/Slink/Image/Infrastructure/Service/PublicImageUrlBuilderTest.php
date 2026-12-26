@@ -15,7 +15,7 @@ final class PublicImageUrlBuilderTest extends TestCase {
 
     $url = $builder->build('image-id', 'image-id.jpg');
 
-    $this->assertSame('/api/image/public/image-id.jpg', $url);
+    $this->assertSame('/api/media/public/image-id.jpg', $url);
   }
 
   #[Test]

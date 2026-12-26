@@ -1,20 +1,6 @@
 import { cva } from 'class-variance-authority';
 import { tv } from 'tailwind-variants';
 
-import type { MediaItem } from '@slink/api/Response';
-
-export function createActionBarImage(item: MediaItem) {
-  return {
-    id: item.id,
-    fileName: item.media.fileName,
-    isPublic: item.isPublic,
-    collectionIds: item.collections?.map((c) => c.id),
-    collections: item.collections,
-    tagIds: item.tags?.map((t) => t.id),
-    tags: item.tags,
-  };
-}
-
 export const actionBarVisibilityVariants = cva('absolute top-2 right-2', {
   variants: {
     selectionMode: {

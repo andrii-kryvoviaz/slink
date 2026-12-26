@@ -44,7 +44,7 @@ final class OrderTest extends HttpTestCase {
   public function imagesFollowInsertionWithinOneSecond(): void {
     $ids = $this->seed(fn(): string => $this->uploadImage($this->ownerToken, true));
 
-    self::assertSame(\array_reverse($ids), $this->walkCursor('/api/images', $this->ownerToken, static fn(array $row): mixed => $row['id']));
+    self::assertSame(\array_reverse($ids), $this->walkCursor('/api/feeds/explore/items', $this->ownerToken, static fn(array $row): mixed => $row['resource']['id']));
   }
 
   #[Test]
@@ -57,21 +57,23 @@ final class OrderTest extends HttpTestCase {
     /** @var EntityManagerInterface $manager */
     $manager = static::getContainer()->get(EntityManagerInterface::class);
     $connection = $manager->getConnection();
+    $itemIds = [];
     foreach ($ids as $index => $id) {
-      $connection->executeStatement('UPDATE resource SET created_at = ? WHERE uuid = ?', [self::STAMPS[$index], $id]);
+      $itemIds[$id] = $connection->fetchOne('SELECT uuid FROM item WHERE resource_id = ?', [$id]);
+      $connection->executeStatement('UPDATE item SET added_at = ? WHERE resource_id = ?', [self::STAMPS[$index], $id]);
     }
     $manager->clear();
 
     $expected = [$ids[5]];
     foreach ([[$ids[3], $ids[4]], [$ids[2]], [$ids[0], $ids[1]]] as $tied) {
-      \rsort($tied);
+      \usort($tied, static fn (string $left, string $right): int => $itemIds[$right] <=> $itemIds[$left]);
       $expected = [...$expected, ...$tied];
     }
 
     foreach (self::LIMITS as $limit) {
       self::assertSame(
         $expected,
-        $this->walkCursor('/api/images', $this->ownerToken, static fn(array $row): mixed => $row['id'], $limit),
+        $this->walkCursor('/api/feeds/explore/items', $this->ownerToken, static fn(array $row): mixed => $row['resource']['id'], $limit),
         \sprintf('limit %d', $limit),
       );
     }
@@ -90,7 +92,7 @@ final class OrderTest extends HttpTestCase {
 
     $ids = $this->seed(function () use (&$images): string {
       $imageId = (string) \array_shift($images);
-      $status = $this->apiRequest('POST', \sprintf('/api/image/%s/bookmark', $imageId), $this->readerToken);
+      $status = $this->apiRequest('POST', \sprintf('/api/media/%s/bookmark', $imageId), $this->readerToken);
       self::assertContains($status, [200, 201, 204], 'Bookmark failed: ' . (string) $this->client->getResponse()->getContent());
 
       return $imageId;
@@ -111,7 +113,7 @@ final class OrderTest extends HttpTestCase {
       return $imageId;
     });
 
-    self::assertSame(\array_reverse($ids), $this->walkCursor(\sprintf('/api/collection/%s/items', $collectionId), $this->ownerToken, static fn(array $row): mixed => $row['itemId']));
+    self::assertSame(\array_reverse($ids), $this->walkCursor(\sprintf('/api/feeds/%s/items', $collectionId), $this->ownerToken, static fn(array $row): mixed => $row['resource']['id']));
   }
 
   #[Test]
@@ -133,7 +135,7 @@ final class OrderTest extends HttpTestCase {
     $imageId = $this->uploadImage($this->ownerToken, true);
     $ids = $this->seed(fn(): string => $this->postComment($this->readerToken, $imageId, 'order'));
 
-    self::assertSame(\array_reverse($ids), $this->walkPages(\sprintf('/api/image/%s/comments', $imageId), $this->ownerToken));
+    self::assertSame(\array_reverse($ids), $this->walkPages(\sprintf('/api/media/%s/comments', $imageId), $this->ownerToken));
   }
 
   #[Test]

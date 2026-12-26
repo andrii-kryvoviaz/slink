@@ -19,7 +19,7 @@ final readonly class ShareUrlBuilder implements ShareUrlBuilderInterface {
       ? $this->applyFormat($fileName, $format)
       : $fileName;
     $params = $this->buildParams($width, $height, $crop, $filter);
-    $url = "/image/{$targetFileName}";
+    $url = "/media/{$targetFileName}";
 
     if (empty($params)) {
       return TargetPath::fromString($url);

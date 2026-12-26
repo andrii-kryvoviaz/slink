@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace UI\Http\Rest\Controller\Tag;
 
 use Slink\Media\Application\Command\TagMedia\TagMediaCommand;
+use Slink\Resource\Domain\Taggable;
 use Slink\Shared\Application\Command\CommandTrait;
 use Slink\User\Domain\Contracts\UserInterface;
 use Symfony\Component\HttpKernel\Attribute\AsController;
@@ -14,17 +15,17 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 use UI\Http\Rest\Response\ApiResponse;
 
 #[AsController]
-#[Route(path: '/images/{imageId}/tags/{tagId}', name: 'tag_image', methods: ['POST'])]
+#[Route(path: '/{type}/{id}/tags/{tagId}', name: 'tag_resource', methods: ['POST'], requirements: ['type' => 'media|collections'])]
 #[IsGranted('IS_AUTHENTICATED_FULLY')]
 final readonly class TagImageController {
   use CommandTrait;
 
   public function __invoke(
-    string $imageId,
+    Taggable $subject,
     string $tagId,
     #[CurrentUser] UserInterface $user
   ): ApiResponse {
-    $command = new TagMediaCommand($imageId, $tagId);
+    $command = new TagMediaCommand($subject->resource()->id()->toString(), $tagId);
     
     $this->handle($command->withContext([
       'userId' => $user->getIdentifier()

@@ -32,7 +32,7 @@ final class PurgeThirdPartyIntegrityTest extends HttpTestCase {
    * @return array<int, array<string, mixed>>
    */
   private function fetchCollectionItems(string $collectionId, string $token): array {
-    $status = $this->apiRequest('GET', \sprintf('/api/collection/%s/items', $collectionId), $token);
+    $status = $this->apiRequest('GET', \sprintf('/api/feeds/%s/items', $collectionId), $token);
     self::assertSame(200, $status, 'Fetch collection items failed: ' . (string) $this->client->getResponse()->getContent());
 
     /** @var array{data: array<int, array<string, mixed>>} $payload */
@@ -42,7 +42,7 @@ final class PurgeThirdPartyIntegrityTest extends HttpTestCase {
   }
 
   private function collectionItemsTotal(string $collectionId, string $token): int {
-    $status = $this->apiRequest('GET', \sprintf('/api/collection/%s/items', $collectionId), $token);
+    $status = $this->apiRequest('GET', \sprintf('/api/feeds/%s/items', $collectionId), $token);
     self::assertSame(200, $status, 'Fetch collection items failed: ' . (string) $this->client->getResponse()->getContent());
 
     /** @var array{meta: array{total: int}} $payload */
@@ -122,11 +122,11 @@ final class PurgeThirdPartyIntegrityTest extends HttpTestCase {
 
     self::assertSame(204, $this->purge($memberId), 'Purge failed: ' . (string) $this->client->getResponse()->getContent());
 
-    $collectionStatus = $this->apiRequest('GET', \sprintf('/api/collection/%s', $collectionId), $nonOwnerToken);
+    $collectionStatus = $this->apiRequest('GET', \sprintf('/api/collections/%s', $collectionId), $nonOwnerToken);
     self::assertSame(200, $collectionStatus, 'Collection lookup broke after purge: ' . (string) $this->client->getResponse()->getContent());
 
     $items = $this->fetchCollectionItems($collectionId, $nonOwnerToken);
-    $itemIds = \array_column($items, 'itemId');
+    $itemIds = \array_map(static fn (array $item): string => $item['resource']['id'], $items);
     self::assertNotContains($memberImage, $itemIds);
 
     $total = $this->collectionItemsTotal($collectionId, $nonOwnerToken);

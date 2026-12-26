@@ -88,10 +88,10 @@ final class SettingsStoreUpgradeTest extends HttpTestCase {
     self::assertContains(
       $this->apiRequest(
         'PATCH',
-        '/api/collection',
+        \sprintf('/api/collections/%s', $this->collectionId),
         $this->adminToken,
         ['CONTENT_TYPE' => 'application/json'],
-        \json_encode(['id' => $this->collectionId, 'name' => 'renamed after upgrade', 'description' => ''], JSON_THROW_ON_ERROR),
+        \json_encode(['name' => 'renamed after upgrade', 'description' => ''], JSON_THROW_ON_ERROR),
       ),
       [200, 204],
     );

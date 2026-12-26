@@ -6,6 +6,8 @@ namespace Tests\Integration\Http\Image;
 
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
+use Monolog\Handler\TestHandler;
+use Monolog\Logger;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\Integration\Http\HttpTestCase;
@@ -51,6 +53,10 @@ final class BatchReassignFlushFailureTest extends HttpTestCase {
     $firstId = $this->uploadImage($token, false);
     $brokenId = $this->uploadImage($token, false);
     $lastId = $this->uploadImage($token, false);
+    $logger = static::getContainer()->get('logger');
+    self::assertInstanceOf(Logger::class, $logger);
+    $logs = new TestHandler();
+    $logger->pushHandler($logs);
     $connection = $this->connection();
     $connection->executeStatement(
       'CREATE TRIGGER fail_broken_item_insert BEFORE INSERT ON item WHEN NEW.resource_id = '
@@ -59,7 +65,7 @@ final class BatchReassignFlushFailureTest extends HttpTestCase {
     );
 
     try {
-      $status = $this->apiRequest('PUT', '/api/images/batch', $token, ['CONTENT_TYPE' => 'application/json'], \json_encode([
+      $status = $this->apiRequest('PUT', '/api/media/batch', $token, ['CONTENT_TYPE' => 'application/json'], \json_encode([
         'assignments' => [
           $firstId => ['collectionIds' => [$collectionId]],
           $brokenId => ['collectionIds' => [$collectionId]],
@@ -76,7 +82,19 @@ final class BatchReassignFlushFailureTest extends HttpTestCase {
     $result = $this->responsePayload()['data'] ?? $this->responsePayload();
     self::assertSame([$firstId, $lastId], $result['processed']);
     self::assertSame([$brokenId], \array_column($result['failed'], 'id'));
-    self::assertStringNotContainsString('closed', $result['failed'][0]['reason']);
+    self::assertSame('failed', $result['failed'][0]['reason']);
+
+    $causes = [];
+
+    foreach ($logs->getRecords() as $record) {
+      if (($record->context['id'] ?? null) === $brokenId && ($record->context['exception'] ?? null) instanceof \Throwable) {
+        $causes[] = $record->context['exception']->getMessage();
+      }
+    }
+
+    self::assertCount(1, $causes);
+    self::assertStringContainsString('injected item insert failure', $causes[0]);
+    self::assertStringNotContainsString('closed', $causes[0]);
     self::assertSame([$firstId, $lastId], $this->itemIdsOf($collectionId));
     self::assertSame([$tagId], $this->tagIdsOf($lastId));
   }
@@ -86,7 +104,7 @@ final class BatchReassignFlushFailureTest extends HttpTestCase {
    * @return array{processed: list<string>, failed: list<string>}
    */
   private function reassign(string $token, array $assignments): array {
-    self::assertSame(200, $this->sendJson('PUT', '/api/images/batch', $token, ['assignments' => $assignments]));
+    self::assertSame(200, $this->sendJson('PUT', '/api/media/batch', $token, ['assignments' => $assignments]));
 
     /** @var array{processed: list<string>, failed: list<array{id: string, reason: string}>} $result */
     $result = $this->responsePayload();

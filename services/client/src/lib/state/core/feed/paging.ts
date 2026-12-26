@@ -12,7 +12,6 @@ export type Metadata = {
 export type Query = {
   page: number;
   limit: number;
-  cursor?: string;
   next?: string;
 };
 
@@ -37,28 +36,17 @@ export interface Paging {
   fill(gap: Gap): unknown;
 }
 
-export const cursor: Paging = {
-  query: (number, before, size) => ({
-    page: number,
-    limit: size,
-    cursor: before?.meta.nextCursor ?? undefined,
-  }),
-  more: (last) => Boolean(last?.meta.nextCursor),
-  fill: ({ shown, missing, more, grow }) => {
-    if (shown.length > 1 && more) return grow(missing);
-    return shown.at(-1)?.run();
-  },
-};
-
 export const link: Paging = {
   query: (number, before, size) => ({
     page: number,
     limit: size,
-    cursor: before?.meta.nextCursor ?? undefined,
     next: before?.meta.next ?? undefined,
   }),
   more: (last) => Boolean(last?.meta.next),
-  fill: cursor.fill,
+  fill: ({ shown, missing, more, grow }) => {
+    if (shown.length > 1 && more) return grow(missing);
+    return shown.at(-1)?.run();
+  },
 };
 
 export const numbered: Paging = {

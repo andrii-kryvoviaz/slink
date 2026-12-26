@@ -39,7 +39,7 @@
   );
   const state = new Collection(data, feed);
   const collection = $derived(state.current);
-  const isOwner = $derived(account.is(collection?.userId));
+  const isOwner = $derived(account.is(collection?.owner.id));
   const tiles = $derived(feed.items.flatMap(({ resource }) => resource ?? []));
 
   const collections = use(Collections);
@@ -92,7 +92,7 @@
       </div>
     </main>
   {:else}
-    <Title name={collection?.name ?? 'Collection'} />
+    <Title name={collection?.collection.name ?? 'Collection'} />
     <main in:fade={{ duration: 500 }} class="min-h-full">
       <div class="container mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div class="mb-8">
@@ -119,7 +119,7 @@
                   <div class="min-w-0 flex-1">
                     {#if isOwner}
                       <EditableText
-                        value={collection.name}
+                        value={collection.collection.name}
                         type="input"
                         placeholder="Collection name..."
                         emptyText="Add a name..."
@@ -132,7 +132,7 @@
                       <h1
                         class="text-lg font-semibold text-foreground truncate"
                       >
-                        {collection.name}
+                        {collection.collection.name}
                       </h1>
                     {/if}
                     <div

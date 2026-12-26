@@ -49,19 +49,19 @@ final class AmazonS3HttpRoundtripTest extends HttpTestCase {
     self::assertNotSame('', (string) $response->getContent(), 'Image content served from S3 must not be empty.');
     self::assertStringStartsWith('image/', (string) $response->headers->get('Content-Type'));
 
-    $deleteStatus = $this->apiRequest('DELETE', '/api/image/' . $imageId, $token);
+    $deleteStatus = $this->apiRequest('DELETE', '/api/media/' . $imageId, $token);
     self::assertContains($deleteStatus, [200, 204], 'Delete failed: ' . (string) $this->client->getResponse()->getContent());
 
     self::assertSame(404, $this->apiRequest('GET', '/api/image/' . $fileName, $token));
   }
 
   private function fetchFileName(string $token, string $imageId): string {
-    $status = $this->apiRequest('GET', \sprintf('/api/image/%s/detail', $imageId), $token);
+    $status = $this->apiRequest('GET', \sprintf('/api/media/%s', $imageId), $token);
     self::assertSame(200, $status, 'Detail request failed: ' . (string) $this->client->getResponse()->getContent());
 
-    /** @var array{data?: array{fileName?: string}} $payload */
+    /** @var array{media?: array{fileName?: string}} $payload */
     $payload = \json_decode((string) $this->client->getResponse()->getContent(), true, 512, JSON_THROW_ON_ERROR);
-    $fileName = $payload['data']['fileName'] ?? '';
+    $fileName = $payload['media']['fileName'] ?? '';
 
     self::assertNotSame('', $fileName, 'Image detail must expose the stored file name.');
 

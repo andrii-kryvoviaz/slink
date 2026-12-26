@@ -14,12 +14,21 @@ final class ImageListContractTest extends HttpTestCase {
   private const array EXPECTED_ROW_KEYS = [
     'id',
     'position',
+    'addedAt',
+    'resource',
+  ];
+
+  private const array EXPECTED_RESOURCE_KEYS = [
+    'id',
+    'type',
     'owner',
-    'url',
-    'attributes',
-    'metadata',
-    'license',
+    'isPublic',
+    'views',
+    'createdAt',
+    'updatedAt',
     'bookmarkCount',
+    'description',
+    'media',
     'isBookmarked',
   ];
 
@@ -27,7 +36,7 @@ final class ImageListContractTest extends HttpTestCase {
    * @return array{0: int, 1: array<string, mixed>}
    */
   private function getImageList(string $token, int $limit): array {
-    $status = $this->apiRequest('GET', \sprintf('/api/images?limit=%d', $limit), $token);
+    $status = $this->apiRequest('GET', \sprintf('/api/feeds/explore/items?limit=%d', $limit), $token);
     self::assertSame(200, $status, 'Image list failed: ' . (string) $this->client->getResponse()->getContent());
 
     /** @var array<string, mixed> $payload */
@@ -40,13 +49,14 @@ final class ImageListContractTest extends HttpTestCase {
   public function imageListResponseContractIsStable(): void {
     $clock = self::mockTime();
     $tokens = [];
+    $ownerIds = [];
     $uploadedIds = [];
     for ($i = 1; $i <= 3; $i++) {
       if ($i === 3) {
         $clock->sleep(1);
       }
       $slug = "imglist-lock-owner{$i}";
-      $this->createUser("{$slug}@local.test", $slug, self::PASSWORD);
+      $ownerIds[] = $this->createUser("{$slug}@local.test", $slug, self::PASSWORD);
       $token = $this->login($slug, self::PASSWORD);
       $tokens[] = $token;
       $uploadedIds[] = $this->uploadImage($token, true);
@@ -71,10 +81,17 @@ final class ImageListContractTest extends HttpTestCase {
       self::assertSame(
         self::EXPECTED_ROW_KEYS,
         \array_keys($row),
-        'Each row must expose exactly the public feed fields.',
+        'Each row must expose exactly the feed item fields.',
       );
-      self::assertIsString($row['position']);
-      self::assertNotSame('', $row['position']);
+      self::assertIsFloat($row['position']);
+
+      $expectedResourceKeys = self::EXPECTED_RESOURCE_KEYS;
+
+      if ($row['resource']['owner']['id'] === $ownerIds[0]) {
+        $expectedResourceKeys[] = 'collections';
+      }
+
+      self::assertSame($expectedResourceKeys, \array_keys($row['resource']), 'Each resource must expose exactly its public fields.');
     }
 
     $returnedIds = \array_map(static fn(array $row): mixed => $row['id'], $rows);
@@ -83,17 +100,18 @@ final class ImageListContractTest extends HttpTestCase {
       $returnedIds,
       'Row ids must be a plain ordered list.',
     );
+    $resourceIds = \array_map(static fn(array $row): mixed => $row['resource']['id'], $rows);
     self::assertEqualsCanonicalizing(
       $uploadedIds,
-      $returnedIds,
+      $resourceIds,
       'The list must return exactly the seeded image ids, no more, no less.',
     );
 
-    $this->assertOrderedByCreatedAtThenUuidDesc($rows);
+    $this->assertOrderedByAddedAtThenUuidDesc($rows);
     $positions = array_column($rows, 'position');
-    self::assertSame($rows[1]['attributes']['createdAt'], $rows[2]['attributes']['createdAt']);
-    self::assertGreaterThan(0, strcmp($positions[0], $positions[1]));
-    self::assertGreaterThan(0, strcmp($positions[1], $positions[2]));
+    self::assertSame($rows[1]['addedAt'], $rows[2]['addedAt']);
+    self::assertGreaterThan($positions[1], $positions[0]);
+    self::assertGreaterThan([$positions[2], $rows[2]['id']], [$positions[1], $rows[1]['id']]);
 
     [, $repeatPayload] = $this->getImageList($tokens[0], 50);
     /** @var array<int, array<string, mixed>> $repeatRows */
@@ -106,13 +124,13 @@ final class ImageListContractTest extends HttpTestCase {
   /**
    * @param array<int, array<string, mixed>> $rows
    */
-  private function assertOrderedByCreatedAtThenUuidDesc(array $rows): void {
+  private function assertOrderedByAddedAtThenUuidDesc(array $rows): void {
     $previous = null;
 
     foreach ($rows as $row) {
-      /** @var array{createdAt: array{timestamp: int}} $attributes */
-      $attributes = $row['attributes'];
-      $timestamp = $attributes['createdAt']['timestamp'];
+      /** @var array{timestamp: int} $addedAt */
+      $addedAt = $row['addedAt'];
+      $timestamp = $addedAt['timestamp'];
       /** @var string $uuid */
       $uuid = $row['id'];
       $current = ['timestamp' => $timestamp, 'uuid' => $uuid];
@@ -123,7 +141,7 @@ final class ImageListContractTest extends HttpTestCase {
 
         self::assertTrue(
           $inOrder,
-          'Rows must be ordered by createdAt DESC then uuid DESC.',
+          'Rows must be ordered by addedAt DESC then uuid DESC.',
         );
       }
 

@@ -8,16 +8,19 @@ use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\TestWith;
 use Tests\Integration\Http\DrivesContracts;
+use Tests\Integration\Http\DrivesFeeds;
 use Tests\Integration\Http\HttpTestCase;
 
 #[Group('sc-1211')]
 final class CollectionAccessContractTest extends HttpTestCase {
   use DrivesContracts;
+  use DrivesFeeds;
 
   private string $ownerToken = '';
   private string $nonOwnerToken = '';
   private string $collection = '';
   private string $image = '';
+  private string $second = '';
 
   private function bootActors(): void {
     $this->createUser('contract-owner@local.test', 'contractowner', self::PASSWORD);
@@ -44,7 +47,15 @@ final class CollectionAccessContractTest extends HttpTestCase {
   }
 
   private function path(string $suffix): string {
-    return \sprintf('/api/collection/%s/%s', $this->collection, $suffix);
+    return \sprintf('/api/collections/%s/%s', $this->collection, $suffix);
+  }
+
+  private function feedPath(): string {
+    return \sprintf('/api/feeds/%s/items', $this->collection);
+  }
+
+  private function collectionPath(): string {
+    return \sprintf('/api/collections/%s', $this->collection);
   }
 
   private function publishCollection(): void {
@@ -63,24 +74,13 @@ final class CollectionAccessContractTest extends HttpTestCase {
   }
 
   #[Test]
-  public function existsAnswersForTheCallersCollectionsOnly(): void {
-    $this->bootCollection();
-
-    self::assertSame(['exists' => true], $this->read('/api/collections/exists', $this->ownerToken));
-    self::assertSame(['exists' => false], $this->read('/api/collections/exists', $this->nonOwnerToken));
-    self::assertSame(401, $this->sendJson('GET', '/api/collections/exists'));
-  }
-
-  #[Test]
   #[TestWith(['nonOwner'])]
   #[TestWith(['guest'])]
   public function unsharedItemsAreHiddenFromOthers(string $actor): void {
     $this->bootCollection();
 
-    self::assertSame(['exists' => true], $this->read($this->path('items/exists'), $this->ownerToken));
-
-    foreach (['items', 'items/exists', 'download'] as $suffix) {
-      self::assertSame(404, $this->sendJson('GET', $this->path($suffix), $this->token($actor)), $suffix);
+    foreach ([$this->feedPath(), $this->path('download')] as $path) {
+      self::assertSame(404, $this->sendJson('GET', $path, $this->token($actor)), $path);
     }
   }
 
@@ -91,8 +91,7 @@ final class CollectionAccessContractTest extends HttpTestCase {
     $this->bootCollection();
     $this->publishCollection();
 
-    self::assertSame(['exists' => true], $this->read($this->path('items/exists'), $this->token($actor)));
-    self::assertSame([$this->image], \array_column($this->rows($this->path('items'), $this->token($actor)), 'itemId'));
+    self::assertSame([$this->image], \array_column(\array_column($this->rows($this->feedPath(), $this->token($actor)), 'resource'), 'id'));
   }
 
   #[Test]
@@ -102,8 +101,7 @@ final class CollectionAccessContractTest extends HttpTestCase {
     $this->bootCollection();
     $this->publishCollection();
 
-    self::assertSame(401, $this->sendJson('GET', $this->path('items/exists')));
-    self::assertSame(404, $this->sendJson('GET', $this->path('items')));
+    self::assertSame(404, $this->sendJson('GET', $this->feedPath()));
   }
 
   #[Test]
@@ -127,52 +125,55 @@ final class CollectionAccessContractTest extends HttpTestCase {
 
   #[Test]
   public function guestCannotCreateOrListCollections(): void {
-    self::assertSame(401, $this->sendJson('POST', '/api/collection', null, ['name' => 'stray']));
+    self::assertSame(401, $this->sendJson('POST', '/api/collections', null, ['name' => 'stray']));
     self::assertSame(401, $this->sendJson('GET', '/api/collections'));
   }
 
   #[Test]
   public function onlyTheOwnerRenamesACollection(): void {
     $this->bootCollection();
-    $body = ['id' => $this->collection, 'name' => 'renamed'];
+    $body = ['name' => 'renamed'];
 
-    self::assertSame(401, $this->sendJson('PATCH', '/api/collection', null, $body));
-    self::assertSame(400, $this->sendJson('PATCH', '/api/collection', $this->nonOwnerToken, $body));
-    self::assertSame('functional-collection', $this->ownerCollection()['name']);
-    self::assertSame(200, $this->sendJson('PATCH', '/api/collection', $this->ownerToken, $body));
-    self::assertSame('renamed', $this->ownerCollection()['name']);
+    self::assertSame(401, $this->sendJson('PATCH', $this->collectionPath(), null, $body));
+    self::assertSame(400, $this->sendJson('PATCH', $this->collectionPath(), $this->nonOwnerToken, $body));
+    self::assertSame('functional-collection', $this->ownerCollection()['collection']['name'] ?? null);
+    self::assertSame(200, $this->sendJson('PATCH', $this->collectionPath(), $this->ownerToken, $body));
+    self::assertSame('renamed', $this->ownerCollection()['collection']['name'] ?? null);
   }
 
   #[Test]
   public function onlyTheOwnerDeletesACollection(): void {
     $this->bootCollection();
-    $body = ['id' => $this->collection];
 
-    self::assertSame(401, $this->sendJson('DELETE', '/api/collection', null, $body));
-    self::assertSame(400, $this->sendJson('DELETE', '/api/collection', $this->nonOwnerToken, $body));
+    self::assertSame(401, $this->sendJson('DELETE', $this->collectionPath()));
+    self::assertSame(400, $this->sendJson('DELETE', $this->collectionPath(), $this->nonOwnerToken));
     self::assertSame($this->collection, $this->ownerCollection()['id']);
   }
 
   #[Test]
   public function onlyTheOwnerRemovesOrReordersItems(): void {
     $this->bootCollection();
-    $item = $this->path('items/' . $this->image);
-    $order = ['collectionId' => $this->collection, 'orderedItemIds' => [$this->image]];
+    $this->second = $this->uploadImage($this->ownerToken, false);
+    $this->addImageToCollection($this->ownerToken, $this->collection, $this->second);
+    $move = \sprintf('/api/feeds/%s/items/%s', $this->collection, $this->itemOf($this->collection, $this->second));
+    $place = ['after' => $this->itemOf($this->collection, $this->image)];
+    $remove = ['resourceIds' => [$this->image]];
 
-    self::assertSame(401, $this->sendJson('DELETE', $item));
-    self::assertSame(400, $this->sendJson('DELETE', $item, $this->nonOwnerToken));
-    self::assertSame(401, $this->sendJson('PATCH', '/api/collection/items/order', null, $order));
-    self::assertSame(400, $this->sendJson('PATCH', '/api/collection/items/order', $this->nonOwnerToken, $order));
-    self::assertSame(204, $this->sendJson('PATCH', '/api/collection/items/order', $this->ownerToken, $order));
-    self::assertSame([$this->image], \array_column($this->rows($this->path('items'), $this->ownerToken), 'itemId'));
+    self::assertSame(401, $this->sendJson('PATCH', $move, null, $place));
+    self::assertSame(403, $this->sendJson('PATCH', $move, $this->nonOwnerToken, $place));
+    self::assertSame(204, $this->sendJson('PATCH', $move, $this->ownerToken, $place));
+    self::assertSame(401, $this->sendJson('DELETE', $this->feedPath(), null, $remove));
+    self::assertSame(403, $this->sendJson('DELETE', $this->feedPath(), $this->nonOwnerToken, $remove));
+    self::assertSame(200, $this->sendJson('DELETE', $this->feedPath(), $this->ownerToken, $remove));
+    self::assertSame([$this->second], \array_column(\array_column($this->rows($this->feedPath(), $this->ownerToken), 'resource'), 'id'));
   }
 
   #[Test]
   public function onlyTheOwnerSharesACollection(): void {
     $this->bootCollection();
 
-    self::assertSame(401, $this->sendJson('POST', $this->path('share')));
-    self::assertSame(400, $this->sendJson('POST', $this->path('share'), $this->nonOwnerToken));
-    self::assertSame(201, $this->sendJson('POST', $this->path('share'), $this->ownerToken));
+    self::assertSame(401, $this->sendJson('POST', $this->path('shares')));
+    self::assertSame(404, $this->sendJson('POST', $this->path('shares'), $this->nonOwnerToken));
+    self::assertSame(201, $this->sendJson('POST', $this->path('shares'), $this->ownerToken));
   }
 }

@@ -16,11 +16,10 @@
   <div class="flex flex-wrap items-center gap-2">
     {#if item.tags && item.tags.length > 0}
       <ImageTagList
-        imageId={item.id}
         variant="neon"
         showImageCount={false}
         removable={false}
-        initialTags={item.tags}
+        tags={item.tags}
         {maxVisible}
       />
     {/if}

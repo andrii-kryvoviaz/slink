@@ -12,12 +12,14 @@
 
   import Icon from '@iconify/svelte';
 
+  import type { ImageDetailsResponse } from '@slink/api/Response';
+
   import { use } from '@slink/lib/state';
 
-  import { type ShareCardImage, ShareCardState } from './CardState.svelte';
+  import { ShareCardState } from './CardState.svelte';
 
   interface Props {
-    image: ShareCardImage;
+    image: ImageDetailsResponse;
     filter?: ImageFilter;
     previewUrl?: string;
     onFilterChange?: (filter: ImageFilter) => void;

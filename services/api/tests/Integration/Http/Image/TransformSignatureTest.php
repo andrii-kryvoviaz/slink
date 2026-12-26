@@ -49,7 +49,7 @@ final class TransformSignatureTest extends HttpTestCase {
 
     $this->client->request(
       'POST',
-      '/api/upload',
+      '/api/media',
       [],
       ['image' => $file],
       ['HTTP_AUTHORIZATION' => 'Bearer ' . $token],
@@ -66,7 +66,7 @@ final class TransformSignatureTest extends HttpTestCase {
   }
 
   private function publishImageShareWithWidth(string $imageId, int $width): void {
-    $this->apiRequest('POST', \sprintf('/api/image/%s/share?width=%d', $imageId, $width), $this->token);
+    $this->apiRequest('POST', \sprintf('/api/media/%s/shares?width=%d', $imageId, $width), $this->token);
 
     $response = $this->client->getResponse();
     self::assertContains(

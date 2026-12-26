@@ -42,14 +42,14 @@ final class ExplorePublishingTest extends AccessTestCase {
     self::assertSame($items[0]['root_id'], $items[0]['feed_id']);
     self::assertSame([$imageId], $this->exploreList());
     self::assertTrue($this->reportedPublic($imageId, $this->ownerToken));
-    self::assertSame(200, $this->sendJson('GET', \sprintf('/api/image/%s/public', $imageId)));
+    self::assertSame(200, $this->sendJson('GET', \sprintf('/api/media/%s', $imageId)));
 
     $this->assertSucceeded($this->removeFromFeed($this->ownerToken, self::EXPLORE, [$imageId]));
 
     self::assertSame([], $this->explored());
     self::assertSame([], $this->exploreList());
     self::assertFalse($this->reportedPublic($imageId, $this->ownerToken));
-    self::assertSame(404, $this->sendJson('GET', \sprintf('/api/image/%s/public', $imageId)));
+    self::assertSame(404, $this->sendJson('GET', \sprintf('/api/media/%s', $imageId)));
   }
 
   #[Test]
@@ -310,7 +310,7 @@ final class ExplorePublishingTest extends AccessTestCase {
     $this->explore();
 
     self::assertContains(
-      $this->sendJson('PATCH', '/api/images/batch', $this->ownerToken, ['imageIds' => [$imageId], 'isPublic' => true]),
+      $this->sendJson('PATCH', '/api/media/batch', $this->ownerToken, ['mediaIds' => [$imageId], 'isPublic' => true]),
       [404, 405],
     );
     self::assertSame([], $this->explored());
@@ -321,7 +321,7 @@ final class ExplorePublishingTest extends AccessTestCase {
   #[TestWith([true])]
   public function onlyAnAdminUnpublishesAGuestUpload(bool $automatic): void {
     $this->allowOnlyPublicImages($automatic);
-    $this->client->request('POST', '/api/upload', ['isPublic' => 'false'], ['image' => $this->sampleImage()]);
+    $this->client->request('POST', '/api/media', ['isPublic' => 'false'], ['image' => $this->sampleImage()]);
     $response = $this->client->getResponse();
     self::assertContains($response->getStatusCode(), [200, 201], (string) $response->getContent());
     $imageId = $this->extractId((string) $response->getContent());
@@ -383,7 +383,7 @@ final class ExplorePublishingTest extends AccessTestCase {
   private function outcome(array $processed, array $failed = []): array {
     return [
       'processed' => $processed,
-      'failed' => \array_map(static fn (string $id): array => ['id' => $id, 'reason' => 'Resource not found'], $failed),
+      'failed' => \array_map(static fn (string $id): array => ['id' => $id, 'reason' => 'not_found'], $failed),
     ];
   }
 
@@ -403,17 +403,17 @@ final class ExplorePublishingTest extends AccessTestCase {
     $this->explore();
 
     return match ($editor) {
-      'admin' => $this->sendJson('PATCH', '/api/admin/image/' . $imageId, $this->adminToken, $fields),
-      default => $this->sendJson('PATCH', '/api/image/' . $imageId, $this->ownerToken, $fields),
+      'admin' => $this->sendJson('PATCH', '/api/admin/media/' . $imageId, $this->adminToken, $fields),
+      default => $this->sendJson('PATCH', '/api/media/' . $imageId, $this->ownerToken, $fields),
     };
   }
 
   private function descriptionOf(string $imageId): mixed {
     $this->explore();
-    self::assertSame(200, $this->sendJson('GET', \sprintf('/api/image/%s/detail', $imageId), $this->ownerToken));
+    self::assertSame(200, $this->sendJson('GET', \sprintf('/api/media/%s', $imageId), $this->ownerToken));
     /** @var array<string, mixed> $detail */
-    $detail = $this->responsePayload()['data'];
+    $detail = $this->responsePayload();
 
-    return $detail['caption'] ?? null;
+    return $detail['description'] ?? null;
   }
 }

@@ -74,7 +74,7 @@ final class GetNotificationsParentCommentTest extends HttpTestCase {
   }
 
   private function fetchCommentsApiParentText(string $replyId): string {
-    $status = $this->apiRequest('GET', \sprintf('/api/image/%s/comments?limit=100', $this->imageId), $this->ownerToken);
+    $status = $this->apiRequest('GET', \sprintf('/api/media/%s/comments?limit=100', $this->imageId), $this->ownerToken);
     self::assertSame(200, $status, 'Fetch comments failed: ' . (string) $this->client->getResponse()->getContent());
 
     /** @var array{data: list<array<string, mixed>>} $payload */
@@ -100,7 +100,7 @@ final class GetNotificationsParentCommentTest extends HttpTestCase {
     $parentId = $this->postComment($this->ownerToken, $this->imageId, 'owner original words');
     $replyId = $this->postComment($this->nonOwnerToken, $this->imageId, 'reply text', $parentId);
 
-    self::assertContains($this->apiRequest('DELETE', '/api/comment/' . $parentId, $this->ownerToken), [200, 202, 204]);
+    self::assertContains($this->apiRequest('DELETE', $this->commentPath($parentId), $this->ownerToken), [200, 202, 204]);
 
     $item = $this->fetchItem('comment_reply', $replyId);
 
@@ -138,7 +138,7 @@ final class GetNotificationsParentCommentTest extends HttpTestCase {
   public function bookmarkNotificationHasNoRelatedComment(): void {
     $this->seedActors();
 
-    self::assertContains($this->apiRequest('POST', \sprintf('/api/image/%s/bookmark', $this->imageId), $this->nonOwnerToken), [200, 201, 204]);
+    self::assertContains($this->apiRequest('POST', \sprintf('/api/media/%s/bookmark', $this->imageId), $this->nonOwnerToken), [200, 201, 204]);
 
     $items = $this->fetchNotifications();
 

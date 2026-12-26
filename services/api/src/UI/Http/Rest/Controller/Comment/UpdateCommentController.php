@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace UI\Http\Rest\Controller\Comment;
 
 use Slink\Comment\Application\Command\UpdateComment\UpdateCommentCommand;
+use Slink\Resource\Domain\Commentable;
 use Slink\Shared\Application\Command\CommandTrait;
 use Slink\User\Infrastructure\Auth\JwtUser;
 use Symfony\Component\HttpKernel\Attribute\AsController;
@@ -15,7 +16,7 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 use UI\Http\Rest\Response\ApiResponse;
 
 #[AsController]
-#[Route(path: '/comment/{commentId}', name: 'update_comment', methods: ['PATCH'])]
+#[Route(path: '/{type}/{id}/comments/{comment}', name: 'update_resource_comment', methods: ['PATCH'], requirements: ['type' => 'media|collections'])]
 #[IsGranted('IS_AUTHENTICATED_FULLY')]
 final readonly class UpdateCommentController {
   use CommandTrait;
@@ -23,10 +24,12 @@ final readonly class UpdateCommentController {
   public function __invoke(
     #[MapRequestPayload] UpdateCommentCommand $command,
     #[CurrentUser] JwtUser $user,
-    string $commentId,
+    Commentable $subject,
+    string $comment,
   ): ApiResponse {
     $this->handle($command->withContext([
-      'commentId' => $commentId,
+      'commentId' => $comment,
+      'resourceId' => $subject->resource()->id()->toString(),
       'userId' => $user->getIdentifier(),
     ]));
 

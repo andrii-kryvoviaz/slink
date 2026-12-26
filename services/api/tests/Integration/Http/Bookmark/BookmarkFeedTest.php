@@ -35,11 +35,11 @@ final class BookmarkFeedTest extends HttpTestCase {
   }
 
   private function bookmark(string $token): void {
-    self::assertSame(201, $this->apiRequest('POST', \sprintf('/api/image/%s/bookmark', $this->imageId), $token));
+    self::assertSame(201, $this->apiRequest('POST', \sprintf('/api/media/%s/bookmark', $this->imageId), $token));
   }
 
   private function unbookmark(string $token): void {
-    self::assertContains($this->apiRequest('DELETE', \sprintf('/api/image/%s/bookmark', $this->imageId), $token), [200, 204]);
+    self::assertContains($this->apiRequest('DELETE', \sprintf('/api/media/%s/bookmark', $this->imageId), $token), [200, 204]);
   }
 
   private function publishedBookmarkCount(): mixed {
@@ -99,7 +99,7 @@ final class BookmarkFeedTest extends HttpTestCase {
     $this->bookmark($this->otherReaderToken);
     $this->discardQueuedMessages();
 
-    self::assertContains($this->apiRequest('DELETE', '/api/image/' . $this->imageId, $this->ownerToken), [200, 204]);
+    self::assertContains($this->apiRequest('DELETE', '/api/media/' . $this->imageId, $this->ownerToken), [200, 204]);
 
     self::assertSame(1, $this->pending());
     $this->consumeOne();

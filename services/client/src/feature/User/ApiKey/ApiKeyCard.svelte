@@ -2,7 +2,7 @@
   import { ApiKeyDeletePopover } from '@slink/feature/User';
   import { Overlay } from '@slink/ui/components/popover';
 
-  import { formatDate } from '#lib/utils/date.svelte.js';
+  import { formatDate, instant } from '#lib/utils/date.svelte.js';
   import Icon from '@iconify/svelte';
   import { fade } from 'svelte/transition';
 
@@ -49,20 +49,20 @@
       <div class="flex items-center gap-2 mt-1 text-xs text-foreground-muted">
         <span class="flex items-center gap-1">
           <Icon icon="lucide:calendar" class="h-3 w-3" />
-          {formatDate(apiKey.createdAt)}
+          {formatDate(instant(apiKey.createdAt))}
         </span>
         {#if apiKey.expiresAt}
           <span class="text-border-strong">·</span>
           <span class="flex items-center gap-1">
             <Icon icon="lucide:clock" class="h-3 w-3" />
-            {formatDate(apiKey.expiresAt)}
+            {formatDate(instant(apiKey.expiresAt))}
           </span>
         {/if}
         {#if apiKey.lastUsedAt}
           <span class="text-border-strong">·</span>
           <span class="flex items-center gap-1">
             <Icon icon="lucide:activity" class="h-3 w-3" />
-            {formatDate(apiKey.lastUsedAt)}
+            {formatDate(instant(apiKey.lastUsedAt))}
           </span>
         {/if}
       </div>

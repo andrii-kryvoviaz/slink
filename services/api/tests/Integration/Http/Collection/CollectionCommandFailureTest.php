@@ -48,10 +48,11 @@ final class CollectionCommandFailureTest extends HttpTestCase {
     );
 
     try {
-      $status = $this->apiRequest(
+      $status = $this->sendJson(
         'POST',
-        \sprintf('/api/collection/%s/items/%s', $collectionId, $failedId),
+        \sprintf('/api/feeds/%s/items', $collectionId),
         $token,
+        ['resourceIds' => [$failedId]],
       );
     } finally {
       $connection->executeStatement('DROP TRIGGER fail_added_item_insert');

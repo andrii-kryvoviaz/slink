@@ -34,10 +34,10 @@ final class ShareEmptyFilterTest extends HttpTestCase {
   }
 
   #[Test]
-  public function anEmptyTypeDoesNotNarrowTheExistsCheck(): void {
+  public function anEmptyTypeDoesNotNarrowTheListing(): void {
     $this->createCollectionShare($this->ownerToken, $this->createCollection($this->ownerToken));
 
-    self::assertSame(200, $this->apiRequest('GET', '/api/shares/exists?type=', $this->ownerToken));
-    self::assertSame(['exists' => true], $this->responsePayload());
+    self::assertSame(200, $this->apiRequest('GET', '/api/shares?type=', $this->ownerToken));
+    self::assertCount(1, $this->responsePayload()['data']);
   }
 }

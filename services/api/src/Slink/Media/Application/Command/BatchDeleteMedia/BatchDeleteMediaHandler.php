@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace Slink\Media\Application\Command\BatchDeleteMedia;
 
+use Psr\Log\LoggerInterface;
 use Slink\Media\Domain\Repository\MediaStoreRepositoryInterface;
 use Slink\Resource\Domain\Enum\ResourceAccess;
+use Slink\Shared\Application\Batch\Outcome;
+use Slink\Shared\Application\Batch\Reason;
 use Slink\Shared\Application\Command\CommandHandlerInterface;
 use Slink\Shared\Domain\Exception\ForbiddenException;
 use Slink\Shared\Domain\ValueObject\ID;
@@ -15,16 +18,17 @@ final readonly class BatchDeleteMediaHandler implements CommandHandlerInterface 
   public function __construct(
     private MediaStoreRepositoryInterface $mediaStore,
     private AuthorizationCheckerInterface $access,
+    private LoggerInterface $logger,
   ) {}
 
   public function __invoke(
     BatchDeleteMediaCommand $command,
     string $userId,
-  ): BatchDeleteMediaResult {
-    $deleted = [];
+  ): Outcome {
+    $processed = [];
     $failed = [];
 
-    foreach (array_unique($command->imageIds()) as $mediaId) {
+    foreach (array_unique($command->mediaIds()) as $mediaId) {
       try {
         $id = ID::fromString($mediaId);
         $media = $this->mediaStore->get($id);
@@ -36,12 +40,18 @@ final readonly class BatchDeleteMediaHandler implements CommandHandlerInterface 
         $media->delete($command->preserveOnDisk());
         $this->mediaStore->store($media);
 
-        $deleted[] = $mediaId;
+        $processed[] = $mediaId;
       } catch (\Throwable $e) {
-        $failed[] = ['id' => $mediaId, 'reason' => $e->getMessage()];
+        $reason = Reason::of($e);
+
+        if ($reason === Reason::Failed) {
+          $this->logger->error('Failed to delete an image of a batch', ['id' => $mediaId, 'exception' => $e]);
+        }
+
+        $failed[$mediaId] = $reason;
       }
     }
 
-    return new BatchDeleteMediaResult($deleted, $failed);
+    return new Outcome($processed, $failed);
   }
 }

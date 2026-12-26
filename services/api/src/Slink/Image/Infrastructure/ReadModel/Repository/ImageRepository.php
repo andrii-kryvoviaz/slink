@@ -10,21 +10,17 @@ use Doctrine\ORM\Tools\Pagination\Paginator;
 use Override;
 use Slink\Image\Domain\Filter\ImageListFilter;
 use Slink\Image\Domain\Repository\ImageRepositoryInterface;
+use Slink\Media\Domain\Enum\Sort;
 use Slink\Media\Infrastructure\ReadModel\View\MediaView;
-use Slink\Feed\Infrastructure\ReadModel\Repository\Listed;
 use Slink\Shared\Domain\Exception\NotFoundException;
-use Slink\Shared\Domain\ValueObject\Cursor;
 use Slink\Shared\Domain\ValueObject\ID;
 use Slink\Shared\Domain\ValueObject\SortCursor;
-use Slink\Shared\Infrastructure\Pagination\CursorPaginationTrait;
 use Slink\Shared\Infrastructure\Persistence\ReadModel\AbstractRepository;
 use Slink\Shared\Infrastructure\Search\Search;
 use Slink\Tag\Infrastructure\ReadModel\Repository\TagFilter;
 use Slink\User\Domain\Enum\UserStatus;
 
 final class ImageRepository extends AbstractRepository implements ImageRepositoryInterface {
-  use CursorPaginationTrait;
-  use Listed;
   use Search;
   use TagFilter;
 
@@ -43,30 +39,10 @@ final class ImageRepository extends AbstractRepository implements ImageRepositor
     if ($limit = $imageListFilter->getLimit()) {
       $qb->setMaxResults($limit + 1);
 
-      if ($cursor = $imageListFilter->getCursor()) {
-        $orderBy = $imageListFilter->getOrderBy() ?? 'attributes.createdAt';
-        $sortCursor = SortCursor::fromEncodedString($cursor);
+      $cursor = SortCursor::fromEncodedString($imageListFilter->getCursor() ?? '');
 
-        if ($sortCursor !== null && $orderBy !== 'attributes.createdAt') {
-          $this->applySortCursor(
-            $qb,
-            $this->sortPath($orderBy),
-            $imageListFilter->getOrder() ?? 'desc',
-            $sortCursor,
-            $orderBy === 'attributes.updatedAt',
-          );
-        } else {
-          [$alias, $field] = $this->sortField($orderBy);
-
-          $this->applyCursorPagination(
-            $qb,
-            $cursor,
-            $field,
-            $imageListFilter->getOrder() ?? 'desc',
-            'uuid',
-            $alias
-          );
-        }
+      if ($cursor !== null) {
+        $this->applyCursor($qb, $imageListFilter->getOrderBy(), $imageListFilter->getOrder() ?? 'desc', $cursor);
       }
     }
 
@@ -81,15 +57,6 @@ final class ImageRepository extends AbstractRepository implements ImageRepositor
     return (int) $qb->getQuery()->getSingleScalarResult();
   }
 
-  #[Override]
-  public function existsByFilter(ImageListFilter $imageListFilter): bool {
-    $qb = $this->buildImageListQuery($imageListFilter);
-    $qb->select('1')
-      ->setMaxResults(1);
-
-    return (bool) $qb->getQuery()->getOneOrNullResult();
-  }
-
   private function buildImageListQuery(ImageListFilter $imageListFilter): QueryBuilder {
     $qb = $this->getEntityManager()
       ->createQueryBuilder()
@@ -101,16 +68,6 @@ final class ImageRepository extends AbstractRepository implements ImageRepositor
       ->addSelect('user')
       ->andWhere('(resource.user IS NULL OR user.status != :ownerStatus)')
       ->setParameter('ownerStatus', UserStatus::Deleted);
-
-    if (($isPublic = $imageListFilter->getIsPublic()) !== null) {
-      $listed = $this->listed('resource');
-
-      if ($isPublic) {
-        $qb->andWhere($listed);
-      } else {
-        $qb->andWhere($qb->expr()->not($listed));
-      }
-    }
 
     if ($userId = $imageListFilter->getUserId()) {
       $qb->andWhere('resource.user = :user')
@@ -131,28 +88,10 @@ final class ImageRepository extends AbstractRepository implements ImageRepositor
       $this->applyTagFilter($qb, 'resource', $tagFilterData);
     }
 
-    [$alias, $field] = $this->sortField($imageListFilter->getOrderBy() ?? 'attributes.createdAt');
-    $qb->orderBy($alias . '.' . $field, $imageListFilter->getOrder());
+    $qb->orderBy($this->path($imageListFilter->getOrderBy()), $imageListFilter->getOrder());
     $qb->addOrderBy('image.uuid', $imageListFilter->getOrder());
 
     return $qb;
-  }
-
-  /**
-   * @throws NonUniqueResultException
-   * @throws NotFoundException
-   */
-  public function oneByFileName(string $fileName): MediaView {
-    $qb = $this->getEntityManager()
-      ->createQueryBuilder()
-      ->from(MediaView::class, 'image')
-      ->select('
-        image'
-      )
-      ->where('image.attributes.fileName = :fileName')
-      ->setParameter('fileName', $fileName);
- 
-    return $this->oneOrException($qb);
   }
 
   /**
@@ -207,13 +146,8 @@ final class ImageRepository extends AbstractRepository implements ImageRepositor
       ->getResult();
   }
 
-  private function sortPath(string $orderBy): string {
-    [$alias, $field] = $this->sortField($orderBy);
-
-    return $alias . '.' . $field;
-  }
-
-  private function applySortCursor(QueryBuilder $qb, string $path, string $order, SortCursor $cursor, bool $isDate): void {
+  private function applyCursor(QueryBuilder $qb, Sort $sort, string $order, SortCursor $cursor): void {
+    $path = $this->path($sort);
     $desc = strtolower($order) === 'desc';
     $after = $desc ? '<' : '>';
     $expr = $qb->expr();
@@ -230,11 +164,7 @@ final class ImageRepository extends AbstractRepository implements ImageRepositor
       return;
     }
 
-    $key = $cursor->key;
-
-    if ($isDate) {
-      $key = Cursor::dateOf((string) $key);
-    }
+    $key = $sort->bound($cursor->key);
 
     if ($key === null) {
       return;
@@ -254,14 +184,12 @@ final class ImageRepository extends AbstractRepository implements ImageRepositor
       ->setParameter('cursorId', $cursor->id);
   }
 
-  /**
-   * @return array{string, string}
-   */
-  private function sortField(string $orderBy): array {
-    return match ($orderBy) {
-      'attributes.createdAt' => ['resource', 'createdAt'],
-      'attributes.views' => ['resource', 'views'],
-      default => ['image', $orderBy],
+  private function path(Sort $sort): string {
+    return match ($sort) {
+      Sort::Created => 'resource.createdAt',
+      Sort::Updated => 'image.attributes.updatedAt',
+      Sort::Views => 'resource.views',
+      Sort::Name => 'image.attributes.fileName',
     };
   }
 

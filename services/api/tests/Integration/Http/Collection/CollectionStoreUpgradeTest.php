@@ -65,7 +65,7 @@ final class CollectionStoreUpgradeTest extends HttpTestCase {
     self::assertStringContainsString($this->collectionId, (string) $this->client->getResponse()->getContent());
     self::assertSame(
       200,
-      $this->apiRequest('GET', \sprintf('/api/collection/%s/items', $this->collectionId), $this->ownerToken),
+      $this->apiRequest('GET', \sprintf('/api/feeds/%s/items', $this->collectionId), $this->ownerToken),
     );
     self::assertStringContainsString($this->firstImageId, (string) $this->client->getResponse()->getContent());
   }
@@ -80,15 +80,11 @@ final class CollectionStoreUpgradeTest extends HttpTestCase {
   #[Test]
   public function aCollectionFromThePreviousReleaseReorders(): void {
     self::assertContains(
-      $this->apiRequest(
+      $this->sendJson(
         'PATCH',
-        '/api/collection/items/order',
+        \sprintf('/api/feeds/%s/items/%s', $this->collectionId, $this->feedItemOf($this->secondImageId)),
         $this->ownerToken,
-        ['CONTENT_TYPE' => 'application/json'],
-        \json_encode(
-          ['collectionId' => $this->collectionId, 'orderedItemIds' => [$this->secondImageId, $this->firstImageId]],
-          JSON_THROW_ON_ERROR,
-        ),
+        ['after' => $this->feedItemOf($this->firstImageId)],
       ),
       [200, 204],
     );
@@ -103,13 +99,14 @@ final class CollectionStoreUpgradeTest extends HttpTestCase {
     $this->clearEntityManager();
     $this->addImageToCollection($this->ownerToken, $this->collectionId, $thirdImageId);
     $this->clearEntityManager();
-    $removed = $this->apiRequest(
+    $removed = $this->sendJson(
       'DELETE',
-      \sprintf('/api/collection/%s/items/%s', $this->collectionId, $this->firstImageId),
+      \sprintf('/api/feeds/%s/items', $this->collectionId),
       $this->ownerToken,
+      ['resourceIds' => [$this->firstImageId]],
     );
 
-    self::assertSame(204, $removed);
+    self::assertSame(200, $removed);
     self::assertSame([$this->secondImageId, $thirdImageId], $this->itemIdsOf($this->reloaded()));
   }
 
@@ -140,12 +137,13 @@ final class CollectionStoreUpgradeTest extends HttpTestCase {
     self::assertSame([$this->firstImageId, $this->secondImageId, $thirdImageId], $this->itemIdsOf($this->reloaded()));
 
     $this->clearEntityManager();
-    $removed = $this->apiRequest(
+    $removed = $this->sendJson(
       'DELETE',
-      \sprintf('/api/collection/%s/items/%s', $this->collectionId, $thirdImageId),
+      \sprintf('/api/feeds/%s/items', $this->collectionId),
       $this->ownerToken,
+      ['resourceIds' => [$thirdImageId]],
     );
-    self::assertSame(204, $removed);
+    self::assertSame(200, $removed);
 
     self::assertContains($this->rename($rawName), [200, 204]);
     self::assertSame($rawName, $this->reloaded()->getName()->toString());
@@ -167,10 +165,10 @@ final class CollectionStoreUpgradeTest extends HttpTestCase {
 
     return $this->apiRequest(
       'PATCH',
-      '/api/collection',
+      \sprintf('/api/collections/%s', $this->collectionId),
       $this->ownerToken,
       ['CONTENT_TYPE' => 'application/json'],
-      \json_encode(['id' => $this->collectionId, 'name' => $name, 'description' => ''], JSON_THROW_ON_ERROR),
+      \json_encode(['name' => $name, 'description' => ''], JSON_THROW_ON_ERROR),
     );
   }
 
@@ -179,10 +177,8 @@ final class CollectionStoreUpgradeTest extends HttpTestCase {
 
     return $this->apiRequest(
       'DELETE',
-      '/api/collection',
+      \sprintf('/api/collections/%s', $this->collectionId),
       $this->ownerToken,
-      ['CONTENT_TYPE' => 'application/json'],
-      \json_encode(['id' => $this->collectionId], JSON_THROW_ON_ERROR),
     );
   }
 
@@ -202,6 +198,13 @@ final class CollectionStoreUpgradeTest extends HttpTestCase {
     return $this->entityManager()->getConnection()->fetchFirstColumn(
       'SELECT resource_id FROM "item" WHERE root_id = ? AND resource_id IS NOT NULL ORDER BY position ASC',
       [$collection->aggregateRootId()->toString()],
+    );
+  }
+
+  private function feedItemOf(string $imageId): string {
+    return $this->entityManager()->getConnection()->fetchOne(
+      'SELECT uuid FROM "item" WHERE root_id = ? AND resource_id = ?',
+      [$this->collectionId, $imageId],
     );
   }
 

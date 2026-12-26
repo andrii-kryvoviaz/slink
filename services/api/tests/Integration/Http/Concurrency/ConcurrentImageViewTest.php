@@ -61,9 +61,9 @@ final class ConcurrentImageViewTest extends ConcurrentRequestTestCase {
   private function contentPath(string $route, string $imageId): string {
     return match ($route) {
       'image' => $this->publishedShareOf($imageId),
-      'public' => \sprintf('/api/image/public/%s.png', $imageId),
+      'public' => \sprintf('/api/media/public/%s.png', $imageId),
       'collection' => \sprintf(
-        '/api/image/collection/%s/items/%s.png',
+        '/api/media/collection/%s/items/%s.png',
         $this->sharedCollectionHolding($imageId),
         $imageId,
       ),
@@ -102,12 +102,12 @@ final class ConcurrentImageViewTest extends ConcurrentRequestTestCase {
   }
 
   private function caption(string $imageId): void {
-    self::assertContains($this->sendJson('PATCH', '/api/image/' . $imageId, $this->ownerToken, ['description' => 'edited caption']), [200, 204]);
+    self::assertContains($this->sendJson('PATCH', '/api/media/' . $imageId, $this->ownerToken, ['description' => 'edited caption']), [200, 204]);
     $this->consumeOne();
   }
 
   private function viewFromAnotherKernel(string $imageId): void {
-    $view = $this->requestFromAnotherKernel('GET', '/api/image/public/' . $imageId . '.png', $this->nonOwnerToken);
+    $view = $this->requestFromAnotherKernel('GET', '/api/media/public/' . $imageId . '.png', $this->nonOwnerToken);
 
     self::assertSame(200, $view['status']);
   }
@@ -140,7 +140,7 @@ final class ConcurrentImageViewTest extends ConcurrentRequestTestCase {
     $storedBytes = $this->storedBytesAt($path);
 
     $this->beforeTheNextViewCount(function () use ($imageId): void {
-      $deletion = $this->requestFromAnotherKernel('DELETE', '/api/image/' . $imageId, $this->ownerToken);
+      $deletion = $this->requestFromAnotherKernel('DELETE', '/api/media/' . $imageId, $this->ownerToken);
       self::assertContains($deletion['status'], [200, 204]);
     });
 
@@ -153,11 +153,11 @@ final class ConcurrentImageViewTest extends ConcurrentRequestTestCase {
   #[Test]
   public function aCountedViewLeavesTheVersionAndUpdatedAtAndEnqueuesNothing(): void {
     $imageId = $this->publishedImage();
-    $this->sendJson('PATCH', '/api/image/' . $imageId, $this->ownerToken, ['description' => 'edited']);
+    $this->sendJson('PATCH', '/api/media/' . $imageId, $this->ownerToken, ['description' => 'edited']);
     $this->consumeOne();
     $before = [$this->imageColumn($imageId, 'version'), $this->imageColumn($imageId, 'updated_at')];
 
-    self::assertSame(200, $this->apiRequest('GET', '/api/image/public/' . $imageId . '.png', $this->nonOwnerToken));
+    self::assertSame(200, $this->apiRequest('GET', '/api/media/public/' . $imageId . '.png', $this->nonOwnerToken));
 
     self::assertSame(1, $this->views($imageId));
     self::assertSame($before, [$this->imageColumn($imageId, 'version'), $this->imageColumn($imageId, 'updated_at')]);
@@ -183,7 +183,7 @@ final class ConcurrentImageViewTest extends ConcurrentRequestTestCase {
     });
 
     self::assertContains(match ($write) {
-      'edit' => $this->sendJson('PATCH', '/api/image/' . $imageId, $this->ownerToken, ['description' => 'edited caption']),
+      'edit' => $this->sendJson('PATCH', '/api/media/' . $imageId, $this->ownerToken, ['description' => 'edited caption']),
       'hide' => $this->sendJson('DELETE', '/api/feeds/explore/items', $this->ownerToken, ['resourceIds' => [$imageId]]),
       default => self::fail('Unknown write ' . $write),
     }, [200, 204]);
@@ -204,7 +204,7 @@ final class ConcurrentImageViewTest extends ConcurrentRequestTestCase {
       $this->countViewFromAnotherKernel($imageId);
     });
 
-    self::assertContains($this->apiRequest('DELETE', '/api/image/' . $imageId, $this->ownerToken), [200, 204]);
+    self::assertContains($this->apiRequest('DELETE', '/api/media/' . $imageId, $this->ownerToken), [200, 204]);
 
     self::assertSame(0, $this->countRowsByColumn('media', 'uuid', $imageId));
     self::assertSame(1, $this->pending());
@@ -257,7 +257,7 @@ final class ConcurrentImageViewTest extends ConcurrentRequestTestCase {
       self::assertContains($hide['status'], [200, 204]);
     });
 
-    self::assertContains($this->apiRequest('DELETE', '/api/image/' . $imageId, $this->ownerToken), [200, 204]);
+    self::assertContains($this->apiRequest('DELETE', '/api/media/' . $imageId, $this->ownerToken), [200, 204]);
 
     self::assertSame(0, $this->countRowsByColumn('media', 'uuid', $imageId));
     self::assertSame(1, $this->pending());
@@ -274,7 +274,7 @@ final class ConcurrentImageViewTest extends ConcurrentRequestTestCase {
     );
 
     try {
-      $status = $this->apiRequest('GET', '/api/image/public/' . $imageId . '.png', $this->nonOwnerToken);
+      $status = $this->apiRequest('GET', '/api/media/public/' . $imageId . '.png', $this->nonOwnerToken);
     } finally {
       $connection->executeStatement('DROP TRIGGER fail_view_count');
     }

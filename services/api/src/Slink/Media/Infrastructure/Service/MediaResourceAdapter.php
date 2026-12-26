@@ -50,7 +50,7 @@ final readonly class MediaResourceAdapter implements ResourceAdapterInterface {
 
     return [
       'title' => $fileName,
-      'cover' => '/image/' . $fileName,
+      'cover' => '/media/' . $fileName,
       'link' => '/info/' . $image->getUuid(),
     ];
   }

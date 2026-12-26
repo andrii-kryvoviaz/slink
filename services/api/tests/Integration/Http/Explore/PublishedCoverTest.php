@@ -41,10 +41,10 @@ final class PublishedCoverTest extends AccessTestCase {
 
     self::assertSame(
       $expected,
-      $this->sendJson('GET', \sprintf('/api/collection/%s/cover', $collectionId), $this->nonOwnerToken),
+      $this->sendJson('GET', \sprintf('/api/collections/%s/cover', $collectionId), $this->nonOwnerToken),
     );
     $this->database();
-    $listed = $this->rows('/api/collections', $this->ownerToken)[0]['coverImage'] ?? null;
+    $listed = $this->rows('/api/collections', $this->ownerToken)[0]['collection']['coverUrl'] ?? null;
     self::assertSame($holdsOwnImage, $listed !== null);
   }
 
@@ -93,7 +93,7 @@ final class PublishedCoverTest extends AccessTestCase {
     $served = $this->coverOf(null, $collectionId);
 
     $this->database();
-    $this->assertSucceeded($this->apiRequest('DELETE', \sprintf('/api/image/%s', $deleted), $this->ownerToken));
+    $this->assertSucceeded($this->apiRequest('DELETE', \sprintf('/api/media/%s', $deleted), $this->ownerToken));
 
     $cover = $this->coverOf(null, $collectionId);
     self::assertNotSame($served, $cover);
@@ -135,7 +135,7 @@ final class PublishedCoverTest extends AccessTestCase {
 
     return $this->apiRequest(
       'GET',
-      \sprintf('/api/collection/%s/cover', $collectionId),
+      \sprintf('/api/collections/%s/cover', $collectionId),
       $token,
       ['HTTP_IF_NONE_MATCH' => $etag],
     );

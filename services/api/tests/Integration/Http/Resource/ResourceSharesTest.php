@@ -32,8 +32,8 @@ final class ResourceSharesTest extends HttpTestCase {
 
     \ksort($shown);
     self::assertSame([
-      'collection' => [$collectionId, 'functional-collection', \sprintf('/api/collection/%s/cover', $collectionId)],
-      'image' => [$imageId, $imageId . '.png', \sprintf('/image/%s.png', $imageId)],
+      'collection' => [$collectionId, 'functional-collection', \sprintf('/api/collections/%s/cover', $collectionId)],
+      'image' => [$imageId, $imageId . '.png', \sprintf('/media/%s.png', $imageId)],
     ], $shown);
   }
 }

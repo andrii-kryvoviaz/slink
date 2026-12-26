@@ -23,7 +23,7 @@ final class ImageCascadeTest extends HttpTestCase {
     $deleted = $this->taggedAndCommentedImage($tagId);
     $kept = $this->taggedAndCommentedImage($tagId);
 
-    $status = $this->apiRequest('DELETE', \sprintf('/api/image/%s', $deleted), $this->ownerToken);
+    $status = $this->apiRequest('DELETE', \sprintf('/api/media/%s', $deleted), $this->ownerToken);
 
     self::assertContains($status, [200, 204], 'Delete failed: ' . (string) $this->client->getResponse()->getContent());
     self::assertSame(0, $this->countRowsByColumn('comment', 'resource_id', $deleted));
@@ -52,7 +52,7 @@ final class ImageCascadeTest extends HttpTestCase {
     $deleted = $this->bookmarkedAndCommentedImage();
     $kept = $this->bookmarkedAndCommentedImage();
 
-    $status = $this->apiRequest('DELETE', \sprintf('/api/image/%s', $deleted), $this->ownerToken);
+    $status = $this->apiRequest('DELETE', \sprintf('/api/media/%s', $deleted), $this->ownerToken);
 
     self::assertContains($status, [200, 204], 'Delete failed: ' . (string) $this->client->getResponse()->getContent());
     self::assertSame(['bookmark' => 0, 'comment' => 0, 'notification' => 0], $this->satellites($deleted));
@@ -61,7 +61,7 @@ final class ImageCascadeTest extends HttpTestCase {
 
   private function bookmarkedAndCommentedImage(): string {
     $imageId = $this->uploadImage($this->ownerToken, true);
-    $status = $this->apiRequest('POST', \sprintf('/api/image/%s/bookmark', $imageId), $this->readerToken);
+    $status = $this->apiRequest('POST', \sprintf('/api/media/%s/bookmark', $imageId), $this->readerToken);
     self::assertSame(201, $status, 'Bookmark failed: ' . (string) $this->client->getResponse()->getContent());
 
     $commentId = $this->postComment($this->readerToken, $imageId, 'first');
@@ -93,7 +93,7 @@ final class ImageCascadeTest extends HttpTestCase {
 
   private function taggedAndCommentedImage(string $tagId): string {
     $imageId = $this->uploadImage($this->ownerToken, true);
-    $status = $this->apiRequest('POST', \sprintf('/api/images/%s/tags/%s', $imageId, $tagId), $this->ownerToken);
+    $status = $this->apiRequest('POST', \sprintf('/api/media/%s/tags/%s', $imageId, $tagId), $this->ownerToken);
     self::assertContains($status, [200, 201, 204], 'Tag image failed: ' . (string) $this->client->getResponse()->getContent());
 
     $commentId = $this->postComment($this->readerToken, $imageId, 'first');

@@ -12,6 +12,7 @@ use Doctrine\Persistence\ManagerRegistry;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\MockObject\Exception;
 use PHPUnit\Framework\TestCase;
+use Psr\Log\LoggerInterface;
 use Slink\Media\Application\Command\BatchReassignMedia\BatchReassignMediaCommand;
 use Slink\Media\Application\Command\BatchReassignMedia\BatchReassignMediaHandler;
 use Slink\Media\Application\Command\BatchReassignMedia\Operation\BatchReassignOperationInterface;
@@ -38,6 +39,7 @@ final class BatchReassignMediaHandlerTest extends TestCase {
     EntityManagerInterface $entityManager,
     ManagerRegistry $managerRegistry,
     iterable $operations,
+    ?LoggerInterface $logger = null,
   ): BatchReassignMediaHandler {
     return new BatchReassignMediaHandler(
       $imageRepository,
@@ -45,6 +47,7 @@ final class BatchReassignMediaHandlerTest extends TestCase {
       $managerRegistry,
       $operations,
       $this->accessOf(self::USER_ID, ResourceAccess::Edit),
+      $logger ?? $this->createStub(LoggerInterface::class),
     );
   }
 
@@ -79,7 +82,7 @@ final class BatchReassignMediaHandlerTest extends TestCase {
     $operation->expects($this->exactly(2))->method('apply');
 
     $handler = $this->handler($imageRepository, $this->createStub(EntityManagerInterface::class), $this->createStub(ManagerRegistry::class), [$operation]);
-    $result = $handler($command, self::USER_ID);
+    $result = $handler($command, self::USER_ID)->toArray();
 
     $this->assertSame([self::IMAGE_ID_1, self::IMAGE_ID_2], $result['processed']);
     $this->assertEmpty($result['failed']);
@@ -101,12 +104,12 @@ final class BatchReassignMediaHandlerTest extends TestCase {
     $imageRepository->method('get')->willReturn($image);
 
     $handler = $this->handler($imageRepository, $this->createStub(EntityManagerInterface::class), $this->createStub(ManagerRegistry::class), []);
-    $result = $handler($command, self::USER_ID);
+    $result = $handler($command, self::USER_ID)->toArray();
 
     $this->assertEmpty($result['processed']);
     $this->assertCount(1, $result['failed']);
     $this->assertSame(self::IMAGE_ID_1, $result['failed'][0]['id']);
-    $this->assertSame('Access denied', $result['failed'][0]['reason']);
+    $this->assertSame('forbidden', $result['failed'][0]['reason']);
   }
 
   /**
@@ -136,7 +139,7 @@ final class BatchReassignMediaHandlerTest extends TestCase {
     $imageRepository->expects($this->once())->method('store')->with($image1);
 
     $handler = $this->handler($imageRepository, $this->createStub(EntityManagerInterface::class), $this->createStub(ManagerRegistry::class), []);
-    $result = $handler($command, self::USER_ID);
+    $result = $handler($command, self::USER_ID)->toArray();
 
     $this->assertSame([self::IMAGE_ID_1], $result['processed']);
     $this->assertCount(1, $result['failed']);
@@ -164,7 +167,7 @@ final class BatchReassignMediaHandlerTest extends TestCase {
     $operation->expects($this->never())->method('apply');
 
     $handler = $this->handler($imageRepository, $this->createStub(EntityManagerInterface::class), $this->createStub(ManagerRegistry::class), [$operation]);
-    $result = $handler($command, self::USER_ID);
+    $result = $handler($command, self::USER_ID)->toArray();
 
     $this->assertSame([self::IMAGE_ID_1], $result['processed']);
     $this->assertEmpty($result['failed']);
@@ -187,15 +190,22 @@ final class BatchReassignMediaHandlerTest extends TestCase {
 
     $operation = $this->createStub(BatchReassignOperationInterface::class);
     $operation->method('supports')->willReturn(true);
-    $operation->method('apply')->willThrowException(new \RuntimeException('Operation failed'));
+    $error = new \RuntimeException('Operation failed');
+    $operation->method('apply')->willThrowException($error);
 
-    $handler = $this->handler($imageRepository, $this->createStub(EntityManagerInterface::class), $this->createStub(ManagerRegistry::class), [$operation]);
-    $result = $handler($command, self::USER_ID);
+    $logger = $this->createMock(LoggerInterface::class);
+    $logger->expects($this->once())->method('error')->with(
+      $this->isString(),
+      ['id' => self::IMAGE_ID_1, 'exception' => $error],
+    );
+
+    $handler = $this->handler($imageRepository, $this->createStub(EntityManagerInterface::class), $this->createStub(ManagerRegistry::class), [$operation], $logger);
+    $result = $handler($command, self::USER_ID)->toArray();
 
     $this->assertEmpty($result['processed']);
     $this->assertCount(1, $result['failed']);
     $this->assertSame(self::IMAGE_ID_1, $result['failed'][0]['id']);
-    $this->assertSame('Operation failed', $result['failed'][0]['reason']);
+    $this->assertSame('failed', $result['failed'][0]['reason']);
   }
 
   /**
@@ -225,11 +235,11 @@ final class BatchReassignMediaHandlerTest extends TestCase {
     $managerRegistry->expects($this->never())->method('resetManager');
 
     $handler = $this->handler($imageRepository, $entityManager, $managerRegistry, []);
-    $result = $handler($command, self::USER_ID);
+    $result = $handler($command, self::USER_ID)->toArray();
 
     $this->assertSame([self::IMAGE_ID_2], $result['processed']);
     $this->assertSame([self::IMAGE_ID_1], array_column($result['failed'], 'id'));
-    $this->assertSame('Flush failed', $result['failed'][0]['reason']);
+    $this->assertSame('failed', $result['failed'][0]['reason']);
   }
 
   /**
@@ -259,7 +269,7 @@ final class BatchReassignMediaHandlerTest extends TestCase {
     $managerRegistry->expects($this->once())->method('resetManager');
 
     $handler = $this->handler($imageRepository, $entityManager, $managerRegistry, []);
-    $result = $handler($command, self::USER_ID);
+    $result = $handler($command, self::USER_ID)->toArray();
 
     $this->assertSame([self::IMAGE_ID_2], $result['processed']);
     $this->assertSame([self::IMAGE_ID_1], array_column($result['failed'], 'id'));

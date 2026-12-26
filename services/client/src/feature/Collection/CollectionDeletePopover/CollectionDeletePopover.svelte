@@ -4,10 +4,10 @@
 
   import Icon from '@iconify/svelte';
 
-  import type { CollectionResponse } from '@slink/api/Response';
+  import type { CollectionItem } from '@slink/api/Response';
 
   interface Props {
-    collection: CollectionResponse;
+    collection: CollectionItem['collection'];
     loading: boolean;
     deleteImages: boolean;
     onConfirm: () => void;
@@ -24,7 +24,7 @@
     onDeleteImagesChange,
   }: Props = $props();
 
-  const hasImages = $derived((collection.itemCount ?? 0) > 0);
+  const hasImages = $derived(collection.itemCount > 0);
 </script>
 
 <div class="w-full max-w-sm p-2 space-y-4">

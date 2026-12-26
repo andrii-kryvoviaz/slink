@@ -27,7 +27,7 @@ final class ShortUrlPrefixTest extends HttpTestCase {
     if ($type === 'image') {
       $image = $this->uploadImage($this->ownerToken, true);
       $share = $this->createImageShare($this->ownerToken, $image);
-      $this->target = \sprintf('http://localhost/image/%s.png', $image);
+      $this->target = \sprintf('http://localhost/media/%s.png', $image);
     } else {
       $collection = $this->createCollection($this->ownerToken);
       $share = $this->createCollectionShare($this->ownerToken, $collection);

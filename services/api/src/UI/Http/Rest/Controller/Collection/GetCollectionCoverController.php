@@ -15,7 +15,7 @@ use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use UI\Http\Rest\Response\ContentResponse;
 
 #[AsController]
-#[Route(path: '/collection/{id}/cover', name: 'get_collection_cover', methods: ['GET'], priority: 1)]
+#[Route(path: '/collections/{id}/cover', name: 'get_collection_cover', methods: ['GET'], priority: 1)]
 final class GetCollectionCoverController {
   use QueryTrait;
 

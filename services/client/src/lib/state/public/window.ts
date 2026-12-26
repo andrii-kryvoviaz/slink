@@ -25,7 +25,7 @@ export function older(row: Placement, than: Placement) {
 
 export async function read(
   { rows, arrivals, size, sync, more }: Batch,
-  list: (query: Pick<Query, 'limit' | 'cursor'>) => Promise<Listing<FeedItem>>,
+  list: (query: Pick<Query, 'limit' | 'next'>) => Promise<Listing<FeedItem>>,
   signal: AbortSignal,
   has: (id: string) => boolean,
 ): Promise<Snapshot | undefined> {
@@ -45,10 +45,10 @@ export async function read(
   let { meta } = head;
   let next = sync ? size : extension(loaded, data, arrivals, has);
   const maximum = loaded + limits.catchup;
-  while (meta.nextCursor && data.length < maximum && !signal.aborted) {
+  while (meta.next && data.length < maximum && !signal.aborted) {
     if (covered(tail, data.at(-1), more)) break;
     const page = await list({
-      cursor: meta.nextCursor,
+      next: meta.next,
       limit: Math.min(next, maximum - data.length),
     });
     meta = page.meta;

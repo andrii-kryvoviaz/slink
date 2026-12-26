@@ -108,7 +108,7 @@ final class BookmarkStoreRoundTripTest extends ViewBackedStoreRoundTripTestCase 
   public function aBookmarkPurgedWithItsImageIsNotFound(): void {
     $id = $this->createAggregate();
     self::assertContains(
-      $this->apiRequest('DELETE', \sprintf('/api/image/%s', $this->imageId), $this->ownerToken),
+      $this->apiRequest('DELETE', \sprintf('/api/media/%s', $this->imageId), $this->ownerToken),
       [200, 204],
     );
     self::assertSame(0, $this->countRowsByColumn('bookmark', 'uuid', $id->toString()));
@@ -162,13 +162,13 @@ final class BookmarkStoreRoundTripTest extends ViewBackedStoreRoundTripTestCase 
 
   private function bookmark(): void {
     self::assertContains(
-      $this->apiRequest('POST', \sprintf('/api/image/%s/bookmark', $this->imageId), $this->readerToken),
+      $this->apiRequest('POST', \sprintf('/api/media/%s/bookmark', $this->imageId), $this->readerToken),
       [200, 201],
     );
   }
 
   private function removeBookmark(): int {
-    return $this->apiRequest('DELETE', \sprintf('/api/image/%s/bookmark', $this->imageId), $this->readerToken);
+    return $this->apiRequest('DELETE', \sprintf('/api/media/%s/bookmark', $this->imageId), $this->readerToken);
   }
 
   private function assertRemoved(int $status): void {

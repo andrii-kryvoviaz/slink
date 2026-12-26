@@ -22,7 +22,7 @@
   import Icon from '@iconify/svelte';
   import { fade } from 'svelte/transition';
 
-  import type { CollectionResponse } from '@slink/api/Response';
+  import type { CollectionItem } from '@slink/api/Response';
 
   import { supportedViewModes } from '@slink/lib/settings';
   import * as listings from '@slink/lib/state/feed/listings';
@@ -42,7 +42,7 @@
 
 <Title name="Collections" />
 
-{#snippet menu(collection: CollectionResponse)}
+{#snippet menu(collection: CollectionItem)}
   <div class="flex items-center justify-end">
     <CollectionActionsDropdown {collection} />
   </div>

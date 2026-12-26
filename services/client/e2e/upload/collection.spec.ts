@@ -18,7 +18,7 @@ test('a late publication from the previous upload collection cannot replace the 
   api,
 }) => {
   const pending = Promise.withResolvers<Route>();
-  await page.route(/\/api\/collection\/[^/]+\/share$/, pending.resolve, {
+  await page.route(/\/api\/collections\/[^/]+\/shares$/, pending.resolve, {
     times: 1,
   });
   await uploadPage.goto();
@@ -39,7 +39,7 @@ test('a late publication from the previous upload collection cannot replace the 
     await uploadPage.collectionNameInput.fill(`Second ${crypto.randomUUID()}`);
     const created = page.waitForResponse(
       (response) =>
-        new URL(response.url()).pathname === '/api/collection' &&
+        new URL(response.url()).pathname === '/api/collections' &&
         response.request().method() === 'POST' &&
         response.ok(),
     );
@@ -55,7 +55,7 @@ test('a late publication from the previous upload collection cannot replace the 
       (response) =>
         response.request().method() === 'POST' &&
         new URL(response.url()).pathname ===
-          `/api/collection/${collection.id}/share` &&
+          `/api/collections/${collection.id}/shares` &&
         response.ok(),
     );
     await uploadPage.createPublicationButton.click();
@@ -108,7 +108,7 @@ test('creating a collection finishes assigning uploaded images after leaving the
   );
   expect(ids).toHaveLength(2);
   const name = `Upload collection ${crypto.randomUUID()}`;
-  const creation = await hold(/\/api\/collection$/, 'POST', { fetched: true });
+  const creation = await hold(/\/api\/collections$/, 'POST', { fetched: true });
 
   await uploadPage.collectionNameInput.fill(name);
   await uploadPage.createCollectionButton.click();
@@ -162,7 +162,7 @@ test('retry waits for collection creation and assigns every completed upload to 
   await expect(uploadPage.createCollectionButton).toBeVisible();
 
   const name = `Upload collection ${crypto.randomUUID()}`;
-  const creation = await hold(/\/api\/collection$/, 'POST', { fetched: true });
+  const creation = await hold(/\/api\/collections$/, 'POST', { fetched: true });
 
   await uploadPage.collectionNameInput.fill(name);
   await uploadPage.createCollectionButton.click();

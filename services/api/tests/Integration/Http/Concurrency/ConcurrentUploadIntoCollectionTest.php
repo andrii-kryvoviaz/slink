@@ -24,7 +24,7 @@ final class ConcurrentUploadIntoCollectionTest extends ConcurrentRequestTestCase
    */
   private function uploadFromAnotherKernel(string $collectionId): array {
     $request = Request::create(
-      '/api/upload',
+      '/api/media',
       'POST',
       ['collectionIds' => [$collectionId]],
       [],
@@ -63,7 +63,7 @@ final class ConcurrentUploadIntoCollectionTest extends ConcurrentRequestTestCase
     $this->entityManager()->clear();
     $this->client->request(
       'POST',
-      '/api/upload',
+      '/api/media',
       ['collectionIds' => [$collectionId]],
       ['image' => $this->sampleImage()],
       ['HTTP_AUTHORIZATION' => 'Bearer ' . $this->ownerToken],

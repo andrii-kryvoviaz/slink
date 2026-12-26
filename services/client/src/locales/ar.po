@@ -1051,6 +1051,7 @@ msgid "Licensed under <0/>"
 msgstr "مرخّصة بموجب <0/>"
 
 #: src/feature/Image/Placeholder/ImagePlaceholder.svelte
+#: src/feature/Image/PostViewer/PostViewer.svelte
 msgid "Image unavailable"
 msgstr "الصورة غير متاحة"
 
@@ -1915,10 +1916,6 @@ msgstr "مسح"
 #: src/feature/Layout/DemoBadge/DemoBadge.svelte
 msgid "DEMO"
 msgstr "تجريبي"
-
-#: src/feature/Tag/ImageTagList/ImageTagList.svelte
-msgid "No tags assigned to this image."
-msgstr "لا توجد وسوم مُعيّنة لهذه الصورة."
 
 #: src/routes/collections/+page.svelte
 msgid "No collections yet"

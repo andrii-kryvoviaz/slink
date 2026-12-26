@@ -81,7 +81,7 @@ final class GetImageContentHandlerTest extends TestCase {
     $image = $this->createStub(MediaView::class);
     $image->method('getFileName')->willReturn('test-file-name.png');
     $image->method('getMimeType')->willReturn('image/png');
-    $image->method('getAttributes')->willReturn(MediaAttributes::create($imageId, '', true));
+    $image->method('getAttributes')->willReturn(MediaAttributes::create($imageId, ''));
 
     $this->repository->method('oneById')->willReturn($image);
 
@@ -113,7 +113,7 @@ final class GetImageContentHandlerTest extends TestCase {
     $image = $this->createStub(MediaView::class);
     $image->method('getFileName')->willReturn($fileName);
     $image->method('getMimeType')->willReturn('image/jpeg');
-    $image->method('getAttributes')->willReturn(MediaAttributes::create($fileName, '', true));
+    $image->method('getAttributes')->willReturn(MediaAttributes::create($fileName, ''));
 
     $this->repository->method('oneById')->willReturn($image);
 
@@ -149,7 +149,7 @@ final class GetImageContentHandlerTest extends TestCase {
     $image = $this->createStub(MediaView::class);
     $image->method('getFileName')->willReturn($fileName);
     $image->method('getMimeType')->willReturn('image/jpeg');
-    $image->method('getAttributes')->willReturn(MediaAttributes::create($fileName, '', true));
+    $image->method('getAttributes')->willReturn(MediaAttributes::create($fileName, ''));
 
     $this->repository->method('oneById')->willReturn($image);
 
@@ -175,7 +175,7 @@ final class GetImageContentHandlerTest extends TestCase {
     $image = $this->createStub(MediaView::class);
     $image->method('getFileName')->willReturn($fileName);
     $image->method('getMimeType')->willReturn('image/jpeg');
-    $image->method('getAttributes')->willReturn(MediaAttributes::create($fileName, '', true));
+    $image->method('getAttributes')->willReturn(MediaAttributes::create($fileName, ''));
 
     $this->repository->method('oneById')->willReturn($image);
 
@@ -256,7 +256,7 @@ final class GetImageContentHandlerTest extends TestCase {
     $image->method('getFileName')->willReturn((string) $fileName);
     $image->method('getMimeType')->willReturn('image/jpeg');
     $image->method('getUser')->willReturn($user);
-    $image->method('getAttributes')->willReturn(MediaAttributes::create((string) $fileName, '', $isPublic));
+    $image->method('getAttributes')->willReturn(MediaAttributes::create((string) $fileName, ''));
     $image
       ->method('isOwnedBy')
       ->willReturnCallback(fn (?ID $userId): bool => $ownerId !== null && $userId?->toString() === $ownerId);

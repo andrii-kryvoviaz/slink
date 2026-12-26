@@ -64,7 +64,7 @@ final class MediaListingTest extends HttpTestCase {
 
     self::assertSame([$public, $private], \array_column($rows, 'id'));
     $this->assertImageResource($rows[0], $public, $this->ownerId, true);
-    $this->assertImageResource($rows[1], $private, $this->ownerId, false, \sprintf('/image/%s.png', $private));
+    $this->assertImageResource($rows[1], $private, $this->ownerId, false, \sprintf('/api/media/%s.png', $private));
     self::assertSame([$theirs], \array_column($this->listing('/api/media', $this->nonOwnerToken)['data'], 'id'));
   }
 
@@ -89,8 +89,8 @@ final class MediaListingTest extends HttpTestCase {
     $this->tag($this->ownerToken, $popular, $tagId);
 
     foreach ([
-      'orderBy=attributes.views&order=desc' => [$popular, $plain],
-      'orderBy=attributes.createdAt&order=asc' => [$popular, $plain],
+      'orderBy=views&order=desc' => [$popular, $plain],
+      'orderBy=createdAt&order=asc' => [$popular, $plain],
       'searchBy=description&searchTerm=harbour' => [$popular],
       'tagIds[]=' . $tagId => [$popular],
     ] as $query => $expected) {
@@ -145,7 +145,7 @@ final class MediaListingTest extends HttpTestCase {
       $url = null;
 
       if (!$isPublic) {
-        $url = \sprintf('/image/%s.png', $imageId);
+        $url = \sprintf('/api/media/%s.png', $imageId);
       }
 
       $this->assertImageResource($this->single($imageId, $token), $imageId, $this->ownerId, $isPublic, $url);
@@ -165,7 +165,7 @@ final class MediaListingTest extends HttpTestCase {
       $imageId,
       $this->ownerId,
       false,
-      \sprintf('/image/collection/%s/items/%s.png', $collectionId, $imageId),
+      \sprintf('/api/media/collection/%s/items/%s.png', $collectionId, $imageId),
     );
   }
 

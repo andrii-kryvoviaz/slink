@@ -28,7 +28,7 @@ final class UploadRepeatedCollectionTest extends HttpTestCase {
 
     $this->client->request(
       'POST',
-      '/api/upload',
+      '/api/media',
       ['collectionIds' => [$collectionId, $collectionId]],
       ['image' => $file],
       ['HTTP_AUTHORIZATION' => 'Bearer ' . $this->ownerToken],

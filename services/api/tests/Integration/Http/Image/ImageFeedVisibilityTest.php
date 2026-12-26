@@ -94,7 +94,7 @@ final class ImageFeedVisibilityTest extends HttpTestCase {
     $this->consumeOne();
 
     $this->entityManager()->clear();
-    self::assertContains($this->sendJson('DELETE', '/api/image/' . $imageId, $this->token), [200, 204]);
+    self::assertContains($this->sendJson('DELETE', '/api/media/' . $imageId, $this->token), [200, 204]);
 
     self::assertSame([], $this->explored());
     self::assertSame(1, $this->pending());
@@ -119,7 +119,7 @@ final class ImageFeedVisibilityTest extends HttpTestCase {
     $entityManager->clear();
     $image = $entityManager->find(MediaView::class, $imageId);
     self::assertNotNull($image);
-    self::assertSame(!$isPublic, $image->getAttributes()->isPublic());
+    self::assertSame(!$isPublic, $this->isListed($imageId));
 
     if ($isPublic) {
       $this->insertExploreItem($imageId, $this->connection());

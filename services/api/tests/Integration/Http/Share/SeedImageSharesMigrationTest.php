@@ -20,7 +20,7 @@ final class SeedImageSharesMigrationTest extends HttpTestCase {
     $ownerToken = $this->login('migrationowner', self::PASSWORD);
 
     $imageId = $this->uploadImage($ownerToken, false);
-    $targetPath = '/image/' . $this->imageFileName($imageId);
+    $targetPath = '/media/' . $this->imageFileName($imageId);
 
     self::assertSame(0, $this->countRowsByColumn('share', 'target_url', $targetPath));
 
@@ -38,7 +38,7 @@ final class SeedImageSharesMigrationTest extends HttpTestCase {
 
     $imageId = $this->uploadImage($ownerToken, false);
     $this->createImageShare($ownerToken, $imageId);
-    $targetPath = '/image/' . $this->imageFileName($imageId);
+    $targetPath = '/media/' . $this->imageFileName($imageId);
 
     self::assertSame(1, $this->countRowsByColumn('share', 'target_url', $targetPath));
 

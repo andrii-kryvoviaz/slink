@@ -5,9 +5,7 @@ import { createExclusiveToggle } from '#lib/utils/state/createExclusiveToggle.sv
 import { toast } from '#lib/utils/ui/toast-sonner.svelte.js';
 import { routes } from '#lib/utils/url/routes/index.js';
 
-import type { Tag } from '@slink/api/Resources/TagResource';
-import type { ShareResponse } from '@slink/api/Response';
-import type { CollectionReference } from '@slink/api/Response/Collection/CollectionResponse';
+import type { MediaItem, ShareResponse } from '@slink/api/Response';
 
 import { type ShareFormat, features } from '@slink/lib/settings';
 import { use } from '@slink/lib/state';
@@ -18,15 +16,7 @@ import { Shares } from '@slink/lib/state/shares.svelte';
 import { messages } from '@slink/lib/utils/i18n/messages/toast.language';
 
 export interface ImageActionsConfig {
-  getImage: () => {
-    id: string;
-    fileName: string;
-    isPublic: boolean;
-    collectionIds?: string[];
-    collections?: CollectionReference[];
-    tagIds?: string[];
-    tags?: Tag[];
-  };
+  getImage: () => MediaItem;
 }
 
 export class ImageActionsState {
@@ -55,17 +45,15 @@ export class ImageActionsState {
   );
 
   readonly visibilityIcon: string = $derived.by(() => {
-    const image = this._config.getImage();
-    const visible = this.item.isPublic ?? image.isPublic;
-    return visible ? 'lucide:eye' : 'lucide:eye-off';
+    return this._config.getImage().isPublic ? 'lucide:eye' : 'lucide:eye-off';
   });
 
   constructor(config: ImageActionsConfig) {
     this._config = config;
-    this.item = this.images.item(() => config.getImage().id, config.getImage);
+    this.item = this.images.item(() => config.getImage().id);
     this._share = resource(
       () => this._config.getImage().id,
-      (_signal, id) => this.shares.issue({ imageId: id }),
+      (_signal, id) => this.shares.issue({ type: 'media', id }),
     );
   }
 
@@ -98,22 +86,20 @@ export class ImageActionsState {
   }
 
   get visibilityAllowed(): boolean {
-    const image = this._config.getImage();
-    return !features.publicOnly || !(this.item.isPublic ?? image.isPublic);
+    return !features.publicOnly || !this._config.getImage().isPublic;
   }
 
   handleDownload = (): void => {
     if (!this.download()) return;
-    const image = this._config.getImage();
-    const directLink = routes.image.view(image.fileName, {
+    const { fileName } = this._config.getImage().media;
+    const directLink = routes.image.view(fileName, {
       absolute: true,
     });
-    downloadByLink(directLink, image.fileName);
+    downloadByLink(directLink, fileName);
   };
 
   handleVisibilityChange = async (): Promise<void> => {
-    const image = this._config.getImage();
-    await this.item.setPublic(!(this.item.isPublic ?? image.isPublic));
+    await this.item.setPublic(!this._config.getImage().isPublic);
   };
 
   private _resolveShareUrl = async (imageId: string): Promise<string> => {

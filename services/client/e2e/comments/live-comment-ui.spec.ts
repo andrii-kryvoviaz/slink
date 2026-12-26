@@ -185,7 +185,7 @@ test.describe('Live comment UI', () => {
     const original = 'Original comment';
     const marker = 'Next comment';
     await owner.content.createComment(imageId, original);
-    const response = await page.request.get(`/api/image/${imageId}/comments`);
+    const response = await page.request.get(`/api/media/${imageId}/comments`);
     expect(response.ok()).toBe(true);
     const [comment] = (await response.json()).data;
     const events = [

@@ -104,7 +104,7 @@ test.describe('Single-image tag picker search', { tag: '@sc-998' }, () => {
     );
     const imageInfoPage = new ImageInfoPage(page);
     const assignment = await hold(
-      `**/api/images/${imageId}/tags/${targetTagId}`,
+      `**/api/media/${imageId}/tags/${targetTagId}`,
       'POST',
       { page },
     );
@@ -130,7 +130,7 @@ test.describe('Single-image tag picker search', { tag: '@sc-998' }, () => {
     );
     const imageInfoPage = new ImageInfoPage(page);
     const assignment = await hold(
-      `**/api/images/${imageId}/tags/${targetTagId}`,
+      `**/api/media/${imageId}/tags/${targetTagId}`,
       'POST',
       { page },
     );

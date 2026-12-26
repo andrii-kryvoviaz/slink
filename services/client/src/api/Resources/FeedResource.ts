@@ -1,5 +1,5 @@
 import { AbstractResource, type Page } from '@slink/api/AbstractResource';
-import { processed } from '@slink/api/Response/Common/Batch';
+import { batch } from '@slink/api/Response/Common/Batch';
 import {
   type FeedItemsResponse,
   items,
@@ -33,14 +33,14 @@ export class FeedResource extends AbstractResource {
 
   public add(feed: string, resourceIds: string[]) {
     return this.post(`/feeds/${feed}/items`, {
-      response: processed,
+      response: batch,
       json: { resourceIds },
     });
   }
 
   public remove(feed: string, resourceIds: string[]) {
     return this.delete(`/feeds/${feed}/items`, {
-      response: processed,
+      response: batch,
       json: { resourceIds },
     });
   }

@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Slink\Feed\Domain\Repository;
 
-use Doctrine\ORM\Tools\Pagination\Paginator;
 use Slink\Collection\Infrastructure\ReadModel\View\CollectionView;
 use Slink\Feed\Domain\Feed;
 use Slink\Feed\Domain\Item;
@@ -41,17 +40,6 @@ interface ItemRepositoryInterface {
    * @return list<array{uuid: string, resourceId: string}>
    */
   public function getMediaPage(string $rootId, ?string $afterId, int $limit): array;
-
-  /**
-   * @return Paginator<Item>
-   */
-  public function getCollectionItemsByCursor(string $collectionId, int $limit, ?string $cursor = null, ?Audience $audience = null): Paginator;
-
-  public function countCollectionItems(string $collectionId, ?Audience $audience = null): int;
-
-  public function countByCollectionId(string $collectionId): int;
-
-  public function existsByCollectionId(string $collectionId): bool;
 
   /**
    * @param string[] $collectionIds

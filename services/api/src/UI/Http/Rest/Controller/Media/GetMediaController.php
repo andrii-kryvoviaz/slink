@@ -9,11 +9,12 @@ use Slink\Shared\Application\Query\QueryTrait;
 use Slink\User\Infrastructure\Auth\JwtUser;
 use Symfony\Component\HttpKernel\Attribute\AsController;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Routing\Requirement\Requirement;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use UI\Http\Rest\Response\ApiResponse;
 
 #[AsController]
-#[Route('/media/{id}', name: 'get_media', methods: ['GET'])]
+#[Route('/media/{id}', name: 'get_media', methods: ['GET'], requirements: ['id' => Requirement::UUID])]
 final readonly class GetMediaController {
   use QueryTrait;
 

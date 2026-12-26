@@ -12,6 +12,6 @@ final readonly class CollectionScopedImageUrlBuilder implements CollectionScoped
   public function build(string $imageId, string $fileName, string $collectionId): string {
     $extension = pathinfo($fileName, PATHINFO_EXTENSION);
 
-    return "/image/collection/{$collectionId}/items/{$imageId}.{$extension}";
+    return "/api/media/collection/{$collectionId}/items/{$imageId}.{$extension}";
   }
 }

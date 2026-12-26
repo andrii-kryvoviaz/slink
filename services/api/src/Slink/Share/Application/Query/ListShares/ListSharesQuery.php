@@ -26,8 +26,6 @@ final readonly class ListSharesQuery implements QueryInterface {
     private ?ShareProtectionFilter $protection = null,
     #[Assert\Choice(callback: [self::class, 'typeChoices'])]
     private ?string $type = null,
-    private ?string $shareableId = null,
-    private ?ResourceType $shareableType = null,
   ) {
   }
 
@@ -76,13 +74,5 @@ final readonly class ListSharesQuery implements QueryInterface {
 
   public function getType(): ?ResourceType {
     return self::resolveType($this->type);
-  }
-
-  public function getShareableId(): ?string {
-    return $this->shareableId;
-  }
-
-  public function getShareableType(): ?ResourceType {
-    return $this->shareableType;
   }
 }

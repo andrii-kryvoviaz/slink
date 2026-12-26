@@ -17,7 +17,7 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 use UI\Http\Rest\Response\ApiResponse;
 
 #[AsController]
-#[Route(path: '/collection', name: 'create_collection', methods: ['POST'])]
+#[Route(path: '/collections', name: 'create_collection', methods: ['POST'])]
 #[IsGranted('IS_AUTHENTICATED_FULLY')]
 final readonly class CreateCollectionController {
   use CommandTrait;

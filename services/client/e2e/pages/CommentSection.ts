@@ -114,7 +114,9 @@ export class CommentSection extends BasePage {
     return this.page.waitForResponse(
       (response) =>
         response.request().method() === method &&
-        new URL(response.url()).pathname.includes('/comment/'),
+        new URL(response.url()).pathname.includes(
+          `/media/${this.imageId}/comments/`,
+        ),
     );
   }
 }

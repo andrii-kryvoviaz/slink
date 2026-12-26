@@ -131,13 +131,6 @@ final readonly class MediaSettings extends AbstractSettingsValueObject {
   /**
    * @return bool
    */
-  public function isAllowOnlyPublicMedia(): bool {
-    return $this->allowOnlyPublicMedia;
-  }
-
-  /**
-   * @return bool
-   */
   public function isEnableDeduplication(): bool {
     return $this->enableDeduplication;
   }

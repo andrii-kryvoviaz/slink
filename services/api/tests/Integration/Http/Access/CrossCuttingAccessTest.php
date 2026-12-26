@@ -55,10 +55,10 @@ final class CrossCuttingAccessTest extends HttpTestCase {
     $share = $this->createCollectionShare($this->ownerToken, $collection);
     $this->publishShare($this->ownerToken, $share);
 
-    self::assertSame(200, $this->apiRequest('GET', \sprintf('/api/collection/%s', $collection)));
+    self::assertSame(200, $this->apiRequest('GET', \sprintf('/api/collections/%s', $collection)));
 
     $this->setAccessSettings(['requireAuthForCollectionShares' => true]);
-    self::assertSame(404, $this->apiRequest('GET', \sprintf('/api/collection/%s', $collection)));
+    self::assertSame(404, $this->apiRequest('GET', \sprintf('/api/collections/%s', $collection)));
   }
 
   #[Test]
@@ -66,9 +66,9 @@ final class CrossCuttingAccessTest extends HttpTestCase {
     $this->setAccessSettings(['allowUnauthenticatedAccess' => true]);
     $this->bootActors();
 
-    self::assertSame(200, $this->apiRequest('GET', '/api/images'));
+    self::assertSame(200, $this->apiRequest('GET', '/api/feeds/explore/items'));
 
     $this->setAccessSettings(['allowUnauthenticatedAccess' => false]);
-    self::assertSame(401, $this->apiRequest('GET', '/api/images'));
+    self::assertSame(401, $this->apiRequest('GET', '/api/feeds/explore/items'));
   }
 }

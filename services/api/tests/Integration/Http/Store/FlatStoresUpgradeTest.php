@@ -41,7 +41,7 @@ final class FlatStoresUpgradeTest extends HttpTestCase {
     $this->imageId = $this->uploadImage($this->ownerToken, true);
     $this->commentId = $this->postComment($this->readerToken, $this->imageId, 'Tom & Jerry');
     self::assertContains(
-      $this->apiRequest('POST', \sprintf('/api/image/%s/bookmark', $this->imageId), $this->readerToken),
+      $this->apiRequest('POST', \sprintf('/api/media/%s/bookmark', $this->imageId), $this->readerToken),
       [200, 201],
     );
     $this->bookmarkId = $this->singleRowId('bookmark');
@@ -71,7 +71,7 @@ final class FlatStoresUpgradeTest extends HttpTestCase {
   #[Test]
   public function aBookmarkFromThePreviousReleaseRemovesAndIsThenNotFound(): void {
     self::assertContains(
-      $this->apiRequest('DELETE', \sprintf('/api/image/%s/bookmark', $this->imageId), $this->readerToken),
+      $this->apiRequest('DELETE', \sprintf('/api/media/%s/bookmark', $this->imageId), $this->readerToken),
       [200, 204],
     );
 
@@ -96,7 +96,7 @@ final class FlatStoresUpgradeTest extends HttpTestCase {
   #[Test]
   public function aCommentFromThePreviousReleaseDeletes(): void {
     self::assertContains(
-      $this->apiRequest('DELETE', \sprintf('/api/comment/%s', $this->commentId), $this->readerToken),
+      $this->apiRequest('DELETE', $this->commentPath($this->commentId), $this->readerToken),
       [200, 202, 204],
     );
 
@@ -145,9 +145,9 @@ final class FlatStoresUpgradeTest extends HttpTestCase {
 
   #[Test]
   public function everyReadOfThePreviousReleaseRowsKeepsSucceeding(): void {
-    self::assertSame(200, $this->apiRequest('GET', \sprintf('/api/image/%s/comments', $this->imageId), $this->ownerToken));
+    self::assertSame(200, $this->apiRequest('GET', \sprintf('/api/media/%s/comments', $this->imageId), $this->ownerToken));
     self::assertSame(200, $this->apiRequest('GET', '/api/bookmarks', $this->readerToken));
-    self::assertSame(200, $this->apiRequest('GET', \sprintf('/api/image/%s/bookmarkers', $this->imageId), $this->ownerToken));
+    self::assertSame(200, $this->apiRequest('GET', \sprintf('/api/media/%s/bookmarkers', $this->imageId), $this->ownerToken));
     self::assertSame(200, $this->apiRequest('GET', '/api/notifications', $this->ownerToken));
     self::assertSame(200, $this->apiRequest('GET', '/api/notifications/unread-count', $this->ownerToken));
     self::assertSame(200, $this->apiRequest('GET', '/api/admin/oauth/providers', $this->adminToken));
@@ -182,7 +182,7 @@ final class FlatStoresUpgradeTest extends HttpTestCase {
   private function editComment(string $content): int {
     return $this->apiRequest(
       'PATCH',
-      \sprintf('/api/comment/%s', $this->commentId),
+      $this->commentPath($this->commentId),
       $this->readerToken,
       ['CONTENT_TYPE' => 'application/json'],
       \json_encode(['content' => $content], JSON_THROW_ON_ERROR),

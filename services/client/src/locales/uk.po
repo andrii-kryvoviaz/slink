@@ -1051,6 +1051,7 @@ msgid "Licensed under <0/>"
 msgstr "Ліцензія <0/>"
 
 #: src/feature/Image/Placeholder/ImagePlaceholder.svelte
+#: src/feature/Image/PostViewer/PostViewer.svelte
 msgid "Image unavailable"
 msgstr "Зображення недоступне"
 
@@ -1915,10 +1916,6 @@ msgstr "Очистити"
 #: src/feature/Layout/DemoBadge/DemoBadge.svelte
 msgid "DEMO"
 msgstr "ДЕМО"
-
-#: src/feature/Tag/ImageTagList/ImageTagList.svelte
-msgid "No tags assigned to this image."
-msgstr "До цього зображення не призначено жодного тегу."
 
 #: src/routes/collections/+page.svelte
 msgid "No collections yet"

@@ -91,12 +91,12 @@ final class ResourceQueryCountTest extends HttpTestCase {
   public function anImageListRunsTheSameQueriesForAnyNumberOfImages(): void {
     $this->seed();
     $this->uploadImage($this->ownerToken, true);
-    $single = $this->listQueries('/api/images', 1);
+    $single = $this->listQueries('/api/feeds/explore/items', 1);
 
     $this->uploadImage($this->ownerToken, true);
     $this->uploadImage($this->ownerToken, true);
 
-    self::assertCount(\count($single), $this->listQueries('/api/images', 3));
+    self::assertCount(\count($single), $this->listQueries('/api/feeds/explore/items', 3));
   }
 
   #[Test]
@@ -117,7 +117,6 @@ final class ResourceQueryCountTest extends HttpTestCase {
   #[Test]
   #[Group('sc-1723')]
   #[TestWith(['/api/feeds/%s/items?limit=1'])]
-  #[TestWith(['/api/collection/%s/items?limit=1'])]
   public function aPublishedCollectionRunsTheSameQueriesForAnyNumberOfForeignImages(string $path): void {
     $this->seed();
     $this->setAccessSettings(['allowUnauthenticatedAccess' => true]);

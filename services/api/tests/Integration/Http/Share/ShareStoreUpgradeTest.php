@@ -91,7 +91,7 @@ final class ShareStoreUpgradeTest extends HttpTestCase {
   public function deletingAnImageRevokesItsShareFromThePreviousRelease(): void {
     $this->forgetLoadedRows();
 
-    self::assertSame(204, $this->apiRequest('DELETE', \sprintf('/api/image/%s', $this->imageId), $this->ownerToken));
+    self::assertSame(204, $this->apiRequest('DELETE', \sprintf('/api/media/%s', $this->imageId), $this->ownerToken));
 
     self::assertSame(0, $this->countRowsByColumn('share', 'uuid', $this->shareId));
     self::assertSame(0, $this->countRowsByColumn('short_url', 'share_id', $this->shareId));
@@ -103,10 +103,10 @@ final class ShareStoreUpgradeTest extends HttpTestCase {
 
     self::assertSame(204, $this->apiRequest(
       'DELETE',
-      '/api/collection',
+      \sprintf('/api/collections/%s', $this->collectionId),
       $this->ownerToken,
       ['CONTENT_TYPE' => 'application/json'],
-      \json_encode(['id' => $this->collectionId], JSON_THROW_ON_ERROR),
+      \json_encode([], JSON_THROW_ON_ERROR),
     ));
 
     self::assertSame(0, $this->countRowsByColumn('share', 'uuid', $this->collectionShareId));
@@ -121,14 +121,14 @@ final class ShareStoreUpgradeTest extends HttpTestCase {
     self::assertContains(
       $this->apiRequest(
         'PATCH',
-        '/api/collection',
+        \sprintf('/api/collections/%s', $this->collectionId),
         $this->ownerToken,
         ['CONTENT_TYPE' => 'application/json'],
-        \json_encode(['id' => $this->collectionId, 'name' => 'renamed after upgrade', 'description' => ''], JSON_THROW_ON_ERROR),
+        \json_encode(['name' => 'renamed after upgrade', 'description' => ''], JSON_THROW_ON_ERROR),
       ),
       [200, 204],
     );
-    self::assertSame(200, $this->apiRequest('GET', \sprintf('/api/image/%s/detail', $this->imageId), $this->ownerToken));
+    self::assertSame(200, $this->apiRequest('GET', \sprintf('/api/media/%s', $this->imageId), $this->ownerToken));
 
     $this->forgetLoadedRows();
     self::assertSame(

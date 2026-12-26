@@ -12,6 +12,7 @@ use Tests\Integration\Http\DrivesFeeds;
 use Tests\Integration\Http\HttpTestCase;
 
 #[Group('sc-1221')]
+#[Group('sc-1226')]
 final class FeedItemsTest extends HttpTestCase {
   use DrivesContracts;
   use DrivesFeeds;
@@ -154,7 +155,7 @@ final class FeedItemsTest extends HttpTestCase {
     ]));
     self::assertSame([
       'processed' => $pick($processed),
-      'failed' => \array_map(static fn (string $id): array => ['id' => $id, 'reason' => 'Resource not found'], $pick($failed)),
+      'failed' => \array_map(static fn (string $id): array => ['id' => $id, 'reason' => 'not_found'], $pick($failed)),
     ], $this->responsePayload());
     self::assertSame($pick($listed), $this->listed($this->collection));
   }
@@ -225,21 +226,6 @@ final class FeedItemsTest extends HttpTestCase {
   }
 
   #[Test]
-  public function theOldItemRoutesWriteAndRemoveTheSameItems(): void {
-    $image = $this->image();
-    $path = \sprintf('/api/collection/%s/items/%s', $this->collection, $image);
-
-    $this->assertSucceeded($this->sendJson('POST', $path, $this->ownerToken));
-    $items = $this->items($this->collection);
-    self::assertSame([$image], \array_column($items, 'resource_id'));
-    self::assertSame($this->collection, $items[0]['feed_id']);
-    self::assertSame($this->ownerId, $items[0]['added_by']);
-
-    $this->assertSucceeded($this->sendJson('DELETE', $path, $this->ownerToken));
-    self::assertSame([], $this->listed($this->collection));
-  }
-
-  #[Test]
   public function anUploadIntoACollectionRecordsTheUploaderAsAdder(): void {
     $this->assertSucceeded($this->uploadImageWithFields($this->ownerToken, ['collectionIds' => [$this->collection]]));
     $image = $this->extractId((string) $this->client->getResponse()->getContent());
@@ -257,7 +243,7 @@ final class FeedItemsTest extends HttpTestCase {
     $target = $this->createCollection($this->ownerToken);
     $this->database();
 
-    $this->assertSucceeded($this->sendJson('PUT', '/api/images/batch', $this->ownerToken, [
+    $this->assertSucceeded($this->sendJson('PUT', '/api/media/batch', $this->ownerToken, [
       'assignments' => [$image => ['collectionIds' => [$target]]],
     ]));
 

@@ -97,7 +97,7 @@ final class FormatRoundTripTest extends HttpTestCase {
 
     $this->client->request(
       'POST',
-      '/api/upload',
+      '/api/media',
       $parameters,
       ['image' => $file],
       ['HTTP_AUTHORIZATION' => 'Bearer ' . $token],
@@ -122,7 +122,7 @@ final class FormatRoundTripTest extends HttpTestCase {
    * @return array<string, mixed>
    */
   private function imageDetail(string $token, string $imageId): array {
-    $status = $this->apiRequest('GET', \sprintf('/api/image/%s/detail', $imageId), $token);
+    $status = $this->apiRequest('GET', \sprintf('/api/media/%s', $imageId), $token);
     self::assertSame(
       200,
       $status,
@@ -132,7 +132,7 @@ final class FormatRoundTripTest extends HttpTestCase {
     /** @var array{data?: array<string, mixed>} $payload */
     $payload = \json_decode((string) $this->client->getResponse()->getContent(), true, 512, JSON_THROW_ON_ERROR);
 
-    return $payload['data'] ?? [];
+    return $payload['data'] ?? $payload;
   }
 
   private function publishedResizeShare(string $imageId, int $width): string {
@@ -144,7 +144,7 @@ final class FormatRoundTripTest extends HttpTestCase {
   }
 
   private function createImageShareWithWidth(string $token, string $imageId, int $width): string {
-    $this->apiRequest('POST', \sprintf('/api/image/%s/share?width=%d', $imageId, $width), $token);
+    $this->apiRequest('POST', \sprintf('/api/media/%s/shares?width=%d', $imageId, $width), $token);
 
     $response = $this->client->getResponse();
     self::assertContains(
@@ -157,7 +157,7 @@ final class FormatRoundTripTest extends HttpTestCase {
   }
 
   private function createImageShareWithWidthAndFormat(string $token, string $imageId, int $width, string $format): string {
-    $this->apiRequest('POST', \sprintf('/api/image/%s/share?width=%d&format=%s', $imageId, $width, $format), $token);
+    $this->apiRequest('POST', \sprintf('/api/media/%s/shares?width=%d&format=%s', $imageId, $width, $format), $token);
 
     $response = $this->client->getResponse();
     self::assertContains(
@@ -234,9 +234,9 @@ final class FormatRoundTripTest extends HttpTestCase {
     $imageId = $this->uploadOrSkip($this->ownerToken, $format, false);
     $detail = $this->imageDetail($this->ownerToken, $imageId);
 
-    self::assertSame('image/jpeg', $detail['mimeType'] ?? null, \sprintf('%s was not converted to jpeg.', $format));
-    self::assertIsString($detail['fileName'] ?? null);
-    self::assertStringEndsWith('.jpg', (string) $detail['fileName']);
+    self::assertSame('image/jpeg', $detail['media']['mimeType'] ?? null, \sprintf('%s was not converted to jpeg.', $format));
+    self::assertIsString($detail['media']['fileName'] ?? null);
+    self::assertStringEndsWith('.jpg', (string) $detail['media']['fileName']);
 
     $this->client->request('GET', \sprintf('/api/image/%s.jpg', $imageId), [], [], ['HTTP_AUTHORIZATION' => 'Bearer ' . $this->ownerToken]);
     $response = $this->client->getResponse();
@@ -256,7 +256,7 @@ final class FormatRoundTripTest extends HttpTestCase {
 
     self::assertSame(
       self::formatMimeType($format),
-      $detail['mimeType'] ?? null,
+      $detail['media']['mimeType'] ?? null,
       \sprintf('%s was stored with an unexpected mime type.', $format),
     );
   }
@@ -342,7 +342,7 @@ final class FormatRoundTripTest extends HttpTestCase {
     $imageId = $this->extractId((string) $this->client->getResponse()->getContent());
     $extension = self::formatExtension($format);
 
-    $this->client->request('GET', \sprintf('/api/image/public/%s.%s', $imageId, $extension));
+    $this->client->request('GET', \sprintf('/api/media/public/%s.%s', $imageId, $extension));
     $response = $this->client->getResponse();
 
     self::assertSame(200, $response->getStatusCode(), \sprintf('Pass-through serve of %s failed: %s', $format, (string) $response->getContent()));
@@ -688,7 +688,7 @@ final class FormatRoundTripTest extends HttpTestCase {
     [$status] = $this->tryUpload($this->ownerToken, 'webp', false, $bytes);
 
     self::assertSame(Response::HTTP_BAD_REQUEST, $status);
-    self::assertSame(200, $this->apiRequest('GET', '/api/images/history', $this->ownerToken));
+    self::assertSame(200, $this->apiRequest('GET', '/api/media', $this->ownerToken));
     self::assertSame([], $this->responsePayload()['data']);
   }
 
@@ -725,7 +725,7 @@ final class FormatRoundTripTest extends HttpTestCase {
 
     self::assertSame(Response::HTTP_BAD_REQUEST, $status, $body);
     self::assertStringContainsString($imageId, $body);
-    self::assertSame(200, $this->apiRequest('GET', '/api/images/history', $this->ownerToken));
+    self::assertSame(200, $this->apiRequest('GET', '/api/media', $this->ownerToken));
     self::assertCount(1, (array) $this->responsePayload()['data']);
   }
 

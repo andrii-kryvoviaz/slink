@@ -9,11 +9,12 @@ use Slink\Shared\Application\Command\CommandTrait;
 use Symfony\Component\HttpKernel\Attribute\AsController;
 use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Routing\Requirement\Requirement;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 use UI\Http\Rest\Response\ApiResponse;
 
 #[AsController]
-#[Route(path: '/image/{id}', name: 'update_image', methods: ['PATCH'])]
+#[Route(path: '/media/{id}', name: 'update_media', methods: ['PATCH'], requirements: ['id' => Requirement::UUID])]
 #[IsGranted('IS_AUTHENTICATED_FULLY')]
 final readonly class UpdateImageController {
   use CommandTrait;

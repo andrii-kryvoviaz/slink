@@ -41,7 +41,7 @@ final class CollectionStoreRoundTripTest extends ViewBackedStoreRoundTripTestCas
     }
 
     $this->reorderSucceeds($collectionId, [$third, $first, $second]);
-    self::assertSame(204, $this->removeItem($collectionId, $first));
+    self::assertSame(200, $this->removeItem($collectionId, $first));
 
     return ID::fromString($collectionId);
   }
@@ -95,7 +95,7 @@ final class CollectionStoreRoundTripTest extends ViewBackedStoreRoundTripTestCas
     $this->reorderSucceeds($collectionId, [$second, $first]);
     self::assertSame([$second, $first], $this->storedItemIds($collectionId));
     self::assertContains($this->updateCollection($collectionId, 'Renamed', 'After the rename'), [200, 204]);
-    self::assertSame(204, $this->removeItem($collectionId, $first));
+    self::assertSame(200, $this->removeItem($collectionId, $first));
     self::assertSame([$second], $this->storedItemIds($collectionId));
     self::assertSame(204, $this->deleteCollection($collectionId));
     self::assertSame(0, $this->countRowsByColumn('collection', 'uuid', $collectionId));
@@ -174,7 +174,7 @@ final class CollectionStoreRoundTripTest extends ViewBackedStoreRoundTripTestCas
     [$collectionId, $first, $second, $third] = $this->collectionOfThreeImages();
     $this->deleteImage($second);
 
-    self::assertSame(204, $this->removeItem($collectionId, $first));
+    self::assertSame(200, $this->removeItem($collectionId, $first));
 
     self::assertSame([$third], $this->storedItemIds($collectionId));
   }
@@ -216,7 +216,7 @@ final class CollectionStoreRoundTripTest extends ViewBackedStoreRoundTripTestCas
 
     $status = $this->apiRequest(
       'PUT',
-      '/api/images/batch',
+      '/api/media/batch',
       $this->ownerToken,
       ['CONTENT_TYPE' => 'application/json'],
       \json_encode([
@@ -287,9 +287,18 @@ final class CollectionStoreRoundTripTest extends ViewBackedStoreRoundTripTestCas
   #[Test]
   public function reorderingADeletedCollectionAnswersNotFound(): void {
     $this->bootOwner();
-    [$collectionId, $imageId] = $this->deletedCollectionWithAnImage();
+    $collectionId = $this->createCollection($this->ownerToken);
+    [$imageId] = $this->uploadImages(1);
+    $this->addItem($collectionId, $imageId);
+    $feedItemId = $this->feedItemIdsOf($collectionId)[$imageId];
+    self::assertSame(204, $this->deleteCollection($collectionId));
 
-    self::assertSame(404, $this->reorder($collectionId, [$imageId]));
+    self::assertSame(404, $this->sendJson(
+      'PATCH',
+      \sprintf('/api/feeds/%s/items/%s', $collectionId, $feedItemId),
+      $this->ownerToken,
+      ['before' => $feedItemId],
+    ));
   }
 
   #[Test]
@@ -297,10 +306,11 @@ final class CollectionStoreRoundTripTest extends ViewBackedStoreRoundTripTestCas
     $this->bootOwner();
     [$collectionId, $imageId] = $this->deletedCollectionWithAnImage();
 
-    self::assertSame(404, $this->apiRequest(
+    self::assertSame(404, $this->sendJson(
       'POST',
-      \sprintf('/api/collection/%s/items/%s', $collectionId, $imageId),
+      \sprintf('/api/feeds/%s/items', $collectionId),
       $this->ownerToken,
+      ['resourceIds' => [$imageId]],
     ));
   }
 
@@ -393,7 +403,7 @@ final class CollectionStoreRoundTripTest extends ViewBackedStoreRoundTripTestCas
     $this->entityManager()->clear();
     $status = $this->apiRequest(
       'POST',
-      '/api/collection',
+      '/api/collections',
       $this->ownerToken,
       ['CONTENT_TYPE' => 'application/json'],
       \json_encode(['name' => $name, 'description' => $description], JSON_THROW_ON_ERROR),
@@ -453,26 +463,48 @@ final class CollectionStoreRoundTripTest extends ViewBackedStoreRoundTripTestCas
   private function removeItem(string $collectionId, string $imageId): int {
     $this->entityManager()->clear();
 
-    return $this->apiRequest(
+    return $this->sendJson(
       'DELETE',
-      \sprintf('/api/collection/%s/items/%s', $collectionId, $imageId),
+      \sprintf('/api/feeds/%s/items', $collectionId),
       $this->ownerToken,
+      ['resourceIds' => [$imageId]],
     );
   }
 
   /**
-   * @param list<string> $orderedItemIds
+   * @param list<string> $orderedItemIds lowest position first
    */
   private function reorder(string $collectionId, array $orderedItemIds): int {
     $this->entityManager()->clear();
+    $feedItemIds = $this->feedItemIdsOf($collectionId);
+    $status = 204;
 
-    return $this->apiRequest(
-      'PATCH',
-      '/api/collection/items/order',
-      $this->ownerToken,
-      ['CONTENT_TYPE' => 'application/json'],
-      \json_encode(['collectionId' => $collectionId, 'orderedItemIds' => $orderedItemIds], JSON_THROW_ON_ERROR),
+    for ($index = 1; $index < \count($orderedItemIds); $index++) {
+      $status = $this->sendJson(
+        'PATCH',
+        \sprintf('/api/feeds/%s/items/%s', $collectionId, $feedItemIds[$orderedItemIds[$index]]),
+        $this->ownerToken,
+        ['before' => $feedItemIds[$orderedItemIds[$index - 1]]],
+      );
+
+      if ($status !== 204) {
+        return $status;
+      }
+    }
+
+    return $status;
+  }
+
+  /**
+   * @return array<string, string> feed item id by resource id
+   */
+  private function feedItemIdsOf(string $collectionId): array {
+    $rows = $this->entityManager()->getConnection()->fetchAllAssociative(
+      'SELECT uuid, resource_id FROM "item" WHERE root_id = ?',
+      [$collectionId],
     );
+
+    return \array_column($rows, 'uuid', 'resource_id');
   }
 
   /**
@@ -491,10 +523,10 @@ final class CollectionStoreRoundTripTest extends ViewBackedStoreRoundTripTestCas
 
     return $this->apiRequest(
       'PATCH',
-      '/api/collection',
+      \sprintf('/api/collections/%s', $collectionId),
       $this->ownerToken,
       ['CONTENT_TYPE' => 'application/json'],
-      \json_encode(['id' => $collectionId, 'name' => $name, 'description' => $description], JSON_THROW_ON_ERROR),
+      \json_encode(['name' => $name, 'description' => $description], JSON_THROW_ON_ERROR),
     );
   }
 
@@ -503,10 +535,10 @@ final class CollectionStoreRoundTripTest extends ViewBackedStoreRoundTripTestCas
 
     return $this->apiRequest(
       'DELETE',
-      '/api/collection',
+      \sprintf('/api/collections/%s', $collectionId),
       $this->ownerToken,
       ['CONTENT_TYPE' => 'application/json'],
-      \json_encode(['id' => $collectionId, 'deleteImages' => $deleteImages], JSON_THROW_ON_ERROR),
+      \json_encode(['deleteImages' => $deleteImages], JSON_THROW_ON_ERROR),
     );
   }
 
@@ -514,7 +546,7 @@ final class CollectionStoreRoundTripTest extends ViewBackedStoreRoundTripTestCas
     $this->entityManager()->clear();
 
     self::assertContains(
-      $this->apiRequest('DELETE', \sprintf('/api/image/%s', $imageId), $this->ownerToken),
+      $this->apiRequest('DELETE', \sprintf('/api/media/%s', $imageId), $this->ownerToken),
       [200, 204],
       (string) $this->client->getResponse()->getContent(),
     );

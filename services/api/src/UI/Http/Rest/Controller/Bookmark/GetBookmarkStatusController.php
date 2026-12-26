@@ -16,7 +16,6 @@ use UI\Http\Rest\Response\ApiResponse;
 
 #[AsController]
 #[Route(path: '/{type}/{id}/bookmark/status', name: 'get_resource_bookmark_status', methods: ['GET'], requirements: ['type' => 'media|collections'])]
-#[Route(path: '/image/{id}/bookmark/status', name: 'get_bookmark_status', methods: ['GET'], defaults: ['type' => 'media'])]
 #[IsGranted('IS_AUTHENTICATED_FULLY')]
 final readonly class GetBookmarkStatusController {
   use QueryTrait;

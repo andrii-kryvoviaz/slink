@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace UI\Http\Rest\Controller\Collection;
 
-use Slink\Collection\Application\Query\GetAccessibleCollection\GetAccessibleCollectionQuery;
+use Slink\Collection\Application\Query\GetCollection\GetCollectionQuery;
 use Slink\Shared\Application\Query\QueryTrait;
 use Slink\User\Infrastructure\Auth\JwtUser;
 use Symfony\Component\HttpFoundation\Response;
@@ -14,7 +14,7 @@ use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use UI\Http\Rest\Response\ApiResponse;
 
 #[AsController]
-#[Route(path: '/collection/{id}', name: 'get_shared_collection', methods: ['GET'], priority: -1)]
+#[Route(path: '/collections/{id}', name: 'get_shared_collection', methods: ['GET'], priority: -1)]
 final readonly class GetPublicCollectionController {
   use QueryTrait;
 
@@ -22,7 +22,7 @@ final readonly class GetPublicCollectionController {
     string $id,
     #[CurrentUser] ?JwtUser $user = null,
   ): ApiResponse {
-    $query = new GetAccessibleCollectionQuery($id);
+    $query = new GetCollectionQuery($id);
     $collection = $this->ask($query->withContext(['userId' => $user?->getIdentifier()]));
 
     if ($collection === null) {

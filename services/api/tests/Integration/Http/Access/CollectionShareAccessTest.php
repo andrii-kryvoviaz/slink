@@ -30,7 +30,7 @@ final class CollectionShareAccessTest extends HttpTestCase {
   }
 
   private function url(string $collectionId): string {
-    return \sprintf('/api/collection/%s', $collectionId);
+    return \sprintf('/api/collections/%s', $collectionId);
   }
 
   #[Test]
@@ -190,10 +190,10 @@ final class CollectionShareAccessTest extends HttpTestCase {
       204,
       $this->apiRequest(
         'DELETE',
-        '/api/collection',
+        \sprintf('/api/collections/%s', $collection),
         $this->ownerToken,
         ['CONTENT_TYPE' => 'application/json'],
-        \json_encode(['id' => $collection, 'deleteImages' => true], JSON_THROW_ON_ERROR),
+        \json_encode(['deleteImages' => true], JSON_THROW_ON_ERROR),
       ),
       'Delete failed: ' . (string) $this->client->getResponse()->getContent(),
     );
@@ -240,10 +240,10 @@ final class CollectionShareAccessTest extends HttpTestCase {
       204,
       $this->apiRequest(
         'DELETE',
-        '/api/collection',
+        \sprintf('/api/collections/%s', $collection),
         $this->ownerToken,
         ['CONTENT_TYPE' => 'application/json'],
-        \json_encode(['id' => $collection], JSON_THROW_ON_ERROR),
+        \json_encode([], JSON_THROW_ON_ERROR),
       ),
       'Delete failed: ' . (string) $this->client->getResponse()->getContent(),
     );

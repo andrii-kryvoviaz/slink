@@ -97,7 +97,7 @@ trait DrivesListing {
     self::assertArrayHasKey('bookmarkCount', $resource);
     self::assertArrayNotHasKey('collection', $resource);
     self::assertIsArray($resource['media']);
-    self::assertSame($url ?? \sprintf('/api/image/public/%s.png', $imageId), $resource['media']['url']);
+    self::assertSame($url ?? \sprintf('/api/media/public/%s.png', $imageId), $resource['media']['url']);
     self::assertSame(
       $this->database()->fetchOne('SELECT file_name FROM media WHERE uuid = ?', [$imageId]),
       $resource['media']['fileName'],
@@ -118,11 +118,11 @@ trait DrivesListing {
 
   private function describe(string $token, string $imageId, string $description): void {
     $this->database();
-    $this->assertSucceeded($this->sendJson('PATCH', '/api/image/' . $imageId, $token, ['description' => $description]));
+    $this->assertSucceeded($this->sendJson('PATCH', '/api/media/' . $imageId, $token, ['description' => $description]));
   }
 
   private function tag(string $token, string $imageId, string $tagId): void {
     $this->database();
-    $this->assertSucceeded($this->sendJson('POST', \sprintf('/api/images/%s/tags/%s', $imageId, $tagId), $token));
+    $this->assertSucceeded($this->sendJson('POST', \sprintf('/api/media/%s/tags/%s', $imageId, $tagId), $token));
   }
 }

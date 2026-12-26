@@ -53,6 +53,6 @@ final class ViewOwnerTest extends TestCase {
       return new CollectionView($uuid, $resource, 'Stored name', 'Stored description');
     }
 
-    return new MediaView($uuid, $resource, MediaAttributes::create('stored.png', 'Stored', true));
+    return new MediaView($uuid, $resource, MediaAttributes::create('stored.png', 'Stored'));
   }
 }

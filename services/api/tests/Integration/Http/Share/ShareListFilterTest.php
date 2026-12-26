@@ -54,10 +54,10 @@ final class ShareListFilterTest extends HttpTestCase {
 
   #[Test]
   public function theShareableScopeListsTheSharesOfThatResourceOfThatType(): void {
-    self::assertSame($this->named(['first']), $this->listed($this->scope($this->firstImage, 'image'), $this->ownerToken));
-    self::assertSame($this->named(['collection']), $this->listed($this->scope($this->collection, 'collection'), $this->ownerToken));
-    self::assertSame([], $this->listed($this->scope($this->collection, 'image'), $this->ownerToken));
-    self::assertSame([], $this->listed($this->scope($this->firstImage, 'collection'), $this->ownerToken));
+    self::assertSame($this->named(['first']), $this->listedAt($this->scopePath($this->firstImage, 'image'), $this->ownerToken));
+    self::assertSame($this->named(['collection']), $this->listedAt($this->scopePath($this->collection, 'collection'), $this->ownerToken));
+    self::assertSame(404, $this->apiRequest('GET', $this->scopePath($this->collection, 'image'), $this->ownerToken));
+    self::assertSame(404, $this->apiRequest('GET', $this->scopePath($this->firstImage, 'collection'), $this->ownerToken));
   }
 
   #[Test]
@@ -94,22 +94,14 @@ final class ShareListFilterTest extends HttpTestCase {
     );
 
     self::assertSame([$foreign], $this->listed('', $this->nonOwnerToken));
-    self::assertSame([], $this->listed($this->scope($this->firstImage, 'image'), $this->nonOwnerToken));
+    self::assertSame([], $this->listedAt($this->scopePath($this->firstImage, 'image'), $this->nonOwnerToken));
     self::assertSame($this->named(['first', 'second', 'collection']), $this->listed('', $this->ownerToken));
-  }
-
-  #[Test]
-  public function existsSharesTheTypeFilter(): void {
-    self::assertSame(['exists' => true], $this->exists('type=image'));
-    self::assertSame(['exists' => true], $this->exists('type=collection'));
-    self::assertSame(['exists' => true], $this->exists('type=all'));
-    self::assertSame(['exists' => false], $this->exists('type=video'));
   }
 
   #[Test]
   public function aResourceTypeWithoutSharesIsAValidFilter(): void {
     self::assertSame([], $this->listed('type=video', $this->ownerToken));
-    self::assertSame([], $this->listed($this->scope($this->firstImage, 'video'), $this->ownerToken));
+    self::assertSame(404, $this->apiRequest('GET', \sprintf('/api/collections/%s/shares', $this->firstImage), $this->ownerToken));
   }
 
   private function published(string $token, string $shareId): string {
@@ -118,8 +110,10 @@ final class ShareListFilterTest extends HttpTestCase {
     return $shareId;
   }
 
-  private function scope(string $resourceId, string $type): string {
-    return \sprintf('shareableId=%s&shareableType=%s', $resourceId, $type);
+  private function scopePath(string $resourceId, string $type): string {
+    $kind = $type === 'collection' ? 'collections' : 'media';
+
+    return \sprintf('/api/%s/%s/shares', $kind, $resourceId);
   }
 
   /**
@@ -137,7 +131,14 @@ final class ShareListFilterTest extends HttpTestCase {
    * @return list<string>
    */
   private function listed(string $query, string $token): array {
-    self::assertSame(200, $this->apiRequest('GET', '/api/shares?' . $query, $token));
+    return $this->listedAt('/api/shares?' . $query, $token);
+  }
+
+  /**
+   * @return list<string>
+   */
+  private function listedAt(string $url, string $token): array {
+    self::assertSame(200, $this->apiRequest('GET', $url, $token));
 
     /** @var array{data: list<array{shareId: string}>} $payload */
     $payload = $this->responsePayload();
@@ -145,14 +146,5 @@ final class ShareListFilterTest extends HttpTestCase {
     \sort($ids);
 
     return $ids;
-  }
-
-  /**
-   * @return array<string, mixed>
-   */
-  private function exists(string $query): array {
-    self::assertSame(200, $this->apiRequest('GET', '/api/shares/exists?' . $query, $this->ownerToken));
-
-    return $this->responsePayload();
   }
 }

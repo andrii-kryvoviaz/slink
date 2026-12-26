@@ -34,9 +34,8 @@ final class CollectionShapeTest extends HttpTestCase {
     $collectionId = $this->createCollection($this->ownerToken);
     $this->addToExplore($this->ownerToken, $collectionId);
     $this->database();
-    self::assertSame(200, $this->sendJson('PATCH', '/api/collection', $this->ownerToken, [
-      'id' => $collectionId,
-      'name' => 'functional-collection',
+    self::assertSame(200, $this->sendJson('PATCH', \sprintf('/api/collections/%s', $collectionId), $this->ownerToken, [
+            'name' => 'functional-collection',
       'description' => 'a described collection',
     ]));
     $this->database();

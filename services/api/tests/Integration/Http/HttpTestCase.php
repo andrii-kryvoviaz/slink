@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Integration\Http;
 
 use Doctrine\ORM\EntityManagerInterface;
+use Slink\Resource\Domain\Service\VisibilityInterface;
 use Slink\Settings\Application\Command\SaveSettings\SaveSettingsCommand;
 use Slink\Shared\Application\Command\CommandBusInterface;
 use Slink\Shared\Domain\ValueObject\ID;
@@ -197,6 +198,13 @@ abstract class HttpTestCase extends WebTestCase {
     }
 
     $pdo->commit();
+  }
+
+  protected function isListed(string $resourceId): bool {
+    /** @var VisibilityInterface $visibility */
+    $visibility = static::getContainer()->get(VisibilityInterface::class);
+
+    return $visibility->isPublic(ID::fromString($resourceId));
   }
 
   protected function commandBus(): CommandBusInterface {
@@ -443,6 +451,17 @@ abstract class HttpTestCase extends WebTestCase {
     return \array_column(\is_array($violations) ? $violations : [], 'property');
   }
 
+  protected function commentPath(string $commentId): string {
+    $entityManager = static::getContainer()->get(EntityManagerInterface::class);
+    self::assertInstanceOf(EntityManagerInterface::class, $entityManager);
+    $imageId = $entityManager->getConnection()->fetchOne(
+      'SELECT resource_id FROM comment WHERE uuid = ?',
+      [$commentId],
+    );
+
+    return \sprintf('/api/media/%s/comments/%s', $imageId, $commentId);
+  }
+
   protected function postComment(string $token, string $imageId, string $content, ?string $referencedCommentId = null): string {
     $body = ['content' => $content];
 
@@ -452,7 +471,7 @@ abstract class HttpTestCase extends WebTestCase {
 
     $status = $this->apiRequest(
       'POST',
-      \sprintf('/api/image/%s/comments', $imageId),
+      \sprintf('/api/media/%s/comments', $imageId),
       $token,
       ['CONTENT_TYPE' => 'application/json'],
       \json_encode($body, JSON_THROW_ON_ERROR),
@@ -467,7 +486,7 @@ abstract class HttpTestCase extends WebTestCase {
    * @return array<int, array<string, mixed>>
    */
   protected function fetchComments(string $imageId, string $token): array {
-    $status = $this->apiRequest('GET', \sprintf('/api/image/%s/comments', $imageId), $token);
+    $status = $this->apiRequest('GET', \sprintf('/api/media/%s/comments', $imageId), $token);
     self::assertSame(200, $status, 'Fetch comments failed: ' . (string) $this->client->getResponse()->getContent());
 
     /** @var array{data: array<int, array<string, mixed>>} $payload */
@@ -606,7 +625,7 @@ abstract class HttpTestCase extends WebTestCase {
 
     $this->client->request(
       'POST',
-      '/api/upload',
+      '/api/media',
       $parameters,
       ['image' => $file],
       ['HTTP_AUTHORIZATION' => 'Bearer ' . $token],
@@ -625,7 +644,7 @@ abstract class HttpTestCase extends WebTestCase {
   /**
    * @param array<string, string|array<int, string>> $fields
    */
-  protected function uploadImageWithFields(string $token, array $fields, string $endpoint = '/api/upload'): int {
+  protected function uploadImageWithFields(string $token, array $fields, string $endpoint = '/api/media'): int {
     $this->client->request(
       'POST',
       $endpoint,
@@ -680,7 +699,7 @@ abstract class HttpTestCase extends WebTestCase {
   protected function createCollection(string $token): string {
     $this->client->request(
       'POST',
-      '/api/collection',
+      '/api/collections',
       [],
       [],
       ['HTTP_AUTHORIZATION' => 'Bearer ' . $token, 'CONTENT_TYPE' => 'application/json'],
@@ -698,11 +717,7 @@ abstract class HttpTestCase extends WebTestCase {
   }
 
   protected function addImageToCollection(string $token, string $collectionId, string $imageId): void {
-    $this->apiRequest(
-      'POST',
-      \sprintf('/api/collection/%s/items/%s', $collectionId, $imageId),
-      $token,
-    );
+    $this->sendJson('POST', \sprintf('/api/feeds/%s/items', $collectionId), $token, ['resourceIds' => [$imageId]]);
   }
 
   protected function seedCollectionItem(string $collectionId, string $imageId): void {
@@ -723,7 +738,7 @@ abstract class HttpTestCase extends WebTestCase {
   }
 
   protected function createImageShare(string $token, string $imageId): string {
-    $this->apiRequest('POST', \sprintf('/api/image/%s/share', $imageId), $token);
+    $this->apiRequest('POST', \sprintf('/api/media/%s/shares', $imageId), $token);
 
     return $this->extractId((string) $this->client->getResponse()->getContent());
   }
@@ -731,7 +746,7 @@ abstract class HttpTestCase extends WebTestCase {
   protected function createCollectionShare(string $token, string $collectionId): string {
     $this->client->request(
       'POST',
-      \sprintf('/api/collection/%s/share', $collectionId),
+      \sprintf('/api/collections/%s/shares', $collectionId),
       [],
       [],
       ['HTTP_AUTHORIZATION' => 'Bearer ' . $token, 'CONTENT_TYPE' => 'application/json'],

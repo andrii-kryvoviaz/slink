@@ -63,11 +63,11 @@ final class ShareByTypeTest extends HttpTestCase {
   public function deletingAnImageRemovesAllItsSharesAndShortUrls(): void {
     $image = $this->uploadImage($this->ownerToken, false);
     $original = $this->createImageShare($this->ownerToken, $image);
-    self::assertSame(201, $this->apiRequest('POST', \sprintf('/api/image/%s/share?width=1', $image), $this->ownerToken));
+    self::assertSame(201, $this->apiRequest('POST', \sprintf('/api/media/%s/shares?width=1', $image), $this->ownerToken));
     $variant = $this->extractId((string) $this->client->getResponse()->getContent());
     [$other] = $this->share('image');
 
-    self::assertSame(204, $this->apiRequest('DELETE', \sprintf('/api/image/%s', $image), $this->ownerToken));
+    self::assertSame(204, $this->apiRequest('DELETE', \sprintf('/api/media/%s', $image), $this->ownerToken));
 
     foreach ([$original, $variant] as $share) {
       self::assertSame(0, $this->countRowsByColumn('share', 'uuid', $share));
@@ -82,7 +82,7 @@ final class ShareByTypeTest extends HttpTestCase {
   public function deletingACollectionRemovesItsShareAndShortUrl(): void {
     [$share, $collection] = $this->share('collection');
 
-    self::assertSame(204, $this->sendJson('DELETE', '/api/collection', $this->ownerToken, ['id' => $collection]));
+    self::assertSame(204, $this->sendJson('DELETE', \sprintf('/api/collections/%s', $collection), $this->ownerToken));
 
     self::assertSame(0, $this->countRowsByColumn('share', 'uuid', $share));
     self::assertSame(0, $this->countRowsByColumn('short_url', 'share_id', $share));

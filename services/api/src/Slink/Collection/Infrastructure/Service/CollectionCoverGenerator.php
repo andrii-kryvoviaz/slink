@@ -38,7 +38,7 @@ final class CollectionCoverGenerator implements CollectionCoverGeneratorInterfac
       return null;
     }
 
-    return sprintf('/api/collection/%s/cover', $collectionId);
+    return sprintf('/api/collections/%s/cover', $collectionId);
   }
 
   public function getCoverUrlsByIds(array $collectionIds): array {

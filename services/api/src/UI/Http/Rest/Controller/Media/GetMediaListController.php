@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace UI\Http\Rest\Controller\Media;
 
-use Slink\Image\Application\Query\GetImageList\GetImageListQuery;
 use Slink\Image\Application\Query\GetMediaList\GetMediaListQuery;
 use Slink\Shared\Application\Query\QueryTrait;
 use Slink\User\Infrastructure\Auth\JwtUser;
@@ -23,11 +22,11 @@ final readonly class GetMediaListController {
   use QueryTrait;
 
   public function __invoke(
-    #[MapQueryString] GetImageListQuery $query,
+    #[MapQueryString] GetMediaListQuery $query,
     Request                             $request,
     #[CurrentUser] JwtUser              $user,
   ): ApiResponse {
-    $collection = $this->ask((new GetMediaListQuery($query))->withContext([
+    $collection = $this->ask($query->withContext([
       'userId' => $user->getIdentifier(),
       'includeTags' => $request->query->getBoolean('includeTags'),
     ]));

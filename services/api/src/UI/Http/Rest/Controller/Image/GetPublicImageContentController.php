@@ -12,12 +12,14 @@ use Slink\Shared\Infrastructure\Security\Voter\GuestAccessVoter;
 use Slink\User\Infrastructure\Auth\JwtUser;
 use Symfony\Component\HttpKernel\Attribute\AsController;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Routing\Requirement\Requirement;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 use UI\Http\Rest\Response\ContentResponse;
 
 #[AsController]
 #[Route(path: '/image/public/{id}.{ext}', name: 'get_public_image_content', methods: ['GET'])]
+#[Route(path: '/media/public/{id}.{ext}', name: 'get_public_media_content', methods: ['GET'], requirements: ['id' => Requirement::UUID])]
 #[IsGranted(GuestAccessVoter::GUEST_VIEW_ALLOWED)]
 final readonly class GetPublicImageContentController {
   use CommandTrait;

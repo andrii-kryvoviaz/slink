@@ -3,7 +3,7 @@ import { type RequestEvent, error } from '@sveltejs/kit';
 import { MediaType } from '@slink/lib/enum/MediaType';
 
 export class MediaProxy {
-  private static readonly _upstreamPrefix = '/api/image';
+  private static readonly _upstreamPrefix = '/api/media';
   private static readonly _dotSegments = ['', '.', '..'];
 
   public static async forward({

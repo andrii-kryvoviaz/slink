@@ -8,6 +8,8 @@ import { Share } from '@slink/feature/Share';
 import { printErrorsAsToastMessage } from '#lib/utils/ui/printErrorsAsToastMessage.js';
 import { PreviewUrl } from '#lib/utils/url/index.js';
 
+import type { ImageDetailsResponse } from '@slink/api/Response';
+
 import { use } from '@slink/lib/state';
 import { mutation } from '@slink/lib/state/core/mutation.svelte';
 import {
@@ -20,15 +22,8 @@ import { watch } from '@slink/lib/state/core/watch.svelte';
 import { Draft } from '@slink/lib/state/entity/field.svelte';
 import { type Applied, Shares } from '@slink/lib/state/shares.svelte';
 
-export interface ShareCardImage {
-  id: string;
-  fileName: string;
-  supportsFormatConversion?: boolean;
-  isAnimated?: boolean;
-}
-
 export interface ShareCardConfig {
-  getImage: () => ShareCardImage;
+  getImage: () => ImageDetailsResponse;
   getFilter: () => ImageFilter;
   getResizeParams: () => Partial<ImageParams>;
   onPublished?: (shareId: string) => void | Promise<void>;
@@ -117,9 +112,9 @@ export class ShareCardState {
   private _activeLoad: Promise<boolean> | null = null;
   private _loadedKey: string | null = null;
 
-  private readonly _expirationIntent = new Draft<string | null, Date | null>(
+  private readonly _expirationIntent = new Draft<Date | null, Date | null>(
     null,
-    (date) => date?.toISOString() ?? null,
+    (date) => date,
   );
   private readonly _passwordIntent = new Draft<boolean, string | null>(
     null,
@@ -128,7 +123,7 @@ export class ShareCardState {
   private _share: Share;
 
   readonly originalFormat: string = $derived.by(() => {
-    const fileName = this._config.getImage().fileName;
+    const { fileName } = this._config.getImage().media;
     const lastDotIndex = fileName.lastIndexOf('.');
 
     if (lastDotIndex === -1) {
@@ -140,7 +135,7 @@ export class ShareCardState {
 
   readonly formattedFileName: string = $derived.by(() =>
     applyFormatToFileName(
-      this._config.getImage().fileName,
+      this._config.getImage().media.fileName,
       this._selectedFormat,
     ),
   );
@@ -188,14 +183,14 @@ export class ShareCardState {
         const filter = this._config.getFilter();
         const resizeParams = this._config.getResizeParams();
 
-        return this.shares.issue({
-          imageId: image.id,
-          params: {
+        return this.shares.issue(
+          { type: 'media', id: image.id },
+          {
             ...resizeParams,
             format: this._selectedFormat,
             filter: filter === 'none' ? undefined : filter,
           },
-        });
+        );
       },
       fields: {
         expiration: this._expirationIntent,

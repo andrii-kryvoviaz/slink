@@ -77,11 +77,11 @@ final class ResourceTagFilterTest extends HttpTestCase {
 
     self::assertEqualsCanonicalizing(
       $expected(['both', 'nested', 'errand', 'plain', 'foreign']),
-      \array_column($this->rows('/api/images?' . $query, $this->ownerToken), 'id'),
+      \array_column(\array_column($this->rows('/api/feeds/explore/items?' . $query, $this->ownerToken), 'resource'), 'id'),
     );
     self::assertEqualsCanonicalizing(
       $expected($history),
-      \array_column($this->rows('/api/images/history?' . $query, $this->ownerToken), 'id'),
+      \array_column($this->rows('/api/media?' . $query, $this->ownerToken), 'id'),
     );
   }
 
@@ -92,7 +92,7 @@ final class ResourceTagFilterTest extends HttpTestCase {
     $image = $this->uploadImage($this->ownerToken, $isPublic);
 
     foreach ($names as $name) {
-      self::assertSame(204, $this->sendJson('POST', \sprintf('/api/images/%s/tags/%s', $image, $this->tags[$name]), $this->ownerToken));
+      self::assertSame(204, $this->sendJson('POST', \sprintf('/api/media/%s/tags/%s', $image, $this->tags[$name]), $this->ownerToken));
     }
 
     return $image;
@@ -101,7 +101,7 @@ final class ResourceTagFilterTest extends HttpTestCase {
   private function imageTaggedByTheNonOwner(string $name): string {
     $image = $this->uploadImage($this->nonOwnerToken, true);
     $tag = $this->createTag($this->nonOwnerToken, $name);
-    self::assertSame(204, $this->sendJson('POST', \sprintf('/api/images/%s/tags/%s', $image, $tag), $this->nonOwnerToken));
+    self::assertSame(204, $this->sendJson('POST', \sprintf('/api/media/%s/tags/%s', $image, $tag), $this->nonOwnerToken));
 
     return $image;
   }

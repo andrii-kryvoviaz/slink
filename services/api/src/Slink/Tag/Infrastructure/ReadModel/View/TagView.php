@@ -161,22 +161,6 @@ class TagView extends AbstractView {
     }
   }
 
-  public function getResources(): Collection {
-    return $this->resources;
-  }
-
-  public function addResource(ResourceView $resource): void {
-    if (!$this->resources->contains($resource)) {
-      $this->resources->add($resource);
-    }
-  }
-
-  public function removeResource(ResourceView $resource): void {
-    if ($this->resources->contains($resource)) {
-      $this->resources->removeElement($resource);
-    }
-  }
-
   #[Groups(['public', 'private'])]
   #[SerializedName('isRoot')]
   public function isRoot(): bool {
@@ -194,8 +178,8 @@ class TagView extends AbstractView {
   }
 
   #[Groups(['public', 'private'])]
-  #[SerializedName('imageCount')]
-  public function getImageCount(): int {
+  #[SerializedName('resourceCount')]
+  public function getResourceCount(): int {
     return $this->resources->count();
   }
 
@@ -216,7 +200,7 @@ class TagView extends AbstractView {
       'parentId' => $this->parentId,
       'isRoot' => $this->isRoot(),
       'depth' => $this->getDepth(),
-      'imageCount' => $this->getImageCount(),
+      'resourceCount' => $this->getResourceCount(),
       'childCount' => $this->getChildCount(),
       'createdAt' => $this->createdAt?->toString(),
       'updatedAt' => $this->updatedAt?->toString(),

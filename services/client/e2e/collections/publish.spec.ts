@@ -86,7 +86,7 @@ test.describe(
             new RegExp(`(^|\\D)${limits.images} items`),
           );
           await loaded(
-            row.locator(`img[src*="/collection/${id}/cover"]`).first(),
+            row.locator(`img[src*="/api/collections/${id}/cover"]`).first(),
           );
           await expect(
             row.getByRole('button', { name: /save|bookmark|comment/i }),
@@ -114,7 +114,9 @@ test.describe(
           const tile = explorePage.collectionLink(id);
           await expect(tile).toBeVisible();
           await loaded(
-            page.locator(`main img[src*="/collection/${id}/cover"]`).first(),
+            page
+              .locator(`main img[src*="/api/collections/${id}/cover"]`)
+              .first(),
           );
 
           await tile.click();

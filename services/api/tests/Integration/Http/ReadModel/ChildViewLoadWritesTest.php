@@ -54,10 +54,11 @@ final class ChildViewLoadWritesTest extends HttpTestCase {
     $newImageId = $this->uploadImage($this->ownerToken, false);
 
     $updates = $this->updatesIssuedTo('item', function () use ($collectionId, $newImageId): void {
-      $status = $this->apiRequest(
+      $status = $this->sendJson(
         'POST',
-        \sprintf('/api/collection/%s/items/%s', $collectionId, $newImageId),
+        \sprintf('/api/feeds/%s/items', $collectionId),
         $this->ownerToken,
+        ['resourceIds' => [$newImageId]],
       );
       self::assertContains($status, [200, 201, 204], (string) $this->client->getResponse()->getContent());
     });

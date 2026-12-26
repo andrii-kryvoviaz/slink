@@ -194,6 +194,6 @@ final class UploadContext {
    * @throws DateTimeException
    */
   public function attributes(): MediaAttributes {
-    return MediaAttributes::create($this->key()->toString(), $this->description ?? '', $this->isPublic);
+    return MediaAttributes::create($this->key()->toString(), $this->description ?? '');
   }
 }

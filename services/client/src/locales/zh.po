@@ -1051,6 +1051,7 @@ msgid "Licensed under <0/>"
 msgstr "基于 <0/> 许可"
 
 #: src/feature/Image/Placeholder/ImagePlaceholder.svelte
+#: src/feature/Image/PostViewer/PostViewer.svelte
 msgid "Image unavailable"
 msgstr "图片不可用"
 
@@ -1915,10 +1916,6 @@ msgstr "清除"
 #: src/feature/Layout/DemoBadge/DemoBadge.svelte
 msgid "DEMO"
 msgstr "演示"
-
-#: src/feature/Tag/ImageTagList/ImageTagList.svelte
-msgid "No tags assigned to this image."
-msgstr "这张图片还没有分配任何标签。"
 
 #: src/routes/collections/+page.svelte
 msgid "No collections yet"

@@ -35,14 +35,23 @@ const flags = z
 
 const size = z.int().positive();
 
-function table(
+function table<Column extends string>(
   pageSize: number,
-  columns: Record<string, boolean>,
+  columns: Record<Column, boolean>,
   validation = size,
+  renamed: Record<string, NoInfer<Column>> = {},
 ) {
   return section({
     pageSize: validation.catch(pageSize),
-    columnVisibility: flags.transform((values) => ({ ...columns, ...values })),
+    columnVisibility: flags.transform((values) => {
+      const visibility: Record<string, boolean> = { ...columns };
+      for (const [key, value] of Object.entries(values)) {
+        const current = renamed[key];
+        if (current === undefined) visibility[key] = value;
+        else visibility[current] = values[current] ?? value;
+      }
+      return visibility;
+    }),
   });
 }
 
@@ -68,10 +77,11 @@ const schema = z.object({
       limits.compact,
       {
         name: true,
-        imageCount: true,
+        resourceCount: true,
         children: true,
       },
       size.max(limits.tags),
+      { imageCount: 'resourceCount' },
     ),
     history: table(limits.standard, {
       fileName: true,

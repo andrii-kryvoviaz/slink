@@ -22,8 +22,8 @@ final class MediaSubtypeTest extends HttpTestCase {
   }
 
   #[Test]
-  #[TestWith(['image', 'owner'])]
-  #[TestWith(['admin/image', 'admin'])]
+  #[TestWith(['media', 'owner'])]
+  #[TestWith(['admin/media', 'admin'])]
   public function anotherKindOfMediaIsEdited(string $route, string $actor): void {
     $this->bootParties();
     $id = $this->reel();
@@ -43,7 +43,7 @@ final class MediaSubtypeTest extends HttpTestCase {
     $this->bootParties();
     $id = $this->reel();
 
-    $this->succeed('PATCH', '/api/image/' . $id, $this->ownerToken, ['description' => null, 'license' => 'cc-by']);
+    $this->succeed('PATCH', '/api/media/' . $id, $this->ownerToken, ['description' => null, 'license' => 'cc-by']);
 
     self::assertSame('cc-by', $this->column($id, 'license'));
   }
@@ -54,7 +54,7 @@ final class MediaSubtypeTest extends HttpTestCase {
     $id = $this->reel();
     $added = $this->tag('added');
 
-    $this->succeed('POST', \sprintf('/api/images/%s/tags/%s', $id, $added), $this->ownerToken);
+    $this->succeed('POST', \sprintf('/api/media/%s/tags/%s', $id, $added), $this->ownerToken);
 
     self::assertContains($added, $this->database()->fetchFirstColumn('SELECT tag_id FROM resource_tag WHERE resource_id = ?', [$id]));
   }
@@ -65,7 +65,7 @@ final class MediaSubtypeTest extends HttpTestCase {
     $id = $this->reel();
     $added = $this->tag('added');
 
-    $this->succeed('PUT', '/api/images/batch', $this->ownerToken, ['assignments' => [$id => ['tagIds' => [$added]]]]);
+    $this->succeed('PUT', '/api/media/batch', $this->ownerToken, ['assignments' => [$id => ['tagIds' => [$added]]]]);
 
     self::assertSame(
       [$added],

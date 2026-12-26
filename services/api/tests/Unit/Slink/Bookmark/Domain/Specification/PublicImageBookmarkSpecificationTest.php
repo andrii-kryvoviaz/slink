@@ -25,7 +25,7 @@ final class PublicImageBookmarkSpecificationTest extends TestCase {
   private function specification(bool $isPublic): PublicImageBookmarkSpecification {
     $image = $this->createStub(MediaView::class);
     $image->method('resource')->willReturn(self::resourceFor(ResourceType::Image, ID::generate()));
-    $image->method('getAttributes')->willReturn(MediaAttributes::create('photo.png', 'a photo', !$isPublic));
+    $image->method('getAttributes')->willReturn(MediaAttributes::create('photo.png', 'a photo'));
 
     $repository = $this->createStub(ImageRepositoryInterface::class);
     $repository->method('oneById')->willReturn($image);

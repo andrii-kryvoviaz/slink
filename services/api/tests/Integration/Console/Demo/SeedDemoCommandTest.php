@@ -348,7 +348,7 @@ final class SeedDemoCommandTest extends HttpTestCase {
     $alice = $this->users()->oneByUsername(Username::fromString('alice'));
     $aliceImage = $this->images()->findBySha1Hash(\sha1($this->alicePicture), ID::fromString($alice->getUuid()));
     self::assertNotNull($aliceImage);
-    self::assertTrue($aliceImage->getAttributes()->isPublic());
+    self::assertTrue($this->isListed($aliceImage->getUuid()));
     self::assertTrue($this->bookmarks()->isBookmarkedByUser($aliceImage->getUuid(), $userId->toString()));
   }
 

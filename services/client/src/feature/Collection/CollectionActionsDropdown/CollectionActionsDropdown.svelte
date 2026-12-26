@@ -13,7 +13,7 @@
   import Icon from '@iconify/svelte';
 
   import type { CreateCollectionRequest } from '@slink/api/Resources/CollectionResource';
-  import type { CollectionResponse } from '@slink/api/Response';
+  import type { CollectionItem } from '@slink/api/Response';
 
   import { use } from '@slink/lib/state';
   import { Confirm } from '@slink/lib/state/core/confirm.svelte';
@@ -23,7 +23,7 @@
   import { toast } from '@slink/utils/ui/toast-sonner.svelte';
 
   interface Props {
-    collection: CollectionResponse;
+    collection: CollectionItem;
   }
 
   let { collection }: Props = $props();
@@ -74,7 +74,7 @@
         </DropdownSimpleItem>
       {:else}
         <CollectionDeletePopover
-          {collection}
+          collection={collection.collection}
           loading={removal.pending}
           deleteImages={removal.option}
           onConfirm={removal.accept}
@@ -99,7 +99,7 @@
         <CreateCollectionForm
           mode="edit"
           initialData={{
-            name: collection.name,
+            name: collection.collection.name,
             description: collection.description ?? '',
           }}
           onSubmit={save}

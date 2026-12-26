@@ -234,7 +234,7 @@ final class ChunkedUploadTest extends HttpTestCase {
     $imageId = (string) $completionData['id'];
     self::assertNotSame('', $imageId);
 
-    self::assertSame(200, $this->apiRequest('GET', \sprintf('/api/image/%s/detail', $imageId), $this->authToken));
+    self::assertSame(200, $this->apiRequest('GET', \sprintf('/api/media/%s', $imageId), $this->authToken));
   }
 
   #[Test]
@@ -305,7 +305,7 @@ final class ChunkedUploadTest extends HttpTestCase {
     self::assertSame(200, $replayStatus);
     self::assertSame($imageId, $replayData['id']);
 
-    self::assertSame(200, $this->apiRequest('GET', \sprintf('/api/image/%s/detail', $imageId), $this->authToken));
+    self::assertSame(200, $this->apiRequest('GET', \sprintf('/api/media/%s', $imageId), $this->authToken));
   }
 
   #[Test]
@@ -777,7 +777,7 @@ final class ChunkedUploadTest extends HttpTestCase {
     self::assertNotSame('', $imageId);
 
     self::assertNotNull($this->chunkStorage()->findCompletedImageId($freshUploadId));
-    self::assertSame(200, $this->apiRequest('GET', \sprintf('/api/image/%s/detail', $imageId), $this->authToken));
+    self::assertSame(200, $this->apiRequest('GET', \sprintf('/api/media/%s', $imageId), $this->authToken));
   }
 
   private function chunkDir(): string {

@@ -7,11 +7,14 @@ namespace Tests\Unit\UI\Http\Rest\Controller\Tag;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Slink\Media\Application\Command\TagMedia\TagMediaCommand;
+use Slink\Resource\Domain\Taggable;
 use Slink\Shared\Application\Command\CommandBusInterface;
 use Slink\User\Domain\Contracts\UserInterface;
+use Tests\Unit\UI\Http\Rest\Controller\Subjects;
 use UI\Http\Rest\Controller\Tag\TagImageController;
 
 final class TagImageControllerTest extends TestCase {
+  use Subjects;
 
   #[Test]
   public function itCreatesTagMediaCommandWithCorrectIds(): void {
@@ -39,7 +42,7 @@ final class TagImageControllerTest extends TestCase {
 
     $property->setValue($controller, $commandBus);
 
-    $response = $controller('image-789', 'tag-abc', $user);
+    $response = $controller($this->subject(Taggable::class, 'image-789'), 'tag-abc', $user);
 
     $this->assertEquals(204, $response->getStatusCode());
   }

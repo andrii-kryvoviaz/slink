@@ -52,7 +52,7 @@ final class GetPublicImageContentHandlerTest extends TestCase {
   private function image(string $id, bool $isPublic): MediaView&Stub {
     $image = $this->createStub(MediaView::class);
     $image->method('resource')->willReturn(self::resourceFor(ResourceType::Image, ID::generate()));
-    $image->method('getAttributes')->willReturn(MediaAttributes::create($id, 'description', !$isPublic));
+    $image->method('getAttributes')->willReturn(MediaAttributes::create($id, 'description'));
     $image->method('getMimeType')->willReturn('image/png');
     $image->method('getFileName')->willReturn("{$id}.png");
 

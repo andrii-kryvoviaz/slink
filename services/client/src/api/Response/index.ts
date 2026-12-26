@@ -3,7 +3,6 @@ export * from './Analytics/UserAnalyticsResponse';
 export * from './Auth/LoginResponse';
 export * from './Auth/SignupResponse';
 export * from './Bookmark/BookmarkResponse';
-export * from './Collection/CollectionResponse';
 export * from './Comment/CommentResponse';
 export * from './Common/ListingMetadata';
 export * from './Feed/FeedResponse';

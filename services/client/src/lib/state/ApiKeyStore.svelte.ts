@@ -7,6 +7,7 @@ import type {
   CreateApiKeyRequest,
   CreateApiKeyResponse,
 } from '@slink/api/Resources/ApiKeyResource';
+import type { Moment } from '@slink/api/Response/Common/Fields';
 
 import { close, use } from '@slink/lib/state';
 import { mutation } from '@slink/lib/state/core/mutation.svelte';
@@ -14,6 +15,7 @@ import { failure, ignore, key, success } from '@slink/lib/state/core/operation';
 import { resource } from '@slink/lib/state/core/resource.svelte';
 import { messages } from '@slink/lib/utils/i18n/messages/toast.language';
 
+import { stamp } from '@slink/utils/date.svelte';
 import { toast } from '@slink/utils/ui/toast-sonner.svelte';
 
 type Change = (keys: ApiKeyResponse[]) => ApiKeyResponse[];
@@ -27,19 +29,21 @@ export class Keys {
     ApiClient.apiKey.createApiKey(data),
   ).pipe(
     key((data) => data),
-    success((created, data) =>
-      this.apply((keys) => [
+    success((created, data) => {
+      let expiresAt: Moment | null = null;
+      if (data.expiresAt) expiresAt = stamp(new Date(data.expiresAt));
+      return this.apply((keys) => [
         {
           id: created.keyId,
           name: created.name,
-          createdAt: new Date().toISOString(),
-          expiresAt: data.expiresAt ?? null,
+          createdAt: stamp(new Date()),
+          expiresAt,
           lastUsedAt: null,
           isExpired: false,
         },
         ...keys.filter((item) => item.id !== created.keyId),
-      ]),
-    ),
+      ]);
+    }),
   );
   readonly revoke = mutation((id: string) =>
     ApiClient.apiKey.revokeApiKey(id),

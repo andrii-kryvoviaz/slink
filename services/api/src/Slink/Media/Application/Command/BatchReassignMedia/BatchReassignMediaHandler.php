@@ -8,9 +8,12 @@ use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\OptimisticLockException;
 use Doctrine\Persistence\ManagerRegistry;
+use Psr\Log\LoggerInterface;
 use Slink\Media\Application\Command\BatchReassignMedia\Operation\BatchReassignOperationInterface;
 use Slink\Media\Domain\Repository\MediaStoreRepositoryInterface;
 use Slink\Resource\Domain\Enum\ResourceAccess;
+use Slink\Shared\Application\Batch\Outcome;
+use Slink\Shared\Application\Batch\Reason;
 use Slink\Shared\Application\Command\CommandHandlerInterface;
 use Slink\Shared\Domain\Exception\ForbiddenException;
 use Slink\Shared\Domain\ValueObject\ID;
@@ -28,15 +31,13 @@ final readonly class BatchReassignMediaHandler implements CommandHandlerInterfac
     #[AutowireIterator('batch_reassign.operation')]
     private iterable $operations,
     private AuthorizationCheckerInterface $access,
+    private LoggerInterface $logger,
   ) {}
 
-  /**
-   * @return array{processed: array<string>, failed: array<array{id: string, reason: string}>}
-   */
   public function __invoke(
     BatchReassignMediaCommand $command,
     string $userId,
-  ): array {
+  ): Outcome {
     $userID = ID::fromString($userId);
     $processed = [];
     $failed = [];
@@ -65,16 +66,19 @@ final readonly class BatchReassignMediaHandler implements CommandHandlerInterfac
       } catch (OptimisticLockException|UniqueConstraintViolationException $e) {
         throw $e;
       } catch (\Throwable $e) {
-        $failed[] = ['id' => $mediaId, 'reason' => $e->getMessage()];
+        $reason = Reason::of($e);
+
+        if ($reason === Reason::Failed) {
+          $this->logger->error('Failed to reassign an image of a batch', ['id' => $mediaId, 'exception' => $e]);
+        }
+
+        $failed[$mediaId] = $reason;
 
         $this->recoverEntityManager();
       }
     }
 
-    return [
-      'processed' => $processed,
-      'failed' => $failed,
-    ];
+    return new Outcome($processed, $failed);
   }
 
   private function recoverEntityManager(): void {

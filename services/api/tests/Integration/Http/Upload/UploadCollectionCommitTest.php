@@ -66,7 +66,7 @@ final class UploadCollectionCommitTest extends HttpTestCase {
   private function upload(string $bytes, array $tagIds, array $collectionIds): int {
     $this->client->request(
       'POST',
-      '/api/upload',
+      '/api/media',
       ['tagIds' => $tagIds, 'collectionIds' => $collectionIds],
       ['image' => $this->fileOf($bytes)],
       ['HTTP_AUTHORIZATION' => 'Bearer ' . $this->ownerToken],

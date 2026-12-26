@@ -61,7 +61,7 @@ test.describe('Explore card copy link', () => {
     const shared = page.waitForResponse(
       (response) =>
         response.request().method() === 'POST' &&
-        response.url().includes(`/api/image/${imageId}/share`) &&
+        response.url().includes(`/api/media/${imageId}/shares`) &&
         response.ok(),
     );
     const published = page.waitForResponse(

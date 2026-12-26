@@ -33,7 +33,7 @@ final class FeedSharingTest extends HttpTestCase {
   }
 
   private function url(string $imageId): string {
-    return \sprintf('/api/image/collection/%s/items/%s.png', $this->collection, $imageId);
+    return \sprintf('/api/media/collection/%s/items/%s.png', $this->collection, $imageId);
   }
 
   #[Test]

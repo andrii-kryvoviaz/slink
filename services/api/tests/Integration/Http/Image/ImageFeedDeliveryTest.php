@@ -76,7 +76,7 @@ final class ImageFeedDeliveryTest extends HttpTestCase {
     $this->change($imageId, true);
     $this->consumeOne();
     $this->assertPublished('resource_added', $imageId);
-    self::assertContains($this->apiRequest('DELETE', '/api/image/' . $imageId, $this->token), [200, 204]);
+    self::assertContains($this->apiRequest('DELETE', '/api/media/' . $imageId, $this->token), [200, 204]);
     $this->consumeOne();
     $this->assertPublished('resource_removed', $imageId);
   }
@@ -85,7 +85,7 @@ final class ImageFeedDeliveryTest extends HttpTestCase {
   public function privateWritesDoNotQueuePublicNotifications(): void {
     $imageId = $this->uploadImage($this->token, false);
     $this->change($imageId, false, 'private caption');
-    self::assertContains($this->apiRequest('DELETE', '/api/image/' . $imageId, $this->token), [200, 204]);
+    self::assertContains($this->apiRequest('DELETE', '/api/media/' . $imageId, $this->token), [200, 204]);
     self::assertSame(0, $this->pending());
     self::assertSame([], $this->publisher->messages);
   }
@@ -105,7 +105,7 @@ final class ImageFeedDeliveryTest extends HttpTestCase {
     self::assertNotNull($message);
     $resource = $message['data']['resource'];
     self::assertArrayHasKey('url', $resource['media']);
-    self::assertSame('/api/image/public/' . $imageId . '.png', $resource['media']['url']);
+    self::assertSame('/api/media/public/' . $imageId . '.png', $resource['media']['url']);
     self::assertArrayHasKey('createdAt', $resource);
     self::assertSame('image/png', $resource['media']['mimeType']);
     self::assertArrayHasKey('bookmarkCount', $resource);
@@ -207,7 +207,7 @@ final class ImageFeedDeliveryTest extends HttpTestCase {
     self::assertSame(0, $this->visiblePending());
     self::assertSame([], $this->publisher->messages);
     $this->entityManager()->clear();
-    self::assertFalse($this->image($imageId)->getAttributes()->isPublic());
+    self::assertFalse($this->isListed($imageId));
   }
 
   #[Test]
@@ -242,8 +242,8 @@ final class ImageFeedDeliveryTest extends HttpTestCase {
     $connection->executeStatement('CREATE TRIGGER fail_second_feed_update BEFORE UPDATE ON media WHEN NEW.uuid = ' . $connection->quote($secondId) . " BEGIN SELECT RAISE(ABORT, 'injected second update failure'); END");
     $first = $this->image($firstId);
     $second = $this->image($secondId);
-    $first->updateAttributes(MediaAttributes::create($first->getFileName(), 'first update', false));
-    $second->updateAttributes(MediaAttributes::create($second->getFileName(), 'second update', false));
+    $first->updateAttributes(MediaAttributes::create($first->getFileName(), 'first update'));
+    $second->updateAttributes(MediaAttributes::create($second->getFileName(), 'second update'));
     $this->stage($firstId);
     $this->stage($secondId);
     try {
@@ -275,9 +275,9 @@ final class ImageFeedDeliveryTest extends HttpTestCase {
       $connection->beginTransaction();
     }
     try {
-      $status = $this->apiRequest('DELETE', '/api/collection', $this->token,
+      $status = $this->apiRequest('DELETE', \sprintf('/api/collections/%s', $collectionId), $this->token,
         ['CONTENT_TYPE' => 'application/json'],
-        json_encode(['id' => $collectionId, 'deleteImages' => true], JSON_THROW_ON_ERROR),
+        json_encode(['deleteImages' => true], JSON_THROW_ON_ERROR),
       );
       self::assertSame(500, $status);
       $visibleBeforeRollback = $this->visiblePending();
@@ -366,7 +366,7 @@ final class ImageFeedDeliveryTest extends HttpTestCase {
   #[Test]
   public function aBackloggedPublicationCannotExposeAnImageThatWasDeleted(): void {
     $imageId = $this->uploadImage($this->token, true);
-    self::assertContains($this->apiRequest('DELETE', '/api/image/' . $imageId, $this->token), [200, 204]);
+    self::assertContains($this->apiRequest('DELETE', '/api/media/' . $imageId, $this->token), [200, 204]);
     $this->consumeOne();
     $this->assertPublished('resource_removed', $imageId);
     $this->consumeOne();
@@ -478,12 +478,12 @@ final class ImageFeedDeliveryTest extends HttpTestCase {
     $imageId = $this->uploadImage($this->token, true);
     $image = $this->entityManager()->find(MediaView::class, $imageId);
     self::assertNotNull($image);
-    self::assertTrue($image->getAttributes()->isPublic());
+    self::assertTrue($this->isListed($imageId));
     $otherWriter = $this->independentConnection();
     $statement = $otherWriter->prepare('UPDATE media SET description = ? WHERE uuid = ?');
     $statement->execute(['private in another process', $imageId]);
     $otherWriter->prepare('DELETE FROM item WHERE resource_id = ?')->execute([$imageId]);
-    self::assertTrue($image->getAttributes()->isPublic());
+    self::assertNotSame('private in another process', $image->getDescription());
 
     $this->consumeOne();
     $this->assertPublished('resource_removed', $imageId);
@@ -582,7 +582,7 @@ final class ImageFeedDeliveryTest extends HttpTestCase {
   }
 
   private function describe(string $imageId, string $description): void {
-    $status = $this->apiRequest('PATCH', '/api/image/' . $imageId, $this->token,
+    $status = $this->apiRequest('PATCH', '/api/media/' . $imageId, $this->token,
       ['CONTENT_TYPE' => 'application/json'],
       json_encode(['description' => $description], JSON_THROW_ON_ERROR),
     );

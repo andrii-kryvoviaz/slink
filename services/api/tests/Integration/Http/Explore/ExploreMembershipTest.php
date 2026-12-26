@@ -115,9 +115,8 @@ final class ExploreMembershipTest extends AccessTestCase {
       self::assertSame($isPublic, $this->reportedPublic($imageId, $this->ownerToken));
     }
 
-    foreach (['/api/images/history?limit=10', \sprintf('/api/images/by-id?uuid[]=%s&uuid[]=%s', $added, $removed)] as $path) {
-      self::assertEquals($expected, $this->publicFlags($path), $path);
-    }
+    self::assertEquals($expected, $this->publicFlags('/api/media?limit=10'));
+    self::assertEquals([$added => true], $this->publicFlags('/api/feeds/explore/items'));
   }
 
   #[Test]
@@ -133,14 +132,14 @@ final class ExploreMembershipTest extends AccessTestCase {
       self::assertSame($items, $this->exploreItems());
       self::assertSame([$published], $this->exploreList());
       self::assertSame([$published], $this->exploreList($this->ownerToken));
-      self::assertSame(404, $this->sendJson('GET', \sprintf('/api/image/%s/public', $private)));
+      self::assertSame(404, $this->sendJson('GET', \sprintf('/api/media/%s', $private)));
     }
   }
 
   #[Test]
-  #[TestWith(['DELETE', '/api/image/%s', false])]
-  #[TestWith(['DELETE', '/api/admin/image/%s', true])]
-  #[TestWith(['DELETE', '/api/images/batch-delete', false])]
+  #[TestWith(['DELETE', '/api/media/%s', false])]
+  #[TestWith(['DELETE', '/api/admin/media/%s', true])]
+  #[TestWith(['DELETE', '/api/media/batch', false])]
   public function deletingAPublishedImageRemovesItsExploreItem(string $method, string $path, bool $asAdmin): void {
     $kept = $this->uploadImage($this->ownerToken, true);
     $deleted = $this->uploadImage($this->ownerToken, true);
@@ -152,7 +151,7 @@ final class ExploreMembershipTest extends AccessTestCase {
     }
 
     $this->forgetLoadedRows();
-    self::assertContains($this->sendJson($method, \sprintf($path, $deleted), $token, ['imageIds' => [$deleted]]), [200, 204]);
+    self::assertContains($this->sendJson($method, \sprintf($path, $deleted), $token, ['mediaIds' => [$deleted]]), [200, 204]);
 
     self::assertSame([$kept], $this->explored());
     self::assertSame([$kept], $this->exploreList());
@@ -172,7 +171,7 @@ final class ExploreMembershipTest extends AccessTestCase {
     $this->forgetLoadedRows();
 
     if ($uploader === 'guest') {
-      $this->client->request('POST', '/api/upload', $fields, ['image' => $this->sampleImage()]);
+      $this->client->request('POST', '/api/media', $fields, ['image' => $this->sampleImage()]);
     } elseif ($uploader === 'external') {
       $this->uploadImageWithFields($this->createApiKey($this->ownerToken)['key'], $fields, '/api/external/upload');
     } else {
@@ -208,12 +207,16 @@ final class ExploreMembershipTest extends AccessTestCase {
   private function publicFlags(string $path): array {
     $this->forgetLoadedRows();
     self::assertSame(200, $this->sendJson('GET', $path, $this->ownerToken));
-    /** @var list<array{id: string, attributes: array{isPublic: bool}}> $rows */
+    /** @var list<array{id: string, isPublic: bool}|array{resource: array{id: string, isPublic: bool}}> $rows */
     $rows = $this->responsePayload()['data'];
     $flags = [];
 
     foreach ($rows as $row) {
-      $flags[$row['id']] = $row['attributes']['isPublic'];
+      if (\array_key_exists('resource', $row)) {
+        $flags[$row['resource']['id']] = $row['resource']['isPublic'];
+      } else {
+        $flags[$row['id']] = $row['isPublic'];
+      }
     }
 
     return $flags;

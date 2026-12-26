@@ -278,7 +278,7 @@ test.describe('Explore viewer modal', () => {
     await beforeMount(page, ownerFeedUrl, async () => {
       const second = explorePage.feedItems.nth(1);
       const src = await second
-        .locator('img[src*="/image/"]')
+        .locator('img[src*="/media/"]')
         .getAttribute('src');
       const id = imageIds.find((image) => src?.includes(image));
       if (!id) throw new Error('Expected the second server-rendered image');

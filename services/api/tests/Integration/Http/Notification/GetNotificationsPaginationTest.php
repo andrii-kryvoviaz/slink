@@ -22,7 +22,7 @@ final class GetNotificationsPaginationTest extends HttpTestCase {
       $readerToken = $this->login(\sprintf('reader%02d', $i), self::PASSWORD);
 
       self::assertContains(
-        $this->apiRequest('POST', \sprintf('/api/image/%s/bookmark', $imageId), $readerToken),
+        $this->apiRequest('POST', \sprintf('/api/media/%s/bookmark', $imageId), $readerToken),
         [200, 201, 204],
         \sprintf('Reader %d failed to bookmark.', $i),
       );

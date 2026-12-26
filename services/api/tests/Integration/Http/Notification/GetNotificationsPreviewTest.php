@@ -32,7 +32,7 @@ final class GetNotificationsPreviewTest extends HttpTestCase {
   private function uploadPhoto(): string {
     $this->client->request(
       'POST',
-      '/api/upload',
+      '/api/media',
       ['isPublic' => 'true'],
       ['image' => $this->uploadedImage('jpeg', $this->imageBytes('jpeg', 400, 300))],
       ['HTTP_AUTHORIZATION' => 'Bearer ' . $this->ownerToken],
@@ -62,9 +62,9 @@ final class GetNotificationsPreviewTest extends HttpTestCase {
   }
 
   private function views(): int {
-    self::assertSame(200, $this->apiRequest('GET', \sprintf('/api/image/%s/detail', $this->imageId), $this->ownerToken));
+    self::assertSame(200, $this->apiRequest('GET', \sprintf('/api/media/%s', $this->imageId), $this->ownerToken));
 
-    return $this->responsePayload()['data']['views'];
+    return $this->responsePayload()['views'];
   }
 
   private function hideImage(): void {
@@ -78,7 +78,7 @@ final class GetNotificationsPreviewTest extends HttpTestCase {
     $previewUrl = $this->fetchReference('comment', $this->ownerToken)['previewUrl'];
 
     self::assertIsString($previewUrl);
-    self::assertStringStartsWith(\sprintf('/image/%s.webp?width=80&height=80&crop=1&s=', $this->imageId), $previewUrl);
+    self::assertStringStartsWith(\sprintf('/media/%s.webp?width=80&height=80&crop=1&s=', $this->imageId), $previewUrl);
     self::assertSame(200, $this->apiRequest('GET', '/api' . $previewUrl, $this->ownerToken));
     self::assertSame('image/webp', $this->client->getResponse()->headers->get('Content-Type'));
   }
@@ -90,8 +90,8 @@ final class GetNotificationsPreviewTest extends HttpTestCase {
     $previewUrl = $this->fetchReference('comment_reply', $this->commenterToken)['previewUrl'];
 
     self::assertIsString($previewUrl);
-    self::assertSame(200, $this->apiRequest('GET', $previewUrl, $this->commenterToken));
 
+    self::assertSame(200, $this->apiRequest('GET', $previewUrl, $this->commenterToken));
     $thumbnail = VipsImage::newFromBuffer((string) $this->client->getResponse()->getContent());
     self::assertSame(['views' => 0, 'width' => 80, 'height' => 80], [
       'views' => $this->views(),

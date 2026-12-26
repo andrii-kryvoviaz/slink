@@ -33,7 +33,7 @@ final class BookmarkAccessContractTest extends HttpTestCase {
   }
 
   private function path(string $suffix): string {
-    return \sprintf('/api/image/%s/%s', $this->image, $suffix);
+    return \sprintf('/api/media/%s/%s', $this->image, $suffix);
   }
 
   #[Test]
@@ -66,16 +66,6 @@ final class BookmarkAccessContractTest extends HttpTestCase {
     $this->bootImage();
 
     self::assertSame(401, $this->sendJson($method, $this->path('bookmark')));
-  }
-
-  #[Test]
-  public function existsAnswersForTheCallersBookmarksOnly(): void {
-    $this->bootImage();
-    self::assertSame(201, $this->sendJson('POST', $this->path('bookmark'), $this->nonOwnerToken));
-
-    self::assertSame(['exists' => true], $this->read('/api/bookmarks/exists', $this->nonOwnerToken));
-    self::assertSame(['exists' => false], $this->read('/api/bookmarks/exists', $this->ownerToken));
-    self::assertSame(401, $this->sendJson('GET', '/api/bookmarks/exists'));
   }
 
   #[Test]

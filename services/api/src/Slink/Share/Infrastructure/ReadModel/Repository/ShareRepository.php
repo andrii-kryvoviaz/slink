@@ -50,10 +50,25 @@ final class ShareRepository extends AbstractRepository implements ShareRepositor
   #[Override]
   public function findByTargetPath(TargetPath $targetPath): ?ShareView {
     return $this->createQueryBuilder('s')
-      ->where('s.targetUrl = :targetUrl')
-      ->setParameter('targetUrl', $targetPath->toString())
+      ->where('s.targetUrl IN (:targetUrls)')
+      ->setParameter('targetUrls', $this->targetForms($targetPath->toString()))
       ->getQuery()
       ->getOneOrNullResult();
+  }
+
+  /**
+   * @return list<string>
+   */
+  private function targetForms(string $path): array {
+    if (str_starts_with($path, '/media/')) {
+      return [$path, '/image/' . substr($path, strlen('/media/'))];
+    }
+
+    if (str_starts_with($path, '/image/')) {
+      return [$path, '/media/' . substr($path, strlen('/image/'))];
+    }
+
+    return [$path];
   }
 
   #[Override]
@@ -122,15 +137,6 @@ final class ShareRepository extends AbstractRepository implements ShareRepositor
     return (int) $qb->getQuery()->getSingleScalarResult();
   }
 
-  #[Override]
-  public function existsByFilter(ShareListFilter $filter): bool {
-    $qb = $this->buildShareListQuery($filter)
-      ->select('1')
-      ->setMaxResults(1);
-
-    return (bool) $qb->getQuery()->getOneOrNullResult();
-  }
-
   private function buildShareListQuery(ShareListFilter $filter): QueryBuilder {
     $qb = $this->getEntityManager()
       ->createQueryBuilder()
@@ -148,11 +154,6 @@ final class ShareRepository extends AbstractRepository implements ShareRepositor
     if ($shareableId = $filter->getShareableId()) {
       $qb->andWhere('IDENTITY(s.resource) = :shareableId')
         ->setParameter('shareableId', $shareableId);
-
-      if ($shareableType = $filter->getShareableType()) {
-        $qb->andWhere('res.type = :shareableType')
-          ->setParameter('shareableType', $shareableType);
-      }
     }
 
     if ($userId = $filter->getUserId()) {

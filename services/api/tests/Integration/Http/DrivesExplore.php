@@ -76,19 +76,17 @@ trait DrivesExplore {
    */
   private function exploreList(?string $token = null): array {
     $this->explore();
-    self::assertSame(200, $this->sendJson('GET', '/api/images?limit=50', $token));
-    /** @var list<array{id: string}> $rows */
+    self::assertSame(200, $this->sendJson('GET', '/api/feeds/explore/items?limit=50', $token));
+    /** @var list<array{resource: array{id: string}}> $rows */
     $rows = $this->responsePayload()['data'];
 
-    return \array_column($rows, 'id');
+    return \array_column(\array_column($rows, 'resource'), 'id');
   }
 
   private function reportedPublic(string $imageId, string $token): mixed {
     $this->explore();
-    self::assertSame(200, $this->sendJson('GET', \sprintf('/api/image/%s/detail', $imageId), $token));
-    /** @var array<string, mixed> $detail */
-    $detail = $this->responsePayload()['data'];
+    self::assertSame(200, $this->sendJson('GET', \sprintf('/api/media/%s', $imageId), $token));
 
-    return $detail['isPublic'] ?? null;
+    return $this->responsePayload()['isPublic'] ?? null;
   }
 }

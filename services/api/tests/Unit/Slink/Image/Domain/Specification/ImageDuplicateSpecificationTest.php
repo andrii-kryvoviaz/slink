@@ -128,7 +128,7 @@ final class ImageDuplicateSpecificationTest extends TestCase {
   }
 
   private function createMockImageView(ID $userId, string $sha1Hash): MediaView {
-    $attributes = MediaAttributes::create('existing.jpg', 'Existing image', true);
+    $attributes = MediaAttributes::create('existing.jpg', 'Existing image');
 
     $view = $this->createStub(MediaView::class);
     $view->method('getUuid')->willReturn($userId->toString());

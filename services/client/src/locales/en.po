@@ -1051,6 +1051,7 @@ msgid "Licensed under <0/>"
 msgstr "Licensed under <0/>"
 
 #: src/feature/Image/Placeholder/ImagePlaceholder.svelte
+#: src/feature/Image/PostViewer/PostViewer.svelte
 msgid "Image unavailable"
 msgstr "Image unavailable"
 
@@ -1915,10 +1916,6 @@ msgstr "Clear"
 #: src/feature/Layout/DemoBadge/DemoBadge.svelte
 msgid "DEMO"
 msgstr "DEMO"
-
-#: src/feature/Tag/ImageTagList/ImageTagList.svelte
-msgid "No tags assigned to this image."
-msgstr "No tags assigned to this image."
 
 #: src/routes/collections/+page.svelte
 msgid "No collections yet"

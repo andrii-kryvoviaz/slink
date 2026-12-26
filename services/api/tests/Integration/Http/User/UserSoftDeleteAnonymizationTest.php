@@ -70,13 +70,13 @@ final class UserSoftDeleteAnonymizationTest extends HttpTestCase {
    * @return array<int, string>
    */
   private function listExploreImageIds(): array {
-    $status = $this->apiRequest('GET', '/api/images?limit=50');
+    $status = $this->apiRequest('GET', '/api/feeds/explore/items?limit=50');
     self::assertSame(200, $status, 'Image list failed: ' . (string) $this->client->getResponse()->getContent());
 
-    /** @var array{data: array<int, array{id: string}>} $payload */
+    /** @var array{data: array<int, array{resource: array{id: string}}>} $payload */
     $payload = \json_decode((string) $this->client->getResponse()->getContent(), true, 512, JSON_THROW_ON_ERROR);
 
-    return \array_map(static fn(array $row): string => $row['id'], $payload['data']);
+    return \array_map(static fn(array $row): string => $row['resource']['id'], $payload['data']);
   }
 
   private function assertDisplayNameAlreadyExistsResponse(): void {
@@ -321,13 +321,13 @@ final class UserSoftDeleteAnonymizationTest extends HttpTestCase {
     $this->publishShare($memberToken, $collectionShare);
 
     self::assertSame(200, $this->apiRequest('GET', \sprintf('/api/image/%s.png', $memberImage)));
-    self::assertSame(200, $this->apiRequest('GET', \sprintf('/api/collection/%s', $memberCollection)));
+    self::assertSame(200, $this->apiRequest('GET', \sprintf('/api/collections/%s', $memberCollection)));
     self::assertContains($memberImage, $this->listExploreImageIds());
 
     $this->softDelete($adminToken, $memberId);
 
     self::assertSame(200, $this->apiRequest('GET', \sprintf('/api/image/%s.png', $memberImage)));
-    self::assertSame(200, $this->apiRequest('GET', \sprintf('/api/collection/%s', $memberCollection)));
+    self::assertSame(200, $this->apiRequest('GET', \sprintf('/api/collections/%s', $memberCollection)));
     self::assertNotContains($memberImage, $this->listExploreImageIds());
   }
 

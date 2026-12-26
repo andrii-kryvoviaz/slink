@@ -49,8 +49,18 @@ final class RequestArgumentSubscriber implements EventSubscriberInterface {
       $typeReflection = new \ReflectionClass($type);
       $constructor = $typeReflection->getConstructor();
       $typeProperties = $constructor?->getParameters() ?? [];
+      $pathParameters = [];
+
+      if ($argument instanceof MapRequestPayload) {
+        $pathParameters = $request->attributes->all('_route_params');
+      }
       
       foreach ($typeProperties as $typeProperty) {
+        if (isset($pathParameters[$typeProperty->getName()])) {
+          $request->{$method}->set($typeProperty->getName(), $pathParameters[$typeProperty->getName()]);
+          continue;
+        }
+
         if (!$request->{$method}->has($typeProperty->getName())) {
           $defaultValue = $typeProperty->isDefaultValueAvailable() ? $typeProperty->getDefaultValue() : null;
           

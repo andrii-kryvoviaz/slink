@@ -77,18 +77,6 @@ class NotificationView extends AbstractView {
   }
 
   /**
-   * @return array{formattedDate: string, timestamp: int}
-   */
-  #[Groups(['public'])]
-  #[SerializedName('createdAt')]
-  public function getCreatedAtFormatted(): array {
-    return [
-      'formattedDate' => $this->createdAt->format('Y-m-d H:i:s'),
-      'timestamp' => $this->createdAt->getTimestamp(),
-    ];
-  }
-
-  /**
    * @return array<string, string>|null
    */
   #[Groups(['public'])]
@@ -165,6 +153,7 @@ class NotificationView extends AbstractView {
     return $this->actor;
   }
 
+  #[Groups(['public'])]
   public function getCreatedAt(): DateTime {
     return $this->createdAt;
   }

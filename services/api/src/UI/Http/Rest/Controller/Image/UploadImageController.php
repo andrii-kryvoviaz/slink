@@ -17,7 +17,7 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 use UI\Http\Rest\Response\ApiResponse;
 
 #[AsController]
-#[Route(path: '/upload', name: 'upload_image', methods: ['POST', 'PUT'])]
+#[Route(path: '/media', name: 'upload_media', methods: ['POST'])]
 #[IsGranted(GuestAccessVoter::GUEST_UPLOAD_ALLOWED)]
 final class UploadImageController {
   use CommandTrait;
@@ -32,7 +32,7 @@ final class UploadImageController {
 
     return ApiResponse::created(
       $command->getId()->toString(),
-      $user !== null ? "image/{$command->getId()}/detail" : null,
+      $user !== null ? "media/{$command->getId()}" : null,
     );
   }
 }

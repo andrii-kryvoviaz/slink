@@ -54,8 +54,8 @@ final class Share implements CursorAwareInterface {
   }
 
   #[Groups(['public'])]
-  public ?string $expiresAt {
-    get => $this->view->getExpiresAt()?->toString();
+  public ?DateTime $expiresAt {
+    get => $this->view->getExpiresAt();
   }
 
   #[Groups(['public'])]
@@ -72,8 +72,8 @@ final class Share implements CursorAwareInterface {
   }
 
   #[Groups(['public'])]
-  public string $createdAt {
-    get => $this->view->getCreatedAt()->toString();
+  public DateTime $createdAt {
+    get => $this->view->getCreatedAt();
   }
 
   /** @var array{id: string, name: string, previewUrl: ?string, width?: int, height?: int, format?: string} */

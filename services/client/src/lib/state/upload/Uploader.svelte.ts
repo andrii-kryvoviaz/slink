@@ -1,5 +1,5 @@
 import type { Tag } from '@slink/api/Resources/TagResource';
-import type { CollectionResponse } from '@slink/api/Response';
+import type { CollectionItem } from '@slink/api/Response';
 
 import { use } from '@slink/lib/state';
 import { mutation } from '@slink/lib/state/core/mutation.svelte';
@@ -16,7 +16,7 @@ import { routes } from '@slink/utils/url';
 
 export type Target =
   | { kind: 'none' }
-  | { kind: 'available'; id: string; collection: CollectionResponse }
+  | { kind: 'available'; id: string; collection: CollectionItem }
   | { kind: 'unavailable'; id: string };
 
 export interface Input {
@@ -39,18 +39,18 @@ export class Uploader {
   private created: Collection | null = $state(null);
   readonly target: Target;
   tags: Tag[] = $state([]);
-  collections: CollectionResponse[] = $state([]);
+  collections: CollectionItem[] = $state([]);
 
   private readonly create = mutation(
     async ({ name, batch }: { name: string; batch: Batch }, { signal }) => {
       signal.throwIfAborted();
       const ids = batch.ids;
-      const collection = await this.catalog.create({
+      const { id, collection } = await this.catalog.create({
         name: name.trim() || 'Unnamed',
       });
-      if (this.batch === batch)
-        this.created = { id: collection.id, name: collection.name };
-      await this.assign(collection, ids, batch);
+      const created = { id, name: collection.name };
+      if (this.batch === batch) this.created = created;
+      await this.assign(created, ids, batch);
       if (this.batch !== batch) return null;
       return this.created;
     },

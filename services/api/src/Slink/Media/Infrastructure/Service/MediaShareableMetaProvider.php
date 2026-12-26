@@ -26,7 +26,7 @@ final readonly class MediaShareableMetaProvider implements ShareableMetaProvider
   }
 
   public function targetPath(string $id): TargetPath {
-    return TargetPath::fromString('/image/' . $id);
+    return TargetPath::fromString('/media/' . $id);
   }
 
   public function autoPublish(): bool {

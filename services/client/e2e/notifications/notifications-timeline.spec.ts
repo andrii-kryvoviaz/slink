@@ -1055,8 +1055,8 @@ test.describe('Notifications parent comment quote', () => {
   test('drops the quote once the parent comment is deleted', async ({
     signIn,
   }) => {
-    const { owner, ownerApi, parentId } = await seedQuotedReply();
-    await ownerApi.content.deleteComment(parentId);
+    const { owner, ownerApi, imageId, parentId } = await seedQuotedReply();
+    await ownerApi.content.deleteComment(imageId, parentId);
 
     await withTimelinePage(signIn, owner, async (notificationsPage) => {
       const replyEntry = notificationsPage.entryByText(

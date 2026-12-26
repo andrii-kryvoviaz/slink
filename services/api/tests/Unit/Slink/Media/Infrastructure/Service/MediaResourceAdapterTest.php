@@ -25,7 +25,7 @@ final class MediaResourceAdapterTest extends TestCase {
     $image = new MediaView(
       $id,
       new ResourceView($id, ResourceType::Image, null, 0, DateTime::fromString('2021-02-03 04:05:06')),
-      MediaAttributes::create('stored.png', 'Stored', true),
+      MediaAttributes::create('stored.png', 'Stored'),
     );
     $images = $this->createStub(ImageRepositoryInterface::class);
     $images->method('findByIds')->willReturn([$image]);
@@ -33,7 +33,7 @@ final class MediaResourceAdapterTest extends TestCase {
     self::assertSame([
       $id => [
         'title' => 'stored.png',
-        'cover' => '/image/stored.png',
+        'cover' => '/media/stored.png',
         'link' => '/info/' . $id,
       ],
     ], new MediaResourceAdapter($images, $this->createStub(ImageStoreRepositoryInterface::class))->resolve([$id]));

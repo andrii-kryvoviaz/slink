@@ -41,9 +41,36 @@ function resolveUrl(origin: string, location: string): string {
   return location;
 }
 
-export const load: PageServerLoad = async ({ params, fetch, url }) => {
+async function opens(
+  result: ResolveResult,
+  origin: string,
+  api: App.Locals['api'],
+): Promise<boolean> {
+  if (result.kind === 'unavailable') {
+    return false;
+  }
+
+  const { pathname } = new URL(resolveUrl(origin, result.location));
+  const [, id] = pathname.match(/^\/collection\/([^/]+)$/) ?? [];
+  if (!id) {
+    return false;
+  }
+
+  try {
+    await api.collection.getById(id);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export const load: PageServerLoad = async ({ params, fetch, url, locals }) => {
   const apiUrl = API_URL || 'http://localhost:8080';
   const result = await resolveShortCode(params.code, apiUrl, fetch);
+
+  if (locals.gateway.gated && !(await opens(result, url.origin, locals.api))) {
+    await locals.gateway.redirect(url.pathname + url.search);
+  }
 
   if (result.kind === 'unavailable') {
     return {

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace UI\Http\Rest\Controller\Image;
 
 use Slink\Media\Application\Command\BatchReassignMedia\BatchReassignMediaCommand;
+use Slink\Shared\Application\Batch\Outcome;
 use Slink\Shared\Application\Command\CommandTrait;
 use Slink\User\Infrastructure\Auth\JwtUser;
 use Symfony\Component\HttpKernel\Attribute\AsController;
@@ -15,7 +16,7 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 use UI\Http\Rest\Response\ApiResponse;
 
 #[AsController]
-#[Route(path: '/images/batch', name: 'batch_reassign_images', methods: ['PUT'])]
+#[Route(path: '/media/batch', name: 'batch_reassign_media', methods: ['PUT'])]
 #[IsGranted('IS_AUTHENTICATED_FULLY')]
 final class BatchReassignImagesController {
   use CommandTrait;
@@ -24,10 +25,11 @@ final class BatchReassignImagesController {
     #[MapRequestPayload] BatchReassignMediaCommand $command,
     #[CurrentUser] JwtUser $user,
   ): ApiResponse {
-    $result = $this->handleSync($command->withContext([
+    /** @var Outcome $outcome */
+    $outcome = $this->handleSync($command->withContext([
       'userId' => $user->getIdentifier(),
     ]));
 
-    return ApiResponse::fromPayload($result);
+    return ApiResponse::fromPayload($outcome->toArray());
   }
 }

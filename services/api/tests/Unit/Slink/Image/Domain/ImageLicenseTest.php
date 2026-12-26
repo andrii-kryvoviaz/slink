@@ -19,7 +19,7 @@ final class ImageLicenseTest extends TestCase {
     public function itCreatesImageWithLicense(): void {
         $id = ID::generate();
         $userId = ID::generate();
-        $attributes = MediaAttributes::create('test.jpg', '', true);
+        $attributes = MediaAttributes::create('test.jpg', '');
         $metadata = new MediaMetadata(1024, 'image/jpeg', new Image(800, 600));
         $license = License::CC_BY;
 
@@ -57,7 +57,7 @@ final class ImageLicenseTest extends TestCase {
     private function createTestImage(?License $initialLicense = null): Media {
         $id = ID::generate();
         $userId = ID::generate();
-        $attributes = MediaAttributes::create('test.jpg', '', true);
+        $attributes = MediaAttributes::create('test.jpg', '');
         $metadata = new MediaMetadata(1024, 'image/jpeg', new Image(800, 600));
 
         $image = Media::create($id, $userId, $attributes, $metadata, $initialLicense);

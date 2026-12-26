@@ -67,7 +67,7 @@ final readonly class GetTagListHandler implements QueryHandlerInterface {
 
     return new Collection(
       $page,
-      $query->getLimit() ?? 10,
+      $query->getLimit() ?: TagListFilter::DEFAULT_LIMIT,
       $paginator->count(),
       $items
     );

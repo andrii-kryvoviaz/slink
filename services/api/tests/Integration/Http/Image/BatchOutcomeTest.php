@@ -38,8 +38,8 @@ final class BatchOutcomeTest extends HttpTestCase {
    */
   private function refusals(): array {
     return [
-      ['id' => $this->theirs, 'reason' => 'Access denied'],
-      ['id' => self::UNKNOWN_ID, 'reason' => 'Resource not found'],
+      ['id' => $this->theirs, 'reason' => 'forbidden'],
+      ['id' => self::UNKNOWN_ID, 'reason' => 'not_found'],
     ];
   }
 
@@ -47,8 +47,7 @@ final class BatchOutcomeTest extends HttpTestCase {
    * @return array<string, mixed>
    */
   private function detail(string $imageId, string $token): array {
-    $detail = $this->read(\sprintf('/api/image/%s/detail', $imageId), $token)['data'];
-    self::assertIsArray($detail);
+    $detail = $this->read(\sprintf('/api/media/%s', $imageId), $token);
 
     /** @var array<string, mixed> $detail */
     return $detail;
@@ -59,7 +58,7 @@ final class BatchOutcomeTest extends HttpTestCase {
     $this->bootImages();
     $tag = $this->createTag($this->ownerToken, 'reassigned');
 
-    $status = $this->sendJson('PUT', '/api/images/batch', $this->ownerToken, [
+    $status = $this->sendJson('PUT', '/api/media/batch', $this->ownerToken, [
       'assignments' => [
         $this->own => ['tagIds' => [$tag]],
         $this->theirs => ['tagIds' => [$tag]],
@@ -69,28 +68,28 @@ final class BatchOutcomeTest extends HttpTestCase {
 
     self::assertSame(200, $status);
     self::assertSame(['processed' => [$this->own], 'failed' => $this->refusals()], $this->responsePayload());
-    self::assertSame([$tag], \array_column($this->rows(\sprintf('/api/images/%s/tags', $this->own), $this->ownerToken), 'id'));
-    self::assertSame([], $this->rows(\sprintf('/api/images/%s/tags', $this->theirs), $this->nonOwnerToken));
+    self::assertSame([$tag], \array_column($this->rows(\sprintf('/api/media/%s/tags', $this->own), $this->ownerToken), 'id'));
+    self::assertSame([], $this->rows(\sprintf('/api/media/%s/tags', $this->theirs), $this->nonOwnerToken));
   }
 
   #[Test]
   public function deleteReportsEachId(): void {
     $this->bootImages();
 
-    $status = $this->sendJson('DELETE', '/api/images/batch-delete', $this->ownerToken, [
-      'imageIds' => [$this->own, $this->theirs, self::UNKNOWN_ID],
+    $status = $this->sendJson('DELETE', '/api/media/batch', $this->ownerToken, [
+      'mediaIds' => [$this->own, $this->theirs, self::UNKNOWN_ID],
     ]);
 
     self::assertSame(200, $status);
-    self::assertSame(['deleted' => [$this->own], 'failed' => $this->refusals()], $this->responsePayload());
-    self::assertSame(404, $this->sendJson('GET', \sprintf('/api/image/%s/detail', $this->own), $this->ownerToken));
+    self::assertSame(['processed' => [$this->own], 'failed' => $this->refusals()], $this->responsePayload());
+    self::assertSame(404, $this->sendJson('GET', \sprintf('/api/media/%s', $this->own), $this->ownerToken));
     self::assertSame($this->theirs, $this->detail($this->theirs, $this->nonOwnerToken)['id']);
   }
 
   #[Test]
-  #[TestWith(['PUT', '/api/images/batch'])]
-  #[TestWith(['DELETE', '/api/images/batch-delete'])]
+  #[TestWith(['PUT', '/api/media/batch'])]
+  #[TestWith(['DELETE', '/api/media/batch'])]
   public function guestIsRefused(string $method, string $path): void {
-    self::assertSame(401, $this->sendJson($method, $path, null, ['imageIds' => [self::UNKNOWN_ID]]));
+    self::assertSame(401, $this->sendJson($method, $path, null, ['mediaIds' => [self::UNKNOWN_ID]]));
   }
 }

@@ -12,9 +12,6 @@ use Slink\Representation\Shape\Processor;
 use Slink\Shared\Application\Http\Collection;
 use Slink\Shared\Application\Http\Item;
 use Slink\Shared\Application\Query\QueryHandlerInterface;
-use Slink\Shared\Domain\ValueObject\Cursor;
-use Slink\Shared\Domain\ValueObject\CursorPaginatorResult;
-use Slink\Shared\Domain\ValueObject\SortCursor;
 use Slink\Shared\Infrastructure\Pagination\CursorPaginator;
 use Slink\Tag\Domain\Service\TagFilterServiceInterface;
 
@@ -28,33 +25,39 @@ final readonly class GetMediaListHandler implements QueryHandlerInterface {
   }
 
   public function __invoke(GetMediaListQuery $query, string $userId, bool $includeTags = false): Collection {
-    $list = $query->getQuery();
     $tagFilterData = $this->tagFilterService->createTagFilterData(
-      $list->getTagIds(),
-      $list->requireAllTags(),
+      $query->getTagIds(),
+      $query->requireAllTags(),
       $userId,
     );
 
     $filter = new ImageListFilter(
-      limit: $list->getLimit(),
-      orderBy: $list->getOrderBy(),
-      order: $list->getOrder(),
+      limit: $query->getLimit(),
+      orderBy: $query->getOrderBy(),
+      order: $query->getOrder(),
       userId: $userId,
-      searchTerm: $list->getSearchTerm(),
-      searchBy: $list->getSearchBy(),
-      cursor: $list->getCursor(),
+      searchTerm: $query->getSearchTerm(),
+      searchBy: $query->getSearchBy(),
+      cursor: $query->getCursor(),
       tagFilterData: $tagFilterData,
     );
 
     $paginator = $this->cursorPaginator->paginate(
       iterator_to_array($this->repository->geImageList($filter), preserve_keys: false),
-      $list->getLimit(),
+      $query->getLimit(),
     );
 
     $images = [];
+    $nextCursor = null;
 
     if ($paginator !== null) {
       $images = iterator_to_array($paginator->items, preserve_keys: false);
+    }
+
+    $last = array_last($images);
+
+    if ($last !== null && $paginator?->nextCursor !== null) {
+      $nextCursor = $query->getOrderBy()->cursor($last)->encode();
     }
 
     $ids = array_map(static fn (MediaView $image): string => $image->getUuid(), $images);
@@ -62,49 +65,10 @@ final readonly class GetMediaListHandler implements QueryHandlerInterface {
 
     return new Collection(
       page: null,
-      limit: $list->getLimit(),
+      limit: $query->getLimit(),
       total: $this->repository->countImageList($filter),
       data: array_map(static fn (string $id): Item => Item::fromPayload('Media', $shapes[$id]), $ids),
-      nextCursor: $this->nextCursor($list->getOrderBy(), $paginator, $images),
+      nextCursor: $nextCursor,
     );
-  }
-
-  /**
-   * @param list<MediaView> $images
-   */
-  private function nextCursor(string $orderBy, ?CursorPaginatorResult $paginator, array $images): ?string {
-    if ($paginator?->nextCursor === null) {
-      return null;
-    }
-
-    if ($orderBy === 'attributes.createdAt') {
-      return (string) $paginator->nextCursor;
-    }
-
-    $last = end($images);
-
-    if (!$last instanceof MediaView) {
-      return null;
-    }
-
-    return SortCursor::of($this->sortKey($orderBy, $last), $last->getUuid())->encode();
-  }
-
-  private function sortKey(string $orderBy, MediaView $image): string|int|null {
-    if ($orderBy === 'attributes.views') {
-      return $image->getResource()->getViews();
-    }
-
-    if ($orderBy === 'attributes.fileName') {
-      return $image->getFileName();
-    }
-
-    $updatedAt = $image->getAttributes()->getUpdatedAt();
-
-    if ($updatedAt === null) {
-      return null;
-    }
-
-    return Cursor::fromEntityData($updatedAt, $image->getUuid())->timestamp;
   }
 }

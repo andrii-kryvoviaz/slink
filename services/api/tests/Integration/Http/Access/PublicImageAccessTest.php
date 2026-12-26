@@ -29,7 +29,7 @@ final class PublicImageAccessTest extends HttpTestCase {
     $this->setAccessSettings(['allowUnauthenticatedAccess' => true]);
     $this->prepareFixtures();
 
-    self::assertSame(200, $this->apiRequest('GET', \sprintf('/api/image/public/%s.png', $this->publicImage)));
+    self::assertSame(200, $this->apiRequest('GET', \sprintf('/api/media/public/%s.png', $this->publicImage)));
   }
 
   #[Test]
@@ -37,7 +37,7 @@ final class PublicImageAccessTest extends HttpTestCase {
     $this->setAccessSettings(['allowUnauthenticatedAccess' => true]);
     $this->prepareFixtures();
 
-    self::assertSame(404, $this->apiRequest('GET', \sprintf('/api/image/public/%s.png', $this->privateImage)));
+    self::assertSame(404, $this->apiRequest('GET', \sprintf('/api/media/public/%s.png', $this->privateImage)));
   }
 
   #[Test]
@@ -47,7 +47,7 @@ final class PublicImageAccessTest extends HttpTestCase {
 
     self::assertSame(
       200,
-      $this->apiRequest('GET', \sprintf('/api/image/public/%s.png', $this->publicImage), $this->otherToken),
+      $this->apiRequest('GET', \sprintf('/api/media/public/%s.png', $this->publicImage), $this->otherToken),
     );
   }
 
@@ -58,7 +58,7 @@ final class PublicImageAccessTest extends HttpTestCase {
 
     self::assertSame(
       404,
-      $this->apiRequest('GET', \sprintf('/api/image/public/%s.png', $this->privateImage), $this->otherToken),
+      $this->apiRequest('GET', \sprintf('/api/media/public/%s.png', $this->privateImage), $this->otherToken),
     );
   }
 
@@ -69,7 +69,7 @@ final class PublicImageAccessTest extends HttpTestCase {
 
     self::assertSame(
       404,
-      $this->apiRequest('GET', \sprintf('/api/image/public/%s.png', $this->privateImage), $this->ownerToken),
+      $this->apiRequest('GET', \sprintf('/api/media/public/%s.png', $this->privateImage), $this->ownerToken),
     );
   }
 }

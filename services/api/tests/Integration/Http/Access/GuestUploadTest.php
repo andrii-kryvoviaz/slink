@@ -16,7 +16,7 @@ final class GuestUploadTest extends HttpTestCase {
       $headers['HTTP_AUTHORIZATION'] = 'Bearer ' . $token;
     }
 
-    $this->client->request('POST', '/api/upload', [], ['image' => $this->sampleImage()], $headers);
+    $this->client->request('POST', '/api/media', [], ['image' => $this->sampleImage()], $headers);
 
     return $this->client->getResponse();
   }

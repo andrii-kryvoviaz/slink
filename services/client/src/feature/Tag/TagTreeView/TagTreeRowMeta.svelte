@@ -22,14 +22,14 @@
   };
 </script>
 
-{#if tag.imageCount > 0}
+{#if tag.resourceCount > 0}
   <button
     type="button"
     class={styles.count()}
     title="View images"
     onclick={openInHistory}
   >
-    {tag.imageCount}
+    {tag.resourceCount}
   </button>
 {:else}
   <span class={styles.countEmpty()}>0</span>

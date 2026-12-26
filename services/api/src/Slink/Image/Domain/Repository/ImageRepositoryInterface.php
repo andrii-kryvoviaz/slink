@@ -20,12 +20,6 @@ interface ImageRepositoryInterface extends ServiceEntityRepositoryInterface {
   public function oneById(string $id): MediaView;
 
   /**
-   * @param string $fileName
-   * @return MediaView
-   */
-  public function oneByFileName(string $fileName): MediaView;
-
-  /**
    * @param string $sha1Hash
    * @param ID|null $userId
    * @return MediaView|null
@@ -44,8 +38,6 @@ interface ImageRepositoryInterface extends ServiceEntityRepositoryInterface {
   public function geImageList(ImageListFilter $imageListFilter): Paginator;
 
   public function countImageList(ImageListFilter $imageListFilter): int;
-
-  public function existsByFilter(ImageListFilter $imageListFilter): bool;
 
   /**
    * @param list<string> $ids

@@ -55,6 +55,6 @@ final class ShareUnlockTest extends HttpTestCase {
 
     [$unlockStatus, $cookies] = $this->unlockShare($share, self::SHARE_PASSWORD);
     self::assertSame(404, $unlockStatus);
-    self::assertSame(404, $this->requestWithCookies('GET', \sprintf('/api/collection/%s', $collection), $cookies));
+    self::assertSame(404, $this->requestWithCookies('GET', \sprintf('/api/collections/%s', $collection), $cookies));
   }
 }

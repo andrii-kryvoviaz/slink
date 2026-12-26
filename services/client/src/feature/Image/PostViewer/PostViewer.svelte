@@ -70,12 +70,16 @@
   {/each}
 </svelte:head>
 
-{#if viewer.failed}
+{#if viewer.failed || viewer.missing}
   <div
     class="fixed bottom-6 left-1/2 z-50 flex -translate-x-1/2 items-center gap-3 rounded-xl bg-surface p-3 shadow-lg"
   >
-    <span role="alert">{messages.general.somethingWentWrong}</span>
-    <Button size="sm" onclick={viewer.retryLink}>Retry</Button>
+    {#if viewer.failed}
+      <span role="alert">{messages.general.somethingWentWrong}</span>
+      <Button size="sm" onclick={viewer.retryLink}>Retry</Button>
+    {:else}
+      <span role="alert">Image unavailable</span>
+    {/if}
     <Button size="icon" aria-label="Dismiss" onclick={viewer.dismiss}>
       <Icon icon="heroicons:x-mark" class="h-4 w-4" />
     </Button>

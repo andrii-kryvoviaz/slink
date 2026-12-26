@@ -77,7 +77,7 @@ async function orphan(page: Page, id: string) {
   await page.goto('/collections');
   await expect(page.locator('html')).toHaveAttribute('data-ready', '');
   await page.route((url) => url.pathname === `${path}/__data.json`, strip);
-  const details = (url: URL) => url.pathname === `/api${path}`;
+  const details = (url: URL) => url.pathname === `/api/collections/${id}`;
   const fail = (route: Route) =>
     route.fulfill({ status: 500, json: { message: 'Unavailable' } });
   await page.route(details, fail);
@@ -99,13 +99,15 @@ test.describe('Collection paginated loading', () => {
     const renamed = `${name} renamed`;
     const description = `Description ${Date.now()}`;
     const pending = Promise.withResolvers<Route>();
+    let held = false;
     await page.route(
-      (url) => url.pathname === '/api/collection',
+      (url) => url.pathname === `/api/collections/${id}`,
       (route) => {
-        if (route.request().method() === 'PATCH') pending.resolve(route);
-        else void route.continue();
+        if (route.request().method() !== 'PATCH' || held)
+          return route.fallback();
+        held = true;
+        pending.resolve(route);
       },
-      { times: 1 },
     );
     await page.goto(`/collection/${id}`);
     await page.getByRole('button', { name, exact: true }).click();
@@ -219,7 +221,7 @@ test.describe('Collection paginated loading', () => {
       await page.route(
         (url) =>
           url.pathname === `${path}/__data.json` ||
-          url.pathname === `/api${path}`,
+          url.pathname === `/api/collections/${id}`,
         pending.resolve,
         { times: 1 },
       );
@@ -262,7 +264,8 @@ test.describe('Collection paginated loading', () => {
     page,
   }) => {
     const { id, name } = await seed(api, 'Removed', limits.page + 1);
-    await page.route('**/api/collection', async (route) => {
+    await page.route(`**/api/collections/${id}`, async (route) => {
+      if (route.request().method() !== 'PATCH') return route.fallback();
       const response = await route.fetch();
       expect(response.ok()).toBe(true);
       await api.content.deleteCollection(id, { deleteImages: false });
@@ -303,9 +306,16 @@ test.describe('Collection paginated loading', () => {
       await expect(total(images.length)).toBeVisible();
       const path = `/api/feeds/${id}/items`;
       const pending = Promise.withResolvers<Route>();
-      await page.route((url) => url.pathname === path, pending.resolve, {
-        times: 1,
-      });
+      let held = false;
+      await page.route(
+        (url) => url.pathname === path,
+        (route) => {
+          if (route.request().method() !== 'GET' || held)
+            return route.fallback();
+          held = true;
+          pending.resolve(route);
+        },
+      );
       let expected = images.length;
       if (change === 'page size') {
         await page.getByLabel('View preferences', { exact: true }).click();

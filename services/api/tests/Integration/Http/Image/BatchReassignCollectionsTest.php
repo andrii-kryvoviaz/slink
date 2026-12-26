@@ -26,7 +26,7 @@ final class BatchReassignCollectionsTest extends HttpTestCase {
     $imageId = $this->uploadImage($token, false);
     $collectionId = $this->createCollection($token);
 
-    $status = $this->apiRequest('PUT', '/api/images/batch', $token, ['CONTENT_TYPE' => 'application/json'], \json_encode([
+    $status = $this->apiRequest('PUT', '/api/media/batch', $token, ['CONTENT_TYPE' => 'application/json'], \json_encode([
       'assignments' => [
         $imageId => ['collectionIds' => [$collectionId, $collectionId]],
       ],

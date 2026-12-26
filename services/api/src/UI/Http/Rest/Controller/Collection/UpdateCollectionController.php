@@ -17,7 +17,7 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 use UI\Http\Rest\Response\ApiResponse;
 
 #[AsController]
-#[Route(path: '/collection', name: 'update_collection', methods: ['PATCH'])]
+#[Route(path: '/collections/{id}', name: 'update_collection', methods: ['PATCH'])]
 #[IsGranted('IS_AUTHENTICATED_FULLY')]
 final readonly class UpdateCollectionController {
   use CommandTrait;

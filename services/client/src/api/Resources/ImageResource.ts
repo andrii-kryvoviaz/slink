@@ -1,19 +1,16 @@
 import { z } from 'zod';
 
 import { AbstractResource, type Page } from '@slink/api/AbstractResource';
-import { failed, processed } from '@slink/api/Response/Common/Batch';
-import { id } from '@slink/api/Response/Common/Fields';
+import { batch } from '@slink/api/Response/Common/Batch';
 import { details } from '@slink/api/Response/Image/ImageDetailsResponse';
 import * as upload from '@slink/api/Response/Image/UploadResponse';
 import {
   mediaListing,
   resource,
 } from '@slink/api/Response/Resource/ResourceResponse';
-import { share } from '@slink/api/Response/Share/ShareResponse';
 
 import { license } from '@slink/lib/enum/License';
 
-const deleted = z.object({ deleted: z.array(id), failed });
 const licenses = z.object({ licenses: z.array(license) });
 
 export class ImageResource extends AbstractResource {
@@ -86,15 +83,15 @@ export class ImageResource extends AbstractResource {
     id: string,
     preserveOnDisk: boolean = false,
   ): Promise<void> {
-    await this.delete(`/image/${id}`, {
+    await this.delete(`/media/${id}`, {
       json: { preserveOnDisk },
     });
   }
 
   public batchRemove(imageIds: string[], preserveOnDisk: boolean = false) {
-    return this.delete('/images/batch-delete', {
-      response: deleted,
-      json: { imageIds, preserveOnDisk },
+    return this.delete('/media/batch', {
+      response: batch,
+      json: { mediaIds: imageIds, preserveOnDisk },
     });
   }
 
@@ -104,14 +101,14 @@ export class ImageResource extends AbstractResource {
       { tagIds?: string[]; collectionIds?: string[] }
     >,
   ) {
-    return this.put('/images/batch', {
-      response: processed,
+    return this.put('/media/batch', {
+      response: batch,
       json: { assignments },
     });
   }
 
   public getDetails(id: string) {
-    return this.get(`/image/${id}/detail`, { response: details });
+    return this.get(`/media/${id}`, { response: details });
   }
 
   public async updateDetails(
@@ -122,7 +119,7 @@ export class ImageResource extends AbstractResource {
       license?: string;
     },
   ): Promise<void> {
-    await this.patch(`/image/${id}`, {
+    await this.patch(`/media/${id}`, {
       json: details,
     });
   }
@@ -148,45 +145,13 @@ export class ImageResource extends AbstractResource {
     );
   }
 
-  public async adminUpdateDetails(
-    id: string,
-    details: {
-      description?: string;
-      license?: string;
-    },
-  ): Promise<void> {
-    await this.patch(`/admin/image/${id}`, {
-      json: details,
-    });
-  }
-
   public async adminRemove(
     id: string,
     preserveOnDisk: boolean = false,
   ): Promise<void> {
-    await this.delete(`/admin/image/${id}`, {
+    await this.delete(`/admin/media/${id}`, {
       json: { preserveOnDisk },
     });
-  }
-
-  public shareImage(
-    id: string,
-    params: {
-      width?: number;
-      height?: number;
-      crop?: boolean;
-      format?: string;
-      filter?: string;
-    },
-  ) {
-    return this.post(`/image/${id}/share`, {
-      response: share,
-      query: params as Record<string, unknown>,
-    });
-  }
-
-  public async publishShare(shareId: string): Promise<void> {
-    await this.put(`/share/${shareId}/publish`);
   }
 
   public getLicenses() {

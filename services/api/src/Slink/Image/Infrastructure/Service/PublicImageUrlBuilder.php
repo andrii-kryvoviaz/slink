@@ -12,10 +12,10 @@ final readonly class PublicImageUrlBuilder implements PublicImageUrlBuilderInter
   public function build(string $imageId, string $fileName): string {
     $extension = pathinfo($fileName, PATHINFO_EXTENSION);
 
-    return "/api/image/public/{$imageId}.{$extension}";
+    return "/api/media/public/{$imageId}.{$extension}";
   }
 
   public function thumbnail(string $imageId): string {
-    return "/api/image/public/{$imageId}/thumbnail";
+    return "/api/media/public/{$imageId}/thumbnail";
   }
 }

@@ -33,10 +33,17 @@ final class FeedRequestTest extends HttpTestCase {
     $this->added($this->ownerToken, $this->collection, $this->held);
   }
 
-  private function oldRoute(string $method, string $token, string $imageId): int {
+  private function listRoute(string $method, string $token, string $imageId): int {
     $this->database();
 
-    return $this->sendJson($method, \sprintf('/api/collection/%s/items/%s', $this->collection, $imageId), $token);
+    return $this->sendJson($method, \sprintf('/api/feeds/%s/items', $this->collection), $token, ['resourceIds' => [$imageId]]);
+  }
+
+  /**
+   * @return array{processed: list<string>, failed: list<array{id: string, reason: string}>}
+   */
+  private function unknown(string $imageId): array {
+    return ['processed' => [], 'failed' => [['id' => $imageId, 'reason' => 'not_found']]];
   }
 
   /**
@@ -64,23 +71,26 @@ final class FeedRequestTest extends HttpTestCase {
   }
 
   #[Test]
-  #[TestWith(['abc'])]
   #[TestWith([self::UNKNOWN_ID])]
-  public function theOldRouteFindsNoImageForAnUnknownId(string $imageId): void {
-    self::assertSame(404, $this->oldRoute('POST', $this->ownerToken, $imageId));
+  public function anAddOfAnUnknownImageFailsForThatImage(string $imageId): void {
+    self::assertSame(201, $this->listRoute('POST', $this->ownerToken, $imageId));
+    self::assertSame($this->unknown($imageId), $this->responsePayload());
   }
 
   #[Test]
-  public function theOldRouteRemovesAnImageAgainWithoutAnError(): void {
+  public function aRemovalOfAnAbsentEntryChangesNothing(): void {
     $loose = $this->uploadImage($this->ownerToken, false);
 
-    foreach ([$loose, self::UNKNOWN_ID] as $absent) {
-      self::assertSame(204, $this->oldRoute('DELETE', $this->ownerToken, $absent));
-      self::assertSame([$this->held], $this->listed($this->collection));
-    }
+    self::assertSame(200, $this->listRoute('DELETE', $this->ownerToken, $loose));
+    self::assertSame(['processed' => [$loose], 'failed' => []], $this->responsePayload());
+    self::assertSame([$this->held], $this->listed($this->collection));
+    self::assertSame(200, $this->listRoute('DELETE', $this->ownerToken, self::UNKNOWN_ID));
+    self::assertSame($this->unknown(self::UNKNOWN_ID), $this->responsePayload());
+    self::assertSame([$this->held], $this->listed($this->collection));
 
     foreach (['first', 'repeated'] as $removal) {
-      self::assertSame(204, $this->oldRoute('DELETE', $this->ownerToken, $this->held), $removal);
+      self::assertSame(200, $this->listRoute('DELETE', $this->ownerToken, $this->held), $removal);
+      self::assertSame(['processed' => [$this->held], 'failed' => []], $this->responsePayload(), $removal);
       self::assertSame([], $this->listed($this->collection), $removal);
     }
   }
@@ -93,8 +103,8 @@ final class FeedRequestTest extends HttpTestCase {
     foreach ([$this->held, $loose, self::UNKNOWN_ID] as $imageId) {
       self::assertSame(403, $this->addToFeed($this->nonOwnerToken, $this->collection, [$imageId]));
       self::assertSame(403, $this->removeFromFeed($this->nonOwnerToken, $this->collection, [$imageId]));
-      self::assertSame(400, $this->oldRoute('POST', $this->nonOwnerToken, $imageId));
-      self::assertSame(400, $this->oldRoute('DELETE', $this->nonOwnerToken, $imageId));
+      self::assertSame(403, $this->listRoute('POST', $this->nonOwnerToken, $imageId));
+      self::assertSame(403, $this->listRoute('DELETE', $this->nonOwnerToken, $imageId));
     }
 
     self::assertSame(403, $this->moveItem($this->nonOwnerToken, $this->collection, self::UNKNOWN_ID, ['before' => $heldItem]));

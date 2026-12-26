@@ -52,7 +52,7 @@ final class BookmarkCountColumnUpgradeTest extends HttpTestCase {
   }
 
   private function bookmark(string $token, string $imageId): void {
-    self::assertSame(201, $this->apiRequest('POST', \sprintf('/api/image/%s/bookmark', $imageId), $token));
+    self::assertSame(201, $this->apiRequest('POST', \sprintf('/api/media/%s/bookmark', $imageId), $token));
   }
 
   private function forgetLoadedRows(): void {
@@ -76,12 +76,12 @@ final class BookmarkCountColumnUpgradeTest extends HttpTestCase {
    */
   private function listedCounts(): array {
     $this->forgetLoadedRows();
-    self::assertSame(200, $this->apiRequest('GET', '/api/images', $this->firstReaderToken));
+    self::assertSame(200, $this->apiRequest('GET', '/api/feeds/explore/items', $this->firstReaderToken));
 
     /** @var array{data: list<array{id: string, bookmarkCount: int}>} $payload */
     $payload = $this->responsePayload();
 
-    return \array_column($payload['data'], 'bookmarkCount', 'id');
+    return \array_column(\array_column($payload['data'], 'resource'), 'bookmarkCount', 'id');
   }
 
   #[Test]
@@ -106,7 +106,7 @@ final class BookmarkCountColumnUpgradeTest extends HttpTestCase {
     self::assertEquals([$this->popularImageId => 2, $this->lonelyImageId => 1], $this->listedCounts());
 
     self::assertContains(
-      $this->apiRequest('DELETE', \sprintf('/api/image/%s/bookmark', $this->popularImageId), $this->firstReaderToken),
+      $this->apiRequest('DELETE', \sprintf('/api/media/%s/bookmark', $this->popularImageId), $this->firstReaderToken),
       [200, 204],
     );
 

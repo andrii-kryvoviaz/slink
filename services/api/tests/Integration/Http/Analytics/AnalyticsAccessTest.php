@@ -35,7 +35,7 @@ final class AnalyticsAccessTest extends HttpTestCase {
   public function adminReadsImageAnalytics(): void {
     $admin = $this->bootAdminAndImage();
 
-    $payload = $this->read('/api/analytics/image', $admin);
+    $payload = $this->read('/api/analytics/media', $admin);
 
     self::assertSame(['data', 'availableIntervals'], \array_slice(\array_keys($payload), 0, 2));
     self::assertIsArray($payload['data']);
@@ -63,7 +63,7 @@ final class AnalyticsAccessTest extends HttpTestCase {
   }
 
   #[Test]
-  #[TestWith(['/api/analytics/image'])]
+  #[TestWith(['/api/analytics/media'])]
   #[TestWith(['/api/analytics/user'])]
   public function plainUserAndGuestAreRefused(string $path): void {
     $this->bootActors();

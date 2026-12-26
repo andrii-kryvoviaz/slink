@@ -21,7 +21,7 @@ test('a failed collection item removal can be retried from the same confirmation
     .click();
   const confirm = page.getByRole('button', { name: 'Remove', exact: true });
 
-  const endpoint = `**/api/collection/${collection}/items/${image}`;
+  const endpoint = `**/api/feeds/${collection}/items`;
   await page.route(
     endpoint,
     (route) =>
@@ -55,7 +55,7 @@ test('a collection item removal succeeds when the follow-up image read fails', a
     api.content.uploadImage(),
   ]);
   await api.content.addImageToCollection(collection, image);
-  await page.route(`**/api/image/${image}/detail`, (route) =>
+  await page.route(`**/api/media/${image}`, (route) =>
     route.fulfill({ status: 500, json: { message: 'Temporary read failure' } }),
   );
   await page.goto(`/collection/${collection}`);
@@ -68,9 +68,7 @@ test('a collection item removal succeeds when the follow-up image read fails', a
     .getByRole('menuitem', { name: 'Remove from Collection', exact: true })
     .click();
 
-  const removal = page.waitForResponse(
-    `**/api/collection/${collection}/items/${image}`,
-  );
+  const removal = page.waitForResponse(`**/api/feeds/${collection}/items`);
   await page.getByRole('button', { name: 'Remove', exact: true }).click();
   expect((await removal).ok()).toBe(true);
   await expect(card).toBeHidden();
@@ -103,7 +101,7 @@ for (const outcome of ['success', 'failure'] as const) {
     await expect(page.locator('html')).toHaveAttribute('data-ready', '');
     await collectionsPage.setViewMode('table');
     await collectionsPage.openEditDialog(id);
-    const edit = await hold('**/api/collection', 'PATCH');
+    const edit = await hold(`**/api/collections/${id}`, 'PATCH');
     await collectionsPage.editNameInput.fill(`Submitted ${id}`);
     await collectionsPage.editNameInput.press('Enter');
     await edit.started;
@@ -117,7 +115,7 @@ for (const outcome of ['success', 'failure'] as const) {
     await collectionsPage.editNameInput.fill(draft);
     const completed = page.waitForResponse(
       (response) =>
-        new URL(response.url()).pathname === '/api/collection' &&
+        new URL(response.url()).pathname === `/api/collections/${id}` &&
         response.request().method() === 'PATCH',
     );
     edit.release(answers[outcome]);

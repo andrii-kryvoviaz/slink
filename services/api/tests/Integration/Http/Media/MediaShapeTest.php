@@ -62,6 +62,6 @@ final class MediaShapeTest extends HttpTestCase {
     self::assertFalse($tags[$childId]['isRoot']);
     self::assertSame(2, $tags[$childId]['depth']);
     self::assertArrayHasKey('path', $tags[$childId]);
-    self::assertArrayHasKey('imageCount', $tags[$childId]);
+    self::assertArrayHasKey('resourceCount', $tags[$childId]);
   }
 }

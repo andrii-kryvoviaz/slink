@@ -28,9 +28,11 @@ final class MediaSortCursorTest extends HttpTestCase {
   }
 
   #[Test]
-  #[TestWith(['attributes.views', 'desc'])]
-  #[TestWith(['attributes.views', 'asc'])]
-  #[TestWith(['attributes.fileName', 'asc'])]
+  #[TestWith(['createdAt', 'desc'])]
+  #[TestWith(['createdAt', 'asc'])]
+  #[TestWith(['views', 'desc'])]
+  #[TestWith(['views', 'asc'])]
+  #[TestWith(['fileName', 'asc'])]
   public function followingNextUnderASortReturnsEachImageOnceInTheOrderOfOnePage(string $orderBy, string $order): void {
     $this->database();
 
@@ -47,6 +49,18 @@ final class MediaSortCursorTest extends HttpTestCase {
     self::assertSame([2, 2, 1], $this->sizes($pages));
     self::assertSame(array_column($single, 'id'), array_column($flattened, 'id'));
     self::assertCount(5, array_unique(array_column($flattened, 'id')));
+  }
+
+  #[Test]
+  #[TestWith(['size'])]
+  #[TestWith(['attributes.createdAt'])]
+  public function anUnknownSortIsRefusedInTheNameOfItsField(string $orderBy): void {
+    $status = $this->apiRequest('GET', '/api/media?orderBy=' . $orderBy, $this->ownerToken);
+    /** @var array{error: array{violations: list<array{property: string}>}} $payload */
+    $payload = $this->responsePayload();
+
+    self::assertSame(404, $status);
+    self::assertSame(['orderBy'], \array_column($payload['error']['violations'], 'property'));
   }
 
   #[Test]
@@ -69,7 +83,7 @@ final class MediaSortCursorTest extends HttpTestCase {
       $this->describe($this->ownerToken, $imageIds[$index], 'edit ' . $position);
     }
 
-    $query = 'orderBy=attributes.updatedAt&order=' . $order;
+    $query = 'orderBy=updatedAt&order=' . $order;
     $single = $this->listing('/api/media?limit=10&' . $query, $this->ownerToken)['data'];
     $pages = $this->pages('/api/media?limit=1&' . $query, $this->ownerToken);
 
@@ -82,8 +96,8 @@ final class MediaSortCursorTest extends HttpTestCase {
   #[TestWith(['/api/media', 'abc'])]
   #[TestWith(['/api/media', '2026-13-01 00:00:00.000000'])]
   #[TestWith(['/api/media', 5])]
-  #[TestWith(['/api/images', 'abc'])]
-  #[TestWith(['/api/images', '2026-02-30 00:00:00.000000'])]
+  #[TestWith(['/api/media', 'abc'])]
+  #[TestWith(['/api/media', '2026-02-30 00:00:00.000000'])]
   public function anUpdatedAtCursorWhoseKeyIsNotADateStartsTheListInsteadOfFailing(string $path, string|int $key): void {
     $this->setAccessSettings(['allowUnauthenticatedAccess' => true]);
     $token = null;
@@ -98,7 +112,7 @@ final class MediaSortCursorTest extends HttpTestCase {
     }
 
     $cursor = base64_encode(json_encode(['key' => $key, 'id' => 'x'], JSON_THROW_ON_ERROR));
-    $query = $path . '?orderBy=attributes.updatedAt';
+    $query = $path . '?orderBy=updatedAt';
     $first = $this->listing($query, $token);
     $malformed = $this->listing($query . '&cursor=' . rawurlencode($cursor), $token);
 

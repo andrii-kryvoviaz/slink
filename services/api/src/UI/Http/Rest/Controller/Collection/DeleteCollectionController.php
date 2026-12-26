@@ -13,7 +13,7 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 use UI\Http\Rest\Response\ApiResponse;
 
 #[AsController]
-#[Route(path: '/collection', name: 'delete_collection', methods: ['DELETE'])]
+#[Route(path: '/collections/{id}', name: 'delete_collection', methods: ['DELETE'])]
 #[IsGranted('IS_AUTHENTICATED_FULLY')]
 final readonly class DeleteCollectionController {
   use CommandTrait;

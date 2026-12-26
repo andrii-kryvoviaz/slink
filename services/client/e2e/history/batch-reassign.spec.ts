@@ -19,7 +19,7 @@ const seedUploads = async (api: ApiClient, prefix: string) => {
 const waitForReassign = (page: Page) =>
   page.waitForResponse(
     (response) =>
-      response.url().includes('/api/images/batch') &&
+      response.url().includes('/api/media/batch') &&
       response.request().method() === 'PUT',
   );
 
@@ -300,7 +300,7 @@ test('a batch tag assignment waits for pending row writes and keeps the saved ro
   await historyPage.goto();
 
   const tagRow = async (image: string) => {
-    const write = await hold(`**/api/images/${image}/tags/${first}`, 'POST');
+    const write = await hold(`**/api/media/${image}/tags/${first}`, 'POST');
     await historyPage.searchRowTags(image, row);
     await historyPage.rowTagPickerItem(row).click();
     await write.started;
@@ -315,7 +315,7 @@ test('a batch tag assignment waits for pending row writes and keeps the saved ro
   page.on('request', (request) => {
     if (
       request.method() === 'PUT' &&
-      new URL(request.url()).pathname === '/api/images/batch'
+      new URL(request.url()).pathname === '/api/media/batch'
     )
       sent.push(request.url());
   });
@@ -412,7 +412,7 @@ test.describe('History batch picker drafts', () => {
     await expect(collectionApply).toBeDisabled();
     await collectionOption.click();
 
-    const update = await hold('**/api/images/batch', 'PUT');
+    const update = await hold('**/api/media/batch', 'PUT');
 
     const response = waitForReassign(page);
     await collectionApply.click();

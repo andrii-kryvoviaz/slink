@@ -15,17 +15,17 @@ final class UploadAssociationsTest extends HttpTestCase {
   private function tagImageCount(string $tagId): int {
     $this->apiRequest('GET', \sprintf('/api/tags/%s', $tagId), $this->ownerToken);
 
-    /** @var array{data?: array{imageCount?: int}} $payload */
+    /** @var array{data?: array{resourceCount?: int}} $payload */
     $payload = \json_decode((string) $this->client->getResponse()->getContent(), true, 512, JSON_THROW_ON_ERROR);
 
-    return $payload['data']['imageCount'] ?? 0;
+    return $payload['data']['resourceCount'] ?? 0;
   }
 
   /**
    * @return array<int, array<string, mixed>>
    */
   private function listCollectionItems(string $collectionId): array {
-    $this->apiRequest('GET', \sprintf('/api/collection/%s/items', $collectionId), $this->ownerToken);
+    $this->apiRequest('GET', \sprintf('/api/feeds/%s/items', $collectionId), $this->ownerToken);
 
     /** @var array{data?: array<int, array<string, mixed>>} $payload */
     $payload = \json_decode((string) $this->client->getResponse()->getContent(), true, 512, JSON_THROW_ON_ERROR);
@@ -78,7 +78,7 @@ final class UploadAssociationsTest extends HttpTestCase {
 
     $this->client->request(
       'POST',
-      '/api/upload',
+      '/api/media',
       ['tagIds' => [$tagId], 'collectionIds' => [$collectionId]],
       ['image' => $this->sampleImage()],
       ['HTTP_AUTHORIZATION' => 'Bearer ' . $this->ownerToken],
@@ -92,7 +92,7 @@ final class UploadAssociationsTest extends HttpTestCase {
 
     self::assertSame(1, $this->tagImageCount($tagId), 'Uploaded image was not tagged.');
 
-    $itemIds = \array_map(static fn(array $item): mixed => $item['itemId'] ?? null, $this->listCollectionItems($collectionId));
+    $itemIds = \array_map(static fn(array $item): mixed => $item['resource']['id'] ?? null, $this->listCollectionItems($collectionId));
     self::assertContains($imageId, $itemIds, 'Uploaded image was not added to the collection.');
   }
 }

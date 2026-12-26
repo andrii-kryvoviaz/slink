@@ -14,13 +14,13 @@ final class ImageMutationTest extends HttpTestCase {
    * @return array<string, mixed>
    */
   private function getImageDetail(string $token, string $imageId): array {
-    $status = $this->apiRequest('GET', \sprintf('/api/image/%s/detail', $imageId), $token);
+    $status = $this->apiRequest('GET', \sprintf('/api/media/%s', $imageId), $token);
     self::assertSame(200, $status, 'Detail request failed: ' . (string) $this->client->getResponse()->getContent());
 
     /** @var array{data?: array<string, mixed>} $payload */
     $payload = \json_decode((string) $this->client->getResponse()->getContent(), true, 512, JSON_THROW_ON_ERROR);
 
-    return $payload['data'] ?? [];
+    return $payload['data'] ?? $payload;
   }
 
   #[Test]
@@ -32,7 +32,7 @@ final class ImageMutationTest extends HttpTestCase {
 
     $status = $this->apiRequest(
       'PATCH',
-      \sprintf('/api/image/%s', $imageId),
+      \sprintf('/api/media/%s', $imageId),
       $this->ownerToken,
       ['CONTENT_TYPE' => 'application/json'],
       \json_encode(['description' => $text, 'alt' => $text], JSON_THROW_ON_ERROR),
@@ -42,9 +42,8 @@ final class ImageMutationTest extends HttpTestCase {
 
     $detail = $this->getImageDetail($this->ownerToken, $imageId);
 
-    self::assertSame($text, $detail['caption'] ?? null);
-    self::assertArrayNotHasKey('description', $detail);
-    self::assertSame($text, $detail['alt'] ?? null);
+    self::assertSame($text, $detail['description'] ?? null);
+    self::assertSame($text, $detail['media']['alt'] ?? null);
   }
 
   #[Test]
@@ -55,7 +54,7 @@ final class ImageMutationTest extends HttpTestCase {
 
     $status = $this->apiRequest(
       'PATCH',
-      \sprintf('/api/image/%s', $imageId),
+      \sprintf('/api/media/%s', $imageId),
       $this->ownerToken,
       ['CONTENT_TYPE' => 'application/json'],
       \json_encode(['alt' => 'A red bicycle'], JSON_THROW_ON_ERROR),
@@ -64,13 +63,13 @@ final class ImageMutationTest extends HttpTestCase {
 
     $detail = $this->getImageDetail($this->ownerToken, $imageId);
 
-    self::assertSame('A red bicycle', $detail['alt'] ?? null);
-    self::assertSame('', $detail['caption'] ?? null);
+    self::assertSame('A red bicycle', $detail['media']['alt'] ?? null);
+    self::assertSame('', $detail['description'] ?? null);
     self::assertFalse($detail['isPublic'] ?? null);
 
     $status = $this->apiRequest(
       'PATCH',
-      \sprintf('/api/image/%s', $imageId),
+      \sprintf('/api/media/%s', $imageId),
       $this->ownerToken,
       ['CONTENT_TYPE' => 'application/json'],
       \json_encode(['description' => 'updated caption'], JSON_THROW_ON_ERROR),
@@ -79,8 +78,8 @@ final class ImageMutationTest extends HttpTestCase {
 
     $detail = $this->getImageDetail($this->ownerToken, $imageId);
 
-    self::assertSame('A red bicycle', $detail['alt'] ?? null);
-    self::assertSame('updated caption', $detail['caption'] ?? null);
+    self::assertSame('A red bicycle', $detail['media']['alt'] ?? null);
+    self::assertSame('updated caption', $detail['description'] ?? null);
     self::assertFalse($detail['isPublic'] ?? null);
   }
 
@@ -105,11 +104,11 @@ final class ImageMutationTest extends HttpTestCase {
 
     $imageId = $this->uploadImage($this->ownerToken, true);
 
-    $this->patchImage(\sprintf('/api/image/%s', $imageId), $this->ownerToken, ['description' => 'x']);
+    $this->patchImage(\sprintf('/api/media/%s', $imageId), $this->ownerToken, ['description' => 'x']);
 
     $detail = $this->getImageDetail($this->ownerToken, $imageId);
 
-    self::assertSame('x', $detail['caption'] ?? null);
+    self::assertSame('x', $detail['description'] ?? null);
     self::assertTrue($detail['isPublic'] ?? null);
   }
 
@@ -121,7 +120,7 @@ final class ImageMutationTest extends HttpTestCase {
 
     $status = $this->apiRequest(
       'PATCH',
-      \sprintf('/api/image/%s', $imageId),
+      \sprintf('/api/media/%s', $imageId),
       $this->ownerToken,
       ['CONTENT_TYPE' => 'application/json'],
       \json_encode(['alt' => 'A red bicycle'], JSON_THROW_ON_ERROR),
@@ -130,7 +129,7 @@ final class ImageMutationTest extends HttpTestCase {
 
     $status = $this->apiRequest(
       'PATCH',
-      \sprintf('/api/image/%s', $imageId),
+      \sprintf('/api/media/%s', $imageId),
       $this->ownerToken,
       ['CONTENT_TYPE' => 'application/json'],
       \json_encode(['alt' => ''], JSON_THROW_ON_ERROR),
@@ -139,7 +138,7 @@ final class ImageMutationTest extends HttpTestCase {
 
     $detail = $this->getImageDetail($this->ownerToken, $imageId);
 
-    self::assertSame('', $detail['alt'] ?? null);
+    self::assertSame('', $detail['media']['alt'] ?? null);
   }
 
   #[Test]
@@ -148,9 +147,9 @@ final class ImageMutationTest extends HttpTestCase {
 
     $imageId = $this->uploadImage($this->ownerToken, true);
 
-    $status = $this->apiRequest('DELETE', \sprintf('/api/image/%s', $imageId), $this->ownerToken);
+    $status = $this->apiRequest('DELETE', \sprintf('/api/media/%s', $imageId), $this->ownerToken);
     self::assertContains($status, [200, 204], 'Delete failed: ' . (string) $this->client->getResponse()->getContent());
 
-    self::assertSame(404, $this->apiRequest('GET', \sprintf('/api/image/%s/detail', $imageId), $this->ownerToken));
+    self::assertSame(404, $this->apiRequest('GET', \sprintf('/api/media/%s', $imageId), $this->ownerToken));
   }
 }

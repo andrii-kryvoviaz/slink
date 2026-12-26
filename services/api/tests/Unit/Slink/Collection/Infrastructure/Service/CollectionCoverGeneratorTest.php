@@ -7,7 +7,6 @@ namespace Tests\Unit\Slink\Collection\Infrastructure\Service;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\TestWith;
-use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Slink\Feed\Domain\Repository\ItemRepositoryInterface;
 use Slink\Collection\Domain\Service\CollageBuilderInterface;
@@ -56,7 +55,7 @@ final class CollectionCoverGeneratorTest extends TestCase {
 
     $result = $this->generator->getCoverUrl($collectionId, $imageIds);
 
-    $this->assertEquals('/api/collection/collection-id/cover', $result);
+    $this->assertEquals('/api/collections/collection-id/cover', $result);
   }
 
   #[Test]
@@ -81,9 +80,9 @@ final class CollectionCoverGeneratorTest extends TestCase {
     $result = $generator->getCoverUrlsByIds(['c1', 'c2', 'c3']);
 
     $this->assertSame([
-      'c1' => '/api/collection/c1/cover',
+      'c1' => '/api/collections/c1/cover',
       'c2' => null,
-      'c3' => '/api/collection/c3/cover',
+      'c3' => '/api/collections/c3/cover',
     ], $result);
   }
 

@@ -21,20 +21,20 @@ final class VisibilityTest extends AccessTestCase {
    * @return iterable<string, array{0: string, 1: string, 2: string, 3: int, 4: int}>
    */
   public static function publicChecks(): iterable {
-    yield 'image by id' => ['guest', 'GET', '/api/image/%s/public', 200, 404];
-    yield 'image content' => ['guest', 'GET', '/api/image/public/%s.png', 200, 404];
-    yield 'comment list' => ['guest', 'GET', '/api/image/%s/comments', 200, 404];
-    yield 'comment' => ['nonOwner', 'POST', '/api/image/%s/comments', 201, 404];
-    yield 'bookmark' => ['nonOwner', 'POST', '/api/image/%s/bookmark', 201, 400];
-    yield 'bookmark status' => ['nonOwner', 'GET', '/api/image/%s/bookmark/status', 200, 404];
+    yield 'image by id' => ['guest', 'GET', '/api/media/%s', 200, 404];
+    yield 'image content' => ['guest', 'GET', '/api/media/public/%s.png', 200, 404];
+    yield 'comment list' => ['guest', 'GET', '/api/media/%s/comments', 200, 404];
+    yield 'comment' => ['nonOwner', 'POST', '/api/media/%s/comments', 201, 404];
+    yield 'bookmark' => ['nonOwner', 'POST', '/api/media/%s/bookmark', 201, 400];
+    yield 'bookmark status' => ['nonOwner', 'GET', '/api/media/%s/bookmark/status', 200, 404];
   }
 
   /**
    * @return iterable<string, array{0: string}>
    */
   public static function guestWrites(): iterable {
-    yield 'comment' => ['/api/image/%s/comments'];
-    yield 'bookmark' => ['/api/image/%s/bookmark'];
+    yield 'comment' => ['/api/media/%s/comments'];
+    yield 'bookmark' => ['/api/media/%s/bookmark'];
   }
 
   #[Test]
@@ -128,7 +128,7 @@ final class VisibilityTest extends AccessTestCase {
 
     self::assertSame([$public], $this->listed('guest'));
     self::assertSame([$public], $this->listed('nonOwner'));
-    self::assertSame(404, $this->statusOf('guest', 'GET', '/api/image/%s/public', $private));
+    self::assertSame(404, $this->statusOf('guest', 'GET', '/api/media/%s', $private));
   }
 
   #[Test]
@@ -149,7 +149,7 @@ final class VisibilityTest extends AccessTestCase {
     $image = $this->uploadImage($this->ownerToken, true);
     $this->portAnswers(false);
 
-    self::assertSame(200, $this->statusOf('owner', 'GET', '/api/image/%s/bookmark/status', $image));
+    self::assertSame(200, $this->statusOf('owner', 'GET', '/api/media/%s/bookmark/status', $image));
   }
 
   #[Test]
@@ -158,9 +158,9 @@ final class VisibilityTest extends AccessTestCase {
     $image = $this->uploadImage($this->ownerToken, false);
     $this->sharedCollectionWith($image);
 
-    self::assertSame(200, $this->statusOf('nonOwner', 'GET', '/api/image/%s/comments', $image));
-    self::assertSame(404, $this->statusOf('nonOwner', 'GET', '/api/image/%s/bookmark/status', $image));
-    self::assertSame(200, $this->statusOf('owner', 'GET', '/api/image/%s/bookmark/status', $image));
+    self::assertSame(200, $this->statusOf('nonOwner', 'GET', '/api/media/%s/comments', $image));
+    self::assertSame(404, $this->statusOf('nonOwner', 'GET', '/api/media/%s/bookmark/status', $image));
+    self::assertSame(200, $this->statusOf('owner', 'GET', '/api/media/%s/bookmark/status', $image));
   }
 
   private function portAnswers(bool $isPublic): void {
@@ -205,10 +205,10 @@ final class VisibilityTest extends AccessTestCase {
    * @return list<string>
    */
   private function listed(string $actor): array {
-    self::assertSame(200, $this->sendJson('GET', '/api/images?limit=50', $this->token($actor)));
-    /** @var list<array{id: string}> $rows */
+    self::assertSame(200, $this->sendJson('GET', '/api/feeds/explore/items?limit=50', $this->token($actor)));
+    /** @var list<array{resource: array{id: string}}> $rows */
     $rows = $this->responsePayload()['data'];
 
-    return \array_column($rows, 'id');
+    return \array_column(\array_column($rows, 'resource'), 'id');
   }
 }

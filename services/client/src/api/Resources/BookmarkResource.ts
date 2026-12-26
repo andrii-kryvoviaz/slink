@@ -28,22 +28,7 @@ export class BookmarkResource extends AbstractResource {
     return this.page('/bookmarks', page, bookmarks);
   }
 
-  public getImageBookmarkers(
-    imageId: string,
-    limit: number = 10,
-    cursor?: string,
-  ) {
-    const searchParams = new URLSearchParams({
-      limit: limit.toString(),
-    });
-
-    if (cursor) {
-      searchParams.append('cursor', cursor);
-    }
-
-    return this.get(
-      `/media/${imageId}/bookmarkers?${searchParams.toString()}`,
-      { response: bookmarkers },
-    );
+  public getImageBookmarkers(imageId: string, page: Page) {
+    return this.page(`/media/${imageId}/bookmarkers`, page, bookmarkers);
   }
 }

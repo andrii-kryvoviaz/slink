@@ -9,13 +9,13 @@ use Slink\Shared\Domain\Contract\OwnerAwareInterface;
 use Slink\Shared\Domain\ValueObject\Date\DateTime;
 use Slink\Shared\Domain\ValueObject\ID;
 
-final class Resource implements HasResource, OwnerAwareInterface {
+final readonly class Resource implements HasResource, OwnerAwareInterface {
   private function __construct(
-    private readonly ID $id,
-    private readonly ResourceType $type,
+    private ID $id,
+    private ResourceType $type,
     private ?ID $ownerId,
-    private readonly int $views,
-    private readonly DateTime $createdAt,
+    private int $views,
+    private DateTime $createdAt,
   ) {
   }
 
@@ -49,10 +49,6 @@ final class Resource implements HasResource, OwnerAwareInterface {
 
   public function createdAt(): DateTime {
     return $this->createdAt;
-  }
-
-  public function changeOwner(?ID $ownerId): void {
-    $this->ownerId = $ownerId;
   }
 
   public function isOwnedBy(?ID $userId): bool {

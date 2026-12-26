@@ -160,11 +160,10 @@ export function createHistoryColumns(
 
         if (hasTags && !hasCollections) {
           return renderComponent(ImageTagList, {
-            imageId: item.id,
             variant: 'neon',
             showImageCount: false,
             removable: false,
-            initialTags: item.tags,
+            tags: item.tags!,
             maxVisible: 3,
             disableHover: true,
           });

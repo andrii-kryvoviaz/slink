@@ -12,12 +12,12 @@ final readonly class BatchDeleteMediaCommand implements CommandInterface {
   use EnvelopedMessage;
 
   /**
-   * @param array<string> $imageIds
+   * @param array<string> $mediaIds
    */
   public function __construct(
     #[Assert\NotBlank]
     #[Assert\All([new Assert\Uuid()])]
-    private array $imageIds,
+    private array $mediaIds,
     #[Assert\Type('boolean')]
     private bool $preserveOnDisk = false,
   ) {}
@@ -25,8 +25,8 @@ final readonly class BatchDeleteMediaCommand implements CommandInterface {
   /**
    * @return array<string>
    */
-  public function imageIds(): array {
-    return $this->imageIds;
+  public function mediaIds(): array {
+    return $this->mediaIds;
   }
 
   public function preserveOnDisk(): bool {

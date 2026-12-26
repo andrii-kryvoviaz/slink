@@ -38,7 +38,7 @@ final class ImageAnalyticsRepository extends AbstractRepository implements Image
       return null;
     }
     
-    return $image->getAttributes()->getCreatedAt();
+    return $image->getResource()->getCreatedAt();
   }
   
   /**

@@ -30,7 +30,7 @@ final class CollectionScopedImageAccessTest extends HttpTestCase {
   }
 
   private function url(string $collectionId, string $imageId): string {
-    return \sprintf('/api/image/collection/%s/items/%s.png', $collectionId, $imageId);
+    return \sprintf('/api/media/collection/%s/items/%s.png', $collectionId, $imageId);
   }
 
   #[Test]
@@ -156,7 +156,7 @@ final class CollectionScopedImageAccessTest extends HttpTestCase {
     $image = $this->uploadImage($this->ownerToken, false);
     $collection = $this->createCollection($this->otherToken);
 
-    $status = $this->apiRequest('POST', \sprintf('/api/collection/%s/items/%s', $collection, $image), $this->otherToken);
+    $status = $this->sendJson('POST', \sprintf('/api/feeds/%s/items', $collection), $this->otherToken, ['resourceIds' => [$image]]);
 
     self::assertSame(403, $status);
   }

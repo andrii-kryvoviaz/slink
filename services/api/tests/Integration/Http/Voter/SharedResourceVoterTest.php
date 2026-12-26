@@ -26,7 +26,7 @@ final class SharedResourceVoterTest extends AccessTestCase {
     [, $path] = $this->publishedImageShare($imageId);
     $resource = $this->imageResource($imageId);
 
-    self::assertSame(\sprintf('/image/%s.png', $imageId), $path);
+    self::assertSame(\sprintf('/media/%s.png', $imageId), $path);
     self::assertSame(['Original'], $this->grantedBy('SharedResourceVoter', $actor, self::context($resource, targetPath: $path)));
     self::assertSame([], $this->grantedBy('SharedResourceVoter', $actor, $resource));
   }
@@ -39,10 +39,10 @@ final class SharedResourceVoterTest extends AccessTestCase {
     [, $otherSize] = $this->imageShare($imageId, '?width=2');
     $resource = $this->imageResource($imageId);
 
-    self::assertStringStartsWith(\sprintf('/image/%s.png?width=1', $imageId), $path);
+    self::assertStringStartsWith(\sprintf('/media/%s.png?width=1', $imageId), $path);
     self::assertTrue($this->opensOriginal('nonOwner', self::context($resource, targetPath: $path)));
     self::assertFalse($this->opensOriginal('nonOwner', self::context($resource, targetPath: $otherSize)));
-    self::assertFalse($this->opensOriginal('nonOwner', self::context($resource, targetPath: \sprintf('/image/%s.png', $imageId))));
+    self::assertFalse($this->opensOriginal('nonOwner', self::context($resource, targetPath: \sprintf('/media/%s.png', $imageId))));
     self::assertFalse($this->opensOriginal('nonOwner', $resource));
   }
 

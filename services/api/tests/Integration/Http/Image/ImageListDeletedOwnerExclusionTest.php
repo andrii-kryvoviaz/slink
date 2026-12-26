@@ -5,12 +5,14 @@ declare(strict_types=1);
 namespace Tests\Integration\Http\Image;
 
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\Integration\Http\HttpTestCase;
 
+#[Group('sc-1226')]
 final class ImageListDeletedOwnerExclusionTest extends HttpTestCase {
   private function uploadGuestImage(): string {
-    $this->client->request('POST', '/api/upload', [], ['image' => $this->sampleImage()]);
+    $this->client->request('POST', '/api/media', [], ['image' => $this->sampleImage()]);
 
     $response = $this->client->getResponse();
     self::assertContains(
@@ -23,36 +25,27 @@ final class ImageListDeletedOwnerExclusionTest extends HttpTestCase {
   }
 
   /**
+   * @return array{data: list<array{resource: array{id: string}}>, meta: array{total: int}}
+   */
+  private function listing(?string $token = null): array {
+    $status = $this->apiRequest('GET', '/api/feeds/explore/items?limit=50', $token);
+    self::assertSame(200, $status, 'Explore feed failed: ' . (string) $this->client->getResponse()->getContent());
+
+    /** @var array{data: list<array{resource: array{id: string}}>, meta: array{total: int}} $payload */
+    $payload = \json_decode((string) $this->client->getResponse()->getContent(), true, 512, JSON_THROW_ON_ERROR);
+
+    return $payload;
+  }
+
+  /**
    * @return array<int, string>
    */
   private function listImageIds(?string $token = null): array {
-    $status = $this->apiRequest('GET', '/api/images?limit=50', $token);
-    self::assertSame(200, $status, 'Image list failed: ' . (string) $this->client->getResponse()->getContent());
-
-    /** @var array{data: array<int, array{id: string}>} $payload */
-    $payload = \json_decode((string) $this->client->getResponse()->getContent(), true, 512, JSON_THROW_ON_ERROR);
-
-    return \array_map(static fn(array $row): string => $row['id'], $payload['data']);
+    return \array_column(\array_column($this->listing($token)['data'], 'resource'), 'id');
   }
 
   private function totalCount(?string $token = null): int {
-    $status = $this->apiRequest('GET', '/api/images?limit=50', $token);
-    self::assertSame(200, $status, 'Image list failed: ' . (string) $this->client->getResponse()->getContent());
-
-    /** @var array{meta: array{total: int}} $payload */
-    $payload = \json_decode((string) $this->client->getResponse()->getContent(), true, 512, JSON_THROW_ON_ERROR);
-
-    return $payload['meta']['total'];
-  }
-
-  private function exists(?string $token = null): bool {
-    $status = $this->apiRequest('GET', '/api/images/exists', $token);
-    self::assertSame(200, $status, 'Image exists failed: ' . (string) $this->client->getResponse()->getContent());
-
-    /** @var array{exists: bool} $payload */
-    $payload = \json_decode((string) $this->client->getResponse()->getContent(), true, 512, JSON_THROW_ON_ERROR);
-
-    return $payload['exists'];
+    return $this->listing($token)['meta']['total'];
   }
 
   /**
@@ -83,18 +76,16 @@ final class ImageListDeletedOwnerExclusionTest extends HttpTestCase {
 
     self::assertEqualsCanonicalizing([$memberImage, $guestImage], $this->listImageIds($queryToken));
     self::assertSame(2, $this->totalCount($queryToken));
-    self::assertTrue($this->exists($queryToken));
 
     $this->softDelete($adminToken, $memberId);
 
     self::assertSame([$guestImage], $this->listImageIds($queryToken));
     self::assertSame(1, $this->totalCount($queryToken));
-    self::assertTrue($this->exists($queryToken));
   }
 
   #[Test]
   #[DataProvider('anonymousAccessProvider')]
-  public function existsIsFalseWhenOnlyRemainingImagesBelongToDeletedOwners(bool $anonymous): void {
+  public function theListingIsEmptyWhenOnlyRemainingImagesBelongToDeletedOwners(bool $anonymous): void {
     $this->setAccessSettings(['allowUnauthenticatedAccess' => $anonymous]);
 
     $adminId = $this->createUser('imglist-admin2@local.test', 'imglistadmin2', self::PASSWORD);
@@ -105,13 +96,12 @@ final class ImageListDeletedOwnerExclusionTest extends HttpTestCase {
     $memberId = $this->createUser('imglist-member2@local.test', 'imglistmember2', self::PASSWORD);
     $memberToken = $this->login('imglistmember2', self::PASSWORD);
 
-    $this->uploadImage($memberToken, true);
+    $image = $this->uploadImage($memberToken, true);
 
-    self::assertTrue($this->exists($queryToken));
+    self::assertSame([$image], $this->listImageIds($queryToken));
 
     $this->softDelete($adminToken, $memberId);
 
-    self::assertFalse($this->exists($queryToken));
     self::assertSame(0, $this->totalCount($queryToken));
     self::assertSame([], $this->listImageIds($queryToken));
   }

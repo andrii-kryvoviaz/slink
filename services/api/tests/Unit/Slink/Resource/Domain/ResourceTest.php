@@ -85,7 +85,7 @@ final class ResourceTest extends TestCase {
     $view = new MediaView(
       $uuid,
       $this->resourceRow($uuid, ResourceType::Image, $ownerId),
-      MediaAttributes::create('stored.png', 'Stored', true),
+      MediaAttributes::create('stored.png', 'Stored'),
       new MediaMetadata(1024, 'image/png', new Image(2, 2)),
     );
 
@@ -127,7 +127,7 @@ final class ResourceTest extends TestCase {
     return Media::create(
       ID::generate(),
       $ownerId,
-      MediaAttributes::create('new.png', 'New', true),
+      MediaAttributes::create('new.png', 'New'),
       new MediaMetadata(1024, 'image/png', new Image(2, 2)),
     );
   }

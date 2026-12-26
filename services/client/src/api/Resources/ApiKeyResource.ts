@@ -1,14 +1,14 @@
 import { z } from 'zod';
 
 import { AbstractResource } from '@slink/api/AbstractResource';
-import { id } from '@slink/api/Response/Common/Fields';
+import { date, id } from '@slink/api/Response/Common/Fields';
 
 const key = z.object({
   id,
   name: z.string(),
-  createdAt: z.string(),
-  expiresAt: z.string().nullish(),
-  lastUsedAt: z.string().nullish(),
+  createdAt: date,
+  expiresAt: date.nullish(),
+  lastUsedAt: date.nullish(),
   isExpired: z.boolean(),
 });
 const keys = z.object({ data: z.array(key) }).transform(({ data }) => data);

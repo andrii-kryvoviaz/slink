@@ -23,7 +23,7 @@ final class ImageTest extends TestCase {
   public function itCreatesImage(): void {
     $id = ID::generate();
     $userId = ID::generate();
-    $attributes = MediaAttributes::create('test.jpg', 'Test description', true);
+    $attributes = MediaAttributes::create('test.jpg', 'Test description');
     $metadata = new MediaMetadata(1024, 'image/jpeg', new Image(800, 600));
 
     $image = Media::create($id, $userId, $attributes, $metadata);
@@ -37,7 +37,7 @@ final class ImageTest extends TestCase {
   #[Test]
   public function itUpdatesAttributes(): void {
     $image = $this->createTestImage();
-    $newAttributes = MediaAttributes::create('updated.jpg', 'Updated description', false);
+    $newAttributes = MediaAttributes::create('updated.jpg', 'Updated description');
 
     $image->updateAttributes($newAttributes);
 
@@ -106,7 +106,7 @@ final class ImageTest extends TestCase {
     $image = Media::create(
       ID::generate(),
       null,
-      MediaAttributes::create('test.jpg', 'Test description', true),
+      MediaAttributes::create('test.jpg', 'Test description'),
       new MediaMetadata(1024, 'image/jpeg', new Image(800, 600)),
     );
 
@@ -137,7 +137,7 @@ final class ImageTest extends TestCase {
   ): Media {
     $id = ID::generate();
     $userId = $userId ?? ID::generate();
-    $attributes = $attributes ?? MediaAttributes::create('test.jpg', 'Test description', true);
+    $attributes = $attributes ?? MediaAttributes::create('test.jpg', 'Test description');
     $metadata = $metadata ?? new MediaMetadata(1024, 'image/jpeg', new Image(800, 600));
 
     return Media::create($id, $userId, $attributes, $metadata);

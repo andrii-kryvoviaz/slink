@@ -178,13 +178,12 @@ final class ListSharesHandlerTest extends TestCase {
     $this->shareRepository = $shareRepository;
     $handler = $this->createHandler();
 
-    $query = new ListSharesQuery(shareableId: $shareableId, shareableType: ResourceType::Collection);
+    $query = new ListSharesQuery();
 
-    ($handler)($query, $userId);
+    ($handler)($query, $userId, $shareableId);
 
     $this->assertInstanceOf(ShareListFilter::class, $capturedFilter);
     $this->assertSame($shareableId, $capturedFilter->getShareableId());
-    $this->assertSame(ResourceType::Collection, $capturedFilter->getShareableType());
   }
 
   #[Test]

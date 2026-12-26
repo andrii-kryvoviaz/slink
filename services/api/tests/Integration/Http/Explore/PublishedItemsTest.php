@@ -167,9 +167,8 @@ final class PublishedItemsTest extends AccessTestCase {
     $this->recordFeedPublications();
     $this->database();
 
-    self::assertSame(200, $this->sendJson('PATCH', '/api/collection', $this->ownerToken, [
-      'id' => $this->collection,
-      'name' => 'renamed',
+    self::assertSame(200, $this->sendJson('PATCH', \sprintf('/api/collections/%s', $this->collection), $this->ownerToken, [
+            'name' => 'renamed',
     ]));
 
     $update = $this->lastDelivery();
@@ -244,12 +243,8 @@ final class PublishedItemsTest extends AccessTestCase {
 
   private function assertEveryListedImageOpens(?string $token): void {
     [$items] = $this->answer(\sprintf('/api/feeds/%s/items', $this->collection), $token);
-    [$rows] = $this->answer(\sprintf('/api/collection/%s/items', $this->collection), $token);
-    $urls = [
-      ...\array_column(\array_column(\array_column($items, 'resource'), 'media'), 'url'),
-      ...\array_column($rows, 'url'),
-    ];
-    self::assertCount(\count($items) + \count($rows), $urls);
+    $urls = \array_column(\array_column(\array_column($items, 'resource'), 'media'), 'url');
+    self::assertCount(\count($items), $urls);
 
     foreach ($urls as $url) {
       self::assertIsString($url);
@@ -292,9 +287,9 @@ final class PublishedItemsTest extends AccessTestCase {
    * @return array{0: list<mixed>, 1: mixed}
    */
   private function page(?string $token, string $query = ''): array {
-    [$rows, $total] = $this->answer(\sprintf('/api/collection/%s/items%s', $this->collection, $query), $token);
+    [$rows, $total] = $this->answer(\sprintf('/api/feeds/%s/items%s', $this->collection, $query), $token);
 
-    return [\array_column($rows, 'itemId'), $total];
+    return [\array_column(\array_column($rows, 'resource'), 'id'), $total];
   }
 
   /**

@@ -57,7 +57,7 @@ async function buildOgMeta(
   apiUrl: string,
   fetch: typeof globalThis.fetch,
 ): Promise<OgMeta> {
-  const match = location.match(/\/image\/([^.]+)\.(\w+)/);
+  const match = location.match(/\/(?:image|media)\/([^.]+)\.(\w+)/);
   if (!match) {
     redirect(302, resolveUrl(origin, location), { external: true });
   }
@@ -75,7 +75,7 @@ async function buildOgMeta(
   };
 
   try {
-    const metaResponse = await fetch(`${apiUrl}/media/${imageId}`);
+    const metaResponse = await fetch(`${apiUrl}/api/media/${imageId}`);
     if (metaResponse.ok) {
       const data: ResourceItem = await metaResponse.json();
       if (data.type !== 'image') return defaults;

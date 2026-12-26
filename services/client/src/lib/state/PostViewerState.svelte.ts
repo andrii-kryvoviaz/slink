@@ -34,6 +34,7 @@ export class Viewer {
   private opened = $state(false);
   private request = $state.raw<{ id: string; phase: 'loading' | 'failed' }>();
   readonly failed = $derived(this.request?.phase === 'failed');
+  missing = $state(false);
 
   private readonly rows = $derived(this.selection?.source.media ?? []);
   private readonly index = $derived(
@@ -102,9 +103,9 @@ export class Viewer {
     const { feed } = selection.source;
     const visited = new Set<string>();
     while (feed && appendable(feed)) {
-      const cursor = feed.pages.nextCursor;
-      if (!cursor || visited.has(cursor)) return;
-      visited.add(cursor);
+      const { next } = feed.pages;
+      if (!next || visited.has(next)) return;
+      visited.add(next);
       await feed.next();
       if (!this.opened || this.selection !== selection || this.index < 0)
         return;
@@ -117,6 +118,7 @@ export class Viewer {
     if (!item) return false;
 
     this.request = undefined;
+    this.missing = false;
     this.selection = { source, id: item.id };
     this.opened = true;
     void this.input.link.write(item.id);
@@ -130,6 +132,7 @@ export class Viewer {
 
   dismiss = () => {
     this.request = undefined;
+    this.missing = false;
     this.opened = false;
     return this.input.link.write();
   };
@@ -157,6 +160,7 @@ export class Viewer {
     if (!id || !ready || this.input.link.post !== id) return;
     if (this.open(id)) return;
 
+    this.missing = false;
     const request = { id, phase: 'loading' } as const;
     this.request = request;
     const current = () =>
@@ -168,7 +172,10 @@ export class Viewer {
       return this.input.link.write();
     } catch (cause) {
       if (!current()) return;
-      if (unavailable(cause)) return this.input.link.write();
+      if (unavailable(cause)) {
+        this.missing = true;
+        return this.input.link.write();
+      }
       this.request = { id, phase: 'failed' };
     } finally {
       if (this.request === request) this.request = undefined;

@@ -36,7 +36,7 @@ test.describe('Collection card copy link', () => {
     const shared = page.waitForResponse(
       (response) =>
         response.request().method() === 'POST' &&
-        response.url().includes(`/api/image/${imageId}/share`) &&
+        response.url().includes(`/api/media/${imageId}/shares`) &&
         response.ok(),
     );
     const published = page.waitForResponse(
@@ -74,7 +74,7 @@ test.describe('Collection card copy link', () => {
         (response) =>
           response.request().method() === 'POST' &&
           new URL(response.url()).pathname ===
-            `/api/collection/${collectionId}/share`,
+            `/api/collections/${collectionId}/shares`,
       );
       await share.click();
       await page.getByRole('button', { name: 'Create share link' }).click();

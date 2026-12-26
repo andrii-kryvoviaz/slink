@@ -15,7 +15,7 @@ final class DuplicateImageException extends SpecificationException {
     MediaView $existingImage
   ) {
     $this->imageId = $existingImage->getUuid();
-    $this->uploadedAt = $existingImage->getAttributes()->getCreatedAt()->format('c'); // ISO 8601 format
+    $this->uploadedAt = $existingImage->getResource()->getCreatedAt()->format('c'); // ISO 8601 format
     
     $message = sprintf(
       'Image already exists: %s',

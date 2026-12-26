@@ -66,6 +66,6 @@ final class PurgeCommentIntegrityTest extends HttpTestCase {
 
     self::assertSame(0, $this->countRowsByColumn('comment', 'resource_id', $memberImage));
 
-    self::assertSame(404, $this->apiRequest('GET', \sprintf('/api/image/%s/comments', $memberImage), $nonOwnerToken));
+    self::assertSame(404, $this->apiRequest('GET', \sprintf('/api/media/%s/comments', $memberImage), $nonOwnerToken));
   }
 }

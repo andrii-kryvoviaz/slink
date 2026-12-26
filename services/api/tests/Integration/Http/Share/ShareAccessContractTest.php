@@ -16,6 +16,7 @@ final class ShareAccessContractTest extends HttpTestCase {
 
   private string $ownerToken = '';
   private string $nonOwnerToken = '';
+  private string $imageId = '';
   private string $share = '';
 
   private function bootActors(): void {
@@ -28,25 +29,26 @@ final class ShareAccessContractTest extends HttpTestCase {
 
   private function bootShare(): void {
     $this->bootActors();
-    $this->share = $this->createImageShare($this->ownerToken, $this->uploadImage($this->ownerToken, false));
+    $this->imageId = $this->uploadImage($this->ownerToken, false);
+    $this->share = $this->createImageShare($this->ownerToken, $this->imageId);
   }
 
   #[Test]
-  public function existsAnswersForTheCallersPublishedSharesOnly(): void {
+  public function listAnswersForTheCallersPublishedSharesOnly(): void {
     $this->bootShare();
+    $path = \sprintf('/api/media/%s/shares', $this->imageId);
 
-    self::assertSame(['exists' => false], $this->read('/api/shares/exists', $this->ownerToken));
+    self::assertSame([], $this->rows($path, $this->ownerToken));
 
     $this->publishShare($this->ownerToken, $this->share);
 
-    self::assertSame(['exists' => true], $this->read('/api/shares/exists', $this->ownerToken));
-    self::assertSame(['exists' => false], $this->read('/api/shares/exists', $this->nonOwnerToken));
+    self::assertCount(1, $this->rows($path, $this->ownerToken));
+    self::assertSame([], $this->rows($path, $this->nonOwnerToken));
     self::assertSame([], $this->rows('/api/shares', $this->nonOwnerToken));
   }
 
   #[Test]
   #[TestWith(['/api/shares'])]
-  #[TestWith(['/api/shares/exists'])]
   public function guestIsRefused(string $path): void {
     self::assertSame(401, $this->sendJson('GET', $path));
   }

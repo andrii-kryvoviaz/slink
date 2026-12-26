@@ -168,7 +168,7 @@ final class DirectImageAccessTest extends HttpTestCase {
     self::assertNotNull($shareRepository->findByShareable($image));
 
     self::assertContains(
-      $this->apiRequest('DELETE', \sprintf('/api/image/%s', $image), $this->ownerToken),
+      $this->apiRequest('DELETE', \sprintf('/api/media/%s', $image), $this->ownerToken),
       [200, 204],
       'Delete failed: ' . (string) $this->client->getResponse()->getContent(),
     );
@@ -194,7 +194,7 @@ final class DirectImageAccessTest extends HttpTestCase {
     self::assertNotNull($shareRepository->findByShareable($image));
 
     self::assertContains(
-      $this->apiRequest('DELETE', \sprintf('/api/image/%s', $image), $this->ownerToken),
+      $this->apiRequest('DELETE', \sprintf('/api/media/%s', $image), $this->ownerToken),
       [200, 204],
       'Delete failed: ' . (string) $this->client->getResponse()->getContent(),
     );

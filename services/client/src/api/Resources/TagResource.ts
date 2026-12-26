@@ -74,14 +74,14 @@ export class TagResource extends AbstractResource {
   }
 
   async tagImage(imageId: string, tagId: string): Promise<void> {
-    await this.post(`/images/${imageId}/tags/${tagId}`);
+    await this.post(`/media/${imageId}/tags/${tagId}`);
   }
 
   async untagImage(imageId: string, tagId: string): Promise<void> {
-    await this.delete(`/images/${imageId}/tags/${tagId}`);
+    await this.delete(`/media/${imageId}/tags/${tagId}`);
   }
 
   getImageTags(imageId: string) {
-    return this.get(`/images/${imageId}/tags`, { response: tags });
+    return this.get(`/media/${imageId}/tags`, { response: tags });
   }
 }

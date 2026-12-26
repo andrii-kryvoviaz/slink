@@ -4,15 +4,13 @@ import { SvelteMap, SvelteSet } from 'svelte/reactivity';
 
 import { NotFoundException } from '@slink/api/Exceptions';
 import type {
-  CollectionResponse,
+  CollectionItem,
   MediaItem,
   ResourceItem,
 } from '@slink/api/Response';
-import type { CollectionReference } from '@slink/api/Response/Collection/CollectionResponse';
-import { type Tag, tag } from '@slink/api/Response/Tag/TagResponse';
+import type { Tag } from '@slink/api/Response/Tag/TagResponse';
 
 import type { License } from '@slink/lib/enum/License';
-import { resource } from '@slink/lib/state/core/resource.svelte';
 import { action } from '@slink/lib/state/entity/action';
 import { Query } from '@slink/lib/state/entity/query';
 import { Scoped } from '@slink/lib/state/entity/scoped';
@@ -26,13 +24,6 @@ import { toast } from '@slink/utils/ui/toast-sonner.svelte';
 type Details = { description?: string; alt?: string };
 type Assignment = Parameters<typeof ApiClient.image.batchReassign>[0];
 type AssignmentPatch = Pick<ResourceItem, 'tags' | 'collections'>;
-type Membership = {
-  id: string;
-  tags?: readonly Tag[];
-  tagIds?: readonly string[];
-  collections?: readonly CollectionReference[];
-  collectionIds?: readonly string[];
-};
 function membership<Value>(
   previous: readonly Value[] | undefined,
   value: Value,
@@ -45,7 +36,7 @@ function membership<Value>(
   return kept;
 }
 
-type Edit = { id: string; attributes: Details; admin: boolean };
+type Edit = { id: string; attributes: Details };
 
 function patch({ description, alt }: Details) {
   const changes: DeepPartial<MediaItem> = {};
@@ -54,9 +45,8 @@ function patch({ description, alt }: Details) {
   return changes;
 }
 
-async function edit({ id, attributes, admin }: Edit) {
-  if (admin) await ApiClient.image.adminUpdateDetails(id, attributes);
-  else await ApiClient.image.updateDetails(id, attributes);
+async function edit({ id, attributes }: Edit) {
+  await ApiClient.image.updateDetails(id, attributes);
   return {
     value: { kind: 'single' as const },
     changes: [{ kind: 'patch' as const, id, value: patch(attributes) }],
@@ -114,21 +104,11 @@ export class Images {
     },
   );
   readonly tagging = this.commands.command(
-    async ({
-      id,
-      value,
-      add,
-      fallback,
-    }: {
-      id: string;
-      value: Tag;
-      add: boolean;
-      fallback?: readonly Tag[];
-    }) => {
+    async ({ id, value, add }: { id: string; value: Tag; add: boolean }) => {
       if (add) await ApiClient.tag.tagImage(id, value.id);
       else await ApiClient.tag.untagImage(id, value.id);
       let tags = membership(
-        this.store.edit(id)?.tags ?? fallback,
+        this.store.edit(id)?.tags,
         value,
         (tag) => tag?.id === value.id,
         add,
@@ -150,18 +130,22 @@ export class Images {
       id,
       value,
       add,
-      fallback,
     }: {
       id: string;
-      value: CollectionResponse;
+      value: CollectionItem;
       add: boolean;
-      fallback?: readonly CollectionReference[];
     }) => {
-      if (add) await ApiClient.collection.addItem(value.id, id);
-      else await ApiClient.collection.removeItem(value.id, id);
+      if (add) {
+        const { failed } = await ApiClient.feed.add(value.id, [id]);
+        if (failed.length > 0) throw new NotFoundException();
+      } else {
+        await ApiClient.feed.remove(value.id, [id]).catch((cause: unknown) => {
+          if (!(cause instanceof NotFoundException)) throw cause;
+        });
+      }
       let collections = membership(
-        this.store.edit(id)?.collections ?? fallback,
-        { id: value.id, name: value.name },
+        this.store.edit(id)?.collections,
+        { id: value.id, name: value.collection.name },
         (collection) => collection?.id === value.id,
         add,
       );
@@ -181,14 +165,11 @@ export class Images {
   get active() {
     return this.store.active;
   }
-  pending(id: string) {
-    return this.commands.pending(id);
-  }
 
-  update(id: string, attributes: Details, admin = false) {
-    return this.details({ id, attributes, admin });
+  update(id: string, attributes: Details) {
+    return this.details({ id, attributes });
   }
-  collection(id: string, value: CollectionResponse, add: boolean) {
+  collection(id: string, value: CollectionItem, add: boolean) {
     return this.collecting({ id, value, add });
   }
   visibility(ids: readonly string[], visible: boolean) {
@@ -210,7 +191,7 @@ export class Images {
     const keys = [...ids];
     return this.commands.run(keys, async () => {
       const value = await ApiClient.image.batchRemove(keys, preserve);
-      const changes: Change<ResourceItem>[] = value.deleted.map((id) => ({
+      const changes: Change<ResourceItem>[] = value.processed.map((id) => ({
         kind: 'remove',
         id,
       }));
@@ -252,63 +233,15 @@ export class Images {
       },
     );
   }
-  tags(id: () => string, initial?: Tag[]) {
-    const query = new Query(this.store, id);
-    if (initial !== undefined) query.merge(id(), { tags: initial });
-    const { store } = this;
-    const known = tag.array().safeParse(this.store.edit(id())?.tags);
-    const seed = initial ?? (known.success ? known.data : undefined);
-    const source = resource(
-      id,
-      async (signal, key) => {
-        const read = query.read();
-        try {
-          const { data } = await ApiClient.tag.getImageTags(key);
-          if (!signal.aborted) store.merge(key, { tags: data }, read.at);
-          return { id: key, tags: data };
-        } finally {
-          read.close();
-        }
-      },
-      seed === undefined ? undefined : { id: id(), tags: seed },
-    );
-    return {
-      get value() {
-        const fetched = source.value;
-        const current = tag.array().safeParse(store.edit(id())?.tags);
-        if (current.success) return current.data;
-        if (fetched?.id === id()) return fetched.tags;
-      },
-      get pending() {
-        return source.pending;
-      },
-      get error() {
-        return source.error;
-      },
-    };
-  }
-  item(id: () => string, source?: () => Membership) {
+  item(id: () => string) {
     const bind = action(id);
     new Query(this.store, id);
-    const read = () => this.store.snapshot(id());
-    const pending = () => this.pending(id());
-    const error = () => this.commands.error(id());
-    const visibility = () => this.store.edit(id())?.isPublic;
-    const license = () => {
-      const facts = this.store.edit(id());
-      if (facts && 'media' in facts) return facts.media?.license?.id;
-      return undefined;
-    };
     const removal = (admin: boolean) =>
       bind(
         this.removal,
         (preserve: boolean = false) => ({ preserve, admin }),
         () => toast.error(messages.image.failedToDelete),
       );
-    const seed = () => {
-      const current = source?.();
-      if (current?.id === id()) return current;
-    };
     const selection = <T extends { id: string }>(
       has: (id: string) => boolean,
       change: (item: T, add: boolean) => Promise<boolean>,
@@ -335,63 +268,27 @@ export class Images {
     };
     return {
       tags: selection(
-        (member) => {
-          const items = this.store.edit(id())?.tags ?? seed()?.tags;
-          return (
-            items?.some((tag) => tag?.id === member) ??
-            seed()?.tagIds?.includes(member) ??
-            false
-          );
-        },
+        (member) =>
+          this.store.edit(id())?.tags?.some((tag) => tag?.id === member) ??
+          false,
         bind(
           this.tagging,
-          (value: Tag, add: boolean) => ({
-            value,
-            add,
-            fallback: seed()?.tags,
-          }),
+          (value: Tag, add: boolean) => ({ value, add }),
           () => toast.error(messages.tag.failedToCreate),
         ),
       ),
       collections: selection(
-        (member) => {
-          const items =
-            this.store.edit(id())?.collections ?? seed()?.collections;
-          return (
-            items?.some((collection) => collection?.id === member) ??
-            seed()?.collectionIds?.includes(member) ??
-            false
-          );
-        },
+        (member) =>
+          this.store
+            .edit(id())
+            ?.collections?.some((collection) => collection?.id === member) ??
+          false,
         bind(
           this.collecting,
-          (value: CollectionResponse, add: boolean) => ({
-            value,
-            add,
-            fallback: seed()?.collections,
-          }),
+          (value: CollectionItem, add: boolean) => ({ value, add }),
           () => toast.error(messages.collection.failedToUpdate),
         ),
       ),
-      get value() {
-        return read();
-      },
-      get pending() {
-        return pending();
-      },
-      get error() {
-        return error();
-      },
-      get ready() {
-        return read() !== undefined;
-      },
-      get isPublic() {
-        return visibility();
-      },
-      get licenseId() {
-        return license();
-      },
-      update: (attributes: Details) => this.update(id(), attributes),
       setPublic: bind(
         this.publicity,
         (isPublic: boolean) => ({ isPublic }),

@@ -35,14 +35,14 @@ final class ConcurrentImageTagTest extends ConcurrentRequestTestCase {
   }
 
   private function tagPath(string $imageId, string $tagId): string {
-    return \sprintf('/api/images/%s/tags/%s', $imageId, $tagId);
+    return \sprintf('/api/media/%s/tags/%s', $imageId, $tagId);
   }
 
   private function performLosingWrite(string $write, string $imageId): int {
     return match ($write) {
       'tag' => $this->apiRequest('POST', $this->tagPath($imageId, $this->freeTagId), $this->ownerToken),
       'untag' => $this->apiRequest('DELETE', $this->tagPath($imageId, $this->attachedTagId), $this->ownerToken),
-      'reassign' => $this->sendJson('PUT', '/api/images/batch', $this->ownerToken, [
+      'reassign' => $this->sendJson('PUT', '/api/media/batch', $this->ownerToken, [
         'assignments' => [$imageId => ['tagIds' => [$this->freeTagId]]],
       ]),
       default => self::fail('Unknown write ' . $write),

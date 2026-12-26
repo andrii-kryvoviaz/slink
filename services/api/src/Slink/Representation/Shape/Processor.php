@@ -9,6 +9,7 @@ use Slink\Feed\Domain\Repository\ItemRepositoryInterface;
 use Slink\Representation\Contract\ShapeInterface;
 use Slink\Representation\ShapeTag;
 use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
+use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
 
 final readonly class Processor {
   /**
@@ -18,6 +19,7 @@ final readonly class Processor {
     #[AutowireIterator(ShapeTag::Resource->value)]
     private iterable $shapes,
     private ItemRepositoryInterface $items,
+    private NormalizerInterface $normalizer,
   ) {
   }
 
@@ -100,10 +102,7 @@ final readonly class Processor {
     return [
       'id' => $item->getUuid(),
       'position' => $item->getPosition(),
-      'addedAt' => [
-        'formattedDate' => $item->getAddedAt()->getDateString(),
-        'timestamp' => $item->getAddedAt()->getUnixTimeStamp(),
-      ],
+      'addedAt' => $this->normalizer->normalize($item->getAddedAt()),
     ];
   }
 }

@@ -55,12 +55,12 @@ final class UserPurgeTest extends HttpTestCase {
    * @return array<int, string>
    */
   private function listPublicImageIds(string $token): array {
-    self::assertSame(200, $this->apiRequest('GET', '/api/images?limit=50', $token));
+    self::assertSame(200, $this->apiRequest('GET', '/api/feeds/explore/items?limit=50', $token));
 
-    /** @var array<int, array{id: string}> $images */
-    $images = $this->responsePayload()['data'] ?? [];
+    /** @var array<int, array{resource: array{id: string}}> $items */
+    $items = $this->responsePayload()['data'] ?? [];
 
-    return \array_column($images, 'id');
+    return \array_column(\array_column($items, 'resource'), 'id');
   }
 
   /**
@@ -178,8 +178,8 @@ final class UserPurgeTest extends HttpTestCase {
 
     $this->createTag($memberToken, 'member-tag');
 
-    self::assertContains($this->apiRequest('POST', \sprintf('/api/image/%s/bookmark', $memberImage), $nonOwnerToken), [200, 201]);
-    self::assertContains($this->apiRequest('POST', \sprintf('/api/image/%s/bookmark', $otherImage), $memberToken), [200, 201]);
+    self::assertContains($this->apiRequest('POST', \sprintf('/api/media/%s/bookmark', $memberImage), $nonOwnerToken), [200, 201]);
+    self::assertContains($this->apiRequest('POST', \sprintf('/api/media/%s/bookmark', $otherImage), $memberToken), [200, 201]);
 
     $this->postComment($memberToken, $otherImage, 'member comment on other image');
     $this->postComment($nonOwnerToken, $memberImage, 'nonowner comment on member image');
@@ -224,7 +224,7 @@ final class UserPurgeTest extends HttpTestCase {
     $nonOwnerToken = $this->login('nonowneruser', self::PASSWORD);
 
     $memberImage = $this->uploadImage($memberToken, true);
-    self::assertContains($this->apiRequest('POST', \sprintf('/api/image/%s/bookmark', $memberImage), $nonOwnerToken), [200, 201]);
+    self::assertContains($this->apiRequest('POST', \sprintf('/api/media/%s/bookmark', $memberImage), $nonOwnerToken), [200, 201]);
     self::assertContains($memberImage, $this->listBookmarkedImageIds($nonOwnerToken));
 
     self::assertSame(204, $this->purge($this->adminToken, $memberId));
@@ -242,12 +242,12 @@ final class UserPurgeTest extends HttpTestCase {
     $memberImage = $this->uploadImage($memberToken, true);
     $memberCollection = $this->publishImageInOwnCollection($memberToken, $memberImage);
 
-    self::assertSame(200, $this->apiRequest('GET', \sprintf('/api/collection/%s', $memberCollection)));
+    self::assertSame(200, $this->apiRequest('GET', \sprintf('/api/collections/%s', $memberCollection)));
 
     $purgeStatus = $this->purge($this->adminToken, $memberId);
     self::assertSame(204, $purgeStatus, 'Purge failed: ' . (string) $this->client->getResponse()->getContent());
 
-    self::assertSame(404, $this->apiRequest('GET', \sprintf('/api/collection/%s', $memberCollection)));
+    self::assertSame(404, $this->apiRequest('GET', \sprintf('/api/collections/%s', $memberCollection)));
   }
 
   #[Test]
@@ -360,7 +360,7 @@ final class UserPurgeTest extends HttpTestCase {
     $memberImage = $this->uploadImage($memberToken, true);
 
     self::assertContains(
-      $this->apiRequest('POST', \sprintf('/api/image/%s/bookmark', $adminImage), $memberToken),
+      $this->apiRequest('POST', \sprintf('/api/media/%s/bookmark', $adminImage), $memberToken),
       [200, 201],
     );
     $this->postComment($this->adminToken, $memberImage, 'admin comment on member image');

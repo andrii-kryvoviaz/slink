@@ -9,7 +9,6 @@ use DateTimeZone;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\ParameterType;
 use Doctrine\ORM\QueryBuilder;
-use Doctrine\ORM\Tools\Pagination\Paginator;
 use Slink\Collection\Infrastructure\ReadModel\View\CollectionView;
 use Slink\Feed\Domain\Enum\FeedType;
 use Slink\Feed\Domain\Feed;
@@ -22,13 +21,11 @@ use Slink\Media\Infrastructure\ReadModel\View\MediaView;
 use Slink\Resource\Domain\Enum\ResourceType;
 use Slink\Resource\Infrastructure\ReadModel\View\ResourceView;
 use Slink\Shared\Domain\ValueObject\ID;
-use Slink\Shared\Infrastructure\Pagination\CursorPaginationTrait;
 use Slink\Shared\Infrastructure\Persistence\ReadModel\AbstractRepository;
 use Slink\Shared\Infrastructure\Search\Search;
 use Slink\User\Domain\Enum\UserStatus;
 
 final class ItemRepository extends AbstractRepository implements ItemRepositoryInterface {
-  use CursorPaginationTrait;
   use Listed;
   use Search;
 
@@ -143,55 +140,6 @@ final class ItemRepository extends AbstractRepository implements ItemRepositoryI
       static fn (array $row): array => ['uuid' => (string) $row['uuid'], 'resourceId' => (string) $row['resourceId']],
       $rows,
     ));
-  }
-
-  public function getCollectionItemsByCursor(string $collectionId, int $limit, ?string $cursor = null, ?Audience $audience = null): Paginator {
-    $qb = $this->createQueryBuilder('i')
-      ->addSelect('r')
-      ->join('i.resource', 'r')
-      ->where('IDENTITY(i.root) = :collectionId')
-      ->setParameter('collectionId', $collectionId)
-      ->orderBy('i.addedAt', 'DESC')
-      ->addOrderBy('i.uuid', 'DESC')
-      ->setMaxResults($limit + 1);
-
-    $this->admit($qb, $audience);
-
-    if ($cursor) {
-      $this->applyCursorPagination($qb, $cursor, 'addedAt', 'desc', 'uuid', 'i');
-    }
-
-    return new Paginator($qb->getQuery(), false);
-  }
-
-  public function countCollectionItems(string $collectionId, ?Audience $audience = null): int {
-    $qb = $this->createQueryBuilder('i')
-      ->select('COUNT(i.uuid)')
-      ->leftJoin('i.resource', 'r')
-      ->where('IDENTITY(i.root) = :collectionId')
-      ->andWhere('i.resource IS NOT NULL')
-      ->setParameter('collectionId', $collectionId);
-
-    $this->admit($qb, $audience);
-
-    return (int) $qb->getQuery()->getSingleScalarResult();
-  }
-
-  public function countByCollectionId(string $collectionId): int {
-    return $this->countCollectionItems($collectionId);
-  }
-
-  public function existsByCollectionId(string $collectionId): bool {
-    $result = $this->createQueryBuilder('i')
-      ->select('1')
-      ->where('IDENTITY(i.root) = :collectionId')
-      ->andWhere('i.resource IS NOT NULL')
-      ->setParameter('collectionId', $collectionId)
-      ->setMaxResults(1)
-      ->getQuery()
-      ->getOneOrNullResult();
-
-    return (bool) $result;
   }
 
   public function countByCollectionIds(array $collectionIds, ?Audience $audience = null): array {

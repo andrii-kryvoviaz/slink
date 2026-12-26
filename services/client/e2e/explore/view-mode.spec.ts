@@ -279,7 +279,7 @@ test.describe('Explore view mode', () => {
       const item = openers(card);
       const save = card.getByRole('button', { name: 'Save', exact: true });
       const { fileName } = await owner.content.getImageDetail(imageId);
-      const path = `/api/image/public/${fileName}`;
+      const path = `/api/media/public/${fileName}`;
       await beforeMount(page, url, async () => {
         await expect(explorePage.mediaFor(imageId)).toBeVisible();
         await expect(item).toBeVisible();

@@ -15,7 +15,6 @@ use UI\Http\Rest\Response\ApiResponse;
 
 #[AsController]
 #[Route(path: '/{type}/{id}/comments', name: 'get_resource_comments', methods: ['GET'], requirements: ['type' => 'media|collections'])]
-#[Route(path: '/image/{id}/comments', name: 'get_comments', methods: ['GET'], defaults: ['type' => 'media'])]
 final class GetCommentsController {
   use QueryTrait;
 

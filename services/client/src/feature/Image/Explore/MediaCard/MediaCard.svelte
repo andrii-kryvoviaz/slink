@@ -27,14 +27,8 @@
     menu?: Snippet;
   }
 
-  let {
-    media,
-    showLicense,
-    showBookmark = true,
-    clickThrough,
-    badge,
-    menu,
-  }: Props = $props();
+  let { media, showLicense, showBookmark, clickThrough, badge, menu }: Props =
+    $props();
 
   const theme = $derived(exploreCardTheme({ clickThrough }));
 </script>
@@ -76,17 +70,7 @@
       </div>
     {/if}
 
-    <CardActionsOverlay
-      image={{
-        id: media.id,
-        fileName: media.media.fileName,
-        url: media.media.url,
-        ownerId: media.owner.id,
-      }}
-      bookmark={showBookmark
-        ? { isBookmarked: media.isBookmarked, count: media.bookmarkCount }
-        : undefined}
-    />
+    <CardActionsOverlay image={media} {showBookmark} />
   </div>
 
   <div class={theme.body()}>

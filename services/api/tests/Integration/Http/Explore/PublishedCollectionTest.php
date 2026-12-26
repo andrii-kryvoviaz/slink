@@ -44,10 +44,6 @@ final class PublishedCollectionTest extends AccessTestCase {
     self::assertSame($this->collection, $this->page($actor)['id']);
     self::assertSame([$this->image], $this->feedIds($actor));
     self::assertSame(
-      [$this->image],
-      \array_column($this->rows($this->path('/items'), $this->tokenOf($actor)), 'itemId'),
-    );
-    self::assertSame(
       $this->coverOf($this->ownerToken, $this->collection),
       $this->coverOf($this->tokenOf($actor), $this->collection),
     );
@@ -75,8 +71,7 @@ final class PublishedCollectionTest extends AccessTestCase {
   #[TestWith(['searchBy=user&searchTerm=northern', false])]
   #[TestWith(['searchTerm=mountains', false])]
   public function aPublishedCollectionIsFoundInExploreByItsNameAndDescription(string $query, bool $found): void {
-    $this->assertSucceeded($this->sendJson('PATCH', '/api/collection', $this->ownerToken, [
-      'id' => $this->collection,
+    $this->assertSucceeded($this->sendJson('PATCH', '/api/collections/' . $this->collection, $this->ownerToken, [
       'name' => 'Northern harbour',
       'description' => 'Boats and seagulls #coast',
     ]));
@@ -156,14 +151,13 @@ final class PublishedCollectionTest extends AccessTestCase {
 
     $this->publish();
 
-    self::assertSame(200, $this->statusOf($media, 'nonOwner'));
+    self::assertFalse($this->mediaOf($media, 'nonOwner')['isPublic']);
     self::assertSame(200, $this->statusOf($this->imagePath($this->image), 'nonOwner'));
-    self::assertSame(404, $this->statusOf(\sprintf('/api/image/%s/public', $this->image), 'nonOwner'));
     self::assertSame([$this->collection], $this->resourceIds('/api/feeds/explore/items', 'nonOwner'));
     self::assertSame([], $this->resourceIds('/api/feeds/explore/items?type[]=image', 'nonOwner'));
-    self::assertSame([], $this->exploreList($this->nonOwnerToken));
+    self::assertSame([$this->collection], $this->exploreList($this->nonOwnerToken));
 
-    foreach (['image', 'media'] as $type) {
+    foreach (['media'] as $type) {
       $this->database();
       $status = $this->sendJson('POST', \sprintf('/api/%s/%s/bookmark', $type, $this->image), $this->nonOwnerToken);
       self::assertContains($status, [400, 403, 404], $type);
@@ -209,19 +203,19 @@ final class PublishedCollectionTest extends AccessTestCase {
   #[Test]
   public function thePublicityOfACollectionIsReadOnly(): void {
     $this->database();
-    $this->assertSucceeded($this->sendJson('POST', '/api/collection', $this->ownerToken, ['name' => 'eager', 'isPublic' => true]));
+    $this->assertSucceeded($this->sendJson('POST', '/api/collections', $this->ownerToken, ['name' => 'eager', 'isPublic' => true]));
     $this->database();
-    $body = ['id' => $this->collection, 'name' => 'renamed', 'isPublic' => true];
-    $this->assertSucceeded($this->sendJson('PATCH', '/api/collection', $this->ownerToken, $body));
+    $body = ['name' => 'renamed', 'isPublic' => true];
+    $this->assertSucceeded($this->sendJson('PATCH', \sprintf('/api/collections/%s', $this->collection), $this->ownerToken, $body));
 
     self::assertSame([], $this->explored());
-    self::assertSame('renamed', $this->page('owner')['name']);
+    self::assertSame('renamed', $this->page('owner')['collection']['name'] ?? null);
     self::assertSame([false, false], $this->listedPublicity());
 
     $this->publish();
     $this->database();
-    $body = ['id' => $this->collection, 'name' => 'renamed again', 'isPublic' => false];
-    $this->assertSucceeded($this->sendJson('PATCH', '/api/collection', $this->ownerToken, $body));
+    $body = ['name' => 'renamed again', 'isPublic' => false];
+    $this->assertSucceeded($this->sendJson('PATCH', \sprintf('/api/collections/%s', $this->collection), $this->ownerToken, $body));
 
     self::assertSame([$this->collection], $this->explored());
     self::assertTrue($this->page('owner')['isPublic'] ?? null);
@@ -248,7 +242,7 @@ final class PublishedCollectionTest extends AccessTestCase {
     self::assertSame([false, false], $this->listedPublicity());
 
     foreach ([$this->collection, $later] as $collectionId) {
-      self::assertSame(404, $this->statusOf(\sprintf('/api/collection/%s', $collectionId), 'nonOwner'));
+      self::assertSame(404, $this->statusOf(\sprintf('/api/collections/%s', $collectionId), 'nonOwner'));
     }
   }
 
@@ -270,11 +264,11 @@ final class PublishedCollectionTest extends AccessTestCase {
   }
 
   private function path(string $suffix = ''): string {
-    return \sprintf('/api/collection/%s%s', $this->collection, $suffix);
+    return \sprintf('/api/collections/%s%s', $this->collection, $suffix);
   }
 
   private function imagePath(string $imageId): string {
-    return \sprintf('/api/image/collection/%s/items/%s.png', $this->collection, $imageId);
+    return \sprintf('/api/media/collection/%s/items/%s.png', $this->collection, $imageId);
   }
 
   /**
@@ -284,7 +278,6 @@ final class PublishedCollectionTest extends AccessTestCase {
     return [
       'page' => $this->path(),
       'feed' => \sprintf('/api/feeds/%s/items', $this->collection),
-      'items' => $this->path('/items'),
       'image' => $this->imagePath($this->image),
       'cover' => $this->path('/cover'),
       'download' => $this->path('/download'),
@@ -309,6 +302,15 @@ final class PublishedCollectionTest extends AccessTestCase {
     $this->database();
 
     return $this->sendJson('GET', $path, $this->tokenOf($actor));
+  }
+
+  /**
+   * @return array<string, mixed>
+   */
+  private function mediaOf(string $path, string $actor): array {
+    $this->database();
+
+    return $this->read($path, $this->tokenOf($actor));
   }
 
   /**

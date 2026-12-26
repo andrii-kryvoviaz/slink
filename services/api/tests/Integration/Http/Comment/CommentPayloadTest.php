@@ -12,7 +12,7 @@ final class CommentPayloadTest extends HttpTestCase {
    * @return array<int, array<string, mixed>>
    */
   protected function fetchComments(string $imageId, ?string $token = null): array {
-    $status = $this->apiRequest('GET', \sprintf('/api/image/%s/comments', $imageId), $token);
+    $status = $this->apiRequest('GET', \sprintf('/api/media/%s/comments', $imageId), $token);
     self::assertSame(200, $status, 'Fetch comments failed: ' . (string) $this->client->getResponse()->getContent());
 
     /** @var array{data: array<int, array<string, mixed>>} $payload */
@@ -37,7 +37,7 @@ final class CommentPayloadTest extends HttpTestCase {
 
     self::assertSame(201, $this->apiRequest(
       'POST',
-      \sprintf('/api/image/%s/comments', $imageId),
+      \sprintf('/api/media/%s/comments', $imageId),
       $ownerToken,
       ['CONTENT_TYPE' => 'application/json'],
       \json_encode(['content' => 'payload comment'], JSON_THROW_ON_ERROR),

@@ -298,7 +298,7 @@ final class CommentStoreRoundTripTest extends ViewBackedStoreRoundTripTestCase {
 
     $status = $this->apiRequest(
       'POST',
-      \sprintf('/api/image/%s/comments', $this->imageId),
+      \sprintf('/api/media/%s/comments', $this->imageId),
       $this->authorToken,
       ['CONTENT_TYPE' => 'application/json'],
       \json_encode(['content' => 'reply', 'referencedCommentId' => self::UNKNOWN_COMMENT_ID], JSON_THROW_ON_ERROR),
@@ -340,7 +340,7 @@ final class CommentStoreRoundTripTest extends ViewBackedStoreRoundTripTestCase {
   private function edit(string $commentId, string $content): int {
     return $this->apiRequest(
       'PATCH',
-      \sprintf('/api/comment/%s', $commentId),
+      \sprintf('/api/media/%s/comments/%s', $this->imageId, $commentId),
       $this->authorToken,
       ['CONTENT_TYPE' => 'application/json'],
       \json_encode(['content' => $content], JSON_THROW_ON_ERROR),
@@ -348,7 +348,7 @@ final class CommentStoreRoundTripTest extends ViewBackedStoreRoundTripTestCase {
   }
 
   private function delete(string $commentId, string $token): int {
-    return $this->apiRequest('DELETE', \sprintf('/api/comment/%s', $commentId), $token);
+    return $this->apiRequest('DELETE', \sprintf('/api/media/%s/comments/%s', $this->imageId, $commentId), $token);
   }
 
   private function assertEdited(int $status): void {

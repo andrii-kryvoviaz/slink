@@ -84,18 +84,6 @@ final readonly class MediaMetadata extends AbstractValueObject {
   }
 
   /**
-   * @return array{size: int, mimeType: string, width?: int, height?: int, sha1Hash: ?string}
-   */
-  public function toPayload(): array {
-    return [
-      'size' => $this->size,
-      'mimeType' => $this->mimeType,
-      ...$this->kind->facts(),
-      'sha1Hash' => $this->sha1Hash,
-    ];
-  }
-
-  /**
    * @return array<string, int|string|null>
    */
   #[\Override]

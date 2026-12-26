@@ -28,7 +28,7 @@ final class NotificationAccessContractTest extends HttpTestCase {
   private function bootNotification(): string {
     $this->bootActors();
     $image = $this->uploadImage($this->ownerToken, true);
-    self::assertSame(201, $this->sendJson('POST', \sprintf('/api/image/%s/bookmark', $image), $this->nonOwnerToken));
+    self::assertSame(201, $this->sendJson('POST', \sprintf('/api/media/%s/bookmark', $image), $this->nonOwnerToken));
 
     $id = $this->rows('/api/notifications', $this->ownerToken)[0]['id'];
     self::assertIsString($id);
@@ -41,17 +41,14 @@ final class NotificationAccessContractTest extends HttpTestCase {
   }
 
   #[Test]
-  public function existsAndUnreadCountAnswerForTheCallerOnly(): void {
+  public function unreadCountAnswersForTheCallerOnly(): void {
     $this->bootNotification();
 
-    self::assertSame(['exists' => true], $this->read('/api/notifications/exists', $this->ownerToken));
     self::assertSame(['count' => 1], $this->read('/api/notifications/unread-count', $this->ownerToken));
-    self::assertSame(['exists' => false], $this->read('/api/notifications/exists', $this->nonOwnerToken));
     self::assertSame(['count' => 0], $this->read('/api/notifications/unread-count', $this->nonOwnerToken));
   }
 
   #[Test]
-  #[TestWith(['GET', '/api/notifications/exists'])]
   #[TestWith(['GET', '/api/notifications/unread-count'])]
   #[TestWith(['POST', '/api/notifications/mark-all-read'])]
   #[TestWith(['POST', '/api/notifications/' . self::UNKNOWN_ID . '/read'])]

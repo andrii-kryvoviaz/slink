@@ -77,14 +77,6 @@ final class CollectionRepository extends AbstractRepository implements Collectio
     return (int) $qb->getQuery()->getSingleScalarResult();
   }
 
-  public function existsByFilter(CollectionListFilter $filter): bool {
-    $qb = $this->buildCollectionListQuery($filter)
-      ->select('1')
-      ->setMaxResults(1);
-
-    return (bool) $qb->getQuery()->getOneOrNullResult();
-  }
-
   private function buildCollectionListQuery(CollectionListFilter $filter): QueryBuilder {
     $qb = $this->getEntityManager()
       ->createQueryBuilder()

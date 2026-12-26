@@ -29,10 +29,10 @@ final class FeedListingTest extends HttpTestCase {
     $this->added($token, $collection, ...$added);
     $this->database();
 
-    self::assertSame(200, $this->apiRequest('GET', \sprintf('/api/collection/%s/items', $collection), $token));
+    self::assertSame(200, $this->apiRequest('GET', \sprintf('/api/feeds/%s/items', $collection), $token));
 
-    /** @var array{data: list<array{itemId: string}>} $listing */
+    /** @var array{data: list<array{resource: array{id: string}}>} $listing */
     $listing = \json_decode((string) $this->client->getResponse()->getContent(), true, 512, JSON_THROW_ON_ERROR);
-    self::assertSame(\array_reverse($added), \array_column($listing['data'], 'itemId'));
+    self::assertSame(\array_reverse($added), \array_column(\array_column($listing['data'], 'resource'), 'id'));
   }
 }

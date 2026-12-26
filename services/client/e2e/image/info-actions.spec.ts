@@ -44,7 +44,8 @@ test.describe('Image info page actions', () => {
         publications.push(pathname);
       }
     });
-    await page.route(`**/api/image/${imageId}/share*`, async (route) => {
+    await page.route(`**/api/media/${imageId}/shares*`, async (route) => {
+      if (route.request().method() !== 'POST') return route.fallback();
       const format =
         new URL(route.request().url()).searchParams.get('format') ?? 'original';
       if (format === 'jpg' && ++jpgs === 2) {
@@ -72,7 +73,8 @@ test.describe('Image info page actions', () => {
 
     const initial = page.waitForResponse(
       (response) =>
-        new URL(response.url()).pathname === `/api/image/${imageId}/share` &&
+        response.request().method() === 'POST' &&
+        new URL(response.url()).pathname === `/api/media/${imageId}/shares` &&
         response.ok(),
     );
     await imageInfoPage.goto(imageId);
@@ -86,7 +88,8 @@ test.describe('Image info page actions', () => {
       await second.promise;
       const failed = page.waitForResponse(
         (response) =>
-          new URL(response.url()).pathname === `/api/image/${imageId}/share` &&
+          response.request().method() === 'POST' &&
+          new URL(response.url()).pathname === `/api/media/${imageId}/shares` &&
           response.status() === 503,
       );
       await formats.getByText('JPG', { exact: true }).click();
@@ -221,12 +224,15 @@ test.describe('Image info page actions', () => {
     await imageInfoPage.goto(first);
     await expect(links).toBeVisible();
 
+    let refused = false;
     await page.route(
-      (url) =>
-        url.pathname === '/api/shares' &&
-        url.searchParams.get('shareableId') === next,
-      (route) => route.fulfill({ status: 503, json: {} }),
-      { times: 1 },
+      (url) => url.pathname === `/api/media/${next}/shares`,
+      (route) => {
+        if (route.request().method() !== 'GET' || refused)
+          return route.fallback();
+        refused = true;
+        return route.fulfill({ status: 503, json: {} });
+      },
     );
     const origin = await page.evaluate((id) => {
       const link = document.createElement('a');
@@ -243,12 +249,13 @@ test.describe('Image info page actions', () => {
     const retry = page.getByRole('button', { name: 'Retry' });
     await expect(retry).toBeVisible();
     const listed = page.waitForResponse(
-      (reply) => new URL(reply.url()).pathname === '/api/shares',
+      (reply) =>
+        reply.request().method() === 'GET' &&
+        new URL(reply.url()).pathname.endsWith('/shares'),
     );
     await retry.click();
-    const { searchParams } = new URL((await listed).url());
-    expect(searchParams.get('shareableId')).toBe(next);
-    expect(searchParams.get('shareableType')).toBe('image');
+    const { pathname, searchParams } = new URL((await listed).url());
+    expect(pathname).toBe(`/api/media/${next}/shares`);
     expect(searchParams.get('limit')).toBe('100');
     await expect(links).toBeVisible();
     await expect(retry).toBeHidden();
@@ -381,8 +388,8 @@ test.describe('Image info page actions', () => {
       const origin = await page.evaluate(() => performance.timeOrigin);
       const path =
         kind === 'tags'
-          ? `/api/images/${image}/tags/${extra}`
-          : `/api/collection/${added}/items/${image}`;
+          ? `/api/media/${image}/tags/${extra}`
+          : `/api/feeds/${added}/items`;
       const choose = async (method: 'POST' | 'DELETE') => {
         const response = page.waitForResponse(
           (response) =>
@@ -471,7 +478,7 @@ test.describe('Image info page actions', () => {
         const [method, path] =
           setting === 'visibility'
             ? ['POST', items]
-            : ['PATCH', `/api/image/${imageId}`];
+            : ['PATCH', `/api/media/${imageId}`];
         const update = await hold(`**${path}`, method, { every: true });
         if (setting === 'visibility') {
           await expect(async () => {
@@ -527,7 +534,7 @@ test.describe('Image info page actions', () => {
 
     const patchResponse = page.waitForResponse(
       (response) =>
-        response.url().includes(`/api/image/${imageId}`) &&
+        response.url().includes(`/api/media/${imageId}`) &&
         response.request().method() === 'PATCH',
     );
 
@@ -554,7 +561,7 @@ test.describe('Image info page actions', () => {
 
     const patchResponse = page.waitForResponse(
       (response) =>
-        response.url().includes(`/api/image/${imageId}`) &&
+        response.url().includes(`/api/media/${imageId}`) &&
         response.request().method() === 'PATCH',
     );
 
@@ -583,13 +590,14 @@ test.describe('Image info page actions', () => {
 
     const addResponse = page.waitForResponse(
       (response) =>
-        response.url().includes('/api/collection/') &&
-        response.url().includes(`/items/${imageId}`) &&
+        /\/api\/feeds\/[^/]+\/items$/.test(response.url()) &&
         response.request().method() === 'POST',
     );
 
     await imageInfoPage.addToCollection(collectionName);
-    await addResponse;
+    expect((await addResponse).request().postDataJSON()).toEqual({
+      resourceIds: [imageId],
+    });
 
     const collectionList = page
       .locator('a')
@@ -632,7 +640,7 @@ test.describe('Image info page license', { tag: '@serial' }, () => {
 
     const patchResponse = page.waitForResponse(
       (response) =>
-        response.url().includes(`/api/image/${imageId}`) &&
+        response.url().includes(`/api/media/${imageId}`) &&
         response.request().method() === 'PATCH',
     );
 
@@ -661,7 +669,7 @@ test.describe('Image info page license', { tag: '@serial' }, () => {
 
     const imageId = await api.content.uploadImage({ isPublic: false });
     const description = `Held description ${Date.now()}`;
-    const path = `/api/image/${imageId}`;
+    const path = `/api/media/${imageId}`;
 
     await imageInfoPage.goto(imageId);
     await expect(imageInfoPage.licenseTrigger).toBeVisible();

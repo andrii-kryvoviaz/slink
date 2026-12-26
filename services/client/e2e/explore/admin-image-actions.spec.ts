@@ -103,7 +103,7 @@ test.describe('Explore admin image actions', { tag: '@sc-1720' }, () => {
       exact: true,
     });
 
-    const endpoint = `**/api/admin/image/${image}`;
+    const endpoint = `**/api/admin/media/${image}`;
     await page.route(
       endpoint,
       (route) =>
@@ -174,7 +174,7 @@ test.describe('Explore admin image actions', { tag: '@sc-1720' }, () => {
     const deleted = page.waitForRequest(
       (request) =>
         request.method() === 'DELETE' &&
-        new URL(request.url()).pathname === `/api/admin/image/${image}`,
+        new URL(request.url()).pathname === `/api/admin/media/${image}`,
     );
     await confirm.click();
     expect((await deleted).postDataJSON()).toEqual({ preserveOnDisk: true });
@@ -246,6 +246,6 @@ test.describe('Explore admin image actions', { tag: '@sc-1720' }, () => {
     expect(await offered(page)).toEqual(['Make Private', 'Delete']);
 
     const { data } = await owner.content.getImage(imageId);
-    expect(data).toMatchObject({ data: { isPublic: false } });
+    expect(data).toMatchObject({ isPublic: false });
   });
 });

@@ -88,18 +88,11 @@
           />
           {#if account.is(image.owner.id)}
             <Toolbar.Separator />
-            <CopyLinkButton
-              image={{ id: image.id, fileName: image.media.fileName }}
-              variant="toolbar"
-              tooltipVariant="dark"
-            />
+            <CopyLinkButton {image} variant="toolbar" tooltipVariant="dark" />
           {:else if image.isPublic}
             <Toolbar.Separator />
             <BookmarkButton
-              imageId={image.id}
-              imageOwnerId={image.owner.id}
-              isBookmarked={image.isBookmarked}
-              bookmarkCount={image.bookmarkCount}
+              {image}
               size="md"
               variant="toolbar"
               tooltipVariant="dark"

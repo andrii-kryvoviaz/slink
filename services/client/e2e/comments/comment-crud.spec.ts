@@ -218,7 +218,7 @@ test.describe('Comment CRUD', () => {
     await comments.waitForLoaded();
     await expect(comments.row(content)).toBeVisible();
 
-    const endpoint = `**/api/comment/${id}`;
+    const endpoint = `**/api/media/${imageId}/comments/${id}`;
     await explorePage.page.route(
       endpoint,
       (route) =>

@@ -20,7 +20,7 @@ type Scene = {
 const waitForReassign = (page: Page) =>
   page.waitForResponse(
     (response) =>
-      response.url().includes('/api/images/batch') &&
+      response.url().includes('/api/media/batch') &&
       response.request().method() === 'PUT',
   );
 
@@ -161,7 +161,7 @@ test.describe('History collection picker search', { tag: '@sc-1000' }, () => {
     const row = historyPage.collectionPickerItem(TARGET_COLLECTION);
     await row.click();
     let failed = false;
-    await page.route('**/api/images/batch', async (route) => {
+    await page.route('**/api/media/batch', async (route) => {
       if (route.request().method() !== 'PUT' || failed) {
         await route.continue();
         return;
@@ -170,7 +170,7 @@ test.describe('History collection picker search', { tag: '@sc-1000' }, () => {
       await route.fulfill({
         json: {
           processed: [],
-          failed: [{ id: imageId, reason: 'Retry this image' }],
+          failed: [{ id: imageId, reason: 'failed' }],
         },
       });
     });
@@ -245,7 +245,7 @@ test.describe('History collection picker search', { tag: '@sc-1000' }, () => {
     const row = historyPage.collectionPickerItem(TARGET_COLLECTION);
     await row.click();
     let failed = false;
-    await page.route('**/api/images/batch', async (route) => {
+    await page.route('**/api/media/batch', async (route) => {
       if (route.request().method() !== 'PUT' || failed) {
         await route.continue();
         return;
@@ -255,7 +255,7 @@ test.describe('History collection picker search', { tag: '@sc-1000' }, () => {
       await route.fulfill({
         json: {
           processed: [imageId],
-          failed: [{ id: other, reason: 'Retry this image' }],
+          failed: [{ id: other, reason: 'failed' }],
         },
       });
     });

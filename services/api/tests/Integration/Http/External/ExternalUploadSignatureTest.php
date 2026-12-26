@@ -30,20 +30,22 @@ final class ExternalUploadSignatureTest extends HttpTestCase {
 
     $secret = static::getContainer()->getParameter('kernel.secret');
     self::assertIsString($secret);
-    $legacyPath = \sprintf(
-      'image/%s.png?width=300&height=300&crop=1&s=%s',
+    $variant = \sprintf(
+      '%s.png?width=300&height=300&crop=1&s=%s',
       $upload['id'],
       \hash_hmac('sha256', $upload['id'] . ':crop=1:height=300:width=300', $secret),
     );
 
-    self::assertSame($legacyPath, $upload['thumbnailUrl']);
+    self::assertSame('media/' . $variant, $upload['thumbnailUrl']);
 
-    $this->client->request('GET', '/api/' . $legacyPath);
-    $response = $this->client->getResponse();
-    self::assertSame(200, $response->getStatusCode(), 'Stored target path did not serve content.');
+    foreach (['image/', 'media/'] as $prefix) {
+      $this->client->request('GET', '/api/' . $prefix . $variant);
+      $response = $this->client->getResponse();
+      self::assertSame(200, $response->getStatusCode(), 'Stored target path did not serve content.');
 
-    $served = VipsImage::newFromBuffer((string) $response->getContent());
-    self::assertSame([300, 300], [$served->width, $served->height]);
+      $served = VipsImage::newFromBuffer((string) $response->getContent());
+      self::assertSame([300, 300], [$served->width, $served->height]);
+    }
   }
 
   /**

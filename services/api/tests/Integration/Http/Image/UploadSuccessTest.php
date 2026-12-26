@@ -16,13 +16,13 @@ final class UploadSuccessTest extends HttpTestCase {
    * @return array<string, mixed>
    */
   private function getImageDetail(string $token, string $imageId): array {
-    $status = $this->apiRequest('GET', \sprintf('/api/image/%s/detail', $imageId), $token);
+    $status = $this->apiRequest('GET', \sprintf('/api/media/%s', $imageId), $token);
     self::assertSame(200, $status, 'Detail request failed: ' . (string) $this->client->getResponse()->getContent());
 
     /** @var array{data?: array<string, mixed>} $payload */
     $payload = \json_decode((string) $this->client->getResponse()->getContent(), true, 512, JSON_THROW_ON_ERROR);
 
-    return $payload['data'] ?? [];
+    return $payload['data'] ?? $payload;
   }
 
   /**
@@ -66,7 +66,7 @@ final class UploadSuccessTest extends HttpTestCase {
 
     $this->client->request(
       'POST',
-      '/api/upload',
+      '/api/media',
       [],
       ['image' => $this->sampleImage()],
       ['HTTP_AUTHORIZATION' => 'Bearer ' . $this->ownerToken],
@@ -82,9 +82,9 @@ final class UploadSuccessTest extends HttpTestCase {
 
     self::assertSame($imageId, $detail['id'] ?? null);
     self::assertFalse($detail['isPublic'] ?? null);
-    self::assertSame('image/png', $detail['mimeType'] ?? null);
-    self::assertIsString($detail['fileName'] ?? null);
-    self::assertNotSame('', $detail['fileName']);
+    self::assertSame('image/png', $detail['media']['mimeType'] ?? null);
+    self::assertIsString($detail['media']['fileName'] ?? null);
+    self::assertNotSame('', $detail['media']['fileName']);
   }
 
   #[Test]
@@ -97,7 +97,7 @@ final class UploadSuccessTest extends HttpTestCase {
     $imageId = $this->uploadWithVisibility($isPublic);
 
     self::assertFalse($this->getImageDetail($this->ownerToken, $imageId)['isPublic'] ?? null);
-    self::assertSame(404, $this->apiRequest('GET', \sprintf('/api/image/public/%s.png', $imageId)));
+    self::assertSame(404, $this->apiRequest('GET', \sprintf('/api/media/public/%s.png', $imageId)));
   }
 
   #[Test]
@@ -110,6 +110,6 @@ final class UploadSuccessTest extends HttpTestCase {
     $imageId = $this->uploadWithVisibility($isPublic);
 
     self::assertTrue($this->getImageDetail($this->ownerToken, $imageId)['isPublic'] ?? null);
-    self::assertSame(200, $this->apiRequest('GET', \sprintf('/api/image/public/%s.png', $imageId)));
+    self::assertSame(200, $this->apiRequest('GET', \sprintf('/api/media/public/%s.png', $imageId)));
   }
 }

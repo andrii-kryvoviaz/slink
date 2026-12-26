@@ -124,9 +124,9 @@ class ApiKeyView extends AbstractView implements OwnerAwareInterface {
     return [
       'id' => $this->keyId,
       'name' => $this->name,
-      'createdAt' => $this->createdAt->toString(),
-      'expiresAt' => $this->expiresAt?->toString(),
-      'lastUsedAt' => $this->lastUsedAt?->toString(),
+      'createdAt' => $this->createdAt,
+      'expiresAt' => $this->expiresAt,
+      'lastUsedAt' => $this->lastUsedAt,
       'isExpired' => $this->isExpired()
     ];
   }

@@ -20,23 +20,19 @@ const shared = z.object({
   tags: z.array(tag).optional(),
 });
 
+const measure = z
+  .number()
+  .nullable()
+  .transform((value) => value ?? 0);
+
 const file = z.object({
   url: z.string().min(1),
   fileName: z.string(),
   alt: z.string(),
   mimeType: z.string(),
-  width: z
-    .number()
-    .nullable()
-    .transform((value) => value ?? 0),
-  height: z
-    .number()
-    .nullable()
-    .transform((value) => value ?? 0),
-  size: z
-    .number()
-    .nullable()
-    .transform((value) => value ?? 0),
+  width: measure,
+  height: measure,
+  size: measure,
   license: license.optional(),
 });
 
@@ -46,11 +42,11 @@ const collection = z.object({
   coverUrl: z.string().nullish(),
 });
 
-const media = shared.extend({
+export const media = shared.extend({
   type: z.enum(['image', 'video']),
   media: file,
 });
-const album = shared.extend({
+export const album = shared.extend({
   type: z.literal('collection'),
   bookmarkCount: z.number().default(0),
   collection,
@@ -61,11 +57,12 @@ export const revision = z.discriminatedUnion('type', [
   media,
   album.extend({ collection: collection.partial({ itemCount: true }) }),
 ]);
-export const unavailable = z.object({ id, type: z.string() });
+export const unavailable = z.strictObject({ id, type: z.string() });
 
 export type ResourceItem = z.infer<typeof resource>;
 export type MediaItem = z.infer<typeof media>;
-export type CollectionItem = Extract<ResourceItem, { type: 'collection' }>;
+export type CollectionItem = z.infer<typeof album>;
+export type CollectionReference = z.infer<typeof reference>;
 export type UnavailableItem = z.infer<typeof unavailable>;
 
 export const isResource = (

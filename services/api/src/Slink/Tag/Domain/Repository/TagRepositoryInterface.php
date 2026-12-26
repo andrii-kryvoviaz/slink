@@ -65,8 +65,6 @@ interface TagRepositoryInterface extends ServiceEntityRepositoryInterface {
    */
   public function getAllByFilter(TagListFilter $filter): array;
 
-  public function existsByFilter(TagListFilter $filter): bool;
-
   /**
    * @param ID $userId
    * @return TagView[]

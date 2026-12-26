@@ -10,13 +10,13 @@
 
   import Icon from '@iconify/svelte';
 
-  import type { CollectionResponse } from '@slink/api/Response';
+  import type { CollectionItem } from '@slink/api/Response';
 
   import { use } from '@slink/lib/state';
   import { Collections } from '@slink/lib/state/entity';
   import { messages } from '@slink/lib/utils/i18n/messages/toast.language';
 
-  type Props = Binding<CollectionResponse> & Control;
+  type Props = Binding<CollectionItem> & Control;
 
   let {
     value = $bindable([]),
@@ -29,7 +29,7 @@
   }: Props = $props();
 
   const catalog = use(Collections);
-  const binding = $derived.by((): Binding<CollectionResponse> => {
+  const binding = $derived.by((): Binding<CollectionItem> => {
     if (selection) return { selection };
     return { value };
   });
@@ -52,7 +52,7 @@
   trigger={trigger ?? anchor}
   query={(term) => catalog.query(term, { mode: 'picker' })}
   create={(name) => catalog.create({ name })}
-  matches={(item, name) => item.name === name}
+  matches={(item, name) => item.collection.name === name}
   failure={messages.collection.failedToCreate}
   color="indigo"
   onChange={(items) => (value = items)}
@@ -60,7 +60,7 @@
   {#snippet emptyCaption()}Your collections will appear here{/snippet}
   {#snippet errorCaption()}{messages.collection.failedToLoad}{/snippet}
   {#snippet createFooter()}Create collection{/snippet}
-  {#snippet children(item)}{item.name}{/snippet}
+  {#snippet children(item)}{item.collection.name}{/snippet}
   {#snippet dialog(dialog)}
     <CreateCollectionDialog
       open={dialog.open}

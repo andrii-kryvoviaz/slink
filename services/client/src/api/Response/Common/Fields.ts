@@ -7,3 +7,5 @@ export const date = z.object({
   formattedDate: z.string(),
   timestamp: z.number(),
 });
+
+export type Moment = z.infer<typeof date>;

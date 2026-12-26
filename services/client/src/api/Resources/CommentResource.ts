@@ -32,15 +32,19 @@ export class CommentResource extends AbstractResource {
   }
 
   public async updateComment(
+    imageId: string,
     commentId: string,
     content: string,
   ): Promise<void> {
-    await this.patch(`/comment/${commentId}`, {
+    await this.patch(`/media/${imageId}/comments/${commentId}`, {
       json: { content },
     });
   }
 
-  public async deleteComment(commentId: string): Promise<void> {
-    await this.delete(`/comment/${commentId}`);
+  public async deleteComment(
+    imageId: string,
+    commentId: string,
+  ): Promise<void> {
+    await this.delete(`/media/${imageId}/comments/${commentId}`);
   }
 }

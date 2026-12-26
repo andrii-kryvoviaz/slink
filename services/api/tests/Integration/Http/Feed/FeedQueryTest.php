@@ -71,8 +71,8 @@ final class FeedQueryTest extends HttpTestCase {
     [$large] = $this->collectionOf(5);
 
     self::assertCount(
-      \count($this->selectsOf(200, 'GET', \sprintf('/api/collection/%s/items', $small))),
-      $this->selectsOf(200, 'GET', \sprintf('/api/collection/%s/items', $large)),
+      \count($this->selectsOf(200, 'GET', \sprintf('/api/feeds/%s/items', $small))),
+      $this->selectsOf(200, 'GET', \sprintf('/api/feeds/%s/items', $large)),
     );
   }
 
@@ -119,12 +119,16 @@ final class FeedQueryTest extends HttpTestCase {
     $reorder = fn (string $collection, array $images): array => $this->selectsOf(
       204,
       'PATCH',
-      '/api/collection/items/order',
-      ['collectionId' => $collection, 'orderedItemIds' => $images],
+      \sprintf('/api/feeds/%s/items/%s', $collection, $this->itemOf($collection, $images[0])),
+      ['before' => $this->itemOf($collection, $images[1])],
     );
 
+    $before = $this->listed($large);
     self::assertCount(\count($reorder($small, $few)), $reorder($large, $many));
-    self::assertSame(\array_reverse($many), $this->listed($large));
+    $expected = $before;
+    $expected[\array_search($many[0], $before, true)] = $many[1];
+    $expected[\array_search($many[1], $before, true)] = $many[0];
+    self::assertSame($expected, $this->listed($large));
   }
 
   #[Test]
@@ -195,7 +199,7 @@ final class FeedQueryTest extends HttpTestCase {
 
     $collections = [];
 
-    foreach ($this->rows('/api/images/history?limit=10', $this->token) as $row) {
+    foreach ($this->rows('/api/media?limit=10', $this->token) as $row) {
       self::assertIsString($row['id']);
       self::assertIsArray($row['collections']);
       $collections[$row['id']] = \array_column($row['collections'], 'id');

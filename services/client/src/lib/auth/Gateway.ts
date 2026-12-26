@@ -6,7 +6,11 @@ import { graceful } from '@slink/utils/async/graceful';
 import { authRoutes } from '@slink/utils/url/routes/auth';
 import { ssoRoutes } from '@slink/utils/url/routes/sso';
 
+const timing = { origin: 600 } as const;
+
 export class Gateway {
+  private static readonly _cookie = 'login_origin';
+
   private _providers: Promise<SsoProvider[]> | undefined;
 
   constructor(private readonly _locals: RequestEvent['locals']) {}
@@ -40,7 +44,33 @@ export class Gateway {
     return ssoRoutes.login(provider.slug);
   }
 
-  public async redirect(): Promise<never> {
+  public get gated(): boolean {
+    const { user, globalSettings } = this._locals;
+
+    return (
+      user === null &&
+      Boolean(globalSettings?.access?.requireAuthForCollectionShares)
+    );
+  }
+
+  public async redirect(origin?: string): Promise<never> {
+    if (origin) {
+      this._locals.cookies.setCookie(Gateway._cookie, origin, {
+        httpOnly: true,
+        maxAge: timing.origin,
+      });
+    }
+
     redirect(302, await this.url());
+  }
+
+  public origin(): string {
+    const origin = this._locals.cookies.get(Gateway._cookie);
+    if (!origin) {
+      return '/';
+    }
+
+    this._locals.cookies.deleteCookie(Gateway._cookie);
+    return origin;
   }
 }

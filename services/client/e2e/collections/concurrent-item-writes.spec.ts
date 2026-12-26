@@ -5,7 +5,7 @@ import { provisionUser } from '../helpers/provisioning';
 const API_URL = process.env.E2E_API_URL ?? 'http://localhost:8180';
 const ROUNDS = 8;
 
-type CollectionItem = { itemId: string; position: number };
+type CollectionItem = { position: number; resource: { id: string } };
 type BatchResult = { processed: string[]; failed: Array<{ id: string }> };
 
 async function send(
@@ -28,18 +28,14 @@ async function listItems(
   token: string,
   collectionId: string,
 ): Promise<CollectionItem[]> {
-  const response = await send(
-    token,
-    'GET',
-    `/api/collection/${collectionId}/items`,
-  );
+  const response = await send(token, 'GET', `/api/feeds/${collectionId}/items`);
   const body = await response.json();
 
   return (body.data ?? body) as CollectionItem[];
 }
 
 async function listTagIds(token: string, imageId: string): Promise<string[]> {
-  const response = await send(token, 'GET', `/api/images/${imageId}/tags`);
+  const response = await send(token, 'GET', `/api/media/${imageId}/tags`);
   const body = await response.json();
 
   return ((body.data ?? body) as Array<{ id: string }>).map((tag) => tag.id);
@@ -57,16 +53,14 @@ test.describe('Concurrent item writes', () => {
       const singleImageId = await api.content.uploadImage();
 
       const [batch, single] = await Promise.all([
-        send(api.token, 'PUT', '/api/images/batch', {
+        send(api.token, 'PUT', '/api/media/batch', {
           assignments: {
             [batchImageId]: { collectionIds: [collectionId] },
           },
         }),
-        send(
-          api.token,
-          'POST',
-          `/api/collection/${collectionId}/items/${singleImageId}`,
-        ),
+        send(api.token, 'POST', `/api/feeds/${collectionId}/items`, {
+          resourceIds: [singleImageId],
+        }),
       ]);
 
       expect([200, 409], `round ${round} batch`).toContain(batch.status);
@@ -88,7 +82,7 @@ test.describe('Concurrent item writes', () => {
       expect(new Set(positions).size, `round ${round}`).toBe(items.length);
       for (const imageId of acknowledged) {
         expect(
-          items.map((item) => item.itemId),
+          items.map((item) => item.resource.id),
           `round ${round}`,
         ).toContain(imageId);
       }
@@ -104,8 +98,8 @@ test.describe('Concurrent item writes', () => {
       const imageId = await api.content.uploadImage();
 
       const [first, second] = await Promise.all([
-        send(api.token, 'POST', `/api/images/${imageId}/tags/${firstTagId}`),
-        send(api.token, 'POST', `/api/images/${imageId}/tags/${secondTagId}`),
+        send(api.token, 'POST', `/api/media/${imageId}/tags/${firstTagId}`),
+        send(api.token, 'POST', `/api/media/${imageId}/tags/${secondTagId}`),
       ]);
 
       expect([204, 409], `round ${round} first`).toContain(first.status);

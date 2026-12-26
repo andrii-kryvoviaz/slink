@@ -72,10 +72,10 @@ final class MediaStoreRoundTripTest extends ViewBackedStoreRoundTripTestCase {
       'fileName' => $attributes->getFileName(),
       'description' => $attributes->getDescription(),
       'alt' => $attributes->getAlt(),
-      'isPublic' => $attributes->isPublic(),
-      'createdAt' => $attributes->getCreatedAt()->format(self::TIMESTAMP_FORMAT),
+      'isPublic' => $this->isListed($aggregate->aggregateRootId()->toString()),
+      'createdAt' => $aggregate->resource()->createdAt()->format(self::TIMESTAMP_FORMAT),
       'updatedAt' => $attributes->getUpdatedAt()?->format(self::TIMESTAMP_FORMAT),
-      'views' => $attributes->getViews(),
+      'views' => $aggregate->resource()->views(),
       'size' => $metadata->getSize(),
       'mimeType' => $metadata->getMimeType(),
       'kind' => ['type' => $metadata->getKind()->type()->value, ...$metadata->getKind()->facts()],
@@ -127,8 +127,8 @@ final class MediaStoreRoundTripTest extends ViewBackedStoreRoundTripTestCase {
 
     self::assertSame($this->ownerId, $image->getUserId()?->toString());
     self::assertSame(self::STORED_DESCRIPTION, $image->getAttributes()->getDescription());
-    self::assertTrue($image->getAttributes()->isPublic());
-    self::assertSame(0, $image->getAttributes()->getViews());
+    self::assertTrue($this->isListed($id->toString()));
+    self::assertSame(0, $image->resource()->views());
     self::assertSame('image/png', $image->getMetadata()->getMimeType());
     self::assertEquals(new Image(2, 2), $image->getMetadata()->getKind());
     self::assertSame([$this->attachedTagId], $image->getTagIds());
@@ -190,7 +190,7 @@ final class MediaStoreRoundTripTest extends ViewBackedStoreRoundTripTestCase {
     self::assertSame([200, 200], [$this->viewImage($id->toString()), $this->viewImage($id->toString())]);
 
     self::assertSame(2, (int) $this->resourceColumn($id->toString(), 'views'));
-    self::assertSame(2, $this->reload($id)->getAttributes()->getViews());
+    self::assertSame(2, $this->reload($id)->resource()->views());
     self::assertSame(self::STORED_DESCRIPTION, $this->imageColumn($id->toString(), 'description'));
     self::assertSame($description, $this->detailDescription($id->toString()));
   }
@@ -209,6 +209,21 @@ final class MediaStoreRoundTripTest extends ViewBackedStoreRoundTripTestCase {
   }
 
   #[Test]
+  public function anAdminSetsTheLicenseOfAnotherUsersImage(): void {
+    $id = $this->createAggregate();
+
+    self::assertWriteSucceeded($this->send(
+      'PATCH',
+      \sprintf('/api/admin/media/%s', $id->toString()),
+      $this->adminToken,
+      ['description' => null, 'license' => 'cc-by-sa'],
+    ));
+
+    self::assertSame(License::CC_BY_SA, $this->reload($id)->getLicense());
+    self::assertSame(self::STORED_DESCRIPTION, $this->imageColumn($id->toString(), 'description'));
+  }
+
+  #[Test]
   public function anImageWithoutAStoredLicenseReloadsWithoutALicense(): void {
     $id = $this->createAggregate();
     $this->readModel()->executeStatement('UPDATE media SET license = NULL WHERE uuid = ?', [$id->toString()]);
@@ -219,7 +234,7 @@ final class MediaStoreRoundTripTest extends ViewBackedStoreRoundTripTestCase {
   #[Test]
   public function aGuestUploadReloadsWithNoOwner(): void {
     $this->setAccessSettings(['allowGuestUploads' => true]);
-    $this->client->request('POST', '/api/upload', ['description' => self::DESCRIPTION], ['image' => $this->sampleImage()]);
+    $this->client->request('POST', '/api/media', ['description' => self::DESCRIPTION], ['image' => $this->sampleImage()]);
     self::assertContains($this->client->getResponse()->getStatusCode(), [200, 201]);
     $id = ID::fromString((string) $this->readModel()->fetchOne("SELECT uuid FROM resource WHERE type = 'image' AND user_id IS NULL"));
 
@@ -272,12 +287,25 @@ final class MediaStoreRoundTripTest extends ViewBackedStoreRoundTripTestCase {
   }
 
   #[Test]
+  public function addingAnUnknownOrDeletedImageToACollectionFailsForThatImage(): void {
+    $this->bootActors();
+    $deletedId = $this->uploadDescribedImage('short-lived');
+    self::assertWriteSucceeded($this->deleteImage($deletedId));
+
+    foreach ([self::UNKNOWN_IMAGE_ID, $deletedId] as $imageId) {
+      self::assertSame(201, $this->performWrite('addToCollection', $imageId));
+      self::assertSame([$imageId], $this->failedIds());
+      self::assertSame(0, $this->countRowsByColumn('item', 'resource_id', $imageId));
+    }
+  }
+
+  #[Test]
   public function batchDeleteReportsAnUnknownImageAndDeletesTheRest(): void {
     $this->bootActors();
     $imageId = $this->uploadDescribedImage('batched');
 
-    $status = $this->send('DELETE', '/api/images/batch-delete', $this->ownerToken, [
-      'imageIds' => [$imageId, self::UNKNOWN_IMAGE_ID],
+    $status = $this->send('DELETE', '/api/media/batch', $this->ownerToken, [
+      'mediaIds' => [$imageId, self::UNKNOWN_IMAGE_ID],
     ]);
 
     self::assertSame(200, $status);
@@ -290,8 +318,8 @@ final class MediaStoreRoundTripTest extends ViewBackedStoreRoundTripTestCase {
     $this->bootActors();
     $imageId = $this->uploadDescribedImage('listed twice');
 
-    $status = $this->send('DELETE', '/api/images/batch-delete', $this->ownerToken, [
-      'imageIds' => [$imageId, $imageId],
+    $status = $this->send('DELETE', '/api/media/batch', $this->ownerToken, [
+      'mediaIds' => [$imageId, $imageId],
     ]);
 
     self::assertSame(200, $status);
@@ -305,7 +333,7 @@ final class MediaStoreRoundTripTest extends ViewBackedStoreRoundTripTestCase {
     $this->bootActors();
     $imageId = $this->uploadDescribedImage('batched');
 
-    $status = $this->send('PUT', '/api/images/batch', $this->ownerToken, [
+    $status = $this->send('PUT', '/api/media/batch', $this->ownerToken, [
       'assignments' => [
         $imageId => ['tagIds' => [$this->freeTagId]],
         self::UNKNOWN_IMAGE_ID => ['tagIds' => [$this->freeTagId]],
@@ -414,7 +442,7 @@ final class MediaStoreRoundTripTest extends ViewBackedStoreRoundTripTestCase {
 
   private function viewIn(KernelInterface $kernel, ID $id): void {
     $request = Request::create(
-      \sprintf('/api/image/public/%s.png', $id->toString()),
+      \sprintf('/api/media/public/%s.png', $id->toString()),
       'GET',
       server: ['HTTP_AUTHORIZATION' => 'Bearer ' . $this->adminToken],
     );
@@ -446,10 +474,10 @@ final class MediaStoreRoundTripTest extends ViewBackedStoreRoundTripTestCase {
    * @return list<string>
    */
   private function deletedIds(): array {
-    /** @var array{data?: array{deleted?: list<string>}, deleted?: list<string>} $payload */
+    /** @var array{data?: array{processed?: list<string>}, processed?: list<string>} $payload */
     $payload = $this->responsePayload();
 
-    return $payload['data']['deleted'] ?? $payload['deleted'] ?? [];
+    return $payload['data']['processed'] ?? $payload['processed'] ?? [];
   }
 
   /**
