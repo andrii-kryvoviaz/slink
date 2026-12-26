@@ -7,7 +7,7 @@ namespace Slink\Representation\Shape;
 use Slink\Collection\Domain\Repository\CollectionRepositoryInterface;
 use Slink\Collection\Domain\Service\CollectionCoverGeneratorInterface;
 use Slink\Collection\Infrastructure\ReadModel\View\CollectionView;
-use Slink\Feed\Domain\Repository\ItemRepositoryInterface;
+use Slink\Feed\Domain\Repository\ContentRepositoryInterface;
 use Slink\Representation\Contract\ShapeInterface;
 use Slink\Representation\ShapeTag;
 use Slink\Resource\Domain\Enum\ResourceType;
@@ -19,7 +19,7 @@ use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
 final readonly class Collection implements ShapeInterface {
   public function __construct(
     private CollectionRepositoryInterface $collections,
-    private ItemRepositoryInterface $items,
+    private ContentRepositoryInterface $items,
     private VisibilityInterface $visibility,
     private CollectionCoverGeneratorInterface $covers,
     private NormalizerInterface $normalizer,

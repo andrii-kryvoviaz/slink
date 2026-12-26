@@ -82,7 +82,7 @@ final class ExplorePublishingTest extends AccessTestCase {
   #[TestWith([['mine', 'theirs'], 403])]
   #[TestWith([['published', 'theirs'], 403])]
   #[TestWith([['mine', 'unknown', 'theirs'], 403])]
-  #[TestWith([[], 400])]
+  #[TestWith([[], 422])]
   public function aRefusedPublishChangesNothing(array $entries, int $status): void {
     $resources = [
       'mine' => $this->uploadImage($this->ownerToken, false),
@@ -103,7 +103,7 @@ final class ExplorePublishingTest extends AccessTestCase {
   #[TestWith([['theirs'], 403])]
   #[TestWith([['mine', 'theirs'], 403])]
   #[TestWith([['mine', 'unknown', 'theirs'], 403])]
-  #[TestWith([[], 400])]
+  #[TestWith([[], 422])]
   public function aRefusedUnpublishChangesNothing(array $entries, int $status): void {
     $resources = [
       'mine' => $this->uploadImage($this->ownerToken, true),

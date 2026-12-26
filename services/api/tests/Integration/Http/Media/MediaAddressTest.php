@@ -87,6 +87,19 @@ final class MediaAddressTest extends HttpTestCase {
     return $this->read('/api/media/' . $imageId, $token);
   }
 
+  private function address(string $collectionId, string $imageId): string {
+    return \sprintf('/api/feeds/%s/items/%s', $collectionId, $imageId);
+  }
+
+  /**
+   * @return array<string, mixed>
+   */
+  private function item(string $collectionId, string $imageId, ?string $token): array {
+    $this->database();
+
+    return $this->read($this->address($collectionId, $imageId), $token);
+  }
+
   #[Test]
   public function aGuestWhoMayNotOpenPublicImagesGetsTheAddressOfTheSharedCollection(): void {
     $this->allowGuestView(false);
@@ -99,7 +112,13 @@ final class MediaAddressTest extends HttpTestCase {
     self::assertCount(1, $rows);
     self::assertIsArray($rows[0]['resource']);
     $this->assertImageResource($rows[0]['resource'], $imageId, $this->ownerId, true, $scoped);
-    $this->assertImageResource($this->single($imageId, null), $imageId, $this->ownerId, true, $scoped);
+    $this->assertImageResource(
+      $this->item($collectionId, $imageId, null),
+      $imageId,
+      $this->ownerId,
+      true,
+      $scoped,
+    );
     self::assertSame(401, $this->sendJson('GET', \sprintf('/api/media/public/%s.png', $imageId)));
     $this->assertAnswers($scoped, null);
   }
@@ -133,11 +152,32 @@ final class MediaAddressTest extends HttpTestCase {
   }
 
   #[Test]
+  #[TestWith(['password'])]
+  #[TestWith(['expiration'])]
+  public function aPrivateImageOpensThroughTheNamedCollectionWhileAnotherIsClosed(string $barrier): void {
+    self::mockTime();
+    $imageId = $this->image(false);
+    [, $closedShareId] = $this->sharedCollection($imageId);
+    [$openCollectionId] = $this->sharedCollection($imageId);
+    $this->close($closedShareId, $barrier);
+    $scoped = $this->scoped($openCollectionId, $imageId);
+
+    $this->assertImageResource(
+      $this->item($openCollectionId, $imageId, null),
+      $imageId,
+      $this->ownerId,
+      false,
+      $scoped,
+    );
+    $this->assertAnswers($scoped, null);
+  }
+
+  #[Test]
   #[TestWith(['password', true])]
   #[TestWith(['password', false])]
   #[TestWith(['expiration', true])]
   #[TestWith(['expiration', false])]
-  public function aClosedCollectionIsPassedOverForAnOpenOne(string $barrier, bool $closedFirst): void {
+  public function theCommentsPassOverAClosedCollectionForAnOpenOne(string $barrier, bool $closedFirst): void {
     self::mockTime();
     $imageId = $this->image(false);
     $collections = [$this->sharedCollection($imageId), $this->sharedCollection($imageId)];
@@ -146,11 +186,132 @@ final class MediaAddressTest extends HttpTestCase {
       $collections = \array_reverse($collections);
     }
 
-    [[, $closedShareId], [$openCollectionId]] = $collections;
+    [[, $closedShareId]] = $collections;
     $this->close($closedShareId, $barrier);
-    $scoped = $this->scoped($openCollectionId, $imageId);
 
-    $this->assertImageResource($this->single($imageId, null), $imageId, $this->ownerId, false, $scoped);
-    $this->assertAnswers($scoped, null);
+    $this->assertAnswers(\sprintf('/api/media/%s/comments', $imageId), null);
+  }
+
+  #[Test]
+  #[TestWith(['guest', 'open'])]
+  #[TestWith(['nonOwner', 'open'])]
+  #[TestWith(['guest', 'password'])]
+  #[TestWith(['nonOwner', 'password'])]
+  #[TestWith(['guest', 'expiration'])]
+  #[TestWith(['nonOwner', 'expiration'])]
+  public function aPrivateImageStaysClosedAtItsOwnAddress(string $viewer, string $barrier): void {
+    self::mockTime();
+    $imageId = $this->image(false);
+    [$collectionId, $shareId] = $this->sharedCollection($imageId);
+
+    if ($barrier !== 'open') {
+      $this->close($shareId, $barrier);
+    }
+
+    $token = ['guest' => null, 'nonOwner' => $this->nonOwnerToken][$viewer];
+    $this->database();
+
+    self::assertSame(404, $this->sendJson('GET', \sprintf('/api/media/%s?collection=%s', $imageId, $collectionId), $token));
+    self::assertSame(404, $this->sendJson('GET', '/api/media/' . $imageId, $token));
+    self::assertStringNotContainsString($collectionId, (string) $this->client->getResponse()->getContent());
+    self::assertStringNotContainsString($shareId, (string) $this->client->getResponse()->getContent());
+  }
+
+  #[Test]
+  public function aPublicImageStaysClosedToAGuestWhoMayNotOpenPublicImages(): void {
+    $this->allowGuestView(false);
+    $imageId = $this->image(true);
+    $this->sharedCollection($imageId);
+    $this->database();
+
+    self::assertSame(401, $this->sendJson('GET', '/api/media/' . $imageId));
+  }
+
+  #[Test]
+  #[TestWith(['guest'])]
+  #[TestWith(['nonOwner'])]
+  public function aPrivateImageOpensThroughTheCollectionNamedInTheRequest(string $viewer): void {
+    $imageId = $this->image(false);
+    $this->sharedCollection($imageId);
+    [$collectionId] = $this->sharedCollection($imageId);
+    $token = ['guest' => null, 'nonOwner' => $this->nonOwnerToken][$viewer];
+
+    $this->assertImageResource(
+      $this->item($collectionId, $imageId, $token),
+      $imageId,
+      $this->ownerId,
+      false,
+      $this->scoped($collectionId, $imageId),
+    );
+  }
+
+  #[Test]
+  #[TestWith(['password'])]
+  #[TestWith(['expiration'])]
+  #[TestWith(['unpublished'])]
+  #[TestWith(['elsewhere'])]
+  #[TestWith(['unknown'])]
+  public function theCollectionNamedInTheRequestAnswersLikeItsItemRoute(string $barrier): void {
+    self::mockTime();
+    $imageId = $this->image(false);
+    [$collectionId, $shareId] = $this->sharedCollection($imageId);
+    $this->sharedCollection($imageId);
+
+    if ($barrier === 'elsewhere') {
+      [$collectionId] = $this->sharedCollection($this->image(false));
+    } elseif ($barrier === 'unknown') {
+      $collectionId = self::UNKNOWN_ID;
+    } elseif ($barrier === 'unpublished') {
+      $this->unpublishShare($this->ownerToken, $shareId);
+    } else {
+      $this->close($shareId, $barrier);
+    }
+
+    $this->database();
+    $status = $this->sendJson('GET', $this->scoped($collectionId, $imageId));
+
+    self::assertNotSame(200, $status);
+    self::assertSame($status, $this->sendJson('GET', $this->address($collectionId, $imageId)));
+  }
+
+  #[Test]
+  #[TestWith(['password', 423])]
+  #[TestWith(['expiration', 410])]
+  #[TestWith(['unpublished', 404])]
+  #[TestWith(['missing', 404])]
+  public function aRefusalThroughANamedCollectionNeverAsksAGuestToSignIn(string $barrier, int $status): void {
+    self::mockTime();
+    $this->allowGuestView(false);
+    $imageId = $this->image(false);
+    [$collectionId, $shareId] = $this->sharedCollection($imageId);
+
+    if ($barrier === 'missing') {
+      $imageId = self::UNKNOWN_ID;
+    } elseif ($barrier === 'unpublished') {
+      $this->unpublishShare($this->ownerToken, $shareId);
+    } else {
+      $this->close($shareId, $barrier);
+    }
+
+    $this->database();
+
+    self::assertSame($status, $this->sendJson('GET', $this->scoped($collectionId, $imageId)));
+    self::assertSame($status, $this->sendJson('GET', $this->address($collectionId, $imageId)));
+  }
+
+  #[Test]
+  public function theOwnerReadsAnImageWhateverCollectionTheRequestNames(): void {
+    $imageId = $this->image(false);
+    [$collectionId] = $this->sharedCollection($imageId);
+    $direct = \sprintf('/api/media/%s.png', $imageId);
+
+    $this->assertImageResource($this->single($imageId, $this->ownerToken), $imageId, $this->ownerId, false, $direct);
+    $this->assertImageResource(
+      $this->item($collectionId, $imageId, $this->ownerToken),
+      $imageId,
+      $this->ownerId,
+      false,
+      $direct,
+    );
   }
 }

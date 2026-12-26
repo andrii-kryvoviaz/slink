@@ -98,7 +98,7 @@ final class FeedItemsTest extends HttpTestCase {
   #[TestWith([['itself'], 400])]
   #[TestWith([['collection'], 400])]
   #[TestWith([['mine', 'collection'], 400])]
-  #[TestWith([[], 400])]
+  #[TestWith([[], 422])]
   public function aRefusedAddWritesNothing(array $entries, int $status): void {
     $this->added($this->ownerToken, $this->collection, $this->image());
     $resources = [
@@ -196,7 +196,7 @@ final class FeedItemsTest extends HttpTestCase {
     $this->added($this->ownerToken, $this->collection, $this->image());
     $before = $this->everyItem();
 
-    self::assertSame(400, $this->removeFromFeed($this->ownerToken, $this->collection, []));
+    self::assertSame(422, $this->removeFromFeed($this->ownerToken, $this->collection, []));
     self::assertSame($before, $this->everyItem());
   }
 

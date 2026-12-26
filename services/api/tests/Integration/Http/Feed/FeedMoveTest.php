@@ -4,9 +4,14 @@ declare(strict_types=1);
 
 namespace Tests\Integration\Http\Feed;
 
+use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\TestWith;
+use Slink\Feed\Domain\Repository\ItemRepositoryInterface;
+use Slink\Media\Domain\Repository\MediaRepositoryInterface;
+use Slink\Media\Domain\ValueObject\MediaMetadata;
 use Tests\Integration\Http\DrivesContracts;
 use Tests\Integration\Http\DrivesFeeds;
 use Tests\Integration\Http\HttpTestCase;
@@ -147,6 +152,59 @@ final class FeedMoveTest extends HttpTestCase {
 
     self::assertSame(['d', 'group', 'e', 'c', 'a', 'b', 'f'], $this->names());
     self::assertCount(7, \array_unique(\array_column($this->items($this->collection), 'position')));
+  }
+
+  #[Test]
+  public function renumberingKeepsAMoveThatEndsOnThePositionItStartedFrom(): void {
+    $this->fill();
+    $this->placeAt($this->item('d'), '6.0');
+    $this->placeAt($this->item('a'), '1.5');
+    $this->placeAt($this->item('c'), '1.0 + 2.220446049250313e-16');
+    $this->placeAt($this->item('b'), '1.0');
+    self::assertSame(['d', 'a', 'c', 'b'], $this->names(), 'Precondition: seeded order.');
+
+    $this->assertSucceeded($this->moveItem($this->ownerToken, $this->collection, $this->item('a'), ['before' => $this->item('b')]));
+
+    self::assertSame(['d', 'c', 'a', 'b'], $this->names());
+  }
+
+  #[Test]
+  #[RunInSeparateProcess]
+  public function renumberingLeavesLoadedMediaAsItIs(): void {
+    self::assertTrue(new \ReflectionClass(MediaMetadata::class)->isReadOnly(), 'Precondition: readonly is enforced.');
+    $this->fill();
+    $this->placeAt($this->item('d'), '6.0');
+    $this->placeAt($this->item('a'), '1.5');
+    $this->placeAt($this->item('c'), '1.0 + 2.220446049250313e-16');
+    $this->placeAt($this->item('b'), '1.0');
+    $this->assertSucceeded($this->moveItem($this->ownerToken, $this->collection, $this->item('a'), ['before' => $this->item('b')]));
+    self::assertSame(['d', 'c', 'a', 'b'], $this->names());
+
+    $this->placeAt($this->item('b'), '0.5');
+    [$moved, $anchor] = [$this->item('a'), $this->item('b')];
+    $connection = $this->database();
+    /** @var EntityManagerInterface $entityManager */
+    $entityManager = static::getContainer()->get(EntityManagerInterface::class);
+    /** @var MediaRepositoryInterface $media */
+    $media = static::getContainer()->get(MediaRepositoryInterface::class);
+    /** @var ItemRepositoryInterface $items */
+    $items = static::getContainer()->get(ItemRepositoryInterface::class);
+    $loaded = $media->findByIds(\array_values($this->images));
+    self::assertCount(4, $loaded);
+    $anchorItem = $items->findById($this->collection, $anchor);
+    $movedItem = $items->findById($this->collection, $moved);
+    self::assertNotNull($anchorItem);
+    self::assertNotNull($movedItem);
+    $connection->executeStatement("UPDATE media SET description = 'changed behind the loaded media'");
+
+    $items->renumber($anchorItem, $movedItem);
+
+    self::assertSame(1.0, $anchorItem->getPosition()->value);
+
+    foreach ($loaded as $view) {
+      self::assertTrue($entityManager->contains($view));
+      self::assertSame('', $view->getDescription());
+    }
   }
 
   /**

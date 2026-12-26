@@ -151,7 +151,8 @@ final class PublishedCollectionTest extends AccessTestCase {
 
     $this->publish();
 
-    self::assertFalse($this->mediaOf($media, 'nonOwner')['isPublic']);
+    self::assertSame(404, $this->statusOf($media, 'nonOwner'));
+    self::assertFalse($this->mediaOf($this->itemPath($this->image), 'nonOwner')['isPublic']);
     self::assertSame(200, $this->statusOf($this->imagePath($this->image), 'nonOwner'));
     self::assertSame([$this->collection], $this->resourceIds('/api/feeds/explore/items', 'nonOwner'));
     self::assertSame([], $this->resourceIds('/api/feeds/explore/items?type[]=image', 'nonOwner'));
@@ -177,6 +178,8 @@ final class PublishedCollectionTest extends AccessTestCase {
     self::assertSame(200, $this->statusOf($this->imagePath($this->image), $actor));
     self::assertSame(404, $this->statusOf($this->imagePath($theirs), $actor));
     self::assertSame(404, $this->statusOf(\sprintf('/api/media/%s', $theirs), $actor));
+    self::assertSame(200, $this->statusOf($this->itemPath($this->image), $actor));
+    self::assertSame(404, $this->statusOf($this->itemPath($theirs), $actor));
     self::assertSame(
       $this->fileNames($this->image),
       $this->zippedFiles($this->tokenOf($actor), $this->collection),
@@ -271,6 +274,10 @@ final class PublishedCollectionTest extends AccessTestCase {
     return \sprintf('/api/media/collection/%s/items/%s.png', $this->collection, $imageId);
   }
 
+  private function itemPath(string $imageId): string {
+    return \sprintf('/api/feeds/%s/items/%s', $this->collection, $imageId);
+  }
+
   /**
    * @return array<string, string>
    */
@@ -278,6 +285,7 @@ final class PublishedCollectionTest extends AccessTestCase {
     return [
       'page' => $this->path(),
       'feed' => \sprintf('/api/feeds/%s/items', $this->collection),
+      'item' => $this->itemPath($this->image),
       'image' => $this->imagePath($this->image),
       'cover' => $this->path('/cover'),
       'download' => $this->path('/download'),

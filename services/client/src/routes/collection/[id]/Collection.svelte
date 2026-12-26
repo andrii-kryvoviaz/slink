@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { ApiClient } from '@slink/api';
   import {
     CollectionDownloadButton,
     CollectionItemDropdown,
@@ -70,7 +71,11 @@
   </div>
 {/snippet}
 
-<Feed.Viewer {feed} unavailable={state.unavailable}>
+<Feed.Viewer
+  {feed}
+  read={(id) => ApiClient.feed.getItem(data.collectionId, id)}
+  unavailable={state.unavailable}
+>
   {#if state.unavailable}
     <Title name="Collection" />
     <main class="min-h-full">

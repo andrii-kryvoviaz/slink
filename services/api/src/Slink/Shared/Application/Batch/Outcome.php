@@ -23,6 +23,10 @@ final readonly class Outcome {
     return new self($processed, array_fill_keys(array_diff($resourceIds, $processed), Reason::NotFound));
   }
 
+  public function merge(self $other): self {
+    return new self([...$this->processed, ...$other->processed], $this->failed + $other->failed);
+  }
+
   /**
    * @return array{processed: list<string>, failed: list<array{id: string, reason: string}>}
    */

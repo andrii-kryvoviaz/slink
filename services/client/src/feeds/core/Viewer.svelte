@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { ApiClient } from '@slink/api';
   import { type Snippet, untrack } from 'svelte';
 
   import type { ResourceItem, UnavailableItem } from '@slink/api/Response';
@@ -16,11 +17,17 @@
     feed: Omit<Scope['feed'], 'items'> & {
       readonly items: { resource?: ResourceItem | UnavailableItem }[];
     };
+    read?: (id: string) => Promise<ResourceItem>;
     unavailable?: boolean;
     children: Snippet;
   }
 
-  let { feed, unavailable, children }: Props = $props();
+  let {
+    feed,
+    read = (id) => ApiClient.image.getMedia(id),
+    unavailable,
+    children,
+  }: Props = $props();
 
   const items = $derived(
     feed.items.flatMap(({ resource }) => resource ?? []).filter(hasMedia),
@@ -34,6 +41,7 @@
     get feed() {
       return feed;
     },
+    read: (id) => read(id),
     link,
   });
 

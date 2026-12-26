@@ -18,7 +18,10 @@ use UI\Http\Rest\Response\ApiResponse;
 final readonly class GetMediaController {
   use QueryTrait;
 
-  public function __invoke(string $id, #[CurrentUser] ?JwtUser $user = null): ApiResponse {
+  public function __invoke(
+    string $id,
+    #[CurrentUser] ?JwtUser $user = null,
+  ): ApiResponse {
     $media = $this->ask((new GetMediaQuery($id))->withContext([
       'userId' => $user?->getIdentifier(),
     ]));

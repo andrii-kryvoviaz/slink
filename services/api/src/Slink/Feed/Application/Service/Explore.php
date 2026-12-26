@@ -7,6 +7,7 @@ namespace Slink\Feed\Application\Service;
 use Slink\Feed\Domain\Item;
 use Slink\Feed\Domain\Repository\FeedRepositoryInterface;
 use Slink\Feed\Domain\Repository\ItemRepositoryInterface;
+use Slink\Feed\Domain\ValueObject\Position;
 use Slink\Resource\Domain\Repository\ResourceRepositoryInterface;
 use Slink\Shared\Domain\Exception\NotFoundException;
 use Slink\Shared\Domain\ValueObject\Date\DateTime;
@@ -38,7 +39,7 @@ final readonly class Explore {
       $feed,
       $resource,
       $resource->getUser(),
-      (float) $addedAt->format('U.u'),
+      Position::at($addedAt),
       $addedAt,
     ));
   }

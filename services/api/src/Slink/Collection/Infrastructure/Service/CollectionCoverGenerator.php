@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Slink\Collection\Infrastructure\Service;
 
 use Jcupitt\Vips\Image as VipsImage;
-use Slink\Feed\Domain\Repository\ItemRepositoryInterface;
+use Slink\Feed\Domain\Repository\ContentRepositoryInterface;
 use Slink\Collection\Domain\Service\CollageBuilderInterface;
 use Slink\Collection\Domain\Service\CollectionCoverGeneratorInterface;
 use Slink\Media\Domain\Media;
@@ -25,7 +25,7 @@ final class CollectionCoverGenerator implements CollectionCoverGeneratorInterfac
     private readonly StorageInterface $storage,
     private readonly MediaStoreRepositoryInterface $mediaStore,
     private readonly CollageBuilderInterface $collageBuilder,
-    private readonly ItemRepositoryInterface $items,
+    private readonly ContentRepositoryInterface $items,
   ) {
   }
 

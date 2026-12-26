@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Slink\Media\Application\Service\Upload;
 
-use Slink\Collection\Domain\Collection;
+use Slink\Feed\Domain\Feed;
 use Slink\Media\Domain\Enum\License;
 use Slink\Resource\Domain\Enum\ResourceType;
 use Slink\Media\Domain\ValueObject\MediaAttributes;
@@ -30,7 +30,7 @@ final class UploadContext {
 
   private ?License $license = null;
 
-  /** @var list<Collection> */
+  /** @var list<Feed> */
   private array $collections = [];
 
   /**
@@ -100,7 +100,7 @@ final class UploadContext {
   }
 
   /**
-   * @param list<Collection> $collections
+   * @param list<Feed> $collections
    */
   public function withCollections(array $collections): self {
     $clone = clone $this;
@@ -144,7 +144,7 @@ final class UploadContext {
   }
 
   /**
-   * @return list<Collection>
+   * @return list<Feed>
    */
   public function collections(): array {
     return $this->collections;

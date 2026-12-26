@@ -4,19 +4,19 @@ declare(strict_types=1);
 
 namespace Slink\Media\Application\Service\Upload\Stage;
 
-use Slink\Feed\Application\Command\AddItems\AddItemsCommand;
-use Slink\Feed\Application\Command\AddItems\AddItemsHandler;
 use Slink\Feed\Application\Service\Explore;
+use Slink\Feed\Application\Service\Membership;
 use Slink\Media\Application\Service\MediaTagAssigner;
 use Slink\Media\Application\Service\Upload\UploadContext;
 use Slink\Media\Application\Service\Upload\UploadPhase;
 use Slink\Media\Application\Service\Upload\UploadStageInterface;
-use Slink\Media\Domain\Media;
-use Slink\Media\Domain\Specification\DuplicateSpecificationInterface;
 use Slink\Resource\Domain\Enum\ResourceType;
+use Slink\Media\Domain\Media;
 use Slink\Media\Domain\Repository\MediaStoreRepositoryInterface;
+use Slink\Media\Domain\Specification\DuplicateSpecificationInterface;
 use Slink\Shared\Domain\FileSystem\Storage\StorageInterface;
 use Symfony\Component\DependencyInjection\Attribute\AsTaggedItem;
+use Throwable;
 
 #[AsTaggedItem(priority: UploadPhase::Persist->value)]
 final readonly class CommitUploadStage implements UploadStageInterface {
@@ -25,7 +25,7 @@ final readonly class CommitUploadStage implements UploadStageInterface {
     private MediaTagAssigner $tagAssigner,
     private StorageInterface $storage,
     private MediaStoreRepositoryInterface $mediaStore,
-    private AddItemsHandler $addItems,
+    private Membership $membership,
     private Explore $explore,
   ) {
   }
@@ -49,22 +49,30 @@ final readonly class CommitUploadStage implements UploadStageInterface {
 
     $this->storage->images()->put($context->key(), $context->file());
 
+    try {
+      $this->persist($media, $context);
+    } catch (Throwable $failure) {
+      $this->storage->images()->delete($context->key());
+
+      throw $failure;
+    }
+
+    return $context;
+  }
+
+  private function persist(Media $media, UploadContext $context): void {
     $this->mediaStore->store($media);
 
     if ($context->isPublic()) {
       $this->explore->add($context->id());
     }
 
-    $userId = $context->userId()?->toString();
-
-    if ($userId === null) {
-      return $context;
+    if ($context->userId() !== null) {
+      foreach ($context->collections() as $collection) {
+        $this->membership->add($collection, [$context->id()->toString()]);
+      }
     }
 
-    foreach ($context->collections() as $collection) {
-      ($this->addItems)(new AddItemsCommand($collection->aggregateRootId()->toString(), [$context->id()->toString()]), $userId);
-    }
-
-    return $context;
+    $this->mediaStore->flush();
   }
 }

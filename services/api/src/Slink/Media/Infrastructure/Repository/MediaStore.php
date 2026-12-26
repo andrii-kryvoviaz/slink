@@ -51,6 +51,10 @@ final class MediaStore extends AbstractViewBackedStore implements MediaStoreRepo
     $this->persist($media);
   }
 
+  public function flush(): void {
+    $this->mediaRepository->flush();
+  }
+
   /**
    * @return list<ID>
    */

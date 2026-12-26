@@ -1,8 +1,6 @@
-import { ApiClient } from '@slink/api';
-
 import { SvelteSet } from 'svelte/reactivity';
 
-import type { MediaItem } from '@slink/api/Response';
+import type { MediaItem, ResourceItem } from '@slink/api/Response';
 import { hasMedia } from '@slink/api/Response/Resource/ResourceResponse';
 
 import { unavailable } from '@slink/lib/state/core/access';
@@ -19,6 +17,7 @@ export interface MediaFeed {
     'ready' | 'more' | 'next' | 'retry' | 'status' | 'pages'
   >;
   readonly link: Link;
+  readonly read: (id: string) => Promise<ResourceItem>;
 }
 
 type Source = Pick<MediaFeed, 'media'> & Partial<Pick<MediaFeed, 'feed'>>;
@@ -166,7 +165,7 @@ export class Viewer {
     const current = () =>
       this.request === request && this.input.link.post === id;
     try {
-      const media = await ApiClient.image.getMedia(id);
+      const media = await this.input.read(id);
       if (!current()) return;
       if (hasMedia(media) && this.select({ media: [media] }, 0)) return;
       return this.input.link.write();

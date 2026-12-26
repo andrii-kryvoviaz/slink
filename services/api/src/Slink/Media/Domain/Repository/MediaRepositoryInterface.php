@@ -16,6 +16,8 @@ interface MediaRepositoryInterface {
 
   public function remove(MediaView $media): void;
 
+  public function flush(): void;
+
   /**
    * @throws NotFoundException
    */

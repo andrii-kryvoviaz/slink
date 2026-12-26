@@ -8,7 +8,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Slink\Feed\Domain\Item;
-use Slink\Feed\Domain\Repository\ItemRepositoryInterface;
+use Slink\Feed\Domain\Repository\ContentRepositoryInterface;
 use Symfony\Bridge\Doctrine\Middleware\Debug\DebugDataHolder;
 use Tests\Integration\Http\DrivesContracts;
 use Tests\Integration\Http\DrivesFeeds;
@@ -90,8 +90,8 @@ final class FeedQueryTest extends HttpTestCase {
 
     $this->collectionOf(1);
     $this->database();
-    /** @var ItemRepositoryInterface $items */
-    $items = static::getContainer()->get(ItemRepositoryInterface::class);
+    /** @var ContentRepositoryInterface $items */
+    $items = static::getContainer()->get(ContentRepositoryInterface::class);
     /** @var DebugDataHolder $holder */
     $holder = static::getContainer()->get('doctrine.debug_data_holder');
     $holder->reset();

@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Slink\Media\Application\Command\BatchReassignMedia\Operation;
 
 use Slink\Media\Application\Command\BatchReassignMedia\BatchReassignMediaCommand;
-use Slink\Media\Domain\Media;
 use Slink\Media\Domain\ValueObject\TagSet;
 use Slink\Shared\Domain\ValueObject\ID;
 use Slink\Tag\Domain\Enum\TagAccess;
@@ -20,29 +19,30 @@ final class ReassignTagsOperation implements BatchReassignOperationInterface {
     private readonly AuthorizationCheckerInterface $access,
   ) {}
 
-  public function supports(BatchReassignMediaCommand $command, string $mediaId): bool {
-    return $command->getTagIdsForImage($mediaId) !== null;
-  }
+  public function apply(BatchReassignMediaCommand $command, array $media, ID $userId): void {
+    $usable = [];
 
-  public function apply(Media $media, BatchReassignMediaCommand $command, string $mediaId, ID $userId): void {
-    $tagIds = $command->getTagIdsForImage($mediaId);
-    if ($tagIds === null) {
-      return;
-    }
+    foreach ($media as $mediaId => $item) {
+      $tagIds = $command->getTagIdsForImage($mediaId);
 
-    $validTagIds = array_reduce($tagIds, function (array $carry, string $tagId): array {
-      try {
-        $tag = $this->tagRepository->get(ID::fromString($tagId));
-        if ($this->access->isGranted(TagAccess::Use, $tag)) {
-          $carry[] = ID::fromString($tagId);
-        }
-      } catch (\Throwable) {
+      if ($tagIds === null) {
+        continue;
       }
 
-      return $carry;
-    }, []);
+      foreach ($tagIds as $tagId) {
+        $usable[$tagId] ??= $this->isUsable($tagId);
+      }
 
-    $newTags = TagSet::create($validTagIds);
-    $media->reassignTags($newTags, $userId);
+      $allowed = array_filter($tagIds, static fn (string $tagId): bool => $usable[$tagId]);
+      $item->reassignTags(TagSet::create(array_map(ID::fromString(...), $allowed)), $userId);
+    }
+  }
+
+  private function isUsable(string $tagId): bool {
+    try {
+      return $this->access->isGranted(TagAccess::Use, $this->tagRepository->get(ID::fromString($tagId)));
+    } catch (\Throwable) {
+      return false;
+    }
   }
 }

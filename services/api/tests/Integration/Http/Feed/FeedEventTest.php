@@ -162,7 +162,7 @@ final class FeedEventTest extends HttpTestCase {
 
     return [
       'id' => $item->getUuid(),
-      'position' => $item->getPosition(),
+      'position' => $item->getPosition()->value,
       'addedAt' => [
         'formattedDate' => $item->getAddedAt()->getDateString(),
         'timestamp' => $item->getAddedAt()->getUnixTimeStamp(),

@@ -7,7 +7,7 @@ namespace Slink\Collection\Application\Command\DeleteCollection;
 use Slink\Collection\Domain\Exception\CollectionAccessDeniedException;
 use Slink\Collection\Domain\Repository\CollectionStoreRepositoryInterface;
 use Slink\Feed\Application\Service\Explore;
-use Slink\Feed\Domain\Repository\ItemRepositoryInterface;
+use Slink\Feed\Domain\Repository\ContentRepositoryInterface;
 use Slink\Media\Application\Command\DeleteMedia\DeleteMediaCommand;
 use Slink\Resource\Domain\Enum\ResourceAccess;
 use Slink\Shared\Application\Command\CommandBusInterface;
@@ -22,7 +22,7 @@ final readonly class DeleteCollectionHandler implements CommandHandlerInterface 
 
   public function __construct(
     private CollectionStoreRepositoryInterface $collectionStore,
-    private ItemRepositoryInterface $items,
+    private ContentRepositoryInterface $items,
     private CommandBusInterface $commandBus,
     private AuthorizationCheckerInterface $access,
     private Explore $explore,

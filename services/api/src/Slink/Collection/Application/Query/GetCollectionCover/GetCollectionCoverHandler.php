@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Slink\Collection\Application\Query\GetCollectionCover;
 
-use Slink\Feed\Domain\Repository\ItemRepositoryInterface;
+use Slink\Feed\Domain\Repository\ContentRepositoryInterface;
 use Slink\Collection\Domain\Repository\CollectionRepositoryInterface;
 use Slink\Collection\Domain\Service\CollectionCoverGeneratorInterface;
 use Slink\Resource\Domain\Enum\ResourceAccess;
@@ -15,7 +15,7 @@ use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 final readonly class GetCollectionCoverHandler implements QueryHandlerInterface {
   public function __construct(
     private CollectionRepositoryInterface $collectionRepository,
-    private ItemRepositoryInterface $items,
+    private ContentRepositoryInterface $items,
     private CollectionCoverGeneratorInterface $coverGenerator,
     private AuthorizationCheckerInterface $access,
   ) {

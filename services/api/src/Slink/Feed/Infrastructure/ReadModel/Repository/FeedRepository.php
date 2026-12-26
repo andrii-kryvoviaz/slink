@@ -40,6 +40,15 @@ final class FeedRepository extends AbstractRepository implements FeedRepositoryI
     return $feed instanceof Feed ? $feed : null;
   }
 
+  public function collections(array $ids): array {
+    if ($ids === []) {
+      return [];
+    }
+
+    /** @var list<Feed> */
+    return $this->findBy(['uuid' => $ids, 'type' => FeedType::Collection]);
+  }
+
   public function explore(): Feed {
     return $this->oneOrException(
       $this->createQueryBuilder('f')

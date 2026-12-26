@@ -7,7 +7,7 @@ namespace Slink\Representation\Shape;
 use Slink\Bookmark\Domain\Repository\BookmarkRepositoryInterface;
 use Slink\Collection\Domain\Service\CollectionScopedImageUrlBuilderInterface;
 use Slink\Collection\Infrastructure\ReadModel\View\CollectionView;
-use Slink\Feed\Domain\Repository\ItemRepositoryInterface;
+use Slink\Feed\Domain\Repository\ContentRepositoryInterface;
 use Slink\Media\Domain\Enum\License;
 use Slink\Media\Domain\Repository\MediaRepositoryInterface;
 use Slink\Image\Domain\Service\PublicImageUrlBuilderInterface;
@@ -17,12 +17,10 @@ use Slink\Representation\Contract\ShapeInterface;
 use Slink\Representation\ShapeTag;
 use Slink\Resource\Domain\Service\VisibilityInterface;
 use Slink\Shared\Application\Security\Viewer;
-use Slink\Shared\Infrastructure\Security\Voter\GuestAccessVoter;
 use Slink\Tag\Infrastructure\ReadModel\View\TagView;
 use Slink\User\Domain\ValueObject\GuestUser;
 use Slink\User\Infrastructure\ReadModel\View\UserView;
 use Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag;
-use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
 
 #[AutoconfigureTag(ShapeTag::Resource->value)]
@@ -30,12 +28,11 @@ final readonly class Media implements ShapeInterface {
   public function __construct(
     private MediaRepositoryInterface $images,
     private BookmarkRepositoryInterface $bookmarks,
-    private ItemRepositoryInterface $items,
+    private ContentRepositoryInterface $items,
     private VisibilityInterface $visibility,
     private PublicImageUrlBuilderInterface $publicUrls,
     private CollectionScopedImageUrlBuilderInterface $scopedUrls,
     private NormalizerInterface $normalizer,
-    private AuthorizationCheckerInterface $access,
     private MediaInspectorInterface $inspector,
   ) {
   }
@@ -60,14 +57,19 @@ final readonly class Media implements ShapeInterface {
     $bookmarked = $this->bookmarkedIds($options->viewerUserId, $imageIds);
     $collections = $this->items->getCollectionsByImageIds($this->ownedIds($views, $options->viewerUserId));
 
-    $opensPublic = $options->collectionId === null || $this->access->isGranted(GuestAccessVoter::GUEST_VIEW_ALLOWED);
-
     $shapes = [];
 
     foreach ($views as $image) {
       $id = $image->getUuid();
       $isPublic = isset($publicIds[$id]);
       $isOwner = $this->isOwner($image, $options->viewerUserId);
+      $detailed = $options->detailed && $isOwner;
+      $collectionId = $options->collectionId;
+
+      if ($detailed) {
+        $collectionId = null;
+      }
+
       $resource = $image->getResource();
       $metadata = $image->getMetadata();
 
@@ -82,7 +84,7 @@ final readonly class Media implements ShapeInterface {
         'bookmarkCount' => $bookmarkCounts[$id] ?? 0,
         'description' => $image->getDescription(),
         'media' => [
-          'url' => $this->url($image, $isPublic && $opensPublic, $isOwner, $options->collectionId),
+          'url' => $this->url($image, $isPublic && $options->explore, $isOwner, $collectionId),
           'fileName' => $image->getFileName(),
           'alt' => $image->getAttributes()->getAlt(),
           'mimeType' => $image->getMimeType(),
@@ -104,7 +106,7 @@ final readonly class Media implements ShapeInterface {
         $shape['tags'] = $isOwner ? $this->tags($image) : [];
       }
 
-      if ($options->detailed) {
+      if ($detailed) {
         $shape = [...$shape, ...$this->details($image)];
       }
 
@@ -141,7 +143,7 @@ final readonly class Media implements ShapeInterface {
   }
 
   /**
-   * @return array{supportsResize: bool, supportsFormatConversion: bool, isAnimated: bool}
+   * @return array{supportsResize: bool, supportsFormatConversion: bool, isAnimated: bool, src: string}
    */
   private function details(MediaView $image): array {
     $mimeType = $image->getMimeType();
@@ -150,6 +152,7 @@ final readonly class Media implements ShapeInterface {
       'supportsResize' => $this->inspector->supportsResize($mimeType),
       'supportsFormatConversion' => $this->inspector->supportsFormatConversion($mimeType),
       'isAnimated' => $this->inspector->isAnimated($image->key(), $mimeType),
+      'src' => '/api/media/' . $image->getFileName(),
     ];
   }
 

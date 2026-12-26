@@ -101,7 +101,7 @@ final readonly class Processor {
   public function envelope(FeedItem $item): array {
     return [
       'id' => $item->getUuid(),
-      'position' => $item->getPosition(),
+      'position' => $item->getPosition()->value,
       'addedAt' => $this->normalizer->normalize($item->getAddedAt()),
     ];
   }

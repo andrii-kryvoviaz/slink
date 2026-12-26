@@ -9,7 +9,7 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Slink\Collection\Application\Query\GetCollectionCover\GetCollectionCoverHandler;
 use Slink\Collection\Application\Query\GetCollectionCover\GetCollectionCoverQuery;
-use Slink\Feed\Domain\Repository\ItemRepositoryInterface;
+use Slink\Feed\Domain\Repository\ContentRepositoryInterface;
 use Slink\Collection\Domain\Repository\CollectionRepositoryInterface;
 use Slink\Collection\Domain\Service\CollectionCoverGeneratorInterface;
 use Slink\Collection\Infrastructure\ReadModel\View\CollectionView;
@@ -18,14 +18,14 @@ use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 
 final class GetCollectionCoverHandlerTest extends TestCase {
   private CollectionRepositoryInterface $collectionRepository;
-  private ItemRepositoryInterface $collectionItemRepository;
+  private ContentRepositoryInterface $collectionItemRepository;
   private CollectionCoverGeneratorInterface $coverGenerator;
   private AuthorizationCheckerInterface $access;
   private GetCollectionCoverHandler $handler;
 
   protected function setUp(): void {
     $this->collectionRepository = $this->createStub(CollectionRepositoryInterface::class);
-    $this->collectionItemRepository = $this->createStub(ItemRepositoryInterface::class);
+    $this->collectionItemRepository = $this->createStub(ContentRepositoryInterface::class);
     $this->coverGenerator = $this->createStub(CollectionCoverGeneratorInterface::class);
     $this->access = $this->createStub(AuthorizationCheckerInterface::class);
     $this->access->method('isGranted')->willReturn(true);
@@ -133,7 +133,7 @@ final class GetCollectionCoverHandlerTest extends TestCase {
         [$collectionId, $collection],
       ]);
 
-    $collectionItemRepository = $this->createStub(ItemRepositoryInterface::class);
+    $collectionItemRepository = $this->createStub(ContentRepositoryInterface::class);
     $collectionItemRepository
       ->method('getFirstImageIdsByCollectionIds')
       ->willReturnMap([

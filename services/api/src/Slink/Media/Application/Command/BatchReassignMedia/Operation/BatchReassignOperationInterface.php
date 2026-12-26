@@ -9,6 +9,8 @@ use Slink\Media\Domain\Media;
 use Slink\Shared\Domain\ValueObject\ID;
 
 interface BatchReassignOperationInterface {
-  public function supports(BatchReassignMediaCommand $command, string $mediaId): bool;
-  public function apply(Media $media, BatchReassignMediaCommand $command, string $mediaId, ID $userId): void;
+  /**
+   * @param array<string, Media> $media
+   */
+  public function apply(BatchReassignMediaCommand $command, array $media, ID $userId): void;
 }

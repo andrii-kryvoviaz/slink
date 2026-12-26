@@ -6,7 +6,7 @@ namespace Slink\Collection\Infrastructure\Security\Voter;
 
 use Slink\Collection\Domain\Repository\CollectionRepositoryInterface;
 use Slink\Collection\Domain\ValueObject\ItemAccessContext;
-use Slink\Feed\Domain\Repository\ItemRepositoryInterface;
+use Slink\Feed\Domain\Repository\ContentRepositoryInterface;
 use Slink\Resource\Domain\Enum\ResourceAccess;
 use Slink\Resource\Domain\Resource;
 use Slink\Share\Application\Service\ShareAccessGuard;
@@ -19,7 +19,7 @@ use Symfony\Component\Security\Core\Authorization\Voter\Voter;
 #[AutoconfigureTag('security.voter', ['priority' => -10])]
 final class CollectionItemVoter extends Voter {
   public function __construct(
-    private readonly ItemRepositoryInterface $items,
+    private readonly ContentRepositoryInterface $items,
     private readonly CollectionRepositoryInterface $collectionRepository,
     private readonly AccessDecisionManagerInterface $decisionManager,
     private readonly ShareAccessGuard $accessGuard,

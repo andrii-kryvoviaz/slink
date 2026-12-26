@@ -18,6 +18,7 @@ use Slink\Bookmark\Infrastructure\ReadModel\View\BookmarkView;
 use Slink\Feed\Domain\Feed;
 use Slink\Feed\Domain\Item;
 use Slink\Feed\Domain\Repository\ItemRepositoryInterface;
+use Slink\Feed\Domain\ValueObject\Position;
 use Slink\Feed\Infrastructure\EventListener\ResourceFeedChangeListener;
 use Slink\Media\Domain\ValueObject\MediaAttributes;
 use Slink\Feed\Infrastructure\Message\ResourceFeedChanged;
@@ -93,7 +94,7 @@ final class ResourceFeedChangeListenerTest extends TestCase {
   private function item(Feed $feed): Item {
     $resource = new ResourceView(self::UUID, ResourceType::Image, null, 0, DateTime::now());
 
-    return Item::ofResource('item-uuid-1', $feed, $resource, null, 1.0, DateTime::now());
+    return Item::ofResource('item-uuid-1', $feed, $resource, null, Position::of(1.0), DateTime::now());
   }
 
   #[Test]

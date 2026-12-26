@@ -15,18 +15,15 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 use UI\Http\Rest\Response\ApiResponse;
 
 #[AsController]
-#[Route(path: '/feeds/{feed}/items/{item}', name: 'move_feed_item', methods: ['PATCH'])]
+#[Route(path: '/feeds/{feedId}/items/{itemId}', name: 'move_feed_item', methods: ['PATCH'])]
 #[IsGranted('IS_AUTHENTICATED_FULLY')]
 final readonly class MoveFeedItemController {
   use CommandTrait;
 
   public function __invoke(
     #[CurrentUser] JwtUser $user,
-    string $feed,
-    string $item,
-    #[MapRequestPayload] MoveFeedItemRequest $request,
+    #[MapRequestPayload] MoveItemCommand $command,
   ): ApiResponse {
-    $command = new MoveItemCommand($feed, $item, $request->before, $request->after);
     $this->handleSync($command->withContext(['userId' => $user->getIdentifier()]));
 
     return ApiResponse::empty();

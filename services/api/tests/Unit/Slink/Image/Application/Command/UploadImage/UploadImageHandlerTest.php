@@ -16,9 +16,29 @@ use Slink\Resource\Domain\Enum\ResourceType;
 use Slink\Media\Domain\Exception\UnsupportedMediaTypeException;
 use Slink\Shared\Domain\FileSystem\Storage\Key;
 use Slink\Shared\Domain\ValueObject\ID;
+use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\HttpFoundation\File\File;
 
 class UploadImageHandlerTest extends TestCase {
+  private const string PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+
+  private string $folder;
+
+  protected function setUp(): void {
+    $this->folder = \sys_get_temp_dir() . '/slink-handler-' . \bin2hex(\random_bytes(6));
+    \mkdir($this->folder);
+  }
+
+  protected function tearDown(): void {
+    new Filesystem()->remove($this->folder);
+  }
+
+  private function picture(): File {
+    $path = $this->folder . '/picture.png';
+    \file_put_contents($path, \base64_decode(self::PNG));
+
+    return new File($path);
+  }
 
   /**
    * @throws Exception
@@ -27,8 +47,7 @@ class UploadImageHandlerTest extends TestCase {
   public function itRunsPipelineWithContextBuiltFromCommand(): void {
     $pipeline = $this->createMock(UploadPipeline::class);
 
-    $file = $this->createStub(File::class);
-    $file->method('getMimeType')->willReturn('image/webp');
+    $file = $this->picture();
     $imageId = ID::generate();
     $userId = ID::generate();
 
@@ -52,7 +71,8 @@ class UploadImageHandlerTest extends TestCase {
           && $context->requestedPublic() === true
           && $context->description() === 'A description'
           && $context->type() === ResourceType::Image
-          && $context->file() === $file;
+          && $context->file()->getPathname() !== $file->getPathname()
+          && $context->file()->getContent() === $file->getContent();
       }))
       ->willReturn($resolvedContext);
 
@@ -71,8 +91,7 @@ class UploadImageHandlerTest extends TestCase {
   public function itBuildsContextWithNullUserForGuestUpload(): void {
     $pipeline = $this->createMock(UploadPipeline::class);
 
-    $file = $this->createStub(File::class);
-    $file->method('getMimeType')->willReturn('image/png');
+    $file = $this->picture();
 
     $command = $this->createStub(UploadImageCommand::class);
     $command->method('getImageFile')->willReturn($file);
@@ -95,6 +114,36 @@ class UploadImageHandlerTest extends TestCase {
     $result = $handler($command);
 
     $this->assertSame('guest.webp', $result->getFileName());
+  }
+
+  /**
+   * @throws Exception
+   */
+  #[Test]
+  public function itKeepsTheGivenFileAndLeavesNothingBesideIt(): void {
+    $file = $this->picture();
+    $command = $this->createStub(UploadImageCommand::class);
+    $command->method('getImageFile')->willReturn($file);
+    $command->method('getId')->willReturn(ID::generate());
+
+    $resolvedContext = $this->createStub(UploadContext::class);
+    $resolvedContext->method('key')->willReturn(Key::parse('converted.jpg'));
+
+    $workspace = '';
+    $pipeline = $this->createStub(UploadPipeline::class);
+    $pipeline->method('run')->willReturnCallback(static function (UploadContext $context) use ($resolvedContext, &$workspace): UploadContext {
+      $workspace = $context->file()->getPath();
+      \file_put_contents($workspace . '/converted.jpg', 'converted');
+      \file_put_contents($context->file()->getPathname(), 'stripped');
+
+      return $resolvedContext;
+    });
+
+    new UploadImageHandler($pipeline)($command);
+
+    $this->assertSame(['.', '..', 'picture.png'], \scandir($this->folder));
+    $this->assertSame(\base64_decode(self::PNG), $file->getContent());
+    $this->assertDirectoryDoesNotExist($workspace);
   }
 
   /**

@@ -4,6 +4,7 @@ import {
   type FeedItemsResponse,
   items,
 } from '@slink/api/Response/Feed/FeedResponse';
+import { resource } from '@slink/api/Response/Resource/ResourceResponse';
 
 import type { SearchFilter } from '@slink/utils/url';
 
@@ -29,6 +30,10 @@ export class FeedResource extends AbstractResource {
       limit: limit - limits.items,
     });
     return { data: [...page.data, ...rest.data], meta: rest.meta };
+  }
+
+  public getItem(feed: string, id: string) {
+    return this.get(`/feeds/${feed}/items/${id}`, { response: resource });
   }
 
   public add(feed: string, resourceIds: string[]) {

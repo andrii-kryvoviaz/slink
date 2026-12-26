@@ -36,6 +36,10 @@ final class MediaRepository extends AbstractRepository implements MediaRepositor
     $this->getEntityManager()->remove($media);
   }
 
+  public function flush(): void {
+    $this->getEntityManager()->wrapInTransaction(static fn (): null => null);
+  }
+
   public function findByUserId(ID $userId): array {
     return $this->loadingQuery()
       ->andWhere('resource.user = :userId')

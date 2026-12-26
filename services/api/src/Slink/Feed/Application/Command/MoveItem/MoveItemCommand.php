@@ -15,6 +15,7 @@ final readonly class MoveItemCommand implements CommandInterface {
     private string $itemId,
     private ?string $before = null,
     private ?string $after = null,
+    private ?string $feed = null,
   ) {
   }
 
@@ -32,5 +33,9 @@ final readonly class MoveItemCommand implements CommandInterface {
 
   public function getAfter(): ?string {
     return $this->after;
+  }
+
+  public function getTargetId(): ?string {
+    return $this->feed;
   }
 }

@@ -27,23 +27,7 @@ final class ReassignTagsOperationTest extends TestCase {
    * @throws Exception
    */
   #[Test]
-  public function itSupportsCommandWithTagIds(): void {
-    $command = new BatchReassignMediaCommand([
-      self::IMAGE_ID => ['tagIds' => [self::TAG_ID_1]],
-    ]);
-
-    $tagRepository = $this->createStub(TagStoreRepositoryInterface::class);
-    $access = $this->createStub(AuthorizationCheckerInterface::class);
-    $operation = new ReassignTagsOperation($tagRepository, $access);
-
-    $this->assertTrue($operation->supports($command, self::IMAGE_ID));
-  }
-
-  /**
-   * @throws Exception
-   */
-  #[Test]
-  public function itDoesNotSupportCommandWithoutTagIds(): void {
+  public function itLeavesTheTagsOfAnImageWithoutTagIdsAlone(): void {
     $command = new BatchReassignMediaCommand([
       self::IMAGE_ID => ['collectionIds' => ['55555555-5555-5555-5555-555555555555']],
     ]);
@@ -52,7 +36,10 @@ final class ReassignTagsOperationTest extends TestCase {
     $access = $this->createStub(AuthorizationCheckerInterface::class);
     $operation = new ReassignTagsOperation($tagRepository, $access);
 
-    $this->assertFalse($operation->supports($command, self::IMAGE_ID));
+    $image = $this->createMock(Media::class);
+    $image->expects($this->never())->method('reassignTags');
+
+    $operation->apply($command, [self::IMAGE_ID => $image], ID::fromString(self::USER_ID));
   }
 
   /**
@@ -90,7 +77,7 @@ final class ReassignTagsOperationTest extends TestCase {
     );
 
     $operation = new ReassignTagsOperation($tagRepository, $access);
-    $operation->apply($image, $command, self::IMAGE_ID, $userId);
+    $operation->apply($command, [self::IMAGE_ID => $image], $userId);
   }
 
   /**
@@ -138,6 +125,6 @@ final class ReassignTagsOperationTest extends TestCase {
     );
 
     $operation = new ReassignTagsOperation($tagRepository, $access);
-    $operation->apply($image, $command, self::IMAGE_ID, $userId);
+    $operation->apply($command, [self::IMAGE_ID => $image], $userId);
   }
 }

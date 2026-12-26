@@ -15,5 +15,11 @@ interface FeedRepositoryInterface {
 
   public function findById(string $id): ?Feed;
 
+  /**
+   * @param list<string> $ids
+   * @return list<Feed>
+   */
+  public function collections(array $ids): array;
+
   public function explore(): Feed;
 }

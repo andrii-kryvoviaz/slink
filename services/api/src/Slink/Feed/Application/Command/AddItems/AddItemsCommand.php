@@ -5,16 +5,16 @@ declare(strict_types=1);
 namespace Slink\Feed\Application\Command\AddItems;
 
 use Slink\Shared\Application\Command\CommandInterface;
-use Slink\Shared\Infrastructure\MessageBus\EnvelopedMessage;
+use Symfony\Component\Validator\Constraints as Assert;
 
 final readonly class AddItemsCommand implements CommandInterface {
-  use EnvelopedMessage;
-
   /**
    * @param list<string> $resourceIds
    */
   public function __construct(
     private string $feedId,
+    #[Assert\NotBlank(message: 'Select at least one image.')]
+    #[Assert\All([new Assert\NotBlank(), new Assert\Uuid()])]
     private array $resourceIds,
   ) {
   }

@@ -8,7 +8,7 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Slink\Collection\Application\Query\GetCollectionArchive\GetCollectionArchiveHandler;
 use Slink\Collection\Application\Query\GetCollectionArchive\GetCollectionArchiveQuery;
-use Slink\Feed\Domain\Repository\ItemRepositoryInterface;
+use Slink\Feed\Domain\Repository\ContentRepositoryInterface;
 use Slink\Collection\Domain\Repository\CollectionRepositoryInterface;
 use Slink\Collection\Domain\Service\CollectionArchiveWriterInterface;
 use Slink\Collection\Domain\ValueObject\CollectionArchive;
@@ -21,7 +21,7 @@ final class GetCollectionArchiveHandlerTest extends TestCase {
   #[Test]
   public function itReturnsNullForMissingOrInaccessibleCollections(): void {
     $collections = $this->createStub(CollectionRepositoryInterface::class);
-    $items = $this->createMock(ItemRepositoryInterface::class);
+    $items = $this->createMock(ContentRepositoryInterface::class);
     $items->expects(self::never())->method('getOwnedImageFiles');
     $access = $this->createStub(AuthorizationCheckerInterface::class);
     $writer = $this->createMock(CollectionArchiveWriterInterface::class);
@@ -41,7 +41,7 @@ final class GetCollectionArchiveHandlerTest extends TestCase {
     $collection->method('getName')->willReturn('Summer trip');
     $collections = $this->createStub(CollectionRepositoryInterface::class);
     $collections->method('findById')->willReturn($collection);
-    $items = $this->createMock(ItemRepositoryInterface::class);
+    $items = $this->createMock(ContentRepositoryInterface::class);
     $files = [
       ['fileName' => 'second.png', 'size' => 28],
       ['fileName' => 'first.jpg', 'size' => 14],
@@ -64,7 +64,7 @@ final class GetCollectionArchiveHandlerTest extends TestCase {
   public function itReturnsNullForAnEmptyCollection(): void {
     $collections = $this->createStub(CollectionRepositoryInterface::class);
     $collections->method('findById')->willReturn($this->createStub(CollectionView::class));
-    $items = $this->createStub(ItemRepositoryInterface::class);
+    $items = $this->createStub(ContentRepositoryInterface::class);
     $items->method('getOwnedImageFiles')->willReturn([]);
     $access = $this->createStub(AuthorizationCheckerInterface::class);
     $access->method('isGranted')->willReturn(true);

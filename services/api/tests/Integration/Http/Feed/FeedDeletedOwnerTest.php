@@ -6,6 +6,7 @@ namespace Tests\Integration\Http\Feed;
 
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
+use Slink\Feed\Domain\Repository\ContentRepositoryInterface;
 use Slink\Feed\Domain\Repository\ItemRepositoryInterface;
 use Slink\Feed\Domain\ValueObject\Audience;
 use Tests\Integration\Http\DrivesContracts;
@@ -56,21 +57,43 @@ final class FeedDeletedOwnerTest extends HttpTestCase {
     $collection = $this->createCollection($ownerToken);
     $this->database();
     $image = $this->uploadImage($ownerToken, false);
-    $this->added($ownerToken, $collection, $image);
+    $this->database();
+    $grouped = $this->uploadImage($ownerToken, false);
+    $this->added($ownerToken, $collection, $image, $grouped);
+    $this->assertSucceeded($this->sendJson('POST', \sprintf('/api/feeds/%s/groups', $collection), $ownerToken, [
+      'name' => 'Trip',
+      'itemIds' => [$this->itemOf($collection, $grouped)],
+    ]));
     $this->publishShare($ownerToken, $this->createCollectionShare($ownerToken, $collection));
+    $download = \sprintf('/api/collections/%s/download', $collection);
+    $cover = \sprintf('/api/collections/%s/cover', $collection);
+    self::assertSame(200, $this->apiRequest('GET', $download));
+    self::assertSame(200, $this->apiRequest('GET', $cover));
 
     $this->softDelete($adminToken, $ownerId);
+    self::assertSame(404, $this->apiRequest('GET', $download));
+    self::assertSame(404, $this->apiRequest('GET', $cover));
     $page = $this->listing(\sprintf('/api/feeds/%s/items', $collection));
 
-    self::assertSame([[], 0], [$page['data'], $page['meta']['total']]);
+    self::assertSame([], \array_values(\array_filter($this->resourceIds($page['data']))));
+    $groups = \array_values(\array_filter(\array_column($page['data'], 'group')));
+    self::assertCount(1, $groups);
+    self::assertSame(\count($page['data']), $page['meta']['total']);
+    self::assertSame(0, $groups[0]['itemCount']);
 
+    $members = $this->listing(\sprintf('/api/feeds/%s/items', $groups[0]['id']));
+    self::assertSame([[], 0], [$members['data'], $members['meta']['total']]);
+
+    /** @var ContentRepositoryInterface $contents */
+    $contents = static::getContainer()->get(ContentRepositoryInterface::class);
     /** @var ItemRepositoryInterface $items */
     $items = static::getContainer()->get(ItemRepositoryInterface::class);
 
     foreach ([null, new Audience(), new Audience($ownerId)] as $audience) {
-      self::assertSame([], $items->countByCollectionIds([$collection], $audience));
+      self::assertSame([], $contents->countByCollectionIds([$collection], $audience));
+      self::assertSame([], $items->countByFeedIds([$groups[0]['id']], $audience));
     }
 
-    self::assertSame(0, $items->countByCollectionIds([$collection])[$collection] ?? 0);
+    self::assertSame(0, $contents->countByCollectionIds([$collection])[$collection] ?? 0);
   }
 }

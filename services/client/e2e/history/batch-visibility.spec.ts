@@ -3,7 +3,7 @@ import type { BrowserContext, Page } from '@playwright/test';
 import { expect, test } from '../fixtures/auth.fixture';
 import { unique } from '../helpers/accounts';
 import type { ApiClient } from '../helpers/api';
-import { capture, changes } from '../helpers/explore';
+import { capture, changes, items } from '../helpers/explore';
 import { provisionUser } from '../helpers/provisioning';
 import { signInContext } from '../helpers/session';
 import { HistoryPage } from '../pages/HistoryPage';
@@ -194,17 +194,22 @@ test.describe('History batch visibility', { tag: '@sc-1720' }, () => {
   });
 
   test('a refused change leaves every image as it was and says so', async () => {
-    const [kept, gone] = await upload(false, false);
+    const images = await upload(false, false);
     await historyPage.goto();
-    await historyPage.selectCards(kept, gone);
-    await api.content.deleteImage(gone);
+    await historyPage.selectCards(...images);
+    await page.route(
+      `**${items}`,
+      (route) =>
+        route.fulfill({ status: 503, json: { message: 'Test refusal' } }),
+      { times: 1 },
+    );
 
     const refused = page.waitForResponse((response) =>
       changes(response.request(), 'POST'),
     );
     const overlay = await historyPage.openVisibility();
     await overlay.getByRole('button', { name: 'Make Public' }).click();
-    expect((await refused).status()).toBe(404);
+    expect((await refused).status()).toBe(503);
 
     await expect(
       page.getByText('Failed to update visibility. Please try again later.', {
@@ -214,11 +219,15 @@ test.describe('History batch visibility', { tag: '@sc-1720' }, () => {
     await expect(
       historyPage.actionBar.getByText('2 selected', { exact: true }),
     ).toBeVisible();
-    expect(await api.content.getImageVisibility(kept)).toBe(false);
+    expect(await published(images)).toEqual([false, false]);
     await page.keyboard.press('Escape');
-    await historyPage.cardFor(kept).getByRole('status').hover();
-    await expect(
-      page.getByText('This image is private', { exact: true }),
-    ).toBeVisible();
+    for (const id of images) {
+      await historyPage.cardFor(id).getByRole('status').hover();
+      await expect(
+        page.getByText('This image is private', { exact: true }),
+      ).toBeVisible();
+      await page.mouse.move(0, 0);
+      await expect(page.getByText('This image is private')).toBeHidden();
+    }
   });
 });

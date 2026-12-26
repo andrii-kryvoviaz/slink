@@ -6,12 +6,16 @@ namespace Slink\Feed\Domain;
 
 use Doctrine\ORM\Mapping as ORM;
 use Slink\Feed\Domain\Enum\FeedType;
+use Slink\Feed\Domain\Exception\NestingException;
+use Slink\Feed\Domain\ValueObject\Name;
 use Slink\Resource\Domain\Enum\ResourceType;
 use Slink\Shared\Domain\Exception\InvalidArgumentException;
 
 #[ORM\Table(name: '`feed`')]
 #[ORM\Entity]
 class Feed {
+  private const int DEPTH = 1;
+
   private function __construct(
     #[ORM\Id]
     #[ORM\Column(type: 'uuid')]
@@ -35,6 +39,17 @@ class Feed {
 
   public static function collection(string $uuid): self {
     return new self($uuid, FeedType::Collection);
+  }
+
+  /**
+   * @throws NestingException
+   */
+  public static function group(string $uuid, Name $name, Feed $parent): self {
+    if (!$parent->nests()) {
+      throw new NestingException();
+    }
+
+    return new self($uuid, FeedType::Group, $parent->rootFeed(), $name->toString());
   }
 
   public function getUuid(): string {
@@ -61,6 +76,10 @@ class Feed {
     return null;
   }
 
+  public function nests(): bool {
+    return $this->depth() < self::DEPTH;
+  }
+
   /**
    * @throws InvalidArgumentException
    */
@@ -70,5 +89,17 @@ class Feed {
     }
 
     throw new InvalidArgumentException('Only images can be added to a collection.', 'resourceIds');
+  }
+
+  public function rename(Name $name): void {
+    $this->name = $name->toString();
+  }
+
+  private function depth(): int {
+    if ($this->root === null) {
+      return 0;
+    }
+
+    return 1;
   }
 }

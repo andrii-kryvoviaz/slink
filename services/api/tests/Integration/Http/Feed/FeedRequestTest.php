@@ -58,16 +58,61 @@ final class FeedRequestTest extends HttpTestCase {
   #[TestWith(['DELETE', [1]])]
   #[TestWith(['DELETE', ['abc']])]
   #[TestWith(['DELETE', [null]])]
-  public function aMalformedEntryIsABadRequest(string $method, array $entries): void {
+  public function aMalformedEntryNamesTheField(string $method, array $entries): void {
     $before = $this->everyItem();
 
-    self::assertSame(400, $this->sendJson(
+    self::assertSame(422, $this->sendJson(
       $method,
       \sprintf('/api/feeds/%s/items', $this->collection),
       $this->ownerToken,
       ['resourceIds' => [$this->held, ...$entries]],
     ), (string) $this->client->getResponse()->getContent());
+    self::assertSame(['resourceIds[1]'], $this->violatedProperties());
     self::assertSame($before, $this->everyItem());
+  }
+
+  /**
+   * @param list<string>|null $ids
+   */
+  #[Test]
+  #[TestWith(['POST', 'items', []])]
+  #[TestWith(['DELETE', 'items', []])]
+  #[TestWith(['POST', 'items', null])]
+  #[TestWith(['DELETE', 'items', null])]
+  #[TestWith(['POST', 'groups', []])]
+  #[TestWith(['POST', 'groups', null])]
+  public function anEmptyOrMissingListNamesTheField(string $method, string $kind, ?array $ids): void {
+    $field = ['items' => 'resourceIds', 'groups' => 'itemIds'][$kind];
+    $body = ['name' => 'Trip'];
+
+    if ($ids !== null) {
+      $body[$field] = $ids;
+    }
+
+    foreach ([$this->collection, 'explore'] as $feedId) {
+      self::assertSame(422, $this->sendJson($method, \sprintf('/api/feeds/%s/%s', $feedId, $kind), $this->ownerToken, $body));
+      self::assertSame([$field], $this->violatedProperties());
+    }
+  }
+
+  #[Test]
+  public function aMalformedEntryOfAGroupNamesTheField(): void {
+    $path = \sprintf('/api/feeds/%s/groups', $this->collection);
+
+    self::assertSame(422, $this->sendJson('POST', $path, $this->ownerToken, ['name' => 'Trip', 'itemIds' => ['abc']]));
+    self::assertSame(['itemIds[0]'], $this->violatedProperties());
+  }
+
+  #[Test]
+  public function theFeedInTheAddressWinsOverOneInTheBody(): void {
+    $other = $this->createCollection($this->ownerToken);
+    $image = $this->uploadImage($this->ownerToken, false);
+    $path = \sprintf('/api/feeds/%s/items', $this->collection);
+    $this->database();
+
+    self::assertSame(201, $this->sendJson('POST', $path, $this->ownerToken, ['feedId' => $other, 'resourceIds' => [$image]]));
+    self::assertEqualsCanonicalizing([$this->held, $image], $this->listed($this->collection));
+    self::assertSame([], $this->listed($other));
   }
 
   #[Test]

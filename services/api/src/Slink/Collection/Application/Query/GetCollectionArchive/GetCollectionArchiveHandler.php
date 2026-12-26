@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Slink\Collection\Application\Query\GetCollectionArchive;
 
-use Slink\Feed\Domain\Repository\ItemRepositoryInterface;
+use Slink\Feed\Domain\Repository\ContentRepositoryInterface;
 use Slink\Collection\Domain\Repository\CollectionRepositoryInterface;
 use Slink\Collection\Domain\Service\CollectionArchiveWriterInterface;
 use Slink\Collection\Domain\ValueObject\CollectionArchive;
@@ -16,7 +16,7 @@ use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 final readonly class GetCollectionArchiveHandler implements QueryHandlerInterface {
   public function __construct(
     private CollectionRepositoryInterface $collectionRepository,
-    private ItemRepositoryInterface $items,
+    private ContentRepositoryInterface $items,
     private AuthorizationCheckerInterface $access,
     private CollectionArchiveWriterInterface $archiveWriter,
   ) {

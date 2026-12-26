@@ -8,7 +8,7 @@ use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
-use Slink\Feed\Domain\Repository\ItemRepositoryInterface;
+use Slink\Feed\Domain\Repository\ContentRepositoryInterface;
 use Slink\Collection\Domain\Service\CollageBuilderInterface;
 use Slink\Collection\Infrastructure\Service\CollectionCoverGenerator;
 use Slink\Media\Domain\Media;
@@ -28,7 +28,7 @@ final class CollectionCoverGeneratorTest extends TestCase {
   private StoreInterface $cache;
   private MediaStoreRepositoryInterface $mediaStore;
   private CollageBuilderInterface $collageBuilder;
-  private ItemRepositoryInterface $collectionItemRepository;
+  private ContentRepositoryInterface $collectionItemRepository;
   private CollectionCoverGenerator $generator;
 
   protected function setUp(): void {
@@ -36,7 +36,7 @@ final class CollectionCoverGeneratorTest extends TestCase {
     $this->cache = $this->createStub(StoreInterface::class);
     $this->mediaStore = $this->createStub(MediaStoreRepositoryInterface::class);
     $this->collageBuilder = $this->createStub(CollageBuilderInterface::class);
-    $this->collectionItemRepository = $this->createStub(ItemRepositoryInterface::class);
+    $this->collectionItemRepository = $this->createStub(ContentRepositoryInterface::class);
 
     $this->generator = new CollectionCoverGenerator(
       $this->storage($this->images, $this->cache),
@@ -65,7 +65,7 @@ final class CollectionCoverGeneratorTest extends TestCase {
 
   #[Test]
   public function itReturnsCoverUrlsByIdsForCollectionsWithItems(): void {
-    $collectionItemRepository = $this->createMock(ItemRepositoryInterface::class);
+    $collectionItemRepository = $this->createMock(ContentRepositoryInterface::class);
     $collectionItemRepository
       ->expects($this->once())
       ->method('getFirstImageIdsByCollectionIds')
@@ -149,7 +149,7 @@ final class CollectionCoverGeneratorTest extends TestCase {
       ->method('write')
       ->with($this->coverKey('image-1'), $generatedContent);
 
-    $generator = new CollectionCoverGenerator($this->storage($images, $cache), $mediaStore, $collageBuilder, $this->createStub(ItemRepositoryInterface::class));
+    $generator = new CollectionCoverGenerator($this->storage($images, $cache), $mediaStore, $collageBuilder, $this->createStub(ContentRepositoryInterface::class));
     $result = $generator->getCoverContent($collectionId, $imageIds);
 
     $this->assertEquals($generatedContent, $result);
@@ -183,7 +183,7 @@ final class CollectionCoverGeneratorTest extends TestCase {
       ->expects($this->never())
       ->method('write');
 
-    $generator = new CollectionCoverGenerator($this->storage($images, $cache), $mediaStore, $collageBuilder, $this->createStub(ItemRepositoryInterface::class));
+    $generator = new CollectionCoverGenerator($this->storage($images, $cache), $mediaStore, $collageBuilder, $this->createStub(ContentRepositoryInterface::class));
     $result = $generator->getCoverContent($collectionId, $imageIds);
 
     $this->assertNull($result);
@@ -208,7 +208,7 @@ final class CollectionCoverGeneratorTest extends TestCase {
       ->method('purge')
       ->with(Key::of('collection-id', 'avif'));
 
-    $generator = new CollectionCoverGenerator($this->storage($images, $cache), $mediaStore, $collageBuilder, $this->createStub(ItemRepositoryInterface::class));
+    $generator = new CollectionCoverGenerator($this->storage($images, $cache), $mediaStore, $collageBuilder, $this->createStub(ContentRepositoryInterface::class));
     $generator->invalidateCover($collectionId);
   }
 
@@ -297,7 +297,7 @@ final class CollectionCoverGeneratorTest extends TestCase {
       ->expects($this->never())
       ->method('write');
 
-    $generator = new CollectionCoverGenerator($this->storage($images, $cache), $mediaStore, $collageBuilder, $this->createStub(ItemRepositoryInterface::class));
+    $generator = new CollectionCoverGenerator($this->storage($images, $cache), $mediaStore, $collageBuilder, $this->createStub(ContentRepositoryInterface::class));
     $result = $generator->getCoverContent($collectionId, $imageIds);
 
     $this->assertNull($result);

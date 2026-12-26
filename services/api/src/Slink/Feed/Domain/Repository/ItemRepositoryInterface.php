@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Slink\Feed\Domain\Repository;
 
-use Slink\Collection\Infrastructure\ReadModel\View\CollectionView;
+use Slink\Feed\Domain\Enum\Side;
 use Slink\Feed\Domain\Feed;
 use Slink\Feed\Domain\Item;
 use Slink\Feed\Domain\ValueObject\Audience;
@@ -19,6 +19,8 @@ interface ItemRepositoryInterface {
 
   public function withdraw(ID $resourceId): bool;
 
+  public function shows(Feed $feed, string $resourceId, Audience $audience): bool;
+
   public function findByResource(string $rootId, string $resourceId): ?Item;
 
   /**
@@ -29,51 +31,22 @@ interface ItemRepositoryInterface {
 
   public function findById(string $rootId, string $itemId): ?Item;
 
-  public function findNeighbour(Item $anchor, Item $moved, bool $above): ?Item;
-
   /**
+   * @param list<string> $itemIds
    * @return list<Item>
    */
-  public function getInPositionOrder(string $rootId): array;
+  public function findMembers(string $feedId, array $itemIds): array;
+
+  public function findByGroup(string $groupId): ?Item;
+
+  public function findNeighbour(Item $anchor, Item $moved, Side $side): ?Item;
 
   /**
-   * @return list<array{uuid: string, resourceId: string}>
+   * @param list<string>|null $itemIds
    */
-  public function getMediaPage(string $rootId, ?string $afterId, int $limit): array;
+  public function reassign(string $feedId, string $targetId, ?array $itemIds = null): int;
 
-  /**
-   * @param string[] $collectionIds
-   * @return array<string, int>
-   */
-  public function countByCollectionIds(array $collectionIds, ?Audience $audience = null): array;
-
-  /**
-   * @param string[] $imageIds
-   * @return array<string, string[]> Map of imageId => collectionIds[]
-   */
-  public function getCollectionIdsByImageIds(array $imageIds): array;
-
-  /**
-   * @return list<string>
-   */
-  public function getCollectionIdsAddedBy(string $imageId, string $userId): array;
-
-  /**
-   * @param string[] $imageIds
-   * @return array<string, CollectionView[]> Map of imageId => CollectionView[]
-   */
-  public function getCollectionsByImageIds(array $imageIds): array;
-
-  /**
-   * @param string[] $collectionIds
-   * @return array<string, string[]> Map of collectionId => imageIds[]
-   */
-  public function getFirstImageIdsByCollectionIds(array $collectionIds, int $limit = 5): array;
-
-  /**
-   * @return iterable<array{fileName: string, size: int}>
-   */
-  public function getOwnedImageFiles(string $collectionId): iterable;
+  public function renumber(Item $anchor, Item $moved): void;
 
   /**
    * @return list<Item>

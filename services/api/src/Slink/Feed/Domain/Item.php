@@ -6,6 +6,9 @@ namespace Slink\Feed\Domain;
 
 use Doctrine\ORM\Mapping as ORM;
 use Slink\Feed\Domain\Enum\FeedType;
+use Slink\Feed\Domain\Enum\Side;
+use Slink\Feed\Domain\Exception\NestingException;
+use Slink\Feed\Domain\ValueObject\Position;
 use Slink\Resource\Domain\Enum\ResourceType;
 use Slink\Resource\Infrastructure\ReadModel\View\ResourceView;
 use Slink\Shared\Domain\Exception\InvalidArgumentException;
@@ -57,15 +60,61 @@ class Item {
    */
   public static function ofResource(
     string $uuid,
-    Feed $root,
+    Feed $feed,
     ResourceView $resource,
     ?UserView $addedBy,
-    float $position,
+    Position $position,
     DateTime $addedAt,
   ): self {
-    $root->ensureAccepts($resource->getType());
+    $feed->ensureAccepts($resource->getType());
 
-    return new self($uuid, $root, $root, $resource, null, $position, $addedBy, $addedAt);
+    return new self($uuid, $feed, $feed->rootFeed(), $resource, null, $position->value, $addedBy, $addedAt);
+  }
+
+  public static function ofGroup(
+    string $uuid,
+    Feed $group,
+    ?UserView $addedBy,
+    Position $position,
+    DateTime $addedAt,
+  ): self {
+    $root = $group->rootFeed();
+
+    return new self($uuid, $root, $root, null, $group, $position->value, $addedBy, $addedAt);
+  }
+
+  /**
+   * @throws InvalidArgumentException
+   * @throws NestingException
+   */
+  public function move(Feed $feed, Position $position): void {
+    $this->ensureFits($feed);
+
+    $this->feed = $feed;
+    $this->position = $position->value;
+  }
+
+  /**
+   * @throws InvalidArgumentException
+   * @throws NestingException
+   */
+  public function ensureFits(Feed $feed): void {
+    if ($feed->rootFeed()->getUuid() !== $this->root->getUuid()) {
+      throw new InvalidArgumentException('An item cannot leave its collection.', 'feed');
+    }
+
+    if ($this->group !== null && !$feed->nests()) {
+      throw new NestingException();
+    }
+  }
+
+  /**
+   * @throws InvalidArgumentException
+   */
+  public function ensureAnchors(Feed $feed, Side $side): void {
+    if ($this->feed->getUuid() !== $feed->getUuid()) {
+      throw new InvalidArgumentException('An item can only be placed next to an item of the feed it is moved to.', $side->value);
+    }
   }
 
   public function getUuid(): string {
@@ -82,6 +131,10 @@ class Item {
 
   public function getFeed(): Feed {
     return $this->feed;
+  }
+
+  public function isIn(Feed $feed): bool {
+    return $this->feed->getUuid() === $feed->getUuid() || $this->root->getUuid() === $feed->getUuid();
   }
 
   public function getGroup(): ?Feed {
@@ -104,15 +157,11 @@ class Item {
     return $this->resource?->getType() ?? throw new \LogicException('A group has no resource type.');
   }
 
-  public function getPosition(): float {
-    return $this->position;
+  public function getPosition(): Position {
+    return Position::of($this->position);
   }
 
   public function getAddedAt(): DateTime {
     return $this->addedAt;
-  }
-
-  public function moveTo(float $position): void {
-    $this->position = $position;
   }
 }

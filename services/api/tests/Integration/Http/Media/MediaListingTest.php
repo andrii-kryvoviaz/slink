@@ -161,7 +161,7 @@ final class MediaListingTest extends HttpTestCase {
     $this->publishShare($this->ownerToken, $this->createCollectionShare($this->ownerToken, $collectionId));
 
     $this->assertImageResource(
-      $this->single($imageId, $this->nonOwnerToken),
+      $this->read(\sprintf('/api/feeds/%s/items/%s', $collectionId, $imageId), $this->nonOwnerToken),
       $imageId,
       $this->ownerId,
       false,

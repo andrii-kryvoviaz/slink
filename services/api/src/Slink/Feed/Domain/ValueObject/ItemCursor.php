@@ -23,7 +23,7 @@ final readonly class ItemCursor {
       return new self($addedAt->format('Y-m-d H:i:s.u'), $item->getUuid());
     }
 
-    return new self($item->getPosition(), $item->getUuid());
+    return new self($item->getPosition()->value, $item->getUuid());
   }
 
   public static function decode(?string $encoded, FeedType $type): ?self {

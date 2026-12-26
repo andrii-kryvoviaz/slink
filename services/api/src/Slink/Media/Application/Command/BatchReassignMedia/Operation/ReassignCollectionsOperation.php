@@ -4,59 +4,79 @@ declare(strict_types=1);
 
 namespace Slink\Media\Application\Command\BatchReassignMedia\Operation;
 
-use Slink\Feed\Application\Command\AddItems\AddItemsCommand;
-use Slink\Feed\Application\Command\AddItems\AddItemsHandler;
-use Slink\Feed\Application\Command\RemoveItems\RemoveItemsCommand;
-use Slink\Feed\Application\Command\RemoveItems\RemoveItemsHandler;
-use Slink\Feed\Domain\Repository\ItemRepositoryInterface;
+use Slink\Feed\Application\Service\Membership;
+use Slink\Feed\Domain\Enum\FeedAccess;
+use Slink\Feed\Domain\Feed;
+use Slink\Feed\Domain\Repository\ContentRepositoryInterface;
+use Slink\Feed\Domain\Repository\FeedRepositoryInterface;
+use Slink\Feed\Domain\ValueObject\FeedAccessContext;
 use Slink\Media\Application\Command\BatchReassignMedia\BatchReassignMediaCommand;
 use Slink\Media\Domain\Media;
-use Slink\Shared\Domain\Exception\ForbiddenException;
-use Slink\Shared\Domain\Exception\NotFoundException;
 use Slink\Shared\Domain\ValueObject\ID;
 use Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag;
+use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 
 #[AutoconfigureTag('batch_reassign.operation')]
 final class ReassignCollectionsOperation implements BatchReassignOperationInterface {
   public function __construct(
-    private readonly ItemRepositoryInterface $items,
-    private readonly AddItemsHandler $addItems,
-    private readonly RemoveItemsHandler $removeItems,
+    private readonly ContentRepositoryInterface $items,
+    private readonly FeedRepositoryInterface $feeds,
+    private readonly Membership $membership,
+    private readonly AuthorizationCheckerInterface $access,
   ) {}
 
-  public function supports(BatchReassignMediaCommand $command, string $mediaId): bool {
-    return $command->getCollectionIdsForImage($mediaId) !== null;
-  }
+  public function apply(BatchReassignMediaCommand $command, array $media, ID $userId): void {
+    $current = $this->items->getCollectionIdsByImageIds(array_keys($media));
+    $added = [];
+    $removed = [];
 
-  public function apply(Media $media, BatchReassignMediaCommand $command, string $mediaId, ID $userId): void {
-    $desiredIds = $command->getCollectionIdsForImage($mediaId);
-    if ($desiredIds === null) {
-      return;
+    foreach (array_keys($media) as $mediaId) {
+      $desiredIds = $command->getCollectionIdsForImage($mediaId);
+
+      if ($desiredIds === null) {
+        continue;
+      }
+
+      $currentIds = $current[$mediaId] ?? [];
+      $added = $this->group($added, $mediaId, ...array_diff($desiredIds, $currentIds));
+      $removed = $this->group($removed, $mediaId, ...array_diff($currentIds, $desiredIds));
     }
 
-    $currentIds = $this->items->getCollectionIdsByImageIds([$mediaId])[$mediaId] ?? [];
-    $actorId = $userId->toString();
+    foreach ($this->feeds->collections(array_keys($added + $removed)) as $collection) {
+      $incoming = $this->allowed(FeedAccess::Add, $collection, $added[$collection->getUuid()] ?? [], $media);
+      $outgoing = $this->allowed(FeedAccess::Remove, $collection, $removed[$collection->getUuid()] ?? [], $media);
 
-    foreach (array_diff($desiredIds, $currentIds) as $collectionId) {
-      $this->attempt(function () use ($collectionId, $mediaId, $actorId): void {
-        ($this->addItems)(new AddItemsCommand($collectionId, [$mediaId]), $actorId);
-      });
-    }
+      if ($incoming !== []) {
+        $this->membership->add($collection, $incoming);
+      }
 
-    foreach (array_diff($currentIds, $desiredIds) as $collectionId) {
-      $this->attempt(function () use ($collectionId, $mediaId, $actorId): void {
-        ($this->removeItems)(new RemoveItemsCommand($collectionId, [$mediaId]), $actorId);
-      });
+      if ($outgoing !== []) {
+        $this->membership->remove($collection, $outgoing);
+      }
     }
   }
 
   /**
-   * @param \Closure(): void $change
+   * @param array<string, list<string>> $groups
+   * @return array<string, list<string>>
    */
-  private function attempt(\Closure $change): void {
-    try {
-      $change();
-    } catch (NotFoundException|ForbiddenException) {
+  private function group(array $groups, string $mediaId, string ...$collectionIds): array {
+    foreach ($collectionIds as $collectionId) {
+      $groups[$collectionId][] = $mediaId;
     }
+
+    return $groups;
+  }
+
+  /**
+   * @param list<string> $mediaIds
+   * @param array<string, Media> $media
+   * @return list<string>
+   */
+  private function allowed(FeedAccess $access, Feed $collection, array $mediaIds, array $media): array {
+    return array_values(array_filter(
+      $mediaIds,
+      fn (string $mediaId): bool => $this->access->isGranted($access, new FeedAccessContext($collection, $media[$mediaId]->resource())),
+    ));
   }
 }

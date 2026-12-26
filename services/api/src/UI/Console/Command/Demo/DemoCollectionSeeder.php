@@ -90,7 +90,7 @@ final class DemoCollectionSeeder {
       }
 
       $collectionIds[$name] = $collectionId;
-      $this->addMissingItems($userId, $collectionId, $name, $fileNames, $images, $report);
+      $this->addMissingItems($collectionId, $name, $fileNames, $images, $report);
     }
 
     return $collectionIds;
@@ -128,7 +128,7 @@ final class DemoCollectionSeeder {
    * @param list<string> $fileNames
    * @param array<string, MediaView> $images
    */
-  private function addMissingItems(ID $userId, string $collectionId, string $name, array $fileNames, array $images, DemoSeedReport $report): void {
+  private function addMissingItems(string $collectionId, string $name, array $fileNames, array $images, DemoSeedReport $report): void {
     foreach ($fileNames as $fileName) {
       $image = $images[$fileName] ?? null;
 
@@ -137,19 +137,18 @@ final class DemoCollectionSeeder {
       }
 
       $label = sprintf('%s %s', $name, $fileName);
-      $report->attempt($label, fn() => $this->addItem($userId, $collectionId, $image->getUuid(), $label, $report));
+      $report->attempt($label, fn() => $this->addItem($collectionId, $image->getUuid(), $label, $report));
     }
   }
 
-  private function addItem(ID $userId, string $collectionId, string $imageId, string $label, DemoSeedReport $report): void {
+  private function addItem(string $collectionId, string $imageId, string $label, DemoSeedReport $report): void {
     if ($this->items->findByResource($collectionId, $imageId) !== null) {
       $report->skipped($label);
 
       return;
     }
 
-    $command = new AddItemsCommand($collectionId, [$imageId]);
-    $this->handle($command->withContext(['userId' => $userId->toString()]));
+    $this->handle(new AddItemsCommand($collectionId, [$imageId]));
     $report->created($label);
   }
 }

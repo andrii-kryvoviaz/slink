@@ -18,4 +18,6 @@ interface MediaStoreRepositoryInterface {
   public function getByIds(array $ids): HashMap;
 
   public function store(Media $media): void;
+
+  public function flush(): void;
 }

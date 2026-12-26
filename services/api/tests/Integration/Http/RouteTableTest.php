@@ -13,6 +13,7 @@ use Symfony\Component\Routing\RouterInterface;
 
 #[Group('sc-1210')]
 #[Group('sc-1226')]
+#[Group('sc-1722')]
 final class RouteTableTest extends HttpTestCase {
   private const array Outside = ['/c/{}', '/i/{}'];
 
@@ -38,8 +39,11 @@ final class RouteTableTest extends HttpTestCase {
     '/api/collections/{}/cover' => ['GET'],
     '/api/collections/{}/download' => ['GET'],
     '/api/external/upload' => ['POST', 'PUT'],
+    '/api/feeds/{}' => ['PATCH'],
+    '/api/feeds/{}/groups' => ['POST'],
     '/api/feeds/{}/items' => ['DELETE', 'GET', 'POST'],
-    '/api/feeds/{}/items/{}' => ['PATCH'],
+    '/api/feeds/{}/items/{}' => ['GET', 'PATCH'],
+    '/api/feeds/{}/ungroup' => ['POST'],
     '/api/health' => ['GET'],
     '/api/image/collection/{}/items/{}.{}' => ['GET'],
     '/api/image/public/{}.{}' => ['GET'],
@@ -104,6 +108,22 @@ final class RouteTableTest extends HttpTestCase {
     $differences = self::differences($this->routes());
 
     self::assertSame([], $differences, \implode("\n", $differences));
+  }
+
+  #[Test]
+  public function aFeedItemIsReadByItsResourceAndMovedByItsOwnId(): void {
+    $paths = [];
+
+    foreach ($this->routes()->all() as $route) {
+      if (\str_starts_with($route->getPath(), '/api/feeds/{') && \str_contains($route->getPath(), '/items/{')) {
+        $paths[\implode('|', $route->getMethods())] = $route->getPath();
+      }
+    }
+
+    self::assertEquals([
+      'GET' => '/api/feeds/{feedId}/items/{resourceId}',
+      'PATCH' => '/api/feeds/{feedId}/items/{itemId}',
+    ], $paths);
   }
 
   #[Test]
