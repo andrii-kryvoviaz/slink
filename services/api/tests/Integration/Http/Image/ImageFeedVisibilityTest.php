@@ -14,6 +14,7 @@ use Tests\Integration\Http\HttpTestCase;
 #[Group('feed-delivery')]
 #[Group('sc-1711')]
 #[Group('sc-1716')]
+#[Group('sc-1222')]
 final class ImageFeedVisibilityTest extends HttpTestCase {
   use DrivesExplore;
   use DrivesFeedDelivery;
@@ -41,7 +42,7 @@ final class ImageFeedVisibilityTest extends HttpTestCase {
 
     if ($queued === 1) {
       $this->consumeOne();
-      $this->assertPublished('image_added', $imageId);
+      $this->assertPublished('resource_added', $imageId);
     }
   }
 
@@ -54,12 +55,12 @@ final class ImageFeedVisibilityTest extends HttpTestCase {
     $this->addToExplore($this->token, $imageId);
     self::assertSame(1, $this->pending());
     $this->consumeOne();
-    $this->assertPublished('image_added', $imageId);
+    $this->assertPublished('resource_added', $imageId);
 
     $this->removeFromExplore($this->token, $imageId);
     self::assertSame(1, $this->pending());
     $this->consumeOne();
-    $this->assertPublished('image_removed', $imageId);
+    $this->assertPublished('resource_removed', $imageId);
   }
 
   #[Test]
@@ -71,7 +72,7 @@ final class ImageFeedVisibilityTest extends HttpTestCase {
 
     self::assertSame(1, $this->pending());
     $this->consumeOne();
-    $this->assertPublished('image_removed', $imageId);
+    $this->assertPublished('resource_removed', $imageId);
   }
 
   #[Test]
@@ -97,7 +98,7 @@ final class ImageFeedVisibilityTest extends HttpTestCase {
     self::assertSame([], $this->explored());
     self::assertSame(1, $this->pending());
     $this->consumeOne();
-    $this->assertPublished('image_removed', $imageId);
+    $this->assertPublished('resource_removed', $imageId);
     self::assertSame(0, $this->pending());
   }
 

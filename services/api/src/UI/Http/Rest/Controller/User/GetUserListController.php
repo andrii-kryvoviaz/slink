@@ -8,6 +8,7 @@ use Slink\Shared\Application\Query\QueryTrait;
 use Slink\User\Application\Query\User\GetUserList\GetUserListQuery;
 use Slink\User\Domain\Enum\UserRole;
 use Slink\User\Infrastructure\Auth\JwtUser;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Attribute\AsController;
 use Symfony\Component\HttpKernel\Attribute\MapQueryString;
 use Symfony\Component\Routing\Attribute\Route;
@@ -24,6 +25,7 @@ final class GetUserListController {
   public function __invoke(
     #[CurrentUser] JwtUser $user,
     #[MapQueryString] GetUserListQuery $query,
+    Request $request,
     int $page
   ): ApiResponse {
     $response = $this->ask($query->withContext([
@@ -31,6 +33,6 @@ final class GetUserListController {
       'groups' => ['internal', 'public']
     ]));
     
-    return ApiResponse::collection($response);
+    return ApiResponse::collection($response, $request);
   }
 }

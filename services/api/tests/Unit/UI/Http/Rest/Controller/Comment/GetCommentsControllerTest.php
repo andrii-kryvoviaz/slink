@@ -14,6 +14,7 @@ use Slink\Shared\Application\Http\Collection;
 use Slink\Shared\Application\Query\QueryBusInterface;
 use Slink\Shared\Domain\ValueObject\Date\DateTime;
 use Slink\Shared\Domain\ValueObject\ID;
+use Symfony\Component\HttpFoundation\Request;
 use UI\Http\Rest\Controller\Comment\GetCommentsController;
 
 final class GetCommentsControllerTest extends TestCase {
@@ -48,7 +49,7 @@ final class GetCommentsControllerTest extends TestCase {
     $controller = new GetCommentsController();
     $controller->setQueryBus($queryBus);
 
-    $controller($this->subject($imageId));
+    $controller($this->subject($imageId), new Request());
   }
 
   #[Test]
@@ -69,7 +70,7 @@ final class GetCommentsControllerTest extends TestCase {
     $controller = new GetCommentsController();
     $controller->setQueryBus($queryBus);
 
-    $controller($this->subject($imageId), $page, $limit);
+    $controller($this->subject($imageId), new Request(), $page, $limit);
   }
 
   #[Test]
@@ -86,7 +87,7 @@ final class GetCommentsControllerTest extends TestCase {
     $controller = new GetCommentsController();
     $controller->setQueryBus($queryBus);
 
-    $controller($this->subject(self::IMAGE), 0);
+    $controller($this->subject(self::IMAGE), new Request(), 0);
   }
 
   #[Test]
@@ -103,7 +104,7 @@ final class GetCommentsControllerTest extends TestCase {
     $controller = new GetCommentsController();
     $controller->setQueryBus($queryBus);
 
-    $controller($this->subject(self::IMAGE), 1, 500);
+    $controller($this->subject(self::IMAGE), new Request(), 1, 500);
   }
 
   #[Test]
@@ -120,7 +121,7 @@ final class GetCommentsControllerTest extends TestCase {
     $controller = new GetCommentsController();
     $controller->setQueryBus($queryBus);
 
-    $controller($this->subject(self::IMAGE), 1, -5);
+    $controller($this->subject(self::IMAGE), new Request(), 1, -5);
   }
 
   #[Test]
@@ -139,6 +140,6 @@ final class GetCommentsControllerTest extends TestCase {
     $controller = new GetCommentsController();
     $controller->setQueryBus($queryBus);
 
-    $controller($this->subject($imageId));
+    $controller($this->subject($imageId), new Request());
   }
 }

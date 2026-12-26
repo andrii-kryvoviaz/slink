@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Integration\Http\Bookmark;
 
 use Doctrine\ORM\EntityManagerInterface;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Slink\Bookmark\Infrastructure\ReadModel\View\BookmarkView;
 use Slink\Image\Infrastructure\ReadModel\View\ImageView;
@@ -13,6 +14,7 @@ use Slink\Shared\Domain\ValueObject\ID;
 use Slink\User\Infrastructure\ReadModel\View\UserView;
 use Tests\Integration\Http\HttpTestCase;
 
+#[Group('sc-1222')]
 final class BookmarkRoundTripTest extends HttpTestCase {
   private function addBookmark(string $token, string $imageId): int {
     return $this->apiRequest('POST', \sprintf('/api/image/%s/bookmark', $imageId), $token);
@@ -43,12 +45,12 @@ final class BookmarkRoundTripTest extends HttpTestCase {
     $response = $this->client->getResponse();
     self::assertSame(200, $response->getStatusCode(), 'List bookmarks failed: ' . (string) $response->getContent());
 
-    /** @var array{data?: array<int, array{image?: array{id?: string}}>} $payload */
+    /** @var array{data?: array<int, array{resource?: array{id?: string}}>} $payload */
     $payload = \json_decode((string) $response->getContent(), true, 512, JSON_THROW_ON_ERROR);
 
     $ids = [];
     foreach ($payload['data'] ?? [] as $item) {
-      $imageId = $item['image']['id'] ?? null;
+      $imageId = $item['resource']['id'] ?? null;
       if (\is_string($imageId)) {
         $ids[] = $imageId;
       }
@@ -119,7 +121,7 @@ final class BookmarkRoundTripTest extends HttpTestCase {
   private function bookmarkedTagIds(string $token, string $imageId): array {
     foreach ($this->listBookmarks($token) as $bookmark) {
       /** @var array{id?: string, tags?: array<int, array{id: string}>} $image */
-      $image = $bookmark['image'];
+      $image = $bookmark['resource'];
 
       if (($image['id'] ?? null) === $imageId) {
         return \array_column($image['tags'] ?? [], 'id');
@@ -224,21 +226,22 @@ final class BookmarkRoundTripTest extends HttpTestCase {
     $bookmarks = $this->listBookmarks($nonOwnerToken);
     self::assertCount(1, $bookmarks);
 
-    /** @var array<string, mixed> $image */
-    $image = $bookmarks[0]['image'];
+    /** @var array<string, mixed> $resource */
+    $resource = $bookmarks[0]['resource'];
+    /** @var array<string, mixed> $media */
+    $media = $resource['media'];
 
     self::assertArrayNotHasKey('imageId', $bookmarks[0]);
-    self::assertSame($imageId, $image['id'] ?? null);
-    self::assertArrayNotHasKey('available', $image);
-    self::assertSame(\sprintf('/api/image/public/%s.png', $imageId), $image['url'] ?? null, 'Bookmark listing must carry image.url.');
-    self::assertArrayHasKey('owner', $image);
-    self::assertArrayHasKey('attributes', $image);
-    self::assertArrayHasKey('fileName', $image['attributes']);
-    self::assertArrayHasKey('metadata', $image);
-    self::assertArrayHasKey('license', $image);
-    self::assertIsInt($image['bookmarkCount'] ?? null);
-    self::assertSame(1, $image['bookmarkCount']);
-    self::assertTrue($image['isBookmarked'] ?? false);
+    self::assertArrayNotHasKey('image', $bookmarks[0]);
+    self::assertSame($imageId, $resource['id'] ?? null);
+    self::assertArrayNotHasKey('available', $resource);
+    self::assertSame(\sprintf('/api/image/public/%s.png', $imageId), $media['url'] ?? null, 'Bookmark listing must carry media.url.');
+    self::assertArrayHasKey('owner', $resource);
+    self::assertArrayHasKey('fileName', $media);
+    self::assertArrayHasKey('license', $media);
+    self::assertIsInt($resource['bookmarkCount'] ?? null);
+    self::assertSame(1, $resource['bookmarkCount']);
+    self::assertTrue($resource['isBookmarked'] ?? false);
   }
 
   #[Test]
@@ -255,7 +258,8 @@ final class BookmarkRoundTripTest extends HttpTestCase {
     $bookmarks = $this->listBookmarks($nonOwnerToken);
     self::assertCount(1, $bookmarks);
     self::assertArrayNotHasKey('imageId', $bookmarks[0]);
-    self::assertSame(['id' => $imageId], $bookmarks[0]['image']);
+    self::assertArrayNotHasKey('image', $bookmarks[0]);
+    self::assertEquals(['id' => $imageId, 'type' => 'image'], $bookmarks[0]['resource']);
   }
 
   #[Test]
@@ -269,14 +273,15 @@ final class BookmarkRoundTripTest extends HttpTestCase {
 
     $bookmarks = $this->listBookmarks($nonOwnerToken);
     self::assertCount(1, $bookmarks);
+    self::assertArrayHasKey('resource', $bookmarks[0]);
 
-    /** @var array<string, mixed> $image */
-    $image = $bookmarks[0]['image'];
+    /** @var array{owner: array{id?: string}, media: array{url?: string}} $resource */
+    $resource = $bookmarks[0]['resource'];
 
     self::assertArrayNotHasKey('imageId', $bookmarks[0]);
-    self::assertArrayNotHasKey('available', $image);
-    self::assertSame(\sprintf('/api/image/public/%s.png', $imageId), $image['url'] ?? null, 'Bookmark listing must carry image.url for guest uploads.');
-    self::assertSame('guest', $image['owner']['id'] ?? null);
+    self::assertArrayNotHasKey('available', $resource);
+    self::assertSame(\sprintf('/api/image/public/%s.png', $imageId), $resource['media']['url'] ?? null, 'Bookmark listing must carry media.url for guest uploads.');
+    self::assertSame('guest', $resource['owner']['id'] ?? null);
   }
 
   #[Test]

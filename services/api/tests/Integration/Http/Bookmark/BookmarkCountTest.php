@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace Tests\Integration\Http\Bookmark;
 
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\Integration\Http\HttpTestCase;
 
+#[Group('sc-1222')]
 final class BookmarkCountTest extends HttpTestCase {
   private string $adminToken = '';
   private string $ownerToken = '';
@@ -67,7 +69,7 @@ final class BookmarkCountTest extends HttpTestCase {
 
     foreach ($rows as $row) {
       self::assertIsArray($row);
-      $image = $row['item'] ?? $row['image'] ?? $row;
+      $image = $row['item'] ?? $row['resource'] ?? $row;
       self::assertIsArray($image);
       self::assertArrayHasKey('bookmarkCount', $image);
       $counts[(string) $image['id']] = $image['bookmarkCount'];

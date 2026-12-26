@@ -61,13 +61,13 @@ trait DrivesFeedDelivery {
     self::assertSame('public-feed', $message['topic']);
     self::assertTrue($message['private']);
     self::assertSame($event, $message['data']['event']);
-    if ($event === 'image_removed') {
-      self::assertSame($imageId, $message['data']['imageId']);
-      self::assertSame(['event', 'imageId'], array_keys($message['data']));
+    self::assertSame(['event', 'resource'], array_keys($message['data']));
+    self::assertSame($imageId, $message['data']['resource']['id']);
+    if ($event === 'resource_removed') {
+      self::assertEquals(['id' => $imageId, 'type' => 'image'], $message['data']['resource']);
       return;
     }
-    self::assertSame(['event', 'image'], array_keys($message['data']));
-    self::assertSame($imageId, $message['data']['image']['id']);
-    self::assertArrayHasKey('position', $message['data']['image']);
+    self::assertSame('image', $message['data']['resource']['type']);
+    self::assertArrayHasKey('media', $message['data']['resource']);
   }
 }

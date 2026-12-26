@@ -1,5 +1,5 @@
 export enum ImageFeedEventType {
-  Added = 'image_added',
-  Updated = 'image_updated',
-  Removed = 'image_removed',
+  Added = 'resource_added',
+  Updated = 'resource_updated',
+  Removed = 'resource_removed',
 }

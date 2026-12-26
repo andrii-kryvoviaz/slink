@@ -4,21 +4,30 @@ declare(strict_types=1);
 
 namespace Slink\Feed\Infrastructure\ReadModel\Repository;
 
+use DateTimeImmutable;
+use DateTimeZone;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\ParameterType;
+use Doctrine\ORM\QueryBuilder;
 use Doctrine\ORM\Tools\Pagination\Paginator;
 use Slink\Collection\Infrastructure\ReadModel\View\CollectionView;
 use Slink\Feed\Domain\Enum\FeedType;
+use Slink\Feed\Domain\Feed;
 use Slink\Feed\Domain\Item;
 use Slink\Feed\Domain\Repository\ItemRepositoryInterface;
+use Slink\Feed\Domain\ValueObject\FeedItemFilter;
+use Slink\Feed\Domain\ValueObject\ItemCursor;
 use Slink\Image\Infrastructure\ReadModel\View\ImageView;
 use Slink\Resource\Domain\Enum\ResourceType;
 use Slink\Shared\Domain\ValueObject\ID;
 use Slink\Shared\Infrastructure\Pagination\CursorPaginationTrait;
 use Slink\Shared\Infrastructure\Persistence\ReadModel\AbstractRepository;
+use Slink\Shared\Infrastructure\Search\Search;
+use Slink\User\Domain\Enum\UserStatus;
 
 final class ItemRepository extends AbstractRepository implements ItemRepositoryInterface {
   use CursorPaginationTrait;
+  use Search;
 
   static protected function entityClass(): string {
     return Item::class;
@@ -313,5 +322,100 @@ final class ItemRepository extends AbstractRepository implements ItemRepositoryI
     foreach ($rows as $row) {
       yield $row;
     }
+  }
+
+  /**
+   * @return list<Item>
+   */
+  public function getFeedPage(Feed $feed, FeedItemFilter $filter, int $limit, ?ItemCursor $cursor = null): array {
+    $field = $this->orderField($feed);
+    $qb = $this->feedQuery($feed, $filter)
+      ->addSelect('r')
+      ->addSelect('g')
+      ->orderBy('i.' . $field, 'DESC')
+      ->addOrderBy('i.uuid', 'DESC')
+      ->setMaxResults($limit + 1);
+
+    if ($cursor !== null) {
+      $this->applyFeedCursor($qb, $field, $cursor);
+    }
+
+    return $qb->getQuery()->getResult();
+  }
+
+  public function countFeed(Feed $feed, FeedItemFilter $filter): int {
+    return (int) $this->feedQuery($feed, $filter)
+      ->select('COUNT(i.uuid)')
+      ->getQuery()
+      ->getSingleScalarResult();
+  }
+
+  public function countByFeedIds(array $feedIds): array {
+    if ($feedIds === []) {
+      return [];
+    }
+
+    $results = $this->createQueryBuilder('i')
+      ->select('IDENTITY(i.feed) AS feedId, COUNT(i.uuid) AS itemCount')
+      ->where('IDENTITY(i.feed) IN (:feedIds)')
+      ->setParameter('feedIds', $feedIds)
+      ->groupBy('i.feed')
+      ->getQuery()
+      ->getResult();
+
+    $counts = [];
+    foreach ($results as $row) {
+      $counts[(string) $row['feedId']] = (int) $row['itemCount'];
+    }
+
+    return $counts;
+  }
+
+  private function feedQuery(Feed $feed, FeedItemFilter $filter): QueryBuilder {
+    $qb = $this->createQueryBuilder('i')
+      ->leftJoin('i.resource', 'r')
+      ->leftJoin('i.group', 'g')
+      ->leftJoin('r.user', 'u')
+      ->where('IDENTITY(i.feed) = :feedId')
+      ->andWhere('(r.user IS NULL OR u.status != :ownerStatus)')
+      ->setParameter('feedId', $feed->getUuid())
+      ->setParameter('ownerStatus', UserStatus::Deleted);
+
+    if ($filter->types !== []) {
+      $qb->andWhere('r.type IN (:types)')
+        ->setParameter('types', $filter->types);
+    }
+
+    if ($filter->searchTerm !== null && $filter->searchTerm !== '') {
+      $qb->leftJoin(ImageView::class, 'img', 'WITH', 'img.uuid = r.uuid');
+      $this->applySearch($qb, $filter->searchTerm, $filter->searchBy, 'u', 'img.attributes.description');
+    }
+
+    return $qb;
+  }
+
+  private function applyFeedCursor(QueryBuilder $qb, string $field, ItemCursor $cursor): void {
+    $key = is_string($cursor->key)
+      ? new DateTimeImmutable($cursor->key, new DateTimeZone('UTC'))
+      : sprintf('%.17g', $cursor->key);
+    $expr = $qb->expr();
+
+    $qb->andWhere($expr->orX(
+      $expr->lt('i.' . $field, ':cursorKey'),
+      $expr->andX(
+        $expr->eq('i.' . $field, ':cursorKey'),
+        $expr->lt('i.uuid', ':cursorId'),
+      ),
+    ))
+      ->setParameter('cursorKey', $key)
+      ->setParameter('cursorId', $cursor->id);
+  }
+
+  private function orderField(Feed $feed): string {
+    if ($feed->rootFeed()->getType() === FeedType::Explore) {
+      return 'addedAt';
+    }
+
+    return 'position';
   }
 }

@@ -1,7 +1,7 @@
 import { ApiClient } from '@slink/api';
 
 import type { ImageListingItem, PublicImage } from '@slink/api/Response';
-import { change } from '@slink/api/Response/Image/Event';
+import { type ImageResource, change } from '@slink/api/Response/Image/Event';
 
 import { ImageFeedEventType } from '@slink/lib/enum/ImageFeedEventType';
 import type { Listing } from '@slink/lib/state/core/feed/Feed.svelte';
@@ -20,11 +20,43 @@ function list({ limit, cursor }: Pick<Query, 'limit' | 'cursor'>) {
   return ApiClient.image.getPublicImages({ limit, cursor });
 }
 
+function adapt({
+  id,
+  owner,
+  views,
+  createdAt,
+  bookmarkCount,
+  description,
+  media,
+}: ImageResource): PublicImage {
+  return {
+    id,
+    position: `${createdAt.formattedDate}:${id}`,
+    url: media.url,
+    owner,
+    attributes: {
+      fileName: media.fileName,
+      caption: description,
+      alt: media.alt,
+      isPublic: true,
+      createdAt,
+      views,
+    },
+    metadata: {
+      size: media.size ?? 0,
+      mimeType: media.mimeType,
+      width: media.width ?? 0,
+      height: media.height ?? 0,
+    },
+    bookmarkCount,
+  };
+}
+
 const changes = change.transform((message): Change<PublicImage> => {
   if (message.event === ImageFeedEventType.Removed) {
-    return { id: message.imageId };
+    return { id: message.resource.id };
   }
-  return { id: message.image.id, item: message.image };
+  return { id: message.resource.id, item: adapt(message.resource) };
 });
 
 type Head = (

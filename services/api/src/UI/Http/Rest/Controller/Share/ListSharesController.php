@@ -7,6 +7,7 @@ namespace UI\Http\Rest\Controller\Share;
 use Slink\Share\Application\Query\ListShares\ListSharesQuery;
 use Slink\Shared\Application\Query\QueryTrait;
 use Slink\User\Infrastructure\Auth\JwtUser;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Attribute\AsController;
 use Symfony\Component\HttpKernel\Attribute\MapQueryString;
 use Symfony\Component\Routing\Attribute\Route;
@@ -21,6 +22,7 @@ final readonly class ListSharesController {
   use QueryTrait;
 
   public function __invoke(
+    Request $request,
     #[MapQueryString] ?ListSharesQuery $query = null,
     #[CurrentUser] ?JwtUser $user = null,
   ): ApiResponse {
@@ -30,6 +32,6 @@ final readonly class ListSharesController {
       'userId' => $user?->getIdentifier(),
     ]));
 
-    return ApiResponse::collection($collection);
+    return ApiResponse::collection($collection, $request);
   }
 }

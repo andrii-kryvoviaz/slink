@@ -7,15 +7,18 @@ namespace Slink\Feed\Infrastructure\Security\Voter;
 use Slink\Feed\Domain\Enum\FeedAccess;
 use Slink\Feed\Domain\Enum\FeedType;
 use Slink\Feed\Domain\ValueObject\FeedAccessContext;
+use Slink\Resource\Domain\Enum\ResourceAccess;
 use Slink\Resource\Domain\Repository\ResourceRepositoryInterface;
 use Slink\Shared\Application\Security\Viewer;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
+use Symfony\Component\Security\Core\Authorization\AccessDecisionManagerInterface;
 use Symfony\Component\Security\Core\Authorization\Voter\Vote;
 use Symfony\Component\Security\Core\Authorization\Voter\Voter;
 
 final class CollectionFeedVoter extends Voter {
   public function __construct(
     private readonly ResourceRepositoryInterface $resources,
+    private readonly AccessDecisionManagerInterface $decisions,
   ) {
   }
 
@@ -40,12 +43,18 @@ final class CollectionFeedVoter extends Voter {
       return false;
     }
 
+    $collection = $this->resources->findById($root->getUuid());
+
+    if ($attribute === FeedAccess::View && $collection !== null) {
+      return $this->decisions->decide($token, [ResourceAccess::View], $collection->toResource());
+    }
+
     $viewer = Viewer::fromToken($token);
 
     if ($attribute === FeedAccess::Add && $subject->resource !== null && !$viewer->owns($subject->resource)) {
       return false;
     }
 
-    return $viewer->owns($this->resources->findById($root->getUuid()));
+    return $viewer->owns($collection);
   }
 }

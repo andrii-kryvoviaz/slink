@@ -7,6 +7,7 @@ namespace UI\Http\Rest\Controller\Tag;
 use Slink\Shared\Application\Query\QueryTrait;
 use Slink\Tag\Application\Query\GetTagList\GetTagListQuery;
 use Slink\User\Domain\Contracts\UserInterface;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Attribute\AsController;
 use Symfony\Component\HttpKernel\Attribute\MapQueryString;
 use Symfony\Component\Routing\Attribute\Route;
@@ -22,12 +23,13 @@ final readonly class GetTagListController {
 
   public function __invoke(
     #[MapQueryString] GetTagListQuery $query,
-    #[CurrentUser] UserInterface      $user
+    #[CurrentUser] UserInterface      $user,
+    Request                           $request,
   ): ApiResponse {
     $tags = $this->ask($query->withContext([
       'userId' => $user->getIdentifier()
     ]));
 
-    return ApiResponse::collection($tags);
+    return ApiResponse::collection($tags, $request);
   }
 }

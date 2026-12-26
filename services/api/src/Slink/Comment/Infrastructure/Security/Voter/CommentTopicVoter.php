@@ -34,7 +34,7 @@ final class CommentTopicVoter extends Voter {
       return false;
     }
 
-    $resource = $this->resources->findById($subject->getImageId()->toString());
+    $resource = $this->resources->findById($subject->getResourceId()->toString());
 
     if ($resource === null) {
       return false;

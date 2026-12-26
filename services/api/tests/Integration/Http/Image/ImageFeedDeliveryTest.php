@@ -22,6 +22,7 @@ use Tests\Integration\Http\Double\RecordingFeedPublisher;
 use Tests\Integration\Http\HttpTestCase;
 
 #[Group('feed-delivery')]
+#[Group('sc-1222')]
 final class ImageFeedDeliveryTest extends HttpTestCase {
   use DrivesFeedDelivery;
 
@@ -56,26 +57,24 @@ final class ImageFeedDeliveryTest extends HttpTestCase {
     self::assertStringNotContainsString('sample.png', (string) $this->connection()->fetchOne('SELECT body FROM message_queue'));
 
     $this->consumeOne();
-    $this->assertPublished('image_added', $imageId);
+    $this->assertPublished('resource_added', $imageId);
     self::assertSame(0, $this->pending());
 
     $this->change($imageId, true, 'current caption');
     self::assertStringNotContainsString('current caption', (string) $this->connection()->fetchOne('SELECT body FROM message_queue'));
     $this->consumeOne();
-    $this->assertPublished('image_updated', $imageId);
-    $published = json_encode($this->publisher->messages, JSON_THROW_ON_ERROR);
-    self::assertStringContainsString('current caption', $published);
-    self::assertStringNotContainsString('description', $published);
+    $this->assertPublished('resource_updated', $imageId);
+    self::assertStringContainsString('current caption', json_encode($this->publisher->messages, JSON_THROW_ON_ERROR));
 
     $this->change($imageId, false);
     $this->consumeOne();
-    $this->assertPublished('image_removed', $imageId);
+    $this->assertPublished('resource_removed', $imageId);
     $this->change($imageId, true);
     $this->consumeOne();
-    $this->assertPublished('image_added', $imageId);
+    $this->assertPublished('resource_added', $imageId);
     self::assertContains($this->apiRequest('DELETE', '/api/image/' . $imageId, $this->token), [200, 204]);
     $this->consumeOne();
-    $this->assertPublished('image_removed', $imageId);
+    $this->assertPublished('resource_removed', $imageId);
   }
 
   #[Test]
@@ -91,27 +90,27 @@ final class ImageFeedDeliveryTest extends HttpTestCase {
   public function addedImagesUseThePublicListingShapeAndAWorkingContentUrl(): void {
     $this->setAccessSettings(['allowUnauthenticatedAccess' => true]);
     $imageId = $this->uploadImage($this->token, true);
-    self::assertSame(200, $this->apiRequest('GET', '/api/images'));
+    self::assertSame(200, $this->apiRequest('GET', '/api/feeds/explore/items'));
     $listing = json_decode((string) $this->client->getResponse()->getContent(), true, 512, JSON_THROW_ON_ERROR);
-    $listedImage = $listing['data'][0];
-    self::assertSame($imageId, $listedImage['id']);
+    $listed = $listing['data'][0]['resource'];
+    self::assertSame($imageId, $listed['id']);
 
     $this->consumeOne();
-    $this->assertPublished('image_added', $imageId);
+    $this->assertPublished('resource_added', $imageId);
     $message = array_last($this->publisher->messages);
     self::assertNotNull($message);
-    $image = $message['data']['image'];
-    self::assertArrayHasKey('url', $image);
-    self::assertSame('/api/image/public/' . $imageId . '.png', $image['url']);
-    self::assertArrayHasKey('createdAt', $image['attributes']);
-    self::assertSame('image/png', $image['metadata']['mimeType']);
-    self::assertArrayHasKey('bookmarkCount', $image);
-    self::assertArrayNotHasKey('isBookmarked', $image);
-    self::assertEquals(
-      array_intersect_key($listedImage, array_flip(['id', 'position', 'owner', 'url', 'attributes', 'metadata', 'bookmarkCount'])),
-      $image,
-    );
-    self::assertSame(200, $this->apiRequest('GET', $image['url']));
+    $resource = $message['data']['resource'];
+    self::assertArrayHasKey('url', $resource['media']);
+    self::assertSame('/api/image/public/' . $imageId . '.png', $resource['media']['url']);
+    self::assertArrayHasKey('createdAt', $resource);
+    self::assertSame('image/png', $resource['media']['mimeType']);
+    self::assertArrayHasKey('bookmarkCount', $resource);
+    self::assertArrayNotHasKey('isBookmarked', $resource);
+    self::assertArrayNotHasKey('tags', $resource);
+    self::assertArrayNotHasKey('collections', $resource);
+    $shared = array_flip(['type', 'id', 'owner', 'isPublic', 'views', 'createdAt', 'bookmarkCount', 'media']);
+    self::assertEquals(array_intersect_key($listed, $shared), array_intersect_key($resource, $shared));
+    self::assertSame(200, $this->apiRequest('GET', $resource['media']['url']));
     self::assertSame('image/png', $this->client->getResponse()->headers->get('Content-Type'));
   }
 
@@ -132,7 +131,7 @@ final class ImageFeedDeliveryTest extends HttpTestCase {
 
     $this->consumeOne();
 
-    $this->assertPublished('image_added', $imageId);
+    $this->assertPublished('resource_added', $imageId);
     self::assertCount(1, $this->publisher->messages);
     self::assertStringNotContainsString('unrelated secret payload', json_encode($this->publisher->messages, JSON_THROW_ON_ERROR));
     self::assertSame($before, $this->connection()->fetchAssociative("SELECT * FROM message_queue WHERE queue_name = 'private_tasks'"));
@@ -164,7 +163,7 @@ final class ImageFeedDeliveryTest extends HttpTestCase {
     $connection->commit();
     self::assertSame(1, $this->visiblePending());
     $this->consumeOne();
-    $this->assertPublished('image_added', $imageId);
+    $this->assertPublished('resource_added', $imageId);
   }
 
   #[Test]
@@ -184,7 +183,7 @@ final class ImageFeedDeliveryTest extends HttpTestCase {
     self::assertSame(1, $this->pending());
     self::assertSame([], $this->publisher->messages);
     $this->consumeOne();
-    $this->assertPublished('image_added', $imageId);
+    $this->assertPublished('resource_added', $imageId);
   }
 
   #[Test]
@@ -297,7 +296,7 @@ final class ImageFeedDeliveryTest extends HttpTestCase {
     self::assertSame(1, $this->visiblePending());
     $this->restartKernel();
     $this->consumeOne();
-    $this->assertPublished('image_removed', $removed[0]);
+    $this->assertPublished('resource_removed', $removed[0]);
   }
 
   /** @return array<string, array{bool}> */
@@ -330,7 +329,7 @@ final class ImageFeedDeliveryTest extends HttpTestCase {
     self::assertStringContainsString('committed', $result['output']);
     self::assertSame(1, (int) $this->connection()->fetchOne('SELECT COUNT(*) FROM "user" WHERE email = ?', ['concurrent@local.test']));
     $this->consumeOne();
-    $this->assertPublished('image_added', $imageId);
+    $this->assertPublished('resource_added', $imageId);
   }
 
   #[Test]
@@ -338,9 +337,9 @@ final class ImageFeedDeliveryTest extends HttpTestCase {
     $imageId = $this->uploadImage($this->token, true);
     $this->change($imageId, false, 'now private caption');
     $this->consumeOne();
-    $this->assertPublished('image_removed', $imageId);
+    $this->assertPublished('resource_removed', $imageId);
     $this->consumeOne();
-    $this->assertPublished('image_removed', $imageId);
+    $this->assertPublished('resource_removed', $imageId);
     self::assertStringNotContainsString('caption', json_encode($this->publisher->messages, JSON_THROW_ON_ERROR));
   }
 
@@ -356,7 +355,7 @@ final class ImageFeedDeliveryTest extends HttpTestCase {
 
     $this->consumeOne();
 
-    $this->assertPublished('image_removed', $imageId);
+    $this->assertPublished('resource_removed', $imageId);
     self::assertStringNotContainsString('caption', json_encode($this->publisher->messages, JSON_THROW_ON_ERROR));
   }
 
@@ -365,9 +364,9 @@ final class ImageFeedDeliveryTest extends HttpTestCase {
     $imageId = $this->uploadImage($this->token, true);
     self::assertContains($this->apiRequest('DELETE', '/api/image/' . $imageId, $this->token), [200, 204]);
     $this->consumeOne();
-    $this->assertPublished('image_removed', $imageId);
+    $this->assertPublished('resource_removed', $imageId);
     $this->consumeOne();
-    $this->assertPublished('image_removed', $imageId);
+    $this->assertPublished('resource_removed', $imageId);
   }
 
   #[Test]
@@ -375,7 +374,7 @@ final class ImageFeedDeliveryTest extends HttpTestCase {
     $imageId = $this->uploadImage($this->token, true);
     $this->softDelete($this->bootAdmin(), $this->ownerId);
     $this->consumeOne();
-    $this->assertPublished('image_removed', $imageId);
+    $this->assertPublished('resource_removed', $imageId);
   }
 
   #[Test]
@@ -385,10 +384,10 @@ final class ImageFeedDeliveryTest extends HttpTestCase {
     $this->change($imageId, false);
     $this->change($imageId, true, 'public again');
     $this->consumeOne();
-    $this->assertPublished('image_updated', $imageId);
+    $this->assertPublished('resource_updated', $imageId);
     self::assertStringContainsString('public again', json_encode($this->publisher->messages, JSON_THROW_ON_ERROR));
     $this->consumeOne();
-    $this->assertPublished('image_added', $imageId);
+    $this->assertPublished('resource_added', $imageId);
   }
 
   #[Test]
@@ -402,7 +401,7 @@ final class ImageFeedDeliveryTest extends HttpTestCase {
     $this->publisher->fail = false;
     $this->makeDeliveryDue();
     $this->consumeOne();
-    $this->assertPublished('image_added', $imageId);
+    $this->assertPublished('resource_added', $imageId);
     self::assertSame(0, $this->pending());
   }
 
@@ -426,7 +425,7 @@ final class ImageFeedDeliveryTest extends HttpTestCase {
       '--force' => true,
       '--no-interaction' => true,
     ]);
-    $this->assertPublished('image_added', $imageId);
+    $this->assertPublished('resource_added', $imageId);
     self::assertSame(0, (int) $this->connection()->fetchOne("SELECT COUNT(*) FROM message_queue WHERE queue_name = 'feed_failed'"));
   }
 
@@ -440,7 +439,7 @@ final class ImageFeedDeliveryTest extends HttpTestCase {
     $this->makeDeliveryDue();
     $this->consumeOne();
     $this->consumeOne();
-    $this->assertPublished('image_removed', $imageId);
+    $this->assertPublished('resource_removed', $imageId);
     self::assertStringNotContainsString('private after first failure', json_encode($this->publisher->messages, JSON_THROW_ON_ERROR));
   }
 
@@ -457,7 +456,7 @@ final class ImageFeedDeliveryTest extends HttpTestCase {
     self::assertTrue($image->getAttributes()->isPublic());
 
     $this->consumeOne();
-    $this->assertPublished('image_removed', $imageId);
+    $this->assertPublished('resource_removed', $imageId);
   }
 
   #[Test]
@@ -473,12 +472,12 @@ final class ImageFeedDeliveryTest extends HttpTestCase {
         $this->consumeOne();
       });
       $accepted = json_decode((string) file_get_contents($journal), true, 512, JSON_THROW_ON_ERROR);
-      self::assertSame($imageId, $accepted['data']['image']['id']);
+      self::assertSame($imageId, $accepted['data']['resource']['id']);
       self::assertSame(1, $this->pending());
       self::assertSame($queuedBody, $this->connection()->fetchOne("SELECT body FROM message_queue WHERE queue_name = 'feed'"));
       $this->connection()->executeStatement("UPDATE message_queue SET delivered_at = '2000-01-01 00:00:00' WHERE queue_name = 'feed'");
       $this->consumeOne();
-      $this->assertPublished('image_added', $imageId);
+      $this->assertPublished('resource_added', $imageId);
       self::assertSame($accepted['data'], $this->publisher->messages[0]['data']);
       self::assertSame(0, $this->pending());
     } finally {
@@ -497,7 +496,7 @@ final class ImageFeedDeliveryTest extends HttpTestCase {
     $this->setupQueue();
     self::assertSame(1, $this->pending());
     $this->consumeOne();
-    $this->assertPublished('image_added', $imageId);
+    $this->assertPublished('resource_added', $imageId);
   }
 
   private function removeQueue(): void {

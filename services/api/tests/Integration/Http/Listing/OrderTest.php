@@ -11,6 +11,7 @@ use Symfony\Component\Clock\ClockInterface;
 use Tests\Integration\Http\HttpTestCase;
 
 #[Group('sc-1215')]
+#[Group('sc-1222')]
 final class OrderTest extends HttpTestCase {
   private const int COUNT = 5;
   private const int LIMIT = 2;
@@ -95,7 +96,7 @@ final class OrderTest extends HttpTestCase {
       return $imageId;
     });
 
-    self::assertSame(\array_reverse($ids), $this->walkCursor('/api/bookmarks', $this->readerToken, static fn(array $row): mixed => $row['image']['id'] ?? null));
+    self::assertSame(\array_reverse($ids), $this->walkCursor('/api/bookmarks', $this->readerToken, static fn(array $row): mixed => $row['resource']['id'] ?? null));
   }
 
   #[Test]

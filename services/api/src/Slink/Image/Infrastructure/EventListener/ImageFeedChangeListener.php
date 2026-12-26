@@ -12,6 +12,7 @@ use Doctrine\ORM\Event\PostRemoveEventArgs;
 use Doctrine\ORM\Event\PostUpdateEventArgs;
 use Doctrine\ORM\Events;
 use Slink\Bookmark\Infrastructure\ReadModel\View\BookmarkView;
+use Slink\Collection\Infrastructure\ReadModel\View\CollectionView;
 use Slink\Feed\Domain\Item;
 use Slink\Feed\Domain\Repository\ItemRepositoryInterface;
 use Slink\Image\Domain\Enum\ImageFeedEventType;
@@ -25,6 +26,7 @@ use Symfony\Component\Messenger\MessageBusInterface;
 
 #[AsEntityListener(event: Events::postPersist, method: 'postPersistItem', entity: Item::class, entityManager: 'read_model')]
 #[AsEntityListener(event: Events::postUpdate, method: 'postUpdate', entity: ImageView::class, entityManager: 'read_model')]
+#[AsEntityListener(event: Events::postUpdate, method: 'postUpdateCollection', entity: CollectionView::class, entityManager: 'read_model')]
 #[AsEntityListener(event: Events::postPersist, method: 'postPersistBookmark', entity: BookmarkView::class, entityManager: 'read_model')]
 #[AsEntityListener(event: Events::postRemove, method: 'postRemoveBookmark', entity: BookmarkView::class, entityManager: 'read_model')]
 #[AsDoctrineListener(event: Events::onFlush, connection: 'read_model')]
@@ -38,8 +40,8 @@ final readonly class ImageFeedChangeListener {
   }
 
   public function postPersistItem(Item $item, PostPersistEventArgs $args): void {
-    if ($item->isExplore() && $item->getResourceType() === ResourceType::Image) {
-      $this->enqueue($item->getResourceId(), ImageFeedEventType::Added);
+    if ($item->isExplore() && $item->getResource() !== null) {
+      $this->enqueue($item->getResourceId(), $item->getResourceType(), ImageFeedEventType::Added);
     }
   }
 
@@ -50,16 +52,26 @@ final readonly class ImageFeedChangeListener {
     $changeSet = $em->getUnitOfWork()->getEntityChangeSet($image);
 
     if ($this->hasRelevantChanges($changeSet)) {
-      $this->enqueueForPublic($image, ImageFeedEventType::Updated);
+      $this->enqueueForPublicId($image->getUuid(), ResourceType::Image, ImageFeedEventType::Updated);
+    }
+  }
+
+  public function postUpdateCollection(CollectionView $collection, PostUpdateEventArgs $args): void {
+    /** @var \Doctrine\ORM\EntityManagerInterface $em */
+    $em = $args->getObjectManager();
+    $changeSet = $em->getUnitOfWork()->getEntityChangeSet($collection);
+
+    if (isset($changeSet['name']) || isset($changeSet['description'])) {
+      $this->enqueueForPublicId($collection->getUuid(), ResourceType::Collection, ImageFeedEventType::Updated);
     }
   }
 
   public function postPersistBookmark(BookmarkView $bookmark, PostPersistEventArgs $args): void {
-    $this->enqueueForPublicId($bookmark->getResourceId(), ImageFeedEventType::Updated);
+    $this->enqueueForPublicId($bookmark->getResourceId(), $bookmark->getResource()->getType(), ImageFeedEventType::Updated);
   }
 
   public function postRemoveBookmark(BookmarkView $bookmark, PostRemoveEventArgs $args): void {
-    $this->enqueueForPublicId($bookmark->getResourceId(), ImageFeedEventType::Updated);
+    $this->enqueueForPublicId($bookmark->getResourceId(), $bookmark->getResource()->getType(), ImageFeedEventType::Updated);
   }
 
   public function onFlush(OnFlushEventArgs $args): void {
@@ -67,18 +79,22 @@ final readonly class ImageFeedChangeListener {
 
     foreach ($em->getUnitOfWork()->getScheduledEntityDeletions() as $entity) {
       if ($entity instanceof ImageView) {
-        $this->withdraw($entity->getUuid());
+        $this->withdraw($entity->getUuid(), ResourceType::Image);
       }
 
-      if ($entity instanceof Item && $entity->isExplore() && $entity->getResourceType() === ResourceType::Image) {
-        $this->withdraw($entity->getResourceId());
+      if ($entity instanceof CollectionView) {
+        $this->withdraw($entity->getUuid(), ResourceType::Collection);
+      }
+
+      if ($entity instanceof Item && $entity->isExplore() && $entity->getResource() !== null) {
+        $this->withdraw($entity->getResourceId(), $entity->getResourceType());
       }
     }
   }
 
-  private function withdraw(string $imageId): void {
-    if ($this->items->withdraw(ID::fromString($imageId))) {
-      $this->enqueue($imageId, ImageFeedEventType::Removed);
+  private function withdraw(string $resourceId, ResourceType $resourceType): void {
+    if ($this->items->withdraw(ID::fromString($resourceId))) {
+      $this->enqueue($resourceId, $resourceType, ImageFeedEventType::Removed);
     }
   }
 
@@ -97,19 +113,15 @@ final readonly class ImageFeedChangeListener {
     return false;
   }
 
-  private function enqueueForPublic(ImageView $image, ImageFeedEventType $eventType): void {
-    $this->enqueueForPublicId($image->getUuid(), $eventType);
-  }
-
-  private function enqueueForPublicId(string $imageId, ImageFeedEventType $eventType): void {
-    if (!$this->visibility->isPublic(ID::fromString($imageId))) {
+  private function enqueueForPublicId(string $resourceId, ResourceType $resourceType, ImageFeedEventType $eventType): void {
+    if (!$this->visibility->isPublic(ID::fromString($resourceId))) {
       return;
     }
 
-    $this->enqueue($imageId, $eventType);
+    $this->enqueue($resourceId, $resourceType, $eventType);
   }
 
-  private function enqueue(string $imageId, ImageFeedEventType $eventType): void {
-    $this->messageBus->dispatch(new ImageFeedChanged($imageId, $eventType));
+  private function enqueue(string $resourceId, ResourceType $resourceType, ImageFeedEventType $eventType): void {
+    $this->messageBus->dispatch(new ImageFeedChanged($resourceId, $resourceType, $eventType));
   }
 }

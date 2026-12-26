@@ -13,15 +13,19 @@ use Slink\Image\Domain\Repository\ImageRepositoryInterface;
 use Slink\Image\Infrastructure\ReadModel\View\ImageView;
 use Slink\Feed\Infrastructure\ReadModel\Repository\Listed;
 use Slink\Shared\Domain\Exception\NotFoundException;
+use Slink\Shared\Domain\ValueObject\Cursor;
 use Slink\Shared\Domain\ValueObject\ID;
+use Slink\Shared\Domain\ValueObject\SortCursor;
 use Slink\Shared\Infrastructure\Pagination\CursorPaginationTrait;
 use Slink\Shared\Infrastructure\Persistence\ReadModel\AbstractRepository;
+use Slink\Shared\Infrastructure\Search\Search;
 use Slink\Tag\Infrastructure\ReadModel\Repository\TagFilter;
 use Slink\User\Domain\Enum\UserStatus;
 
 final class ImageRepository extends AbstractRepository implements ImageRepositoryInterface {
   use CursorPaginationTrait;
   use Listed;
+  use Search;
   use TagFilter;
 
   static protected function entityClass(): string {
@@ -48,16 +52,29 @@ final class ImageRepository extends AbstractRepository implements ImageRepositor
       $qb->setMaxResults($limit + 1);
 
       if ($cursor = $imageListFilter->getCursor()) {
-        [$alias, $field] = $this->sortField($imageListFilter->getOrderBy() ?? 'attributes.createdAt');
+        $orderBy = $imageListFilter->getOrderBy() ?? 'attributes.createdAt';
+        $sortCursor = SortCursor::fromEncodedString($cursor);
 
-        $this->applyCursorPagination(
-          $qb,
-          $cursor,
-          $field,
-          $imageListFilter->getOrder() ?? 'desc',
-          'uuid',
-          $alias
-        );
+        if ($sortCursor !== null && $orderBy !== 'attributes.createdAt') {
+          $this->applySortCursor(
+            $qb,
+            $this->sortPath($orderBy),
+            $imageListFilter->getOrder() ?? 'desc',
+            $sortCursor,
+            $orderBy === 'attributes.updatedAt',
+          );
+        } else {
+          [$alias, $field] = $this->sortField($orderBy);
+
+          $this->applyCursorPagination(
+            $qb,
+            $cursor,
+            $field,
+            $imageListFilter->getOrder() ?? 'desc',
+            'uuid',
+            $alias
+          );
+        }
       }
     }
 
@@ -116,23 +133,7 @@ final class ImageRepository extends AbstractRepository implements ImageRepositor
     }
 
     if ($searchTerm = $imageListFilter->getSearchTerm()) {
-      $searchBy = $imageListFilter->getSearchBy();
-
-      if ($searchBy === 'user') {
-        $qb->andWhere('LOWER(user.username) LIKE LOWER(:searchTerm) OR LOWER(user.displayName) LIKE LOWER(:searchTerm)')
-          ->setParameter('searchTerm', '%' . $searchTerm . '%');
-      } elseif ($searchBy === 'description') {
-        $qb->andWhere('LOWER(image.attributes.description) LIKE LOWER(:searchTerm)')
-          ->setParameter('searchTerm', '%' . $searchTerm . '%');
-      } elseif ($searchBy === 'hashtag') {
-        $hashtagTerm = ltrim($searchTerm, '#');
-        $qb->andWhere('LOWER(image.attributes.description) LIKE LOWER(:hashtagTerm)')
-          ->setParameter('hashtagTerm', '%#' . $hashtagTerm . '%');
-      } else {
-        $qb->andWhere(
-          'LOWER(user.username) LIKE LOWER(:searchTerm) OR LOWER(user.displayName) LIKE LOWER(:searchTerm) OR LOWER(image.attributes.description) LIKE LOWER(:searchTerm)'
-        )->setParameter('searchTerm', '%' . $searchTerm . '%');
-      }
+      $this->applySearch($qb, $searchTerm, $imageListFilter->getSearchBy(), 'user', 'image.attributes.description');
     }
 
     $tagFilterData = $imageListFilter->getTagFilterData();
@@ -232,6 +233,53 @@ final class ImageRepository extends AbstractRepository implements ImageRepositor
       ->orderBy('resource.createdAt', 'DESC')
       ->getQuery()
       ->getResult();
+  }
+
+  private function sortPath(string $orderBy): string {
+    [$alias, $field] = $this->sortField($orderBy);
+
+    return $alias . '.' . $field;
+  }
+
+  private function applySortCursor(QueryBuilder $qb, string $path, string $order, SortCursor $cursor, bool $isDate): void {
+    $desc = strtolower($order) === 'desc';
+    $after = $desc ? '<' : '>';
+    $expr = $qb->expr();
+
+    if ($cursor->key === null) {
+      if ($desc) {
+        $qb->andWhere("{$path} IS NULL AND image.uuid < :cursorId");
+      } else {
+        $qb->andWhere($expr->orX("{$path} IS NULL AND image.uuid > :cursorId", "{$path} IS NOT NULL"));
+      }
+
+      $qb->setParameter('cursorId', $cursor->id);
+
+      return;
+    }
+
+    $key = $cursor->key;
+
+    if ($isDate) {
+      $key = Cursor::dateOf((string) $key);
+    }
+
+    if ($key === null) {
+      return;
+    }
+
+    $conditions = [
+      "{$path} {$after} :cursorKey",
+      "({$path} = :cursorKey AND image.uuid {$after} :cursorId)",
+    ];
+
+    if ($desc) {
+      $conditions[] = "{$path} IS NULL";
+    }
+
+    $qb->andWhere($expr->orX(...$conditions))
+      ->setParameter('cursorKey', $key)
+      ->setParameter('cursorId', $cursor->id);
   }
 
   /**

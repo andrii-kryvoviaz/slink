@@ -6,7 +6,10 @@ namespace Slink\Feed\Domain\Repository;
 
 use Doctrine\ORM\Tools\Pagination\Paginator;
 use Slink\Collection\Infrastructure\ReadModel\View\CollectionView;
+use Slink\Feed\Domain\Feed;
 use Slink\Feed\Domain\Item;
+use Slink\Feed\Domain\ValueObject\FeedItemFilter;
+use Slink\Feed\Domain\ValueObject\ItemCursor;
 use Slink\Shared\Domain\ValueObject\ID;
 
 interface ItemRepositoryInterface {
@@ -82,4 +85,17 @@ interface ItemRepositoryInterface {
    * @return iterable<array{fileName: string, size: int}>
    */
   public function getOwnedImageFiles(string $collectionId): iterable;
+
+  /**
+   * @return list<Item>
+   */
+  public function getFeedPage(Feed $feed, FeedItemFilter $filter, int $limit, ?ItemCursor $cursor = null): array;
+
+  public function countFeed(Feed $feed, FeedItemFilter $filter): int;
+
+  /**
+   * @param string[] $feedIds
+   * @return array<string, int>
+   */
+  public function countByFeedIds(array $feedIds): array;
 }

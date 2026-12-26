@@ -10,7 +10,7 @@ function subscription(page: Page, imageId: string) {
     const url = new URL(response.url());
     return (
       url.pathname === '/sse' &&
-      url.searchParams.get('topic') === `comments/image/${imageId}`
+      url.searchParams.get('topic') === `comments/resource/${imageId}`
     );
   });
 }
@@ -205,7 +205,7 @@ test.describe('Live comment UI', () => {
     await page.route(
       (url) =>
         url.pathname === '/sse' &&
-        url.searchParams.get('topic') === `comments/image/${imageId}`,
+        url.searchParams.get('topic') === `comments/resource/${imageId}`,
       (route) =>
         route.fulfill({
           contentType: 'text/event-stream',

@@ -9,6 +9,7 @@ use PHPUnit\Framework\TestCase;
 use Slink\Shared\Application\Http\Collection;
 use Slink\Shared\Application\Http\Item;
 use Slink\Tag\Infrastructure\ReadModel\View\TagView;
+use Symfony\Component\HttpFoundation\Request;
 use UI\Http\Rest\Response\ApiResponse;
 
 final class ApiResponseTagTest extends TestCase {
@@ -36,7 +37,7 @@ final class ApiResponseTagTest extends TestCase {
     $item = Item::fromEntity($tagView);
     $collection = new Collection(2, 5, 15, [$item]);
     
-    $response = ApiResponse::collection($collection);
+    $response = ApiResponse::collection($collection, new Request());
     $content = json_decode($response->getContent() ?: '', true);
     
     $this->assertArrayHasKey('meta', $content);

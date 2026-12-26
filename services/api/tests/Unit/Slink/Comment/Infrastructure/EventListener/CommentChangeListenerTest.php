@@ -30,7 +30,7 @@ final class CommentChangeListenerTest extends TestCase {
     $publisher->expects($this->once())
       ->method('publish')
       ->with(
-        $this->callback(fn(TopicInterface $topic) => (string) $topic === 'comments/image/image-123'),
+        $this->callback(fn(TopicInterface $topic) => (string) $topic === 'comments/resource/image-123'),
         [
           'event' => CommentEventType::Created->value,
           'comment' => self::NORMALIZED_COMMENT,
@@ -51,7 +51,7 @@ final class CommentChangeListenerTest extends TestCase {
     $publisher->expects($this->once())
       ->method('publish')
       ->with(
-        $this->callback(fn(TopicInterface $topic) => (string) $topic === 'comments/image/image-123'),
+        $this->callback(fn(TopicInterface $topic) => (string) $topic === 'comments/resource/image-123'),
         [
           'event' => CommentEventType::Edited->value,
           'comment' => self::NORMALIZED_COMMENT,
@@ -72,7 +72,7 @@ final class CommentChangeListenerTest extends TestCase {
     $publisher->expects($this->once())
       ->method('publish')
       ->with(
-        $this->callback(fn(TopicInterface $topic) => (string) $topic === 'comments/image/image-123'),
+        $this->callback(fn(TopicInterface $topic) => (string) $topic === 'comments/resource/image-123'),
         [
           'event' => CommentEventType::Deleted->value,
           'commentId' => 'comment-1',

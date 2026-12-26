@@ -13,13 +13,13 @@ export interface SseConnection {
 export const mentions =
   (...imageIds: string[]) =>
   (event: SseEvent) =>
-    imageIds.includes(event.image?.id) || imageIds.includes(event.imageId);
+    imageIds.includes(event.resource?.id);
 
 export const isAdded = (imageId: string) => (event: SseEvent) =>
-  event.event === 'image_added' && event.image?.id === imageId;
+  event.event === 'resource_added' && event.resource?.id === imageId;
 
 export const isRemoved = (imageId: string) => (event: SseEvent) =>
-  event.event === 'image_removed' && event.imageId === imageId;
+  event.event === 'resource_removed' && event.resource?.id === imageId;
 
 type RecordingWindow = Window & {
   __sseRecordings?: Record<string, unknown[]>;

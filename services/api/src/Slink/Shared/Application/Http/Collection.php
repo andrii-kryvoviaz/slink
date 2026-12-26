@@ -22,7 +22,7 @@ final readonly class Collection {
     public int      $total,
     public iterable $data,
     public ?string  $nextCursor = null,
-    public ?string  $prevCursor = null
+    public ?string  $prevCursor = null,
   ) {
   }
 

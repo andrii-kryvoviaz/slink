@@ -8,6 +8,7 @@ use Slink\Bookmark\Application\Query\GetUserBookmarks\GetUserBookmarksQuery;
 use Slink\Shared\Application\Query\QueryTrait;
 use Slink\User\Infrastructure\Auth\JwtUser;
 use Symfony\Component\HttpKernel\Attribute\AsController;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Attribute\MapQueryString;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
@@ -22,12 +23,13 @@ final readonly class GetUserBookmarksController {
 
   public function __invoke(
     #[MapQueryString] GetUserBookmarksQuery $query,
+    Request $request,
     #[CurrentUser] JwtUser $user,
   ): ApiResponse {
     $bookmarks = $this->ask(
       $query->withContext(['userId' => $user->getIdentifier()])
     );
 
-    return ApiResponse::collection($bookmarks);
+    return ApiResponse::collection($bookmarks, $request);
   }
 }

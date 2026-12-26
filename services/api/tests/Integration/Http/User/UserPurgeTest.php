@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Integration\Http\User;
 
 use Doctrine\ORM\EntityManagerInterface;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Slink\Shared\Domain\Exception\NotFoundException;
@@ -20,6 +21,7 @@ use Slink\User\Domain\ValueObject\OAuth\OAuthSubject;
 use Tests\Integration\Http\Double\StubOAuthAdapter;
 use Tests\Integration\Http\HttpTestCase;
 
+#[Group('sc-1222')]
 final class UserPurgeTest extends HttpTestCase {
   private string $adminToken = '';
 
@@ -67,12 +69,12 @@ final class UserPurgeTest extends HttpTestCase {
     $status = $this->apiRequest('GET', '/api/bookmarks', $token);
     self::assertSame(200, $status, 'List bookmarks failed: ' . (string) $this->client->getResponse()->getContent());
 
-    /** @var array{data?: array<int, array{image?: array{id?: string}}>} $payload */
+    /** @var array{data?: array<int, array{resource?: array{id?: string}}>} $payload */
     $payload = \json_decode((string) $this->client->getResponse()->getContent(), true, 512, JSON_THROW_ON_ERROR);
 
     $ids = [];
     foreach ($payload['data'] ?? [] as $item) {
-      $imageId = $item['image']['id'] ?? null;
+      $imageId = $item['resource']['id'] ?? null;
       if (\is_string($imageId)) {
         $ids[] = $imageId;
       }

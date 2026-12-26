@@ -10,6 +10,7 @@ use Slink\Shared\Application\Http\Collection;
 use Slink\Shared\Application\Query\QueryBusInterface;
 use Slink\Tag\Application\Query\GetImageTags\GetImageTagsQuery;
 use Slink\User\Domain\Contracts\UserInterface;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Messenger\Envelope;
 use UI\Http\Rest\Controller\Tag\GetImageTagsController;
 use UI\Http\Rest\Response\ApiResponse;
@@ -36,7 +37,7 @@ final class GetImageTagsControllerTest extends TestCase {
     $controller = new GetImageTagsController();
     $controller->setQueryBus($queryBus);
 
-    $response = $controller('image-123', $user);
+    $response = $controller(new Request(), 'image-123', $user);
 
     $this->assertInstanceOf(ApiResponse::class, $response);
     $this->assertEquals(200, $response->getStatusCode());

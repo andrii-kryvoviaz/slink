@@ -12,6 +12,7 @@ use Slink\Feed\Domain\ValueObject\FeedAccessContext;
 use Slink\Resource\Domain\Enum\ResourceType;
 use Slink\Resource\Domain\Resource;
 use Slink\Shared\Application\Security\Viewer;
+use Slink\Shared\Infrastructure\Security\Voter\GuestAccessVoter;
 use Slink\User\Domain\Enum\UserRole;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
 use Symfony\Component\Security\Core\Authorization\AccessDecisionManagerInterface;
@@ -38,6 +39,10 @@ final class ExploreFeedVoter extends Voter {
   protected function voteOnAttribute(mixed $attribute, mixed $subject, TokenInterface $token, ?Vote $vote = null): bool {
     if (!$subject instanceof FeedAccessContext || $subject->feed->rootFeed()->getType() !== FeedType::Explore) {
       return false;
+    }
+
+    if ($attribute === FeedAccess::View) {
+      return $this->decisions->decide($token, [GuestAccessVoter::GUEST_VIEW_ALLOWED]);
     }
 
     $viewer = Viewer::fromToken($token);

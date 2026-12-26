@@ -7,6 +7,7 @@ namespace UI\Http\Rest\Controller\Collection;
 use Slink\Collection\Application\Query\GetUserCollections\GetUserCollectionsQuery;
 use Slink\Shared\Application\Query\QueryTrait;
 use Slink\User\Infrastructure\Auth\JwtUser;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Attribute\AsController;
 use Symfony\Component\HttpKernel\Attribute\MapQueryString;
 use Symfony\Component\Routing\Attribute\Route;
@@ -23,11 +24,12 @@ final readonly class GetUserCollectionsController {
   public function __invoke(
     #[MapQueryString] GetUserCollectionsQuery $query,
     #[CurrentUser] JwtUser                    $user,
+    Request                                   $request,
   ): ApiResponse {
     $collections = $this->ask($query->withContext([
       'userId' => $user->getIdentifier(),
     ]));
 
-    return ApiResponse::collection($collections);
+    return ApiResponse::collection($collections, $request);
   }
 }

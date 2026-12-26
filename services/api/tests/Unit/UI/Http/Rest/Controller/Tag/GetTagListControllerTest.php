@@ -11,6 +11,7 @@ use Slink\Shared\Application\Query\QueryBusInterface;
 use Slink\Tag\Application\Query\GetTagList\GetTagListQuery;
 use Slink\Tag\Infrastructure\ReadModel\View\TagView;
 use Slink\User\Domain\Contracts\UserInterface;
+use Symfony\Component\HttpFoundation\Request;
 use UI\Http\Rest\Controller\Tag\GetTagListController;
 use UI\Http\Rest\Response\ApiResponse;
 
@@ -36,7 +37,7 @@ final class GetTagListControllerTest extends TestCase {
 
     $query = new GetTagListQuery();
 
-    $response = $controller($query, $user);
+    $response = $controller($query, $user, new Request());
 
     $this->assertInstanceOf(ApiResponse::class, $response);
     $this->assertEquals(200, $response->getStatusCode());

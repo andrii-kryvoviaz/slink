@@ -9,6 +9,7 @@ use Slink\Collection\Application\Query\GetCollectionItems\GetCollectionItemsQuer
 use Slink\Shared\Application\Query\QueryTrait;
 use Slink\Shared\Infrastructure\Security\Voter\GuestAccessVoter;
 use Slink\User\Infrastructure\Auth\JwtUser;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Attribute\AsController;
 use Symfony\Component\HttpKernel\Attribute\MapQueryString;
@@ -26,6 +27,7 @@ final readonly class GetPublicCollectionItemsController {
   public function __invoke(
     string $id,
     #[MapQueryString] GetCollectionItemsQuery $query,
+    Request $request,
     #[CurrentUser] ?JwtUser $user = null,
   ): ApiResponse {
     $accessQuery = new GetAccessibleCollectionQuery($id);
@@ -37,6 +39,6 @@ final readonly class GetPublicCollectionItemsController {
 
     $result = $this->ask($query->withCollectionId($id)->asScoped());
 
-    return ApiResponse::collection($result);
+    return ApiResponse::collection($result, $request);
   }
 }

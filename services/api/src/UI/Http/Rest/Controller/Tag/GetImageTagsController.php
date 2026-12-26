@@ -7,6 +7,7 @@ namespace UI\Http\Rest\Controller\Tag;
 use Slink\Shared\Application\Query\QueryTrait;
 use Slink\Tag\Application\Query\GetImageTags\GetImageTagsQuery;
 use Slink\User\Domain\Contracts\UserInterface;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Attribute\AsController;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
@@ -20,6 +21,7 @@ final readonly class GetImageTagsController {
   use QueryTrait;
 
   public function __invoke(
+    Request $request,
     string $imageId,
     #[CurrentUser] UserInterface $user
   ): ApiResponse {
@@ -29,6 +31,6 @@ final readonly class GetImageTagsController {
       'userId' => $user->getIdentifier()
     ]));
 
-    return ApiResponse::collection($tags);
+    return ApiResponse::collection($tags, $request);
   }
 }

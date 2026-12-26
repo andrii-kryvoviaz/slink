@@ -8,6 +8,7 @@ use Slink\Image\Application\Query\GetImageList\GetImageListQuery;
 use Slink\Representation\Context\ImageContext;
 use Slink\Shared\Application\Query\QueryTrait;
 use Slink\User\Infrastructure\Auth\JwtUser;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Attribute\AsController;
 use Symfony\Component\HttpKernel\Attribute\MapQueryString;
 use Symfony\Component\Routing\Attribute\Route;
@@ -23,6 +24,7 @@ final readonly class GetImageHistoryController {
 
   public function __invoke(
     #[MapQueryString] GetImageListQuery $query,
+    Request $request,
     #[CurrentUser] JwtUser              $user,
   ): ApiResponse {
     $representationContext = new ImageContext(
@@ -35,6 +37,6 @@ final readonly class GetImageHistoryController {
       'representationContext' => $representationContext,
     ]));
 
-    return ApiResponse::collection($collection);
+    return ApiResponse::collection($collection, $request);
   }
 }

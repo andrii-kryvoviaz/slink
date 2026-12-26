@@ -10,6 +10,7 @@ use Slink\Notification\Domain\Filter\NotificationListFilter;
 use Slink\Shared\Application\Query\QueryTrait;
 use Slink\Shared\Domain\Exception\InvalidArgumentException;
 use Slink\User\Infrastructure\Auth\JwtUser;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Attribute\AsController;
 use Symfony\Component\HttpKernel\Attribute\MapQueryParameter;
@@ -26,6 +27,7 @@ final class GetNotificationsController {
 
   public function __invoke(
     #[CurrentUser] JwtUser $user,
+    Request $request,
     #[MapQueryParameter(validationFailedStatusCode: Response::HTTP_BAD_REQUEST)] ?string $type = null,
     #[MapQueryParameter(validationFailedStatusCode: Response::HTTP_BAD_REQUEST)] bool $unread = false,
     #[MapQueryParameter] int $page = 1,
@@ -36,7 +38,7 @@ final class GetNotificationsController {
       'userId' => $user->getIdentifier(),
     ]));
 
-    return ApiResponse::collection($result);
+    return ApiResponse::collection($result, $request);
   }
 
   private function resolveType(?string $value): ?NotificationType {

@@ -5,16 +5,19 @@ declare(strict_types=1);
 namespace Tests\Integration\Http\Sse;
 
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
+use Slink\Shared\Domain\ValueObject\ID;
 use Tests\Integration\Http\HttpTestCase;
 
+#[Group('sc-1222')]
 final class TokenTest extends HttpTestCase {
   private function requestToken(string $topic, ?string $token = null): int {
     return $this->apiRequest('GET', '/api/sse/token?' . \http_build_query(['topic' => $topic]), $token);
   }
 
   private function commentTopic(string $imageId): string {
-    return \sprintf('comments/image/%s', $imageId);
+    return \sprintf('comments/resource/%s', $imageId);
   }
 
   /**
@@ -187,14 +190,31 @@ final class TokenTest extends HttpTestCase {
     self::assertSame(403, $this->requestToken($this->commentTopic($imageId), $nonOwnerToken));
   }
 
+  #[Test]
+  public function aCommentTokenForAnUnknownResourceIsDenied(): void {
+    $this->setAccessSettings([]);
+    $ownerToken = $this->signIn('owneruser');
+
+    self::assertSame(403, $this->requestToken($this->commentTopic(ID::generate()->toString()), $ownerToken));
+  }
+
+  #[Test]
+  public function ownerIsDeniedTheRetiredImageCommentTopic(): void {
+    $this->setAccessSettings([]);
+    $ownerToken = $this->signIn('owneruser');
+    $imageId = $this->uploadImage($ownerToken, false);
+
+    self::assertSame(403, $this->requestToken(\sprintf('comments/image/%s', $imageId), $ownerToken));
+  }
+
   /**
    * @return iterable<string, array{string}>
    */
   public static function unknownTopics(): iterable {
     yield 'wildcard' => ['*'];
     yield 'foreign topic' => ['notifications/user/0b6e4f0a-1a6f-4f3c-9d5e-2f4f1c9c1e11'];
-    yield 'comment topic without image id' => ['comments/image/'];
-    yield 'comment topic with malformed image id' => ['comments/image/not-an-id'];
+    yield 'comment topic without image id' => ['comments/resource/'];
+    yield 'comment topic with malformed image id' => ['comments/resource/not-an-id'];
     yield 'feed topic with suffix' => ['public-feed/extra'];
   }
 

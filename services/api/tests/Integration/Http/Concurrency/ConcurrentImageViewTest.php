@@ -14,6 +14,7 @@ use Tests\Integration\Http\DrivesExplore;
 
 #[Group('sc-1203')]
 #[Group('sc-1215')]
+#[Group('sc-1222')]
 final class ConcurrentImageViewTest extends ConcurrentRequestTestCase {
   use DrivesExplore;
 
@@ -45,8 +46,8 @@ final class ConcurrentImageViewTest extends ConcurrentRequestTestCase {
    * @return iterable<string, array{string, string, bool, string}>
    */
   public static function imageWrites(): iterable {
-    yield 'edit' => ['edit', 'edited caption', true, 'image_updated'];
-    yield 'hide' => ['hide', '', false, 'image_removed'];
+    yield 'edit' => ['edit', 'edited caption', true, 'resource_updated'];
+    yield 'hide' => ['hide', 'edited caption', false, 'resource_removed'];
   }
 
   private function publishedImage(): string {
@@ -97,6 +98,11 @@ final class ConcurrentImageViewTest extends ConcurrentRequestTestCase {
     self::assertSame(200, $this->apiRequest('GET', $path, $this->ownerToken));
 
     return $this->responseBytes();
+  }
+
+  private function caption(string $imageId): void {
+    self::assertContains($this->sendJson('PATCH', '/api/image/' . $imageId, $this->ownerToken, ['description' => 'edited caption']), [200, 204]);
+    $this->consumeOne();
   }
 
   private function viewFromAnotherKernel(string $imageId): void {
@@ -167,6 +173,10 @@ final class ConcurrentImageViewTest extends ConcurrentRequestTestCase {
   ): void {
     $imageId = $this->publishedImage();
 
+    if ($write === 'hide') {
+      $this->caption($imageId);
+    }
+
     $this->beforeTheNextFlush(function () use ($imageId): void {
       $this->viewFromAnotherKernel($imageId);
     });
@@ -198,7 +208,7 @@ final class ConcurrentImageViewTest extends ConcurrentRequestTestCase {
     self::assertSame(0, $this->countRowsByColumn('image', 'uuid', $imageId));
     self::assertSame(1, $this->pending());
     $this->consumeOne();
-    $this->assertPublished('image_removed', $imageId);
+    $this->assertPublished('resource_removed', $imageId);
   }
 
   #[Test]
@@ -251,7 +261,7 @@ final class ConcurrentImageViewTest extends ConcurrentRequestTestCase {
     self::assertSame(0, $this->countRowsByColumn('image', 'uuid', $imageId));
     self::assertSame(1, $this->pending());
     $this->consumeOne();
-    $this->assertPublished('image_removed', $imageId);
+    $this->assertPublished('resource_removed', $imageId);
   }
 
   #[Test]

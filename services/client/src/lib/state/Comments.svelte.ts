@@ -215,7 +215,7 @@ export class Comments {
   }
 
   private listen() {
-    return subscribe(`comments/image/${this.imageId}`, change, (data) =>
+    return subscribe(`comments/resource/${this.imageId}`, change, (data) =>
       this.receive(data),
     );
   }

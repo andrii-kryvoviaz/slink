@@ -9,6 +9,7 @@ use Slink\Representation\Context\ImageContext;
 use Slink\Shared\Application\Query\QueryTrait;
 use Slink\Shared\Infrastructure\Security\Voter\GuestAccessVoter;
 use Slink\User\Infrastructure\Auth\JwtUser;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Attribute\AsController;
 use Symfony\Component\HttpKernel\Attribute\MapQueryString;
 use Symfony\Component\Routing\Attribute\Route;
@@ -24,6 +25,7 @@ final class GetImageListController {
 
   public function __invoke(
     #[MapQueryString] GetImageListQuery $query,
+    Request $request,
     #[CurrentUser] ?JwtUser             $user = null,
   ): ApiResponse {
     $representationContext = new ImageContext(
@@ -36,6 +38,6 @@ final class GetImageListController {
       'representationContext' => $representationContext,
     ]));
 
-    return ApiResponse::collection($collection);
+    return ApiResponse::collection($collection, $request);
   }
 }

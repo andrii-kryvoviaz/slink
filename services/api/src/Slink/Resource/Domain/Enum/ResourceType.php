@@ -14,4 +14,11 @@ enum ResourceType: string {
   public function isMedia(): bool {
     return in_array($this, self::MEDIA, true);
   }
+
+  /**
+   * @return list<string>
+   */
+  public static function values(): array {
+    return array_column(self::cases(), 'value');
+  }
 }

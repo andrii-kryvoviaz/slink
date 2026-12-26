@@ -12,6 +12,7 @@ use Exception;
 use InvalidArgumentException;
 use JsonException;
 use Slink\Shared\Domain\Contract\CursorAwareInterface;
+use ValueError;
 
 final readonly class Cursor {
   /**
@@ -59,6 +60,20 @@ final readonly class Cursor {
       $utc->format('Y-m-d H:i:s.u'),
       $id
     );
+  }
+
+  public static function dateOf(string $timestamp): ?DateTimeImmutable {
+    try {
+      $date = DateTimeImmutable::createFromFormat('Y-m-d H:i:s.u', $timestamp, new DateTimeZone('UTC'));
+    } catch (ValueError) {
+      return null;
+    }
+
+    if ($date === false || $date->format('Y-m-d H:i:s.u') !== $timestamp) {
+      return null;
+    }
+
+    return $date;
   }
 
   public static function fromEntity(CursorAwareInterface $entity): self {

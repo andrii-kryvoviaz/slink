@@ -8,6 +8,7 @@ use Slink\Bookmark\Application\Query\GetBookmarkers\GetBookmarkersQuery;
 use Slink\Resource\Domain\Bookmarkable;
 use Slink\Shared\Application\Query\QueryTrait;
 use Slink\User\Infrastructure\Auth\JwtUser;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Attribute\AsController;
 use Symfony\Component\HttpKernel\Attribute\MapQueryString;
 use Symfony\Component\Routing\Attribute\Route;
@@ -26,6 +27,7 @@ final readonly class GetBookmarkersController {
     #[MapQueryString] GetBookmarkersQuery $query,
     #[CurrentUser] JwtUser $user,
     Bookmarkable $subject,
+    Request $request,
   ): ApiResponse {
     $bookmarkers = $this->ask(
       (new GetBookmarkersQuery(
@@ -35,6 +37,6 @@ final readonly class GetBookmarkersController {
       ))->withContext(['userId' => $user->getIdentifier()])
     );
 
-    return ApiResponse::collection($bookmarkers);
+    return ApiResponse::collection($bookmarkers, $request);
   }
 }

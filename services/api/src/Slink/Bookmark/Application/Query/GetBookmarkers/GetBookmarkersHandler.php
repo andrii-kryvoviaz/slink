@@ -14,12 +14,9 @@ use Slink\Shared\Domain\Exception\ForbiddenException;
 use Slink\Shared\Domain\Exception\NotFoundException;
 use Slink\Shared\Domain\ValueObject\CursorPaginatorResult;
 use Slink\Shared\Domain\ValueObject\ID;
-use Slink\Shared\Infrastructure\Pagination\CursorPaginationTrait;
 use Slink\Shared\Infrastructure\Pagination\CursorPaginator;
 
 final readonly class GetBookmarkersHandler implements QueryHandlerInterface {
-  use CursorPaginationTrait;
-
   public function __construct(
     private BookmarkRepositoryInterface $bookmarkRepository,
     private ResourceRepositoryInterface $resourceRepository,

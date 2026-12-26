@@ -64,9 +64,10 @@ final class ImageFeedChangeListenerTest extends TestCase {
     $bus->expects($this->once())
       ->method('dispatch')
       ->with($this->callback(static function (ImageFeedChanged $message) use ($eventType): bool {
-        self::assertSame(self::UUID, $message->imageId);
+        self::assertSame(self::UUID, $message->resourceId);
+        self::assertSame(ResourceType::Image, $message->resourceType);
         self::assertSame($eventType, $message->eventType->value);
-        self::assertSame(['imageId', 'eventType'], array_keys(get_object_vars($message)));
+        self::assertSame(['resourceId', 'resourceType', 'eventType'], array_keys(get_object_vars($message)));
 
         return true;
       }))
@@ -99,7 +100,7 @@ final class ImageFeedChangeListenerTest extends TestCase {
   public function itQueuesImageAddedWhenAnExploreItemIsPersisted(): void {
     $item = $this->item(Feed::explore('feed-uuid-1'));
 
-    $listener = $this->listener($this->busExpecting('image_added'), true);
+    $listener = $this->listener($this->busExpecting('resource_added'), true);
     $listener->postPersistItem($item, new PostPersistEventArgs($item, $this->createStub(EntityManagerInterface::class)));
   }
 
@@ -127,7 +128,7 @@ final class ImageFeedChangeListenerTest extends TestCase {
   #[DataProvider('relevantChangeProvider')]
   public function itQueuesImageUpdatedForRelevantChangeOnPublicImage(string $field): void {
     $image = $this->imageView(true);
-    $messageBus = $this->busExpecting('image_updated');
+    $messageBus = $this->busExpecting('resource_updated');
 
     $listener = $this->listener($messageBus, true);
     $listener->postUpdate($image, $this->updateArgs($image, [$field => ['old', 'new']]));
@@ -153,6 +154,7 @@ final class ImageFeedChangeListenerTest extends TestCase {
   private function bookmarkOn(ImageView $image): BookmarkView {
     $bookmark = $this->createStub(BookmarkView::class);
     $bookmark->method('getResourceId')->willReturn($image->getUuid());
+    $bookmark->method('getResource')->willReturn(new ResourceView($image->getUuid(), ResourceType::Image, null, 0, DateTime::now()));
 
     return $bookmark;
   }
@@ -160,7 +162,7 @@ final class ImageFeedChangeListenerTest extends TestCase {
   #[Test]
   public function itQueuesImageUpdatedWhenABookmarkIsAddedToAPublicImage(): void {
     $bookmark = $this->bookmarkOn($this->imageView(true));
-    $messageBus = $this->busExpecting('image_updated');
+    $messageBus = $this->busExpecting('resource_updated');
 
     $listener = $this->listener($messageBus, true);
     $listener->postPersistBookmark($bookmark, new PostPersistEventArgs($bookmark, $this->createStub(EntityManagerInterface::class)));
@@ -177,7 +179,7 @@ final class ImageFeedChangeListenerTest extends TestCase {
   #[Test]
   public function itQueuesImageUpdatedWhenABookmarkIsRemovedFromAPublicImage(): void {
     $bookmark = $this->bookmarkOn($this->imageView(true));
-    $messageBus = $this->busExpecting('image_updated');
+    $messageBus = $this->busExpecting('resource_updated');
 
     $listener = $this->listener($messageBus, true);
     $listener->postRemoveBookmark($bookmark, new PostRemoveEventArgs($bookmark, $this->createStub(EntityManagerInterface::class)));

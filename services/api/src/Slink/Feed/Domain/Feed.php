@@ -53,6 +53,14 @@ class Feed {
     return $this->root ?? $this;
   }
 
+  public function scope(): ?string {
+    if ($this->type === FeedType::Collection) {
+      return $this->uuid;
+    }
+
+    return null;
+  }
+
   /**
    * @throws InvalidArgumentException
    */

@@ -10,6 +10,7 @@ use Tests\Integration\Http\HttpTestCase;
 use Tests\Integration\Http\Image\DrivesFeedDelivery;
 
 #[Group('feed-delivery')]
+#[Group('sc-1222')]
 final class BookmarkFeedTest extends HttpTestCase {
   use DrivesFeedDelivery;
 
@@ -44,7 +45,7 @@ final class BookmarkFeedTest extends HttpTestCase {
     $message = \array_last($this->publisher->messages);
     self::assertNotNull($message);
 
-    return $message['data']['image']['bookmarkCount'] ?? null;
+    return $message['data']['resource']['bookmarkCount'] ?? null;
   }
 
   #[Test]
@@ -53,7 +54,7 @@ final class BookmarkFeedTest extends HttpTestCase {
 
     self::assertSame(1, $this->pending());
     $this->consumeOne();
-    $this->assertPublished('image_updated', $this->imageId);
+    $this->assertPublished('resource_updated', $this->imageId);
     self::assertSame(1, $this->publishedBookmarkCount());
     self::assertSame(0, $this->pending());
 
@@ -61,7 +62,7 @@ final class BookmarkFeedTest extends HttpTestCase {
 
     self::assertSame(1, $this->pending());
     $this->consumeOne();
-    $this->assertPublished('image_updated', $this->imageId);
+    $this->assertPublished('resource_updated', $this->imageId);
     self::assertSame(2, $this->publishedBookmarkCount());
   }
 
@@ -75,7 +76,7 @@ final class BookmarkFeedTest extends HttpTestCase {
 
     self::assertSame(1, $this->pending());
     $this->consumeOne();
-    $this->assertPublished('image_updated', $this->imageId);
+    $this->assertPublished('resource_updated', $this->imageId);
     self::assertSame(1, $this->publishedBookmarkCount());
     self::assertSame(0, $this->pending());
   }
@@ -101,7 +102,7 @@ final class BookmarkFeedTest extends HttpTestCase {
 
     self::assertSame(1, $this->pending());
     $this->consumeOne();
-    $this->assertPublished('image_removed', $this->imageId);
+    $this->assertPublished('resource_removed', $this->imageId);
     self::assertSame(0, $this->pending());
   }
 

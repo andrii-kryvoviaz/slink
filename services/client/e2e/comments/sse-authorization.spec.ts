@@ -16,7 +16,7 @@ interface CommentEvent {
   };
 }
 
-const topicFor = (imageId: string) => `comments/image/${imageId}`;
+const topicFor = (imageId: string) => `comments/resource/${imageId}`;
 
 async function subscribe(page: Page, imageId: string): Promise<SseRecorder> {
   await page.goto('/explore');
@@ -68,6 +68,21 @@ test.describe('Comment SSE authorization', () => {
       expect(event.comment?.text).toBe(content);
       expect(event.comment?.author).toBeTruthy();
       expect(event.comment).toHaveProperty('editable');
+    },
+  );
+
+  test(
+    'owner is refused the retired image comment topic',
+    { tag: '@sc-1222' },
+    async ({ page, api }) => {
+      const imageId = await api.content.uploadImage({ isPublic: false });
+      await page.goto('/explore');
+
+      const sse = new SseRecorder(page);
+
+      expect(
+        await sse.status(`comments/image/${imageId}`),
+      ).toBeGreaterThanOrEqual(400);
     },
   );
 
