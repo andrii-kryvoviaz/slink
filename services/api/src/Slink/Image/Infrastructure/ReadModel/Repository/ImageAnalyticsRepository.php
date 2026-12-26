@@ -8,6 +8,7 @@ use Doctrine\DBAL\Exception;
 use Doctrine\ORM\NonUniqueResultException;
 use Slink\Image\Domain\Repository\ImageAnalyticsRepositoryInterface;
 use Slink\Image\Infrastructure\ReadModel\View\ImageView;
+use Slink\Resource\Domain\Enum\ResourceType;
 use Slink\Shared\Domain\ValueObject\Date\DateTime;
 use Slink\Shared\Domain\ValueObject\Date\DateRange;
 use Slink\Shared\Infrastructure\Persistence\Doctrine\Mapping\AnalyticsCountable;
@@ -27,7 +28,8 @@ final class ImageAnalyticsRepository extends AbstractRepository implements Image
    */
   public function origin(): ?DateTime {
     $image = $this->createQueryBuilder('i')
-      ->orderBy('i.attributes.createdAt', 'ASC')
+      ->join('i.resource', 'r')
+      ->orderBy('r.createdAt', 'ASC')
       ->setMaxResults(1)
       ->getQuery()
       ->getOneOrNullResult();
@@ -73,8 +75,9 @@ final class ImageAnalyticsRepository extends AbstractRepository implements Image
           ai.interval_end,
           COUNT(i.created_at) AS image_count
         FROM all_intervals ai
-        LEFT JOIN image i
-          ON i.created_at >= ai.interval_start
+        LEFT JOIN resource i
+          ON i.type = :type
+          AND i.created_at >= ai.interval_start
           AND i.created_at < ai.interval_end
         GROUP BY ai.interval_start, ai.interval_end
       )
@@ -89,6 +92,7 @@ final class ImageAnalyticsRepository extends AbstractRepository implements Image
     $query->bindValue('start_date', $dateStart->format('Y-m-d H:i:s'));
     $query->bindValue('end_date', $dateEnd->format('Y-m-d H:i:s'));
     $query->bindValue('interval', $interval);
+    $query->bindValue('type', ResourceType::Image->value);
 
     $result = $query->executeQuery()->fetchAllAssociative();
     

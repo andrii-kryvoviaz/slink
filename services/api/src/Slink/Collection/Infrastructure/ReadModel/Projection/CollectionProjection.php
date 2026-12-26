@@ -16,7 +16,9 @@ use Slink\Collection\Domain\Repository\CollectionItemRepositoryInterface;
 use Slink\Collection\Domain\Repository\CollectionRepositoryInterface;
 use Slink\Collection\Infrastructure\ReadModel\View\CollectionItemView;
 use Slink\Collection\Infrastructure\ReadModel\View\CollectionView;
-use Slink\Shared\Domain\Event\EventWithEntityManager;
+use Slink\Resource\Domain\Enum\ResourceType;
+use Slink\Resource\Infrastructure\ReadModel\Repository\ResourceRepository;
+use Slink\Resource\Infrastructure\ReadModel\View\ResourceView;
 use Slink\Shared\Infrastructure\Persistence\ReadModel\AbstractProjection;
 use Slink\User\Infrastructure\ReadModel\View\UserView;
 
@@ -25,13 +27,26 @@ final class CollectionProjection extends AbstractProjection {
     private readonly CollectionRepositoryInterface $collectionRepository,
     private readonly CollectionItemRepositoryInterface $collectionItemRepository,
     private readonly EntityManagerInterface $em,
+    private readonly ResourceRepository $resourceRepository,
   ) {
   }
 
   public function handleCollectionWasCreated(CollectionWasCreated $event): void {
-    $eventWithEntityManager = EventWithEntityManager::decorate($event, $this->em);
-    $collection = CollectionView::fromEvent($eventWithEntityManager);
+    $resource = new ResourceView(
+      $event->id->toString(),
+      ResourceType::Collection,
+      $this->em->getReference(UserView::class, $event->userId->toString()),
+      0,
+      $event->createdAt,
+    );
+    $collection = new CollectionView(
+      $event->id->toString(),
+      $resource,
+      $event->name->toString(),
+      $event->description->toString(),
+    );
 
+    $this->resourceRepository->add($resource);
     $this->collectionRepository->add($collection);
   }
 
@@ -50,6 +65,7 @@ final class CollectionProjection extends AbstractProjection {
 
     if ($collection !== null) {
       $this->collectionRepository->remove($collection);
+      $this->resourceRepository->remove($collection->getResource());
     }
   }
 

@@ -19,6 +19,7 @@ use Slink\Image\Infrastructure\ReadModel\View\ImageView;
 use Slink\Shared\Domain\ValueObject\ID;
 use Tests\Support\MemoryProvider;
 
+#[Group('sc-1215')]
 final class ImageTest extends TestCase {
   #[Test]
   public function itCreatesImage(): void {
@@ -108,12 +109,12 @@ final class ImageTest extends TestCase {
     $attributes = ImageAttributes::create('existing.jpg', 'Existing image', true);
     $metadata = new ImageMetadata(1024, 'image/jpeg', 800, 600, $sha1Hash);
 
-    return new ImageView(
-      $userId->toString(),
-      null,
-      $attributes,
-      $metadata
-    );
+    $view = $this->createStub(ImageView::class);
+    $view->method('getUuid')->willReturn($userId->toString());
+    $view->method('getAttributes')->willReturn($attributes);
+    $view->method('getMetadata')->willReturn($metadata);
+
+    return $view;
   }
 
   #[Test]

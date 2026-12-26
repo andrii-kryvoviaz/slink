@@ -38,13 +38,6 @@ DROP TABLE refresh_token
 CREATE TABLE refresh_token (token VARCHAR(255) NOT NULL, user_uuid CHAR(36) NOT NULL, expires_at DATETIME NOT NULL, PRIMARY KEY (token))
 INSERT INTO refresh_token (token, user_uuid, expires_at) SELECT token, user_uuid, expires_at FROM __temp__refresh_token
 DROP TABLE __temp__refresh_token
-CREATE TEMPORARY TABLE __temp__image AS SELECT uuid, user_id, file_name, description, is_public, created_at, updated_at, views, size, mime_type, width, height, sha1_hash, version, alt FROM image
-DROP TABLE image
-CREATE TABLE image (uuid CHAR(36) NOT NULL, user_id CHAR(36) DEFAULT NULL, file_name VARCHAR(255) NOT NULL, description VARCHAR(255) NOT NULL, is_public BOOLEAN NOT NULL, created_at DATETIME NOT NULL, updated_at DATETIME DEFAULT NULL, views INTEGER NOT NULL, size INTEGER NOT NULL, mime_type VARCHAR(255) NOT NULL, width INTEGER NOT NULL, height INTEGER NOT NULL, sha1_hash VARCHAR(40) DEFAULT NULL, version INTEGER DEFAULT 1 NOT NULL, alt VARCHAR(255) DEFAULT '' NOT NULL, PRIMARY KEY (uuid), CONSTRAINT FK_C53D045FA76ED395 FOREIGN KEY (user_id) REFERENCES user (uuid) ON UPDATE NO ACTION ON DELETE NO ACTION NOT DEFERRABLE INITIALLY IMMEDIATE)
-INSERT INTO image (uuid, user_id, file_name, description, is_public, created_at, updated_at, views, size, mime_type, width, height, sha1_hash, version, alt) SELECT uuid, user_id, file_name, description, is_public, created_at, updated_at, views, size, mime_type, width, height, sha1_hash, version, alt FROM __temp__image
-DROP TABLE __temp__image
-CREATE INDEX IDX_C53D045FA76ED395 ON image (user_id)
-CREATE INDEX idx_image_user_created_at ON image (user_id, created_at)
 CREATE TEMPORARY TABLE __temp__image_license AS SELECT uuid, image_id, license FROM image_license
 DROP TABLE image_license
 CREATE TABLE image_license (uuid CHAR(36) NOT NULL, image_id CHAR(36) NOT NULL, license VARCHAR(32) NOT NULL, PRIMARY KEY (uuid), CONSTRAINT FK_C278A3C53DA5256D FOREIGN KEY (image_id) REFERENCES "image" (uuid) ON DELETE CASCADE NOT DEFERRABLE INITIALLY IMMEDIATE)

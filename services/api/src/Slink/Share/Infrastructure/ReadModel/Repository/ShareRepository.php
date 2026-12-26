@@ -238,7 +238,8 @@ final class ShareRepository extends AbstractRepository implements ShareRepositor
     return $this->getEntityManager()->createQueryBuilder()
       ->select('img.uuid')
       ->from(ImageView::class, 'img')
-      ->where('img.user = :userId')
+      ->join('img.resource', 'imgResource')
+      ->where('imgResource.user = :userId')
       ->getDQL();
   }
 
@@ -246,7 +247,8 @@ final class ShareRepository extends AbstractRepository implements ShareRepositor
     return $this->getEntityManager()->createQueryBuilder()
       ->select('col.uuid')
       ->from(CollectionView::class, 'col')
-      ->where('col.user = :userId')
+      ->join('col.resource', 'colResource')
+      ->where('colResource.user = :userId')
       ->getDQL();
   }
 

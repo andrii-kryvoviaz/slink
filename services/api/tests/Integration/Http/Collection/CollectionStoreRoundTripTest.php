@@ -23,6 +23,7 @@ use Tests\Integration\Http\Store\ViewBackedStoreRoundTripTestCase;
  * @extends ViewBackedStoreRoundTripTestCase<Collection>
  */
 #[Group('sc-1178')]
+#[Group('sc-1215')]
 final class CollectionStoreRoundTripTest extends ViewBackedStoreRoundTripTestCase {
   private const string TIMESTAMP_FORMAT = 'Y-m-d H:i:s';
   private const string UNKNOWN_COLLECTION_ID = '11111111-2222-4333-8444-555555555555';
@@ -73,7 +74,10 @@ final class CollectionStoreRoundTripTest extends ViewBackedStoreRoundTripTestCas
 
   #[\Override]
   protected function storedState(ID $id): array {
-    $row = $this->readModel()->fetchAssociative('SELECT * FROM "collection" WHERE uuid = ?', [$id->toString()]);
+    $row = $this->readModel()->fetchAssociative(
+      'SELECT c.*, r.user_id, r.created_at FROM "collection" c JOIN resource r ON r.uuid = c.uuid WHERE c.uuid = ?',
+      [$id->toString()],
+    );
     self::assertIsArray($row);
 
     return [
@@ -123,8 +127,12 @@ final class CollectionStoreRoundTripTest extends ViewBackedStoreRoundTripTestCas
     [$imageId] = $this->uploadImages(1);
     $this->addItem($collectionId, $imageId);
     $this->readModel()->executeStatement(
-      'UPDATE "collection" SET name = ?, description = ?, created_at = ?, updated_at = ? WHERE uuid = ?',
-      ['Stored name', 'Stored description', '2021-02-03 04:05:06', '2022-03-04 05:06:07', $collectionId],
+      'UPDATE "collection" SET name = ?, description = ?, updated_at = ? WHERE uuid = ?',
+      ['Stored name', 'Stored description', '2022-03-04 05:06:07', $collectionId],
+    );
+    $this->readModel()->executeStatement(
+      'UPDATE resource SET created_at = ? WHERE uuid = ?',
+      ['2021-02-03 04:05:06', $collectionId],
     );
     $this->readModel()->executeStatement(
       'UPDATE "collection_item" SET position = ?, added_at = ? WHERE collection_id = ?',
@@ -362,6 +370,25 @@ final class CollectionStoreRoundTripTest extends ViewBackedStoreRoundTripTestCas
 
     self::assertTrue($collections->has($collectionId));
     self::assertFalse($collections->has(self::UNKNOWN_COLLECTION_ID));
+  }
+
+  #[Test]
+  #[Group('sc-1216')]
+  public function aResourceOfAnotherTypeIsNotFoundAsACollection(): void {
+    $this->bootOwner();
+    $collectionId = $this->createCollection($this->ownerToken);
+    $imageId = ID::fromString($this->uploadImage($this->ownerToken, false));
+    self::assertCausedBy(NotFoundException::class, $this->failureOf(function () use ($imageId): void {
+      $this->reload($imageId);
+    }));
+    $this->readModel()->executeStatement("UPDATE resource SET type = 'image' WHERE uuid = ?", [$collectionId]);
+    $this->entityManager()->clear();
+
+    self::assertFalse($this->collectionStore()->getByIds([$collectionId])->has($collectionId));
+
+    $this->expectException(NotFoundException::class);
+
+    $this->reload(ID::fromString($collectionId));
   }
 
   #[Test]

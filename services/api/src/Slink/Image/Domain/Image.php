@@ -19,14 +19,14 @@ use Slink\Image\Domain\ValueObject\ImageAttributes;
 use Slink\Image\Domain\ValueObject\ImageMetadata;
 use Slink\Image\Domain\ValueObject\TagSet;
 use Slink\Image\Infrastructure\ReadModel\View\ImageView;
-use Slink\Shared\Domain\AbstractAggregateRoot;
+use Slink\Media\Domain\Media;
+use Slink\Resource\Domain\Enum\ResourceType;
+use Slink\Resource\Domain\Resource;
 use Slink\Shared\Domain\Contract\OwnerAwareInterface;
 use Slink\Shared\Domain\Exception\ForbiddenException;
 use Slink\Shared\Domain\ValueObject\ID;
 
-final class Image extends AbstractAggregateRoot implements OwnerAwareInterface {
-  private ?ID $userId;
-
+final class Image extends Media implements OwnerAwareInterface {
   private ImageAttributes $attributes;
 
   private ImageMetadata $metadata;
@@ -38,8 +38,8 @@ final class Image extends AbstractAggregateRoot implements OwnerAwareInterface {
   /**
    * @param ID $id
    */
-  protected function __construct(ID $id) {
-    parent::__construct($id);
+  protected function __construct(ID $id, Resource $resource) {
+    parent::__construct($id, $resource);
     
     $this->tags = TagSet::create();
   }
@@ -48,7 +48,7 @@ final class Image extends AbstractAggregateRoot implements OwnerAwareInterface {
    * @return ID|null
    */
   public function getUserId(): ?ID {
-    return $this->userId;
+    return $this->resource->ownerId();
   }
 
   /**
@@ -56,7 +56,7 @@ final class Image extends AbstractAggregateRoot implements OwnerAwareInterface {
    * @return void
    */
   public function setUserId(?ID $userId): void {
-    $this->userId = $userId;
+    $this->resource->changeOwner($userId);
   }
 
   /**
@@ -90,7 +90,7 @@ final class Image extends AbstractAggregateRoot implements OwnerAwareInterface {
   }
 
   public function isOwnedBy(?ID $userId): bool {
-    return $this->userId?->equals($userId) ?? false;
+    return $this->resource->isOwnedBy($userId);
   }
 
   /**
@@ -144,7 +144,7 @@ final class Image extends AbstractAggregateRoot implements OwnerAwareInterface {
       $context->duplicateSpecification->ensureNoDuplicate($metadata, $userId);
     }
 
-    $image = new self($id);
+    $image = new self($id, Resource::create($id, ResourceType::Image, $userId, $attributes->getCreatedAt()));
 
     $image->recordThat(new ImageWasCreated($id, $userId, $attributes, $metadata, $license));
 
@@ -155,8 +155,7 @@ final class Image extends AbstractAggregateRoot implements OwnerAwareInterface {
    * @param array<ID> $tagIds
    */
   public static function fromView(ImageView $view, array $tagIds, ?License $license): self {
-    $image = new self(ID::fromString($view->getUuid()));
-    $image->userId = $view->getUserId();
+    $image = new self(ID::fromString($view->getUuid()), $view->resource());
     $image->attributes = $view->getAttributes();
     $image->metadata = $view->getMetadata() ?? throw new \LogicException('Image view has no metadata.');
     $image->tags = TagSet::create($tagIds);
@@ -170,7 +169,6 @@ final class Image extends AbstractAggregateRoot implements OwnerAwareInterface {
    * @return void
    */
   public function applyImageWasCreated(ImageWasCreated $event): void {
-    $this->setUserId($event->userId);
     $this->setAttributes($event->attributes);
 
     if ($event->metadata) {

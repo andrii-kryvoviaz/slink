@@ -4,15 +4,14 @@ declare(strict_types=1);
 
 namespace Slink\Collection\Infrastructure\Service;
 
-use Slink\Collection\Domain\Repository\CollectionRepositoryInterface;
-use Slink\Collection\Domain\Service\CollectionCoverGeneratorInterface;
+use Slink\Resource\Domain\Enum\ResourceType;
+use Slink\Resource\Infrastructure\Service\ResourceAdapterLocator;
 use Slink\Share\Domain\Enum\ShareableType;
 use Slink\Share\Domain\Service\ShareableMetaProviderInterface;
 
 final readonly class CollectionShareableMetaProvider implements ShareableMetaProviderInterface {
   public function __construct(
-    private CollectionRepositoryInterface $collectionRepository,
-    private CollectionCoverGeneratorInterface $coverGenerator,
+    private ResourceAdapterLocator $adapters,
   ) {}
 
   public function supports(): ShareableType {
@@ -24,15 +23,12 @@ final readonly class CollectionShareableMetaProvider implements ShareableMetaPro
       return [];
     }
 
-    $coverUrls = $this->coverGenerator->getCoverUrlsByIds($ids);
-
     $meta = [];
-    foreach ($this->collectionRepository->findByIds($ids) as $collection) {
-      $id = $collection->getId();
+    foreach ($this->adapters->get(ResourceType::Collection)->resolve($ids) as $id => $card) {
       $meta[$id] = [
         'id' => $id,
-        'name' => $collection->getName(),
-        'previewUrl' => $coverUrls[$id] ?? null,
+        'name' => $card['title'],
+        'previewUrl' => $card['cover'],
       ];
     }
 

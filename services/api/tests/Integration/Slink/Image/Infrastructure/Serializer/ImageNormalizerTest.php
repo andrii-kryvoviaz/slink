@@ -4,16 +4,23 @@ declare(strict_types=1);
 
 namespace Tests\Integration\Slink\Image\Infrastructure\Serializer;
 
+use Doctrine\ORM\EntityManagerInterface;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
+use Slink\Image\Application\Command\AddImageViewCount\AddImageViewCountCommand;
+use Slink\Image\Domain\Image;
+use Slink\Image\Domain\Repository\ImageStoreRepositoryInterface;
 use Slink\Image\Domain\ValueObject\ImageAttributes;
 use Slink\Image\Domain\ValueObject\ImageMetadata;
 use Slink\Image\Infrastructure\ReadModel\View\ImageView;
 use Slink\Shared\Domain\ValueObject\Date\DateTime;
+use Slink\Shared\Domain\ValueObject\ID;
 use Slink\User\Domain\ValueObject\OAuth\SubjectId;
-use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
+use Tests\Integration\Http\HttpTestCase;
 
-final class ImageNormalizerTest extends KernelTestCase {
+#[Group('sc-1215')]
+final class ImageNormalizerTest extends HttpTestCase {
   #[Test]
   public function publicImagesNormalizeToTheirPublicResourceShape(): void {
     self::assertEquals([
@@ -39,7 +46,7 @@ final class ImageNormalizerTest extends KernelTestCase {
 
   #[Test]
   public function embeddedValuesRespectChangingGroupsAndRetainUngroupedSerialization(): void {
-    $metadata = $this->image()->getMetadata();
+    $metadata = $this->metadata();
     $serializer = $this->serializer();
     $public = ['size' => 1234, 'mimeType' => 'image/png', 'width' => 640, 'height' => 480];
     $ungrouped = ['size' => 1234, 'mime_type' => 'image/png', 'width' => 640, 'height' => 480, 'sha1_hash' => str_repeat('a', 40)];
@@ -90,14 +97,16 @@ final class ImageNormalizerTest extends KernelTestCase {
     return $serializer;
   }
 
-  private function image(bool $withMetadata = true): ImageView {
-    $metadata = null;
-    if ($withMetadata) {
-      $metadata = new ImageMetadata(1234, 'image/png', 640, 480, str_repeat('a', 40));
-    }
+  private function metadata(): ImageMetadata {
+    return new ImageMetadata(1234, 'image/png', 640, 480, str_repeat('a', 40));
+  }
 
-    return new ImageView(
-      'af6068e7-90a1-4de0-9710-bf941ece5dde',
+  private function image(bool $withMetadata = true): ImageView {
+    $id = ID::fromString('af6068e7-90a1-4de0-9710-bf941ece5dde');
+    $store = static::getContainer()->get(ImageStoreRepositoryInterface::class);
+    self::assertInstanceOf(ImageStoreRepositoryInterface::class, $store);
+    $store->store(Image::create(
+      $id,
       null,
       ImageAttributes::create(
         'photo.png',
@@ -105,10 +114,27 @@ final class ImageNormalizerTest extends KernelTestCase {
         true,
         DateTime::fromString('2026-01-15T12:00:00+00:00'),
         DateTime::fromString('2026-01-16T12:00:00+00:00'),
-        4,
+        0,
         'A scenic view',
       ),
-      $metadata,
-    );
+      $this->metadata(),
+    ));
+    $entityManager = static::getContainer()->get(EntityManagerInterface::class);
+    self::assertInstanceOf(EntityManagerInterface::class, $entityManager);
+    $entityManager->flush();
+
+    for ($view = 0; $view < 4; $view++) {
+      $this->commandBus()->handle(new AddImageViewCountCommand($id->toString()));
+    }
+
+    $entityManager->clear();
+    $image = $entityManager->find(ImageView::class, $id->toString());
+    self::assertInstanceOf(ImageView::class, $image);
+
+    if (!$withMetadata) {
+      new \ReflectionProperty(ImageView::class, 'metadata')->setValue($image, null);
+    }
+
+    return $image;
   }
 }

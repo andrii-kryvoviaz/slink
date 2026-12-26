@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Slink\Image\Domain\Specification;
 
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Slink\Image\Domain\Exception\DuplicateImageException;
@@ -15,6 +16,7 @@ use Slink\Image\Infrastructure\ReadModel\View\ImageView;
 use Slink\Shared\Domain\ValueObject\ID;
 use Tests\Support\MemoryProvider;
 
+#[Group('sc-1215')]
 final class ImageDuplicateSpecificationTest extends TestCase {
   #[Test]
   public function itThrowsExceptionWhenDuplicateFoundForSameUser(): void {
@@ -125,12 +127,12 @@ final class ImageDuplicateSpecificationTest extends TestCase {
   private function createMockImageView(ID $userId, string $sha1Hash): ImageView {
     $attributes = ImageAttributes::create('existing.jpg', 'Existing image', true);
 
-    return new ImageView(
-      $userId->toString(),
-      null,
-      $attributes,
-      $this->metadata($sha1Hash)
-    );
+    $view = $this->createStub(ImageView::class);
+    $view->method('getUuid')->willReturn($userId->toString());
+    $view->method('getAttributes')->willReturn($attributes);
+    $view->method('getMetadata')->willReturn($this->metadata($sha1Hash));
+
+    return $view;
   }
 
   private function metadata(?string $sha1Hash): ImageMetadata {

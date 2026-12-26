@@ -6,6 +6,7 @@ namespace Tests\Integration\Http\User;
 
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Slink\User\Application\Command\CreateOAuthProvider\CreateOAuthProviderCommand;
 use Slink\User\Application\Command\CreateUser\CreateUserCommand;
@@ -17,6 +18,7 @@ use Slink\User\Domain\ValueObject\OAuth\OAuthSubject;
 use Tests\Integration\Http\Double\StubOAuthAdapter;
 use Tests\Integration\Http\HttpTestCase;
 
+#[Group('sc-1215')]
 final class UserSoftDeleteAnonymizationTest extends HttpTestCase {
   protected function setUp(): void {
     parent::setUp();
@@ -297,8 +299,8 @@ final class UserSoftDeleteAnonymizationTest extends HttpTestCase {
     $this->softDelete($adminToken, $memberId);
 
     self::assertSame(200, $this->apiRequest('GET', \sprintf('/api/image/%s.png', $memberImage)));
-    self::assertSame(1, $this->countRowsByColumn('image', 'user_id', $memberId));
-    self::assertSame(1, $this->countRowsByColumn('collection', 'user_id', $memberId));
+    self::assertSame(1, $this->countOwnedRows('image', $memberId));
+    self::assertSame(1, $this->countOwnedRows('collection', $memberId));
     self::assertSame(1, $this->countRowsByColumn('tag', 'user_id', $memberId));
   }
 

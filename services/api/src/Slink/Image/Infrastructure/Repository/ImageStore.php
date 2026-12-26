@@ -9,6 +9,8 @@ use Slink\Image\Domain\Image;
 use Slink\Image\Domain\Repository\ImageRepositoryInterface;
 use Slink\Image\Domain\Repository\ImageStoreRepositoryInterface;
 use Slink\Image\Infrastructure\ReadModel\View\ImageView;
+use Slink\Resource\Domain\Enum\ResourceType;
+use Slink\Shared\Domain\Exception\NotFoundException;
 use Slink\Shared\Domain\ValueObject\ID;
 use Slink\Shared\Infrastructure\Persistence\ReadModel\AbstractViewBackedStore;
 use Slink\Tag\Infrastructure\ReadModel\View\TagView;
@@ -29,7 +31,13 @@ final class ImageStore extends AbstractViewBackedStore implements ImageStoreRepo
   }
 
   protected function findRootView(ID $id): object {
-    return $this->imageRepository->oneById($id->toString());
+    $view = $this->imageRepository->oneById($id->toString());
+
+    if ($view->getResource()->getType() !== ResourceType::Image) {
+      throw new NotFoundException('Image not found');
+    }
+
+    return $view;
   }
 
   protected function hydrate(object $view): object {

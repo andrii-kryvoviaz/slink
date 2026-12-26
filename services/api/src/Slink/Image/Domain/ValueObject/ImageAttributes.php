@@ -42,7 +42,6 @@ final readonly class ImageAttributes extends AbstractCompoundValueObject {
     #[SerializedName('isPublic')]
     private bool $isPublic,
     
-    #[ORM\Column(type: 'datetime_immutable')]
     #[Groups(['public'])]
     #[SerializedName('createdAt')]
     private DateTime $createdAt,
@@ -51,7 +50,6 @@ final readonly class ImageAttributes extends AbstractCompoundValueObject {
     #[SerializedName('updatedAt')]
     private ?DateTime $updatedAt,
     
-    #[ORM\Column(type: 'integer')]
     #[Groups(['public'])]
     private ?int $views = 0,
     
@@ -176,5 +174,9 @@ final readonly class ImageAttributes extends AbstractCompoundValueObject {
 
   public function withUpdatedAt(?DateTime $updatedAt): self {
     return $this->markForUpdate('updatedAt', $updatedAt);
+  }
+
+  public function withResource(DateTime $createdAt, int $views): self {
+    return new self($this->fileName, $this->description, $this->isPublic, $createdAt, $this->updatedAt, $views, $this->alt);
   }
 }

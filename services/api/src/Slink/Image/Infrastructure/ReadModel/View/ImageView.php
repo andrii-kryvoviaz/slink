@@ -12,6 +12,9 @@ use Slink\Image\Domain\Enum\License;
 use Slink\Image\Domain\ValueObject\ImageAttributes;
 use Slink\Image\Domain\ValueObject\ImageMetadata;
 use Slink\Image\Infrastructure\ReadModel\Repository\ImageRepository;
+use Slink\Resource\Domain\HasResource;
+use Slink\Resource\Domain\Resource;
+use Slink\Resource\Infrastructure\ReadModel\View\ResourceView;
 use Slink\Shared\Domain\Contract\CursorAwareInterface;
 use Slink\Shared\Domain\Contract\OwnerAwareInterface;
 use Slink\Shared\Domain\FileSystem\Storage\Key;
@@ -28,8 +31,8 @@ use Symfony\Component\Serializer\Attribute\SerializedName;
 
 #[ORM\Table(name: '`image`')]
 #[ORM\Entity(repositoryClass: ImageRepository::class)]
-#[ORM\Index(name: 'idx_image_user_created_at', columns: ['user_id', 'created_at'])]
-class ImageView extends AbstractView implements CursorAwareInterface, OwnerAwareInterface {
+#[ORM\HasLifecycleCallbacks]
+class ImageView extends AbstractView implements CursorAwareInterface, OwnerAwareInterface, HasResource {
   use VersionedView;
 
   #[ORM\ManyToMany(targetEntity: TagView::class)]
@@ -43,7 +46,7 @@ class ImageView extends AbstractView implements CursorAwareInterface, OwnerAware
 
   /**
    * @param string $uuid
-   * @param ?UserView $user
+   * @param ResourceView $resource
    * @param ImageAttributes $attributes
    * @param ImageMetadata|null $metadata
    */
@@ -54,9 +57,9 @@ class ImageView extends AbstractView implements CursorAwareInterface, OwnerAware
     #[SerializedName('id')]
     private string          $uuid,
 
-    #[ORM\ManyToOne(targetEntity: UserView::class, fetch: 'EAGER')]
-    #[ORM\JoinColumn(name: 'user_id', referencedColumnName: 'uuid')]
-    private ?UserView       $user,
+    #[ORM\OneToOne(targetEntity: ResourceView::class, fetch: 'EAGER')]
+    #[ORM\JoinColumn(name: 'uuid', referencedColumnName: 'uuid', nullable: false, onDelete: 'CASCADE')]
+    private ResourceView    $resource,
 
     #[ORM\Embedded(class: ImageAttributes::class, columnPrefix: false)]
     #[Groups(['public'])]
@@ -69,11 +72,24 @@ class ImageView extends AbstractView implements CursorAwareInterface, OwnerAware
     $this->tags = new ArrayCollection();
   }
 
+  #[ORM\PostLoad]
+  public function hydrateAttributes(): void {
+    $this->attributes = $this->attributes->withResource($this->resource->getCreatedAt(), $this->resource->getViews());
+  }
+
   /**
    * @return ImageAttributes
    */
   public function getAttributes(): ImageAttributes {
-    return $this->attributes;
+    return $this->attributes->withResource($this->resource->getCreatedAt(), $this->resource->getViews());
+  }
+
+  public function getResource(): ResourceView {
+    return $this->resource;
+  }
+
+  public function resource(): Resource {
+    return $this->resource->toResource();
   }
 
   /**
@@ -87,7 +103,7 @@ class ImageView extends AbstractView implements CursorAwareInterface, OwnerAware
    * @return DateTimeInterface
    */
   public function getCursorTimestamp(): DateTimeInterface {
-    return $this->attributes->getCreatedAt();
+    return $this->resource->getCreatedAt();
   }
 
   #[Groups(['feed'])]
@@ -131,7 +147,7 @@ class ImageView extends AbstractView implements CursorAwareInterface, OwnerAware
    * @return ?UserView
    */
   public function getUser(): ?UserView {
-    return $this->user;
+    return $this->resource->getUser();
   }
 
   public function getUserId(): ?ID {
@@ -145,7 +161,7 @@ class ImageView extends AbstractView implements CursorAwareInterface, OwnerAware
   }
 
   public function isOwnedBy(?ID $userId): bool {
-    return $this->getUserId()?->equals($userId) ?? false;
+    return $this->resource->isOwnedBy($userId);
   }
 
   /**
@@ -158,7 +174,7 @@ class ImageView extends AbstractView implements CursorAwareInterface, OwnerAware
   #[Groups(['public'])]
   #[SerializedName('owner')]
   public function getOwner(): UserView|GuestUser {
-    return $this->user ?? GuestUser::create();
+    return $this->getUser() ?? GuestUser::create();
   }
 
   /**
@@ -223,7 +239,7 @@ class ImageView extends AbstractView implements CursorAwareInterface, OwnerAware
    * @return array<string, mixed>
    */
   public function toPayload(): array {
-    $attributes = $this->attributes->toPayload();
+    $attributes = $this->getAttributes()->toPayload();
     unset($attributes['description']);
 
     return [

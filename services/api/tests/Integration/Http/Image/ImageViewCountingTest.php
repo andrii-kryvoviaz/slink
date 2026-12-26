@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace Tests\Integration\Http\Image;
 
-use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\Integration\Http\HttpTestCase;
 
 #[Group('sc-1203')]
+#[Group('sc-1215')]
 final class ImageViewCountingTest extends HttpTestCase {
   private const string UNKNOWN_ID = '11111111-2222-4333-8444-555555555555';
 
@@ -64,10 +64,7 @@ final class ImageViewCountingTest extends HttpTestCase {
   }
 
   private function views(string $imageId): int {
-    /** @var EntityManagerInterface $entityManager */
-    $entityManager = static::getContainer()->get(EntityManagerInterface::class);
-
-    return (int) $entityManager->getConnection()->fetchOne('SELECT views FROM "image" WHERE uuid = ?', [$imageId]);
+    return (int) $this->resourceColumn($imageId, 'views');
   }
 
   private function guestImage(): string {
@@ -125,6 +122,17 @@ final class ImageViewCountingTest extends HttpTestCase {
     self::assertNotSame(200, $this->apiRequest('GET', '/api/image/public/' . $imageId . '.png', $this->nonOwnerToken));
 
     self::assertSame(0, $this->views($imageId));
+  }
+
+  #[Test]
+  public function readingASharedCollectionCountsNoViewOnTheCollection(): void {
+    $imageId = $this->uploadImage($this->ownerToken, true);
+    $collectionId = $this->sharedCollectionHolding($imageId);
+
+    self::assertSame(200, $this->apiRequest('GET', '/api/collection/' . $collectionId, $this->nonOwnerToken));
+    self::assertSame(200, $this->apiRequest('GET', \sprintf('/api/collection/%s/items', $collectionId), $this->nonOwnerToken));
+
+    self::assertSame(0, $this->views($collectionId));
   }
 
   #[Test]

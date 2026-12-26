@@ -16,21 +16,25 @@ use Slink\Collection\Domain\ValueObject\CollectionItem;
 use Slink\Collection\Domain\ValueObject\CollectionItemSet;
 use Slink\Collection\Domain\ValueObject\CollectionName;
 use Slink\Collection\Infrastructure\ReadModel\View\CollectionView;
+use Slink\Resource\Domain\Enum\ResourceType;
+use Slink\Resource\Domain\HasResource;
+use Slink\Resource\Domain\Resource;
+use Slink\Resource\Domain\Shareable;
 use Slink\Shared\Domain\AbstractAggregateRoot;
 use Slink\Shared\Domain\Contract\OwnerAwareInterface;
 use Slink\Shared\Domain\ValueObject\Date\DateTime;
 use Slink\Shared\Domain\ValueObject\ID;
 
-final class Collection extends AbstractAggregateRoot implements OwnerAwareInterface {
-  private ID $userId;
+final class Collection extends AbstractAggregateRoot implements OwnerAwareInterface, HasResource, Shareable {
+  private Resource $resource;
   private CollectionName $name;
   private CollectionDescription $description;
   private CollectionItemSet $items;
-  private DateTime $createdAt;
   private ?DateTime $updatedAt = null;
 
-  protected function __construct(ID $id) {
+  protected function __construct(ID $id, Resource $resource) {
     parent::__construct($id);
+    $this->resource = $resource;
     $this->items = CollectionItemSet::empty();
   }
 
@@ -40,8 +44,8 @@ final class Collection extends AbstractAggregateRoot implements OwnerAwareInterf
     CollectionName $name,
     CollectionDescription $description,
   ): self {
-    $collection = new self($id);
     $now = DateTime::now();
+    $collection = new self($id, Resource::create($id, ResourceType::Collection, $userId, $now));
 
     $collection->recordThat(new CollectionWasCreated(
       $id,
@@ -58,11 +62,9 @@ final class Collection extends AbstractAggregateRoot implements OwnerAwareInterf
    * @param list<CollectionItem> $items
    */
   public static function fromView(CollectionView $view, array $items): self {
-    $collection = new self(ID::fromString($view->getUuid()));
-    $collection->userId = ID::fromString($view->getUserId());
+    $collection = new self(ID::fromString($view->getUuid()), $view->resource());
     $collection->name = CollectionName::fromStored($view->getName());
     $collection->description = CollectionDescription::fromStored($view->getDescription());
-    $collection->createdAt = $view->getCreatedAt();
     $collection->updatedAt = $view->getUpdatedAt();
     $collection->items = CollectionItemSet::create($items);
 
@@ -124,10 +126,8 @@ final class Collection extends AbstractAggregateRoot implements OwnerAwareInterf
   }
 
   protected function applyCollectionWasCreated(CollectionWasCreated $event): void {
-    $this->userId = $event->userId;
     $this->name = $event->name;
     $this->description = $event->description;
-    $this->createdAt = $event->createdAt;
   }
 
   protected function applyCollectionWasUpdated(CollectionWasUpdated $event): void {
@@ -148,8 +148,12 @@ final class Collection extends AbstractAggregateRoot implements OwnerAwareInterf
     $this->items = $this->items->reorder($event->orderedItemIds);
   }
 
+  public function resource(): Resource {
+    return $this->resource;
+  }
+
   public function getUserId(): ID {
-    return $this->userId;
+    return $this->resource->ownerId() ?? throw new \LogicException('Collection has no owner.');
   }
 
   public function getName(): CollectionName {
@@ -165,7 +169,7 @@ final class Collection extends AbstractAggregateRoot implements OwnerAwareInterf
   }
 
   public function getCreatedAt(): DateTime {
-    return $this->createdAt;
+    return $this->resource->createdAt();
   }
 
   public function getUpdatedAt(): ?DateTime {
@@ -173,6 +177,6 @@ final class Collection extends AbstractAggregateRoot implements OwnerAwareInterf
   }
 
   public function isOwnedBy(?ID $userId): bool {
-    return $this->userId->equals($userId);
+    return $this->resource->isOwnedBy($userId);
   }
 }

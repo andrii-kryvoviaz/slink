@@ -16,9 +16,13 @@ use Slink\Image\Domain\Repository\ImageRepositoryInterface;
 use Slink\Image\Infrastructure\ReadModel\Repository\ImageLicenseRepository;
 use Slink\Image\Infrastructure\ReadModel\View\ImageLicenseView;
 use Slink\Image\Infrastructure\ReadModel\View\ImageView;
-use Slink\Shared\Domain\Event\EventWithEntityManager;
+use Slink\Resource\Domain\Enum\ResourceType;
+use Slink\Resource\Infrastructure\ReadModel\Repository\ResourceRepository;
+use Slink\Resource\Infrastructure\ReadModel\View\ResourceView;
 use Slink\Shared\Domain\Exception\NotFoundException;
+use Slink\Shared\Domain\ValueObject\ID;
 use Slink\Shared\Infrastructure\Persistence\ReadModel\AbstractProjection;
+use Slink\User\Infrastructure\ReadModel\View\UserView;
 use Ramsey\Uuid\Uuid;
 use Slink\User\Domain\Event\UserLicenseWasSynced;
 
@@ -28,6 +32,7 @@ final class ImageProjection extends AbstractProjection {
     private readonly ImageLicenseRepository $licenseRepository,
     private readonly CollectionItemRepositoryInterface $collectionItemRepository,
     private readonly EntityManagerInterface $em,
+    private readonly ResourceRepository $resourceRepository,
   ) {
   }
 
@@ -36,9 +41,16 @@ final class ImageProjection extends AbstractProjection {
    * @return void
    */
   public function handleImageWasCreated(ImageWasCreated $event): void {
-    $eventWithEntityManager = EventWithEntityManager::decorate($event, $this->em);
-    $image = ImageView::fromEvent($eventWithEntityManager);
+    $resource = new ResourceView(
+      $event->id->toString(),
+      ResourceType::Image,
+      $this->owner($event->userId),
+      $event->attributes->getViews() ?? 0,
+      $event->attributes->getCreatedAt(),
+    );
+    $image = new ImageView($event->id->toString(), $resource, $event->attributes, $event->metadata);
 
+    $this->resourceRepository->add($resource);
     $this->repository->add($image);
 
     if ($event->license !== null) {
@@ -79,6 +91,7 @@ final class ImageProjection extends AbstractProjection {
     try {
       $image = $this->repository->oneById($imageId);
       $this->repository->remove($image);
+      $this->resourceRepository->remove($image->getResource());
     } catch (NotFoundException) {
     }
   }
@@ -109,5 +122,13 @@ final class ImageProjection extends AbstractProjection {
 
   public function handleUserLicenseWasSynced(UserLicenseWasSynced $event): void {
     $this->licenseRepository->replaceByUserId($event->id, $event->license);
+  }
+
+  private function owner(?ID $userId): ?UserView {
+    if ($userId === null) {
+      return null;
+    }
+
+    return $this->em->getReference(UserView::class, $userId->toString());
   }
 }

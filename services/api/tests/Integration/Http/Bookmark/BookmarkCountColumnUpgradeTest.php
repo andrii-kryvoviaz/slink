@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace Tests\Integration\Http\Bookmark;
 
 use Doctrine\ORM\EntityManagerInterface;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Slink\Shared\Infrastructure\Persistence\Doctrine\Migrations\Version20261031202314;
 use Tests\Integration\Console\Boot\RollsBackToPreviousRelease;
 use Tests\Integration\Http\HttpTestCase;
 
+#[Group('sc-1215')]
 final class BookmarkCountColumnUpgradeTest extends HttpTestCase {
   use RollsBackToPreviousRelease;
 
@@ -77,8 +79,9 @@ final class BookmarkCountColumnUpgradeTest extends HttpTestCase {
     $columns = $this->imageColumns();
 
     self::assertNotContains('bookmark_count', $columns);
-    self::assertContains('views', $columns);
+    self::assertContains('alt', $columns);
     self::assertContains('version', $columns);
+    self::assertContains('views', $this->connection()->fetchFirstColumn("SELECT name FROM pragma_table_info('resource')"));
   }
 
   #[Test]

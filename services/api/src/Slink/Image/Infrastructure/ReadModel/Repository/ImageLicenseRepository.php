@@ -10,6 +10,7 @@ use Ramsey\Uuid\Uuid;
 use Slink\Image\Domain\Enum\License;
 use Slink\Image\Infrastructure\ReadModel\View\ImageLicenseView;
 use Slink\Image\Infrastructure\ReadModel\View\ImageView;
+use Slink\Resource\Infrastructure\ReadModel\View\ResourceView;
 use Slink\Shared\Domain\Exception\NotFoundException;
 use Slink\Shared\Domain\ValueObject\ID;
 use Slink\Shared\Infrastructure\Persistence\ReadModel\AbstractRepository;
@@ -55,7 +56,7 @@ final class ImageLicenseRepository extends AbstractRepository {
       $this->createQueryBuilder('license')
         ->update()
         ->set('license.license', ':license')
-        ->where(\sprintf('license.image IN (SELECT image.uuid FROM %s image WHERE image.user = :userId)', ImageView::class))
+        ->where(\sprintf('license.image IN (SELECT resource.uuid FROM %s resource WHERE resource.user = :userId)', ResourceView::class))
         ->setParameter('license', $license)
         ->setParameter('userId', $userId->toString())
         ->getQuery()
@@ -79,8 +80,9 @@ final class ImageLicenseRepository extends AbstractRepository {
       ->createQueryBuilder()
       ->select('image.uuid')
       ->from(ImageView::class, 'image')
+      ->join('image.resource', 'resource')
       ->leftJoin('image.license', 'license')
-      ->where('image.user = :userId')
+      ->where('resource.user = :userId')
       ->andWhere('license.uuid IS NULL')
       ->setParameter('userId', $userId->toString())
       ->getQuery()

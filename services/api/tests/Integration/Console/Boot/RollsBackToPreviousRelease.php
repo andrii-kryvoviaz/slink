@@ -57,11 +57,50 @@ trait RollsBackToPreviousRelease {
     );
 
     foreach ($columns as $table => $names) {
+      $shared = $this->shared($target, $table);
       $target->executeStatement(\sprintf('DELETE FROM main."%s"', $table));
-      $target->executeStatement(\sprintf('INSERT INTO main."%1$s" (%2$s) SELECT %2$s FROM source."%1$s"', $table, $names));
+
+      if ($shared === []) {
+        $target->executeStatement(\sprintf('INSERT INTO main."%1$s" (%2$s) SELECT %2$s FROM source."%1$s"', $table, $names));
+
+        continue;
+      }
+
+      $inserted = \implode(', ', \array_map(static fn (string $column): string => \sprintf('"%s"', $column), $shared));
+      $selected = \implode(', ', \array_map(static fn (string $column): string => \sprintf('r."%s"', $column), $shared));
+      $own = \implode(', ', \array_map(static fn (string $column): string => 't.' . $column, \explode(', ', $names)));
+      $target->executeStatement(\sprintf(
+        'INSERT INTO main."%1$s" (%2$s, %3$s) SELECT %4$s, %5$s FROM source."%1$s" t JOIN source.resource r ON r.uuid = t.uuid',
+        $table,
+        $names,
+        $inserted,
+        $own,
+        $selected,
+      ));
     }
 
     $target->executeStatement('DETACH DATABASE source');
+  }
+
+  /**
+   * @return list<string>
+   */
+  private function shared(Connection $target, string $table): array {
+    if (!\in_array($table, ['image', 'collection'], true)) {
+      return [];
+    }
+
+    /** @var list<string> $columns */
+    $columns = $target->fetchFirstColumn(
+      <<<'SQL'
+        SELECT name FROM pragma_table_info(?, 'main')
+        WHERE name IN (SELECT name FROM pragma_table_info('resource', 'source'))
+          AND name NOT IN (SELECT name FROM pragma_table_info(?, 'source'))
+        SQL,
+      [$table, $table],
+    );
+
+    return $columns;
   }
 
   /**

@@ -494,6 +494,26 @@ abstract class HttpTestCase extends WebTestCase {
     );
   }
 
+  protected function resourceColumn(string $id, string $column): mixed {
+    /** @var EntityManagerInterface $entityManager */
+    $entityManager = static::getContainer()->get(EntityManagerInterface::class);
+
+    return $entityManager->getConnection()->fetchOne(
+      \sprintf('SELECT %s FROM resource WHERE uuid = :id', $column),
+      ['id' => $id],
+    );
+  }
+
+  protected function countOwnedRows(string $table, string $userId): int {
+    /** @var EntityManagerInterface $entityManager */
+    $entityManager = static::getContainer()->get(EntityManagerInterface::class);
+
+    return (int) $entityManager->getConnection()->fetchOne(
+      \sprintf('SELECT COUNT(*) FROM "%s" t JOIN resource r ON r.uuid = t.uuid WHERE r.user_id = :owner', $table),
+      ['owner' => $userId],
+    );
+  }
+
   /**
    * @return array{key: string, keyId: string}
    */

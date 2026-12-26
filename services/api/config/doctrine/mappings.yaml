@@ -33,3 +33,6 @@ parameters:
     Collection:
       dir: '%kernel.project_dir%/src/Slink/Collection/Infrastructure/ReadModel/View'
       prefix: 'Slink\Collection\Infrastructure\ReadModel\View'
+    Resource:
+      dir: '%kernel.project_dir%/src/Slink/Resource/Infrastructure/ReadModel/View'
+      prefix: 'Slink\Resource\Infrastructure\ReadModel\View'

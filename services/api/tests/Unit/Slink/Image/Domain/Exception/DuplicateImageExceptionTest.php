@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Slink\Image\Domain\Exception;
 
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Slink\Image\Domain\Exception\DuplicateImageException;
@@ -12,6 +13,7 @@ use Slink\Image\Domain\ValueObject\ImageMetadata;
 use Slink\Image\Infrastructure\ReadModel\View\ImageView;
 use Slink\User\Infrastructure\ReadModel\View\UserView;
 
+#[Group('sc-1215')]
 final class DuplicateImageExceptionTest extends TestCase {
   #[Test]
   public function itFormatsUploadDateCorrectly(): void {
@@ -57,11 +59,12 @@ final class DuplicateImageExceptionTest extends TestCase {
     $attributes = ImageAttributes::create($fileName, 'Test description', true);
     $metadata = new ImageMetadata(1024, 'image/jpeg', 800, 600, $sha1Hash);
 
-    return new ImageView(
-      'test-uuid-123',
-      $user,
-      $attributes,
-      $metadata
-    );
+    $view = $this->createStub(ImageView::class);
+    $view->method('getUuid')->willReturn('test-uuid-123');
+    $view->method('getUser')->willReturn($user);
+    $view->method('getAttributes')->willReturn($attributes);
+    $view->method('getMetadata')->willReturn($metadata);
+
+    return $view;
   }
 }

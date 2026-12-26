@@ -27,6 +27,7 @@ use Tests\Integration\Http\Store\ViewBackedStoreRoundTripTestCase;
  * @extends ViewBackedStoreRoundTripTestCase<Image>
  */
 #[Group('sc-1179')]
+#[Group('sc-1215')]
 final class ImageStoreRoundTripTest extends ViewBackedStoreRoundTripTestCase {
   use DrivesImageWrites;
 
@@ -75,7 +76,10 @@ final class ImageStoreRoundTripTest extends ViewBackedStoreRoundTripTestCase {
 
   #[\Override]
   protected function storedState(ID $id): array {
-    $row = $this->readModel()->fetchAssociative('SELECT * FROM "image" WHERE uuid = ?', [$id->toString()]);
+    $row = $this->readModel()->fetchAssociative(
+      'SELECT i.*, r.user_id, r.views, r.created_at FROM "image" i JOIN resource r ON r.uuid = i.uuid WHERE i.uuid = ?',
+      [$id->toString()],
+    );
     self::assertIsArray($row);
 
     return [
@@ -165,7 +169,7 @@ final class ImageStoreRoundTripTest extends ViewBackedStoreRoundTripTestCase {
 
     self::assertSame([200, 200], [$this->viewImage($id->toString()), $this->viewImage($id->toString())]);
 
-    self::assertSame(2, (int) $this->imageColumn($id->toString(), 'views'));
+    self::assertSame(2, (int) $this->resourceColumn($id->toString(), 'views'));
     self::assertSame(2, $this->reload($id)->getAttributes()->getViews());
     self::assertSame(self::STORED_DESCRIPTION, $this->imageColumn($id->toString(), 'description'));
     self::assertSame($description, $this->detailDescription($id->toString()));
@@ -197,7 +201,7 @@ final class ImageStoreRoundTripTest extends ViewBackedStoreRoundTripTestCase {
     $this->setAccessSettings(['allowGuestUploads' => true]);
     $this->client->request('POST', '/api/upload', ['description' => self::DESCRIPTION], ['image' => $this->sampleImage()]);
     self::assertContains($this->client->getResponse()->getStatusCode(), [200, 201]);
-    $id = ID::fromString((string) $this->readModel()->fetchOne('SELECT uuid FROM "image" WHERE user_id IS NULL'));
+    $id = ID::fromString((string) $this->readModel()->fetchOne("SELECT uuid FROM resource WHERE type = 'image' AND user_id IS NULL"));
 
     $image = $this->reload($id);
 
@@ -210,6 +214,21 @@ final class ImageStoreRoundTripTest extends ViewBackedStoreRoundTripTestCase {
     $this->expectException(NotFoundException::class);
 
     $this->imageStore()->get(ID::fromString(self::UNKNOWN_IMAGE_ID));
+  }
+
+  #[Test]
+  #[Group('sc-1216')]
+  public function aResourceOfAnotherTypeIsNotFoundAsAnImage(): void {
+    $id = $this->createAggregate();
+    $collectionId = ID::fromString($this->collectionId);
+    self::assertCausedBy(NotFoundException::class, $this->failureOf(function () use ($collectionId): void {
+      $this->reload($collectionId);
+    }));
+    $this->readModel()->executeStatement("UPDATE resource SET type = 'video' WHERE uuid = ?", [$id->toString()]);
+
+    $this->expectException(NotFoundException::class);
+
+    $this->reload($id);
   }
 
   #[Test]
@@ -297,12 +316,14 @@ final class ImageStoreRoundTripTest extends ViewBackedStoreRoundTripTestCase {
     $this->bootActors();
     $firstImageId = $this->uploadTaggedLicensedImage(self::DESCRIPTION);
     $secondImageId = $this->uploadDescribedImage('second');
-    self::assertSame(2, $this->countRowsByColumn('image', 'user_id', $this->ownerId));
+    self::assertSame(2, $this->countOwnedRows('image', $this->ownerId));
 
     $this->softDelete($this->adminToken, $this->ownerId);
     self::assertSame(204, $this->send('DELETE', '/api/user/' . $this->ownerId, $this->adminToken));
 
-    self::assertSame(0, $this->countRowsByColumn('image', 'user_id', $this->ownerId));
+    self::assertSame(0, $this->countRowsByColumn('resource', 'user_id', $this->ownerId));
+    self::assertSame(0, $this->countRowsByColumn('image', 'uuid', $firstImageId));
+    self::assertSame(0, $this->countRowsByColumn('image', 'uuid', $secondImageId));
     self::assertSame(0, $this->countRowsByColumn('image_license', 'image_id', $firstImageId));
   }
 
@@ -318,7 +339,7 @@ final class ImageStoreRoundTripTest extends ViewBackedStoreRoundTripTestCase {
     $this->countViewIn($firstContainer, $id);
     $this->countViewIn($secondContainer, $id);
 
-    self::assertSame(2, (int) $this->imageColumn($id->toString(), 'views'));
+    self::assertSame(2, (int) $this->resourceColumn($id->toString(), 'views'));
   }
 
   private function countViewIn(ContainerInterface $container, ID $id): void {

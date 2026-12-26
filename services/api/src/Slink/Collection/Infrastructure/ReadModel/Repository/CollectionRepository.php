@@ -59,12 +59,12 @@ final class CollectionRepository extends AbstractRepository implements Collectio
    */
   public function getByUserId(CollectionListFilter $filter): Paginator {
     $qb = $this->buildCollectionListQuery($filter)
-      ->orderBy('c.createdAt', 'DESC')
+      ->orderBy('resource.createdAt', 'DESC')
       ->addOrderBy('c.uuid', 'DESC')
       ->setMaxResults(($filter->getLimit() ?? 12) + 1);
 
     if ($cursor = $filter->getCursor()) {
-      $this->applyCursorPagination($qb, $cursor, 'createdAt', 'desc', 'uuid', 'c');
+      $this->applyCursorPagination($qb, $cursor, 'createdAt', 'desc', 'uuid', 'resource');
     }
 
     return new Paginator($qb->getQuery());
@@ -90,7 +90,8 @@ final class CollectionRepository extends AbstractRepository implements Collectio
       ->createQueryBuilder()
       ->from(CollectionView::class, 'c')
       ->select('c')
-      ->where('c.user = :userId')
+      ->join('c.resource', 'resource')
+      ->where('resource.user = :userId')
       ->setParameter('userId', $filter->getUserId());
 
     if ($searchTerm = $filter->getSearchTerm()) {
@@ -106,7 +107,8 @@ final class CollectionRepository extends AbstractRepository implements Collectio
       ->createQueryBuilder()
       ->from(CollectionView::class, 'c')
       ->select('c.uuid')
-      ->where('c.user = :userId')
+      ->join('c.resource', 'resource')
+      ->where('resource.user = :userId')
       ->setParameter('userId', $userId);
 
     return array_map(fn(array $row) => (string) $row['uuid'], $qb->getQuery()->getArrayResult());
@@ -117,7 +119,8 @@ final class CollectionRepository extends AbstractRepository implements Collectio
       ->createQueryBuilder()
       ->from(CollectionView::class, 'c')
       ->select('c.name')
-      ->where('c.user = :userId')
+      ->join('c.resource', 'resource')
+      ->where('resource.user = :userId')
       ->andWhere('c.name = :exactName OR c.name LIKE :pattern')
       ->setParameter('userId', $userId)
       ->setParameter('exactName', $baseName)

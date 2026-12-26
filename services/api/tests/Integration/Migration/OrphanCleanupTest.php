@@ -16,6 +16,7 @@ use Symfony\Component\Console\Input\ArrayInput;
 use Symfony\Component\Console\Output\BufferedOutput;
 
 #[Group('sc-2140')]
+#[Group('sc-1215')]
 final class OrphanCleanupTest extends KernelTestCase {
   use MigratesFromBaseline;
   use SeedsRows;
@@ -91,6 +92,7 @@ final class OrphanCleanupTest extends KernelTestCase {
     $kept = $this->columnsOf($head);
     $actual = $this->tables($head, $this->shared($columns, $kept));
     self::assertSame($this->only($expected, $kept), $actual);
+    self::assertNull($head->fetchOne('SELECT user_id FROM resource WHERE uuid = ?', [self::ORPHAN_IMAGE]));
     self::assertSame([], $head->fetchAllAssociative('PRAGMA foreign_key_check'));
   }
 

@@ -237,22 +237,10 @@
                 "default": null,
                 "primaryKey": 0
             },
-            "created_at": {
-                "type": "DATETIME",
-                "notNull": true,
-                "default": null,
-                "primaryKey": 0
-            },
             "updated_at": {
                 "type": "DATETIME",
                 "notNull": false,
                 "default": "NULL",
-                "primaryKey": 0
-            },
-            "user_id": {
-                "type": "CHAR(36)",
-                "notNull": true,
-                "default": null,
                 "primaryKey": 0
             },
             "version": {
@@ -263,33 +251,6 @@
             }
         },
         "indexes": {
-            "idx_collection_user_created_at": {
-                "unique": false,
-                "columns": [
-                    {
-                        "name": "user_id",
-                        "descending": false,
-                        "collation": "BINARY"
-                    },
-                    {
-                        "name": "created_at",
-                        "descending": false,
-                        "collation": "BINARY"
-                    }
-                ],
-                "sql": "CREATE INDEX idx_collection_user_created_at ON \"collection\" (user_id, created_at)"
-            },
-            "IDX_FC4D6532A76ED395": {
-                "unique": false,
-                "columns": [
-                    {
-                        "name": "user_id",
-                        "descending": false,
-                        "collation": "BINARY"
-                    }
-                ],
-                "sql": "CREATE INDEX IDX_FC4D6532A76ED395 ON \"collection\" (user_id)"
-            },
             "sqlite_autoindex_collection_1": {
                 "unique": true,
                 "columns": [
@@ -303,16 +264,16 @@
             }
         },
         "foreignKeys": {
-            "user_id -> user": {
+            "uuid -> resource": {
                 "from": [
-                    "user_id"
+                    "uuid"
                 ],
                 "to": [
                     "uuid"
                 ],
-                "target": "user",
+                "target": "resource",
                 "onUpdate": "NO ACTION",
-                "onDelete": "NO ACTION"
+                "onDelete": "CASCADE"
             }
         }
     },
@@ -599,12 +560,6 @@
                 "default": null,
                 "primaryKey": 1
             },
-            "user_id": {
-                "type": "CHAR(36)",
-                "notNull": false,
-                "default": "NULL",
-                "primaryKey": 0
-            },
             "file_name": {
                 "type": "VARCHAR(255)",
                 "notNull": true,
@@ -623,22 +578,10 @@
                 "default": null,
                 "primaryKey": 0
             },
-            "created_at": {
-                "type": "DATETIME",
-                "notNull": true,
-                "default": null,
-                "primaryKey": 0
-            },
             "updated_at": {
                 "type": "DATETIME",
                 "notNull": false,
                 "default": "NULL",
-                "primaryKey": 0
-            },
-            "views": {
-                "type": "INTEGER",
-                "notNull": true,
-                "default": null,
                 "primaryKey": 0
             },
             "size": {
@@ -685,33 +628,6 @@
             }
         },
         "indexes": {
-            "IDX_C53D045FA76ED395": {
-                "unique": false,
-                "columns": [
-                    {
-                        "name": "user_id",
-                        "descending": false,
-                        "collation": "BINARY"
-                    }
-                ],
-                "sql": "CREATE INDEX IDX_C53D045FA76ED395 ON image (user_id)"
-            },
-            "idx_image_user_created_at": {
-                "unique": false,
-                "columns": [
-                    {
-                        "name": "user_id",
-                        "descending": false,
-                        "collation": "BINARY"
-                    },
-                    {
-                        "name": "created_at",
-                        "descending": false,
-                        "collation": "BINARY"
-                    }
-                ],
-                "sql": "CREATE INDEX idx_image_user_created_at ON image (user_id, created_at)"
-            },
             "sqlite_autoindex_image_1": {
                 "unique": true,
                 "columns": [
@@ -725,16 +641,16 @@
             }
         },
         "foreignKeys": {
-            "user_id -> user": {
+            "uuid -> resource": {
                 "from": [
-                    "user_id"
+                    "uuid"
                 ],
                 "to": [
                     "uuid"
                 ],
-                "target": "user",
+                "target": "resource",
                 "onUpdate": "NO ACTION",
-                "onDelete": "NO ACTION"
+                "onDelete": "CASCADE"
             }
         }
     },
@@ -1374,6 +1290,104 @@
             }
         },
         "foreignKeys": []
+    },
+    "resource": {
+        "columns": {
+            "uuid": {
+                "type": "CHAR(36)",
+                "notNull": true,
+                "default": null,
+                "primaryKey": 1
+            },
+            "type": {
+                "type": "VARCHAR(16)",
+                "notNull": true,
+                "default": null,
+                "primaryKey": 0
+            },
+            "user_id": {
+                "type": "CHAR(36)",
+                "notNull": false,
+                "default": "NULL",
+                "primaryKey": 0
+            },
+            "views": {
+                "type": "INTEGER",
+                "notNull": true,
+                "default": "0",
+                "primaryKey": 0
+            },
+            "created_at": {
+                "type": "DATETIME",
+                "notNull": true,
+                "default": null,
+                "primaryKey": 0
+            }
+        },
+        "indexes": {
+            "IDX_BC91F416A76ED395": {
+                "unique": false,
+                "columns": [
+                    {
+                        "name": "user_id",
+                        "descending": false,
+                        "collation": "BINARY"
+                    }
+                ],
+                "sql": "CREATE INDEX IDX_BC91F416A76ED395 ON resource (user_id)"
+            },
+            "idx_resource_type": {
+                "unique": false,
+                "columns": [
+                    {
+                        "name": "type",
+                        "descending": false,
+                        "collation": "BINARY"
+                    }
+                ],
+                "sql": "CREATE INDEX idx_resource_type ON resource (type)"
+            },
+            "idx_resource_user_created_at": {
+                "unique": false,
+                "columns": [
+                    {
+                        "name": "user_id",
+                        "descending": false,
+                        "collation": "BINARY"
+                    },
+                    {
+                        "name": "created_at",
+                        "descending": false,
+                        "collation": "BINARY"
+                    }
+                ],
+                "sql": "CREATE INDEX idx_resource_user_created_at ON resource (user_id, created_at)"
+            },
+            "sqlite_autoindex_resource_1": {
+                "unique": true,
+                "columns": [
+                    {
+                        "name": "uuid",
+                        "descending": false,
+                        "collation": "BINARY"
+                    }
+                ],
+                "sql": null
+            }
+        },
+        "foreignKeys": {
+            "user_id -> user": {
+                "from": [
+                    "user_id"
+                ],
+                "to": [
+                    "uuid"
+                ],
+                "target": "user",
+                "onUpdate": "NO ACTION",
+                "onDelete": "NO ACTION"
+            }
+        }
     },
     "settings": {
         "columns": {

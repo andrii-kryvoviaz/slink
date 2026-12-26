@@ -125,9 +125,9 @@ final class TypedTextMigrationTest extends HttpTestCase {
     $raw = $this->createCollection($token);
     $this->editCollection($token, $escaped, 'Don\'t &lt;');
     $this->editCollection($token, $raw, 'Don\'t &lt;');
-    $dates = ['created_at' => $date, 'updated_at' => $date];
-    $this->connection()->update('collection', ['name' => 'Don&apos;t &lt;', 'description' => 'Don&apos;t &lt;', ...$dates], ['uuid' => $escaped]);
-    $this->connection()->update('collection', $dates, ['uuid' => $raw]);
+    $this->connection()->update('collection', ['name' => 'Don&apos;t &lt;', 'description' => 'Don&apos;t &lt;'], ['uuid' => $escaped]);
+    $this->connection()->executeStatement('UPDATE collection SET updated_at = ?', [$date]);
+    $this->connection()->executeStatement('UPDATE resource SET created_at = ?', [$date]);
 
     $this->migration()->up();
 

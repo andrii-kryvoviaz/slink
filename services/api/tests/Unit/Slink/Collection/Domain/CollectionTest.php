@@ -19,10 +19,13 @@ use Slink\Collection\Domain\ValueObject\CollectionDescription;
 use Slink\Collection\Domain\ValueObject\CollectionItem;
 use Slink\Collection\Domain\ValueObject\CollectionName;
 use Slink\Collection\Infrastructure\ReadModel\View\CollectionView;
+use Slink\Resource\Domain\Enum\ResourceType;
+use Slink\Resource\Infrastructure\ReadModel\View\ResourceView;
 use Slink\Shared\Domain\ValueObject\Date\DateTime;
 use Slink\Shared\Domain\ValueObject\ID;
 use Slink\User\Infrastructure\ReadModel\View\UserView;
 
+#[Group('sc-1215')]
 final class CollectionTest extends TestCase {
   #[Test]
   public function itCreatesCollection(): void {
@@ -358,14 +361,16 @@ final class CollectionTest extends TestCase {
     $owner = $this->createStub(UserView::class);
     $owner->method('getUuid')->willReturn(($ownerId ?? ID::generate())->toString());
 
-    return new CollectionView(
-      ($id ?? ID::generate())->toString(),
+    $uuid = ($id ?? ID::generate())->toString();
+    $resource = new ResourceView(
+      $uuid,
+      ResourceType::Collection,
       $owner,
-      $name,
-      $description,
+      0,
       $createdAt ?? DateTime::fromString('2021-02-03 04:05:06'),
-      $updatedAt,
     );
+
+    return new CollectionView($uuid, $resource, $name, $description, $updatedAt);
   }
 
   private function item(ID $itemId, float $position, ?DateTime $addedAt = null): CollectionItem {

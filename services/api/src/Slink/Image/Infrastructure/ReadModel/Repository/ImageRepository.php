@@ -45,13 +45,15 @@ final class ImageRepository extends AbstractRepository implements ImageRepositor
       $qb->setMaxResults($limit + 1);
 
       if ($cursor = $imageListFilter->getCursor()) {
+        [$alias, $field] = $this->sortField($imageListFilter->getOrderBy() ?? 'attributes.createdAt');
+
         $this->applyCursorPagination(
           $qb,
           $cursor,
-          $imageListFilter->getOrderBy() ?? 'attributes.createdAt',
+          $field,
           $imageListFilter->getOrder() ?? 'desc',
           'uuid',
-          'image'
+          $alias
         );
       }
     }
@@ -81,11 +83,13 @@ final class ImageRepository extends AbstractRepository implements ImageRepositor
       ->createQueryBuilder()
       ->from(ImageView::class, 'image')
       ->select('image')
-      ->leftJoin('image.user', 'user')
+      ->join('image.resource', 'resource')
+      ->addSelect('resource')
+      ->leftJoin('resource.user', 'user')
       ->addSelect('user')
       ->leftJoin('image.license', 'license')
       ->addSelect('license')
-      ->andWhere('(image.user IS NULL OR user.status != :ownerStatus)')
+      ->andWhere('(resource.user IS NULL OR user.status != :ownerStatus)')
       ->setParameter('ownerStatus', UserStatus::Deleted);
 
     if (($isPublic = $imageListFilter->getIsPublic()) !== null) {
@@ -94,7 +98,7 @@ final class ImageRepository extends AbstractRepository implements ImageRepositor
     }
 
     if ($userId = $imageListFilter->getUserId()) {
-      $qb->andWhere('image.user = :user')
+      $qb->andWhere('resource.user = :user')
         ->setParameter('user', $userId);
     }
 
@@ -151,7 +155,8 @@ final class ImageRepository extends AbstractRepository implements ImageRepositor
       $qb->andWhere('(' . implode(' OR ', $pathConditions) . ')');
     }
 
-    $qb->orderBy('image.' . $imageListFilter->getOrderBy(), $imageListFilter->getOrder());
+    [$alias, $field] = $this->sortField($imageListFilter->getOrderBy() ?? 'attributes.createdAt');
+    $qb->orderBy($alias . '.' . $field, $imageListFilter->getOrder());
     $qb->addOrderBy('image.uuid', $imageListFilter->getOrder());
 
     return $qb;
@@ -213,7 +218,8 @@ final class ImageRepository extends AbstractRepository implements ImageRepositor
       ->setParameter('sha1Hash', $sha1Hash);
 
     if ($userId !== null) {
-      $qb->andWhere('image.user = :userId')
+      $qb->join('image.resource', 'resource')
+        ->andWhere('resource.user = :userId')
         ->setParameter('userId', $userId->toString());
     }
 
@@ -235,27 +241,23 @@ final class ImageRepository extends AbstractRepository implements ImageRepositor
 
   public function findByUserId(ID $userId): array {
     return $this->createQueryBuilder('image')
-      ->where('image.user = :userId')
+      ->join('image.resource', 'resource')
+      ->where('resource.user = :userId')
       ->setParameter('userId', $userId->toString())
-      ->orderBy('image.attributes.createdAt', 'DESC')
+      ->orderBy('resource.createdAt', 'DESC')
       ->getQuery()
       ->getResult();
   }
 
-  #[Override]
-  public function incrementViews(ID $imageId, ?ID $viewerId = null): void {
-    $qb = $this->createQueryBuilder('image')
-      ->update()
-      ->set('image.attributes.views', 'image.attributes.views + 1')
-      ->where('image.uuid = :imageId')
-      ->setParameter('imageId', $imageId->toString());
-
-    if ($viewerId !== null) {
-      $qb->andWhere('image.user IS NULL OR IDENTITY(image.user) != :viewerId')
-        ->setParameter('viewerId', $viewerId->toString());
-    }
-
-    $qb->getQuery()->execute();
+  /**
+   * @return array{string, string}
+   */
+  private function sortField(string $orderBy): array {
+    return match ($orderBy) {
+      'attributes.createdAt' => ['resource', 'createdAt'],
+      'attributes.views' => ['resource', 'views'],
+      default => ['image', $orderBy],
+    };
   }
 
   #[Override]

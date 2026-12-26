@@ -12,6 +12,7 @@ use Slink\Shared\Application\Command\CommandBusInterface;
 use Slink\User\Domain\Enum\UserStatus;
 
 #[Group('sc-1203')]
+#[Group('sc-1215')]
 final class ConcurrentImageViewTest extends ConcurrentRequestTestCase {
   private string $ownerId = '';
   private string $ownerToken = '';
@@ -80,7 +81,7 @@ final class ConcurrentImageViewTest extends ConcurrentRequestTestCase {
   }
 
   private function views(string $imageId): int {
-    return (int) $this->imageColumn($imageId, 'views');
+    return (int) $this->resourceColumn($imageId, 'views');
   }
 
   private function countViewFromAnotherKernel(string $imageId): void {
@@ -202,7 +203,7 @@ final class ConcurrentImageViewTest extends ConcurrentRequestTestCase {
 
     self::assertSame(204, $this->apiRequest('DELETE', '/api/user/' . $this->ownerId, $this->adminToken));
 
-    self::assertSame(0, $this->countRowsByColumn('image', 'user_id', $this->ownerId));
+    self::assertSame(0, $this->countRowsByColumn('resource', 'user_id', $this->ownerId));
   }
 
   #[Test]
@@ -222,7 +223,7 @@ final class ConcurrentImageViewTest extends ConcurrentRequestTestCase {
     self::assertSame(1, $this->countRowsByColumn('user', 'uuid', $this->ownerId));
 
     self::assertSame(204, $this->apiRequest('DELETE', '/api/user/' . $this->ownerId, $this->adminToken));
-    self::assertSame(0, $this->countRowsByColumn('image', 'user_id', $this->ownerId));
+    self::assertSame(0, $this->countRowsByColumn('resource', 'user_id', $this->ownerId));
   }
 
   #[Test]
@@ -250,7 +251,7 @@ final class ConcurrentImageViewTest extends ConcurrentRequestTestCase {
     $imageId = $this->uploadImage($this->ownerToken, true);
     $connection = $this->connection();
     $connection->executeStatement(
-      "CREATE TRIGGER fail_view_count BEFORE UPDATE OF views ON image BEGIN SELECT RAISE(ABORT, 'injected view count failure'); END",
+      "CREATE TRIGGER fail_view_count BEFORE UPDATE OF views ON resource BEGIN SELECT RAISE(ABORT, 'injected view count failure'); END",
     );
 
     try {

@@ -11,6 +11,7 @@ use Slink\Share\Domain\Service\ShareableMetaProviderInterface;
 final readonly class ImageShareableMetaProvider implements ShareableMetaProviderInterface {
   public function __construct(
     private ImageRepositoryInterface $imageRepository,
+    private ImageResourceAdapter $adapter,
   ) {}
 
   public function supports(): ShareableType {
@@ -24,12 +25,12 @@ final readonly class ImageShareableMetaProvider implements ShareableMetaProvider
 
     $meta = [];
     foreach ($this->imageRepository->findByIds($ids) as $image) {
-      $fileName = $image->getFileName();
+      $card = $this->adapter->card($image);
       $metadata = $image->getMetadata();
       $entry = [
         'id' => $image->getUuid(),
-        'name' => $fileName,
-        'previewUrl' => '/image/' . $fileName,
+        'name' => $card['title'],
+        'previewUrl' => $card['cover'],
         'format' => strtolower($image->getAttributes()->getExtension()),
       ];
 

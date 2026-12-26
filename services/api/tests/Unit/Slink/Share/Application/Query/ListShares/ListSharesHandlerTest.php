@@ -11,10 +11,14 @@ use PHPUnit\Framework\TestCase;
 use Slink\Collection\Domain\Repository\CollectionRepositoryInterface;
 use Slink\Collection\Domain\Service\CollectionCoverGeneratorInterface;
 use Slink\Collection\Infrastructure\ReadModel\View\CollectionView;
+use Slink\Collection\Infrastructure\Service\CollectionResourceAdapter;
 use Slink\Collection\Infrastructure\Service\CollectionShareableMetaProvider;
 use Slink\Image\Domain\Repository\ImageRepositoryInterface;
 use Slink\Image\Infrastructure\ReadModel\View\ImageView;
+use Slink\Image\Infrastructure\Service\ImageResourceAdapter;
 use Slink\Image\Infrastructure\Service\ImageShareableMetaProvider;
+use Slink\Resource\Domain\Enum\ResourceType;
+use Slink\Resource\Infrastructure\Service\ResourceAdapterLocator;
 use Slink\Representation\Provider\ShareableMetaResolver;
 use Slink\Share\Application\Query\ListShares\ListSharesHandler;
 use Slink\Share\Application\Query\ListShares\ListSharesQuery;
@@ -31,6 +35,7 @@ use Slink\Share\Infrastructure\ReadModel\View\ShareView;
 use Slink\Shared\Domain\ValueObject\Date\DateTime;
 use Slink\Shared\Domain\ValueObject\ID;
 use Slink\Shared\Infrastructure\Pagination\CursorPaginator;
+use Symfony\Component\DependencyInjection\ServiceLocator;
 
 final class ListSharesHandlerTest extends TestCase {
   private ShareRepositoryInterface $shareRepository;
@@ -57,11 +62,21 @@ final class ListSharesHandlerTest extends TestCase {
       $this->shareRepository,
       $this->shareService,
       new ShareableMetaResolver([
-        new ImageShareableMetaProvider($this->imageRepository),
-        new CollectionShareableMetaProvider($this->collectionRepository, $this->collectionCoverGenerator),
+        new ImageShareableMetaProvider($this->imageRepository, new ImageResourceAdapter($this->imageRepository)),
+        new CollectionShareableMetaProvider($this->resourceAdapters()),
       ]),
       new CursorPaginator(),
     );
+  }
+
+  private function resourceAdapters(): ResourceAdapterLocator {
+    return new ResourceAdapterLocator(new ServiceLocator([
+      ResourceType::Image->value => fn(): ImageResourceAdapter => new ImageResourceAdapter($this->imageRepository),
+      ResourceType::Collection->value => fn(): CollectionResourceAdapter => new CollectionResourceAdapter(
+        $this->collectionRepository,
+        $this->collectionCoverGenerator,
+      ),
+    ]));
   }
 
   #[Test]

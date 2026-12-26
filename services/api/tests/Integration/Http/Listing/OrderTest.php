@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace Tests\Integration\Http\Listing;
 
 use Doctrine\ORM\EntityManagerInterface;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Symfony\Component\Clock\ClockInterface;
 use Tests\Integration\Http\HttpTestCase;
 
+#[Group('sc-1215')]
 final class OrderTest extends HttpTestCase {
   private const int COUNT = 5;
   private const int LIMIT = 2;
@@ -55,7 +57,7 @@ final class OrderTest extends HttpTestCase {
     $manager = static::getContainer()->get(EntityManagerInterface::class);
     $connection = $manager->getConnection();
     foreach ($ids as $index => $id) {
-      $connection->executeStatement('UPDATE image SET created_at = ? WHERE uuid = ?', [self::STAMPS[$index], $id]);
+      $connection->executeStatement('UPDATE resource SET created_at = ? WHERE uuid = ?', [self::STAMPS[$index], $id]);
     }
     $manager->clear();
 

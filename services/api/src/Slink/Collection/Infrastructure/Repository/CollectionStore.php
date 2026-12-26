@@ -10,6 +10,7 @@ use Slink\Collection\Domain\Repository\CollectionItemRepositoryInterface;
 use Slink\Collection\Domain\Repository\CollectionRepositoryInterface;
 use Slink\Collection\Domain\Repository\CollectionStoreRepositoryInterface;
 use Slink\Collection\Infrastructure\ReadModel\View\CollectionView;
+use Slink\Resource\Domain\Enum\ResourceType;
 use Slink\Shared\Domain\DataStructures\HashMap;
 use Slink\Shared\Domain\Exception\NotFoundException;
 use Slink\Shared\Domain\ValueObject\ID;
@@ -32,7 +33,13 @@ final class CollectionStore extends AbstractViewBackedStore implements Collectio
   }
 
   protected function findRootView(ID $id): object {
-    return $this->collectionRepository->oneById($id->toString());
+    $view = $this->collectionRepository->oneById($id->toString());
+
+    if ($view->getResource()->getType() !== ResourceType::Collection) {
+      throw new NotFoundException('Collection not found');
+    }
+
+    return $view;
   }
 
   protected function hydrate(object $view): object {

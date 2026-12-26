@@ -15,6 +15,7 @@ use Tests\Integration\Console\Boot\RollsBackToPreviousRelease;
 use Tests\Integration\Http\HttpTestCase;
 
 #[Group('sc-1179')]
+#[Group('sc-1215')]
 final class ImageStoreUpgradeTest extends HttpTestCase {
   use DrivesImageWrites;
   use RollsBackToPreviousRelease;
@@ -56,19 +57,19 @@ final class ImageStoreUpgradeTest extends HttpTestCase {
   public function aViewOfAnImageFromThePreviousReleaseCountsAndKeepsTheDescriptionAsTyped(): void {
     self::assertSame(200, $this->viewImage($this->imageId));
 
-    self::assertSame(1, (int) $this->imageColumn($this->imageId, 'views'));
+    self::assertSame(1, (int) $this->resourceColumn($this->imageId, 'views'));
     self::assertSame(self::STORED_DESCRIPTION, $this->imageColumn($this->imageId, 'description'));
   }
 
   #[Test]
   #[Group('sc-1203')]
   public function aViewOfAnImageFromThePreviousReleaseAddsToItsStoredCountAndAWriteKeepsIt(): void {
-    $this->doctrine()->getConnection()->executeStatement('UPDATE "image" SET views = 41 WHERE uuid = ?', [$this->imageId]);
+    $this->doctrine()->getConnection()->executeStatement('UPDATE resource SET views = 41 WHERE uuid = ?', [$this->imageId]);
 
     self::assertSame(200, $this->viewImage($this->imageId));
     self::assertWriteSucceeded($this->updateImage($this->imageId, ['description' => null, 'isPublic' => true]));
 
-    self::assertSame(42, (int) $this->imageColumn($this->imageId, 'views'));
+    self::assertSame(42, (int) $this->resourceColumn($this->imageId, 'views'));
   }
 
   #[Test]
@@ -141,7 +142,8 @@ final class ImageStoreUpgradeTest extends HttpTestCase {
     $this->softDelete($this->adminToken, $this->ownerId);
     self::assertSame(204, $this->send('DELETE', '/api/user/' . $this->ownerId, $this->adminToken));
 
-    self::assertSame(0, $this->countRowsByColumn('image', 'user_id', $this->ownerId));
+    self::assertSame(0, $this->countRowsByColumn('resource', 'user_id', $this->ownerId));
+    self::assertSame(0, $this->countRowsByColumn('image', 'uuid', $this->imageId));
   }
 
   #[Test]
