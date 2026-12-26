@@ -91,8 +91,7 @@ final class GetNotificationsPreviewTest extends HttpTestCase {
 
     self::assertIsString($previewUrl);
 
-    self::assertSame(200, $this->apiRequest('GET', $previewUrl, $this->commenterToken));
-    $thumbnail = VipsImage::newFromBuffer((string) $this->client->getResponse()->getContent());
+    $thumbnail = VipsImage::newFromBuffer($this->fetchContentWithToken($previewUrl, $this->commenterToken));
     self::assertSame(['views' => 0, 'width' => 80, 'height' => 80], [
       'views' => $this->views(),
       'width' => $thumbnail->width,
@@ -108,5 +107,11 @@ final class GetNotificationsPreviewTest extends HttpTestCase {
 
     self::assertNull($this->fetchReference('comment_reply', $this->commenterToken)['previewUrl']);
     self::assertSame(404, $this->apiRequest('GET', $previewUrl, $this->commenterToken));
+  }
+
+  private function fetchContentWithToken(string $path, string $token): string {
+    self::assertSame(200, $this->apiRequest('GET', $path, $token));
+
+    return $this->client->getInternalResponse()->getContent();
   }
 }

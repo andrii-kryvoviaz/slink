@@ -10,7 +10,6 @@ use PHPUnit\Framework\TestCase;
 use Slink\Media\Application\Query\GetMediaContent\GetMediaContentHandler;
 use Slink\Media\Application\Query\GetMediaContent\GetMediaContentQuery;
 use Slink\Media\Application\Service\MediaContentLoader;
-use Slink\Media\Domain\ValueObject\MediaContent;
 use Slink\Media\Domain\Repository\MediaRepositoryInterface;
 use Slink\Media\Domain\ValueObject\MediaAttributes;
 use Slink\Media\Infrastructure\ReadModel\View\MediaView;
@@ -19,12 +18,16 @@ use Slink\Share\Domain\ValueObject\TargetPath;
 use Slink\Shared\Application\Http\CachePolicy;
 use Slink\Shared\Application\Http\Item;
 use Slink\Shared\Domain\Exception\NotFoundException;
+use Slink\Shared\Domain\FileSystem\FileStream;
 use Slink\Shared\Domain\Service\UrlSignatureInterface;
 use Slink\Shared\Domain\ValueObject\ID;
 use Slink\User\Infrastructure\ReadModel\View\UserView;
 use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
+use Tests\Support\ReadsItems;
 
 final class GetMediaContentHandlerTest extends TestCase {
+  use ReadsItems;
+
   private MediaRepositoryInterface&Stub $repository;
   private ShareUrlBuilderInterface&Stub $shareUrlBuilder;
   private AuthorizationCheckerInterface&Stub $access;
@@ -42,7 +45,13 @@ final class GetMediaContentHandlerTest extends TestCase {
 
     $this->shareUrlBuilder->method('buildTargetPath')->willReturn(TargetPath::fromString('/image/test.jpg'));
     $this->access->method('isGranted')->willReturn(true);
-    $this->loader->method('load')->willReturn(new MediaContent('bytes', 'image/jpeg'));
+    $this->loader->method('load')->willReturnCallback(
+      static fn (MediaView $media, ?string $format, array $transforms, CachePolicy $cachePolicy): Item => Item::fromStream(
+        FileStream::fromString('bytes'),
+        'image/jpeg',
+        $cachePolicy,
+      ),
+    );
     $this->signature->method('verify')->willReturn(true);
   }
 
@@ -90,7 +99,7 @@ final class GetMediaContentHandlerTest extends TestCase {
       ->expects($this->once())
       ->method('load')
       ->with($image, 'webp', $this->callback(static fn (mixed $v): bool => is_array($v)))
-      ->willReturn(new MediaContent('converted', 'image/webp'));
+      ->willReturn(Item::fromStream(FileStream::fromString('converted'), 'image/webp'));
 
     $handler = new GetMediaContentHandler(
       $this->repository,
@@ -103,7 +112,7 @@ final class GetMediaContentHandlerTest extends TestCase {
     $result = $handler(new GetMediaContentQuery()->withMediaId($fileName)->withFormat('webp'));
 
     $this->assertEquals('image/webp', $result->type);
-    $this->assertEquals('converted', $result->resource);
+    $this->assertSame('converted', self::bodyOf($result));
   }
 
   #[Test]
@@ -129,7 +138,7 @@ final class GetMediaContentHandlerTest extends TestCase {
         null,
         $this->callback(static fn (array $params): bool => ($params['width'] ?? null) === 100),
       )
-      ->willReturn(new MediaContent('bytes', 'image/jpeg'));
+      ->willReturn(Item::fromStream(FileStream::fromString('bytes'), 'image/jpeg'));
 
     $handler = new GetMediaContentHandler(
       $this->repository,

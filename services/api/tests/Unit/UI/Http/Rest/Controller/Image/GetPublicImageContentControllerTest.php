@@ -11,10 +11,12 @@ use Slink\Media\Domain\Enum\Rendition;
 use Slink\Shared\Application\Command\CommandBusInterface;
 use Slink\Shared\Application\Http\Item;
 use Slink\Shared\Application\Query\QueryBusInterface;
+use Slink\Shared\Domain\FileSystem\FileStream;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Messenger\Envelope;
 use UI\Http\Rest\Controller\Image\GetPublicImageContentController;
-use UI\Http\Rest\Response\ContentResponse;
+use UI\Http\Rest\Response\MediaStreamResponse;
 
 final class GetPublicImageContentControllerTest extends TestCase {
   private function controller(
@@ -31,13 +33,13 @@ final class GetPublicImageContentControllerTest extends TestCase {
   #[Test]
   public function itServesImageFromQueryBus(): void {
     $queryBus = $this->createStub(QueryBusInterface::class);
-    $queryBus->method('ask')->willReturn(Item::fromContent('binary-bytes', 'image/png'));
+    $queryBus->method('ask')->willReturn(Item::fromStream(FileStream::fromString('binary-bytes'), 'image/png'));
 
     $controller = $this->controller($queryBus);
 
-    $response = $controller('image-id');
+    $response = $controller('image-id', new Request());
 
-    $this->assertInstanceOf(ContentResponse::class, $response);
+    $this->assertInstanceOf(MediaStreamResponse::class, $response);
     $this->assertSame(Response::HTTP_OK, $response->getStatusCode());
   }
 
@@ -52,12 +54,12 @@ final class GetPublicImageContentControllerTest extends TestCase {
           && $query->mediaId === 'image-id'
           && $query->rendition === Rendition::Preview;
       }))
-      ->willReturn(Item::fromContent('binary-bytes', 'image/png'));
+      ->willReturn(Item::fromStream(FileStream::fromString('binary-bytes'), 'image/png'));
 
     $controller = $this->controller($queryBus);
 
-    $response = $controller('image-id');
+    $response = $controller('image-id', new Request());
 
-    $this->assertInstanceOf(ContentResponse::class, $response);
+    $this->assertInstanceOf(MediaStreamResponse::class, $response);
   }
 }

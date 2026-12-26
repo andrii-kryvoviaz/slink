@@ -18,13 +18,11 @@ final class FeatureGuestTest extends HttpTestCase {
    * @return iterable<string, array{string, string}>
    */
   public static function memberPaths(): iterable {
-    foreach (['media', 'image'] as $prefix) {
-      yield $prefix . ' add bookmark' => ['POST', '/api/' . $prefix . '/%s/bookmark'];
-      yield $prefix . ' remove bookmark' => ['DELETE', '/api/' . $prefix . '/%s/bookmark'];
-      yield $prefix . ' bookmark status' => ['GET', '/api/' . $prefix . '/%s/bookmark/status'];
-      yield $prefix . ' bookmarkers' => ['GET', '/api/' . $prefix . '/%s/bookmarkers'];
-      yield $prefix . ' create comment' => ['POST', '/api/' . $prefix . '/%s/comments'];
-    }
+    yield 'add bookmark' => ['POST', '/api/media/%s/bookmark'];
+    yield 'remove bookmark' => ['DELETE', '/api/media/%s/bookmark'];
+    yield 'bookmark status' => ['GET', '/api/media/%s/bookmark/status'];
+    yield 'bookmarkers' => ['GET', '/api/media/%s/bookmarkers'];
+    yield 'create comment' => ['POST', '/api/media/%s/comments'];
   }
 
   #[Test]

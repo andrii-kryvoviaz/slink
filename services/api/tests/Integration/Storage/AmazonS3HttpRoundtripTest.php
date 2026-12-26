@@ -46,8 +46,16 @@ final class AmazonS3HttpRoundtripTest extends HttpTestCase {
     self::assertSame(200, $status, 'Image content request failed: ' . (string) $this->client->getResponse()->getContent());
 
     $response = $this->client->getResponse();
-    self::assertNotSame('', (string) $response->getContent(), 'Image content served from S3 must not be empty.');
+    $content = $this->client->getInternalResponse()->getContent();
+    self::assertNotSame('', $content, 'Image content served from S3 must not be empty.');
     self::assertStringStartsWith('image/', (string) $response->headers->get('Content-Type'));
+
+    self::assertSame(206, $this->apiRequest('GET', '/api/image/' . $fileName, $token, ['HTTP_RANGE' => 'bytes=10-19']));
+    self::assertSame(\substr($content, 10, 10), $this->client->getInternalResponse()->getContent());
+    self::assertSame(
+      \sprintf('bytes 10-19/%d', \strlen($content)),
+      $this->client->getResponse()->headers->get('Content-Range'),
+    );
 
     $deleteStatus = $this->apiRequest('DELETE', '/api/media/' . $imageId, $token);
     self::assertContains($deleteStatus, [200, 204], 'Delete failed: ' . (string) $this->client->getResponse()->getContent());

@@ -48,7 +48,7 @@ export class ApiRequestBuilder {
     }
 
     request.headers.forEach((value, name) => {
-      if (/^x-upload-/i.test(name)) {
+      if (/^(x-upload-.*|range|if-range)$/i.test(name)) {
         headers.set(name, value);
       }
     });

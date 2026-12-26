@@ -32,12 +32,11 @@ final readonly class GetCollectionContentHandler implements QueryHandlerInterfac
       throw new NotFoundException();
     }
 
-    $payload = $this->loader->load(
+    return $this->loader->load(
       $media,
       Rendition::Preview->format(),
       Rendition::Preview->transforms(),
+      CachePolicy::revocable(),
     );
-
-    return Item::fromContent($payload->content, $payload->mimeType, CachePolicy::revocable());
   }
 }

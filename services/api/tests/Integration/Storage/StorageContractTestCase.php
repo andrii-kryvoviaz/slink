@@ -4,16 +4,25 @@ declare(strict_types=1);
 
 namespace Tests\Integration\Storage;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+use Psr\Log\NullLogger;
+use Slink\Collection\Application\Service\CollectionArchiveWriter;
+use Slink\Collection\Domain\ValueObject\CollectionArchive;
 use Slink\Settings\Domain\Provider\ConfigurationProviderInterface;
+use Slink\Shared\Domain\Exception\NotFoundException;
 use Slink\Shared\Domain\FileSystem\Storage\Area;
 use Slink\Shared\Domain\FileSystem\Storage\Key;
+use Slink\Shared\Domain\FileSystem\Storage\StorageInterface;
 use Slink\Shared\Domain\FileSystem\Storage\StoreInterface;
+use Slink\Shared\Infrastructure\Archive\ZipStream\ZipStreamPacker;
 use Slink\Shared\Infrastructure\FileSystem\Storage\AbstractStorage;
 use Symfony\Component\HttpFoundation\File\File;
 
 abstract class StorageContractTestCase extends TestCase {
+  private const int LARGE_SIZE = 3 * 1024 * 1024;
+
   private static ?AbstractStorage $storage = null;
   private static string $runPrefix = '';
 
@@ -203,6 +212,77 @@ abstract class StorageContractTestCase extends TestCase {
   }
 
   #[Test]
+  public function itStreamsWithTheStoredSize(): void {
+    $key = $this->uniqueKey('sized', 'jpg');
+
+    $this->putFixture($key);
+
+    self::assertSame(
+      \strlen(self::fixtureBytes()),
+      $this->images()->stream($key)->size(),
+      $this->describe('stream must know the size of ' . $key->toString()),
+    );
+  }
+
+  /**
+   * @return iterable<string, array{int, int}>
+   */
+  public static function slices(): iterable {
+    yield 'first bytes' => [0, 100];
+    yield 'bytes from the middle' => [1_500_000, 200_000];
+    yield 'last bytes' => [self::LARGE_SIZE - 100, 100];
+    yield 'whole file' => [0, self::LARGE_SIZE];
+  }
+
+  #[Test]
+  #[DataProvider('slices')]
+  public function itCopiesASliceOfAStoredFile(int $offset, int $length): void {
+    $key = $this->uniqueKey('sliced', 'bin');
+    $content = $this->deterministicBytes(self::LARGE_SIZE);
+    $this->images()->write($key, $content);
+    self::$uploadedKeys[] = $key;
+
+    $stream = $this->images()->stream($key);
+    $output = fopen('php://memory', 'w+b');
+    self::assertIsResource($output);
+
+    $copied = $stream->copyTo($output, $offset, $length);
+    $stream->close();
+
+    self::assertSame($length, $copied);
+    self::assertTrue(
+      substr($content, $offset, $length) === stream_get_contents($output, offset: 0),
+      $this->describe(sprintf('bytes %d+%d of %s must match', $offset, $length, $key->toString())),
+    );
+  }
+
+  #[Test]
+  public function itCannotStreamAFileThatWasNeverStored(): void {
+    $this->expectException(NotFoundException::class);
+
+    $this->images()->stream($this->uniqueKey('never-streamed', 'jpg'));
+  }
+
+  #[Test]
+  public function itFeedsACollectionArchive(): void {
+    $key = $this->uniqueKey('archived', 'jpg');
+    $this->putFixture($key);
+
+    $storage = $this->createStub(StorageInterface::class);
+    $storage->method('images')->willReturn($this->images());
+    $archive = new CollectionArchive('Contract', [['fileName' => $key->toString(), 'size' => \strlen(self::fixtureBytes())]]);
+    $output = fopen('php://memory', 'w+b');
+    self::assertIsResource($output);
+
+    $prepared = new CollectionArchiveWriter($storage, new ZipStreamPacker(), new NullLogger())->prepare($archive);
+    $prepared->writeTo($output);
+    $zip = (string) stream_get_contents($output, offset: 0);
+
+    self::assertSame($prepared->getSize(), \strlen($zip), $this->describe('the archive must be complete'));
+    self::assertTrue(str_contains($zip, self::fixtureBytes()), $this->describe('the archive must hold the stored bytes'));
+  }
+
+  #[Test]
   public function itWritesAndReadsCacheEntriesOnRemoteBackend(): void {
     $key = $this->uniqueKey('cached', 'txt');
     $content = 'cached content for run ' . self::$runPrefix;
@@ -321,8 +401,15 @@ abstract class StorageContractTestCase extends TestCase {
   }
 
   protected function putFixture(Key $key): void {
-    $this->images()->put($key, new File(self::fixturePath()));
+    $path = (string) tempnam(sys_get_temp_dir(), 'slink_contract_');
+    copy(self::fixturePath(), $path);
+
+    $this->images()->put($key, new File($path));
     self::$uploadedKeys[] = $key;
+
+    if (is_file($path)) {
+      unlink($path);
+    }
   }
 
   /**

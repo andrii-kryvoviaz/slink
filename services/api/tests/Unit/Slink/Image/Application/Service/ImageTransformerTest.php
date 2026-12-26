@@ -40,12 +40,7 @@ final class ImageTransformerTest extends TestCase {
     }
 
     private function createFileSource(): FileSource {
-        $resource = fopen('php://temp', 'r+b');
-        self::assertIsResource($resource);
-        fwrite($resource, 'source bytes');
-        rewind($resource);
-
-        return FileSource::fromStream(new FileStream($resource));
+        return FileSource::fromStream(FileStream::fromString('source bytes'));
     }
 
     #[Test]

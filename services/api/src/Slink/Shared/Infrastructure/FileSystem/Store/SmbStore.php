@@ -7,9 +7,9 @@ namespace Slink\Shared\Infrastructure\FileSystem\Store;
 use Icewind\SMB\Exception\NotFoundException;
 use Icewind\SMB\IFileInfo;
 use Icewind\SMB\IShare;
+use Slink\Shared\Domain\Exception\NotFoundException as StorageNotFoundException;
 use Slink\Shared\Domain\FileSystem\FileStream;
 use Slink\Shared\Domain\FileSystem\Storage\Key;
-use Slink\Shared\Domain\Exception\NotFoundException as StorageNotFoundException;
 use Symfony\Component\HttpFoundation\File\File;
 
 final class SmbStore extends AbstractStore {
@@ -61,12 +61,10 @@ final class SmbStore extends AbstractStore {
   public function stream(Key $key): FileStream {
     $path = $this->resolve($key);
 
-    if (!$this->exists($path)) {
-      throw new StorageNotFoundException();
-    }
-
     try {
-      return new FileStream($this->share->read($path));
+      $size = $this->share->stat($path)->getSize();
+
+      return new FileStream($this->share->read($path), $size);
     } catch (NotFoundException) {
       throw new StorageNotFoundException();
     }

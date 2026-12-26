@@ -13,12 +13,12 @@ use Slink\Media\Application\Query\GetCollectionContent\GetCollectionContentQuery
 use Slink\Media\Application\Service\MediaContentLoader;
 use Slink\Media\Domain\Repository\MediaRepositoryInterface;
 use Slink\Media\Domain\ValueObject\MediaAttributes;
-use Slink\Media\Domain\ValueObject\MediaContent;
 use Slink\Media\Infrastructure\ReadModel\View\MediaView;
 use Slink\Resource\Domain\Enum\ResourceType;
 use Slink\Shared\Application\Http\CachePolicy;
 use Slink\Shared\Application\Http\Item;
 use Slink\Shared\Domain\Exception\NotFoundException;
+use Slink\Shared\Domain\FileSystem\FileStream;
 use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 use Tests\Support\AccessSeams;
 
@@ -39,7 +39,13 @@ final class GetCollectionContentHandlerTest extends TestCase {
     $this->access = $this->createStub(AuthorizationCheckerInterface::class);
     $this->loader = $this->createStub(MediaContentLoader::class);
 
-    $this->loader->method('load')->willReturn(new MediaContent('bytes', 'image/jpeg'));
+    $this->loader->method('load')->willReturnCallback(
+      static fn (MediaView $media, ?string $format, array $transforms, CachePolicy $cachePolicy): Item => Item::fromStream(
+        FileStream::fromString('bytes'),
+        'image/jpeg',
+        $cachePolicy,
+      ),
+    );
   }
 
   private function createHandler(): GetCollectionContentHandler {
@@ -133,7 +139,7 @@ final class GetCollectionContentHandlerTest extends TestCase {
       ->expects($this->once())
       ->method('load')
       ->with($image, null, ['width' => 1920])
-      ->willReturn(new MediaContent('bytes', 'image/jpeg'));
+      ->willReturn(Item::fromStream(FileStream::fromString('bytes'), 'image/jpeg'));
 
     $handler = new GetCollectionContentHandler(
       $this->repository,

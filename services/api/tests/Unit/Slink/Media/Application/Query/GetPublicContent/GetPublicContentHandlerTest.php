@@ -13,7 +13,6 @@ use Slink\Media\Application\Query\GetPublicContent\GetPublicContentHandler;
 use Slink\Media\Application\Query\GetPublicContent\GetPublicContentQuery;
 use Slink\Media\Application\Service\MediaContentLoader;
 use Slink\Media\Domain\Enum\Rendition;
-use Slink\Media\Domain\ValueObject\MediaContent;
 use Slink\Media\Domain\Repository\MediaRepositoryInterface;
 use Slink\Media\Domain\ValueObject\MediaAttributes;
 use Slink\Media\Infrastructure\ReadModel\View\MediaView;
@@ -21,12 +20,15 @@ use Slink\Resource\Domain\Enum\ResourceType;
 use Slink\Shared\Application\Http\CachePolicy;
 use Slink\Shared\Application\Http\Item;
 use Slink\Shared\Domain\Exception\NotFoundException;
+use Slink\Shared\Domain\FileSystem\FileStream;
 use Slink\Shared\Domain\ValueObject\ID;
+use Tests\Support\ReadsItems;
 use Tests\Support\AccessSeams;
 use Tests\Support\VisibilitySeams;
 
 #[Group('sc-1711')]
 final class GetPublicContentHandlerTest extends TestCase {
+  use ReadsItems;
   use AccessSeams;
   use VisibilitySeams;
 
@@ -38,7 +40,13 @@ final class GetPublicContentHandlerTest extends TestCase {
 
     $this->repository = $this->createStub(MediaRepositoryInterface::class);
     $this->loader = $this->createStub(MediaContentLoader::class);
-    $this->loader->method('load')->willReturn(new MediaContent('binary-bytes', 'image/png'));
+    $this->loader->method('load')->willReturnCallback(
+      static fn (MediaView $media, ?string $format, array $transforms, CachePolicy $cachePolicy): Item => Item::fromStream(
+        FileStream::fromString('binary-bytes'),
+        'image/png',
+        $cachePolicy,
+      ),
+    );
   }
 
   private function createHandler(bool $isPublic = true, ?MediaContentLoader $loader = null): GetPublicContentHandler {
@@ -72,7 +80,7 @@ final class GetPublicContentHandlerTest extends TestCase {
     $result = $this->createHandler()(new GetPublicContentQuery($mediaId, $rendition));
 
     $this->assertInstanceOf(Item::class, $result);
-    $this->assertSame('binary-bytes', $result->resource);
+    $this->assertSame('binary-bytes', self::bodyOf($result));
     $this->assertSame('image/png', $result->type);
   }
 
@@ -124,10 +132,10 @@ final class GetPublicContentHandlerTest extends TestCase {
       ->expects($this->once())
       ->method('load')
       ->with($media, $format, $transforms)
-      ->willReturn(new MediaContent('delegated-bytes', 'image/png'));
+      ->willReturn(Item::fromStream(FileStream::fromString('delegated-bytes'), 'image/png'));
 
     $result = $this->createHandler(loader: $loader)(new GetPublicContentQuery($mediaId, $rendition));
 
-    $this->assertSame('delegated-bytes', $result->resource);
+    $this->assertSame('delegated-bytes', self::bodyOf($result));
   }
 }

@@ -43,7 +43,7 @@ final class ExternalUploadSignatureTest extends HttpTestCase {
       $response = $this->client->getResponse();
       self::assertSame(200, $response->getStatusCode(), 'Stored target path did not serve content.');
 
-      $served = VipsImage::newFromBuffer((string) $response->getContent());
+      $served = VipsImage::newFromBuffer($this->client->getInternalResponse()->getContent());
       self::assertSame([300, 300], [$served->width, $served->height]);
     }
   }

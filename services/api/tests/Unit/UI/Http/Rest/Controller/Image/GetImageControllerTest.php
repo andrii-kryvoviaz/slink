@@ -10,9 +10,11 @@ use Slink\Media\Application\Query\GetMediaContent\GetMediaContentQuery;
 use Slink\Shared\Application\Command\CommandBusInterface;
 use Slink\Shared\Application\Http\Item;
 use Slink\Shared\Application\Query\QueryBusInterface;
+use Slink\Shared\Domain\FileSystem\FileStream;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use UI\Http\Rest\Controller\Image\GetImageController;
-use UI\Http\Rest\Response\ContentResponse;
+use UI\Http\Rest\Response\MediaStreamResponse;
 
 final class GetImageControllerTest extends TestCase {
   private function controller(
@@ -29,13 +31,13 @@ final class GetImageControllerTest extends TestCase {
   #[Test]
   public function itServesImageFromQueryBus(): void {
     $queryBus = $this->createStub(QueryBusInterface::class);
-    $queryBus->method('ask')->willReturn(Item::fromContent('binary-bytes', 'image/png'));
+    $queryBus->method('ask')->willReturn(Item::fromStream(FileStream::fromString('binary-bytes'), 'image/png'));
 
     $controller = $this->controller($queryBus);
 
-    $response = $controller(new GetMediaContentQuery(), 'image-id', 'png');
+    $response = $controller(new GetMediaContentQuery(), 'image-id', 'png', new Request());
 
-    $this->assertInstanceOf(ContentResponse::class, $response);
+    $this->assertInstanceOf(MediaStreamResponse::class, $response);
     $this->assertSame(Response::HTTP_OK, $response->getStatusCode());
   }
 }

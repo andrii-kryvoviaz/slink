@@ -100,10 +100,7 @@ final class ImageRetrievalServiceTest extends TestCase {
     ]);
     $key = Key::parse('test-w400.jpg');
 
-    $resource = fopen('php://temp', 'r+b');
-    $this->assertIsResource($resource);
-    $stream = new FileStream($resource);
-    $source = FileSource::fromStream($stream);
+    $source = FileSource::fromStream(FileStream::fromString(''));
 
     $this->cache
       ->expects($this->once())

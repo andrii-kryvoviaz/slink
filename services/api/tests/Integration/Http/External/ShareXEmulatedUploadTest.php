@@ -280,7 +280,7 @@ final class ShareXEmulatedUploadTest extends HttpTestCase {
 
     self::assertSame(200, $response->getStatusCode(), 'Resolved URL did not serve content: ' . $resolvedUrl);
     self::assertStringStartsWith('image/', (string) $response->headers->get('Content-Type'));
-    self::assertNotSame('', (string) $response->getContent());
+    self::assertNotSame('', $this->client->getInternalResponse()->getContent());
   }
 
   private function fetchAsGuest(string $url): Response {

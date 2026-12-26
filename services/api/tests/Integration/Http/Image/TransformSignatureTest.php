@@ -38,9 +38,7 @@ final class TransformSignatureTest extends HttpTestCase {
     $response = $this->client->getResponse();
     self::assertSame(200, $response->getStatusCode(), 'Image content request failed: ' . (string) $response->getContent());
 
-    $content = $response->getContent();
-
-    return $content === false ? '' : $content;
+    return $this->client->getInternalResponse()->getContent();
   }
 
   private function uploadSizedPng(string $token): string {

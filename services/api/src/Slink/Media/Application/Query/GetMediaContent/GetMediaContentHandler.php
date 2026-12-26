@@ -59,15 +59,12 @@ final readonly class GetMediaContentHandler implements QueryHandlerInterface {
       $isOwner,
     );
 
-    $payload = $this->loader->load(
+    return $this->loader->load(
       $media,
       $query->getFormat(),
       $transforms,
+      CachePolicy::forImageAccess($isOwner),
     );
-
-    $cachePolicy = CachePolicy::forImageAccess($isOwner);
-
-    return Item::fromContent($payload->content, $payload->mimeType, $cachePolicy);
   }
 
   /**

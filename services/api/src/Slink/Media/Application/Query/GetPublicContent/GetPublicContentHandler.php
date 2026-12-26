@@ -31,12 +31,11 @@ final readonly class GetPublicContentHandler implements QueryHandlerInterface {
       throw new NotFoundException();
     }
 
-    $payload = $this->loader->load(
+    return $this->loader->load(
       $media,
       $query->rendition->format(),
       $query->rendition->transforms(),
+      CachePolicy::revocable(),
     );
-
-    return Item::fromContent($payload->content, $payload->mimeType, CachePolicy::revocable());
   }
 }

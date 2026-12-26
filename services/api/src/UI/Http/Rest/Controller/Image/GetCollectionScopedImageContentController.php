@@ -9,11 +9,12 @@ use Slink\Media\Application\Query\GetCollectionContent\GetCollectionContentQuery
 use Slink\Shared\Application\Command\CommandTrait;
 use Slink\Shared\Application\Query\QueryTrait;
 use Slink\User\Infrastructure\Auth\JwtUser;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Attribute\AsController;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Routing\Requirement\Requirement;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
-use UI\Http\Rest\Response\ContentResponse;
+use UI\Http\Rest\Response\MediaStreamResponse;
 
 #[AsController]
 #[Route(
@@ -35,14 +36,19 @@ final readonly class GetCollectionScopedImageContentController {
     string $collectionId,
     string $itemId,
     string $ext,
+    Request $request,
     #[CurrentUser] ?JwtUser $user = null,
-  ): ContentResponse {
+  ): MediaStreamResponse {
     $imageData = $this->ask(new GetCollectionContentQuery($collectionId, $itemId));
 
-    $this->handle((new AddMediaViewCountCommand($itemId))->withContext([
-      'userId' => $user?->getIdentifier(),
-    ]));
+    $response = MediaStreamResponse::fromItem($imageData, $request);
 
-    return ContentResponse::file($imageData);
+    if ($response->countsAsView()) {
+      $this->handle((new AddMediaViewCountCommand($itemId))->withContext([
+        'userId' => $user?->getIdentifier(),
+      ]));
+    }
+
+    return $response;
   }
 }

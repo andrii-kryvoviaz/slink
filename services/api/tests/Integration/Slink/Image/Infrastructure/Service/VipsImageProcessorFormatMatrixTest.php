@@ -323,7 +323,7 @@ final class VipsImageProcessorFormatMatrixTest extends TestCase {
     $resource = \fopen($path, 'rb');
     self::assertIsResource($resource);
 
-    return FileSource::fromStream(new FileStream($resource));
+    return FileSource::fromStream(new FileStream($resource, (int) \filesize($path)));
   }
 
   private function decode(string $bytes): VipsImage {

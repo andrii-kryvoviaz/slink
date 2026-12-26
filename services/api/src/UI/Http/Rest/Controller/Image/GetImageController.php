@@ -9,12 +9,13 @@ use Slink\Media\Application\Query\GetMediaContent\GetMediaContentQuery;
 use Slink\Shared\Application\Command\CommandTrait;
 use Slink\Shared\Application\Query\QueryTrait;
 use Slink\User\Infrastructure\Auth\JwtUser;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Attribute\AsController;
 use Symfony\Component\HttpKernel\Attribute\MapQueryString;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Routing\Requirement\Requirement;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
-use UI\Http\Rest\Response\ContentResponse;
+use UI\Http\Rest\Response\MediaStreamResponse;
 
 #[AsController]
 #[Route(path: '/image/{id}.{ext}', name: 'get_image', methods: ['GET'])]
@@ -27,8 +28,9 @@ final readonly class GetImageController {
     #[MapQueryString] GetMediaContentQuery $query,
     string $id,
     string $ext,
+    Request $request,
     #[CurrentUser] ?JwtUser $user = null,
-  ): ContentResponse {
+  ): MediaStreamResponse {
     $imageData = $this->ask(
       $query
         ->withMediaId($id)
@@ -36,10 +38,14 @@ final readonly class GetImageController {
         ->withUserId($user?->getIdentifier()),
     );
 
-    $this->handle((new AddMediaViewCountCommand($id))->withContext([
-      'userId' => $user?->getIdentifier(),
-    ]));
+    $response = MediaStreamResponse::fromItem($imageData, $request);
 
-    return ContentResponse::file($imageData);
+    if ($response->countsAsView()) {
+      $this->handle((new AddMediaViewCountCommand($id))->withContext([
+        'userId' => $user?->getIdentifier(),
+      ]));
+    }
+
+    return $response;
   }
 }

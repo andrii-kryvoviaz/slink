@@ -57,7 +57,9 @@ final class LocalStore extends AbstractStore {
       throw new NotFoundException();
     }
 
-    return new FileStream($resource);
+    $size = fstat($resource)['size'] ?? throw new NotFoundException();
+
+    return new FileStream($resource, $size);
   }
 
   #[\Override]

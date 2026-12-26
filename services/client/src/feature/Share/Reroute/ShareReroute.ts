@@ -53,10 +53,12 @@ export class ShareReroute {
     }
 
     try {
-      const probe = await fetch(rule.probe(url, match));
+      const target = rule.probe(url, match);
+      const probe = await fetch(target, { method: 'HEAD' });
 
       if (probe.status === 423) {
-        const { shareId } = locked.parse(await probe.json());
+        const refusal = await fetch(target);
+        const { shareId } = locked.parse(await refusal.json());
         if (!shareId) {
           return shareRoutes.unavailable;
         }

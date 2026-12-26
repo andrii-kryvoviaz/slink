@@ -8,6 +8,7 @@ use DateTimeInterface;
 use Random\RandomException;
 use Slink\Shared\Domain\Contract\CursorAwareInterface;
 use Slink\Shared\Domain\Exception\Date\DateTimeException;
+use Slink\Shared\Domain\FileSystem\FileStream;
 use Slink\Shared\Domain\ValueObject\Date\DateTime;
 use Slink\Shared\Infrastructure\Serializer\SerializerFactory;
 
@@ -52,6 +53,14 @@ final readonly class Item implements CursorAwareInterface {
     return new self(
       $mimeType,
       $content,
+      cachePolicy: $cachePolicy,
+    );
+  }
+
+  public static function fromStream(FileStream $stream, string $mimeType, ?CachePolicy $cachePolicy = null): self {
+    return new self(
+      $mimeType,
+      $stream,
       cachePolicy: $cachePolicy,
     );
   }

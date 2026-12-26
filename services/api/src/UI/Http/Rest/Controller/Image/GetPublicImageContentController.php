@@ -11,12 +11,13 @@ use Slink\Shared\Application\Command\CommandTrait;
 use Slink\Shared\Application\Query\QueryTrait;
 use Slink\Shared\Infrastructure\Security\Voter\GuestAccessVoter;
 use Slink\User\Infrastructure\Auth\JwtUser;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Attribute\AsController;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Routing\Requirement\Requirement;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
-use UI\Http\Rest\Response\ContentResponse;
+use UI\Http\Rest\Response\MediaStreamResponse;
 
 #[AsController]
 #[Route(path: '/image/public/{id}.{ext}', name: 'get_public_image_content', methods: ['GET'])]
@@ -28,14 +29,19 @@ final readonly class GetPublicImageContentController {
 
   public function __invoke(
     string $id,
+    Request $request,
     #[CurrentUser] ?JwtUser $user = null,
-  ): ContentResponse {
+  ): MediaStreamResponse {
     $imageData = $this->ask(new GetPublicContentQuery($id, Rendition::Preview));
 
-    $this->handle((new AddMediaViewCountCommand($id))->withContext([
-      'userId' => $user?->getIdentifier(),
-    ]));
+    $response = MediaStreamResponse::fromItem($imageData, $request);
 
-    return ContentResponse::file($imageData);
+    if ($response->countsAsView()) {
+      $this->handle((new AddMediaViewCountCommand($id))->withContext([
+        'userId' => $user?->getIdentifier(),
+      ]));
+    }
+
+    return $response;
   }
 }

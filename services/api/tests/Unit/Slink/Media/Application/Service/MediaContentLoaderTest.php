@@ -16,13 +16,18 @@ use Slink\Image\Domain\Service\ImageRetrievalInterface;
 use Slink\Image\Domain\Service\ImageSanitizerInterface;
 use Slink\Media\Infrastructure\ReadModel\View\MediaView;
 use Slink\Image\Domain\ValueObject\ImageOptions;
+use Slink\Shared\Application\Http\CachePolicy;
 use Slink\Shared\Domain\Exception\NotFoundException;
+use Slink\Shared\Domain\FileSystem\FileStream;
 use Slink\Shared\Domain\FileSystem\Storage\Key;
 use Slink\Shared\Domain\FileSystem\Storage\StorageInterface;
 use Slink\Shared\Domain\FileSystem\Storage\StoreInterface;
 use Symfony\Component\DependencyInjection\ServiceLocator;
+use Tests\Support\ReadsItems;
 
 final class MediaContentLoaderTest extends TestCase {
+  use ReadsItems;
+
   private ImageAnalyzerInterface&Stub $imageAnalyzer;
   private ImageRetrievalInterface&Stub $imageRetrieval;
   private ImageSanitizerInterface&Stub $sanitizer;
@@ -73,25 +78,44 @@ final class MediaContentLoaderTest extends TestCase {
 
   #[Test]
   public function itReturnsTheStoredContentAndMimeType(): void {
-    $this->images->method('read')->willReturn('binary-bytes');
+    $this->images->method('stream')->willReturn(FileStream::fromString('binary-bytes'));
 
-    $payload = $this->createLoader()->load(
+    $item = $this->createLoader()->load(
       $this->imageView('test-file.jpg', 'image/jpeg'),
+      null,
+      [],
+      CachePolicy::revocable(),
     );
 
-    $this->assertSame('binary-bytes', $payload->content);
-    $this->assertSame('image/jpeg', $payload->mimeType);
+    $this->assertSame('binary-bytes', self::bodyOf($item));
+    $this->assertSame('image/jpeg', $item->type);
   }
 
   #[Test]
   public function itThrowsNotFoundWhenTheStoredFileIsMissing(): void {
-    $this->images->method('read')->willReturn(null);
+    $this->images->method('stream')->willThrowException(new NotFoundException());
 
     $this->expectException(NotFoundException::class);
 
     $this->createLoader()->load(
       $this->imageView('missing.jpg', 'image/jpeg'),
+      null,
+      [],
+      CachePolicy::revocable(),
     );
+  }
+
+  #[Test]
+  public function itCarriesTheCachePolicyForOriginalsAndTransforms(): void {
+    $this->images->method('stream')->willReturn(FileStream::fromString('original'));
+    $this->imageRetrieval->method('getImage')->willReturn('transformed');
+    $policy = CachePolicy::privateImmutable();
+
+    foreach ([[], ['width' => 200]] as $transforms) {
+      $item = $this->createLoader()->load($this->imageView('img.png', 'image/png'), null, $transforms, $policy);
+
+      $this->assertSame($policy, $item->cachePolicy);
+    }
   }
 
   #[Test]
@@ -102,28 +126,31 @@ final class MediaContentLoaderTest extends TestCase {
 
     $this->createLoader()->load(
       $this->imageView('missing.jpg', 'image/jpeg'),
-      transforms: ['width' => 200],
+      null,
+      ['width' => 200],
+      CachePolicy::revocable(),
     );
   }
 
   #[Test]
   public function itServesTheOriginalWhenNoTransformerSupportsTheType(): void {
-    $this->images->method('read')->willReturn('clip-bytes');
+    $this->images->method('stream')->willReturn(FileStream::fromString('clip-bytes'));
     $this->imageRetrieval->method('getImage')->willReturn('transformed');
 
-    $payload = $this->createLoader()->load(
+    $item = $this->createLoader()->load(
       $this->imageView('clip.mp4', 'video/mp4', ResourceType::Video),
       'webp',
       ['width' => 200],
+      CachePolicy::revocable(),
     );
 
-    $this->assertSame('clip-bytes', $payload->content);
-    $this->assertSame('video/mp4', $payload->mimeType);
+    $this->assertSame('clip-bytes', self::bodyOf($item));
+    $this->assertSame('video/mp4', $item->type);
   }
 
   #[Test]
   public function itServesTheOriginalWhenTheTransformerLeavesASizedRequestToIt(): void {
-    $this->images->method('read')->willReturn('clip-bytes');
+    $this->images->method('stream')->willReturn(FileStream::fromString('clip-bytes'));
 
     $loader = new MediaContentLoader(
       new ServiceLocator([
@@ -132,13 +159,15 @@ final class MediaContentLoaderTest extends TestCase {
       $this->storage,
     );
 
-    $payload = $loader->load(
+    $item = $loader->load(
       $this->imageView('clip.mp4', 'video/mp4', ResourceType::Video),
-      transforms: ['width' => 1920],
+      null,
+      ['width' => 1920],
+      CachePolicy::revocable(),
     );
 
-    $this->assertSame('clip-bytes', $payload->content);
-    $this->assertSame('video/mp4', $payload->mimeType);
+    $this->assertSame('clip-bytes', self::bodyOf($item));
+    $this->assertSame('video/mp4', $item->type);
   }
 
   #[Test]
@@ -156,7 +185,9 @@ final class MediaContentLoaderTest extends TestCase {
 
     $loader->load(
       $this->imageView('img.jpg', 'image/jpeg'),
-      transforms: ['width' => 200, 'height' => 100, 'quality' => 80, 'crop' => false, 'filter' => null],
+      null,
+      ['width' => 200, 'height' => 100, 'quality' => 80, 'crop' => false, 'filter' => null],
+      CachePolicy::revocable(),
     );
 
     $this->assertIsArray($captured);
@@ -169,37 +200,43 @@ final class MediaContentLoaderTest extends TestCase {
   public function itTriggersFormatConversionWhenRequestedDiffersFromOriginal(): void {
     $this->imageRetrieval->method('getImage')->willReturn('converted');
 
-    $payload = $this->createLoader()->load(
+    $item = $this->createLoader()->load(
       $this->imageView('img.png', 'image/png'),
       'webp',
+      [],
+      CachePolicy::revocable(),
     );
 
-    $this->assertSame('image/webp', $payload->mimeType);
-    $this->assertSame('converted', $payload->content);
+    $this->assertSame('image/webp', $item->type);
+    $this->assertSame('converted', self::bodyOf($item));
   }
 
   #[Test]
   public function itDoesNotTriggerFormatConversionWhenRequestedMatchesOriginal(): void {
-    $this->images->method('read')->willReturn('original');
+    $this->images->method('stream')->willReturn(FileStream::fromString('original'));
 
-    $payload = $this->createLoader()->load(
+    $item = $this->createLoader()->load(
       $this->imageView('img.gif', 'image/gif'),
       'gif',
+      [],
+      CachePolicy::revocable(),
     );
 
-    $this->assertSame('image/gif', $payload->mimeType);
+    $this->assertSame('image/gif', $item->type);
   }
 
   #[Test]
   public function itHandlesJpegJpgAliasesWithoutConversion(): void {
-    $this->images->method('read')->willReturn('jpeg-bytes');
+    $this->images->method('stream')->willReturn(FileStream::fromString('jpeg-bytes'));
 
-    $payload = $this->createLoader()->load(
+    $item = $this->createLoader()->load(
       $this->imageView('img.jpeg', 'image/jpeg'),
       'jpg',
+      [],
+      CachePolicy::revocable(),
     );
 
-    $this->assertSame('image/jpeg', $payload->mimeType);
+    $this->assertSame('image/jpeg', $item->type);
   }
 
   #[Test]
@@ -213,23 +250,31 @@ final class MediaContentLoaderTest extends TestCase {
 
     $loader = $this->createLoader(imageRetrieval: $imageRetrieval, sanitizer: $sanitizer);
 
-    $payload = $loader->load(
+    $item = $loader->load(
       $this->imageView('img.svg', 'image/svg+xml'),
+      null,
+      [],
+      CachePolicy::revocable(),
     );
 
-    $this->assertSame('clean:<svg><script>x</script></svg>', $payload->content);
+    $this->assertSame('clean:<svg><script>x</script></svg>', self::bodyOf($item));
   }
 
   #[Test]
   public function itNeverServesTheOriginalOfAFileThatNeedsSanitizing(): void {
     $sanitizer = $this->createStub(ImageSanitizerInterface::class);
     $sanitizer->method('requiresSanitization')->willReturn(true);
-    $this->images->method('read')->willReturn('<svg><script>x</script></svg>');
+    $this->images->method('stream')->willReturn(FileStream::fromString('<svg><script>x</script></svg>'));
     $this->imageRetrieval->method('getImage')->willReturn(null);
 
     $this->expectException(NotFoundException::class);
 
-    $this->createLoader(sanitizer: $sanitizer)->load($this->imageView('img.svg', 'image/svg+xml'));
+    $this->createLoader(sanitizer: $sanitizer)->load(
+      $this->imageView('img.svg', 'image/svg+xml'),
+      null,
+      [],
+      CachePolicy::revocable(),
+    );
   }
 
   #[Test]
@@ -250,7 +295,9 @@ final class MediaContentLoaderTest extends TestCase {
 
     $loader->load(
       $this->imageView('img.svg', 'image/svg+xml'),
-      transforms: ['width' => 200, 'height' => 100, 'quality' => null, 'crop' => false, 'filter' => null],
+      null,
+      ['width' => 200, 'height' => 100, 'quality' => null, 'crop' => false, 'filter' => null],
+      CachePolicy::revocable(),
     );
 
     $this->assertIsArray($captured);

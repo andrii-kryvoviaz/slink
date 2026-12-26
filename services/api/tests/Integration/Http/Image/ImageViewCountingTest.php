@@ -11,6 +11,7 @@ use Tests\Integration\Http\HttpTestCase;
 
 #[Group('sc-1203')]
 #[Group('sc-1215')]
+#[Group('sc-1230')]
 final class ImageViewCountingTest extends HttpTestCase {
   private const string UNKNOWN_ID = '11111111-2222-4333-8444-555555555555';
 
@@ -102,6 +103,46 @@ final class ImageViewCountingTest extends HttpTestCase {
     self::assertSame(200, $this->apiRequest('GET', $this->contentPath($route, $imageId)));
 
     self::assertSame(1, $this->views($imageId));
+  }
+
+  /**
+   * @return iterable<string, array{string, array<string, string>, int, int}>
+   */
+  public static function partialRequests(): iterable {
+    foreach (self::contentRoutes() as $name => [$route]) {
+      yield $name . ', first bytes' => [$route, ['HTTP_RANGE' => 'bytes=0-9'], 206, 1];
+      yield $name . ', whole file as a range' => [$route, ['HTTP_RANGE' => 'bytes=0-'], 206, 1];
+      yield $name . ', ignored range' => [$route, ['HTTP_RANGE' => 'bytes=0-9,20-29'], 200, 1];
+      yield $name . ', range ignored for If-Range' => [$route, ['HTTP_RANGE' => 'bytes=10-19', 'HTTP_IF_RANGE' => '"validator"'], 200, 1];
+      yield $name . ', later bytes' => [$route, ['HTTP_RANGE' => 'bytes=10-19'], 206, 0];
+      yield $name . ', last bytes' => [$route, ['HTTP_RANGE' => 'bytes=-10'], 206, 0];
+      yield $name . ', beyond the end' => [$route, ['HTTP_RANGE' => 'bytes=999999999-'], 416, 0];
+    }
+  }
+
+  /**
+   * @param array<string, string> $headers
+   */
+  #[Test]
+  #[DataProvider('partialRequests')]
+  public function aPartialViewCountsOnlyFromTheFirstByte(string $route, array $headers, int $status, int $views): void {
+    $imageId = $this->uploadImage($this->ownerToken, true);
+
+    self::assertSame($status, $this->apiRequest('GET', $this->contentPath($route, $imageId), null, $headers));
+
+    self::assertSame($views, $this->views($imageId));
+  }
+
+  #[Test]
+  #[DataProvider('contentRoutes')]
+  public function aHeadRequestCountsNothing(string $route): void {
+    $imageId = $this->uploadImage($this->ownerToken, true);
+    $path = $this->contentPath($route, $imageId);
+
+    self::assertSame(200, $this->apiRequest('HEAD', $path));
+    self::assertSame(200, $this->apiRequest('HEAD', $path, null, ['HTTP_RANGE' => 'bytes=0-9']));
+
+    self::assertSame(0, $this->views($imageId));
   }
 
   #[Test]

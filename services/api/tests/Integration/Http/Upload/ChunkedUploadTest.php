@@ -268,7 +268,7 @@ final class ChunkedUploadTest extends HttpTestCase {
 
     self::assertSame(200, $this->apiRequest('GET', \sprintf('/api/image/%s.png', $completionData['id']), $this->authToken));
 
-    $body = (string) $this->client->getResponse()->getContent();
+    $body = (string) $this->client->getInternalResponse()->getContent();
     self::assertStringStartsWith("\x89PNG", $body);
     self::assertStringNotContainsString('Comment', $body);
     self::assertLessThan($chunkSize, \strlen($body));

@@ -43,11 +43,7 @@ final class CollectionArchiveWriterTest extends TestCase {
   #[Test]
   public function itFeedsEachPreparedFileToThePackageAndFinishesIt(): void {
     $images = $this->createStub(StoreInterface::class);
-    $images->method('stream')->willReturnCallback(static function (): FileStream {
-      $stream = fopen('php://memory', 'wb+');
-      self::assertIsResource($stream);
-      return new FileStream($stream);
-    });
+    $images->method('stream')->willReturnCallback(static fn (): FileStream => FileStream::fromString(''));
 
     $file = new ArchiveFile('1-image.jpg', 14);
     $package = $this->createMock(ArchivePackageInterface::class);

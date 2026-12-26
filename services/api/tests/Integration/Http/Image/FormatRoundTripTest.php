@@ -178,12 +178,11 @@ final class FormatRoundTripTest extends HttpTestCase {
     $this->client->request('GET', $path, [], [], ['HTTP_AUTHORIZATION' => 'Bearer ' . $this->nonOwnerToken]);
 
     $response = $this->client->getResponse();
-    $content = $response->getContent();
 
     return [
       $response->getStatusCode(),
       (string) $response->headers->get('Content-Type'),
-      $content === false ? '' : $content,
+      $this->client->getInternalResponse()->getContent(),
     ];
   }
 
@@ -194,12 +193,11 @@ final class FormatRoundTripTest extends HttpTestCase {
     $this->client->request('GET', $path, [], [], ['HTTP_AUTHORIZATION' => 'Bearer ' . $this->ownerToken]);
 
     $response = $this->client->getResponse();
-    $content = $response->getContent();
 
     return [
       $response->getStatusCode(),
       (string) $response->headers->get('Content-Type'),
-      $content === false ? '' : $content,
+      $this->client->getInternalResponse()->getContent(),
     ];
   }
 
@@ -242,7 +240,7 @@ final class FormatRoundTripTest extends HttpTestCase {
     $response = $this->client->getResponse();
     self::assertSame(200, $response->getStatusCode(), (string) $response->getContent());
 
-    $served = $this->decode((string) $response->getContent());
+    $served = $this->decode($this->client->getInternalResponse()->getContent());
     self::assertSame('jpegload_buffer', $served->get('vips-loader'), \sprintf('Served %s bytes are not jpeg.', $format));
   }
 
@@ -351,7 +349,7 @@ final class FormatRoundTripTest extends HttpTestCase {
     $acceptable = $format === 'ico' ? ['image/x-icon', 'image/vnd.microsoft.icon'] : [self::formatMimeType($format)];
     self::assertContains($contentType, $acceptable, \sprintf('Unexpected content type for %s.', $format));
 
-    $body = (string) $response->getContent();
+    $body = $this->client->getInternalResponse()->getContent();
 
     if ($format === 'svg') {
       self::assertStringContainsString('<svg', $body, 'Served SVG is no longer valid markup.');
