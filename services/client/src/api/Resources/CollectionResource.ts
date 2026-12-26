@@ -2,7 +2,6 @@ import { AbstractResource } from '@slink/api/AbstractResource';
 import {
   collection,
   collections,
-  items,
 } from '@slink/api/Response/Collection/CollectionResponse';
 import { share } from '@slink/api/Response/Share/ShareResponse';
 
@@ -45,13 +44,6 @@ export class CollectionResource extends AbstractResource {
   ): Promise<void> {
     await this.delete('/collection', {
       json: { id: collectionId, deleteImages },
-    });
-  }
-
-  public getItems(collectionId: string, cursor?: string, limit?: number) {
-    return this.get(`/collection/${collectionId}/items`, {
-      response: items,
-      query: { cursor, limit },
     });
   }
 

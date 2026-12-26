@@ -2,11 +2,14 @@ import { z } from 'zod';
 
 import { actor, date, id } from '@slink/api/Response/Common/Fields';
 import { feed } from '@slink/api/Response/Common/ListingMetadata';
-import { image } from '@slink/api/Response/Image/ImageListingResponse';
+import {
+  resource,
+  unavailable,
+} from '@slink/api/Response/Resource/ResourceResponse';
 
 const bookmark = z.object({
   id,
-  image: z.union([image, z.strictObject({ id })]),
+  resource: z.union([resource, unavailable]),
   createdAt: date,
 });
 const bookmarker = actor.extend({ bookmarkedAt: date });

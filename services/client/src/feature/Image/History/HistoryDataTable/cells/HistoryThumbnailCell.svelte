@@ -1,13 +1,13 @@
 <script lang="ts">
-  import { ImagePlaceholder } from '@slink/feature/Image';
+  import { Tile } from '@slink/feature/Resource';
   import { Link } from '@slink/ui/components/link';
 
-  import type { ImageListingItem } from '@slink/api/Response';
+  import type { ImageItem } from '@slink/api/Response';
 
   import { PreviewUrl } from '@slink/utils/url';
 
   interface Props {
-    item: ImageListingItem;
+    item: ImageItem;
   }
 
   let { item }: Props = $props();
@@ -17,20 +17,16 @@
   href="/info/{item.id}"
   class="block w-12 h-12 rounded-md overflow-hidden shrink-0"
 >
-  <ImagePlaceholder
-    src={PreviewUrl.image(item.attributes.fileName, {
+  <Tile
+    {item}
+    src={PreviewUrl.image(item.media.fileName, {
       width: 96,
       height: 96,
       crop: true,
       format: 'webp',
     })}
-    alt={item.attributes.alt}
-    metadata={item.metadata}
-    showOpenInNewTab={false}
-    showMetadata={false}
     keepAspectRatio={false}
     objectFit="cover"
-    rounded={false}
     class="h-full w-full"
   />
 </Link>

@@ -46,8 +46,8 @@ async function pauseUpdates(page: Page) {
   );
 }
 
-function isPublicImageRequest(response: Response, imageId: string): boolean {
-  return new URL(response.url()).pathname.endsWith(`/image/${imageId}/public`);
+function isMediaRequest(response: Response, imageId: string): boolean {
+  return new URL(response.url()).pathname === `/api/media/${imageId}`;
 }
 
 function collectPageErrors(page: Page): string[] {
@@ -126,7 +126,7 @@ test.describe('Notifications open post', () => {
     await provisionUser(visitor);
   });
 
-  test("falls back to explore when the owner's non-public image is opened from a notification", async ({
+  test("opens the owner's non-public image from a notification", async ({
     signIn,
   }) => {
     const { owner, imageId } = nonPublic;
@@ -134,13 +134,14 @@ test.describe('Notifications open post', () => {
     const page = await signIn(owner);
     const errors = collectPageErrors(page);
     const fetched = page.waitForResponse((response) =>
-      isPublicImageRequest(response, imageId),
+      isMediaRequest(response, imageId),
     );
 
     await openFromBookmarkNotification(page);
 
-    expect((await fetched).status()).toBe(404);
-    await expectCleanExploreFallback(page, errors);
+    expect((await fetched).status()).toBe(200);
+    await expectViewerShows(page, imageId);
+    expect(errors).toEqual([]);
   });
 
   test('opens a public image outside the first explore page', async ({
@@ -192,7 +193,7 @@ test.describe('Notifications open post', () => {
       const page = await signIn(visitor);
       const errors = collectPageErrors(page);
       const fetched = page.waitForResponse((response) =>
-        isPublicImageRequest(response, imageId),
+        isMediaRequest(response, imageId),
       );
 
       await page.goto(`/explore?post=${imageId}&comment=abc`);
@@ -207,7 +208,7 @@ test.describe('Notifications open post', () => {
     await pauseUpdates(page);
     const url = `/explore?post=${imageId}&comment=abc`;
     await page.route(
-      `/api/image/${imageId}/public`,
+      `/api/media/${imageId}`,
       (route) => route.fulfill({ status: 503, json: {} }),
       { times: 1 },
     );

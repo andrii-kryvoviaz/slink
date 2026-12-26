@@ -73,8 +73,13 @@ export class ContentApi {
     return this.ids(`/api/images/history?limit=${limit}`);
   }
 
-  publicIds(limit: number): Promise<string[]> {
-    return this.ids(`/api/images?limit=${limit}&orderBy=attributes.createdAt`);
+  async publicIds(limit: number): Promise<string[]> {
+    const listing: { data: Array<{ resource: { id: string } }> } =
+      await this.http.request(
+        'GET',
+        `/api/feeds/explore/items?type[]=image&limit=${limit}`,
+      );
+    return listing.data.map((item) => item.resource.id);
   }
 
   private async ids(path: string): Promise<string[]> {

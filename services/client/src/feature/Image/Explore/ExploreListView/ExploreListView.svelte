@@ -4,11 +4,11 @@
     AdminImageDropdown,
     CardActionsOverlay,
     ImageMetadata,
-    ImagePlaceholder,
     LicenseInfo,
     ViewCountBadge,
   } from '@slink/feature/Image';
   import MediaTrigger from '@slink/feature/Image/Trigger.svelte';
+  import { Tile } from '@slink/feature/Resource';
   import { ImageTagList } from '@slink/feature/Tag';
   import { UserAvatar } from '@slink/feature/User';
 
@@ -41,32 +41,24 @@
           <MediaTrigger {image} />
           <div class={theme.listRail()}>
             <div class={theme.frame()}>
-              <ImagePlaceholder
-                src={image.url}
-                alt={image.attributes.alt}
-                metadata={image.metadata}
-                showOpenInNewTab={false}
-                showMetadata={false}
+              <Tile
+                item={image}
                 keepAspectRatio={false}
                 objectFit="cover"
-                rounded={false}
                 class="h-full w-full transition-transform duration-300 group-hover:scale-105 motion-reduce:transform-none motion-reduce:transition-none"
               />
             </div>
 
             <div class={theme.badges()}>
-              <ViewCountBadge
-                count={image.attributes.views}
-                variant="overlay"
-              />
+              <ViewCountBadge count={image.views} variant="overlay" />
               {@render badge?.(image)}
             </div>
 
             <CardActionsOverlay
               image={{
                 id: image.id,
-                fileName: image.attributes.fileName,
-                url: image.url,
+                fileName: image.media.fileName,
+                url: image.media.url,
                 ownerId: image.owner.id,
               }}
               bookmark={{
@@ -97,9 +89,9 @@
               {/if}
             </div>
 
-            {#if image.attributes.caption?.trim()}
+            {#if image.description?.trim()}
               <p class={theme.description()}>
-                {image.attributes.caption}
+                {image.description}
               </p>
             {:else}
               <p class={theme.noDescription()}>No description</p>
@@ -107,7 +99,7 @@
 
             <ImageMetadata item={image} gap="md" showBookmarkCount={false} />
 
-            {#if image.tags?.length || (licensingEnabled && image.license)}
+            {#if image.tags?.length || (licensingEnabled && image.media.license)}
               <div class={theme.tags()}>
                 {#if image.tags?.length}
                   <StopPropagation>
@@ -122,9 +114,9 @@
                     />
                   </StopPropagation>
                 {/if}
-                {#if licensingEnabled && image.license}
+                {#if licensingEnabled && image.media.license}
                   <LicenseInfo
-                    license={image.license}
+                    license={image.media.license}
                     variant="inline"
                     size="sm"
                   />

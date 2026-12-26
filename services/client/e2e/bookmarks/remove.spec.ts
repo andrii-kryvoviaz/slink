@@ -29,7 +29,7 @@ test.describe('Bookmark removal', () => {
     const removal = page.waitForResponse(
       (response) =>
         response.request().method() === 'DELETE' &&
-        new URL(response.url()).pathname === `/api/image/${imageId}/bookmark`,
+        new URL(response.url()).pathname === `/api/media/${imageId}/bookmark`,
     );
     await button.click();
     expect((await removal).ok()).toBe(true);

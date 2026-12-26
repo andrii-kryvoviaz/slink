@@ -1,13 +1,13 @@
 <script lang="ts">
   import { Checkbox } from '@slink/ui/components/checkbox';
 
-  import type { ImageListingItem } from '@slink/api/Response';
+  import type { ImageItem } from '@slink/api/Response';
 
   import type { Selection } from '@slink/lib/state/core/selection.svelte';
 
   interface Props {
-    selection: Selection<ImageListingItem>;
-    items: ImageListingItem[];
+    selection: Selection<ImageItem>;
+    items: ImageItem[];
   }
 
   let { selection, items }: Props = $props();

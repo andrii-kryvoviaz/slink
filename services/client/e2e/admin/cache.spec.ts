@@ -90,7 +90,7 @@ test(
       expect(logout.status()).toBe(302);
       expired = true;
       await page.route(
-        `**/api/image/${publicImage}/bookmark`,
+        `**/api/media/${publicImage}/bookmark`,
         async (route) => {
           const response = await route.fetch();
           await route.fulfill({

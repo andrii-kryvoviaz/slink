@@ -1,5 +1,6 @@
 import { type Locator, type Page, expect } from '@playwright/test';
 
+import { items } from '../helpers/explore';
 import { MediaFeedPage, openers } from './MediaFeedPage';
 
 const EMPTY_STATE_HEADINGS = {
@@ -64,9 +65,12 @@ export class ExplorePage extends MediaFeedPage {
     await input.waitFor({ state: 'visible' });
 
     const responsePromise = this.page.waitForResponse(
-      (response) =>
-        response.url().includes('/api/image') &&
-        response.url().includes(encodeURIComponent(term)),
+      (response) => {
+        const url = new URL(response.url());
+        return (
+          url.pathname === items && url.searchParams.get('searchTerm') === term
+        );
+      },
       { timeout: 15000 },
     );
     await input.click();

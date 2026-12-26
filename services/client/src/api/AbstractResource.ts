@@ -9,6 +9,7 @@ type Options<S extends z.ZodType = z.ZodType> = RequestOptions & {
 };
 
 const raw = z.unknown();
+const origin = '/api';
 
 function request(client: Client, method: string) {
   function send<S extends z.ZodType>(
@@ -46,5 +47,16 @@ export abstract class AbstractResource {
     this.put = request(client, 'PUT');
     this.delete = request(client, 'DELETE');
     this.patch = request(client, 'PATCH');
+  }
+
+  protected follow<S extends z.ZodType>(
+    next: string,
+    limit: number,
+    response: S,
+  ) {
+    const [path, search] = next.slice(origin.length).split('?');
+    const query = new URLSearchParams(search);
+    query.set('limit', String(limit));
+    return this.get(`${path}?${query}`, { response });
   }
 }

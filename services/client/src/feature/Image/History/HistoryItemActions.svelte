@@ -2,7 +2,7 @@
   import { StopPropagation } from '@slink/feature/Action';
   import { HistoryActionsToolbar } from '@slink/feature/Image';
 
-  import type { ImageListingItem } from '@slink/api/Response';
+  import type { ImageItem } from '@slink/api/Response';
 
   import HistoryActionsMenu from './HistoryActionsMenu.svelte';
   import {
@@ -11,7 +11,7 @@
   } from './HistoryView.theme';
 
   interface Props {
-    item: ImageListingItem;
+    item: ImageItem;
     layout?: 'table' | 'list';
     hoverReveal?: boolean;
     selectionMode?: boolean;

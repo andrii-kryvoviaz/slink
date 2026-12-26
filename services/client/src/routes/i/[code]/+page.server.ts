@@ -3,7 +3,7 @@ import { error, redirect } from '@sveltejs/kit';
 import { crawlerDetect } from '#lib/utils/http/CrawlerDetect.js';
 import { API_URL } from '$app/env/private';
 
-import type { ImageListingItem } from '@slink/api/Response/Image/ImageListingResponse';
+import type { ResourceItem } from '@slink/api/Response/Resource/ResourceResponse';
 
 import { policies } from '@slink/lib/server/access/policies';
 
@@ -75,16 +75,17 @@ async function buildOgMeta(
   };
 
   try {
-    const metaResponse = await fetch(`${apiUrl}/image/${imageId}/public`);
+    const metaResponse = await fetch(`${apiUrl}/media/${imageId}`);
     if (metaResponse.ok) {
-      const data: ImageListingItem = await metaResponse.json();
+      const data: ResourceItem = await metaResponse.json();
+      if (data.type !== 'image') return defaults;
       return {
         ...defaults,
-        title: data.attributes.fileName || code,
-        description: data.attributes.caption || '',
-        mimeType: data.metadata.mimeType || defaults.mimeType,
-        width: data.metadata.width ? String(data.metadata.width) : '',
-        height: data.metadata.height ? String(data.metadata.height) : '',
+        title: data.media.fileName || code,
+        description: data.description || '',
+        mimeType: data.media.mimeType || defaults.mimeType,
+        width: data.media.width ? String(data.media.width) : '',
+        height: data.media.height ? String(data.media.height) : '',
       };
     }
   } catch {

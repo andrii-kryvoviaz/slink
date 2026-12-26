@@ -19,7 +19,12 @@ const timing = {
   maximum: 30_000,
 } as const;
 
-export type Change<A> = { id: string; item?: A };
+export type Change<A, E> = {
+  id: string;
+  remove?: true;
+  value?: DeepPartial<E>;
+  item?: A;
+};
 
 export type Catchup<T extends object, F, A> = (
   feed: Feed<T, F>,
@@ -27,12 +32,11 @@ export type Catchup<T extends object, F, A> = (
   context: { sync: boolean; signal: AbortSignal },
 ) => Promise<void>;
 
-export function live<
-  T extends object,
-  F,
-  E extends object,
-  A extends DeepPartial<E>,
->(topic: string, schema: ZodType<Change<A>>, catchup?: Catchup<T, F, A>) {
+export function live<T extends object, F, E extends object, A extends object>(
+  topic: string,
+  schema: ZodType<Change<A, E>>,
+  catchup?: Catchup<T, F, A>,
+) {
   return (feed: Feed<T, F>, store: Store<E>) => {
     const arrivals = new SvelteMap<string, A>();
     let sync = false;
@@ -94,16 +98,18 @@ export function live<
       retry = 0;
     };
 
-    const receive = ({ id, item }: Change<A>) => {
-      if (!item) {
+    const receive = ({ id, remove, value, item }: Change<A, E>) => {
+      if (remove) {
         arrivals.delete(id);
         feed.remove([id]);
         return;
       }
+      if (!value) return;
       if (feed.has(id)) {
-        store.patch(id, item);
+        store.patch(id, value);
         return;
       }
+      if (!item) return;
       arrivals.set(id, item);
       refresh();
     };

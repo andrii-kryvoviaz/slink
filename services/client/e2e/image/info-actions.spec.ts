@@ -177,7 +177,7 @@ test.describe('Image info page actions', () => {
     await old.click();
     await expect(page.getByText(name, { exact: true })).toBeVisible();
     const listing = await hold(
-      (url) => url.pathname === `/api/image/${next}/bookmarkers`,
+      (url) => url.pathname === `/api/media/${next}/bookmarkers`,
       'GET',
     );
 

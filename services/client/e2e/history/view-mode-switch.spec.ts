@@ -106,7 +106,7 @@ test.describe('History view mode pagination', () => {
   test('an auth refresh keeps the current History table page', async () => {
     await historyPage.useTableView();
     await historyPage.goto();
-    const release = await refresh(page, '/api/images/history');
+    const release = await refresh(page, '/api/media');
     await historyPage.goToNextTablePage();
     expect(await historyPage.tableCurrentPageNumber()).toBe(limits.pages);
     const ids = await historyPage.visibleTableImageIds();
@@ -124,7 +124,7 @@ test.describe('History view mode pagination', () => {
   test('grid and list keep the loaded rows and cursor without reloading', async () => {
     await historyPage.useGridView();
     await historyPage.goto();
-    const requests = captureListingRequests(page, '/api/images/history');
+    const requests = captureListingRequests(page, '/api/media');
     await historyPage.loadMoreButton.click();
     await expect(historyPage.gridCards).toHaveCount(uploads - 1);
     const ids = (await historyPage.visibleImageIds()).sort();

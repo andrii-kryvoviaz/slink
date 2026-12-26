@@ -22,7 +22,7 @@ test(
       const page = await context.newPage();
       const explore = new ExplorePage(page);
       const count = 7;
-      await page.route(`**/api/image/${image}/public`, async (route) => {
+      await page.route(`**/api/media/${image}`, async (route) => {
         const response = await route.fetch();
         const body: {
           data?: Record<string, unknown>;
@@ -37,7 +37,7 @@ test(
       });
       const detail = page.waitForResponse(
         (response) =>
-          new URL(response.url()).pathname === `/api/image/${image}/public` &&
+          new URL(response.url()).pathname === `/api/media/${image}` &&
           response.ok(),
         { timeout: 10000 },
       );
@@ -103,7 +103,7 @@ test('keeps the application frame when an expired session refreshes the current 
     'sessionId',
   );
   await page.route(
-    `**/api/image/${image}/bookmark`,
+    `**/api/media/${image}/bookmark`,
     async (route) => {
       const response = await route.fetch();
       await route.fulfill({

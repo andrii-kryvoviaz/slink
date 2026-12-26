@@ -4,18 +4,14 @@ import { AbstractResource } from '@slink/api/AbstractResource';
 import { failed, processed } from '@slink/api/Response/Common/Batch';
 import { id } from '@slink/api/Response/Common/Fields';
 import { details } from '@slink/api/Response/Image/ImageDetailsResponse';
-import {
-  gallery,
-  history,
-  image,
-  plain,
-} from '@slink/api/Response/Image/ImageListingResponse';
 import * as upload from '@slink/api/Response/Image/UploadResponse';
+import {
+  mediaListing,
+  resource,
+} from '@slink/api/Response/Resource/ResourceResponse';
 import { share } from '@slink/api/Response/Share/ShareResponse';
 
 import { license } from '@slink/lib/enum/License';
-
-import type { SearchFilter } from '@slink/utils/url';
 
 const deleted = z.object({ deleted: z.array(id), failed });
 const licenses = z.object({ licenses: z.array(license) });
@@ -131,17 +127,12 @@ export class ImageResource extends AbstractResource {
     });
   }
 
-  public getPublicImageById(id: string) {
-    return this.get(`/image/${id}/public`, { response: image });
+  public getMedia(id: string) {
+    return this.get(`/media/${id}`, { response: resource });
   }
 
-  public getPublicImages(
-    options: SearchFilter & { limit: number; cursor?: string },
-  ) {
-    return this.get('/images', {
-      response: gallery,
-      query: { ...options, orderBy: 'attributes.createdAt' },
-    });
+  public followMedia(next: string, limit: number) {
+    return this.follow(next, limit, mediaListing);
   }
 
   public getHistory({
@@ -155,24 +146,14 @@ export class ImageResource extends AbstractResource {
     tagIds: string[];
     requireAllTags: boolean;
   }) {
-    return this.get('/images/history', {
-      response: history,
+    return this.get('/media', {
+      response: mediaListing,
       query: {
         limit,
         cursor,
         includeTags: true,
         tagIds,
         requireAllTags: requireAllTags || undefined,
-      },
-    });
-  }
-
-  public getImagesByIds(uuids: string[], includeTags: boolean = false) {
-    return this.get('/images/by-id', {
-      response: plain,
-      query: {
-        uuid: uuids,
-        includeTags: includeTags || undefined,
       },
     });
   }

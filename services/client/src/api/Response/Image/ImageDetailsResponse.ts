@@ -1,16 +1,22 @@
 import { z } from 'zod';
 
-import { reference } from '@slink/api/Response/Common/Fields';
-import {
-  attributes,
-  dimensions,
-  embedded,
-} from '@slink/api/Response/Image/ImageListingResponse';
+import { id, reference } from '@slink/api/Response/Common/Fields';
 
 export const details = z.object({
-  ...embedded.pick({ id: true, bookmarkCount: true }).shape,
-  ...attributes.shape,
-  ...dimensions.shape,
+  id,
+  bookmarkCount: z.number(),
+  fileName: z.string(),
+  caption: z.string(),
+  alt: z.string(),
+  isPublic: z.boolean(),
+  views: z
+    .number()
+    .nullable()
+    .transform((value) => value ?? 0),
+  size: z.number(),
+  mimeType: z.string(),
+  width: z.number(),
+  height: z.number(),
   createdAt: z.string(),
   updatedAt: z.string().nullable(),
   src: z.string(),

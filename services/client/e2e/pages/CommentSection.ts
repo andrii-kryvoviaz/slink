@@ -53,7 +53,7 @@ export class CommentSection extends BasePage {
       (response) =>
         response.request().method() === 'POST' &&
         new URL(response.url()).pathname.endsWith(
-          `/image/${this.imageId}/comments`,
+          `/media/${this.imageId}/comments`,
         ),
     );
 

@@ -4,12 +4,12 @@
     AdminImageDropdown,
     CardActionsOverlay,
     DimensionsBadge,
-    ImagePlaceholder,
     LicenseInfo,
     ViewCountBadge,
   } from '@slink/feature/Image';
   import MediaTrigger from '@slink/feature/Image/Trigger.svelte';
   import { Masonry } from '@slink/feature/Layout';
+  import { Tile } from '@slink/feature/Resource';
   import { ExpandableText, FormattedDate } from '@slink/feature/Text';
   import { UserAvatar } from '@slink/feature/User';
 
@@ -41,14 +41,7 @@
       >
         <MediaTrigger {image} />
         <div class={theme.imageWrapper()}>
-          <ImagePlaceholder
-            src={image.url}
-            alt={image.attributes.alt}
-            metadata={image.metadata}
-            showMetadata={false}
-            showOpenInNewTab={false}
-            rounded={false}
-          />
+          <Tile item={image} />
 
           <div class={theme.overlay()}></div>
 
@@ -62,19 +55,19 @@
           </div>
 
           <div class={theme.badges()}>
-            <ViewCountBadge count={image.attributes.views} variant="overlay" />
+            <ViewCountBadge count={image.views} variant="overlay" />
             <DimensionsBadge
-              width={image.metadata.width}
-              height={image.metadata.height}
+              width={image.media.width}
+              height={image.media.height}
               variant="overlay"
             />
             {@render badge?.(image)}
           </div>
 
-          {#if licensingEnabled && image.license}
+          {#if licensingEnabled && image.media.license}
             <div class={theme.licenseWrapper()}>
               <LicenseInfo
-                license={image.license}
+                license={image.media.license}
                 variant="overlay"
                 size="sm"
               />
@@ -84,8 +77,8 @@
           <CardActionsOverlay
             image={{
               id: image.id,
-              fileName: image.attributes.fileName,
-              url: image.url,
+              fileName: image.media.fileName,
+              url: image.media.url,
               ownerId: image.owner.id,
             }}
             bookmark={{
@@ -103,7 +96,7 @@
                 {image.owner.displayName}
               </p>
               <div class={theme.date()}>
-                <FormattedDate date={image.attributes.createdAt.timestamp} />
+                <FormattedDate date={image.createdAt.timestamp} />
               </div>
             </div>
             {#if userIsAdmin}
@@ -113,9 +106,9 @@
             {/if}
           </div>
 
-          {#if image.attributes.caption?.trim()}
+          {#if image.description?.trim()}
             <div class={theme.description()}>
-              <ExpandableText maxLines={2} text={image.attributes.caption} />
+              <ExpandableText maxLines={2} text={image.description} />
             </div>
           {/if}
         </div>

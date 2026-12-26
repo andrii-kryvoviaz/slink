@@ -8,7 +8,6 @@
     ImageCollectionAction,
     ImageDeleteAction,
     ImageDescription,
-    ImagePlaceholder,
     ImageSizePicker,
     ImageTagAction,
     ImageVisibilityAction,
@@ -19,6 +18,7 @@
   import { getCssFilter } from '@slink/feature/Image';
   import { LicenseCard } from '@slink/feature/Image';
   import { Title } from '@slink/feature/Layout';
+  import { Tile } from '@slink/feature/Resource';
   import { ImageTagList } from '@slink/feature/Tag';
 
   import { goto } from '$app/navigation';
@@ -65,13 +65,7 @@
         class="relative transition-[filter] duration-300"
         style:filter={getCssFilter(state.selectedFilter)}
       >
-        <ImagePlaceholder
-          src={state.displayPreview}
-          alt={state.image.alt}
-          fetchpriority="high"
-          metadata={state.image}
-          showOpenInNewTab={false}
-        />
+        <Tile item={state.tile} fetchpriority="high" showMetadata rounded />
         <div
           class="absolute top-4 left-4 flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity duration-200"
         >

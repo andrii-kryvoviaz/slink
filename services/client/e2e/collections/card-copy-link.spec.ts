@@ -56,4 +56,30 @@ test.describe('Collection card copy link', () => {
       .poll(() => page.evaluate(() => navigator.clipboard.readText()))
       .toContain(shareUrl);
   });
+
+  test(
+    'creates a collection share from the collection page',
+    { tag: '@sc-1223' },
+    async ({ api, page }) => {
+      const imageId = await api.content.uploadImage({ isPublic: false });
+      const collectionId = await api.content.createCollection({
+        name: `E2E Share ${Date.now()}`,
+      });
+      await api.content.addImageToCollection(collectionId, imageId);
+      const share = page.getByTitle('Share this collection');
+      await page.goto(`/collection/${collectionId}`);
+      await live(page, share);
+
+      const shared = page.waitForResponse(
+        (response) =>
+          response.request().method() === 'POST' &&
+          new URL(response.url()).pathname ===
+            `/api/collection/${collectionId}/share`,
+      );
+      await share.click();
+      await page.getByRole('button', { name: 'Create share link' }).click();
+
+      expect((await shared).ok()).toBe(true);
+    },
+  );
 });

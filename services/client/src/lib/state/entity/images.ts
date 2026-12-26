@@ -3,10 +3,15 @@ import { ApiClient } from '@slink/api';
 import { SvelteMap, SvelteSet } from 'svelte/reactivity';
 
 import { NotFoundException } from '@slink/api/Exceptions';
-import type { CollectionResponse, ImageListingItem } from '@slink/api/Response';
+import type {
+  CollectionResponse,
+  ImageItem,
+  ResourceItem,
+} from '@slink/api/Response';
 import type { CollectionReference } from '@slink/api/Response/Collection/CollectionResponse';
 import { type Tag, tag } from '@slink/api/Response/Tag/TagResponse';
 
+import type { License } from '@slink/lib/enum/License';
 import { resource } from '@slink/lib/state/core/resource.svelte';
 import { action } from '@slink/lib/state/entity/action';
 import { Query } from '@slink/lib/state/entity/query';
@@ -15,26 +20,12 @@ import type { Change } from '@slink/lib/state/entity/writer.svelte';
 import type { Status } from '@slink/lib/state/selection';
 import { messages } from '@slink/lib/utils/i18n/messages/toast.language';
 
+import type { DeepPartial } from '@slink/utils/object/deepMerge';
 import { toast } from '@slink/utils/ui/toast-sonner.svelte';
 
-function image(value: ImageListingItem): ImageListingItem {
-  return {
-    id: value.id,
-    url: value.url,
-    owner: value.owner,
-    attributes: value.attributes,
-    metadata: value.metadata,
-    license: value.license,
-    bookmarkCount: value.bookmarkCount,
-    isBookmarked: value.isBookmarked,
-    collections: value.collections,
-    tags: value.tags,
-  };
-}
-
-type Details = Partial<Pick<ImageListingItem['attributes'], 'caption' | 'alt'>>;
+type Details = { description?: string; alt?: string };
 type Assignment = Parameters<typeof ApiClient.image.batchReassign>[0];
-type AssignmentPatch = Pick<ImageListingItem, 'tags' | 'collections'>;
+type AssignmentPatch = Pick<ResourceItem, 'tags' | 'collections'>;
 type Membership = {
   id: string;
   tags?: readonly Tag[];
@@ -56,19 +47,24 @@ function membership<Value>(
 
 type Edit = { id: string; attributes: Details; admin: boolean };
 
+function patch({ description, alt }: Details) {
+  const changes: DeepPartial<ImageItem> = {};
+  if (description !== undefined) changes.description = description;
+  if (alt !== undefined) changes.media = { alt };
+  return changes;
+}
+
 async function edit({ id, attributes, admin }: Edit) {
-  const { caption, ...rest } = attributes;
-  const details = { ...rest, description: caption };
-  if (admin) await ApiClient.image.adminUpdateDetails(id, details);
-  else await ApiClient.image.updateDetails(id, details);
+  if (admin) await ApiClient.image.adminUpdateDetails(id, attributes);
+  else await ApiClient.image.updateDetails(id, attributes);
   return {
     value: { kind: 'single' as const },
-    changes: [{ kind: 'patch' as const, id, value: { attributes } }],
+    changes: [{ kind: 'patch' as const, id, value: patch(attributes) }],
   };
 }
 
 export class Images {
-  readonly store = new Scoped(image);
+  readonly store = new Scoped<ResourceItem>();
   private readonly commands = this.store.commands;
 
   readonly details = this.commands.command(edit);
@@ -82,24 +78,20 @@ export class Images {
           {
             kind: 'patch' as const,
             id,
-            value: { attributes: { isPublic } },
+            value: { isPublic },
           },
         ],
       };
     },
   );
   readonly licensing = this.commands.command(
-    async ({
-      id,
-      value,
-    }: {
-      id: string;
-      value: NonNullable<ImageListingItem['license']>;
-    }) => {
+    async ({ id, value }: { id: string; value: License }) => {
       await ApiClient.image.updateDetails(id, { license: value.id });
       return {
         value: { kind: 'single' as const },
-        changes: [{ kind: 'patch' as const, id, value: { license: value } }],
+        changes: [
+          { kind: 'patch' as const, id, value: { media: { license: value } } },
+        ],
       };
     },
   );
@@ -147,7 +139,7 @@ export class Images {
           .catch(() => undefined);
         if (response) tags = response.data;
       }
-      const changes: Change<ImageListingItem>[] = [];
+      const changes: Change<ResourceItem>[] = [];
       if (tags !== undefined)
         changes.push({ kind: 'patch', id, value: { tags } });
       return { value: { kind: 'single' as const }, changes };
@@ -179,7 +171,7 @@ export class Images {
           .catch(() => undefined);
         if (detail) collections = detail.collections;
       }
-      const changes: Change<ImageListingItem>[] = [];
+      const changes: Change<ResourceItem>[] = [];
       if (collections !== undefined)
         changes.push({ kind: 'patch', id, value: { collections } });
       return { value: { kind: 'single' as const }, changes };
@@ -203,11 +195,11 @@ export class Images {
     const keys = [...ids];
     return this.commands.run(keys, async () => {
       const value = await ApiClient.feed.expose(keys, visible);
-      const changes: Change<ImageListingItem>[] = [
+      const changes: Change<ResourceItem>[] = [
         ...value.processed.map((id) => ({
           kind: 'patch' as const,
           id,
-          value: { attributes: { isPublic: visible } },
+          value: { isPublic: visible },
         })),
         ...value.failed.map(({ id }) => ({ kind: 'remove' as const, id })),
       ];
@@ -218,7 +210,7 @@ export class Images {
     const keys = [...ids];
     return this.commands.run(keys, async () => {
       const value = await ApiClient.image.batchRemove(keys, preserve);
-      const changes: Change<ImageListingItem>[] = value.deleted.map((id) => ({
+      const changes: Change<ResourceItem>[] = value.deleted.map((id) => ({
         kind: 'remove',
         id,
       }));
@@ -249,7 +241,7 @@ export class Images {
           patches.set(row.id, patch);
         }
         const value = await ApiClient.image.batchReassign(payload);
-        const changes: Change<ImageListingItem>[] = value.processed.flatMap(
+        const changes: Change<ResourceItem>[] = value.processed.flatMap(
           (id) => {
             const value = patches.get(id);
             if (value) return [{ kind: 'patch', id, value }];
@@ -301,8 +293,12 @@ export class Images {
     const read = () => this.store.snapshot(id());
     const pending = () => this.pending(id());
     const error = () => this.commands.error(id());
-    const visibility = () => this.store.edit(id())?.attributes?.isPublic;
-    const license = () => this.store.edit(id())?.license?.id;
+    const visibility = () => this.store.edit(id())?.isPublic;
+    const license = () => {
+      const facts = this.store.edit(id());
+      if (facts && 'media' in facts) return facts.media?.license?.id;
+      return undefined;
+    };
     const removal = (admin: boolean) =>
       bind(
         this.removal,
@@ -402,10 +398,7 @@ export class Images {
         () => toast.error(messages.image.failedToUpdateVisibility),
       ),
       remove: removal(false),
-      license: bind(
-        this.licensing,
-        (value: NonNullable<ImageListingItem['license']>) => ({ value }),
-      ),
+      license: bind(this.licensing, (value: License) => ({ value })),
       admin: {
         remove: removal(true),
       },

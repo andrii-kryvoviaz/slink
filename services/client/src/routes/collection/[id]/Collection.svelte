@@ -7,7 +7,6 @@
   import {
     CardActionsOverlay,
     DimensionsBadge,
-    ImagePlaceholder,
     LicenseInfo,
     PostViewer,
     ViewCountBadge,
@@ -19,6 +18,7 @@
   import MediaTrigger from '@slink/feature/Image/Trigger.svelte';
   import { EmptyState, GhostGrid, Masonry, Title } from '@slink/feature/Layout';
   import { ExploreSkeleton } from '@slink/feature/Layout';
+  import { Tile } from '@slink/feature/Resource';
   import * as Share from '@slink/feature/Share';
   import { Share as Sharing } from '@slink/feature/Share/State/State.svelte';
   import {
@@ -42,7 +42,7 @@
   import { Collection } from '@slink/lib/state/feed/collection.svelte';
   import * as listings from '@slink/lib/state/feed/listings';
 
-  import { PreviewUrl, routes } from '@slink/utils/url';
+  import { routes } from '@slink/utils/url';
 
   import type { PageProps } from './$types';
 
@@ -55,6 +55,7 @@
   const state = new Collection(data, feed);
   const collection = $derived(state.current);
   const isOwner = $derived(account.is(collection?.userId));
+  const tiles = $derived(feed.items.filter(({ resource }) => resource));
   const hasMedia = $derived(feed.pages.total > 0);
 
   const collections = use(Collections);
@@ -84,7 +85,11 @@
   </div>
 {/snippet}
 
-<Feed.Viewer {feed} media={(row) => row.item} unavailable={state.unavailable}>
+<Feed.Viewer
+  {feed}
+  media={(row) => row.resource}
+  unavailable={state.unavailable}
+>
   {#if state.unavailable}
     <Title name="Collection" />
     <main class="min-h-full">
@@ -327,10 +332,10 @@
             </div>
           {/snippet}
           <div class="contents" inert={feed.replacing}>
-            <Masonry items={feed.items}>
+            <Masonry items={tiles}>
               {#snippet itemTemplate(item)}
-                {#if item.item}
-                  {@const image = item.item}
+                {#if item.resource?.type === 'image'}
+                  {@const image = item.resource}
                   <div
                     in:fly={{
                       y: 20,
@@ -345,18 +350,7 @@
                   >
                     <MediaTrigger {image} />
                     <div class="relative">
-                      <ImagePlaceholder
-                        src={item.url ??
-                          PreviewUrl.image(image.attributes.fileName, {
-                            width: 400,
-                            format: 'webp',
-                          })}
-                        alt={image.attributes.alt}
-                        metadata={image.metadata}
-                        showMetadata={false}
-                        showOpenInNewTab={false}
-                        rounded={false}
-                      />
+                      <Tile item={image} />
 
                       <div
                         class="absolute inset-0 bg-linear-to-t from-scrim/60 via-scrim/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-200"
@@ -378,21 +372,18 @@
                       <div
                         class="absolute bottom-2 left-2 flex items-center gap-1.5"
                       >
-                        <ViewCountBadge
-                          count={image.attributes.views}
-                          variant="overlay"
-                        />
+                        <ViewCountBadge count={image.views} variant="overlay" />
                         <DimensionsBadge
-                          width={image.metadata.width}
-                          height={image.metadata.height}
+                          width={image.media.width}
+                          height={image.media.height}
                           variant="overlay"
                         />
                       </div>
 
-                      {#if !isOwner && features.licensing && image.license}
+                      {#if !isOwner && features.licensing && image.media.license}
                         <div class="absolute bottom-2 right-2 z-20">
                           <LicenseInfo
-                            license={image.license}
+                            license={image.media.license}
                             variant="overlay"
                             size="sm"
                           />
@@ -402,9 +393,8 @@
                       <CardActionsOverlay
                         image={{
                           id: image.id,
-                          fileName: image.attributes.fileName,
-                          url:
-                            item.url ?? `/image/${image.attributes.fileName}`,
+                          fileName: image.media.fileName,
+                          url: image.media.url,
                           ownerId: image.owner.id,
                         }}
                       />
@@ -420,28 +410,26 @@
                             {image.owner.displayName}
                           </p>
                           <div class="text-xs text-foreground-muted mt-0.5">
-                            <FormattedDate
-                              date={image.attributes.createdAt.timestamp}
-                            />
+                            <FormattedDate date={image.createdAt.timestamp} />
                           </div>
                         </div>
                         {#if isOwner}
                           <div class="relative z-20">
                             <CollectionItemDropdown
-                              loading={state.removing.has(item.itemId)}
-                              onRemove={() => state.remove(item.itemId)}
+                              loading={state.removing.has(image.id)}
+                              onRemove={() => state.remove(image.id)}
                             />
                           </div>
                         {/if}
                       </div>
 
-                      {#if image.attributes.caption?.trim()}
+                      {#if image.description?.trim()}
                         <div
                           class="relative z-20 mt-3 text-sm text-foreground-muted leading-relaxed"
                         >
                           <ExpandableText
                             maxLines={2}
-                            text={image.attributes.caption}
+                            text={image.description}
                           />
                         </div>
                       {/if}

@@ -1,39 +1,51 @@
 import type {
   BookmarkItem,
-  CollectionItem,
-  ImageListingItem,
-  PublicImage,
+  FeedItem,
+  ImageItem,
+  ResourceItem,
 } from '@slink/api/Response';
+import { isResource } from '@slink/api/Response/Resource/ResourceResponse';
 
 import type { Projection } from './binding';
 
 type Shapes = {
-  explore: PublicImage;
+  explore: FeedItem;
   bookmarks: BookmarkItem;
-  collection: CollectionItem;
+  collection: FeedItem;
+  history: ImageItem;
+};
+
+const placed: Projection<FeedItem, ResourceItem> = {
+  read: ({ resource }) => {
+    if (resource) return { kind: 'full', value: resource };
+  },
+  write: (resource, row) => {
+    if (row.resource) return { ...row, resource };
+    return row;
+  },
 };
 
 export const adapters: {
-  [Key in keyof Shapes]: Projection<Shapes[Key], ImageListingItem>;
+  [Key in keyof Shapes]: Projection<Shapes[Key], ResourceItem>;
 } = {
   explore: {
-    read: (image) => ({ kind: 'full', value: image }),
-    write: (image, row) => ({ ...image, position: row.position }),
-    keep: (image) => image.attributes?.isPublic !== false,
+    ...placed,
+    keep: (resource) => resource.isPublic !== false,
   },
   bookmarks: {
-    read: ({ image }) => {
-      if ('url' in image) return { kind: 'full', value: image };
+    read: ({ resource }) => {
+      if (isResource(resource)) return { kind: 'full', value: resource };
       return { kind: 'partial', value: { isBookmarked: true } };
     },
-    write: (image, row) => ({ ...row, image }),
-    keep: (image) => image.isBookmarked !== false,
+    write: (resource, row) => ({ ...row, resource }),
+    keep: (resource) => resource.isBookmarked !== false,
   },
-  collection: {
-    read: ({ item }) => {
-      if (item && 'attributes' in item && item.url)
-        return { kind: 'full', value: item };
+  collection: placed,
+  history: {
+    read: (image) => ({ kind: 'full', value: image }),
+    write: (resource, row) => {
+      if (resource.type === 'image') return resource;
+      return row;
     },
-    write: (item, row) => ({ ...row, item }),
   },
 };

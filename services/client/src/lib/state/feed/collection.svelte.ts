@@ -1,4 +1,4 @@
-import type { CollectionItem, CollectionResponse } from '@slink/api/Response';
+import type { CollectionResponse, FeedItem } from '@slink/api/Response';
 
 import { signal, use } from '@slink/lib/state';
 import { unavailable } from '@slink/lib/state/core/access';
@@ -16,7 +16,7 @@ import { Query } from '@slink/lib/state/entity/query';
 import { printErrorsAsToastMessage } from '@slink/utils/ui/printErrorsAsToastMessage';
 
 export type Input = Initial<
-  CollectionItem,
+  FeedItem,
   { collectionId: string; collection: CollectionResponse | null }
 >;
 
@@ -24,7 +24,7 @@ type Field = 'name' | 'description';
 
 export class Collection {
   private readonly id: string;
-  private readonly feed: Feed<CollectionItem, string>;
+  private readonly feed: Feed<FeedItem, string>;
   private readonly details: Read<CollectionResponse>;
 
   private readonly shared = use(Collections);
@@ -38,7 +38,7 @@ export class Collection {
   private readonly drop = mutation(async ({ id: itemId }: { id: string }) => {
     const row = this.feed.get(itemId);
     const collection = this.current;
-    if (row?.itemType === 'image' && collection)
+    if (row?.resource?.type === 'image' && collection)
       await this.images.collection(itemId, collection, false);
     else await this.shared.detach(this.id, itemId);
   }).pipe(
@@ -59,7 +59,7 @@ export class Collection {
 
   readonly status = $derived.by(() => all([this.details, ...this.feed.shown]));
 
-  constructor(data: Input, feed: Feed<CollectionItem, string>) {
+  constructor(data: Input, feed: Feed<FeedItem, string>) {
     this.id = data.collectionId;
     this.feed = feed;
     this.query = new Query(this.shared, () => this.id);

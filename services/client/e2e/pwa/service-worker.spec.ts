@@ -1,5 +1,6 @@
 import { expect, test } from '../fixtures/auth.fixture';
 import { ServiceWorkerProbe } from '../helpers/ServiceWorkerProbe';
+import { items } from '../helpers/explore';
 
 const ASSET_CACHE = /^slink-assets-/;
 
@@ -89,7 +90,7 @@ test.describe('Service worker for signed-in users', () => {
       const url = new URL(response.url());
       return (
         response.request().method() === 'GET' &&
-        url.pathname === '/api/images' &&
+        url.pathname === items &&
         url.searchParams.get('searchTerm') === term
       );
     });

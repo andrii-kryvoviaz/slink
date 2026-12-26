@@ -110,7 +110,7 @@ test.describe('Explore view mode', () => {
     await expect(explorePage.listRows).toHaveCount(limits.page + 1);
     const ids = await explorePage.rowIds();
 
-    const listings = captureListingRequests(page, '/api/images');
+    const listings = captureListingRequests(page);
     await explorePage.switchViewMode('Grid');
     await expect(explorePage.listRows).toHaveCount(0);
     await expect(explorePage.cardFor(ids[limits.page])).toBeVisible();

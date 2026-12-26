@@ -21,7 +21,12 @@
   import Icon from '@iconify/svelte';
   import { fade } from 'svelte/transition';
 
-  import type { BookmarkItem, ImageListingItem } from '@slink/api/Response';
+  import type {
+    BookmarkItem,
+    ImageItem,
+    ResourceItem,
+  } from '@slink/api/Response';
+  import { isResource } from '@slink/api/Response/Resource/ResourceResponse';
 
   import { features, supportedViewModes } from '@slink/lib/settings';
   import { use } from '@slink/lib/state';
@@ -34,9 +39,9 @@
 
   const { feed } = listings.bookmarks.open(data);
   const commands = use(Bookmarks);
-  const items = $derived(feed.items.map(({ image }) => image));
-  function media({ image }: BookmarkItem) {
-    if ('url' in image) return image;
+  const items = $derived(feed.items.map(({ resource }) => resource));
+  function media({ resource }: BookmarkItem) {
+    if (isResource(resource)) return resource;
   }
 
   function remove(id: string) {
@@ -46,14 +51,14 @@
 
 <Title name="Bookmarks" />
 
-{#snippet savedBadge(image: ImageListingItem)}
+{#snippet savedBadge(image: ImageItem)}
   {@const savedAt = feed.get(image.id)?.createdAt.timestamp}
   {#if savedAt}
     <SavedDateBadge date={savedAt} variant="overlay" />
   {/if}
 {/snippet}
 
-{#snippet unavailableCard(image: Pick<ImageListingItem, 'id'>)}
+{#snippet unavailableCard(image: Pick<ResourceItem, 'id'>)}
   <Card class="break-inside-avoid p-8 text-center">
     <Icon icon="ph:image-broken" class="w-12 h-12 mx-auto text-ring mb-3" />
     <p class="text-foreground-muted text-sm">Image no longer available</p>

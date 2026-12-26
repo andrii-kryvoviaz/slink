@@ -1,13 +1,13 @@
 import { cva } from 'class-variance-authority';
 import { tv } from 'tailwind-variants';
 
-import type { ImageListingItem } from '@slink/api/Response';
+import type { ImageItem } from '@slink/api/Response';
 
-export function createActionBarImage(item: ImageListingItem) {
+export function createActionBarImage(item: ImageItem) {
   return {
     id: item.id,
-    fileName: item.attributes.fileName,
-    isPublic: item.attributes.isPublic,
+    fileName: item.media.fileName,
+    isPublic: item.isPublic,
     collectionIds: item.collections?.map((c) => c.id),
     collections: item.collections,
     tagIds: item.tags?.map((t) => t.id),

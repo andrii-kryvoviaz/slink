@@ -1,5 +1,7 @@
 import { type Page, type Route, expect } from '@playwright/test';
 
+import { items } from './explore';
+
 type UrlFilter = (url: URL) => boolean;
 
 const anyPage: UrlFilter = () => true;
@@ -18,15 +20,12 @@ function captureGets(page: Page, pathname: string, accepts: UrlFilter) {
   return urls;
 }
 
-export function captureListingRequests(
-  page: Page,
-  pathname = '/api/images',
-): string[] {
+export function captureListingRequests(page: Page, pathname = items): string[] {
   return captureGets(page, pathname, anyPage);
 }
 
 export function captureFeedLoads(page: Page): string[] {
-  return captureGets(page, '/api/images', firstPage);
+  return captureGets(page, items, firstPage);
 }
 
 export async function refresh(page: Page, listing: string) {

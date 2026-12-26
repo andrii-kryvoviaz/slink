@@ -74,7 +74,7 @@ test.describe(
 
       let omitted = false;
       await page.route(
-        (url) => url.pathname === '/api/images/history',
+        (url) => url.pathname === '/api/media',
         async (route) => {
           const response = await route.fetch();
           const body: { data: { id: string; collections?: unknown[] }[] } =

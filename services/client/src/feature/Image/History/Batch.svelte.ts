@@ -4,7 +4,7 @@ import { toast } from '#lib/utils/ui/toast-sonner.svelte.js';
 import { routes } from '#lib/utils/url/routes/index.js';
 
 import type { Tag } from '@slink/api/Resources/TagResource';
-import type { ImageListingItem } from '@slink/api/Response';
+import type { ImageItem } from '@slink/api/Response';
 import type { CollectionResponse } from '@slink/api/Response';
 
 import { use } from '@slink/lib/state';
@@ -81,7 +81,7 @@ export class Batch {
 
   readonly changes;
 
-  constructor(private readonly _selection: Selection<ImageListingItem>) {
+  constructor(private readonly _selection: Selection<ImageItem>) {
     this.changes = {
       tags: new Draft<Tag>(
         () => ({
@@ -201,7 +201,7 @@ export class Batch {
 
   download = () => {
     for (const {
-      attributes: { fileName },
+      media: { fileName },
     } of this.selectedItems) {
       downloadByLink(routes.image.view(fileName, { absolute: true }), fileName);
     }

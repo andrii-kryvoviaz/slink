@@ -126,6 +126,60 @@ test.describe('Image alt text', () => {
     await expect(preview(alt)).toBeVisible();
   });
 
+  test(
+    'saving one text field on the info page keeps the other',
+    { tag: '@sc-1223' },
+    async ({ api, page, imageInfoPage }) => {
+      const suffix = stamp();
+      const description = `Fog over the harbour ${suffix}`;
+      const alt = `Harbour wall in fog ${suffix}`;
+      const text = page.getByText(description, { exact: true }).first();
+      const preview = page.getByRole('img', { name: alt, exact: true });
+
+      await imageInfoPage.goto(await api.content.uploadImage());
+      await imageInfoPage.saveDescription(description);
+      await expect(text).toBeVisible();
+      await imageInfoPage.saveAlt(alt);
+      await expect(preview).toBeVisible();
+      await expect(text).toBeVisible();
+
+      const captioned = await api.content.uploadImage();
+      await api.content.updateImage(captioned, { alt });
+      await imageInfoPage.goto(captioned);
+      await expect(preview).toBeVisible();
+      await imageInfoPage.saveDescription(description);
+      await expect(text).toBeVisible();
+      await expect(preview).toBeVisible();
+    },
+  );
+
+  test(
+    'info hero shows the large preview with its dimensions and no new tab link',
+    { tag: '@sc-1223' },
+    async ({ api, page, imageInfoPage }) => {
+      const imageId = await api.content.uploadImage();
+      const { data } = await api.content.getImage(imageId);
+      const { width, height } = (
+        data as { data: { width: number; height: number } }
+      ).data;
+
+      await imageInfoPage.goto(imageId);
+      const hero = page.locator('main img[fetchpriority="high"]');
+      await expect(hero).toHaveCount(1);
+      await expect(hero).toHaveAttribute(
+        'src',
+        new RegExp(`${imageId}.*width=1600`),
+      );
+      await expect(
+        page.getByText(`${width}×${height}`, { exact: true }).first(),
+      ).toBeVisible();
+      await expect(page.locator('main a[target="_blank"] img')).toHaveCount(0);
+      await expect(
+        page.locator(`main a[target="_blank"][href*="${imageId}"]`),
+      ).toHaveCount(0);
+    },
+  );
+
   for (const field of ['alt', 'description'] as const) {
     test(`markup saved as ${field} is shown as text and never rendered`, async ({
       api,

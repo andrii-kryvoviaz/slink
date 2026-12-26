@@ -1,17 +1,18 @@
-import type { PublicImage } from '@slink/api/Response';
+import type { FeedItem } from '@slink/api/Response';
+import { key } from '@slink/api/Response/Feed/FeedResponse';
 
 import type { Listing } from '@slink/lib/state/core/feed/Feed.svelte';
 import type { Query } from '@slink/lib/state/core/feed/paging';
 
 export type Batch = Readonly<{
-  rows: readonly PublicImage[];
-  arrivals: ReadonlyMap<string, PublicImage>;
+  rows: readonly FeedItem[];
+  arrivals: ReadonlyMap<string, FeedItem>;
   size: number;
   sync: boolean;
   more: boolean;
 }>;
 
-export type Snapshot = Listing<PublicImage> & {
+export type Snapshot = Listing<FeedItem> & {
   kind: 'prepend' | 'window' | 'trimmed';
 };
 
@@ -19,9 +20,7 @@ const limits = { catchup: 96 } as const;
 
 export async function read(
   { rows, arrivals, size, sync, more }: Batch,
-  list: (
-    query: Pick<Query, 'limit' | 'cursor'>,
-  ) => Promise<Listing<PublicImage>>,
+  list: (query: Pick<Query, 'limit' | 'cursor'>) => Promise<Listing<FeedItem>>,
   signal: AbortSignal,
   has: (id: string) => boolean,
 ): Promise<Snapshot | undefined> {
@@ -59,39 +58,37 @@ export async function read(
 }
 
 function prefix(
-  head: PublicImage[],
-  first: PublicImage | undefined,
-  arrivals: ReadonlyMap<string, PublicImage>,
+  head: FeedItem[],
+  first: FeedItem | undefined,
+  arrivals: ReadonlyMap<string, FeedItem>,
 ) {
-  if (!first || head[arrivals.size]?.id !== first.id) return;
+  const last = head[arrivals.size];
+  if (!first || !last || key(last) !== key(first)) return;
   const added = head.slice(0, arrivals.size);
-  if (added.every((image) => arrivals.has(image.id))) return added;
+  if (added.every((row) => arrivals.has(key(row)))) return added;
 }
 
 function covered(
-  tail: PublicImage | undefined,
-  last: PublicImage | undefined,
+  tail: FeedItem | undefined,
+  last: FeedItem | undefined,
   more: boolean,
 ) {
   return !tail || !last || (more && last.position <= tail.position);
 }
 
-function edge(
-  rows: PublicImage[],
-  tail: PublicImage | undefined,
-  loaded: number,
-) {
-  const end = rows.findIndex((image) => image.id === tail?.id) + 1;
+function edge(rows: FeedItem[], tail: FeedItem | undefined, loaded: number) {
+  if (!tail) return;
+  const end = rows.findIndex((row) => key(row) === key(tail)) + 1;
   if (end >= loaded && end < rows.length) return end;
 }
 
 function extension(
   loaded: number,
-  head: PublicImage[],
-  arrivals: ReadonlyMap<string, PublicImage>,
+  head: FeedItem[],
+  arrivals: ReadonlyMap<string, FeedItem>,
   has: (id: string) => boolean,
 ) {
   const added = new Set(arrivals.keys());
-  for (const image of head) if (!has(image.id)) added.add(image.id);
+  for (const row of head) if (!has(key(row))) added.add(key(row));
   return Math.max(1, loaded + added.size - head.length);
 }

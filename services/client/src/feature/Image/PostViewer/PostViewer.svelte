@@ -63,8 +63,10 @@
 </script>
 
 <svelte:head>
-  {#each viewer.adjacent as image (image.id)}
-    <link rel="preload" as="image" href={image.url} />
+  {#each viewer.adjacent as item (item.id)}
+    {#if item.type === 'image'}
+      <link rel="preload" as="image" href={item.media.url} />
+    {/if}
   {/each}
 </svelte:head>
 

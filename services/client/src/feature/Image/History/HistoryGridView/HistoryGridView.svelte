@@ -2,11 +2,11 @@
   import { StopPropagation } from '@slink/feature/Action';
   import {
     HistoryActionsToolbar,
-    ImagePlaceholder,
     ViewCountBadge,
     VisibilityBadge,
   } from '@slink/feature/Image';
   import { Masonry } from '@slink/feature/Layout';
+  import { Tile } from '@slink/feature/Resource';
   import { SelectableCard } from '@slink/ui/components/card';
   import { SelectionCheckbox } from '@slink/ui/components/checkbox';
   import { Link } from '@slink/ui/components/link';
@@ -49,27 +49,19 @@
           labels={{ select: 'Select image', deselect: 'Deselect image' }}
         />
         <div class="block overflow-hidden">
-          <ImagePlaceholder
-            src={PreviewUrl.image(item.attributes.fileName, {
+          <Tile
+            {item}
+            src={PreviewUrl.image(item.media.fileName, {
               width: 400,
               format: 'webp',
             })}
-            alt={item.attributes.alt}
-            metadata={item.metadata}
-            showMetadata={false}
-            showOpenInNewTab={false}
-            rounded={false}
             class="transition-transform duration-300 group-hover:scale-105 motion-reduce:transform-none motion-reduce:transition-none"
           />
         </div>
 
         <div class="absolute bottom-2 left-2 flex items-center gap-1.5">
-          <VisibilityBadge
-            isPublic={item.attributes.isPublic}
-            variant="overlay"
-            compact
-          />
-          <ViewCountBadge count={item.attributes.views} variant="overlay" />
+          <VisibilityBadge isPublic={item.isPublic} variant="overlay" compact />
+          <ViewCountBadge count={item.views} variant="overlay" />
         </div>
 
         <StopPropagation>
@@ -87,9 +79,9 @@
         <Link
           href={`/info/${item.id}`}
           class="font-mono text-xs font-medium text-foreground hover:text-accent transition-colors truncate block"
-          title={item.attributes.fileName}
+          title={item.media.fileName}
         >
-          {item.attributes.fileName}
+          {item.media.fileName}
         </Link>
 
         <ImageMetadata {item} gap="sm" />

@@ -5,14 +5,14 @@
   import { bytesToSize } from '#lib/utils/bytesConverter.js';
   import { plural } from '#lib/utils/i18n/index.js';
 
-  import type { ImageListingItem } from '@slink/api/Response';
+  import type { ImageItem } from '@slink/api/Response';
 
   import { metadataContainerTheme } from './ImageMetadata.theme';
 
   type Gap = 'sm' | 'md';
 
   interface Props {
-    item: ImageListingItem;
+    item: ImageItem;
     gap?: Gap;
     showBookmarkCount?: boolean;
   }
@@ -22,12 +22,12 @@
 
 <div class={metadataContainerTheme({ gap })}>
   <span class="font-semibold text-foreground-muted">
-    {formatMimeType(item.metadata.mimeType)}
+    {formatMimeType(item.media.mimeType)}
   </span>
-  <span>{item.metadata.width}×{item.metadata.height}</span>
-  <span>{bytesToSize(item.metadata.size)}</span>
+  <span>{item.media.width}×{item.media.height}</span>
+  <span>{bytesToSize(item.media.size)}</span>
   {#if showBookmarkCount && item.bookmarkCount > 0}
     <span>{plural(item.bookmarkCount, ['# bookmark', '# bookmarks'])}</span>
   {/if}
-  <FormattedDate date={item.attributes.createdAt.timestamp} />
+  <FormattedDate date={item.createdAt.timestamp} />
 </div>

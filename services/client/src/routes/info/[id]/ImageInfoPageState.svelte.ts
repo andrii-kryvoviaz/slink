@@ -1,7 +1,7 @@
 import type { ImageFilter, ImageParams } from '@slink/feature/Image';
 
 import type { Tag } from '@slink/api/Resources/TagResource';
-import type { ImageListingItem } from '@slink/api/Response';
+import type { ImageItem, ResourceItem } from '@slink/api/Response';
 import type { CollectionReference } from '@slink/api/Response/Collection/CollectionResponse';
 
 import { use } from '@slink/lib/state';
@@ -27,7 +27,7 @@ type ActionBarImage = {
   tags: Tag[];
 };
 
-type Text = { field: 'caption' | 'alt'; value: string };
+type Text = { field: 'description' | 'alt'; value: string };
 
 export interface ImageInfoPageConfig {
   getData: () => PageData;
@@ -50,7 +50,7 @@ const buildActionBarImage = (
 export class ImageInfoPageState {
   private readonly _config: ImageInfoPageConfig;
   private readonly _images = use(Images);
-  private readonly _query: Query<ImageListingItem>;
+  private readonly _query: Query<ResourceItem>;
 
   private _image: ImageData = $derived.by(() => this._config.getData().image);
   private readonly _imageTags: Tag[] = $derived.by(
@@ -118,20 +118,20 @@ export class ImageInfoPageState {
   get image(): ImageData {
     const snapshot = this._query.store.snapshot(this._image.id);
     const facts = snapshot ?? this._query.store.edit(this._image.id);
-    const attributes = facts?.attributes;
+    const alt = facts && 'media' in facts ? facts.media?.alt : undefined;
     if (snapshot) {
       return {
         ...this._image,
-        caption: attributes?.caption ?? '',
-        alt: attributes?.alt ?? '',
-        isPublic: snapshot.attributes.isPublic,
+        caption: facts?.description ?? '',
+        alt: alt ?? '',
+        isPublic: snapshot.isPublic,
       };
     }
     return {
       ...this._image,
-      caption: attributes?.caption ?? this._image.caption,
-      alt: attributes?.alt ?? this._image.alt,
-      isPublic: attributes?.isPublic ?? this._image.isPublic,
+      caption: facts?.description ?? this._image.caption,
+      alt: alt ?? this._image.alt,
+      isPublic: facts?.isPublic ?? this._image.isPublic,
     };
   }
 
@@ -139,19 +139,22 @@ export class ImageInfoPageState {
     this._query.merge(data.image.id, {
       tags: data.imageTags ?? [],
       collections: data.image.collections ?? [],
-      attributes: {
-        caption: data.image.caption,
-        alt: data.image.alt,
-        isPublic: data.image.isPublic,
-      },
+      description: data.image.caption,
+      media: { alt: data.image.alt },
+      isPublic: data.image.isPublic,
     });
   }
 
-  get displayPreview(): string {
-    return PreviewUrl.image(this._image.fileName, {
+  get tile(): Pick<ImageItem, 'type' | 'media'> {
+    const { fileName, alt, mimeType, width, height, size } = this.image;
+    const url = PreviewUrl.image(fileName, {
       width: 1600,
       format: 'webp',
     });
+    return {
+      type: 'image',
+      media: { url, fileName, alt, mimeType, width, height, size },
+    };
   }
 
   get thumbnailPreview(): string {
@@ -182,7 +185,7 @@ export class ImageInfoPageState {
   }
 
   get descriptionIsLoading(): boolean {
-    return this.text.has('caption');
+    return this.text.has('description');
   }
 
   get altIsLoading(): boolean {
@@ -198,7 +201,7 @@ export class ImageInfoPageState {
   };
 
   handleSaveDescription = async (value: string): Promise<void> => {
-    await this.text({ field: 'caption', value }).catch(() => {});
+    await this.text({ field: 'description', value }).catch(() => {});
   };
 
   handleSaveAlt = async (value: string): Promise<void> => {
