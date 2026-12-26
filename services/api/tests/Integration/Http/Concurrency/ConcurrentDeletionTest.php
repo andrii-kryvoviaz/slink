@@ -137,7 +137,7 @@ final class ConcurrentDeletionTest extends ConcurrentRequestTestCase {
       'POST',
       '/api/media',
       ['collectionIds' => [$collectionId]],
-      ['image' => $this->sampleImage()],
+      ['file' => $this->sampleImage()],
       ['HTTP_AUTHORIZATION' => 'Bearer ' . $this->ownerToken],
     );
 

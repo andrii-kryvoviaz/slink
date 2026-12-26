@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace Tests\Unit\Slink\Image\Application\Command\UploadImage;
+namespace Tests\Unit\Slink\Media\Application\Command\UploadMedia;
 
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\MockObject\Exception;
 use PHPUnit\Framework\TestCase;
-use Slink\Image\Application\Command\UploadImage\UploadImageCommand;
-use Slink\Image\Application\Command\UploadImage\UploadImageHandler;
-use Slink\Image\Application\Command\UploadImage\UploadImageResult;
+use Slink\Media\Application\Command\UploadMedia\UploadMediaCommand;
+use Slink\Media\Application\Command\UploadMedia\UploadMediaHandler;
+use Slink\Media\Application\Command\UploadMedia\UploadMediaResult;
 use Slink\Media\Application\Service\Upload\UploadContext;
 use Slink\Media\Application\Service\Upload\UploadPipeline;
 use Slink\Resource\Domain\Enum\ResourceType;
@@ -19,7 +19,7 @@ use Slink\Shared\Domain\ValueObject\ID;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\HttpFoundation\File\File;
 
-class UploadImageHandlerTest extends TestCase {
+class UploadMediaHandlerTest extends TestCase {
   private const string PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
 
   private string $folder;
@@ -51,8 +51,8 @@ class UploadImageHandlerTest extends TestCase {
     $imageId = ID::generate();
     $userId = ID::generate();
 
-    $command = $this->createStub(UploadImageCommand::class);
-    $command->method('getImageFile')->willReturn($file);
+    $command = $this->createStub(UploadMediaCommand::class);
+    $command->method('getFile')->willReturn($file);
     $command->method('getId')->willReturn($imageId);
     $command->method('isPublic')->willReturn(true);
     $command->method('getDescription')->willReturn('A description');
@@ -76,11 +76,11 @@ class UploadImageHandlerTest extends TestCase {
       }))
       ->willReturn($resolvedContext);
 
-    $handler = new UploadImageHandler($pipeline);
+    $handler = new UploadMediaHandler($pipeline);
 
     $result = $handler($command, $userId->toString());
 
-    $this->assertInstanceOf(UploadImageResult::class, $result);
+    $this->assertInstanceOf(UploadMediaResult::class, $result);
     $this->assertSame('resolved.webp', $result->getFileName());
   }
 
@@ -93,8 +93,8 @@ class UploadImageHandlerTest extends TestCase {
 
     $file = $this->picture();
 
-    $command = $this->createStub(UploadImageCommand::class);
-    $command->method('getImageFile')->willReturn($file);
+    $command = $this->createStub(UploadMediaCommand::class);
+    $command->method('getFile')->willReturn($file);
     $command->method('getId')->willReturn(ID::generate());
     $command->method('isPublic')->willReturn(false);
     $command->method('getDescription')->willReturn('');
@@ -109,7 +109,7 @@ class UploadImageHandlerTest extends TestCase {
       ->with($this->callback(static fn(UploadContext $context): bool => $context->userId() === null))
       ->willReturn($resolvedContext);
 
-    $handler = new UploadImageHandler($pipeline);
+    $handler = new UploadMediaHandler($pipeline);
 
     $result = $handler($command);
 
@@ -122,8 +122,8 @@ class UploadImageHandlerTest extends TestCase {
   #[Test]
   public function itKeepsTheGivenFileAndLeavesNothingBesideIt(): void {
     $file = $this->picture();
-    $command = $this->createStub(UploadImageCommand::class);
-    $command->method('getImageFile')->willReturn($file);
+    $command = $this->createStub(UploadMediaCommand::class);
+    $command->method('getFile')->willReturn($file);
     $command->method('getId')->willReturn(ID::generate());
 
     $resolvedContext = $this->createStub(UploadContext::class);
@@ -139,7 +139,7 @@ class UploadImageHandlerTest extends TestCase {
       return $resolvedContext;
     });
 
-    new UploadImageHandler($pipeline)($command);
+    new UploadMediaHandler($pipeline)($command);
 
     $this->assertSame(['.', '..', 'picture.png'], \scandir($this->folder));
     $this->assertSame(\base64_decode(self::PNG), $file->getContent());
@@ -157,11 +157,11 @@ class UploadImageHandlerTest extends TestCase {
     $file = $this->createStub(File::class);
     $file->method('getMimeType')->willReturn('application/zip');
 
-    $command = $this->createStub(UploadImageCommand::class);
-    $command->method('getImageFile')->willReturn($file);
+    $command = $this->createStub(UploadMediaCommand::class);
+    $command->method('getFile')->willReturn($file);
 
     $this->expectException(UnsupportedMediaTypeException::class);
 
-    new UploadImageHandler($pipeline)($command);
+    new UploadMediaHandler($pipeline)($command);
   }
 }

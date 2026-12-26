@@ -15,16 +15,32 @@ use Tests\Integration\Http\HttpTestCase;
 final class UploadValidationTest extends HttpTestCase {
   private string $token = '';
 
-  private function upload(UploadedFile $file): int {
+  private function upload(UploadedFile $file, string $field = 'image'): int {
+    return $this->send([$field => $file]);
+  }
+
+  /**
+   * @param array<string, UploadedFile> $files
+   * @param array<string, string> $fields
+   */
+  private function send(array $files, array $fields = []): int {
     $this->client->request(
       'POST',
       '/api/media',
-      [],
-      ['image' => $file],
+      $fields,
+      $files,
       ['HTTP_AUTHORIZATION' => 'Bearer ' . $this->token],
     );
 
     return $this->client->getResponse()->getStatusCode();
+  }
+
+  private function violation(): string {
+    /** @var array{error: array{violations: list<array{property: string, message: string}>}} $payload */
+    $payload = $this->responsePayload();
+    self::assertSame(['file'], $this->violatedProperties());
+
+    return $payload['error']['violations'][0]['message'];
   }
 
   private function textFile(): UploadedFile {
@@ -149,5 +165,98 @@ final class UploadValidationTest extends HttpTestCase {
     $this->saveSettings('media', ['maxSize' => '5M', 'allowedFormats' => MediaFormat::Png->bit()]);
 
     self::assertContains($this->upload($this->sampleImage()), [200, 201]);
+  }
+
+  #[Test]
+  #[TestWith(['file'])]
+  #[TestWith(['image'])]
+  public function anUnknownFormatIsRejectedWithTheSupportedFormats(string $field): void {
+    $this->token = $this->actor('owner');
+
+    self::assertSame(422, $this->upload($this->textFile(), $field));
+    self::assertSame(
+      <<<'MESSAGE'
+        The mime type "text/plain" is not supported.
+        <a href="/help/faq#supported-image-formats"
+            class="text-indigo-500 hover:text-indigo-700 mt-2 block"
+        >See supported formats</a>
+        MESSAGE,
+      $this->violation(),
+    );
+  }
+
+  #[Test]
+  #[TestWith(['file'])]
+  #[TestWith(['image'])]
+  public function aFormatOutsideTheAllowedFormatsIsRejected(string $field): void {
+    $this->token = $this->actor('owner');
+    $this->saveSettings('media', ['maxSize' => '5M', 'allowedFormats' => MediaFormat::Png->bit()]);
+
+    self::assertSame(422, $this->upload($this->sampleGif(), $field));
+    self::assertStringContainsString('The mime type "image/gif" is not supported.', $this->violation());
+  }
+
+  #[Test]
+  #[TestWith(['file'])]
+  #[TestWith(['image'])]
+  public function aFileOverTheMaxSizeIsRejected(string $field): void {
+    $this->token = $this->actor('owner');
+    $this->saveSettings('media', ['maxSize' => '1M']);
+
+    self::assertSame(422, $this->upload($this->oversizedPng(1536 * 1024), $field));
+    self::assertStringContainsString('The file is too large', $this->violation());
+  }
+
+  #[Test]
+  public function fileWinsWhenBothFieldsAreSent(): void {
+    $this->token = $this->actor('owner');
+
+    self::assertSame(201, $this->send(['image' => $this->textFile(), 'file' => $this->sampleImage()]));
+    self::assertSame(422, $this->send(['image' => $this->sampleImage(), 'file' => $this->textFile()]));
+    self::assertStringContainsString('The mime type "text/plain" is not supported.', $this->violation());
+  }
+
+  #[Test]
+  public function imageIsUsedWhenTheFileFieldHoldsText(): void {
+    $this->token = $this->actor('owner');
+
+    self::assertSame(201, $this->send(['image' => $this->sampleImage()], ['file' => 'screenshot.png']));
+  }
+
+  /**
+   * @param array<string, string> $fields
+   */
+  #[Test]
+  #[TestWith([[]])]
+  #[TestWith([['isPublic' => 'true']])]
+  #[TestWith([['file' => 'screenshot.png']])]
+  #[TestWith([['image' => 'screenshot.png']])]
+  public function anUploadWithoutAFileNamesTheFileField(array $fields): void {
+    $this->token = $this->actor('owner');
+
+    self::assertSame(422, $this->send([], $fields));
+    self::assertSame('No file was uploaded.', $this->violation());
+  }
+
+  #[Test]
+  #[TestWith(['tagIds'])]
+  #[TestWith(['collectionIds'])]
+  public function aMistypedListIsNamedInsteadOfTheFile(string $field): void {
+    $this->token = $this->actor('owner');
+
+    self::assertSame(422, $this->send(['file' => $this->sampleGif()], [$field => 'x']));
+    self::assertSame([$field], $this->violatedProperties());
+  }
+
+  #[Test]
+  #[TestWith(['maybe'])]
+  #[TestWith(['null'])]
+  #[TestWith(['undefined'])]
+  #[TestWith(['private'])]
+  public function anUnknownVisibilityIsRejected(string $value): void {
+    $this->token = $this->actor('owner');
+
+    self::assertSame(422, $this->send(['file' => $this->sampleImage()], ['isPublic' => $value]));
+    self::assertSame(['isPublic'], $this->violatedProperties());
   }
 }

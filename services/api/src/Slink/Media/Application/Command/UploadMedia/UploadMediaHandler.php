@@ -2,11 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Slink\Image\Application\Command\UploadImage;
+namespace Slink\Media\Application\Command\UploadMedia;
 
 use Slink\Media\Application\Service\Upload\UploadContext;
 use Slink\Media\Application\Service\Upload\UploadPipeline;
-use Slink\Image\Domain\Exception\DuplicateImageException;
 use Slink\Media\Domain\Enum\MediaFormat;
 use Slink\Media\Domain\Exception\UnauthorizedTagAccessException;
 use Slink\Media\Domain\Exception\UnsupportedMediaTypeException;
@@ -16,8 +15,8 @@ use Slink\Shared\Domain\ValueObject\ID;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\HttpFoundation\File\File;
 
-final readonly class UploadImageHandler implements CommandHandlerInterface {
-  private const string WORKSPACE = 'slink_upload_';
+final readonly class UploadMediaHandler implements CommandHandlerInterface {
+  public const string WORKSPACE = 'slink_upload_';
 
   public function __construct(
     private UploadPipeline $pipeline,
@@ -26,12 +25,11 @@ final readonly class UploadImageHandler implements CommandHandlerInterface {
 
   /**
    * @throws DateTimeException
-   * @throws DuplicateImageException
    * @throws UnauthorizedTagAccessException
    * @throws UnsupportedMediaTypeException
    */
-  public function __invoke(UploadImageCommand $command, ?string $userId = null): UploadImageResult {
-    $file = $command->getImageFile();
+  public function __invoke(UploadMediaCommand $command, ?string $userId = null): UploadMediaResult {
+    $file = $command->getFile();
     $format = MediaFormat::fromMimeType($file->getMimeType())
       ?? throw new UnsupportedMediaTypeException($file->getMimeType());
 
@@ -54,7 +52,7 @@ final readonly class UploadImageHandler implements CommandHandlerInterface {
         file: new File($copy),
       ));
 
-      return new UploadImageResult($context->key()->toString());
+      return new UploadMediaResult($context->key()->toString());
     } finally {
       $filesystem->remove($workspace);
     }

@@ -116,6 +116,33 @@ final class FeedRequestTest extends HttpTestCase {
   }
 
   #[Test]
+  #[TestWith(['POST', 'x'])]
+  #[TestWith(['POST', null])]
+  #[TestWith(['POST', 1])]
+  #[TestWith(['DELETE', 'x'])]
+  #[TestWith(['DELETE', null])]
+  public function anythingButAListOfIdsNamesTheField(string $method, mixed $value): void {
+    $path = \sprintf('/api/feeds/%s/items', $this->collection);
+
+    self::assertSame(422, $this->sendJson($method, $path, $this->ownerToken, ['resourceIds' => $value]), (string) $this->client->getResponse()->getContent());
+    self::assertSame(['resourceIds'], $this->violatedProperties());
+    self::assertSame([$this->held], $this->listed($this->collection));
+  }
+
+  #[Test]
+  #[TestWith(['"text"'])]
+  #[TestWith(['1'])]
+  #[TestWith(['true'])]
+  #[TestWith(['0'])]
+  public function aBodyThatIsNotAnObjectIsABadRequest(string $body): void {
+    $path = \sprintf('/api/feeds/%s/items', $this->collection);
+
+    self::assertSame(400, $this->apiRequest('DELETE', $path, $this->ownerToken, ['CONTENT_TYPE' => 'application/json'], $body), (string) $this->client->getResponse()->getContent());
+    self::assertSame(400, $this->apiRequest('POST', '/api/auth/login', null, ['CONTENT_TYPE' => 'application/json'], $body));
+    self::assertSame([$this->held], $this->listed($this->collection));
+  }
+
+  #[Test]
   #[TestWith([self::UNKNOWN_ID])]
   public function anAddOfAnUnknownImageFailsForThatImage(string $imageId): void {
     self::assertSame(201, $this->listRoute('POST', $this->ownerToken, $imageId));

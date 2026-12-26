@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace UI\Http\Rest\Controller\External;
 
-use Slink\Image\Application\Command\UploadImage\UploadImageCommand;
-use Slink\Image\Application\Command\UploadImage\UploadImageResult;
+use Slink\Media\Application\Command\UploadMedia\UploadMediaCommand;
+use Slink\Media\Application\Command\UploadMedia\UploadMediaResult;
 use Slink\Share\Application\Query\GetExternalUploadResponse\GetExternalUploadResponseQuery;
 use Slink\Shared\Application\Command\CommandTrait;
 use Slink\Shared\Application\Http\RequestValueResolver\FileRequestValueResolver;
@@ -16,6 +16,7 @@ use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
+use Symfony\Component\Serializer\Normalizer\AbstractObjectNormalizer;
 use UI\Http\Rest\Response\ApiResponse;
 
 #[AsController]
@@ -27,13 +28,17 @@ final class UploadController {
   
   public function __invoke(
     #[MapRequestPayload(
-      resolver: FileRequestValueResolver::class
-    )] UploadImageCommand $command,
+      resolver: FileRequestValueResolver::class,
+      serializationContext: [
+        FileRequestValueResolver::ALIASES => UploadMediaCommand::ALIASES,
+        AbstractObjectNormalizer::DISABLE_TYPE_ENFORCEMENT => false,
+      ],
+    )] UploadMediaCommand $command,
     #[CurrentUser] ApiKeyUser $user
   ): ApiResponse {
     $imageId = $command->getId()->toString();
 
-    /** @var UploadImageResult $result */
+    /** @var UploadMediaResult $result */
     $result = $this->handleSync($command->withContext([
       'userId' => $user->getIdentifier()
     ]));

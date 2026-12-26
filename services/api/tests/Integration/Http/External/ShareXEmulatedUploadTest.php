@@ -39,6 +39,24 @@ final class ShareXEmulatedUploadTest extends HttpTestCase {
   }
 
   #[Test]
+  public function shareXClientWithAConfigSavedBeforeTheFileFieldStillUploads(): void {
+    $this->setAccessSettings(['requireAuthForMediaShares' => false]);
+
+    $token = $this->actor('owner');
+    $apiKey = $this->createApiKey($token);
+    $this->enableAutoPublish($token);
+
+    $result = $this->uploadThroughShareX($token, $apiKey['key'], [
+      'Name' => 'Slink Image Upload',
+      'DestinationType' => 'ImageUploader',
+      'FileFormName' => 'image',
+    ]);
+
+    $this->assertServesImageBytes($result['url']);
+    $this->assertServesImageBytes($result['thumbnailUrl']);
+  }
+
+  #[Test]
   public function shareXUploadWithoutAutoPublishStaysHiddenFromGuests(): void {
     $this->setAccessSettings(['requireAuthForMediaShares' => false]);
 
@@ -52,10 +70,11 @@ final class ShareXEmulatedUploadTest extends HttpTestCase {
   }
 
   /**
+   * @param array<string, string> $saved
    * @return array{url: string, thumbnailUrl: string}
    */
-  private function uploadThroughShareX(string $token, string $apiKey): array {
-    $config = $this->fetchShareXConfig($token, $apiKey);
+  private function uploadThroughShareX(string $token, string $apiKey, array $saved = []): array {
+    $config = [...$this->fetchShareXConfig($token, $apiKey), ...$saved];
 
     $response = $this->sendShareXUpload($config, 'sharex-screenshot.png');
     self::assertSame(201, $response->getStatusCode(), 'ShareX upload failed: ' . (string) $response->getContent());

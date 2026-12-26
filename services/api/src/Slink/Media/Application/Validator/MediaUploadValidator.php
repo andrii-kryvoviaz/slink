@@ -2,18 +2,16 @@
 
 declare(strict_types=1);
 
-namespace Slink\Image\Application\Validator;
+namespace Slink\Media\Application\Validator;
 
 use Slink\Media\Domain\Enum\MediaFormat;
 use Slink\Settings\Application\Service\SettingsService;
 use Slink\Settings\Domain\Provider\ConfigurationProviderInterface;
-use Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag;
 use Symfony\Component\Validator\Constraint;
-use Symfony\Component\Validator\Constraints\Image;
-use Symfony\Component\Validator\Constraints\ImageValidator as BaseImageValidator;
+use Symfony\Component\Validator\Constraints\FileValidator;
+use Symfony\Component\Validator\Exception\UnexpectedTypeException;
 
-#[AutoconfigureTag(name: 'validator.constraint_validator', attributes: ['alias' => BaseImageValidator::class])]
-final class ImageValidator extends BaseImageValidator {
+final class MediaUploadValidator extends FileValidator {
   /**
    * @param ConfigurationProviderInterface<SettingsService> $configurationProvider
    */
@@ -22,13 +20,20 @@ final class ImageValidator extends BaseImageValidator {
   ) {
   }
 
-  /**
-   * @param mixed $value
-   * @param Image $constraint
-   * @return void
-   */
   #[\Override]
   public function validate(mixed $value, Constraint $constraint): void {
+    if (!$constraint instanceof MediaUpload) {
+      throw new UnexpectedTypeException($constraint, MediaUpload::class);
+    }
+
+    if ($value === null) {
+      $this->context->buildViolation($constraint->uploadNoFileErrorMessage)
+        ->setCode((string) \UPLOAD_ERR_NO_FILE)
+        ->addViolation();
+
+      return;
+    }
+
     $constraint->maxSize = $this->configurationProvider->get('media.maxSize');
     $constraint->mimeTypes = MediaFormat::resolveMimeTypes((int) $this->configurationProvider->get('media.allowedFormats'));
 

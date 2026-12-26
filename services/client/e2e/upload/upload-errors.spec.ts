@@ -62,4 +62,41 @@ test.describe('Upload errors', () => {
     await expect(uploadPage.successHeading).toBeHidden();
     await expect(uploadPage.heading).toBeVisible();
   });
+
+  test('shows why the server rejects a file whose content is not an image', async ({
+    uploadPage,
+  }) => {
+    await uploadPage.goto();
+    await expect(uploadPage.heading).toBeVisible();
+
+    const completion = await uploadPage.uploadBuffer({
+      name: `e2e-${Date.now()}.png`,
+      mimeType: 'image/png',
+      buffer: Buffer.from('this is definitely not an image'),
+    });
+
+    expect(completion.status()).toBe(422);
+    const { error }: { error: { violations: Array<{ property: string }> } } =
+      await completion.json();
+    expect(error.violations.map(({ property }) => property)).toEqual(['file']);
+
+    const toast = await uploadPage.waitForToast();
+    await expect(toast).toContainText('"text/plain" is not supported');
+    await expect(uploadPage.successHeading).toBeHidden();
+    await expect(uploadPage.heading).toBeVisible();
+  });
+
+  for (const field of ['file', 'image'] as const) {
+    test(`refuses a disallowed format sent in the ${field} field`, async ({
+      api,
+    }) => {
+      const upload = api.content.uploadImage({
+        field,
+        file: new Blob(['this is definitely not an image']),
+        fileName: 'note.png',
+      });
+
+      await expect(upload).rejects.toThrow(/failed: 422 .*"property":"file"/);
+    });
+  }
 });

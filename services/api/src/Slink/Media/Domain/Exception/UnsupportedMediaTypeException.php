@@ -19,6 +19,6 @@ final class UnsupportedMediaTypeException extends SpecificationException {
   }
 
   public function getProperty(): string {
-    return 'image';
+    return 'file';
   }
 }

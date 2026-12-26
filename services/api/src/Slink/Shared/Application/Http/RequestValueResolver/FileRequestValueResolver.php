@@ -15,17 +15,21 @@ use Symfony\Component\HttpKernel\Exception\HttpException;
 use Symfony\Component\HttpKernel\KernelEvents;
 use Symfony\Component\Serializer\Exception\ExceptionInterface;
 use Symfony\Component\Serializer\Exception\NotEncodableValueException;
+use Symfony\Component\Serializer\Exception\NotNormalizableValueException;
 use Symfony\Component\Serializer\Exception\PartialDenormalizationException;
 use Symfony\Component\Serializer\Exception\UnsupportedFormatException;
 use Symfony\Component\Serializer\Normalizer\AbstractNormalizer;
 use Symfony\Component\Serializer\Normalizer\DenormalizerInterface;
 use Symfony\Component\Serializer\SerializerInterface;
 use Symfony\Component\Validator\Constraints\GroupSequence;
+use Symfony\Component\Validator\ConstraintViolation;
 use Symfony\Component\Validator\ConstraintViolationList;
 use Symfony\Component\Validator\Exception\ValidationFailedException;
 use Symfony\Component\Validator\Validator\ValidatorInterface;
 
 final class FileRequestValueResolver implements ValueResolverInterface, EventSubscriberInterface {
+  public const string ALIASES = 'aliases';
+  
   /**
    * @see \Symfony\Component\Serializer\Normalizer\AbstractObjectNormalizer::DISABLE_TYPE_ENFORCEMENT
    * @see DenormalizerInterface::COLLECT_DENORMALIZATION_ERRORS
@@ -101,14 +105,17 @@ final class FileRequestValueResolver implements ValueResolverInterface, EventSub
       }
       
       if ($this->validator) {
-        $violations = new ConstraintViolationList();
+        $typeErrors = [];
         try {
           $payload = $this->mapRequestPayload($request, $type, $argument);
         } catch (PartialDenormalizationException $e) {
           $payload = $e->getData();
+          $typeErrors = $this->typeErrors($request, $type, $argument) ?: $e->getNotNormalizableValueErrors();
         }
         
-        if (null !== $payload) {
+        $violations = $this->typeViolations(array_filter($typeErrors, static fn ($e) => $e->getCurrentType() !== 'null'));
+        
+        if (null !== $payload && !\count($violations)) {
           $groups = $argument->validationGroups;
 
           if (null !== $groups && !\is_string($groups) && !\is_array($groups) && !$groups instanceof GroupSequence) {
@@ -116,6 +123,10 @@ final class FileRequestValueResolver implements ValueResolverInterface, EventSub
           }
 
           $violations->addAll($this->validator->validate($payload, null, $groups));
+        }
+        
+        if (!\count($violations)) {
+          $violations->addAll($this->typeViolations($typeErrors));
         }
         
         if (\count($violations)) {
@@ -147,10 +158,42 @@ final class FileRequestValueResolver implements ValueResolverInterface, EventSub
    * @param Request $request
    * @param string $type
    * @param MapRequestPayload $attribute
+   * @return list<NotNormalizableValueException>
+   * @throws ExceptionInterface
+   */
+  private function typeErrors(Request $request, string $type, MapRequestPayload $attribute): array {
+    try {
+      $this->mapRequestPayload($request, $type, $attribute, ['disable_type_enforcement' => false]);
+    } catch (PartialDenormalizationException $e) {
+      return array_values($e->getNotNormalizableValueErrors());
+    }
+    
+    return [];
+  }
+  
+  /**
+   * @param array<NotNormalizableValueException> $errors
+   */
+  private function typeViolations(array $errors): ConstraintViolationList {
+    $violations = new ConstraintViolationList();
+    
+    foreach ($errors as $error) {
+      $message = sprintf('This value should be of type %s.', implode('|', $error->getExpectedTypes() ?? []));
+      $violations->add(new ConstraintViolation($message, null, [], null, $error->getPath(), null));
+    }
+    
+    return $violations;
+  }
+  
+  /**
+   * @param Request $request
+   * @param string $type
+   * @param MapRequestPayload $attribute
+   * @param array<string, mixed> $context
    * @return object|null
    * @throws ExceptionInterface
    */
-  private function mapRequestPayload(Request $request, string $type, MapRequestPayload $attribute): ?object {
+  private function mapRequestPayload(Request $request, string $type, MapRequestPayload $attribute, array $context = []): ?object {
     if (null === $format = $request->getContentTypeFormat()) {
       throw new HttpException(Response::HTTP_UNSUPPORTED_MEDIA_TYPE, 'Unsupported format.');
     }
@@ -159,8 +202,8 @@ final class FileRequestValueResolver implements ValueResolverInterface, EventSub
       throw new HttpException(Response::HTTP_UNSUPPORTED_MEDIA_TYPE, sprintf('Unsupported format, expects "%s", but "%s" given.', implode('", "', (array) $attribute->acceptFormat), $format));
     }
     
-    if ($data = [...$request->request->all(), ...$request->files->all()]) {
-      return $this->serializer->denormalize($data, $type, null, self::CONTEXT_DENORMALIZE + $attribute->serializationContext);
+    if ($data = [...$request->request->all(), ...$this->files($request, $attribute->serializationContext[self::ALIASES] ?? [])]) {
+      return $this->serializer->denormalize($data, $type, null, $context + $attribute->serializationContext + self::CONTEXT_DENORMALIZE);
     }
     
     if ('' === $data = $request->getContent()) {
@@ -178,5 +221,20 @@ final class FileRequestValueResolver implements ValueResolverInterface, EventSub
     } catch (NotEncodableValueException $e) {
       throw new HttpException(Response::HTTP_BAD_REQUEST, sprintf('Request payload contains invalid "%s" data.', $format), $e);
     }
+  }
+  
+  /**
+   * @param Request $request
+   * @param array<string, string> $aliases
+   * @return array<string, mixed>
+   */
+  private function files(Request $request, array $aliases): array {
+    $files = $request->files->all();
+    
+    foreach ($aliases as $field => $alias) {
+      $files[$field] ??= $files[$alias] ?? null;
+    }
+    
+    return $files;
   }
 }

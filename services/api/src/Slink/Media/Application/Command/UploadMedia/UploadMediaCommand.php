@@ -2,8 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Slink\Image\Application\Command\UploadImage;
+namespace Slink\Media\Application\Command\UploadMedia;
 
+use Slink\Media\Application\Validator\MediaUpload;
 use Slink\Media\Domain\Exception\UnsupportedMediaTypeException;
 use Slink\Shared\Application\Command\CommandInterface;
 use Slink\Shared\Domain\ValueObject\ID;
@@ -11,21 +12,23 @@ use Slink\Shared\Infrastructure\MessageBus\EnvelopedMessage;
 use Symfony\Component\HttpFoundation\File\File;
 use Symfony\Component\Validator\Constraints as Assert;
 
-final readonly class UploadImageCommand implements CommandInterface {
+final readonly class UploadMediaCommand implements CommandInterface {
   use EnvelopedMessage;
+  
+  public const array ALIASES = ['file' => 'image'];
   
   private ID $id;
   
   /**
-   * @param File $image
+   * @param File $file
    * @param bool $isPublic
    * @param string $description
    * @param array<string> $tagIds
    * @param array<string> $collectionIds
    */
   public function __construct(
-    #[Assert\Image(mimeTypesMessage: UnsupportedMediaTypeException::TEMPLATE)]
-    private File $image,
+    #[MediaUpload(mimeTypesMessage: UnsupportedMediaTypeException::TEMPLATE)]
+    private File $file,
     
     private bool $isPublic = false,
     
@@ -55,8 +58,8 @@ final readonly class UploadImageCommand implements CommandInterface {
   /**
    * @return File
    */
-  public function getImageFile(): File {
-    return $this->image;
+  public function getFile(): File {
+    return $this->file;
   }
   
   /**

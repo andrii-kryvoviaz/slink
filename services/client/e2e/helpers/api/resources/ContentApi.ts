@@ -172,10 +172,19 @@ export class ContentApi {
   }
 
   async uploadImage(
-    options: { isPublic?: boolean; file?: Blob; fileName?: string } = {},
+    options: {
+      isPublic?: boolean;
+      file?: Blob;
+      fileName?: string;
+      field?: 'file' | 'image';
+    } = {},
   ): Promise<string> {
     const unique = createUniquePng();
-    const { isPublic = false, fileName = unique.name } = options;
+    const {
+      isPublic = false,
+      fileName = unique.name,
+      field = 'image',
+    } = options;
 
     const blob =
       options.file ??
@@ -184,7 +193,7 @@ export class ContentApi {
       });
 
     const form = new FormData();
-    form.append('image', blob, fileName);
+    form.append(field, blob, fileName);
     form.append('isPublic', isPublic ? '1' : '0');
 
     const data = await this.http.postForm('/api/media', form);

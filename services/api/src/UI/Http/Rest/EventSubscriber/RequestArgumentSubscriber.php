@@ -6,6 +6,7 @@ use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 use Symfony\Component\HttpKernel\Attribute\MapQueryString;
 use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
 use Symfony\Component\HttpKernel\Event\ControllerArgumentsEvent;
+use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 use Symfony\Component\HttpKernel\KernelEvents;
 
 final class RequestArgumentSubscriber implements EventSubscriberInterface {
@@ -42,8 +43,16 @@ final class RequestArgumentSubscriber implements EventSubscriberInterface {
         continue;
       }
       
-      if ($format === 'json' && $data = json_decode($request->getContent(), true)) {
-        $request->{$method}->replace($data);
+      if ($format === 'json') {
+        $data = json_decode($request->getContent(), true);
+        
+        if (is_scalar($data)) {
+          throw new BadRequestHttpException('Request payload contains invalid "json" data.');
+        }
+        
+        if ($data) {
+          $request->{$method}->replace($data);
+        }
       }
       
       $typeReflection = new \ReflectionClass($type);

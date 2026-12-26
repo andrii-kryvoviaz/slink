@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Slink\Image\Application\Command\UploadImage;
+namespace Slink\Media\Application\Command\UploadMedia;
 
-final readonly class UploadImageResult {
+final readonly class UploadMediaResult {
   public function __construct(
     private string $fileName,
   ) {

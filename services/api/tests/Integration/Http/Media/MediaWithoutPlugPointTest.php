@@ -33,7 +33,7 @@ final class MediaWithoutPlugPointTest extends HttpTestCase {
 
     /** @var array{error: array{violations: list<array{property: string, message: string}>}} $payload */
     $payload = $this->responsePayload();
-    self::assertSame('image', $payload['error']['violations'][0]['property']);
+    self::assertSame('file', $payload['error']['violations'][0]['property']);
     self::assertSame(
       <<<'MESSAGE'
         The mime type "image/png" is not supported.

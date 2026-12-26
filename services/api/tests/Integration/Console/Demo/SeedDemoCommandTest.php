@@ -14,7 +14,7 @@ use Slink\Comment\Domain\Repository\CommentRepositoryInterface;
 use Slink\Comment\Infrastructure\ReadModel\View\CommentView;
 use Slink\Media\Application\Command\TagMedia\TagMediaCommand;
 use Slink\Media\Domain\Repository\MediaRepositoryInterface;
-use Slink\Image\Application\Command\UploadImage\UploadImageCommand;
+use Slink\Media\Application\Command\UploadMedia\UploadMediaCommand;
 use Slink\Media\Infrastructure\ReadModel\View\MediaView;
 use Slink\Notification\Domain\Filter\NotificationListFilter;
 use Slink\Notification\Domain\Repository\NotificationRepositoryInterface;
@@ -499,7 +499,7 @@ final class SeedDemoCommandTest extends HttpTestCase {
     $path = $this->picturesPath . '/' . $fileName;
     \file_put_contents($path, $this->pictures[$fileName]);
 
-    $command = new UploadImageCommand(new File($path), true);
+    $command = new UploadMediaCommand(new File($path), true);
     $this->commandBus()->handle($command->withContext(['userId' => $userId->toString()]));
 
     return $command->getId()->toString();

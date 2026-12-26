@@ -9,6 +9,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Slink\Image\Infrastructure\ChunkedUpload\UploadToken;
 use Slink\Image\Infrastructure\ChunkedUpload\UploadTokenCodec;
+use Slink\Media\Domain\Enum\MediaFormat;
 use Slink\Settings\Domain\Provider\ConfigurationProviderInterface;
 use Tests\Integration\Http\HttpTestCase;
 
@@ -525,6 +526,40 @@ final class ChunkedUploadTest extends HttpTestCase {
     $token = (string) $data['token'];
 
     self::assertSame(422, $this->putChunk($uploadId, 0, $chunks[0], $token, complete: true));
+  }
+
+  /**
+   * @return iterable<string, array{string, string}>
+   */
+  public static function disallowedBytes(): iterable {
+    yield 'unknown format' => ['this is definitely not an image payload', 'text/plain'];
+    yield 'format outside the allowed ones' => [
+      (string) \base64_decode('R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7', true),
+      'image/gif',
+    ];
+  }
+
+  #[Test]
+  #[DataProvider('disallowedBytes')]
+  public function itRejectsADisallowedFormatOnCompletion(string $bytes, string $mimeType): void {
+    $this->authToken = $this->actor('owner');
+    $this->saveSettings('media', ['maxSize' => '5M', 'allowedFormats' => MediaFormat::Png->bit()]);
+
+    [, $data] = $this->init([
+      'fileName' => 'sample.png',
+      'totalSize' => \strlen($bytes),
+      'mimeType' => 'image/png',
+    ]);
+
+    self::assertSame(422, $this->putChunk((string) $data['uploadId'], 0, $bytes, (string) $data['token'], complete: true));
+
+    /** @var array{error: array{violations: list<array{property: string, message: string}>}} $payload */
+    $payload = $this->responsePayload();
+    self::assertSame(['file'], $this->violatedProperties());
+    self::assertStringContainsString(
+      \sprintf('The mime type "%s" is not supported.', $mimeType),
+      $payload['error']['violations'][0]['message'],
+    );
   }
 
   #[Test]

@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace UI\Console\Command\Demo;
 
-use Slink\Image\Application\Command\UploadImage\UploadImageCommand;
 use Slink\Media\Domain\Repository\MediaRepositoryInterface;
+use Slink\Media\Application\Command\UploadMedia\UploadMediaCommand;
 use Slink\Media\Infrastructure\ReadModel\View\MediaView;
 use Slink\Shared\Application\Command\CommandTrait;
 use Slink\Shared\Domain\ValueObject\ID;
@@ -68,7 +68,7 @@ final class DemoMediaSeeder {
       return $existing;
     }
 
-    $command = new UploadImageCommand(new File($path), isPublic: true);
+    $command = new UploadMediaCommand(new File($path), isPublic: true);
     $this->handle($command->withContext(['userId' => $userId->toString()]));
     $report->created($fileName);
 

@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Slink\Image\Infrastructure\ChunkedUpload;
 
-use Slink\Image\Application\Command\UploadImage\UploadImageCommand;
 use Slink\Image\Infrastructure\ChunkedUpload\Storage\ChunkStorageInterface;
+use Slink\Media\Application\Command\UploadMedia\UploadMediaCommand;
 use Slink\Shared\Application\Command\CommandBusInterface;
 use Symfony\Component\HttpFoundation\File\File;
 use Symfony\Component\HttpFoundation\Response;
@@ -109,8 +109,8 @@ final readonly class ChunkedUploadCompleter {
     }
   }
 
-  private function buildCommand(File $file, UploadToken $token): UploadImageCommand {
-    return new UploadImageCommand(
+  private function buildCommand(File $file, UploadToken $token): UploadMediaCommand {
+    return new UploadMediaCommand(
       $file,
       $token->isPublic(),
       $token->getDescription(),
@@ -119,7 +119,7 @@ final readonly class ChunkedUploadCompleter {
     );
   }
 
-  private function validateCommand(UploadImageCommand $command): void {
+  private function validateCommand(UploadMediaCommand $command): void {
     $violations = $this->validator->validate($command);
 
     if (\count($violations) > 0) {

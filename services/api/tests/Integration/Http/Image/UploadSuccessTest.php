@@ -7,6 +7,7 @@ namespace Tests\Integration\Http\Image;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\TestWith;
 use Tests\Integration\Http\HttpTestCase;
 
 final class UploadSuccessTest extends HttpTestCase {
@@ -61,14 +62,16 @@ final class UploadSuccessTest extends HttpTestCase {
   }
 
   #[Test]
-  public function ownerUploadReturnsCreatedWithIdAndExposesDetail(): void {
+  #[TestWith(['file'])]
+  #[TestWith(['image'])]
+  public function ownerUploadReturnsCreatedWithIdAndExposesDetail(string $field): void {
     $this->ownerToken = $this->actor('owner');
 
     $this->client->request(
       'POST',
       '/api/media',
       [],
-      ['image' => $this->sampleImage()],
+      [$field => $this->sampleImage()],
       ['HTTP_AUTHORIZATION' => 'Bearer ' . $this->ownerToken],
     );
 

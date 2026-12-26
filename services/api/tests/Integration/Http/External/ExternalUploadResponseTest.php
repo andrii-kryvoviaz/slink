@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Integration\Http\External;
 
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\TestWith;
 use Ramsey\Uuid\Uuid;
 use Tests\Integration\Http\HttpTestCase;
 
@@ -16,12 +17,12 @@ final class ExternalUploadResponseTest extends HttpTestCase {
   /**
    * @return array<string, mixed>
    */
-  private function externalUpload(string $apiKey): array {
+  private function externalUpload(string $apiKey, string $field = 'image', string $method = 'POST'): array {
     $this->client->request(
-      'POST',
+      $method,
       '/api/external/upload',
       [],
-      ['image' => $this->sampleImage()],
+      [$field => $this->sampleImage()],
       ['HTTP_AUTHORIZATION' => 'Bearer ' . $apiKey],
     );
 
@@ -43,6 +44,31 @@ final class ExternalUploadResponseTest extends HttpTestCase {
     self::assertSame(['url', 'thumbnailUrl', 'id'], \array_keys($payload));
     self::assertIsString($payload['id']);
     self::assertTrue(Uuid::isValid($payload['id']), 'The id field must be the image UUID.');
+  }
+
+  #[Test]
+  #[TestWith(['file', 'POST'])]
+  #[TestWith(['file', 'PUT'])]
+  #[TestWith(['image', 'POST'])]
+  #[TestWith(['image', 'PUT'])]
+  public function theResponseIsTheSameForEitherField(string $field, string $method): void {
+    $payload = $this->externalUpload($this->bootOwnerApiKey(), $field, $method);
+
+    self::assertSame(['url', 'thumbnailUrl', 'id'], \array_keys($payload));
+  }
+
+  #[Test]
+  public function anUploadWithoutAFileNamesTheFileField(): void {
+    $this->client->request(
+      'POST',
+      '/api/external/upload',
+      [],
+      [],
+      ['HTTP_AUTHORIZATION' => 'Bearer ' . $this->bootOwnerApiKey()],
+    );
+
+    self::assertSame(422, $this->client->getResponse()->getStatusCode());
+    self::assertSame(['file'], $this->violatedProperties());
   }
 
   #[Test]

@@ -20,8 +20,8 @@ final readonly class ShareXConfigService {
     
     return [
       'Version' => '14.1.0',
-      'Name' => 'Slink Image Upload',
-      'DestinationType' => 'ImageUploader',
+      'Name' => 'Slink Upload',
+      'DestinationType' => 'ImageUploader, FileUploader',
       'RequestMethod' => 'POST',
       'RequestURL' => "{$url}/api/external/upload",
       'Headers' => [
@@ -29,7 +29,7 @@ final readonly class ShareXConfigService {
         'Origin' => $url
       ],
       'Body' => 'MultipartFormData',
-      'FileFormName' => 'image',
+      'FileFormName' => 'file',
       'URL' => "{$url}/{json:url}",
       'ThumbnailURL' => "{$url}/{json:thumbnailUrl}",
     ];

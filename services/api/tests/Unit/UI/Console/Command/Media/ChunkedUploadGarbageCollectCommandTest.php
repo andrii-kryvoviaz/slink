@@ -7,7 +7,9 @@ namespace Tests\Unit\UI\Console\Command\Media;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Slink\Image\Infrastructure\ChunkedUpload\Storage\ChunkStorageInterface;
+use Slink\Shared\Domain\ValueObject\ID;
 use Symfony\Component\Console\Tester\CommandTester;
+use Symfony\Component\Filesystem\Filesystem;
 use UI\Console\Command\Media\ChunkedUploadGarbageCollectCommand;
 
 final class ChunkedUploadGarbageCollectCommandTest extends TestCase {
@@ -49,6 +51,41 @@ final class ChunkedUploadGarbageCollectCommandTest extends TestCase {
     $exitCode = $tester->execute(['--grace' => '1000000']);
 
     self::assertSame(0, $exitCode);
+  }
+
+  #[Test]
+  public function itRemovesOnlyUploadFoldersThatWereLeftBehind(): void {
+    $limit = 3600 + 7200;
+    $abandoned = $this->folder('slink_upload_' . ID::generate(), $limit + 60);
+    $running = $this->folder('slink_upload_' . ID::generate(), $limit - 60);
+    $foreign = $this->folder('slink_upload_backup', $limit + 60);
+    $prefixed = $this->folder('my_slink_upload_' . ID::generate(), $limit + 60);
+    $target = $this->folder('linked_' . ID::generate(), $limit + 60);
+    $link = \sys_get_temp_dir() . '/slink_upload_' . ID::generate();
+    \symlink($target, $link);
+
+    try {
+      self::assertSame(0, $this->tester($this->createStub(ChunkStorageInterface::class))->execute([]));
+
+      self::assertDirectoryDoesNotExist($abandoned);
+
+      foreach ([$running, $foreign, $prefixed, $target] as $kept) {
+        self::assertFileExists($kept . '/photo.jpg');
+      }
+
+      self::assertTrue(\is_link($link));
+    } finally {
+      new Filesystem()->remove([$link, $abandoned, $running, $foreign, $prefixed, $target]);
+    }
+  }
+
+  private function folder(string $name, int $age): string {
+    $path = \sys_get_temp_dir() . '/' . $name;
+    \mkdir($path, 0700);
+    \file_put_contents($path . '/photo.jpg', 'original');
+    \touch($path, \time() - $age);
+
+    return $path;
   }
 
   private function tester(ChunkStorageInterface $storage): CommandTester {

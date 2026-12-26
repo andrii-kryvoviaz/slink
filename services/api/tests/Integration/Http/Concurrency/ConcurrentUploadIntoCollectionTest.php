@@ -6,16 +6,24 @@ namespace Tests\Integration\Http\Concurrency;
 
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\TestWith;
+use Slink\Media\Application\Command\UploadMedia\UploadMediaCommand;
+use Symfony\Component\Finder\Finder;
+use Symfony\Component\HttpFoundation\File\File;
 use Symfony\Component\HttpFoundation\Request;
+use Tests\Support\ImageFormatFixtures;
 
 #[Group('sc-1607')]
 final class ConcurrentUploadIntoCollectionTest extends ConcurrentRequestTestCase {
+  use ImageFormatFixtures;
+
+  private string $ownerId = '';
   private string $ownerToken = '';
 
   protected function setUp(): void {
     parent::setUp();
 
-    $this->createUser('upload-race-owner@local.test', 'uploadraceowner', self::PASSWORD);
+    $this->ownerId = $this->createUser('upload-race-owner@local.test', 'uploadraceowner', self::PASSWORD);
     $this->ownerToken = $this->login('uploadraceowner', self::PASSWORD);
   }
 
@@ -81,5 +89,68 @@ final class ConcurrentUploadIntoCollectionTest extends ConcurrentRequestTestCase
 
     self::assertNotSame($firstId, $secondId);
     self::assertSame($expected, $this->itemIdsOf($collectionId));
+  }
+
+  #[Test]
+  #[TestWith(['png'])]
+  #[TestWith(['tiff'])]
+  public function anUploadThatMeetsABusyDatabaseIsRepeatedAndLeavesNoCopyBehind(string $format): void {
+    $collectionId = $this->createCollection($this->ownerToken);
+    $file = $this->uploadedImage($format);
+    $before = $this->temporaryFiles();
+    $this->makeTheNextFlushFindTheDatabaseBusy();
+
+    $this->client->request(
+      'POST',
+      '/api/media',
+      ['collectionIds' => [$collectionId]],
+      ['file' => $file],
+      ['HTTP_AUTHORIZATION' => 'Bearer ' . $this->ownerToken],
+    );
+
+    self::assertSame(201, $this->client->getResponse()->getStatusCode(), (string) $this->client->getResponse()->getContent());
+    self::assertCount(1, $this->itemIdsOf($collectionId));
+    self::assertSame($before, $this->temporaryFiles());
+  }
+
+  #[Test]
+  #[TestWith(['png'])]
+  #[TestWith(['tiff'])]
+  public function anAssembledFileThatMeetsABusyDatabaseIsRepeatedToo(string $format): void {
+    $collectionId = $this->createCollection($this->ownerToken);
+    $file = new File($this->uploadedImage($format)->getPathname());
+    $command = new UploadMediaCommand($file, collectionIds: [$collectionId]);
+    $before = $this->temporaryFiles();
+    $this->makeTheNextFlushFindTheDatabaseBusy();
+
+    $this->commandBus()->handle($command->withContext(['userId' => $this->ownerId]));
+
+    self::assertSame([$command->getId()->toString()], $this->itemIdsOf($collectionId));
+    self::assertSame([], \array_values(\array_diff($this->temporaryFiles(), $before)));
+  }
+
+  private function makeTheNextFlushFindTheDatabaseBusy(): void {
+    $path = $this->connection()->getParams()['path'] ?? null;
+    self::assertIsString($path);
+
+    $this->beforeTheNextFlush(function () use ($path): void {
+      $this->connection()->fetchOne('SELECT COUNT(*) FROM media');
+      new \PDO('sqlite:' . $path)->exec('UPDATE resource SET views = views + 1');
+    });
+  }
+
+  /**
+   * @return list<string>
+   */
+  private function temporaryFiles(): array {
+    $files = [];
+
+    foreach (Finder::create()->in(\sys_get_temp_dir())->depth(0)->exclude('symfony-lock') as $file) {
+      $files[] = $file->getPathname();
+    }
+
+    \sort($files);
+
+    return $files;
   }
 }
