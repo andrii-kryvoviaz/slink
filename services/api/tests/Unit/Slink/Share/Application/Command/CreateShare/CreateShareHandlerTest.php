@@ -8,7 +8,7 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
-use Slink\Image\Domain\Image;
+use Slink\Media\Domain\Media;
 use Slink\Resource\Application\Guard\Capability;
 use Slink\Resource\Domain\Enum\ResourceType;
 use Slink\Resource\Domain\Repository\ResourceRepositoryInterface;
@@ -175,7 +175,7 @@ final class CreateShareHandlerTest extends TestCase {
 
   private function handlerWith(AuthorizationCheckerInterface $access): CreateShareHandler {
     $resourceAdapter = $this->createStub(ResourceAdapterInterface::class);
-    $resourceAdapter->method('resourceClass')->willReturn(Image::class);
+    $resourceAdapter->method('resourceClass')->willReturn(Media::class);
 
     return new CreateShareHandler(
       $this->shareStore,

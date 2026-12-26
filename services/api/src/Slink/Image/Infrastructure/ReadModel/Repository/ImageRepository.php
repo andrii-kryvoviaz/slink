@@ -10,7 +10,7 @@ use Doctrine\ORM\Tools\Pagination\Paginator;
 use Override;
 use Slink\Image\Domain\Filter\ImageListFilter;
 use Slink\Image\Domain\Repository\ImageRepositoryInterface;
-use Slink\Image\Infrastructure\ReadModel\View\ImageView;
+use Slink\Media\Infrastructure\ReadModel\View\MediaView;
 use Slink\Feed\Infrastructure\ReadModel\Repository\Listed;
 use Slink\Shared\Domain\Exception\NotFoundException;
 use Slink\Shared\Domain\ValueObject\Cursor;
@@ -29,20 +29,12 @@ final class ImageRepository extends AbstractRepository implements ImageRepositor
   use TagFilter;
 
   static protected function entityClass(): string {
-    return ImageView::class;
-  }
-
-  /**
-   * @param ImageView $image
-   * @return void
-   */
-  public function add(ImageView $image): void {
-    $this->getEntityManager()->persist($image);
+    return MediaView::class;
   }
 
   /**
    * @param ImageListFilter $imageListFilter
-   * @return Paginator<ImageView>
+   * @return Paginator<MediaView>
    */
   #[Override]
   public function geImageList(ImageListFilter $imageListFilter): Paginator {
@@ -101,14 +93,12 @@ final class ImageRepository extends AbstractRepository implements ImageRepositor
   private function buildImageListQuery(ImageListFilter $imageListFilter): QueryBuilder {
     $qb = $this->getEntityManager()
       ->createQueryBuilder()
-      ->from(ImageView::class, 'image')
+      ->from(MediaView::class, 'image')
       ->select('image')
       ->join('image.resource', 'resource')
       ->addSelect('resource')
       ->leftJoin('resource.user', 'user')
       ->addSelect('user')
-      ->leftJoin('image.license', 'license')
-      ->addSelect('license')
       ->andWhere('(resource.user IS NULL OR user.status != :ownerStatus)')
       ->setParameter('ownerStatus', UserStatus::Deleted);
 
@@ -152,10 +142,10 @@ final class ImageRepository extends AbstractRepository implements ImageRepositor
    * @throws NonUniqueResultException
    * @throws NotFoundException
    */
-  public function oneByFileName(string $fileName): ImageView {
+  public function oneByFileName(string $fileName): MediaView {
     $qb = $this->getEntityManager()
       ->createQueryBuilder()
-      ->from(ImageView::class, 'image')
+      ->from(MediaView::class, 'image')
       ->select('
         image'
       )
@@ -169,10 +159,10 @@ final class ImageRepository extends AbstractRepository implements ImageRepositor
    * @throws NotFoundException
    * @throws NonUniqueResultException
    */
-  public function oneById(string $id, ?string $extension = null): ImageView {
+  public function oneById(string $id, ?string $extension = null): MediaView {
     $qb = $this->getEntityManager()
       ->createQueryBuilder()
-      ->from(ImageView::class, 'image')
+      ->from(MediaView::class, 'image')
       ->select('
         image'
       )
@@ -183,22 +173,14 @@ final class ImageRepository extends AbstractRepository implements ImageRepositor
   }
 
   /**
-   * @param ImageView $image
-   * @return void
-   */
-  public function remove(ImageView $image): void {
-    $this->getEntityManager()->remove($image);
-  }
-
-  /**
    * @param string $sha1Hash
    * @param ID|null $userId
-   * @return ImageView|null
+   * @return MediaView|null
    */
-  public function findBySha1Hash(string $sha1Hash, ?ID $userId = null): ?ImageView {
+  public function findBySha1Hash(string $sha1Hash, ?ID $userId = null): ?MediaView {
     $qb = $this->getEntityManager()
       ->createQueryBuilder()
-      ->from(ImageView::class, 'image')
+      ->from(MediaView::class, 'image')
       ->select('image')
       ->where('image.metadata.sha1Hash = :sha1Hash')
       ->setParameter('sha1Hash', $sha1Hash);
@@ -212,25 +194,15 @@ final class ImageRepository extends AbstractRepository implements ImageRepositor
     $qb->setMaxResults(1);
 
     $result = $qb->getQuery()->getOneOrNullResult();
-    return $result instanceof ImageView ? $result : null;
+    return $result instanceof MediaView ? $result : null;
   }
 
   /**
-   * @return ImageView[]
+   * @return MediaView[]
    */
   public function findImagesWithoutSha1Hash(): array {
     return $this->createQueryBuilder('image')
       ->where('image.metadata.sha1Hash IS NULL')
-      ->getQuery()
-      ->getResult();
-  }
-
-  public function findByUserId(ID $userId): array {
-    return $this->createQueryBuilder('image')
-      ->join('image.resource', 'resource')
-      ->where('resource.user = :userId')
-      ->setParameter('userId', $userId->toString())
-      ->orderBy('resource.createdAt', 'DESC')
       ->getQuery()
       ->getResult();
   }
@@ -300,8 +272,6 @@ final class ImageRepository extends AbstractRepository implements ImageRepositor
     }
 
     return $this->createQueryBuilder('image')
-      ->leftJoin('image.license', 'license')
-      ->addSelect('license')
       ->where('image.uuid IN (:ids)')
       ->setParameter('ids', $ids)
       ->getQuery()

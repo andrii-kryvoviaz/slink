@@ -10,8 +10,8 @@ use PHPUnit\Framework\TestCase;
 use Slink\Bookmark\Domain\Exception\PrivateImageBookmarkException;
 use Slink\Bookmark\Domain\Specification\PublicImageBookmarkSpecification;
 use Slink\Image\Domain\Repository\ImageRepositoryInterface;
-use Slink\Image\Domain\ValueObject\ImageAttributes;
-use Slink\Image\Infrastructure\ReadModel\View\ImageView;
+use Slink\Media\Domain\ValueObject\MediaAttributes;
+use Slink\Media\Infrastructure\ReadModel\View\MediaView;
 use Slink\Resource\Domain\Enum\ResourceType;
 use Slink\Shared\Domain\ValueObject\ID;
 use Tests\Support\AccessSeams;
@@ -23,9 +23,9 @@ final class PublicImageBookmarkSpecificationTest extends TestCase {
   use VisibilitySeams;
 
   private function specification(bool $isPublic): PublicImageBookmarkSpecification {
-    $image = $this->createStub(ImageView::class);
+    $image = $this->createStub(MediaView::class);
     $image->method('resource')->willReturn(self::resourceFor(ResourceType::Image, ID::generate()));
-    $image->method('getAttributes')->willReturn(ImageAttributes::create('photo.png', 'a photo', !$isPublic));
+    $image->method('getAttributes')->willReturn(MediaAttributes::create('photo.png', 'a photo', !$isPublic));
 
     $repository = $this->createStub(ImageRepositoryInterface::class);
     $repository->method('oneById')->willReturn($image);

@@ -7,7 +7,7 @@ namespace Slink\Image\Application\Query\GetMedia;
 use Slink\Collection\Domain\ValueObject\ItemAccessContext;
 use Slink\Feed\Domain\Repository\ItemRepositoryInterface;
 use Slink\Image\Domain\Repository\ImageRepositoryInterface;
-use Slink\Image\Infrastructure\ReadModel\View\ImageView;
+use Slink\Media\Infrastructure\ReadModel\View\MediaView;
 use Slink\Representation\Shape\Options;
 use Slink\Representation\Shape\Processor;
 use Slink\Resource\Domain\Enum\ResourceAccess;
@@ -49,7 +49,7 @@ final readonly class GetMediaHandler implements QueryHandlerInterface {
       ?? throw new NotFoundException();
   }
 
-  private function sharedCollectionOf(ImageView $image, ?string $userId): ?string {
+  private function sharedCollectionOf(MediaView $image, ?string $userId): ?string {
     $resource = $image->resource();
     $ownerId = $resource->ownerId();
 

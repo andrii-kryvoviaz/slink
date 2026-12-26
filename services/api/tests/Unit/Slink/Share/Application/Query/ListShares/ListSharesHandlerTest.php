@@ -16,9 +16,9 @@ use Slink\Collection\Infrastructure\Service\CollectionResourceAdapter;
 use Slink\Collection\Infrastructure\Service\CollectionShareableMetaProvider;
 use Slink\Image\Domain\Repository\ImageRepositoryInterface;
 use Slink\Image\Domain\Repository\ImageStoreRepositoryInterface;
-use Slink\Image\Infrastructure\ReadModel\View\ImageView;
-use Slink\Image\Infrastructure\Service\ImageResourceAdapter;
-use Slink\Image\Infrastructure\Service\ImageShareableMetaProvider;
+use Slink\Media\Infrastructure\ReadModel\View\MediaView;
+use Slink\Media\Infrastructure\Service\MediaResourceAdapter;
+use Slink\Media\Infrastructure\Service\MediaShareableMetaProvider;
 use Slink\Resource\Domain\Enum\ResourceType;
 use Slink\Resource\Infrastructure\ReadModel\View\ResourceView;
 use Slink\Resource\Infrastructure\Service\ResourceAdapterLocator;
@@ -62,20 +62,20 @@ final class ListSharesHandlerTest extends TestCase {
       $this->shareRepository,
       $this->shareService,
       new ShareableMetaResolver([
-        new ImageShareableMetaProvider($this->imageRepository, $this->imageAdapter()),
+        new MediaShareableMetaProvider($this->imageRepository, $this->imageAdapter()),
         new CollectionShareableMetaProvider($this->resourceAdapters()),
       ]),
       new CursorPaginator(),
     );
   }
 
-  private function imageAdapter(): ImageResourceAdapter {
-    return new ImageResourceAdapter($this->imageRepository, $this->createStub(ImageStoreRepositoryInterface::class));
+  private function imageAdapter(): MediaResourceAdapter {
+    return new MediaResourceAdapter($this->imageRepository, $this->createStub(ImageStoreRepositoryInterface::class));
   }
 
   private function resourceAdapters(): ResourceAdapterLocator {
     return new ResourceAdapterLocator(new ServiceLocator([
-      ResourceType::Image->value => fn(): ImageResourceAdapter => $this->imageAdapter(),
+      ResourceType::Image->value => fn(): MediaResourceAdapter => $this->imageAdapter(),
       ResourceType::Collection->value => fn(): CollectionResourceAdapter => new CollectionResourceAdapter(
         $this->collectionRepository,
         $this->createStub(CollectionStoreRepositoryInterface::class),
@@ -296,7 +296,7 @@ final class ListSharesHandlerTest extends TestCase {
       AccessControl::initial(true),
     );
 
-    $image = $this->createStub(ImageView::class);
+    $image = $this->createStub(MediaView::class);
     $image->method('getUuid')->willReturn($imageId);
     $image->method('getFileName')->willReturn('file.jpg');
 
@@ -360,7 +360,7 @@ final class ListSharesHandlerTest extends TestCase {
       );
     }
 
-    $image = $this->createStub(ImageView::class);
+    $image = $this->createStub(MediaView::class);
     $image->method('getFileName')->willReturn('file.jpg');
 
     $this->imageRepository->method('findByIds')->willReturn([$image]);

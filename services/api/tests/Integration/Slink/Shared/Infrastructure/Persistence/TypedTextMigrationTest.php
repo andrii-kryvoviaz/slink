@@ -280,7 +280,7 @@ final class TypedTextMigrationTest extends HttpTestCase {
     ]);
     $token = $this->write('Don\'t &lt;');
     $this->editCollection($token, $this->id('collection'), 'Don&apos;t &lt;');
-    $commentId = $this->postComment($token, $this->id('image'), 'Don\'t &lt;');
+    $commentId = $this->postComment($token, $this->id('media'), 'Don\'t &lt;');
     $this->store('Don&apos;t &lt;');
     $this->connection()->update('comment', ['content' => 'Don&apos;t &amp;lt;'], ['uuid' => $commentId]);
     $this->rollBackToPreviousRelease();
@@ -304,7 +304,7 @@ final class TypedTextMigrationTest extends HttpTestCase {
     $this->useEnv(['ES_DATABASE_URL' => $this->legacyStoreUrl()]);
     $token = $this->write('&copy; &lt;');
     $this->store('© <');
-    $commentId = $this->postComment($token, $this->id('image'), '&lt;');
+    $commentId = $this->postComment($token, $this->id('media'), '&lt;');
     $this->connection()->executeStatement('UPDATE "user" SET token_version = 3');
     $this->rollBackToPreviousRelease('v1.14.9');
     $runner = $this->runner();
@@ -422,8 +422,8 @@ final class TypedTextMigrationTest extends HttpTestCase {
   }
 
   private function edit(string $token, string $text): void {
-    self::assertSame(204, $this->requestJson('PATCH', '/api/image/' . $this->id('image'), $token, ['description' => $text, 'alt' => $text]));
-    $this->record(self::IMAGE_UPDATED, $this->id('image'), ['attributes' => ['description' => $text, 'alt' => $text]]);
+    self::assertSame(204, $this->requestJson('PATCH', '/api/image/' . $this->id('media'), $token, ['description' => $text, 'alt' => $text]));
+    $this->record(self::IMAGE_UPDATED, $this->id('media'), ['attributes' => ['description' => $text, 'alt' => $text]]);
 
     $this->editCollection($token, $this->id('collection'), $text);
   }
@@ -496,7 +496,7 @@ final class TypedTextMigrationTest extends HttpTestCase {
 
   private function store(string $text): void {
     $this->connection()->executeStatement('UPDATE "user" SET username = :text, display_name = :text', ['text' => $text]);
-    $this->connection()->executeStatement('UPDATE image SET description = :text, alt = :text', ['text' => $text]);
+    $this->connection()->executeStatement('UPDATE media SET description = :text, alt = :text', ['text' => $text]);
     $this->connection()->executeStatement('UPDATE collection SET name = :text, description = :text', ['text' => $text]);
   }
 
@@ -505,7 +505,7 @@ final class TypedTextMigrationTest extends HttpTestCase {
    */
   private function texts(): array {
     return $this->connection()->fetchNumeric(
-      'SELECT u.username, u.display_name, i.description, i.alt, c.name, c.description FROM "user" u, image i, collection c',
+      'SELECT u.username, u.display_name, m.description, m.alt, c.name, c.description FROM "user" u, media m, collection c',
     ) ?: [];
   }
 

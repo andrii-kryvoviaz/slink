@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Slink\Image\Domain\Exception;
 
-use Slink\Image\Infrastructure\ReadModel\View\ImageView;
+use Slink\Media\Infrastructure\ReadModel\View\MediaView;
 use Slink\Shared\Domain\Exception\SpecificationException;
 
 final class DuplicateImageException extends SpecificationException {
@@ -12,7 +12,7 @@ final class DuplicateImageException extends SpecificationException {
   private string $uploadedAt;
 
   public function __construct(
-    ImageView $existingImage
+    MediaView $existingImage
   ) {
     $this->imageId = $existingImage->getUuid();
     $this->uploadedAt = $existingImage->getAttributes()->getCreatedAt()->format('c'); // ISO 8601 format

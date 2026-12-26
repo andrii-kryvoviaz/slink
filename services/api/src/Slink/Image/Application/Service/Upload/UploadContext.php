@@ -6,9 +6,9 @@ namespace Slink\Image\Application\Service\Upload;
 
 use Slink\Collection\Domain\Collection;
 use Slink\Image\Application\Command\UploadImage\UploadImageCommand;
-use Slink\Image\Domain\Enum\License;
-use Slink\Image\Domain\ValueObject\ImageAttributes;
-use Slink\Image\Domain\ValueObject\ImageMetadata;
+use Slink\Media\Domain\Enum\License;
+use Slink\Media\Domain\ValueObject\MediaAttributes;
+use Slink\Media\Domain\ValueObject\MediaMetadata;
 use Slink\Shared\Domain\Exception\Date\DateTimeException;
 use Slink\Shared\Domain\FileSystem\Checksum;
 use Slink\Shared\Domain\FileSystem\Storage\Key;
@@ -23,7 +23,7 @@ final class UploadContext {
 
   private ?Checksum $checksum = null;
 
-  private ?ImageMetadata $metadata = null;
+  private ?MediaMetadata $metadata = null;
 
   private bool $isPublic = false;
 
@@ -82,7 +82,7 @@ final class UploadContext {
     return $clone;
   }
 
-  public function withDescribed(Key $key, ImageMetadata $metadata): self {
+  public function withDescribed(Key $key, MediaMetadata $metadata): self {
     $clone = clone $this;
     $clone->key = $key;
     $clone->metadata = $metadata;
@@ -174,7 +174,7 @@ final class UploadContext {
     return $this->checksum;
   }
 
-  public function metadata(): ImageMetadata {
+  public function metadata(): MediaMetadata {
     return $this->metadata ?? throw new \LogicException('metadata not resolved');
   }
 
@@ -193,7 +193,7 @@ final class UploadContext {
   /**
    * @throws DateTimeException
    */
-  public function attributes(): ImageAttributes {
-    return ImageAttributes::create($this->key()->toString(), $this->description ?? '', $this->isPublic);
+  public function attributes(): MediaAttributes {
+    return MediaAttributes::create($this->key()->toString(), $this->description ?? '', $this->isPublic);
   }
 }

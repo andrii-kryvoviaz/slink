@@ -25,10 +25,6 @@ final class CommentStoreRepository extends AbstractViewBackedStore implements Co
     parent::__construct($messageDispatcher);
   }
 
-  protected static function getAggregateRootClass(): string {
-    return Comment::class;
-  }
-
   protected function findRootView(ID $id): object {
     return $this->commentRepository->oneById($id->toString());
   }

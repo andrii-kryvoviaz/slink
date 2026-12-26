@@ -11,7 +11,7 @@ use Slink\Feed\Domain\Repository\ItemRepositoryInterface;
 use Slink\Collection\Infrastructure\ReadModel\View\CollectionView;
 use Slink\Image\Domain\Repository\ImageRepositoryInterface;
 use Slink\Image\Domain\Service\ImageAnalyzerInterface;
-use Slink\Image\Infrastructure\ReadModel\View\ImageView;
+use Slink\Media\Infrastructure\ReadModel\View\MediaView;
 use Slink\Shared\Application\Http\Item;
 use Slink\Shared\Application\Query\QueryHandlerInterface;
 use Slink\Shared\Domain\Exception\ForbiddenException;
@@ -54,7 +54,7 @@ final readonly class GetImageByIdHandler implements QueryHandlerInterface {
     $collectionsByImageId = $this->items->getCollectionsByImageIds([$imageId]);
     $collections = $collectionsByImageId[$imageId] ?? [];
 
-    return Item::fromPayload(ImageView::class, [
+    return Item::fromPayload(MediaView::class, [
       ...$imageView->toPayload(),
       'bookmarkCount' => $this->bookmarkRepository->countByResourceId($imageId),
       'supportsResize' => $supportsResize,
@@ -65,7 +65,7 @@ final readonly class GetImageByIdHandler implements QueryHandlerInterface {
     ]);
   }
 
-  private function checkIsAnimated(ImageView $imageView, string $mimeType): bool {
+  private function checkIsAnimated(MediaView $imageView, string $mimeType): bool {
     if (!$this->imageAnalyzer->supportsAnimation($mimeType)) {
       return false;
     }

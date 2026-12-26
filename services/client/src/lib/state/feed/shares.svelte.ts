@@ -2,7 +2,6 @@ import type {
   ShareExpiryFilter,
   ShareListQuery,
   ShareProtectionFilter,
-  ShareTypeFilter,
 } from '@slink/api/Response/Share/ShareListItemResponse';
 
 import { timing } from '@slink/lib/state/core/feed/Feed.svelte';
@@ -17,7 +16,7 @@ export type Scope = Pick<
 export type Filters = {
   expiry: ShareExpiryFilter;
   protection: ShareProtectionFilter;
-  type: ShareTypeFilter;
+  type: NonNullable<ShareListQuery['type']>;
   search: string;
 };
 

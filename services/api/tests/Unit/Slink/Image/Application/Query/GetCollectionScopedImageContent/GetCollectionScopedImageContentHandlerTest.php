@@ -12,9 +12,9 @@ use Slink\Image\Application\Query\GetCollectionScopedImageContent\GetCollectionS
 use Slink\Image\Application\Query\GetCollectionScopedImageContent\GetCollectionScopedImageContentQuery;
 use Slink\Image\Application\Service\ImageContentLoader;
 use Slink\Image\Domain\Repository\ImageRepositoryInterface;
-use Slink\Image\Domain\ValueObject\ImageAttributes;
+use Slink\Media\Domain\ValueObject\MediaAttributes;
 use Slink\Image\Domain\ValueObject\ImageContent;
-use Slink\Image\Infrastructure\ReadModel\View\ImageView;
+use Slink\Media\Infrastructure\ReadModel\View\MediaView;
 use Slink\Resource\Domain\Enum\ResourceType;
 use Slink\Shared\Application\Http\CachePolicy;
 use Slink\Shared\Application\Http\Item;
@@ -51,12 +51,12 @@ final class GetCollectionScopedImageContentHandlerTest extends TestCase {
     );
   }
 
-  private function createImageView(string $itemId): ImageView&Stub {
-    $image = $this->createStub(ImageView::class);
+  private function createImageView(string $itemId): MediaView&Stub {
+    $image = $this->createStub(MediaView::class);
     $image->method('getUuid')->willReturn($itemId);
     $image->method('getFileName')->willReturn("{$itemId}.jpg");
     $image->method('getMimeType')->willReturn('image/jpeg');
-    $image->method('getAttributes')->willReturn(ImageAttributes::create($itemId, '', false));
+    $image->method('getAttributes')->willReturn(MediaAttributes::create($itemId, '', false));
     $image->method('resource')->willReturn(self::resourceFor(ResourceType::Image, null));
 
     return $image;

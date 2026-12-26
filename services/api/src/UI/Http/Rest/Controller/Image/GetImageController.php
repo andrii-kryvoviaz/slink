@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace UI\Http\Rest\Controller\Image;
 
-use Slink\Image\Application\Command\AddImageViewCount\AddImageViewCountCommand;
 use Slink\Image\Application\Query\GetImageContent\GetImageContentQuery;
+use Slink\Media\Application\Command\AddMediaViewCount\AddMediaViewCountCommand;
 use Slink\Shared\Application\Command\CommandTrait;
 use Slink\Shared\Application\Query\QueryTrait;
 use Slink\User\Infrastructure\Auth\JwtUser;
@@ -34,7 +34,7 @@ final readonly class GetImageController {
         ->withUserId($user?->getIdentifier()),
     );
 
-    $this->handle((new AddImageViewCountCommand($id))->withContext([
+    $this->handle((new AddMediaViewCountCommand($id))->withContext([
       'userId' => $user?->getIdentifier(),
     ]));
 

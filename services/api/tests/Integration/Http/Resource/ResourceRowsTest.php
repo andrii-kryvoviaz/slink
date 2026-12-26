@@ -91,13 +91,13 @@ final class ResourceRowsTest extends HttpTestCase {
   }
 
   #[Test]
-  #[TestWith(['image'])]
-  #[TestWith(['collection'])]
-  public function aTypeRowThatCannotBeStoredLeavesNoResourceRow(string $type): void {
+  #[TestWith(['image', 'media'])]
+  #[TestWith(['collection', 'collection'])]
+  public function aTypeRowThatCannotBeStoredLeavesNoResourceRow(string $type, string $table): void {
     $connection = $this->connection();
     $connection->executeStatement(\sprintf(
       "CREATE TRIGGER fail_type_row BEFORE INSERT ON %s BEGIN SELECT RAISE(ABORT, 'injected type row failure'); END",
-      $type,
+      $table,
     ));
 
     try {
@@ -219,7 +219,7 @@ final class ResourceRowsTest extends HttpTestCase {
         $this->resources(),
       ),
     );
-    $stored = $this->connection()->fetchFirstColumn('SELECT uuid FROM image UNION ALL SELECT uuid FROM "collection" ORDER BY uuid');
+    $stored = $this->connection()->fetchFirstColumn('SELECT uuid FROM media UNION ALL SELECT uuid FROM "collection" ORDER BY uuid');
     self::assertSame(\array_column($rows, 'uuid'), $stored);
   }
 

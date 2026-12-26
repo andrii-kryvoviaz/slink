@@ -11,7 +11,7 @@ use Slink\Comment\Application\Command\CreateComment\CreateCommentHandler;
 use Slink\Comment\Domain\Comment;
 use Slink\Comment\Domain\Repository\CommentStoreRepositoryInterface;
 use Slink\Comment\Domain\ValueObject\CommentContent;
-use Slink\Image\Domain\Image;
+use Slink\Media\Domain\Media;
 use Slink\Resource\Application\Guard\Capability;
 use Slink\Resource\Domain\Enum\ResourceType;
 use Slink\Resource\Domain\Repository\ResourceRepositoryInterface;
@@ -60,7 +60,7 @@ final class CreateCommentHandlerTest extends TestCase {
     $resources->method('findById')->willReturn($resource);
 
     $adapter = $this->createStub(ResourceAdapterInterface::class);
-    $adapter->method('resourceClass')->willReturn(Image::class);
+    $adapter->method('resourceClass')->willReturn(Media::class);
 
     $locator = new ResourceAdapterLocator(new ServiceLocator([
       ResourceType::Image->value => static fn (): ResourceAdapterInterface => $adapter,

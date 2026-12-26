@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace UI\Http\Rest\Controller\Image;
 
-use Slink\Image\Domain\Enum\License;
+use Slink\Media\Domain\Enum\License;
 use Slink\Settings\Application\Service\SettingsService;
 use Slink\Settings\Domain\Provider\ConfigurationProviderInterface;
 use Symfony\Component\HttpKernel\Attribute\AsController;

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace UI\Http\Rest\Controller\Tag;
 
-use Slink\Image\Application\Command\TagImage\TagImageCommand;
+use Slink\Media\Application\Command\TagMedia\TagMediaCommand;
 use Slink\Shared\Application\Command\CommandTrait;
 use Slink\User\Domain\Contracts\UserInterface;
 use Symfony\Component\HttpKernel\Attribute\AsController;
@@ -24,7 +24,7 @@ final readonly class TagImageController {
     string $tagId,
     #[CurrentUser] UserInterface $user
   ): ApiResponse {
-    $command = new TagImageCommand($imageId, $tagId);
+    $command = new TagMediaCommand($imageId, $tagId);
     
     $this->handle($command->withContext([
       'userId' => $user->getIdentifier()

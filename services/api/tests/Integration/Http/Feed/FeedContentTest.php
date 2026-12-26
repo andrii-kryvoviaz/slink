@@ -61,8 +61,8 @@ final class FeedContentTest extends HttpTestCase {
 
     self::assertSame([], $this->feedsOf($this->collection));
     self::assertSame([], $this->everyItem());
-    self::assertSame(1, $this->countRowsByColumn('image', 'uuid', $grouped));
-    self::assertSame(1, $this->countRowsByColumn('image', 'uuid', $loose));
+    self::assertSame(1, $this->countRowsByColumn('media', 'uuid', $grouped));
+    self::assertSame(1, $this->countRowsByColumn('media', 'uuid', $loose));
   }
 
   #[Test]
@@ -98,7 +98,7 @@ final class FeedContentTest extends HttpTestCase {
       'deleteImages' => true,
     ]));
 
-    self::assertSame([$theirs], $this->database()->fetchFirstColumn('SELECT uuid FROM image'));
+    self::assertSame([$theirs], $this->database()->fetchFirstColumn('SELECT uuid FROM media'));
     self::assertSame([], $this->everyItem());
     self::assertSame([], $this->feedsOf($this->collection));
   }

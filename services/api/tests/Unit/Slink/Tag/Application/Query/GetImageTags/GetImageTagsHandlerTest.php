@@ -8,7 +8,7 @@ use Doctrine\ORM\NonUniqueResultException;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Slink\Image\Domain\Repository\ImageRepositoryInterface;
-use Slink\Image\Infrastructure\ReadModel\View\ImageView;
+use Slink\Media\Infrastructure\ReadModel\View\MediaView;
 use Slink\Shared\Application\Http\Collection;
 use Slink\Shared\Application\Http\Item;
 use Slink\Shared\Domain\Exception\NotFoundException;
@@ -25,7 +25,7 @@ final class GetImageTagsHandlerTest extends TestCase {
   public function itReturnsTagsForOwnedImage(): void {
     $tagRepository = $this->createMock(TagRepositoryInterface::class);
     $imageRepository = $this->createMock(ImageRepositoryInterface::class);
-    $imageView = $this->createStub(ImageView::class);
+    $imageView = $this->createStub(MediaView::class);
     $userView = $this->createStub(UserView::class);
     $tagView1 = $this->createStub(TagView::class);
     $tagView2 = $this->createStub(TagView::class);
@@ -66,7 +66,7 @@ final class GetImageTagsHandlerTest extends TestCase {
   public function itThrowsAccessDeniedWhenUserDoesNotOwnImage(): void {
     $tagRepository = $this->createMock(TagRepositoryInterface::class);
     $imageRepository = $this->createMock(ImageRepositoryInterface::class);
-    $imageView = $this->createStub(ImageView::class);
+    $imageView = $this->createStub(MediaView::class);
     $userView = $this->createStub(UserView::class);
     
     $imageId = 'image-123';
@@ -97,7 +97,7 @@ final class GetImageTagsHandlerTest extends TestCase {
   public function itThrowsAccessDeniedWhenImageHasNoOwner(): void {
     $tagRepository = $this->createMock(TagRepositoryInterface::class);
     $imageRepository = $this->createMock(ImageRepositoryInterface::class);
-    $imageView = $this->createStub(ImageView::class);
+    $imageView = $this->createStub(MediaView::class);
     
     $imageId = 'image-123';
     $userId = 'user-456';

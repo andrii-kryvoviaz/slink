@@ -6,7 +6,7 @@ namespace Tests\Unit\UI\Http\Rest\Controller\Tag;
 
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
-use Slink\Image\Application\Command\TagImage\TagImageCommand;
+use Slink\Media\Application\Command\TagMedia\TagMediaCommand;
 use Slink\Shared\Application\Command\CommandBusInterface;
 use Slink\User\Domain\Contracts\UserInterface;
 use UI\Http\Rest\Controller\Tag\TagImageController;
@@ -14,7 +14,7 @@ use UI\Http\Rest\Controller\Tag\TagImageController;
 final class TagImageControllerTest extends TestCase {
 
   #[Test]
-  public function itCreatesTagImageCommandWithCorrectIds(): void {
+  public function itCreatesTagMediaCommandWithCorrectIds(): void {
     $commandBus = $this->createMock(CommandBusInterface::class);
     $user = $this->createMock(UserInterface::class);
     
@@ -27,7 +27,7 @@ final class TagImageControllerTest extends TestCase {
       ->with($this->callback(function ($envelope) {
         $message = $envelope->getMessage();
         return $envelope instanceof \Symfony\Component\Messenger\Envelope 
-          && $message instanceof TagImageCommand
+          && $message instanceof TagMediaCommand
           && $message->getImageId() === 'image-789'
           && $message->getTagId() === 'tag-abc';
       }));

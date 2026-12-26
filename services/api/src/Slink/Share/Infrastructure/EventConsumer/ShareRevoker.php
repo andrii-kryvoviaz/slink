@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Slink\Share\Infrastructure\EventConsumer;
 
 use Slink\Collection\Domain\Event\CollectionWasDeleted;
-use Slink\Image\Domain\Event\ImageWasDeleted;
+use Slink\Media\Domain\Event\MediaWasDeleted;
 use Slink\Share\Domain\Repository\ShareRepositoryInterface;
 use Slink\Share\Domain\Repository\ShareStoreRepositoryInterface;
 use Slink\Shared\Domain\Exception\NotFoundException;
@@ -19,7 +19,7 @@ final class ShareRevoker extends AbstractEventConsumer {
   ) {
   }
 
-  public function handleImageWasDeleted(ImageWasDeleted $event): void {
+  public function handleMediaWasDeleted(MediaWasDeleted $event): void {
     $this->revokeShares($event->id->toString());
   }
 

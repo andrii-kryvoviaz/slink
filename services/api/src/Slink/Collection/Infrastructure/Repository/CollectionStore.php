@@ -25,10 +25,6 @@ final class CollectionStore extends AbstractViewBackedStore implements Collectio
     parent::__construct($messageDispatcher);
   }
 
-  protected static function getAggregateRootClass(): string {
-    return Collection::class;
-  }
-
   protected function findRootView(ID $id): object {
     $view = $this->collectionRepository->oneById($id->toString());
 

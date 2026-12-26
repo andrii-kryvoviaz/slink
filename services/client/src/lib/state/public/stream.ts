@@ -4,7 +4,7 @@ import type { FeedItem, ResourceItem } from '@slink/api/Response';
 import { type Placement, key } from '@slink/api/Response/Feed/FeedResponse';
 import { change } from '@slink/api/Response/Image/Event';
 
-import { ImageFeedEventType } from '@slink/lib/enum/ImageFeedEventType';
+import { ResourceFeedEventType } from '@slink/lib/enum/ResourceFeedEventType';
 import { topics } from '@slink/lib/services/mercure.service';
 import {
   type Catchup,
@@ -22,11 +22,11 @@ function list({ limit, cursor }: Pick<Query, 'limit' | 'cursor'>) {
 }
 
 const changes = change.transform((message): Change<Placement, ResourceItem> => {
-  if (message.event === ImageFeedEventType.Removed) {
+  if (message.event === ResourceFeedEventType.Removed) {
     return { id: message.resource.id };
   }
   const { resource } = message;
-  if (message.event === ImageFeedEventType.Added) {
+  if (message.event === ResourceFeedEventType.Added) {
     return { id: resource.id, value: resource, item: message.item };
   }
   return { id: resource.id, value: resource };

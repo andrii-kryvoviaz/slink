@@ -38,12 +38,6 @@ DROP TABLE refresh_token
 CREATE TABLE refresh_token (token VARCHAR(255) NOT NULL, user_uuid CHAR(36) NOT NULL, expires_at DATETIME NOT NULL, PRIMARY KEY (token))
 INSERT INTO refresh_token (token, user_uuid, expires_at) SELECT token, user_uuid, expires_at FROM __temp__refresh_token
 DROP TABLE __temp__refresh_token
-CREATE TEMPORARY TABLE __temp__image_license AS SELECT uuid, image_id, license FROM image_license
-DROP TABLE image_license
-CREATE TABLE image_license (uuid CHAR(36) NOT NULL, image_id CHAR(36) NOT NULL, license VARCHAR(32) NOT NULL, PRIMARY KEY (uuid), CONSTRAINT FK_C278A3C53DA5256D FOREIGN KEY (image_id) REFERENCES "image" (uuid) ON DELETE CASCADE NOT DEFERRABLE INITIALLY IMMEDIATE)
-INSERT INTO image_license (uuid, image_id, license) SELECT uuid, image_id, license FROM __temp__image_license
-DROP TABLE __temp__image_license
-CREATE UNIQUE INDEX UNIQ_C278A3C53DA5256D ON image_license (image_id)
 CREATE TEMPORARY TABLE __temp__short_url AS SELECT uuid, share_id, short_code FROM short_url
 DROP TABLE short_url
 CREATE TABLE short_url (uuid CHAR(36) NOT NULL, share_id CHAR(36) NOT NULL, short_code VARCHAR(32) NOT NULL, PRIMARY KEY (uuid), CONSTRAINT FK_833605312AE63FDB FOREIGN KEY (share_id) REFERENCES share (uuid) ON UPDATE NO ACTION ON DELETE CASCADE NOT DEFERRABLE INITIALLY IMMEDIATE)

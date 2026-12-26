@@ -6,7 +6,7 @@ namespace Slink\Image\Application\Query\GetMediaList;
 
 use Slink\Image\Domain\Filter\ImageListFilter;
 use Slink\Image\Domain\Repository\ImageRepositoryInterface;
-use Slink\Image\Infrastructure\ReadModel\View\ImageView;
+use Slink\Media\Infrastructure\ReadModel\View\MediaView;
 use Slink\Representation\Shape\Options;
 use Slink\Representation\Shape\Processor;
 use Slink\Shared\Application\Http\Collection;
@@ -57,7 +57,7 @@ final readonly class GetMediaListHandler implements QueryHandlerInterface {
       $images = iterator_to_array($paginator->items, preserve_keys: false);
     }
 
-    $ids = array_map(static fn (ImageView $image): string => $image->getUuid(), $images);
+    $ids = array_map(static fn (MediaView $image): string => $image->getUuid(), $images);
     $shapes = $this->processor->resources($ids, new Options(viewerUserId: $userId, withTags: $includeTags));
 
     return new Collection(
@@ -70,7 +70,7 @@ final readonly class GetMediaListHandler implements QueryHandlerInterface {
   }
 
   /**
-   * @param list<ImageView> $images
+   * @param list<MediaView> $images
    */
   private function nextCursor(string $orderBy, ?CursorPaginatorResult $paginator, array $images): ?string {
     if ($paginator?->nextCursor === null) {
@@ -83,14 +83,14 @@ final readonly class GetMediaListHandler implements QueryHandlerInterface {
 
     $last = end($images);
 
-    if (!$last instanceof ImageView) {
+    if (!$last instanceof MediaView) {
       return null;
     }
 
     return SortCursor::of($this->sortKey($orderBy, $last), $last->getUuid())->encode();
   }
 
-  private function sortKey(string $orderBy, ImageView $image): string|int|null {
+  private function sortKey(string $orderBy, MediaView $image): string|int|null {
     if ($orderBy === 'attributes.views') {
       return $image->getResource()->getViews();
     }

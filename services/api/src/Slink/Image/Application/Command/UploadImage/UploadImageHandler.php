@@ -7,7 +7,7 @@ namespace Slink\Image\Application\Command\UploadImage;
 use Slink\Image\Application\Service\Upload\UploadContext;
 use Slink\Image\Application\Service\Upload\UploadPipeline;
 use Slink\Image\Domain\Exception\DuplicateImageException;
-use Slink\Image\Domain\Exception\UnauthorizedTagAccessException;
+use Slink\Media\Domain\Exception\UnauthorizedTagAccessException;
 use Slink\Shared\Application\Command\CommandHandlerInterface;
 use Slink\Shared\Domain\Exception\Date\DateTimeException;
 

@@ -162,7 +162,9 @@ final class CommentTextTest extends HttpTestCase {
     $migration->up(new Schema());
 
     foreach ($migration->getSql() as $query) {
-      $this->connection()->executeStatement($query->getStatement());
+      if (\str_contains($query->getStatement(), '"comment"')) {
+        $this->connection()->executeStatement($query->getStatement());
+      }
     }
   }
 

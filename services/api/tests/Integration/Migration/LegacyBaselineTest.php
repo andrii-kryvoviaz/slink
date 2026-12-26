@@ -41,7 +41,7 @@ final class LegacyBaselineTest extends HttpTestCase {
     self::assertSame([], $this->pending());
     self::assertSame(
       [['uuid' => self::IMAGE, 'alt' => 'A legacy alt', 'version' => 1]],
-      $head->fetchAllAssociative('SELECT uuid, alt, version FROM image'),
+      $head->fetchAllAssociative('SELECT uuid, alt, version FROM media'),
     );
     self::assertSame(
       [['uuid' => self::COLLECTION, 'version' => 1]],

@@ -12,10 +12,11 @@ use Slink\Collection\Domain\Collection;
 use Slink\Collection\Domain\ValueObject\CollectionDescription;
 use Slink\Collection\Domain\ValueObject\CollectionName;
 use Slink\Collection\Infrastructure\ReadModel\View\CollectionView;
-use Slink\Image\Domain\Image;
-use Slink\Image\Domain\ValueObject\ImageAttributes;
-use Slink\Image\Domain\ValueObject\ImageMetadata;
-use Slink\Image\Infrastructure\ReadModel\View\ImageView;
+use Slink\Media\Domain\Media;
+use Slink\Media\Domain\ValueObject\Image;
+use Slink\Media\Domain\ValueObject\MediaAttributes;
+use Slink\Media\Domain\ValueObject\MediaMetadata;
+use Slink\Media\Infrastructure\ReadModel\View\MediaView;
 use Slink\Resource\Domain\Enum\ResourceType;
 use Slink\Resource\Infrastructure\ReadModel\View\ResourceView;
 use Slink\Shared\Domain\ValueObject\Date\DateTime;
@@ -34,7 +35,7 @@ final class ResourceTest extends TestCase {
     self::assertInstanceOf(self::declared('Slink\\Media\\Domain\\Media'), $image);
     self::assertInstanceOf(self::domain('HasResource'), $image);
     self::assertInstanceOf(self::domain('Resource'), self::resourceOf($image));
-    self::assertFalse(\is_subclass_of(self::declared(Image::class), self::domain('Resource')));
+    self::assertFalse(\is_subclass_of(self::declared(Media::class), self::domain('Resource')));
   }
 
   #[Test]
@@ -81,15 +82,15 @@ final class ResourceTest extends TestCase {
   public function aReloadedImageAndItsViewAreOwnedAsTheResourceRowSays(): void {
     $ownerId = ID::generate();
     $uuid = ID::generate()->toString();
-    $view = new ImageView(
+    $view = new MediaView(
       $uuid,
       $this->resourceRow($uuid, ResourceType::Image, $ownerId),
-      ImageAttributes::create('stored.png', 'Stored', true),
-      new ImageMetadata(1024, 'image/png', 2, 2),
+      MediaAttributes::create('stored.png', 'Stored', true),
+      new MediaMetadata(1024, 'image/png', new Image(2, 2)),
     );
 
     $this->assertOwnedOnlyBy($ownerId, $view);
-    $this->assertOwnedOnlyBy($ownerId, Image::fromView($view, [], null));
+    $this->assertOwnedOnlyBy($ownerId, Media::fromView($view, []));
   }
 
   #[Test]
@@ -122,12 +123,12 @@ final class ResourceTest extends TestCase {
     return new ResourceView($uuid, $type, $owner, 0, DateTime::fromString('2021-02-03 04:05:06'));
   }
 
-  private function image(?ID $ownerId): Image {
-    return Image::create(
+  private function image(?ID $ownerId): Media {
+    return Media::create(
       ID::generate(),
       $ownerId,
-      ImageAttributes::create('new.png', 'New', true),
-      new ImageMetadata(1024, 'image/png', 2, 2),
+      MediaAttributes::create('new.png', 'New', true),
+      new MediaMetadata(1024, 'image/png', new Image(2, 2)),
     );
   }
 

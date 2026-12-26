@@ -7,7 +7,7 @@ namespace Tests\Integration\Http\Image;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\TestWith;
-use Slink\Image\Infrastructure\ReadModel\View\ImageView;
+use Slink\Media\Infrastructure\ReadModel\View\MediaView;
 use Tests\Integration\Http\DrivesExplore;
 use Tests\Integration\Http\HttpTestCase;
 
@@ -117,7 +117,7 @@ final class ImageFeedVisibilityTest extends HttpTestCase {
   private function deleteAfterAnotherWriterSets(string $imageId, bool $isPublic): void {
     $entityManager = $this->entityManager();
     $entityManager->clear();
-    $image = $entityManager->find(ImageView::class, $imageId);
+    $image = $entityManager->find(MediaView::class, $imageId);
     self::assertNotNull($image);
     self::assertSame(!$isPublic, $image->getAttributes()->isPublic());
 

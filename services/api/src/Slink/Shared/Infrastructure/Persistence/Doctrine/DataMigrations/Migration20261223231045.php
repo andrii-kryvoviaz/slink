@@ -96,8 +96,8 @@ final readonly class Migration20261223231045 implements DataMigrationInterface {
       \Pdo\Sqlite::ATTR_OPEN_FLAGS => \Pdo\Sqlite::OPEN_READONLY,
     ]);
 
-    yield from $this->restore($store, 'image', 'description', '$.payload.attributes.description', self::IMAGE_EVENTS);
-    yield from $this->restore($store, 'image', 'alt', '$.payload.attributes.alt', self::IMAGE_EVENTS);
+    yield from $this->restore($store, 'media', 'description', '$.payload.attributes.description', self::IMAGE_EVENTS);
+    yield from $this->restore($store, 'media', 'alt', '$.payload.attributes.alt', self::IMAGE_EVENTS);
     yield from $this->repairCollections($store, 'name', '$.payload.name');
     yield from $this->repairCollections($store, 'description', '$.payload.description');
     yield from $this->restore($store, 'user', 'display_name', '$.payload.displayName', self::USER_EVENTS);

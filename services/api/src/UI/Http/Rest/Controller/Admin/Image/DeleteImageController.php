@@ -4,7 +4,8 @@ declare(strict_types=1);
 
 namespace UI\Http\Rest\Controller\Admin\Image;
 
-use Slink\Image\Application\Command\DeleteImage\AdminDeleteImageCommand;
+use Slink\Media\Application\Command\DeleteMedia\DeleteMediaCommand;
+use Slink\Resource\Domain\Enum\ResourceAccess;
 use Slink\Shared\Application\Command\CommandTrait;
 use Slink\User\Domain\Enum\UserRole;
 use Symfony\Component\HttpKernel\Attribute\AsController;
@@ -20,11 +21,12 @@ final class DeleteImageController {
   use CommandTrait;
 
   public function __invoke(
-    #[MapRequestPayload] AdminDeleteImageCommand $command,
+    #[MapRequestPayload] DeleteMediaCommand $command,
     string $id,
   ): ApiResponse {
     $this->handle($command->withContext([
       'id' => $id,
+      'right' => ResourceAccess::Moderate,
     ]));
 
     return ApiResponse::empty();

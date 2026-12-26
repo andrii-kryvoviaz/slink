@@ -12,4 +12,5 @@ enum ResourceAccess: string {
   case Delete = 'resource.delete';
   case Tag = 'resource.tag';
   case ManageItems = 'resource.manage_items';
+  case Moderate = 'resource.moderate';
 }

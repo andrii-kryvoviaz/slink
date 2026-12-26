@@ -42,4 +42,12 @@ final readonly class Explore {
       $addedAt,
     ));
   }
+
+  public function remove(ID $resourceId): void {
+    $item = $this->items->findByResource($this->feeds->explore()->getUuid(), $resourceId->toString());
+
+    if ($item !== null) {
+      $this->items->remove($item);
+    }
+  }
 }

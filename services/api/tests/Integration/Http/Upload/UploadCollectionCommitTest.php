@@ -33,7 +33,7 @@ final class UploadCollectionCommitTest extends HttpTestCase {
   }
 
   private function imageRows(): int {
-    return (int) $this->connection()->fetchOne('SELECT COUNT(*) FROM "image"');
+    return (int) $this->connection()->fetchOne('SELECT COUNT(*) FROM "media"');
   }
 
   private function tagLinks(): int {

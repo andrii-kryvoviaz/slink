@@ -51,7 +51,7 @@ final class ResourceTableTest extends KernelTestCase {
     SQL;
 
   private const array moved = [
-    'image' => ['user_id', 'views', 'created_at', 'is_public'],
+    'media' => ['user_id', 'views', 'created_at', 'is_public'],
     'collection' => ['user_id', 'created_at'],
   ];
 
@@ -67,7 +67,6 @@ final class ResourceTableTest extends KernelTestCase {
     $this->seedLegacyRows($legacy);
     $kept = [
       'image' => 'SELECT uuid, file_name, description, alt, is_public, updated_at, size, mime_type, width, height, sha1_hash FROM image ORDER BY uuid',
-      'licence' => 'SELECT uuid, image_id, license FROM image_license ORDER BY uuid',
       'collection' => 'SELECT uuid, name, description, updated_at FROM collection ORDER BY uuid',
       'share' => 'SELECT uuid, shareable_id AS resource, shareable_type AS type, target_url, is_published FROM share ORDER BY uuid',
       'collection item' => 'SELECT uuid, collection_id, item_id, position, added_at FROM collection_item ORDER BY uuid',
@@ -83,9 +82,10 @@ final class ResourceTableTest extends KernelTestCase {
     foreach ($referencing as $table => $query) {
       $before[$table] = $legacy->fetchAllAssociative(\sprintf($query, self::renamed[$table]));
     }
+    $before['licence'] = $legacy->fetchAllAssociative('SELECT image_id, license FROM image_license ORDER BY image_id');
 
     $head = $this->migrate();
-    $kept['image'] = "SELECT uuid, file_name, description, alt, EXISTS (SELECT 1 FROM item i JOIN feed f ON f.uuid = i.root_id WHERE f.type = 'explore' AND i.resource_id = image.uuid) AS is_public, updated_at, size, mime_type, width, height, sha1_hash FROM image ORDER BY uuid";
+    $kept['image'] = "SELECT uuid, file_name, description, alt, EXISTS (SELECT 1 FROM item i JOIN feed f ON f.uuid = i.root_id WHERE f.type = 'explore' AND i.resource_id = media.uuid) AS is_public, updated_at, size, mime_type, json_extract(kind, '$.width') AS width, json_extract(kind, '$.height') AS height, sha1_hash FROM media ORDER BY uuid";
     $kept['share'] = 'SELECT s.uuid, s.resource_id AS resource, r.type, s.target_url, s.is_published FROM share s JOIN resource r ON r.uuid = s.resource_id ORDER BY s.uuid';
     $kept['collection item'] = "SELECT uuid, feed_id AS collection_id, resource_id AS item_id, position, added_at FROM item WHERE root_id NOT IN (SELECT uuid FROM feed WHERE type = 'explore') ORDER BY uuid";
 
@@ -98,6 +98,8 @@ final class ResourceTableTest extends KernelTestCase {
     foreach ($referencing as $table => $query) {
       $after[$table] = $head->fetchAllAssociative(\sprintf($query, 'resource_id'));
     }
+
+    $after['licence'] = $head->fetchAllAssociative('SELECT uuid AS image_id, license FROM media WHERE license IS NOT NULL ORDER BY uuid');
 
     self::assertSame($before, $after);
     self::assertSame($links, $this->migratedLinks($head));
@@ -116,8 +118,8 @@ final class ResourceTableTest extends KernelTestCase {
     $legacy->executeStatement('UPDATE image SET version = 4');
     $legacy->executeStatement('UPDATE collection SET version = 6');
     $links = $this->legacyLinks($legacy);
-    $tables = \array_values(\array_diff($this->tables($legacy), ['image_to_tag']));
-    $expected = [];
+    $tables = \array_values(\array_diff($this->tables($legacy), ['image_to_tag', 'image', 'image_license']));
+    $expected = ['media' => $this->mediaRows($legacy)];
 
     foreach ($tables as $table) {
       $expected[$table] = $this->rows($legacy, $table, self::moved[$table] ?? []);
@@ -132,7 +134,7 @@ final class ResourceTableTest extends KernelTestCase {
 
     $head = $this->migrate();
 
-    $actual = ['collection_item' => $head->fetchAllAssociative(self::items)];
+    $actual = ['collection_item' => $head->fetchAllAssociative(self::items), 'media' => $this->rows($head, 'media')];
 
     foreach (\array_diff($tables, ['collection_item']) as $table) {
       $actual[$table] = $this->rows($head, $table);
@@ -182,13 +184,12 @@ final class ResourceTableTest extends KernelTestCase {
    * @return iterable<string, array{string, string, array<string, int|string>}>
    */
   public static function typeRows(): iterable {
-    yield 'image' => ['image', 'image', [
+    yield 'image' => ['media', 'image', [
       'file_name' => 'bare.png',
       'description' => '',
       'size' => 1,
       'mime_type' => 'image/png',
-      'width' => 1,
-      'height' => 1,
+      'kind' => '{"type":"image","width":1,"height":1}',
     ]];
     yield 'collection' => ['collection', 'collection', ['name' => 'bare', 'description' => '']];
   }
@@ -228,7 +229,7 @@ final class ResourceTableTest extends KernelTestCase {
 
     self::assertEqualsCanonicalizing(
       [self::PUBLIC_IMAGE, self::GUEST_IMAGE, self::LICENSED_IMAGE, self::UNLICENSED_IMAGE],
-      $head->fetchFirstColumn('SELECT uuid FROM image'),
+      $head->fetchFirstColumn('SELECT uuid FROM media'),
     );
     self::assertSame([self::OTHER_COLLECTION], $head->fetchFirstColumn('SELECT uuid FROM collection'));
     self::assertSame([], $head->fetchFirstColumn('SELECT uuid FROM comment WHERE resource_id = ?', [self::PRIVATE_IMAGE]));
@@ -364,6 +365,19 @@ final class ResourceTableTest extends KernelTestCase {
     );
 
     return $tables;
+  }
+
+  /**
+   * @return list<array<string, mixed>>
+   */
+  private function mediaRows(Connection $connection): array {
+    $rows = $connection->fetchAllAssociative('SELECT image.uuid, image.file_name, image.mime_type, image.size, image.width, image.height, image.sha1_hash, image.description, image.alt, image.updated_at, image_license.license, image.version FROM image LEFT JOIN image_license ON image_license.image_id = image.uuid');
+    \usort($rows, static fn (array $left, array $right): int => \strcmp($left['uuid'], $right['uuid']));
+
+    return \array_map(static fn (array $row): array => [
+      ...\array_diff_key($row, ['width' => null, 'height' => null]),
+      'kind' => \json_encode(['type' => 'image', 'width' => $row['width'], 'height' => $row['height']], JSON_THROW_ON_ERROR),
+    ], $rows);
   }
 
   /**

@@ -24,10 +24,6 @@ final class OAuthProviderStore extends AbstractViewBackedStore implements OAuthP
     parent::__construct($messageDispatcher);
   }
 
-  protected static function getAggregateRootClass(): string {
-    return OAuthProvider::class;
-  }
-
   protected function findRootView(ID $id): object {
     return $this->providerRepository->findById($id) ?? throw new NotFoundException();
   }

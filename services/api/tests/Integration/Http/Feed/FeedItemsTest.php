@@ -185,7 +185,7 @@ final class FeedItemsTest extends HttpTestCase {
     self::assertSame([$kept], $this->listed($this->collection));
 
     foreach ($removed as $imageId) {
-      self::assertSame(1, $this->countRowsByColumn('image', 'uuid', $imageId));
+      self::assertSame(1, $this->countRowsByColumn('media', 'uuid', $imageId));
       self::assertSame(1, $this->countRowsByColumn('resource', 'uuid', $imageId));
     }
   }
@@ -207,7 +207,7 @@ final class FeedItemsTest extends HttpTestCase {
     $this->assertSucceeded($this->removeFromFeed($this->ownerToken, $this->collection, [$theirs]));
 
     self::assertSame([], $this->listed($this->collection));
-    self::assertSame(1, $this->countRowsByColumn('image', 'uuid', $theirs));
+    self::assertSame(1, $this->countRowsByColumn('media', 'uuid', $theirs));
   }
 
   #[Test]

@@ -23,10 +23,6 @@ final class TagStore extends AbstractViewBackedStore implements TagStoreReposito
     parent::__construct($messageDispatcher);
   }
 
-  protected static function getAggregateRootClass(): string {
-    return Tag::class;
-  }
-
   protected function findRootView(ID $id): object {
     return $this->tagRepository->oneById($id);
   }

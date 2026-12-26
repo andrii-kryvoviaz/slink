@@ -167,7 +167,7 @@ trait DrivesFeeds {
    */
   private function fileNames(string ...$imageIds): array {
     return \array_values(\array_map(
-      fn (string $imageId): string => (string) $this->database()->fetchOne('SELECT file_name FROM image WHERE uuid = ?', [$imageId]),
+      fn (string $imageId): string => (string) $this->database()->fetchOne('SELECT file_name FROM media WHERE uuid = ?', [$imageId]),
       $imageIds,
     ));
   }

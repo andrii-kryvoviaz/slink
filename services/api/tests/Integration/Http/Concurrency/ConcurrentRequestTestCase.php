@@ -125,7 +125,7 @@ abstract class ConcurrentRequestTestCase extends HttpTestCase {
 
   protected function imageColumn(string $imageId, string $column): mixed {
     return $this->connection()->fetchOne(
-      \sprintf('SELECT %s FROM "image" WHERE uuid = ?', $column),
+      \sprintf('SELECT %s FROM media WHERE uuid = ?', $column),
       [$imageId],
     );
   }

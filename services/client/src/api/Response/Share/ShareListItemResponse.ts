@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { id } from '@slink/api/Response/Common/Fields';
 import { feed } from '@slink/api/Response/Common/ListingMetadata';
 import {
-  type ShareableType,
+  type ShareResponse,
   share,
 } from '@slink/api/Response/Share/ShareResponse';
 
@@ -41,8 +41,6 @@ export type ShareExpiryFilter = 'any' | 'hasExpiry' | 'expired' | 'noExpiry';
 
 export type ShareProtectionFilter = 'any' | 'passwordProtected' | 'noPassword';
 
-export type ShareTypeFilter = 'all' | 'image' | 'collection';
-
 export interface ShareListQuery {
   limit?: number;
   cursor?: string;
@@ -51,7 +49,7 @@ export interface ShareListQuery {
   searchTerm?: string;
   expiry?: ShareExpiryFilter;
   protection?: ShareProtectionFilter;
-  type?: ShareTypeFilter;
+  type?: 'all' | 'image' | 'collection';
   shareableId?: string;
-  shareableType?: ShareableType;
+  shareableType?: ShareResponse['type'];
 }

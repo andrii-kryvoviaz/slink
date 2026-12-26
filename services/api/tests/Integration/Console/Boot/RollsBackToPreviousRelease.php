@@ -113,8 +113,31 @@ trait RollsBackToPreviousRelease {
       ));
     }
 
+    if ($this->keeps('media', 'uuid', $target)) {
+      $this->splitMedia($target);
+    }
+
     $target->executeStatement('INSERT INTO main.image_to_tag (image_id, tag_id) SELECT resource_id, tag_id FROM source.resource_tag');
     $target->executeStatement('DETACH DATABASE source');
+  }
+
+  private function splitMedia(Connection $target): void {
+    /** @var list<string> $columns */
+    $columns = $target->fetchFirstColumn(
+      "SELECT name FROM pragma_table_info('image', 'main') WHERE name IN (SELECT name FROM pragma_table_info('media', 'source'))",
+    );
+    $target->executeStatement(\sprintf(
+      <<<'SQL'
+        INSERT INTO main.image (%s, width, height, user_id, views, created_at, is_public)
+        SELECT %s, json_extract(t.kind, '$.width'), json_extract(t.kind, '$.height'), r.user_id, r.views, r.created_at,
+          EXISTS (SELECT 1 FROM source.item i JOIN source.feed f ON f.uuid = i.root_id WHERE f.type = 'explore' AND i.resource_id = t.uuid)
+        FROM source.media t JOIN source.resource r ON r.uuid = t.uuid
+        WHERE r.type <> 'collection'
+        SQL,
+      \implode(', ', \array_map(static fn (string $column): string => \sprintf('"%s"', $column), $columns)),
+      \implode(', ', \array_map(static fn (string $column): string => \sprintf('t."%s"', $column), $columns)),
+    ));
+    $target->executeStatement('INSERT INTO main.image_license (uuid, image_id, license) SELECT uuid, uuid, license FROM source.media WHERE license IS NOT NULL');
   }
 
   private function keeps(string $table, string $column, Connection $target): bool {

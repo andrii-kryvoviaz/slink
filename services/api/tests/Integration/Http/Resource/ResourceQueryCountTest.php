@@ -61,7 +61,7 @@ final class ResourceQueryCountTest extends HttpTestCase {
   private function imageLookups(array $queries): array {
     return \array_values(\array_filter(
       $queries,
-      static fn (string $sql): bool => \preg_match('/^SELECT [^(]+ FROM "image" /', $sql) === 1,
+      static fn (string $sql): bool => \preg_match('/^SELECT [^(]+ FROM "media" /', $sql) === 1,
     ));
   }
 
@@ -111,7 +111,7 @@ final class ResourceQueryCountTest extends HttpTestCase {
     });
 
     self::assertNotSame([], $queries);
-    self::assertSame([], \array_filter($queries, static fn (string $sql): bool => \str_contains($sql, '"image"')));
+    self::assertSame([], \array_filter($queries, static fn (string $sql): bool => \str_contains($sql, '"media"')));
   }
 
   #[Test]

@@ -508,7 +508,7 @@
             }
         }
     },
-    "image": {
+    "media": {
         "columns": {
             "uuid": {
                 "type": "CHAR(36)",
@@ -522,16 +522,10 @@
                 "default": null,
                 "primaryKey": 0
             },
-            "description": {
+            "mime_type": {
                 "type": "VARCHAR(255)",
                 "notNull": true,
                 "default": null,
-                "primaryKey": 0
-            },
-            "updated_at": {
-                "type": "DATETIME",
-                "notNull": false,
-                "default": "NULL",
                 "primaryKey": 0
             },
             "size": {
@@ -540,20 +534,8 @@
                 "default": null,
                 "primaryKey": 0
             },
-            "mime_type": {
-                "type": "VARCHAR(255)",
-                "notNull": true,
-                "default": null,
-                "primaryKey": 0
-            },
-            "width": {
-                "type": "INTEGER",
-                "notNull": true,
-                "default": null,
-                "primaryKey": 0
-            },
-            "height": {
-                "type": "INTEGER",
+            "kind": {
+                "type": "CLOB",
                 "notNull": true,
                 "default": null,
                 "primaryKey": 0
@@ -564,10 +546,10 @@
                 "default": "NULL",
                 "primaryKey": 0
             },
-            "version": {
-                "type": "INTEGER",
+            "description": {
+                "type": "VARCHAR(255)",
                 "notNull": true,
-                "default": "1",
+                "default": null,
                 "primaryKey": 0
             },
             "alt": {
@@ -575,10 +557,28 @@
                 "notNull": true,
                 "default": "''",
                 "primaryKey": 0
+            },
+            "updated_at": {
+                "type": "DATETIME",
+                "notNull": false,
+                "default": "NULL",
+                "primaryKey": 0
+            },
+            "license": {
+                "type": "VARCHAR(32)",
+                "notNull": false,
+                "default": "NULL",
+                "primaryKey": 0
+            },
+            "version": {
+                "type": "INTEGER",
+                "notNull": true,
+                "default": "1",
+                "primaryKey": 0
             }
         },
         "indexes": {
-            "sqlite_autoindex_image_1": {
+            "sqlite_autoindex_media_1": {
                 "unique": true,
                 "columns": [
                     {
@@ -603,53 +603,6 @@
                 "onDelete": "CASCADE"
             }
         }
-    },
-    "image_license": {
-        "columns": {
-            "uuid": {
-                "type": "CHAR(36)",
-                "notNull": true,
-                "default": null,
-                "primaryKey": 1
-            },
-            "image_id": {
-                "type": "CHAR(36)",
-                "notNull": true,
-                "default": null,
-                "primaryKey": 0
-            },
-            "license": {
-                "type": "VARCHAR(32)",
-                "notNull": true,
-                "default": null,
-                "primaryKey": 0
-            }
-        },
-        "indexes": {
-            "UNIQ_IMAGE_LICENSE_IMAGE": {
-                "unique": true,
-                "columns": [
-                    {
-                        "name": "image_id",
-                        "descending": false,
-                        "collation": "BINARY"
-                    }
-                ],
-                "sql": "CREATE UNIQUE INDEX UNIQ_IMAGE_LICENSE_IMAGE ON image_license (image_id)"
-            },
-            "sqlite_autoindex_image_license_1": {
-                "unique": true,
-                "columns": [
-                    {
-                        "name": "uuid",
-                        "descending": false,
-                        "collation": "BINARY"
-                    }
-                ],
-                "sql": null
-            }
-        },
-        "foreignKeys": []
     },
     "item": {
         "columns": {

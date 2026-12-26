@@ -139,6 +139,6 @@ final class ImageViewCountingTest extends HttpTestCase {
   public function aMissingImageAnswersNotFoundAndCountsNothing(): void {
     self::assertSame(404, $this->apiRequest('GET', '/api/image/public/' . self::UNKNOWN_ID . '.png'));
 
-    self::assertSame(0, $this->countRowsByColumn('image', 'uuid', self::UNKNOWN_ID));
+    self::assertSame(0, $this->countRowsByColumn('media', 'uuid', self::UNKNOWN_ID));
   }
 }

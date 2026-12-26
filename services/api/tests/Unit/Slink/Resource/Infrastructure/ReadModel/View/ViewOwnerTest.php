@@ -9,8 +9,8 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use Slink\Collection\Infrastructure\ReadModel\View\CollectionView;
-use Slink\Image\Domain\ValueObject\ImageAttributes;
-use Slink\Image\Infrastructure\ReadModel\View\ImageView;
+use Slink\Media\Domain\ValueObject\MediaAttributes;
+use Slink\Media\Infrastructure\ReadModel\View\MediaView;
 use Slink\Resource\Domain\Enum\ResourceType;
 use Slink\Resource\Infrastructure\ReadModel\View\ResourceView;
 use Slink\Shared\Domain\Contract\OwnerAwareInterface;
@@ -53,6 +53,6 @@ final class ViewOwnerTest extends TestCase {
       return new CollectionView($uuid, $resource, 'Stored name', 'Stored description');
     }
 
-    return new ImageView($uuid, $resource, ImageAttributes::create('stored.png', 'Stored', true));
+    return new MediaView($uuid, $resource, MediaAttributes::create('stored.png', 'Stored', true));
   }
 }

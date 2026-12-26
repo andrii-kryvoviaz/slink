@@ -7,21 +7,21 @@ namespace Slink\Image\Application\Service\Upload\Stage;
 use Slink\Feed\Application\Command\AddItems\AddItemsCommand;
 use Slink\Feed\Application\Command\AddItems\AddItemsHandler;
 use Slink\Feed\Application\Service\Explore;
-use Slink\Image\Application\Service\ImageTagAssigner;
+use Slink\Media\Application\Service\MediaTagAssigner;
 use Slink\Image\Application\Service\Upload\UploadContext;
 use Slink\Image\Application\Service\Upload\UploadPhase;
 use Slink\Image\Application\Service\Upload\UploadStageInterface;
-use Slink\Image\Domain\Context\ImageCreationContext;
-use Slink\Image\Domain\Image;
 use Slink\Image\Domain\Repository\ImageStoreRepositoryInterface;
+use Slink\Media\Domain\Media;
+use Slink\Media\Domain\Specification\DuplicateSpecificationInterface;
 use Slink\Shared\Domain\FileSystem\Storage\StorageInterface;
 use Symfony\Component\DependencyInjection\Attribute\AsTaggedItem;
 
 #[AsTaggedItem(priority: UploadPhase::Persist->value)]
 final readonly class CommitUploadStage implements UploadStageInterface {
   public function __construct(
-    private ImageCreationContext $creationContext,
-    private ImageTagAssigner $tagAssigner,
+    private DuplicateSpecificationInterface $duplicates,
+    private MediaTagAssigner $tagAssigner,
     private StorageInterface $storage,
     private ImageStoreRepositoryInterface $imageRepository,
     private AddItemsHandler $addItems,
@@ -30,8 +30,9 @@ final readonly class CommitUploadStage implements UploadStageInterface {
   }
 
   public function process(UploadContext $context): UploadContext {
-    $image = Image::create(
-      context: $this->creationContext,
+    $this->duplicates->ensureNoDuplicate($context->metadata(), $context->userId());
+
+    $image = Media::create(
       id: $context->id(),
       userId: $context->userId(),
       attributes: $context->attributes(),

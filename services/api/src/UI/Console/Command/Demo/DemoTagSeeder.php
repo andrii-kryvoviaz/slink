@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace UI\Console\Command\Demo;
 
-use Slink\Image\Application\Command\TagImage\TagImageCommand;
-use Slink\Image\Application\Command\UntagImage\UntagImageCommand;
-use Slink\Image\Infrastructure\ReadModel\View\ImageView;
+use Slink\Media\Application\Command\TagMedia\TagMediaCommand;
+use Slink\Media\Application\Command\UntagMedia\UntagMediaCommand;
+use Slink\Media\Infrastructure\ReadModel\View\MediaView;
 use Slink\Shared\Application\Command\CommandTrait;
 use Slink\Shared\Domain\ValueObject\ID;
 use Slink\Tag\Application\Command\CreateTag\CreateTagCommand;
@@ -77,7 +77,7 @@ final class DemoTagSeeder {
   }
 
   /**
-   * @param array<string, ImageView> $images
+   * @param array<string, MediaView> $images
    * @param array<string, string> $tagIds
    */
   public function tagImages(ID $userId, array $images, array $tagIds, DemoSeedReport $report): void {
@@ -132,7 +132,7 @@ final class DemoTagSeeder {
    * @param list<string> $paths
    * @param array<string, string> $tagIds
    */
-  private function tagImage(ID $userId, string $fileName, ImageView $image, array $paths, array $tagIds, DemoSeedReport $report): void {
+  private function tagImage(ID $userId, string $fileName, MediaView $image, array $paths, array $tagIds, DemoSeedReport $report): void {
     $currentTags = $this->tagRepository->findByImageId(ID::fromString($image->getUuid()));
     $missingPaths = array_diff($paths, array_map(static fn(TagView $tag): string => $tag->getPath(), $currentTags));
     $unmappedTags = array_filter($currentTags, static fn(TagView $tag): bool => !in_array($tag->getPath(), $paths, true));
@@ -145,13 +145,13 @@ final class DemoTagSeeder {
 
     foreach ($missingPaths as $path) {
       $tagId = $tagIds[$path] ?? throw new \RuntimeException(sprintf('Tag %s is unavailable', $path));
-      $command = new TagImageCommand($image->getUuid(), $tagId);
+      $command = new TagMediaCommand($image->getUuid(), $tagId);
       $this->handle($command->withContext(['userId' => $userId->toString()]));
       $report->created(sprintf('%s %s', $fileName, $path));
     }
 
     foreach ($unmappedTags as $tag) {
-      $command = new UntagImageCommand($image->getUuid(), $tag->getUuid());
+      $command = new UntagMediaCommand($image->getUuid(), $tag->getUuid());
       $this->handle($command->withContext(['userId' => $userId->toString()]));
       $report->created(sprintf('%s untagged %s', $fileName, $tag->getPath()));
     }

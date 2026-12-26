@@ -94,6 +94,21 @@ final class ExploreListingTest extends HttpTestCase {
     self::assertFalse($items[0]['resource']['isBookmarked']);
   }
 
+  #[Test]
+  #[TestWith([null], 'none stored')]
+  #[TestWith(['retired-license'], 'unknown value stored')]
+  public function anImageWithoutAKnownLicenseCarriesTheDefaultOne(?string $stored): void {
+    $imageId = $this->image();
+    $this->database()->executeStatement('UPDATE media SET license = ? WHERE uuid = ?', [$stored, $imageId]);
+
+    $items = $this->listing(self::FEED, $this->nonOwnerToken)['data'];
+
+    self::assertCount(1, $items);
+    self::assertIsArray($items[0]['resource']);
+    self::assertSame('all-rights-reserved', $items[0]['resource']['media']['license']['id']);
+    self::assertSame($stored, $this->database()->fetchOne('SELECT license FROM media WHERE uuid = ?', [$imageId]));
+  }
+
   /**
    * @param list<string> $expected
    */

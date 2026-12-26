@@ -4,7 +4,8 @@ declare(strict_types=1);
 
 namespace UI\Http\Rest\Controller\Admin\Image;
 
-use Slink\Image\Application\Command\UpdateImage\AdminUpdateImageCommand;
+use Slink\Media\Application\Command\UpdateMedia\UpdateMediaCommand;
+use Slink\Resource\Domain\Enum\ResourceAccess;
 use Slink\Shared\Application\Command\CommandTrait;
 use Slink\User\Domain\Enum\UserRole;
 use Symfony\Component\HttpKernel\Attribute\AsController;
@@ -20,11 +21,12 @@ final readonly class UpdateImageController {
   use CommandTrait;
 
   public function __invoke(
-    #[MapRequestPayload] AdminUpdateImageCommand $command,
+    #[MapRequestPayload] UpdateMediaCommand $command,
     string $id
   ): ApiResponse {
     $this->handle($command->withContext([
       'id' => $id,
+      'right' => ResourceAccess::Moderate,
     ]));
 
     return ApiResponse::empty();

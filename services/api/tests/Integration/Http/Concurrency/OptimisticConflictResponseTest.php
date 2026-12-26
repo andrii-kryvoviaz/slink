@@ -14,6 +14,7 @@ use Slink\User\Domain\Enum\UserStatus;
 use Tests\Integration\Http\DrivesExplore;
 
 #[Group('sc-1203')]
+#[Group('sc-1225')]
 final class OptimisticConflictResponseTest extends ConcurrentRequestTestCase {
   use DrivesExplore;
 

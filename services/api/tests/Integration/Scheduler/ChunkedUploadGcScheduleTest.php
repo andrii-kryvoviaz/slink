@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Integration\Scheduler;
 
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Console\Messenger\RunCommandMessage;
@@ -12,8 +13,9 @@ use Symfony\Component\Scheduler\RecurringMessage;
 use Symfony\Component\Scheduler\ScheduleProviderInterface;
 use Symfony\Component\Scheduler\Trigger\CronExpressionTrigger;
 
+#[Group('sc-1225')]
 final class ChunkedUploadGcScheduleTest extends KernelTestCase {
-  private const string COMMAND_NAME = 'image:chunked-upload:gc';
+  private const string COMMAND_NAME = 'media:chunked-upload:gc';
 
   #[Test]
   public function itRegistersExactlyOneGcCommandOnDefaultSchedule(): void {

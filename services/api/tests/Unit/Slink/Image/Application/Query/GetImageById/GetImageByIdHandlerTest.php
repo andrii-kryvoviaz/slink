@@ -15,9 +15,9 @@ use Slink\Image\Application\Query\GetImageById\GetImageByIdHandler;
 use Slink\Image\Application\Query\GetImageById\GetImageByIdQuery;
 use Slink\Image\Domain\Repository\ImageRepositoryInterface;
 use Slink\Image\Domain\Service\ImageAnalyzerInterface;
-use Slink\Image\Domain\ValueObject\ImageAttributes;
-use Slink\Image\Domain\ValueObject\ImageMetadata;
-use Slink\Image\Infrastructure\ReadModel\View\ImageView;
+use Slink\Media\Domain\ValueObject\MediaAttributes;
+use Slink\Media\Domain\ValueObject\MediaMetadata;
+use Slink\Media\Infrastructure\ReadModel\View\MediaView;
 use Slink\Shared\Application\Http\Item;
 use Slink\Shared\Domain\Exception\NotFoundException;
 use Slink\Shared\Domain\FileSystem\Storage\StorageInterface;
@@ -45,8 +45,8 @@ final class GetImageByIdHandlerTest extends TestCase {
     $id = Uuid::uuid4()->toString();
     $query = new GetImageByIdQuery($id);
 
-    $imageView = $this->createStub(ImageView::class);
-    $imageAttributes = $this->createStub(ImageAttributes::class);
+    $imageView = $this->createStub(MediaView::class);
+    $imageAttributes = $this->createStub(MediaAttributes::class);
 
     $imageView->method('getAttributes')->willReturn($imageAttributes);
     $this->repository->expects($this->once())->method('oneById')->with($id)->willReturn($imageView);
@@ -116,13 +116,13 @@ final class GetImageByIdHandlerTest extends TestCase {
     return $result->resource;
   }
 
-  private function stubImageView(string $id, string $fileName, int $width): ImageView {
-    $metadata = $this->createStub(ImageMetadata::class);
+  private function stubImageView(string $id, string $fileName, int $width): MediaView {
+    $metadata = $this->createStub(MediaMetadata::class);
     $metadata->method('getWidth')->willReturn($width);
     $metadata->method('getMimeType')->willReturn('image/jpeg');
     $metadata->method('toPayload')->willReturn([]);
 
-    $imageView = $this->createStub(ImageView::class);
+    $imageView = $this->createStub(MediaView::class);
     $imageView->method('getUuid')->willReturn($id);
     $imageView->method('getFileName')->willReturn($fileName);
     $imageView->method('getMimeType')->willReturn('image/jpeg');

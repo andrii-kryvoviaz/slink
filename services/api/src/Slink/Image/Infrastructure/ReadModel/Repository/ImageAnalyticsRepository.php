@@ -7,7 +7,7 @@ namespace Slink\Image\Infrastructure\ReadModel\Repository;
 use Doctrine\DBAL\Exception;
 use Doctrine\ORM\NonUniqueResultException;
 use Slink\Image\Domain\Repository\ImageAnalyticsRepositoryInterface;
-use Slink\Image\Infrastructure\ReadModel\View\ImageView;
+use Slink\Media\Infrastructure\ReadModel\View\MediaView;
 use Slink\Resource\Domain\Enum\ResourceType;
 use Slink\Shared\Domain\ValueObject\Date\DateTime;
 use Slink\Shared\Domain\ValueObject\Date\DateRange;
@@ -20,7 +20,7 @@ final class ImageAnalyticsRepository extends AbstractRepository implements Image
    * @return string
    */
   static protected function entityClass(): string {
-    return ImageView::class;
+    return MediaView::class;
   }
   
   /**
@@ -34,7 +34,7 @@ final class ImageAnalyticsRepository extends AbstractRepository implements Image
       ->getQuery()
       ->getOneOrNullResult();
     
-    if (!$image instanceof ImageView) {
+    if (!$image instanceof MediaView) {
       return null;
     }
     

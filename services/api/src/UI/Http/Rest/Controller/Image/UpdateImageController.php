@@ -4,13 +4,11 @@ declare(strict_types=1);
 
 namespace UI\Http\Rest\Controller\Image;
 
-use Slink\Image\Application\Command\UpdateImage\UpdateImageCommand;
+use Slink\Media\Application\Command\UpdateMedia\UpdateMediaCommand;
 use Slink\Shared\Application\Command\CommandTrait;
-use Slink\User\Infrastructure\Auth\JwtUser;
 use Symfony\Component\HttpKernel\Attribute\AsController;
 use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
 use Symfony\Component\Routing\Attribute\Route;
-use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 use UI\Http\Rest\Response\ApiResponse;
 
@@ -21,13 +19,11 @@ final readonly class UpdateImageController {
   use CommandTrait;
   
   public function __invoke(
-    #[MapRequestPayload] UpdateImageCommand $command,
-    #[CurrentUser] JwtUser $user,
+    #[MapRequestPayload] UpdateMediaCommand $command,
     string $id
   ): ApiResponse {
     $this->handle($command->withContext([
       'id' => $id,
-      'user' => $user,
     ]));
     
     return ApiResponse::empty();

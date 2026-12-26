@@ -40,7 +40,7 @@ final class ImageCascadeTest extends HttpTestCase {
     $status = $this->apiRequest('DELETE', '/api/user/' . $this->ownerId, $this->adminToken);
 
     self::assertSame(204, $status, 'Purge failed: ' . (string) $this->client->getResponse()->getContent());
-    self::assertSame(0, $this->countRowsByColumn('image', 'uuid', $imageId));
+    self::assertSame(0, $this->countRowsByColumn('media', 'uuid', $imageId));
     self::assertSame(0, $this->countRowsByColumn('comment', 'resource_id', $imageId));
     self::assertSame(0, $this->countRowsByColumn('resource_tag', 'resource_id', $imageId));
   }

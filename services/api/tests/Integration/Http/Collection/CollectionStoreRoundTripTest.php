@@ -204,8 +204,8 @@ final class CollectionStoreRoundTripTest extends ViewBackedStoreRoundTripTestCas
     self::assertSame(204, $this->deleteCollection($collectionId, true));
 
     self::assertSame(0, $this->countRowsByColumn('collection', 'uuid', $collectionId));
-    self::assertSame(0, $this->countRowsByColumn('image', 'uuid', $first));
-    self::assertSame(0, $this->countRowsByColumn('image', 'uuid', $third));
+    self::assertSame(0, $this->countRowsByColumn('media', 'uuid', $first));
+    self::assertSame(0, $this->countRowsByColumn('media', 'uuid', $third));
   }
 
   #[Test]
@@ -320,7 +320,7 @@ final class CollectionStoreRoundTripTest extends ViewBackedStoreRoundTripTestCas
 
     self::assertSame(404, $this->uploadImageWithFields($this->ownerToken, ['collectionIds' => [$collectionId]]));
 
-    self::assertSame(0, (int) $this->readModel()->fetchOne('SELECT COUNT(*) FROM "image"'));
+    self::assertSame(0, (int) $this->readModel()->fetchOne('SELECT COUNT(*) FROM "media"'));
   }
 
   #[Test]

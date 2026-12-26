@@ -6,8 +6,9 @@ namespace Slink\Collection\Application\Command\DeleteCollection;
 
 use Slink\Collection\Domain\Exception\CollectionAccessDeniedException;
 use Slink\Collection\Domain\Repository\CollectionStoreRepositoryInterface;
+use Slink\Feed\Application\Service\Explore;
 use Slink\Feed\Domain\Repository\ItemRepositoryInterface;
-use Slink\Image\Application\Command\DeleteImage\DeleteImageCommand;
+use Slink\Media\Application\Command\DeleteMedia\DeleteMediaCommand;
 use Slink\Resource\Domain\Enum\ResourceAccess;
 use Slink\Shared\Application\Command\CommandBusInterface;
 use Slink\Shared\Application\Command\CommandHandlerInterface;
@@ -24,10 +25,11 @@ final readonly class DeleteCollectionHandler implements CommandHandlerInterface 
     private ItemRepositoryInterface $items,
     private CommandBusInterface $commandBus,
     private AuthorizationCheckerInterface $access,
+    private Explore $explore,
   ) {
   }
 
-  public function __invoke(DeleteCollectionCommand $command, string $userId): void {
+  public function __invoke(DeleteCollectionCommand $command): void {
     $collection = $this->collectionStore->get(ID::fromString($command->getId()));
 
     if (!$this->access->isGranted(ResourceAccess::Delete, $collection->resource())) {
@@ -35,7 +37,8 @@ final readonly class DeleteCollectionHandler implements CommandHandlerInterface 
     }
 
     if ($command->shouldDeleteImages()) {
-      $this->deleteImages($command->getId(), $userId);
+      $this->explore->remove(ID::fromString($command->getId()));
+      $this->deleteImages($command->getId());
     }
 
     $collection->delete();
@@ -43,7 +46,7 @@ final readonly class DeleteCollectionHandler implements CommandHandlerInterface 
     $this->collectionStore->store($collection);
   }
 
-  private function deleteImages(string $collectionId, string $userId): void {
+  private function deleteImages(string $collectionId): void {
     $afterId = null;
 
     do {
@@ -51,7 +54,7 @@ final readonly class DeleteCollectionHandler implements CommandHandlerInterface 
       $last = null;
 
       foreach ($page as $item) {
-        $this->deleteImage($item['resourceId'], $userId);
+        $this->deleteImage($item['resourceId']);
         $last = $item['uuid'];
       }
 
@@ -59,12 +62,11 @@ final readonly class DeleteCollectionHandler implements CommandHandlerInterface 
     } while ($afterId !== null);
   }
 
-  private function deleteImage(string $imageId, string $userId): void {
+  private function deleteImage(string $imageId): void {
     try {
-      $deleteCommand = new DeleteImageCommand(preserveOnDisk: false);
+      $deleteCommand = new DeleteMediaCommand(preserveOnDisk: false);
       $this->commandBus->handle($deleteCommand->withContext([
         'id' => $imageId,
-        'userId' => $userId,
       ]));
     } catch (NotFoundException|ForbiddenException) {
     }

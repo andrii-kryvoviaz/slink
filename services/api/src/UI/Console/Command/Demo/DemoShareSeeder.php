@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace UI\Console\Command\Demo;
 
-use Slink\Image\Infrastructure\ReadModel\View\ImageView;
+use Slink\Media\Infrastructure\ReadModel\View\MediaView;
 use Slink\Share\Application\Command\CreateShare\CreateShareCommand;
 use Slink\Share\Application\Command\CreateShare\CreateShareResult;
 use Slink\Share\Application\Command\PublishShare\PublishShareCommand;
@@ -41,7 +41,7 @@ final class DemoShareSeeder {
   }
 
   /**
-   * @param array<string, ImageView> $images
+   * @param array<string, MediaView> $images
    * @param array<string, string> $collectionIds
    */
   public function seed(array $images, array $collectionIds, DemoSeedReport $report): void {
@@ -54,7 +54,7 @@ final class DemoShareSeeder {
     }
   }
 
-  private function seedImageShare(string $fileName, ImageView $image, DemoSeedReport $report): void {
+  private function seedImageShare(string $fileName, MediaView $image, DemoSeedReport $report): void {
     $targetPath = $this->shareUrlBuilder->buildTargetPath($image->getUuid(), $image->getFileName(), null, null, false);
     $share = $this->ensureShare(ShareParams::withTargetPath(ID::fromString($image->getUuid()), $targetPath), $fileName, $report);
 

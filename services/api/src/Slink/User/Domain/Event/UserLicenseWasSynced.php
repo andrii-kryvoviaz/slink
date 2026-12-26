@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Slink\User\Domain\Event;
 
 use EventSauce\EventSourcing\Serialization\SerializablePayload;
-use Slink\Image\Domain\Enum\License;
+use Slink\Media\Domain\Enum\License;
 use Slink\Shared\Domain\ValueObject\ID;
 
 final readonly class UserLicenseWasSynced implements SerializablePayload {

@@ -11,7 +11,7 @@ use Slink\Comment\Application\Query\GetCommentsByResource\GetCommentsByResourceH
 use Slink\Comment\Application\Query\GetCommentsByResource\GetCommentsByResourceQuery;
 use Slink\Comment\Domain\Repository\CommentRepositoryInterface;
 use Slink\Comment\Infrastructure\ReadModel\View\CommentView;
-use Slink\Image\Domain\Image;
+use Slink\Media\Domain\Media;
 use Slink\Resource\Application\Guard\Capability;
 use Slink\Resource\Domain\Enum\ResourceType;
 use Slink\Resource\Domain\Repository\ResourceRepositoryInterface;
@@ -74,7 +74,7 @@ final class GetCommentsByResourceHandlerTest extends TestCase {
     $resources->method('findById')->willReturn($resource);
 
     $adapter = $this->createStub(ResourceAdapterInterface::class);
-    $adapter->method('resourceClass')->willReturn(Image::class);
+    $adapter->method('resourceClass')->willReturn(Media::class);
 
     $locator = new ResourceAdapterLocator(new ServiceLocator([
       ResourceType::Image->value => static fn (): ResourceAdapterInterface => $adapter,

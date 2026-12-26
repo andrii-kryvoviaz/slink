@@ -6,7 +6,7 @@ namespace Tests\Unit\UI\Http\Rest\Controller\Tag;
 
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
-use Slink\Image\Application\Command\UntagImage\UntagImageCommand;
+use Slink\Media\Application\Command\UntagMedia\UntagMediaCommand;
 use Slink\Shared\Application\Command\CommandBusInterface;
 use Slink\User\Domain\Contracts\UserInterface;
 use UI\Http\Rest\Controller\Tag\UntagImageController;
@@ -14,7 +14,7 @@ use UI\Http\Rest\Controller\Tag\UntagImageController;
 final class UntagImageControllerTest extends TestCase {
 
   #[Test]
-  public function itCreatesUntagImageCommandWithCorrectIds(): void {
+  public function itCreatesUntagMediaCommandWithCorrectIds(): void {
     $commandBus = $this->createMock(CommandBusInterface::class);
     $user = $this->createMock(UserInterface::class);
     
@@ -27,7 +27,7 @@ final class UntagImageControllerTest extends TestCase {
       ->with($this->callback(function ($envelope) {
         $message = $envelope->getMessage();
         return $envelope instanceof \Symfony\Component\Messenger\Envelope 
-          && $message instanceof UntagImageCommand
+          && $message instanceof UntagMediaCommand
           && $message->getImageId() === 'image-789'
           && $message->getTagId() === 'tag-abc';
       }));

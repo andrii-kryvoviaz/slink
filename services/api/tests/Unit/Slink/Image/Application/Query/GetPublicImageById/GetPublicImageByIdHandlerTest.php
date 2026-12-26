@@ -11,8 +11,8 @@ use PHPUnit\Framework\TestCase;
 use Slink\Image\Application\Query\GetPublicImageById\GetPublicImageByIdHandler;
 use Slink\Image\Application\Query\GetPublicImageById\GetPublicImageByIdQuery;
 use Slink\Image\Domain\Repository\ImageRepositoryInterface;
-use Slink\Image\Domain\ValueObject\ImageAttributes;
-use Slink\Image\Infrastructure\ReadModel\View\ImageView;
+use Slink\Media\Domain\ValueObject\MediaAttributes;
+use Slink\Media\Infrastructure\ReadModel\View\MediaView;
 use Slink\Representation\Processor\ImageProcessor;
 use Slink\Resource\Domain\Enum\ResourceType;
 use Slink\Shared\Application\Http\Item;
@@ -34,10 +34,10 @@ final class GetPublicImageByIdHandlerTest extends TestCase {
     $this->repository = $this->createStub(ImageRepositoryInterface::class);
   }
 
-  private function image(string $id, bool $isPublic): ImageView&Stub {
-    $image = $this->createStub(ImageView::class);
+  private function image(string $id, bool $isPublic): MediaView&Stub {
+    $image = $this->createStub(MediaView::class);
     $image->method('resource')->willReturn(self::resourceFor(ResourceType::Image, ID::generate()));
-    $image->method('getAttributes')->willReturn(ImageAttributes::create($id, 'description', !$isPublic));
+    $image->method('getAttributes')->willReturn(MediaAttributes::create($id, 'description', !$isPublic));
     $image->method('getUuid')->willReturn($id);
 
     return $image;

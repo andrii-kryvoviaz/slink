@@ -8,7 +8,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Slink\Bookmark\Infrastructure\ReadModel\View\BookmarkView;
-use Slink\Image\Infrastructure\ReadModel\View\ImageView;
+use Slink\Media\Infrastructure\ReadModel\View\MediaView;
 use Slink\Shared\Domain\ValueObject\Date\DateTime;
 use Slink\Shared\Domain\ValueObject\ID;
 use Slink\User\Infrastructure\ReadModel\View\UserView;
@@ -106,7 +106,7 @@ final class BookmarkRoundTripTest extends HttpTestCase {
     $entityManager = static::getContainer()->get(EntityManagerInterface::class);
 
     $user = $entityManager->find(UserView::class, $userId);
-    $image = $entityManager->find(ImageView::class, $imageId);
+    $image = $entityManager->find(MediaView::class, $imageId);
     self::assertNotNull($user);
     self::assertNotNull($image);
 

@@ -13,8 +13,8 @@ use Slink\Image\Application\Query\GetPublicImageContent\GetPublicImageContentQue
 use Slink\Image\Application\Service\ImageContentLoader;
 use Slink\Image\Domain\ValueObject\ImageContent;
 use Slink\Image\Domain\Repository\ImageRepositoryInterface;
-use Slink\Image\Domain\ValueObject\ImageAttributes;
-use Slink\Image\Infrastructure\ReadModel\View\ImageView;
+use Slink\Media\Domain\ValueObject\MediaAttributes;
+use Slink\Media\Infrastructure\ReadModel\View\MediaView;
 use Slink\Resource\Domain\Enum\ResourceType;
 use Slink\Shared\Application\Http\CachePolicy;
 use Slink\Shared\Application\Http\Item;
@@ -49,10 +49,10 @@ final class GetPublicImageContentHandlerTest extends TestCase {
     );
   }
 
-  private function image(string $id, bool $isPublic): ImageView&Stub {
-    $image = $this->createStub(ImageView::class);
+  private function image(string $id, bool $isPublic): MediaView&Stub {
+    $image = $this->createStub(MediaView::class);
     $image->method('resource')->willReturn(self::resourceFor(ResourceType::Image, ID::generate()));
-    $image->method('getAttributes')->willReturn(ImageAttributes::create($id, 'description', !$isPublic));
+    $image->method('getAttributes')->willReturn(MediaAttributes::create($id, 'description', !$isPublic));
     $image->method('getMimeType')->willReturn('image/png');
     $image->method('getFileName')->willReturn("{$id}.png");
 

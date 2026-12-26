@@ -7,6 +7,7 @@ namespace Tests\Integration\Http\Concurrency;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\TestWith;
 
 #[Group('sc-1606')]
 final class ConcurrentCollectionItemsTest extends ConcurrentRequestTestCase {
@@ -399,5 +400,47 @@ final class ConcurrentCollectionItemsTest extends ConcurrentRequestTestCase {
     self::assertSame(2, $this->countRowsByColumn('item', 'root_id', $otherCollectionId));
     $this->assertListsExactly([$committed, $raced], $collectionId);
     $this->assertListsExactly([$committed, $raced], $otherCollectionId);
+  }
+
+  #[Test]
+  #[TestWith(['add'])]
+  #[TestWith(['remove'])]
+  public function aChangeOfItemsWaitsWhileAnotherProcessWrites(string $change): void {
+    $collectionId = $this->createCollection($this->ownerToken);
+    $held = $this->uploadImage($this->ownerToken, false);
+    $this->addImageToCollection($this->ownerToken, $collectionId, $held);
+    $path = \sprintf('/api/feeds/%s/items', $collectionId);
+    [$method, $imageId, $count] = match ($change) {
+      'add' => ['POST', $this->uploadImage($this->ownerToken, false), 2],
+      default => ['DELETE', $held, 0],
+    };
+
+    $writer = $this->writingProcess();
+    $status = $this->sendJson($method, $path, $this->ownerToken, ['resourceIds' => [$imageId]]);
+
+    self::assertSame(0, \proc_close($writer));
+    self::assertContains($status, self::SUCCESS, (string) $this->client->getResponse()->getContent());
+    self::assertSame($count, $this->countRowsByColumn('item', 'root_id', $collectionId));
+  }
+
+  /**
+   * @return resource
+   */
+  private function writingProcess(): mixed {
+    $path = $this->connection()->getParams()['path'] ?? null;
+    self::assertIsString($path);
+
+    $process = \proc_open([\PHP_BINARY, '-r', <<<'PHP'
+      $database = new PDO('sqlite:' . $argv[1]);
+      $database->exec('BEGIN IMMEDIATE');
+      $database->exec('UPDATE resource SET views = views + 1');
+      echo 'writing';
+      usleep(1_000_000);
+      $database->exec('COMMIT');
+      PHP, $path], [1 => ['pipe', 'w']], $pipes);
+    self::assertIsResource($process);
+    self::assertSame('writing', \fread($pipes[1], 7));
+
+    return $process;
   }
 }

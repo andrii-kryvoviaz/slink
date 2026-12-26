@@ -12,8 +12,6 @@ use PHPUnit\Framework\Attributes\Test;
 use Slink\Bookmark\Infrastructure\ReadModel\View\BookmarkView;
 use Slink\Collection\Infrastructure\ReadModel\View\CollectionView;
 use Slink\Comment\Infrastructure\ReadModel\View\CommentView;
-use Slink\Image\Domain\ValueObject\ImageAttributes;
-use Slink\Image\Infrastructure\ReadModel\View\ImageView;
 use Slink\Notification\Domain\Enum\NotificationType;
 use Slink\Notification\Infrastructure\ReadModel\View\NotificationView;
 use Slink\Share\Infrastructure\ReadModel\View\ShareView;
@@ -23,17 +21,22 @@ use Slink\User\Infrastructure\ReadModel\View\OAuthProviderView;
 use Slink\User\Infrastructure\ReadModel\View\UserView;
 use Tests\Integration\Console\Boot\RollsBackToPreviousRelease;
 use Tests\Integration\Http\HttpTestCase;
+use Tests\Support\ResolvesContracts;
 
 #[Group('sc-1174')]
+#[Group('sc-1225')]
 final class RootViewVersionTest extends HttpTestCase {
+  use ResolvesContracts;
   use RollsBackToPreviousRelease;
+
+  private const string MEDIA_VIEW = 'Slink\\Media\\Infrastructure\\ReadModel\\View\\MediaView';
 
   /** @var list<string> */
   private const array ROOT_TABLES = [
     'bookmark',
     'collection',
     'comment',
-    'image',
+    'media',
     'notification',
     'oauth_provider',
     'share',
@@ -52,11 +55,11 @@ final class RootViewVersionTest extends HttpTestCase {
   private string $providerId = '';
 
   /**
-   * @return iterable<string, array{class-string}>
+   * @return iterable<string, array{string}>
    */
   public static function rootViews(): iterable {
     yield 'user' => [UserView::class];
-    yield 'image' => [ImageView::class];
+    yield 'media' => [self::MEDIA_VIEW];
     yield 'share' => [ShareView::class];
     yield 'collection' => [CollectionView::class];
     yield 'comment' => [CommentView::class];
@@ -66,12 +69,10 @@ final class RootViewVersionTest extends HttpTestCase {
     yield 'oauth provider' => [OAuthProviderView::class];
   }
 
-  /**
-   * @param class-string $viewClass
-   */
   #[Test]
   #[DataProvider('rootViews')]
   public function rootViewGuardsItsRowWithAReadOnlyIntegerVersion(string $viewClass): void {
+    $viewClass = $this->contract($viewClass);
     $metadata = $this->entityManager()->getClassMetadata($viewClass);
 
     self::assertTrue($metadata->isVersioned);
@@ -81,12 +82,10 @@ final class RootViewVersionTest extends HttpTestCase {
     self::assertFalse(\method_exists($viewClass, 'setVersion'));
   }
 
-  /**
-   * @param class-string $viewClass
-   */
   #[Test]
   #[DataProvider('rootViews')]
   public function flushingAnUnmodifiedRootViewLeavesItsVersionAlone(string $viewClass): void {
+    $viewClass = $this->contract($viewClass);
     $this->seedOneRowPerRootTable();
     $selectVersions = \sprintf(
       'SELECT version FROM "%s"',
@@ -111,7 +110,7 @@ final class RootViewVersionTest extends HttpTestCase {
     $readerToken = $this->login('versionreader', self::PASSWORD);
 
     $imageId = $this->uploadImage($ownerToken, true);
-    self::assertSame(1, $this->versionOf(ImageView::class, $imageId));
+    self::assertSame(1, $this->mediaVersion($imageId));
 
     $commentId = $this->postComment($readerToken, $imageId, 'first look');
     self::assertSame(1, $this->versionOf(CommentView::class, $commentId));
@@ -141,17 +140,17 @@ final class RootViewVersionTest extends HttpTestCase {
   }
 
   #[Test]
-  public function everyOrmUpdateOfAnImageViewIncrementsItsVersionByOne(): void {
+  public function everyOrmUpdateOfAMediaViewIncrementsItsVersionByOne(): void {
     $this->createUser('version-owner@local.test', 'versionowner', self::PASSWORD);
     $imageId = $this->uploadImage($this->login('versionowner', self::PASSWORD), true);
 
-    $this->describeImage($this->loadImage($imageId), 'first caption');
+    $this->markDescriptionDirty($this->loadMedia($imageId));
     $this->entityManager()->flush();
-    self::assertSame(2, $this->versionOf(ImageView::class, $imageId));
+    self::assertSame(2, $this->mediaVersion($imageId));
 
-    $this->describeImage($this->loadImage($imageId), 'second caption');
+    $this->markDescriptionDirty($this->loadMedia($imageId));
     $this->entityManager()->flush();
-    self::assertSame(3, $this->versionOf(ImageView::class, $imageId));
+    self::assertSame(3, $this->mediaVersion($imageId));
   }
 
   #[Test]
@@ -161,10 +160,10 @@ final class RootViewVersionTest extends HttpTestCase {
     $imageId = $this->uploadImage($token, true);
 
     $this->captionImage($token, $imageId, 'first caption');
-    self::assertSame(2, $this->versionOf(ImageView::class, $imageId));
+    self::assertSame(2, $this->mediaVersion($imageId));
 
     $this->captionImage($token, $imageId, 'second caption');
-    self::assertSame(3, $this->versionOf(ImageView::class, $imageId));
+    self::assertSame(3, $this->mediaVersion($imageId));
   }
 
   #[Test]
@@ -187,21 +186,21 @@ final class RootViewVersionTest extends HttpTestCase {
   }
 
   #[Test]
-  public function flushingAStaleImageViewFailsAndKeepsTheOtherWritersValues(): void {
+  public function flushingAStaleMediaViewFailsAndKeepsTheOtherWritersValues(): void {
     $this->createUser('version-owner@local.test', 'versionowner', self::PASSWORD);
     $imageId = $this->uploadImage($this->login('versionowner', self::PASSWORD), true);
-    $staleImage = $this->loadImage($imageId);
+    $staleMedia = $this->loadMedia($imageId);
 
     $this->connection()->executeStatement(
-      'UPDATE "image" SET description = ?, version = version + 1 WHERE uuid = ?',
+      'UPDATE media SET description = ?, version = version + 1 WHERE uuid = ?',
       ['other writer caption', $imageId],
     );
-    $this->describeImage($staleImage, 'stale writer caption');
+    $this->markDescriptionDirty($staleMedia);
 
     self::assertInstanceOf(OptimisticLockException::class, $this->flushFailure());
     self::assertSame(
       ['description' => 'other writer caption', 'version' => 2],
-      $this->connection()->fetchAssociative('SELECT description, version FROM "image" WHERE uuid = ?', [$imageId]),
+      $this->connection()->fetchAssociative('SELECT description, version FROM media WHERE uuid = ?', [$imageId]),
     );
   }
 
@@ -273,7 +272,7 @@ final class RootViewVersionTest extends HttpTestCase {
     $this->upgradeFromPreviousRelease();
 
     $this->captionImage($this->ownerToken, $this->imageId, 'caption after upgrade');
-    self::assertSame(2, $this->versionOf(ImageView::class, $this->imageId));
+    self::assertSame(2, $this->mediaVersion($this->imageId));
 
     self::assertContains($this->updateComment($this->nonOwnerToken, $this->commentId), [200, 204]);
     self::assertSame(2, $this->versionOf(CommentView::class, $this->commentId));
@@ -328,14 +327,19 @@ final class RootViewVersionTest extends HttpTestCase {
   }
 
   /**
-   * @param class-string<UserView|ImageView|ShareView|CollectionView|CommentView|TagView|OAuthProviderView> $viewClass
+   * @param class-string $viewClass
    */
   private function versionOf(string $viewClass, string $id): int {
     $this->entityManager()->clear();
     $view = $this->entityManager()->find($viewClass, $id);
     self::assertInstanceOf($viewClass, $view);
+    self::assertTrue(\method_exists($view, 'getVersion'));
 
     return $view->getVersion();
+  }
+
+  private function mediaVersion(string $id): int {
+    return $this->versionOf($this->contract(self::MEDIA_VIEW), $id);
   }
 
   /**
@@ -365,16 +369,17 @@ final class RootViewVersionTest extends HttpTestCase {
     return $tag;
   }
 
-  private function loadImage(string $imageId): ImageView {
+  private function loadMedia(string $mediaId): object {
     $this->entityManager()->clear();
-    $image = $this->entityManager()->find(ImageView::class, $imageId);
-    self::assertInstanceOf(ImageView::class, $image);
+    $media = $this->entityManager()->find($this->contract(self::MEDIA_VIEW), $mediaId);
+    self::assertNotNull($media);
 
-    return $image;
+    return $media;
   }
 
-  private function describeImage(ImageView $image, string $description): void {
-    $image->updateAttributes(ImageAttributes::create($image->getFileName(), $description, true));
+  private function markDescriptionDirty(object $media): void {
+    $field = $this->entityManager()->getClassMetadata($media::class)->getFieldName('description');
+    $this->entityManager()->getUnitOfWork()->setOriginalEntityProperty(\spl_object_id($media), $field, 'loaded before');
   }
 
   private function flushFailure(): ?\Throwable {

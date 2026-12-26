@@ -12,4 +12,3 @@ export const share = z.object({
 });
 
 export type ShareResponse = z.infer<typeof share>;
-export type ShareableType = ShareResponse['type'];

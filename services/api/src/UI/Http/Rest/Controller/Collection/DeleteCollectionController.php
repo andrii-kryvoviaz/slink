@@ -6,11 +6,9 @@ namespace UI\Http\Rest\Controller\Collection;
 
 use Slink\Collection\Application\Command\DeleteCollection\DeleteCollectionCommand;
 use Slink\Shared\Application\Command\CommandTrait;
-use Slink\User\Infrastructure\Auth\JwtUser;
 use Symfony\Component\HttpKernel\Attribute\AsController;
 use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
 use Symfony\Component\Routing\Attribute\Route;
-use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 use UI\Http\Rest\Response\ApiResponse;
 
@@ -22,9 +20,8 @@ final readonly class DeleteCollectionController {
 
   public function __invoke(
     #[MapRequestPayload] DeleteCollectionCommand $command,
-    #[CurrentUser] JwtUser $user,
   ): ApiResponse {
-    $this->handleSync($command->withContext(['userId' => $user->getIdentifier()]));
+    $this->handleSync($command);
 
     return ApiResponse::empty();
   }

@@ -15,7 +15,7 @@ use PHPUnit\Framework\TestCase;
 use Slink\Bookmark\Domain\Bookmark;
 use Slink\Collection\Domain\Collection;
 use Slink\Comment\Domain\Comment;
-use Slink\Image\Domain\Image;
+use Slink\Media\Domain\Media;
 use Slink\Notification\Domain\Notification;
 use Slink\Settings\Domain\Settings;
 use Slink\Share\Domain\Share;
@@ -47,7 +47,7 @@ final class SnapshotRemovalTest extends TestCase {
     yield 'Bookmark' => [Bookmark::class];
     yield 'Collection' => [Collection::class];
     yield 'Comment' => [Comment::class];
-    yield 'Image' => [Image::class];
+    yield 'Media' => [Media::class];
     yield 'Notification' => [Notification::class];
     yield 'OAuthProvider' => [OAuthProvider::class];
     yield 'Settings' => [Settings::class];

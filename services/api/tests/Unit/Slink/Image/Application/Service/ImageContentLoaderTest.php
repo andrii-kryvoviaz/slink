@@ -11,7 +11,7 @@ use Slink\Image\Application\Service\ImageContentLoader;
 use Slink\Image\Domain\Service\ImageAnalyzerInterface;
 use Slink\Image\Domain\Service\ImageRetrievalInterface;
 use Slink\Image\Domain\Service\ImageSanitizerInterface;
-use Slink\Image\Infrastructure\ReadModel\View\ImageView;
+use Slink\Media\Infrastructure\ReadModel\View\MediaView;
 use Slink\Image\Domain\ValueObject\ImageOptions;
 use Slink\Shared\Domain\Exception\NotFoundException;
 
@@ -31,8 +31,8 @@ final class ImageContentLoaderTest extends TestCase {
     $this->sanitizer->method('requiresSanitization')->willReturn(false);
   }
 
-  private function imageView(string $fileName, string $mimeType, string $uuid = 'image-uuid'): ImageView&Stub {
-    $imageView = $this->createStub(ImageView::class);
+  private function imageView(string $fileName, string $mimeType, string $uuid = 'image-uuid'): MediaView&Stub {
+    $imageView = $this->createStub(MediaView::class);
     $imageView->method('getFileName')->willReturn($fileName);
     $imageView->method('getMimeType')->willReturn($mimeType);
     $imageView->method('getUuid')->willReturn($uuid);

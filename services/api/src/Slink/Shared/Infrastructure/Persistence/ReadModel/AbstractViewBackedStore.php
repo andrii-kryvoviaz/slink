@@ -25,11 +25,6 @@ abstract class AbstractViewBackedStore {
   private readonly ClassNameInflector $classNameInflector;
 
   /**
-   * @return class-string<TAggregate>
-   */
-  abstract protected static function getAggregateRootClass(): string;
-
-  /**
    * @return TView
    * @throws NotFoundException
    */
@@ -69,7 +64,7 @@ abstract class AbstractViewBackedStore {
     $version = $aggregateRoot->aggregateRootVersion() - count($events);
     $metadata = [
       Header::AGGREGATE_ROOT_ID => $aggregateRoot->aggregateRootId(),
-      Header::AGGREGATE_ROOT_TYPE => $this->classNameInflector->classNameToType(static::getAggregateRootClass()),
+      Header::AGGREGATE_ROOT_TYPE => $this->classNameInflector->classNameToType($aggregateRoot::class),
     ];
 
     $this->messageDispatcher->dispatch(...array_map(

@@ -7,7 +7,7 @@ namespace Tests\Unit\Slink\Share\Infrastructure\EventConsumer;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Slink\Collection\Domain\Event\CollectionWasDeleted;
-use Slink\Image\Domain\Event\ImageWasDeleted;
+use Slink\Media\Domain\Event\MediaWasDeleted;
 use Slink\Resource\Domain\Enum\ResourceType;
 use Slink\Resource\Infrastructure\ReadModel\View\ResourceView;
 use Slink\Share\Domain\Event\ShareWasRevoked;
@@ -34,7 +34,7 @@ final class ShareRevokerTest extends TestCase {
     $second = $this->createShare($resourceId, ResourceType::Image);
 
     $this->revoker($resourceId, ResourceType::Image, [$first, $second])
-      ->handleImageWasDeleted(new ImageWasDeleted($resourceId, false));
+      ->handleMediaWasDeleted(new MediaWasDeleted($resourceId, false));
 
     $this->assertSame([$first, $second], $this->stored);
     $this->assertRevoked($first);
@@ -60,7 +60,7 @@ final class ShareRevokerTest extends TestCase {
     $missingId = ID::generate()->toString();
 
     $this->revoker($resourceId, ResourceType::Image, [$existing], [$missingId])
-      ->handleImageWasDeleted(new ImageWasDeleted($resourceId, false));
+      ->handleMediaWasDeleted(new MediaWasDeleted($resourceId, false));
 
     $this->assertSame([$existing], $this->stored);
     $this->assertRevoked($existing);

@@ -12,8 +12,8 @@ use Slink\Image\Application\Query\GetImageContent\GetImageContentQuery;
 use Slink\Image\Application\Service\ImageContentLoader;
 use Slink\Image\Domain\ValueObject\ImageContent;
 use Slink\Image\Domain\Repository\ImageRepositoryInterface;
-use Slink\Image\Domain\ValueObject\ImageAttributes;
-use Slink\Image\Infrastructure\ReadModel\View\ImageView;
+use Slink\Media\Domain\ValueObject\MediaAttributes;
+use Slink\Media\Infrastructure\ReadModel\View\MediaView;
 use Slink\Share\Domain\Service\ShareUrlBuilderInterface;
 use Slink\Share\Domain\ValueObject\TargetPath;
 use Slink\Shared\Application\Http\CachePolicy;
@@ -63,7 +63,7 @@ final class GetImageContentHandlerTest extends TestCase {
     $this->access = $this->createStub(AuthorizationCheckerInterface::class);
     $this->access->method('isGranted')->willReturn(false);
 
-    $image = $this->createStub(ImageView::class);
+    $image = $this->createStub(MediaView::class);
     $image->method('getFileName')->willReturn((string) $fileName);
     $image->method('getMimeType')->willReturn('image/jpeg');
 
@@ -78,10 +78,10 @@ final class GetImageContentHandlerTest extends TestCase {
     $imageId = 'test-file-name';
     $fileName = $imageId;
 
-    $image = $this->createStub(ImageView::class);
+    $image = $this->createStub(MediaView::class);
     $image->method('getFileName')->willReturn('test-file-name.png');
     $image->method('getMimeType')->willReturn('image/png');
-    $image->method('getAttributes')->willReturn(ImageAttributes::create($imageId, '', true));
+    $image->method('getAttributes')->willReturn(MediaAttributes::create($imageId, '', true));
 
     $this->repository->method('oneById')->willReturn($image);
 
@@ -110,10 +110,10 @@ final class GetImageContentHandlerTest extends TestCase {
   public function itAppliesTransformsWhenSignatureValid(): void {
     $fileName = 'transform-test';
 
-    $image = $this->createStub(ImageView::class);
+    $image = $this->createStub(MediaView::class);
     $image->method('getFileName')->willReturn($fileName);
     $image->method('getMimeType')->willReturn('image/jpeg');
-    $image->method('getAttributes')->willReturn(ImageAttributes::create($fileName, '', true));
+    $image->method('getAttributes')->willReturn(MediaAttributes::create($fileName, '', true));
 
     $this->repository->method('oneById')->willReturn($image);
 
@@ -146,10 +146,10 @@ final class GetImageContentHandlerTest extends TestCase {
   public function itThrowsNotFoundWhenSignatureMissing(): void {
     $fileName = 'transform-test';
 
-    $image = $this->createStub(ImageView::class);
+    $image = $this->createStub(MediaView::class);
     $image->method('getFileName')->willReturn($fileName);
     $image->method('getMimeType')->willReturn('image/jpeg');
-    $image->method('getAttributes')->willReturn(ImageAttributes::create($fileName, '', true));
+    $image->method('getAttributes')->willReturn(MediaAttributes::create($fileName, '', true));
 
     $this->repository->method('oneById')->willReturn($image);
 
@@ -172,10 +172,10 @@ final class GetImageContentHandlerTest extends TestCase {
   public function itThrowsNotFoundWhenSignatureInvalid(): void {
     $fileName = 'transform-test';
 
-    $image = $this->createStub(ImageView::class);
+    $image = $this->createStub(MediaView::class);
     $image->method('getFileName')->willReturn($fileName);
     $image->method('getMimeType')->willReturn('image/jpeg');
-    $image->method('getAttributes')->willReturn(ImageAttributes::create($fileName, '', true));
+    $image->method('getAttributes')->willReturn(MediaAttributes::create($fileName, '', true));
 
     $this->repository->method('oneById')->willReturn($image);
 
@@ -252,11 +252,11 @@ final class GetImageContentHandlerTest extends TestCase {
       $user->method('getUuid')->willReturn($ownerId);
     }
 
-    $image = $this->createStub(ImageView::class);
+    $image = $this->createStub(MediaView::class);
     $image->method('getFileName')->willReturn((string) $fileName);
     $image->method('getMimeType')->willReturn('image/jpeg');
     $image->method('getUser')->willReturn($user);
-    $image->method('getAttributes')->willReturn(ImageAttributes::create((string) $fileName, '', $isPublic));
+    $image->method('getAttributes')->willReturn(MediaAttributes::create((string) $fileName, '', $isPublic));
     $image
       ->method('isOwnedBy')
       ->willReturnCallback(fn (?ID $userId): bool => $ownerId !== null && $userId?->toString() === $ownerId);

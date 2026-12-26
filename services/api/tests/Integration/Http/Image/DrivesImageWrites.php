@@ -123,7 +123,7 @@ trait DrivesImageWrites {
 
   private function imageColumn(string $imageId, string $column): mixed {
     return $this->doctrine()->getConnection()->fetchOne(
-      \sprintf('SELECT %s FROM "image" WHERE uuid = ?', $column),
+      \sprintf('SELECT %s FROM media WHERE uuid = ?', $column),
       [$imageId],
     );
   }

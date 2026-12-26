@@ -124,7 +124,7 @@ final class ResourceAccessTest extends AccessTestCase {
   }
 
   #[Test]
-  public function aNonOwnerNeverEditsDeletesTagsOrManagesItemsOfAnOwnedResource(): void {
+  public function aNonOwnerNeverEditsDeletesTagsModeratesOrManagesItemsOfAnOwnedResource(): void {
     $this->bootActors();
     $imageId = $this->uploadImage($this->ownerToken, true);
     $collectionId = $this->sharedCollectionWith($imageId);
@@ -139,7 +139,7 @@ final class ResourceAccessTest extends AccessTestCase {
 
     foreach (['nonOwner', 'guest'] as $actor) {
       foreach ($subjects as $subject) {
-        foreach (['Edit', 'Delete', 'Tag', 'ManageItems'] as $case) {
+        foreach (['Edit', 'Delete', 'Tag', 'ManageItems', 'Moderate'] as $case) {
           self::assertFalse($this->may($actor, $case, $subject), $actor . ' ' . $case);
         }
       }
@@ -158,6 +158,7 @@ final class ResourceAccessTest extends AccessTestCase {
     self::assertTrue($this->may($actor, 'Tag', $resource));
     self::assertFalse($this->may($actor, 'Edit', $resource));
     self::assertFalse($this->may($actor, 'Delete', $resource));
+    self::assertFalse($this->may($actor, 'Moderate', $resource));
   }
 
   #[Test]

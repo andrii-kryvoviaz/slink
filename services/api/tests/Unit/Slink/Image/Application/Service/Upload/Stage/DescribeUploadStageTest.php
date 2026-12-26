@@ -10,7 +10,8 @@ use PHPUnit\Framework\TestCase;
 use Slink\Image\Application\Service\Upload\Stage\DescribeUploadStage;
 use Slink\Image\Domain\Exception\UndeterminableImageExtensionException;
 use Slink\Image\Domain\Factory\ImageMetadataFactory;
-use Slink\Image\Domain\ValueObject\ImageMetadata;
+use Slink\Media\Domain\ValueObject\Image;
+use Slink\Media\Domain\ValueObject\MediaMetadata;
 use Slink\Shared\Domain\FileSystem\Checksum;
 use Slink\Shared\Domain\ValueObject\ID;
 use Symfony\Component\HttpFoundation\File\File;
@@ -35,7 +36,7 @@ class DescribeUploadStageTest extends TestCase {
     $file->method('getSize')->willReturn(512);
 
     $checksum = Checksum::ofContent('tagged');
-    $metadata = new ImageMetadata(512, 'image/webp', 800, 600, $checksum->toString());
+    $metadata = new MediaMetadata(512, 'image/webp', new Image(800, 600), $checksum->toString());
     $metadataFactory->expects($this->once())
       ->method('createFromFile')
       ->with($file, $checksum)
@@ -62,7 +63,7 @@ class DescribeUploadStageTest extends TestCase {
     $file->method('guessExtension')->willReturn('jpg');
     $file->method('getPathname')->willReturn($path);
 
-    $metadata = new ImageMetadata(512, 'image/jpeg', 800, 600);
+    $metadata = new MediaMetadata(512, 'image/jpeg', new Image(800, 600));
     $metadataFactory = $this->createMock(ImageMetadataFactory::class);
     $metadataFactory->expects($this->once())
       ->method('createFromFile')

@@ -5,7 +5,8 @@ declare(strict_types=1);
 namespace Slink\Image\Domain\Factory;
 
 use Slink\Image\Domain\Service\ImageAnalyzerInterface;
-use Slink\Image\Domain\ValueObject\ImageMetadata;
+use Slink\Media\Domain\ValueObject\Image;
+use Slink\Media\Domain\ValueObject\MediaMetadata;
 use Slink\Shared\Domain\FileSystem\Checksum;
 use Symfony\Component\HttpFoundation\File\File;
 
@@ -15,14 +16,13 @@ final readonly class ImageMetadataFactory {
   ) {
   }
 
-  public function createFromFile(File $file, Checksum $checksum): ImageMetadata {
+  public function createFromFile(File $file, Checksum $checksum): MediaMetadata {
     $analysisData = $this->imageAnalyzer->analyze($file);
 
-    return new ImageMetadata(
+    return new MediaMetadata(
       $analysisData['size'],
       $analysisData['mimeType'],
-      $analysisData['width'],
-      $analysisData['height'],
+      new Image($analysisData['width'], $analysisData['height']),
       $checksum->toString()
     );
   }

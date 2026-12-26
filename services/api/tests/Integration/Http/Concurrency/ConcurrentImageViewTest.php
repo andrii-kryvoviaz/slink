@@ -7,7 +7,7 @@ namespace Tests\Integration\Http\Concurrency;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
-use Slink\Image\Application\Command\AddImageViewCount\AddImageViewCountCommand;
+use Slink\Media\Application\Command\AddMediaViewCount\AddMediaViewCountCommand;
 use Slink\Shared\Application\Command\CommandBusInterface;
 use Slink\User\Domain\Enum\UserStatus;
 use Tests\Integration\Http\DrivesExplore;
@@ -92,7 +92,7 @@ final class ConcurrentImageViewTest extends ConcurrentRequestTestCase {
   private function countViewFromAnotherKernel(string $imageId): void {
     /** @var CommandBusInterface $commandBus */
     $commandBus = $this->independentContainer()->get(CommandBusInterface::class);
-    $commandBus->handle(new AddImageViewCountCommand($imageId));
+    $commandBus->handle(new AddMediaViewCountCommand($imageId));
   }
 
   private function storedBytesAt(string $path): string {
@@ -146,7 +146,7 @@ final class ConcurrentImageViewTest extends ConcurrentRequestTestCase {
 
     self::assertSame(200, $this->apiRequest('GET', $path, $this->nonOwnerToken));
     self::assertSame($storedBytes, $this->responseBytes());
-    self::assertSame(0, $this->countRowsByColumn('image', 'uuid', $imageId));
+    self::assertSame(0, $this->countRowsByColumn('media', 'uuid', $imageId));
     self::assertSame(1, $this->pending());
   }
 
@@ -206,7 +206,7 @@ final class ConcurrentImageViewTest extends ConcurrentRequestTestCase {
 
     self::assertContains($this->apiRequest('DELETE', '/api/image/' . $imageId, $this->ownerToken), [200, 204]);
 
-    self::assertSame(0, $this->countRowsByColumn('image', 'uuid', $imageId));
+    self::assertSame(0, $this->countRowsByColumn('media', 'uuid', $imageId));
     self::assertSame(1, $this->pending());
     $this->consumeOne();
     $this->assertPublished('resource_removed', $imageId);
@@ -239,7 +239,7 @@ final class ConcurrentImageViewTest extends ConcurrentRequestTestCase {
     });
 
     self::assertSame(409, $this->apiRequest('DELETE', '/api/user/' . $this->ownerId, $this->adminToken));
-    self::assertSame(1, $this->countRowsByColumn('image', 'uuid', $imageId));
+    self::assertSame(1, $this->countRowsByColumn('media', 'uuid', $imageId));
     self::assertSame(1, $this->countRowsByColumn('user', 'uuid', $this->ownerId));
 
     self::assertSame(204, $this->apiRequest('DELETE', '/api/user/' . $this->ownerId, $this->adminToken));
@@ -259,7 +259,7 @@ final class ConcurrentImageViewTest extends ConcurrentRequestTestCase {
 
     self::assertContains($this->apiRequest('DELETE', '/api/image/' . $imageId, $this->ownerToken), [200, 204]);
 
-    self::assertSame(0, $this->countRowsByColumn('image', 'uuid', $imageId));
+    self::assertSame(0, $this->countRowsByColumn('media', 'uuid', $imageId));
     self::assertSame(1, $this->pending());
     $this->consumeOne();
     $this->assertPublished('resource_removed', $imageId);

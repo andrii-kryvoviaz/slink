@@ -9,7 +9,7 @@ use Doctrine\ORM\QueryBuilder;
 use Doctrine\ORM\Tools\Pagination\Paginator;
 use Override;
 use Slink\Collection\Infrastructure\ReadModel\View\CollectionView;
-use Slink\Image\Infrastructure\ReadModel\View\ImageView;
+use Slink\Media\Infrastructure\ReadModel\View\MediaView;
 use Slink\Share\Domain\Enum\ShareExpiryFilter;
 use Slink\Share\Domain\Enum\ShareProtectionFilter;
 use Slink\Share\Domain\Filter\ShareListFilter;
@@ -175,7 +175,7 @@ final class ShareRepository extends AbstractRepository implements ShareRepositor
   }
 
   private function applySearchFilter(QueryBuilder $qb, string $searchTerm): void {
-    $qb->leftJoin(ImageView::class, 'searchImg', Join::WITH, 'searchImg.uuid = res.uuid')
+    $qb->leftJoin(MediaView::class, 'searchImg', Join::WITH, 'searchImg.uuid = res.uuid')
       ->leftJoin(CollectionView::class, 'searchCol', Join::WITH, 'searchCol.uuid = res.uuid')
       ->andWhere($qb->expr()->orX(
         'LOWER(searchImg.attributes.fileName) LIKE LOWER(:searchTerm)',

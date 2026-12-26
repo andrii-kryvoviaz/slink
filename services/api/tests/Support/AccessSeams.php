@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Support;
 
 use Slink\Collection\Domain\ValueObject\ItemAccessContext;
+use Slink\Resource\Domain\Enum\ResourceAccess;
 use Slink\Resource\Domain\Enum\ResourceType;
 use Slink\Resource\Domain\Resource;
 use Slink\Share\Domain\ValueObject\ShareAccessContext;
@@ -14,14 +15,16 @@ use Slink\Shared\Domain\ValueObject\ID;
 use Symfony\Component\Security\Core\Authentication\Token\NullToken;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
 use Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken;
+use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 use Symfony\Component\Security\Core\User\InMemoryUser;
 
 trait AccessSeams {
-  protected const array ATTRIBUTES = ['View', 'Detail', 'Original', 'Edit', 'Delete', 'Tag', 'ManageItems'];
+  protected const array ATTRIBUTES = ['View', 'Detail', 'Original', 'Edit', 'Delete', 'Tag', 'ManageItems', 'Moderate'];
 
   protected const array VOTERS = [
     'OwnerVoter' => 'Resource',
     'UnownedVoter' => 'Resource',
+    'ModeratorVoter' => 'Resource',
     'ExploreVoter' => 'Resource',
     'SharedResourceVoter' => 'Share',
     'CollectionItemVoter' => 'Collection',
@@ -61,6 +64,17 @@ trait AccessSeams {
     }
 
     return new ShareAccessContext($resource, TargetPath::fromString($targetPath));
+  }
+
+  protected function accessOf(string $ownerId, ResourceAccess $right): AuthorizationCheckerInterface {
+    $access = $this->createStub(AuthorizationCheckerInterface::class);
+    $access->method('isGranted')->willReturnCallback(
+      static fn (mixed $attribute, mixed $subject): bool => $attribute === $right
+        && $subject instanceof Resource
+        && $subject->isOwnedBy(ID::fromString($ownerId)),
+    );
+
+    return $access;
   }
 
   protected static function resourceFor(ResourceType $type, ?ID $ownerId): Resource {

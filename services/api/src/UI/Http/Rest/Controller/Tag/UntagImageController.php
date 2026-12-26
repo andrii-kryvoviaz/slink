@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace UI\Http\Rest\Controller\Tag;
 
-use Slink\Image\Application\Command\UntagImage\UntagImageCommand;
+use Slink\Media\Application\Command\UntagMedia\UntagMediaCommand;
 use Slink\Shared\Application\Command\CommandTrait;
 use Slink\User\Domain\Contracts\UserInterface;
 use Symfony\Component\HttpKernel\Attribute\AsController;
@@ -24,7 +24,7 @@ final readonly class UntagImageController {
     string $tagId,
     #[CurrentUser] UserInterface $user
   ): ApiResponse {
-    $command = new UntagImageCommand($imageId, $tagId);
+    $command = new UntagMediaCommand($imageId, $tagId);
     
     $this->handle($command->withContext([
       'userId' => $user->getIdentifier()

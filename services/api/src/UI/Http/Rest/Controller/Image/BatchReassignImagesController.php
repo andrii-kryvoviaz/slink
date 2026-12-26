@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace UI\Http\Rest\Controller\Image;
 
-use Slink\Image\Application\Command\BatchReassignImages\BatchReassignImagesCommand;
+use Slink\Media\Application\Command\BatchReassignMedia\BatchReassignMediaCommand;
 use Slink\Shared\Application\Command\CommandTrait;
 use Slink\User\Infrastructure\Auth\JwtUser;
 use Symfony\Component\HttpKernel\Attribute\AsController;
@@ -21,7 +21,7 @@ final class BatchReassignImagesController {
   use CommandTrait;
 
   public function __invoke(
-    #[MapRequestPayload] BatchReassignImagesCommand $command,
+    #[MapRequestPayload] BatchReassignMediaCommand $command,
     #[CurrentUser] JwtUser $user,
   ): ApiResponse {
     $result = $this->handleSync($command->withContext([

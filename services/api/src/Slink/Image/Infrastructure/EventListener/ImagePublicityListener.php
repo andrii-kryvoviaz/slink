@@ -7,17 +7,17 @@ namespace Slink\Image\Infrastructure\EventListener;
 use Doctrine\Bundle\DoctrineBundle\Attribute\AsEntityListener;
 use Doctrine\ORM\Event\PostLoadEventArgs;
 use Doctrine\ORM\Events;
-use Slink\Image\Infrastructure\ReadModel\View\ImageView;
+use Slink\Media\Infrastructure\ReadModel\View\MediaView;
 use Slink\Resource\Domain\Service\VisibilityInterface;
 
-#[AsEntityListener(event: Events::postLoad, method: 'postLoad', entity: ImageView::class, entityManager: 'read_model')]
+#[AsEntityListener(event: Events::postLoad, method: 'postLoad', entity: MediaView::class, entityManager: 'read_model')]
 final readonly class ImagePublicityListener {
   public function __construct(
     private VisibilityInterface $visibility,
   ) {
   }
 
-  public function postLoad(ImageView $image, PostLoadEventArgs $args): void {
+  public function postLoad(MediaView $image, PostLoadEventArgs $args): void {
     if ($image->isResolved()) {
       return;
     }
@@ -27,9 +27,9 @@ final readonly class ImagePublicityListener {
     $unitOfWork = $em->getUnitOfWork();
     $pending = [$image->getUuid() => $image];
 
-    foreach ($unitOfWork->getIdentityMap()[ImageView::class] ?? [] as $loaded) {
+    foreach ($unitOfWork->getIdentityMap()[MediaView::class] ?? [] as $loaded) {
       if (
-        $loaded instanceof ImageView
+        $loaded instanceof MediaView
         && !$unitOfWork->isUninitializedObject($loaded)
         && !$unitOfWork->isScheduledForInsert($loaded)
         && !$loaded->isResolved()

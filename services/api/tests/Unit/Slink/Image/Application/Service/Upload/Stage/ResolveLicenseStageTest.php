@@ -9,7 +9,7 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\MockObject\Exception;
 use PHPUnit\Framework\TestCase;
 use Slink\Image\Application\Service\Upload\Stage\ResolveLicenseStage;
-use Slink\Image\Domain\Enum\License;
+use Slink\Media\Domain\Enum\License;
 use Slink\User\Domain\ValueObject\UserPreferences;
 use Symfony\Component\HttpFoundation\File\File;
 use Tests\Support\MemoryProvider;

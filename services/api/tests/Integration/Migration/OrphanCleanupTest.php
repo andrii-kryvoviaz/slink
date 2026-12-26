@@ -18,6 +18,7 @@ use Symfony\Component\Console\Output\BufferedOutput;
 #[Group('sc-2140')]
 #[Group('sc-1215')]
 #[Group('sc-1220')]
+#[Group('sc-1225')]
 final class OrphanCleanupTest extends KernelTestCase {
   use MigratesFromBaseline;
   use SeedsRows;
@@ -107,7 +108,13 @@ final class OrphanCleanupTest extends KernelTestCase {
       \array_values($expected['collection_item']),
       $head->fetchAllAssociative($this->migratedItems($columns['collection_item'])),
     );
-    unset($expected['image_to_tag'], $columns['image_to_tag'], $expected['collection_item'], $columns['collection_item']);
+    $carried = \array_values(\array_intersect($columns['image'], [...$head->fetchFirstColumn("SELECT name FROM pragma_table_info('media')"), 'width', 'height']));
+    $media = "SELECT *, json_extract(kind, '$.width') AS width, json_extract(kind, '$.height') AS height FROM media";
+    self::assertSame(
+      \array_values($this->only(['image' => $expected['image']], ['image' => $carried])['image']),
+      $head->fetchAllAssociative(\sprintf('SELECT "%s" FROM (%s) ORDER BY uuid', \implode('", "', $carried), $media)),
+    );
+    unset($expected['image_to_tag'], $columns['image_to_tag'], $expected['collection_item'], $columns['collection_item'], $expected['image'], $columns['image']);
     $kept = $this->columnsOf($head);
     $actual = $this->tables($head, $this->shared($columns, $kept));
     self::assertSame($this->only($expected, $kept), $actual);

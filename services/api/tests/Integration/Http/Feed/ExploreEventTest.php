@@ -123,7 +123,7 @@ final class ExploreEventTest extends AccessTestCase {
       default => $this->deleteAsAdmin($adminToken, $images),
     };
 
-    self::assertSame(0, (int) $this->database()->fetchOne('SELECT COUNT(*) FROM image'));
+    self::assertSame(0, (int) $this->database()->fetchOne('SELECT COUNT(*) FROM media'));
     self::assertEqualsCanonicalizing($this->expected('resource_removed', $images), $this->delivered());
   }
 

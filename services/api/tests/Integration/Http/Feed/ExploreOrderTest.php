@@ -129,7 +129,7 @@ final class ExploreOrderTest extends AccessTestCase {
       [$this->ownerId],
     );
     $database->executeStatement(
-      \sprintf("%s INSERT INTO image (uuid, file_name, description, size, mime_type, width, height) SELECT %s, 'seeded.png', '', 1, 'image/png', 2, 2 FROM n", $numbers, $resource),
+      \sprintf("%s INSERT INTO media (uuid, file_name, description, size, mime_type, kind) SELECT %s, 'seeded.png', '', 1, 'image/png', '{\"type\":\"image\",\"width\":2,\"height\":2}' FROM n", $numbers, $resource),
     );
     self::assertSame(self::ITEMS, (int) $database->executeStatement(
       \sprintf(

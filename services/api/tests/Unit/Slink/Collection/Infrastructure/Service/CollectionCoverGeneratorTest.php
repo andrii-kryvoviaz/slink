@@ -13,7 +13,7 @@ use Slink\Feed\Domain\Repository\ItemRepositoryInterface;
 use Slink\Collection\Domain\Service\CollageBuilderInterface;
 use Slink\Collection\Infrastructure\Service\CollectionCoverGenerator;
 use Slink\Image\Domain\Repository\ImageRepositoryInterface;
-use Slink\Image\Infrastructure\ReadModel\View\ImageView;
+use Slink\Media\Infrastructure\ReadModel\View\MediaView;
 use Slink\Shared\Domain\FileSystem\Storage\Key;
 use Slink\Shared\Domain\FileSystem\Storage\StorageInterface;
 use Slink\Shared\Domain\FileSystem\Storage\StoreInterface;
@@ -125,7 +125,7 @@ final class CollectionCoverGeneratorTest extends TestCase {
       ->method('read')
       ->willReturn(null);
 
-    $imageView = $this->createStub(ImageView::class);
+    $imageView = $this->createStub(MediaView::class);
     $imageView->method('key')->willReturn(Key::parse('image-1.jpg'));
     $imageView->method('getMimeType')->willReturn('image/jpeg');
 
@@ -169,7 +169,7 @@ final class CollectionCoverGeneratorTest extends TestCase {
       ->method('read')
       ->willReturn(null);
 
-    $svgView = $this->createStub(ImageView::class);
+    $svgView = $this->createStub(MediaView::class);
     $svgView->method('getMimeType')->willReturn('image/svg+xml');
 
     $imageRepository
@@ -241,7 +241,7 @@ final class CollectionCoverGeneratorTest extends TestCase {
     $cache->method('read')->willReturn(null);
     $cache->method($operation)->willThrowException(new AmazonS3Exception('Service Unavailable'));
     $this->images->method('read')->willReturn($file);
-    $image = $this->createStub(ImageView::class);
+    $image = $this->createStub(MediaView::class);
     $image->method('key')->willReturn(Key::parse('image-1.jpg'));
     $image->method('getMimeType')->willReturn('image/jpeg');
     $this->imageRepository->method('oneById')->willReturn($image);
@@ -262,7 +262,7 @@ final class CollectionCoverGeneratorTest extends TestCase {
       ->method('write')
       ->with($this->coverKey('image-1'), 'picture');
     $this->images->method('read')->willReturn('raw-image-bytes');
-    $image = $this->createStub(ImageView::class);
+    $image = $this->createStub(MediaView::class);
     $image->method('key')->willReturn(Key::parse('image-1.jpg'));
     $image->method('getMimeType')->willReturn('image/jpeg');
     $this->imageRepository->method('oneById')->willReturn($image);
@@ -287,7 +287,7 @@ final class CollectionCoverGeneratorTest extends TestCase {
       ->method('read')
       ->willReturn(null);
 
-    $imageView = $this->createStub(ImageView::class);
+    $imageView = $this->createStub(MediaView::class);
     $imageView->method('getMimeType')->willReturn('image/jpeg');
     $imageView->method('key')->willReturn(Key::parse('image.jpg'));
 

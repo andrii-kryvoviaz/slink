@@ -7,12 +7,13 @@ namespace Tests\Integration\Slink\Image\Infrastructure\Serializer;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
-use Slink\Image\Application\Command\AddImageViewCount\AddImageViewCountCommand;
-use Slink\Image\Domain\Image;
 use Slink\Image\Domain\Repository\ImageStoreRepositoryInterface;
-use Slink\Image\Domain\ValueObject\ImageAttributes;
-use Slink\Image\Domain\ValueObject\ImageMetadata;
-use Slink\Image\Infrastructure\ReadModel\View\ImageView;
+use Slink\Media\Application\Command\AddMediaViewCount\AddMediaViewCountCommand;
+use Slink\Media\Domain\Media;
+use Slink\Media\Domain\ValueObject\Image;
+use Slink\Media\Domain\ValueObject\MediaAttributes;
+use Slink\Media\Domain\ValueObject\MediaMetadata;
+use Slink\Media\Infrastructure\ReadModel\View\MediaView;
 use Slink\Shared\Domain\ValueObject\Date\DateTime;
 use Slink\Shared\Domain\ValueObject\ID;
 use Slink\User\Domain\ValueObject\OAuth\SubjectId;
@@ -100,18 +101,18 @@ final class ImageNormalizerTest extends HttpTestCase {
     return $serializer;
   }
 
-  private function metadata(): ImageMetadata {
-    return new ImageMetadata(1234, 'image/png', 640, 480, str_repeat('a', 40));
+  private function metadata(): MediaMetadata {
+    return new MediaMetadata(1234, 'image/png', new Image(640, 480), str_repeat('a', 40));
   }
 
-  private function image(bool $withMetadata = true): ImageView {
+  private function image(bool $withMetadata = true): MediaView {
     $id = ID::fromString('af6068e7-90a1-4de0-9710-bf941ece5dde');
     $store = static::getContainer()->get(ImageStoreRepositoryInterface::class);
     self::assertInstanceOf(ImageStoreRepositoryInterface::class, $store);
-    $store->store(Image::create(
+    $store->store(Media::create(
       $id,
       null,
-      ImageAttributes::create(
+      MediaAttributes::create(
         'photo.png',
         'Public caption',
         true,
@@ -128,15 +129,15 @@ final class ImageNormalizerTest extends HttpTestCase {
     $this->insertExploreItem($id->toString());
 
     for ($view = 0; $view < 4; $view++) {
-      $this->commandBus()->handle(new AddImageViewCountCommand($id->toString()));
+      $this->commandBus()->handle(new AddMediaViewCountCommand($id->toString()));
     }
 
     $entityManager->clear();
-    $image = $entityManager->find(ImageView::class, $id->toString());
-    self::assertInstanceOf(ImageView::class, $image);
+    $image = $entityManager->find(MediaView::class, $id->toString());
+    self::assertInstanceOf(MediaView::class, $image);
 
     if (!$withMetadata) {
-      new \ReflectionProperty(ImageView::class, 'metadata')->setValue($image, null);
+      new \ReflectionProperty(MediaView::class, 'metadata')->setValue($image, null);
     }
 
     return $image;

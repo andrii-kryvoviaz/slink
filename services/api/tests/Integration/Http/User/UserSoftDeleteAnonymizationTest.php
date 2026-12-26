@@ -299,7 +299,7 @@ final class UserSoftDeleteAnonymizationTest extends HttpTestCase {
     $this->softDelete($adminToken, $memberId);
 
     self::assertSame(200, $this->apiRequest('GET', \sprintf('/api/image/%s.png', $memberImage)));
-    self::assertSame(1, $this->countOwnedRows('image', $memberId));
+    self::assertSame(1, $this->countOwnedRows('media', $memberId));
     self::assertSame(1, $this->countOwnedRows('collection', $memberId));
     self::assertSame(1, $this->countRowsByColumn('tag', 'user_id', $memberId));
   }

@@ -70,7 +70,7 @@ final class ExplorePublishingTest extends AccessTestCase {
     self::assertSame([$kept], $this->exploreList());
 
     foreach ($changed as $imageId) {
-      self::assertSame(1, $this->countRowsByColumn('image', 'uuid', $imageId));
+      self::assertSame(1, $this->countRowsByColumn('media', 'uuid', $imageId));
     }
   }
 

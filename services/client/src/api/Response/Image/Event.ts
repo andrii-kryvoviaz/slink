@@ -6,20 +6,20 @@ import {
   unavailable,
 } from '@slink/api/Response/Resource/ResourceResponse';
 
-import { ImageFeedEventType } from '@slink/lib/enum/ImageFeedEventType';
+import { ResourceFeedEventType } from '@slink/lib/enum/ResourceFeedEventType';
 
 export const change = z.discriminatedUnion('event', [
   z.object({
-    event: z.literal(ImageFeedEventType.Added),
+    event: z.literal(ResourceFeedEventType.Added),
     item: placement.optional(),
     resource: revision,
   }),
   z.object({
-    event: z.literal(ImageFeedEventType.Updated),
+    event: z.literal(ResourceFeedEventType.Updated),
     resource: revision,
   }),
   z.object({
-    event: z.literal(ImageFeedEventType.Removed),
+    event: z.literal(ResourceFeedEventType.Removed),
     resource: unavailable,
   }),
 ]);

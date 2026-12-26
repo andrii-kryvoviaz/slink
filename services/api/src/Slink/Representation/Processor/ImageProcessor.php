@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Slink\Representation\Processor;
 
-use Slink\Image\Infrastructure\ReadModel\View\ImageView;
+use Slink\Media\Infrastructure\ReadModel\View\MediaView;
 use Slink\Representation\Context\ImageContext;
 use Slink\Representation\Contract\ContextInterface;
 use Slink\Representation\Contract\ProviderInterface;
@@ -41,7 +41,7 @@ final readonly class ImageProcessor extends AbstractProcessor {
   }
 
   protected function represent(object $entity, Data $data, ContextInterface $context): RepresentationInterface {
-    if (!$entity instanceof ImageView || !$context instanceof ImageContext) {
+    if (!$entity instanceof MediaView || !$context instanceof ImageContext) {
       return parent::represent($entity, $data, $context);
     }
 
@@ -60,8 +60,8 @@ final readonly class ImageProcessor extends AbstractProcessor {
 
     if ($context instanceof ImageContext) {
       $imageIds = array_values(array_map(
-        static fn(ImageView $view): string => $view->getUuid(),
-        array_filter($entities, static fn(object $entity): bool => $entity instanceof ImageView),
+        static fn(MediaView $view): string => $view->getUuid(),
+        array_filter($entities, static fn(object $entity): bool => $entity instanceof MediaView),
       ));
 
       $context = $context->withImageIds($imageIds);

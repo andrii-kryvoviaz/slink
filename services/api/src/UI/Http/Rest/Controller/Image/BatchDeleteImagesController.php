@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace UI\Http\Rest\Controller\Image;
 
-use Slink\Image\Application\Command\BatchDeleteImages\BatchDeleteImagesCommand;
-use Slink\Image\Application\Command\BatchDeleteImages\BatchDeleteImagesResult;
+use Slink\Media\Application\Command\BatchDeleteMedia\BatchDeleteMediaCommand;
+use Slink\Media\Application\Command\BatchDeleteMedia\BatchDeleteMediaResult;
 use Slink\Shared\Application\Command\CommandTrait;
 use Slink\User\Infrastructure\Auth\JwtUser;
 use Symfony\Component\HttpKernel\Attribute\AsController;
@@ -22,10 +22,10 @@ final class BatchDeleteImagesController {
   use CommandTrait;
 
   public function __invoke(
-    #[MapRequestPayload] BatchDeleteImagesCommand $command,
+    #[MapRequestPayload] BatchDeleteMediaCommand $command,
     #[CurrentUser] JwtUser $user,
   ): ApiResponse {
-    /** @var BatchDeleteImagesResult $result */
+    /** @var BatchDeleteMediaResult $result */
     $result = $this->handleSync($command->withContext([
       'userId' => $user->getIdentifier(),
     ]));

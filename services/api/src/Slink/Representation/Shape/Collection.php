@@ -41,7 +41,7 @@ final readonly class Collection implements ShapeInterface {
 
     $collectionIds = array_values(array_map(static fn (CollectionView $collection): string => $collection->getUuid(), $views));
     $publicIds = array_flip($this->visibility->among($collectionIds));
-    $coverUrls = $this->covers->getCoverUrlsByIds($collectionIds);
+    $coverImages = $this->items->getFirstImageIdsByCollectionIds($collectionIds);
     $itemCounts = [];
 
     if ($options->counted) {
@@ -56,7 +56,7 @@ final readonly class Collection implements ShapeInterface {
 
       $card = [
         'name' => $collection->getName(),
-        'coverUrl' => $coverUrls[$id] ?? null,
+        'coverUrl' => $this->cover($id, $coverImages[$id] ?? []),
       ];
 
       if ($options->counted) {
@@ -77,6 +77,19 @@ final readonly class Collection implements ShapeInterface {
     }
 
     return $shapes;
+  }
+
+  /**
+   * @param string[] $imageIds
+   */
+  private function cover(string $id, array $imageIds): ?string {
+    $url = $this->covers->getCoverUrl($id, $imageIds);
+
+    if ($url === null) {
+      return null;
+    }
+
+    return sprintf('%s?v=%s', $url, hash('xxh128', implode(',', $imageIds)));
   }
 
   /**

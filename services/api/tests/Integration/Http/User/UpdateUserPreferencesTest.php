@@ -5,12 +5,9 @@ declare(strict_types=1);
 namespace Tests\Integration\Http\User;
 
 use Doctrine\ORM\EntityManagerInterface;
-use Doctrine\ORM\Events;
-use Doctrine\Persistence\Event\LifecycleEventArgs;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\TestWith;
-use Slink\Image\Infrastructure\ReadModel\View\ImageLicenseView;
 use Symfony\Bridge\Doctrine\Middleware\Debug\DebugDataHolder;
 use Tests\Integration\Http\HttpTestCase;
 
@@ -118,27 +115,10 @@ final class UpdateUserPreferencesTest extends HttpTestCase {
   private function licenseRows(): array {
     /** @var array<string, string> $rows */
     $rows = $this->entityManager()->getConnection()->fetchAllKeyValue(
-      'SELECT image_id, license FROM image_license ORDER BY image_id',
+      'SELECT uuid, license FROM media ORDER BY uuid',
     );
 
     return $rows;
-  }
-
-  private function beforeLicenseIsAdded(\Closure $callback): void {
-    $this->entityManager()->getEventManager()->addEventListener(Events::prePersist, new readonly class($callback) {
-      public function __construct(private \Closure $callback) {}
-
-      /**
-       * @param LifecycleEventArgs<EntityManagerInterface> $args
-       */
-      public function prePersist(LifecycleEventArgs $args): void {
-        $license = $args->getObject();
-
-        if ($license instanceof ImageLicenseView) {
-          ($this->callback)($license->getImage()->getUuid());
-        }
-      }
-    });
   }
 
   #[Test]
@@ -259,7 +239,7 @@ final class UpdateUserPreferencesTest extends HttpTestCase {
 
     /** @var list<array{sql: string}> $executed */
     $executed = $holder->getData()['read_model'] ?? [];
-    $updates = \preg_grep('/^UPDATE "?image_license/', \array_column($executed, 'sql'));
+    $updates = \preg_grep('/^UPDATE "?media/', \array_column($executed, 'sql'));
 
     foreach ($imageIds as $imageId) {
       self::assertSame('cc-by', $this->license($imageId));
@@ -330,48 +310,29 @@ final class UpdateUserPreferencesTest extends HttpTestCase {
 
   #[Test]
   public function aFailedSyncLeavesTheLicensesUnchanged(): void {
-    $this->uploadOwnerImages();
+    [$refused] = $this->uploadOwnerImages();
     $rows = $this->licenseRows();
-    self::assertCount(2, $rows);
+    self::assertCount(3, $rows);
 
-    $failure = new \RuntimeException('The license row was refused');
-    $this->beforeLicenseIsAdded(static fn () => throw $failure);
-    $this->client->catchExceptions(false);
+    $connection = $this->entityManager()->getConnection();
+    $connection->executeStatement(\sprintf(
+      "CREATE TRIGGER refuse_license BEFORE UPDATE OF license ON media WHEN NEW.uuid = '%s' BEGIN SELECT RAISE(ABORT, 'refused'); END",
+      $refused,
+    ));
 
     try {
-      $this->patch(['license.default' => 'cc-by', 'license.syncToMedia' => true]);
-      self::fail('The failure did not reach the caller');
-    } catch (\RuntimeException $exception) {
-      self::assertSame($failure, $exception);
+      self::assertSame(500, $this->apiRequest(
+        'PATCH',
+        '/api/user/preferences',
+        $this->ownerToken,
+        ['CONTENT_TYPE' => 'application/json'],
+        \json_encode(['license.default' => 'cc-by', 'license.syncToMedia' => true], JSON_THROW_ON_ERROR),
+      ));
+    } finally {
+      $connection->executeStatement('DROP TRIGGER refuse_license');
     }
 
     self::assertSame($rows, $this->licenseRows());
-  }
-
-  #[Test]
-  public function noOtherConnectionAddsALicenseDuringASync(): void {
-    [$unlicensed] = $this->uploadOwnerImages();
-
-    /** @var array{path: string} $params */
-    $params = $this->entityManager()->getConnection()->getParams();
-    $rival = new \PDO('sqlite:' . $params['path'], options: [\PDO::ATTR_TIMEOUT => 0]);
-    /** @var \ArrayObject<string, string> $attempts */
-    $attempts = new \ArrayObject();
-
-    $this->beforeLicenseIsAdded(static function (string $imageId) use ($rival, $attempts): void {
-      try {
-        $rival->prepare("INSERT INTO image_license (uuid, image_id, license) VALUES ('rival', ?, 'cc0')")->execute([$imageId]);
-        $attempts[$imageId] = 'added';
-      } catch (\PDOException $exception) {
-        $attempts[$imageId] = $exception->getMessage();
-      }
-    });
-
-    $this->patch(['license.default' => 'cc-by', 'license.syncToMedia' => true]);
-
-    self::assertSame([$unlicensed], \array_keys($attempts->getArrayCopy()));
-    self::assertStringContainsString('database is locked', (string) $attempts[$unlicensed]);
-    self::assertSame('cc-by', $this->license($unlicensed));
   }
 
   #[Test]

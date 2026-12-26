@@ -31,7 +31,7 @@ final class ShareListQueryCountTest extends HttpTestCase {
     $queries = $holder->getData()['read_model'] ?? [];
     $lookups = \array_filter(
       $queries,
-      static fn(array $query): bool => \preg_match('/^SELECT [^(]+ FROM "image" /', $query['sql']) === 1,
+      static fn(array $query): bool => \preg_match('/^SELECT [^(]+ FROM "media" /', $query['sql']) === 1,
     );
 
     self::assertCount(1, $lookups);

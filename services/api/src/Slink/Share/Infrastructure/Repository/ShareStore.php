@@ -25,10 +25,6 @@ final class ShareStore extends AbstractViewBackedStore implements ShareStoreRepo
     parent::__construct($messageDispatcher);
   }
 
-  protected static function getAggregateRootClass(): string {
-    return Share::class;
-  }
-
   protected function findRootView(ID $id): object {
     $view = $this->shareRepository->findById($id->toString());
 

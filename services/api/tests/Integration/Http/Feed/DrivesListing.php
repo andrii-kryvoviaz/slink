@@ -99,7 +99,7 @@ trait DrivesListing {
     self::assertIsArray($resource['media']);
     self::assertSame($url ?? \sprintf('/api/image/public/%s.png', $imageId), $resource['media']['url']);
     self::assertSame(
-      $this->database()->fetchOne('SELECT file_name FROM image WHERE uuid = ?', [$imageId]),
+      $this->database()->fetchOne('SELECT file_name FROM media WHERE uuid = ?', [$imageId]),
       $resource['media']['fileName'],
     );
     self::assertSame('image/png', $resource['media']['mimeType']);

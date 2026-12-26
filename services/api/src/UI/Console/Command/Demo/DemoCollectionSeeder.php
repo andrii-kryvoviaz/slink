@@ -8,7 +8,7 @@ use Slink\Collection\Application\Command\CreateCollection\CreateCollectionComman
 use Slink\Collection\Domain\Repository\CollectionRepositoryInterface;
 use Slink\Feed\Application\Command\AddItems\AddItemsCommand;
 use Slink\Feed\Domain\Repository\ItemRepositoryInterface;
-use Slink\Image\Infrastructure\ReadModel\View\ImageView;
+use Slink\Media\Infrastructure\ReadModel\View\MediaView;
 use Slink\Shared\Application\Command\CommandTrait;
 use Slink\Shared\Domain\ValueObject\ID;
 
@@ -72,7 +72,7 @@ final class DemoCollectionSeeder {
   }
 
   /**
-   * @param array<string, ImageView> $images
+   * @param array<string, MediaView> $images
    * @return array<string, string>
    */
   public function seed(ID $userId, array $images, DemoSeedReport $report): array {
@@ -126,7 +126,7 @@ final class DemoCollectionSeeder {
 
   /**
    * @param list<string> $fileNames
-   * @param array<string, ImageView> $images
+   * @param array<string, MediaView> $images
    */
   private function addMissingItems(ID $userId, string $collectionId, string $name, array $fileNames, array $images, DemoSeedReport $report): void {
     foreach ($fileNames as $fileName) {

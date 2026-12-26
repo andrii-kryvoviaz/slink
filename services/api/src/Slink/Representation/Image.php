@@ -6,8 +6,8 @@ namespace Slink\Representation;
 
 use DateTimeInterface;
 use Slink\Bookmark\Domain\ValueObject\BookmarkStatus;
-use Slink\Image\Domain\Enum\License;
-use Slink\Image\Infrastructure\ReadModel\View\ImageView;
+use Slink\Media\Domain\Enum\License;
+use Slink\Media\Infrastructure\ReadModel\View\MediaView;
 use Slink\Representation\Contract\RepresentationInterface;
 use Slink\Shared\Application\Security\Viewer;
 use Slink\Shared\Domain\Contract\CursorAwareInterface;
@@ -18,14 +18,14 @@ use Symfony\Component\Serializer\Attribute\Groups;
 
 final class Image implements RepresentationInterface, CursorAwareInterface {
   public function __construct(
-    private readonly ImageView    $image,
+    private readonly MediaView    $image,
     private readonly Data $data = new Data(),
     private readonly Viewer       $viewer = new Viewer(),
   ) {
   }
 
   public function getType(): string {
-    return ImageView::class;
+    return MediaView::class;
   }
 
   #[Groups(['public'])]
@@ -78,8 +78,8 @@ final class Image implements RepresentationInterface, CursorAwareInterface {
    * @var array{
    *   size: int,
    *   mimeType: string,
-   *   width: int,
-   *   height: int
+   *   width?: int,
+   *   height?: int
    * }|null
    */
   #[Groups(['public'])]
@@ -93,8 +93,7 @@ final class Image implements RepresentationInterface, CursorAwareInterface {
       return [
         'size' => $metadata->getSize(),
         'mimeType' => $metadata->getMimeType(),
-        'width' => $metadata->getWidth(),
-        'height' => $metadata->getHeight(),
+        ...$metadata->getKind()->facts(),
       ];
     }
   }

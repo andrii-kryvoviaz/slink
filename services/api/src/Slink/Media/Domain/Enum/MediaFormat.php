@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Slink\Media\Domain\Enum;
 
+use Slink\Resource\Domain\Enum\ResourceType;
+
 enum MediaFormat: string {
   case Png = 'png';
   case Jpeg = 'jpeg';
@@ -68,8 +70,8 @@ enum MediaFormat: string {
     };
   }
 
-  public function mediaType(): MediaType {
-    return MediaType::Image;
+  public function mediaType(): ResourceType {
+    return ResourceType::Image;
   }
 
   /**

@@ -9,8 +9,8 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Slink\Feed\Application\Service\Explore;
-use Slink\Image\Domain\ValueObject\ImageAttributes;
-use Slink\Image\Infrastructure\ReadModel\View\ImageView;
+use Slink\Media\Domain\ValueObject\MediaAttributes;
+use Slink\Media\Infrastructure\ReadModel\View\MediaView;
 use Slink\Feed\Infrastructure\Service\Visibility;
 use Slink\Resource\Domain\Service\VisibilityInterface;
 use Slink\Shared\Domain\ValueObject\ID;
@@ -197,7 +197,7 @@ final class ImageFeedDeliveryTest extends HttpTestCase {
     $connection->beginTransaction();
     $this->change($imageId, true);
     try {
-      $connection->executeStatement('INSERT INTO image (uuid) VALUES (?)', [$imageId]);
+      $connection->executeStatement('INSERT INTO media (uuid) VALUES (?)', [$imageId]);
       self::fail('Expected duplicate image write to fail.');
     } catch (\Doctrine\DBAL\Exception $exception) {
       self::assertNotSame('', $exception->getMessage());
@@ -239,11 +239,11 @@ final class ImageFeedDeliveryTest extends HttpTestCase {
     $secondId = $this->uploadImage($this->token, false);
     $entityManager = $this->entityManager();
     $connection = $this->connection();
-    $connection->executeStatement('CREATE TRIGGER fail_second_feed_update BEFORE UPDATE ON image WHEN NEW.uuid = ' . $connection->quote($secondId) . " BEGIN SELECT RAISE(ABORT, 'injected second update failure'); END");
+    $connection->executeStatement('CREATE TRIGGER fail_second_feed_update BEFORE UPDATE ON media WHEN NEW.uuid = ' . $connection->quote($secondId) . " BEGIN SELECT RAISE(ABORT, 'injected second update failure'); END");
     $first = $this->image($firstId);
     $second = $this->image($secondId);
-    $first->updateAttributes(ImageAttributes::create($first->getFileName(), 'first update', false));
-    $second->updateAttributes(ImageAttributes::create($second->getFileName(), 'second update', false));
+    $first->updateAttributes(MediaAttributes::create($first->getFileName(), 'first update', false));
+    $second->updateAttributes(MediaAttributes::create($second->getFileName(), 'second update', false));
     $this->stage($firstId);
     $this->stage($secondId);
     try {
@@ -270,7 +270,7 @@ final class ImageFeedDeliveryTest extends HttpTestCase {
     $this->consumeOne();
     $this->publisher->messages = [];
     $connection = $this->connection();
-    $connection->executeStatement('CREATE TRIGGER fail_second_feed_delete BEFORE DELETE ON image WHEN (SELECT COUNT(*) FROM image WHERE uuid IN (' . $connection->quote($firstId) . ', ' . $connection->quote($secondId) . ")) = 1 BEGIN SELECT RAISE(ABORT, 'injected nested delete failure'); END");
+    $connection->executeStatement('CREATE TRIGGER fail_second_feed_delete BEFORE DELETE ON media WHEN (SELECT COUNT(*) FROM media WHERE uuid IN (' . $connection->quote($firstId) . ', ' . $connection->quote($secondId) . ")) = 1 BEGIN SELECT RAISE(ABORT, 'injected nested delete failure'); END");
     if ($outerTransaction) {
       $connection->beginTransaction();
     }
@@ -290,11 +290,11 @@ final class ImageFeedDeliveryTest extends HttpTestCase {
     self::assertSame([], $this->publisher->messages);
     if ($outerTransaction) {
       self::assertSame(0, $visibleBeforeRollback);
-      self::assertSame(2, (int) $connection->fetchOne('SELECT COUNT(*) FROM image WHERE uuid IN (?, ?)', [$firstId, $secondId]));
+      self::assertSame(2, (int) $connection->fetchOne('SELECT COUNT(*) FROM media WHERE uuid IN (?, ?)', [$firstId, $secondId]));
       self::assertSame(0, $this->visiblePending());
       return;
     }
-    $remaining = $connection->fetchFirstColumn('SELECT uuid FROM image WHERE uuid IN (?, ?)', [$firstId, $secondId]);
+    $remaining = $connection->fetchFirstColumn('SELECT uuid FROM media WHERE uuid IN (?, ?)', [$firstId, $secondId]);
     $removed = array_values(array_diff([$firstId, $secondId], $remaining));
     self::assertCount(1, $removed);
     self::assertSame(1, $this->visiblePending());
@@ -476,11 +476,11 @@ final class ImageFeedDeliveryTest extends HttpTestCase {
   #[Test]
   public function aWorkerRefreshesManagedImagesBeforePublishingANewerDelivery(): void {
     $imageId = $this->uploadImage($this->token, true);
-    $image = $this->entityManager()->find(ImageView::class, $imageId);
+    $image = $this->entityManager()->find(MediaView::class, $imageId);
     self::assertNotNull($image);
     self::assertTrue($image->getAttributes()->isPublic());
     $otherWriter = $this->independentConnection();
-    $statement = $otherWriter->prepare('UPDATE image SET description = ? WHERE uuid = ?');
+    $statement = $otherWriter->prepare('UPDATE media SET description = ? WHERE uuid = ?');
     $statement->execute(['private in another process', $imageId]);
     $otherWriter->prepare('DELETE FROM item WHERE resource_id = ?')->execute([$imageId]);
     self::assertTrue($image->getAttributes()->isPublic());
@@ -595,8 +595,8 @@ final class ImageFeedDeliveryTest extends HttpTestCase {
     $explore->add(ID::fromString($imageId));
   }
 
-  private function image(string $imageId): ImageView {
-    $image = $this->entityManager()->find(ImageView::class, $imageId);
+  private function image(string $imageId): MediaView {
+    $image = $this->entityManager()->find(MediaView::class, $imageId);
     self::assertNotNull($image);
 
     return $image;

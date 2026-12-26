@@ -60,7 +60,7 @@ final class ResourceUpgradeTest extends HttpTestCase {
 
   #[Test]
   public function guestAndUnlicensedImagesFromThePreviousReleaseAreServedAsBefore(): void {
-    self::assertSame(0, (int) $this->connection()->fetchOne('SELECT COUNT(*) FROM image_license'));
+    self::assertSame(0, (int) $this->connection()->fetchOne('SELECT COUNT(*) FROM media WHERE license IS NOT NULL'));
 
     self::assertSame($this->served, $this->responses());
     self::assertSame(

@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace UI\Http\Rest\Controller\Image;
 
-use Slink\Image\Application\Command\AddImageViewCount\AddImageViewCountCommand;
 use Slink\Image\Application\Query\GetCollectionScopedImageContent\GetCollectionScopedImageContentQuery;
+use Slink\Media\Application\Command\AddMediaViewCount\AddMediaViewCountCommand;
 use Slink\Shared\Application\Command\CommandTrait;
 use Slink\Shared\Application\Query\QueryTrait;
 use Slink\User\Infrastructure\Auth\JwtUser;
@@ -32,7 +32,7 @@ final readonly class GetCollectionScopedImageContentController {
   ): ContentResponse {
     $imageData = $this->ask(new GetCollectionScopedImageContentQuery($collectionId, $itemId));
 
-    $this->handle((new AddImageViewCountCommand($itemId))->withContext([
+    $this->handle((new AddMediaViewCountCommand($itemId))->withContext([
       'userId' => $user?->getIdentifier(),
     ]));
 

@@ -4,8 +4,8 @@
 
   import type {
     ShareExpiryFilter,
+    ShareListQuery,
     ShareProtectionFilter,
-    ShareTypeFilter,
   } from '@slink/api/Response/Share/ShareListItemResponse';
 
   import type { Filters } from '@slink/lib/state/feed/shares.svelte';
@@ -45,7 +45,7 @@
   ];
 
   const typeOptions: {
-    value: ShareTypeFilter;
+    value: NonNullable<ShareListQuery['type']>;
     label: string;
     icon?: string;
   }[] = [
@@ -95,7 +95,8 @@
           type="single"
           value={filters.type}
           items={typeOptions}
-          onValueChange={(value) => onChange('type', value as ShareTypeFilter)}
+          onValueChange={(value) =>
+            onChange('type', value as NonNullable<ShareListQuery['type']>)}
           size="sm"
           class="w-full sm:w-40"
         />

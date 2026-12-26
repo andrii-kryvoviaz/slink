@@ -37,7 +37,7 @@ final class UploadAssociationsTest extends HttpTestCase {
     /** @var EntityManagerInterface $entityManager */
     $entityManager = static::getContainer()->get(EntityManagerInterface::class);
 
-    return (int) $entityManager->getConnection()->fetchOne('SELECT COUNT(*) FROM "image"');
+    return (int) $entityManager->getConnection()->fetchOne('SELECT COUNT(*) FROM "media"');
   }
 
   private function storedFileCount(): int {

@@ -8,9 +8,10 @@ use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Slink\Image\Domain\Exception\DuplicateImageException;
-use Slink\Image\Domain\ValueObject\ImageAttributes;
-use Slink\Image\Domain\ValueObject\ImageMetadata;
-use Slink\Image\Infrastructure\ReadModel\View\ImageView;
+use Slink\Media\Domain\ValueObject\Image;
+use Slink\Media\Domain\ValueObject\MediaAttributes;
+use Slink\Media\Domain\ValueObject\MediaMetadata;
+use Slink\Media\Infrastructure\ReadModel\View\MediaView;
 use Slink\User\Infrastructure\ReadModel\View\UserView;
 
 #[Group('sc-1215')]
@@ -55,11 +56,11 @@ final class DuplicateImageExceptionTest extends TestCase {
     $this->assertStringContainsString('/info/', $customData['existingImageUrl']);
   }
 
-  private function createImageView(?UserView $user, string $fileName, ?string $sha1Hash = 'default_hash'): ImageView {
-    $attributes = ImageAttributes::create($fileName, 'Test description', true);
-    $metadata = new ImageMetadata(1024, 'image/jpeg', 800, 600, $sha1Hash);
+  private function createImageView(?UserView $user, string $fileName, ?string $sha1Hash = 'default_hash'): MediaView {
+    $attributes = MediaAttributes::create($fileName, 'Test description', true);
+    $metadata = new MediaMetadata(1024, 'image/jpeg', new Image(800, 600), $sha1Hash);
 
-    $view = $this->createStub(ImageView::class);
+    $view = $this->createStub(MediaView::class);
     $view->method('getUuid')->willReturn('test-uuid-123');
     $view->method('getUser')->willReturn($user);
     $view->method('getAttributes')->willReturn($attributes);

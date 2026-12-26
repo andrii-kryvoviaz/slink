@@ -18,7 +18,7 @@ use Slink\Feed\Domain\Repository\ItemRepositoryInterface;
 use Slink\Feed\Domain\ValueObject\Audience;
 use Slink\Feed\Domain\ValueObject\FeedItemFilter;
 use Slink\Feed\Domain\ValueObject\ItemCursor;
-use Slink\Image\Infrastructure\ReadModel\View\ImageView;
+use Slink\Media\Infrastructure\ReadModel\View\MediaView;
 use Slink\Resource\Domain\Enum\ResourceType;
 use Slink\Resource\Infrastructure\ReadModel\View\ResourceView;
 use Slink\Shared\Domain\ValueObject\ID;
@@ -323,7 +323,7 @@ final class ItemRepository extends AbstractRepository implements ItemRepositoryI
       ->join('i.resource', 'ir')
       ->join(CollectionView::class, 'c', 'WITH', 'c.uuid = root.uuid')
       ->join('c.resource', 'cr')
-      ->join(ImageView::class, 'img', 'WITH', 'img.uuid = ir.uuid')
+      ->join(MediaView::class, 'img', 'WITH', 'img.uuid = ir.uuid')
       ->where('root.uuid = :collectionId')
       ->andWhere('ir.user = cr.user')
       ->setParameter('collectionId', $collectionId)
@@ -403,7 +403,7 @@ final class ItemRepository extends AbstractRepository implements ItemRepositoryI
     }
 
     if ($filter->searchTerm !== null && $filter->searchTerm !== '') {
-      $qb->leftJoin(ImageView::class, 'img', 'WITH', 'img.uuid = r.uuid')
+      $qb->leftJoin(MediaView::class, 'img', 'WITH', 'img.uuid = r.uuid')
         ->leftJoin(CollectionView::class, 'col', 'WITH', 'col.uuid = r.uuid');
       $this->applySearch($qb, $filter->searchTerm, $filter->searchBy, 'u', 'img.attributes.description', 'col.name', 'col.description');
     }

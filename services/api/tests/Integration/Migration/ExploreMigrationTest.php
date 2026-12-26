@@ -42,7 +42,7 @@ final class ExploreMigrationTest extends KernelTestCase {
     $head = $this->migrate();
 
     self::assertNotContains('is_public', $this->imageColumns($head));
-    self::assertCount(\count(self::images), $head->fetchFirstColumn('SELECT uuid FROM image'));
+    self::assertCount(\count(self::images), $head->fetchFirstColumn('SELECT uuid FROM media'));
     self::assertSame([self::PUBLIC_IMAGE, self::PRIVATE_IMAGE], $this->collected($head));
   }
 
@@ -145,7 +145,7 @@ final class ExploreMigrationTest extends KernelTestCase {
    * @return list<mixed>
    */
   private function imageColumns(Connection $connection): array {
-    return $connection->fetchFirstColumn("SELECT name FROM pragma_table_info('image')");
+    return $connection->fetchFirstColumn("SELECT name FROM pragma_table_info('media')");
   }
 
   /**

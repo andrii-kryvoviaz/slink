@@ -9,7 +9,7 @@ use Slink\Image\Domain\Service\ImageAnalyzerInterface;
 use Slink\Image\Domain\Service\ImageRetrievalInterface;
 use Slink\Image\Domain\Service\ImageSanitizerInterface;
 use Slink\Image\Domain\ValueObject\ImageContent;
-use Slink\Image\Infrastructure\ReadModel\View\ImageView;
+use Slink\Media\Infrastructure\ReadModel\View\MediaView;
 use Slink\Image\Domain\ValueObject\ImageOptions;
 use Slink\Shared\Domain\Exception\NotFoundException;
 
@@ -26,7 +26,7 @@ readonly class ImageContentLoader {
    * @throws NotFoundException
    */
   public function load(
-    ImageView $imageView,
+    MediaView $imageView,
     ?string $requestedFormat = null,
     array $transforms = [],
   ): ImageContent {

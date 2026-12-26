@@ -9,7 +9,7 @@ use Slink\Feed\Domain\Repository\ItemRepositoryInterface;
 use Slink\Collection\Domain\Service\CollageBuilderInterface;
 use Slink\Collection\Domain\Service\CollectionCoverGeneratorInterface;
 use Slink\Image\Domain\Repository\ImageRepositoryInterface;
-use Slink\Image\Infrastructure\ReadModel\View\ImageView;
+use Slink\Media\Infrastructure\ReadModel\View\MediaView;
 use Slink\Shared\Domain\Exception\NotFoundException;
 use Slink\Shared\Domain\FileSystem\Storage\Key;
 use Slink\Shared\Domain\FileSystem\Storage\StorageInterface;
@@ -134,7 +134,7 @@ final class CollectionCoverGenerator implements CollectionCoverGeneratorInterfac
     return $files;
   }
 
-  private function find(string $imageId): ?ImageView {
+  private function find(string $imageId): ?MediaView {
     try {
       return $this->imageRepository->oneById($imageId);
     } catch (NotFoundException) {
@@ -142,7 +142,7 @@ final class CollectionCoverGenerator implements CollectionCoverGeneratorInterfac
     }
   }
 
-  private function readFile(ImageView $image): ?string {
+  private function readFile(MediaView $image): ?string {
     try {
       return $this->storage->images()->read($image->key());
     } catch (Throwable) {

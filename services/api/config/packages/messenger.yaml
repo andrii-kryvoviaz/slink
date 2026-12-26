@@ -51,7 +51,7 @@ framework:
                      auto_setup: false
 
         routing:
-            Slink\Image\Infrastructure\Message\ImageFeedChanged: feed
+            Slink\Feed\Infrastructure\Message\ResourceFeedChanged: feed
 
 when@test:
     framework:

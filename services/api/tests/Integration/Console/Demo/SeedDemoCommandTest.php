@@ -12,10 +12,11 @@ use Slink\Feed\Domain\Repository\ItemRepositoryInterface;
 use Slink\Collection\Domain\Repository\CollectionRepositoryInterface;
 use Slink\Comment\Domain\Repository\CommentRepositoryInterface;
 use Slink\Comment\Infrastructure\ReadModel\View\CommentView;
-use Slink\Image\Application\Command\TagImage\TagImageCommand;
+use Slink\Media\Application\Command\TagMedia\TagMediaCommand;
+use Slink\Media\Domain\Repository\MediaRepositoryInterface;
 use Slink\Image\Application\Command\UploadImage\UploadImageCommand;
 use Slink\Image\Domain\Repository\ImageRepositoryInterface;
-use Slink\Image\Infrastructure\ReadModel\View\ImageView;
+use Slink\Media\Infrastructure\ReadModel\View\MediaView;
 use Slink\Notification\Domain\Filter\NotificationListFilter;
 use Slink\Notification\Domain\Repository\NotificationRepositoryInterface;
 use Slink\Notification\Infrastructure\ReadModel\View\NotificationView;
@@ -43,7 +44,7 @@ use Tests\Integration\Http\HttpTestCase;
 use UI\Console\Command\Demo\DemoAccountSeeder;
 use UI\Console\Command\Demo\DemoActivitySeeder;
 use UI\Console\Command\Demo\DemoCollectionSeeder;
-use UI\Console\Command\Demo\DemoImageSeeder;
+use UI\Console\Command\Demo\DemoMediaSeeder;
 use UI\Console\Command\Demo\DemoSession;
 use UI\Console\Command\Demo\DemoShareSeeder;
 use UI\Console\Command\Demo\DemoSsoSeeder;
@@ -173,7 +174,7 @@ final class SeedDemoCommandTest extends HttpTestCase {
     self::assertNull($this->tokenStorage()->getToken());
 
     self::assertCount(self::PREDEFINED_TAG_COUNT, $this->tags()->findByUserId($userId));
-    self::assertCount(\count($this->pictures), $this->images()->findByUserId($userId));
+    self::assertCount(\count($this->pictures), $this->media()->findByUserId($userId));
 
     self::assertSame(
       ['#Nature/Lake', '#Nature/Mountain', '#Travel/Landscape'],
@@ -243,7 +244,7 @@ final class SeedDemoCommandTest extends HttpTestCase {
     $tester = $this->runSeed();
 
     self::assertSame(Command::SUCCESS, $tester->getStatusCode(), $tester->getDisplay());
-    self::assertCount(\count($this->pictures), $this->images()->findByUserId($userId));
+    self::assertCount(\count($this->pictures), $this->media()->findByUserId($userId));
 
     $image = $this->imageOf(self::DANIEL_ROE, $userId);
     self::assertSame($existingId, $image->getUuid());
@@ -342,7 +343,7 @@ final class SeedDemoCommandTest extends HttpTestCase {
     $tester = $this->runSeed();
 
     self::assertSame(Command::SUCCESS, $tester->getStatusCode(), $tester->getDisplay());
-    self::assertCount(\count($this->pictures), $this->images()->findByUserId($userId));
+    self::assertCount(\count($this->pictures), $this->media()->findByUserId($userId));
 
     $alice = $this->users()->oneByUsername(Username::fromString('alice'));
     $aliceImage = $this->images()->findBySha1Hash(\sha1($this->alicePicture), ID::fromString($alice->getUuid()));
@@ -458,8 +459,8 @@ final class SeedDemoCommandTest extends HttpTestCase {
     $configurationProvider = $container->get(ConfigurationProviderInterface::class);
     /** @var DemoTagSeeder $tagSeeder */
     $tagSeeder = $container->get(DemoTagSeeder::class);
-    /** @var DemoImageSeeder $imageSeeder */
-    $imageSeeder = $container->get(DemoImageSeeder::class);
+    /** @var DemoMediaSeeder $imageSeeder */
+    $imageSeeder = $container->get(DemoMediaSeeder::class);
     /** @var DemoCollectionSeeder $collectionSeeder */
     $collectionSeeder = $container->get(DemoCollectionSeeder::class);
     /** @var DemoShareSeeder $shareSeeder */
@@ -515,7 +516,7 @@ final class SeedDemoCommandTest extends HttpTestCase {
     $this->tokenStorage()->setToken(new UsernamePasswordToken($user, 'api', $user->getRoles()));
 
     try {
-      $command = new TagImageCommand($this->imageOf($fileName, $userId)->getUuid(), $tag->getUuid());
+      $command = new TagMediaCommand($this->imageOf($fileName, $userId)->getUuid(), $tag->getUuid());
       $this->commandBus()->handle($command->withContext(['userId' => $userId->toString()]));
     } finally {
       $this->tokenStorage()->setToken(null);
@@ -524,7 +525,7 @@ final class SeedDemoCommandTest extends HttpTestCase {
     $this->entityManager()->clear();
   }
 
-  private function imageOf(string $fileName, ID $userId): ImageView {
+  private function imageOf(string $fileName, ID $userId): MediaView {
     $image = $this->images()->findBySha1Hash(\sha1($this->pictures[$fileName]), $userId);
     self::assertNotNull($image, $fileName);
 
@@ -599,7 +600,7 @@ final class SeedDemoCommandTest extends HttpTestCase {
     $connection = $this->entityManager()->getConnection();
     $counts = [];
 
-    foreach (['image', 'tag', 'resource_tag', 'collection', 'item', 'share', 'short_url', 'oauth_provider', 'user', 'bookmark', 'comment', 'notification'] as $table) {
+    foreach (['media', 'tag', 'resource_tag', 'collection', 'item', 'share', 'short_url', 'oauth_provider', 'user', 'bookmark', 'comment', 'notification'] as $table) {
       $counts[$table] = (int) $connection->fetchOne(\sprintf('SELECT COUNT(*) FROM "%s"', $table));
     }
 
@@ -639,6 +640,13 @@ final class SeedDemoCommandTest extends HttpTestCase {
     $entityManager = static::getContainer()->get(EntityManagerInterface::class);
 
     return $entityManager;
+  }
+
+  private function media(): MediaRepositoryInterface {
+    /** @var MediaRepositoryInterface $repository */
+    $repository = static::getContainer()->get(MediaRepositoryInterface::class);
+
+    return $repository;
   }
 
   private function images(): ImageRepositoryInterface {

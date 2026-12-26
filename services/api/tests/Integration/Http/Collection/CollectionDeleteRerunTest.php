@@ -60,12 +60,12 @@ final class CollectionDeleteRerunTest extends HttpTestCase {
     $connection = $this->connection();
     $fileNames = [];
     foreach ($imageIds as $imageId) {
-      $fileNames[$imageId] = (string) $connection->fetchOne('SELECT file_name FROM image WHERE uuid = ?', [$imageId]);
+      $fileNames[$imageId] = (string) $connection->fetchOne('SELECT file_name FROM media WHERE uuid = ?', [$imageId]);
       self::assertNotNull($this->storage()->images()->read(Key::parse($fileNames[$imageId])), 'Precondition: the image file exists.');
     }
 
     $connection->executeStatement(
-      'CREATE TRIGGER fail_stuck_image_delete BEFORE DELETE ON image WHEN OLD.uuid = '
+      'CREATE TRIGGER fail_stuck_image_delete BEFORE DELETE ON media WHEN OLD.uuid = '
       . $connection->quote($stuckId)
       . " BEGIN SELECT RAISE(ABORT, 'injected image delete failure'); END",
     );
@@ -91,7 +91,7 @@ final class CollectionDeleteRerunTest extends HttpTestCase {
     self::assertSame(0, $this->countWhere('item', 'root_id', $collectionId));
 
     foreach ($imageIds as $imageId) {
-      self::assertSame(0, $this->countWhere('image', 'uuid', $imageId), 'Image row must be gone.');
+      self::assertSame(0, $this->countWhere('media', 'uuid', $imageId), 'Image row must be gone.');
       self::assertNull($this->storage()->images()->read(Key::parse($fileNames[$imageId])), 'Image file must be gone.');
     }
   }
