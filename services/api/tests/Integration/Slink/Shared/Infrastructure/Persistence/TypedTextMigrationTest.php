@@ -5,23 +5,24 @@ declare(strict_types=1);
 namespace Tests\Integration\Slink\Shared\Infrastructure\Persistence;
 
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
-use Doctrine\DBAL\Schema\Schema;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\TestWith;
 use Psr\Log\AbstractLogger;
-use Psr\Log\NullLogger;
 use Slink\Collection\Domain\Repository\CollectionStoreRepositoryInterface;
 use Slink\Shared\Application\Boot\BootStatus;
 use Slink\Shared\Domain\ValueObject\ID;
 use Slink\Shared\Infrastructure\DataMigration\DataMigrationRunner;
+use Slink\Shared\Infrastructure\Persistence\Doctrine\DataMigrations\Migration20260416032039;
+use Slink\Shared\Infrastructure\Persistence\Doctrine\DataMigrations\Migration20260416155324;
 use Slink\Shared\Infrastructure\Persistence\Doctrine\DataMigrations\Migration20261223231045;
-use Slink\Shared\Infrastructure\Persistence\Doctrine\Migrations\Version20261223195847;
+use Slink\Shared\Infrastructure\Persistence\Doctrine\DataMigrations\Migration20261224191829;
 use Slink\User\Application\Command\CreateUser\CreateUserCommand;
 use Slink\User\Domain\Enum\UserStatus;
 use Tests\Integration\Console\Boot\RollsBackToPreviousRelease;
 use Tests\Integration\Console\Boot\SeedsLegacyEventStore;
 use Tests\Integration\Http\HttpTestCase;
+use Tests\Integration\Migration\Baseline;
 
 final class TypedTextMigrationTest extends HttpTestCase {
   use RollsBackToPreviousRelease;
@@ -34,6 +35,14 @@ final class TypedTextMigrationTest extends HttpTestCase {
   private const string COLLECTION_CREATED = 'slink.collection.domain.event.collection_was_created';
   private const string COLLECTION_UPDATED = 'slink.collection.domain.event.collection_was_updated';
 
+  /** @var list<class-string> */
+  private const array RELEASED = [
+    Migration20260416032039::class,
+    Migration20260416155324::class,
+    Migration20261223231045::class,
+    Migration20261224191829::class,
+  ];
+
   /** @var array<string, int> */
   private array $versions = [];
 
@@ -44,7 +53,6 @@ final class TypedTextMigrationTest extends HttpTestCase {
   }
 
   protected function tearDown(): void {
-    $this->restorePreviousReleaseBackup();
     $this->removeLegacyStore();
 
     parent::tearDown();
@@ -264,24 +272,6 @@ final class TypedTextMigrationTest extends HttpTestCase {
   }
 
   #[Test]
-  public function rowsOfTheLastReleaseEndAsTypedAfterBothMigrations(): void {
-    $token = $this->write('Don\'t &lt;');
-    $this->editCollection($token, $this->id('collection'), 'Don&apos;t &lt;');
-    $this->store('Don&apos;t &lt;');
-
-    $schemaMigration = new Version20261223195847($this->connection(), new NullLogger());
-    $schemaMigration->up(new Schema());
-    foreach ($schemaMigration->getSql() as $query) {
-      $this->connection()->executeStatement($query->getStatement());
-    }
-    $runner = $this->runner();
-    $runner->ensureTable();
-    $runner->execute($this->migration());
-
-    self::assertSame(\array_fill(0, 6, 'Don\'t &lt;'), $this->texts());
-  }
-
-  #[Test]
   public function installThatNeverRanTheTextMigrationsEndsAsTypedAfterOneBoot(): void {
     $this->useEnv([
       'ES_DATABASE_URL' => $this->legacyStoreUrl(),
@@ -294,7 +284,6 @@ final class TypedTextMigrationTest extends HttpTestCase {
     $this->store('Don&apos;t &lt;');
     $this->connection()->update('comment', ['content' => 'Don&apos;t &amp;lt;'], ['uuid' => $commentId]);
     $this->rollBackToPreviousRelease();
-    $this->rollBackTheTextRelease();
     self::assertContains(Migration20261223231045::class, $this->pending());
 
     $report = $this->bootReport();
@@ -308,6 +297,42 @@ final class TypedTextMigrationTest extends HttpTestCase {
       (int) $this->connection()->fetchOne('SELECT COUNT(*) FROM user_to_role WHERE role = \'ROLE_ADMIN\''),
     );
     self::assertNotSame('', $this->login('Don\'t &lt;', self::PASSWORD));
+  }
+
+  #[Test]
+  public function aDatabaseThatRanTheTextMigrationsKeepsItsTextThroughTheUpgrade(): void {
+    $this->useEnv(['ES_DATABASE_URL' => $this->legacyStoreUrl()]);
+    $token = $this->write('&copy; &lt;');
+    $this->store('© <');
+    $commentId = $this->postComment($token, $this->id('image'), '&lt;');
+    $this->connection()->executeStatement('UPDATE "user" SET token_version = 3');
+    $this->rollBackToPreviousRelease('v1.14.9');
+    $runner = $this->runner();
+    $runner->ensureTable();
+
+    foreach (self::RELEASED as $migration) {
+      $this->connection()->insert('data_migration_versions', ['version' => $migration, 'executed_at' => '2026-12-25 10:00:00']);
+    }
+
+    $report = $this->bootReport();
+
+    self::assertSame([], $report->details(BootStatus::Fail));
+    self::assertSame([], $this->pending());
+    self::assertSame(\array_fill(0, 6, '© <'), $this->texts());
+    self::assertSame('&lt;', $this->connection()->fetchOne('SELECT content FROM comment WHERE uuid = ?', [$commentId]));
+    self::assertSame([3], \array_unique(\array_map(\intval(...), $this->connection()->fetchFirstColumn('SELECT token_version FROM "user"'))));
+  }
+
+  #[Test]
+  public function anEmptyDatabaseRunsEveryMigrationInOneBoot(): void {
+    $this->start(Baseline::empty());
+    $this->useEnv([]);
+
+    $report = $this->bootReport();
+
+    self::assertSame([], $report->details(BootStatus::Fail));
+    self::assertSame([], $this->pending());
+    self::assertSame([], $this->texts());
   }
 
   #[Test]
@@ -453,13 +478,6 @@ final class TypedTextMigrationTest extends HttpTestCase {
       $version,
       \json_encode(['headers' => ['__event_type' => $event], 'payload' => $payload], JSON_THROW_ON_ERROR),
     ]);
-  }
-
-  private function rollBackTheTextRelease(): void {
-    $this->connection()->executeStatement('ALTER TABLE "user" DROP COLUMN token_version');
-    $this->connection()->executeStatement(
-      'DELETE FROM doctrine_migration_versions WHERE version LIKE \'%Version20261223163639\' OR version LIKE \'%Version20261223195847\' OR version LIKE \'%Version20261224165229\'',
-    );
   }
 
   /**

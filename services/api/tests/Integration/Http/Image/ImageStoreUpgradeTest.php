@@ -34,12 +34,6 @@ final class ImageStoreUpgradeTest extends HttpTestCase {
     $this->bootApplicationOnPreviousReleaseDatabase();
   }
 
-  protected function tearDown(): void {
-    $this->restorePreviousReleaseBackup();
-
-    parent::tearDown();
-  }
-
   #[Test]
   public function anImageFromThePreviousReleaseReloadsFromItsRows(): void {
     $this->forgetLoadedRows();

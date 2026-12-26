@@ -39,12 +39,6 @@ final class CollectionStoreUpgradeTest extends HttpTestCase {
     $this->bootApplicationOnPreviousReleaseDatabase();
   }
 
-  protected function tearDown(): void {
-    $this->restorePreviousReleaseBackup();
-
-    parent::tearDown();
-  }
-
   #[Test]
   public function aCollectionFromThePreviousReleaseReloadsItsRowAndItems(): void {
     $collection = $this->reloaded();

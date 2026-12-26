@@ -40,7 +40,7 @@ final readonly class HmacUrlSignature implements UrlSignatureInterface {
 
     $parts = [$scope];
     foreach ($payload as $key => $value) {
-      $parts[] = sprintf('%s=%s', $key, $this->normalizeValue($value));
+      $parts[] = sprintf('%s=%s', rawurlencode($key), rawurlencode($this->normalizeValue($value)));
     }
 
     return implode(':', $parts);

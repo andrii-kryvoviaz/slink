@@ -39,12 +39,6 @@ final class BookmarkCountColumnUpgradeTest extends HttpTestCase {
     $this->bootApplicationOnPreviousReleaseDatabase();
   }
 
-  protected function tearDown(): void {
-    $this->restorePreviousReleaseBackup();
-
-    parent::tearDown();
-  }
-
   private function bookmark(string $token, string $imageId): void {
     self::assertSame(201, $this->apiRequest('POST', \sprintf('/api/image/%s/bookmark', $imageId), $token));
   }

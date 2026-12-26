@@ -4,43 +4,25 @@ declare(strict_types=1);
 
 namespace Tests\Integration\Console\Boot;
 
-use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\DBAL\Connection;
 use Slink\Shared\Infrastructure\DataMigration\DataMigrationRunner;
+use Tests\Integration\Migration\Baseline;
+use Tests\Integration\Migration\MigratesFromBaseline;
 
 trait RollsBackToPreviousRelease {
+  use MigratesFromBaseline;
   use RunsBootCommand;
 
-  private ?string $previousSchemaBackup = null;
+  /** @var array<string, int> */
+  private array $sessions = [];
 
-  private function rollBackToPreviousRelease(): void {
-    $entityManager = static::getContainer()->get(EntityManagerInterface::class);
-    self::assertInstanceOf(EntityManagerInterface::class, $entityManager);
-    $entityManager->clear();
-
-    $database = $this->databasePath();
-    $this->previousSchemaBackup = $database . '.before-version-rollback';
-    $this->connection()->executeStatement('PRAGMA wal_checkpoint(TRUNCATE)');
-    \copy($database, $this->previousSchemaBackup);
-
-    $this->connection()->executeStatement('DROP TABLE IF EXISTS messenger_messages');
-
-    foreach ($this->tablesWithVersionColumn() as $table) {
-      $this->connection()->executeStatement(\sprintf('ALTER TABLE "%s" DROP COLUMN version', $table));
-    }
-
-    $this->connection()->executeStatement('ALTER TABLE "image" ADD COLUMN bookmark_count INTEGER DEFAULT 0 NOT NULL');
-
-    $this->connection()->executeStatement(
-      <<<'SQL'
-        DELETE FROM doctrine_migration_versions
-        WHERE version IN (?, ?, ?)
-        SQL,
-      [
-        'Slink\\Shared\\Infrastructure\\Persistence\\Doctrine\\Migrations\\Version20261031113024',
-        'Slink\\Shared\\Infrastructure\\Persistence\\Doctrine\\Migrations\\Version20261031161157',
-        'Slink\\Shared\\Infrastructure\\Persistence\\Doctrine\\Migrations\\Version20261031202314',
-      ],
-    );
+  private function rollBackToPreviousRelease(string $release = 'v1.14.8'): void {
+    /** @var array<string, int> $sessions */
+    $sessions = $this->connection()->fetchAllKeyValue('SELECT uuid, token_version FROM "user"');
+    $this->sessions = $sessions;
+    $current = $this->path($this->connection());
+    $this->copy($current, $this->start(Baseline::release($release)));
+    $this->useEnv([]);
   }
 
   private function bootApplicationOnPreviousReleaseDatabase(): void {
@@ -51,26 +33,35 @@ trait RollsBackToPreviousRelease {
     [$status, $output] = $this->bootResult();
 
     self::assertSame(0, $status, $output);
+    $this->keepSessions();
   }
 
-  private function restorePreviousReleaseBackup(): void {
-    if ($this->previousSchemaBackup === null) {
-      return;
+  private function keepSessions(): void {
+    foreach ($this->sessions as $id => $version) {
+      $this->connection()->update('"user"', ['token_version' => $version], ['uuid' => $id]);
     }
-
-    $database = $this->databasePath();
-    $this->connection()->close();
-    foreach (['-wal', '-shm'] as $suffix) {
-      @\unlink($database . $suffix);
-    }
-    \rename($this->previousSchemaBackup, $database);
   }
 
-  private function databasePath(): string {
-    $path = $this->connection()->getParams()['path'] ?? null;
-    self::assertIsString($path);
+  private function copy(string $source, Connection $target): void {
+    $target->executeStatement('ATTACH DATABASE ? AS source', [$source]);
 
-    return $path;
+    /** @var array<string, string> $columns */
+    $columns = $target->fetchAllKeyValue(
+      <<<'SQL'
+        SELECT t.name, group_concat('"' || c.name || '"', ', ')
+        FROM main.sqlite_master t, pragma_table_info(t.name, 'main') c
+        WHERE t.type = 'table' AND t.name NOT LIKE 'sqlite_%' AND t.name <> 'doctrine_migration_versions'
+          AND c.name IN (SELECT name FROM pragma_table_info(t.name, 'source'))
+        GROUP BY t.name
+        SQL,
+    );
+
+    foreach ($columns as $table => $names) {
+      $target->executeStatement(\sprintf('DELETE FROM main."%s"', $table));
+      $target->executeStatement(\sprintf('INSERT INTO main."%1$s" (%2$s) SELECT %2$s FROM source."%1$s"', $table, $names));
+    }
+
+    $target->executeStatement('DETACH DATABASE source');
   }
 
   /**

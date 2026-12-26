@@ -52,12 +52,6 @@ final class FlatStoresUpgradeTest extends HttpTestCase {
     $this->bootApplicationOnPreviousReleaseDatabase();
   }
 
-  protected function tearDown(): void {
-    $this->restorePreviousReleaseBackup();
-
-    parent::tearDown();
-  }
-
   /**
    * @param array<string, string> $server
    */

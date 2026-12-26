@@ -1,0 +1,2126 @@
+{
+    "api_key": {
+        "columns": {
+            "key_id": {
+                "type": "VARCHAR(36)",
+                "notNull": true,
+                "default": null,
+                "primaryKey": 1
+            },
+            "user_id": {
+                "type": "CHAR(36)",
+                "notNull": true,
+                "default": null,
+                "primaryKey": 0
+            },
+            "key_hash": {
+                "type": "VARCHAR(255)",
+                "notNull": true,
+                "default": null,
+                "primaryKey": 0
+            },
+            "name": {
+                "type": "VARCHAR(100)",
+                "notNull": true,
+                "default": null,
+                "primaryKey": 0
+            },
+            "created_at": {
+                "type": "DATETIME",
+                "notNull": true,
+                "default": null,
+                "primaryKey": 0
+            },
+            "expires_at": {
+                "type": "DATETIME",
+                "notNull": false,
+                "default": "NULL",
+                "primaryKey": 0
+            },
+            "last_used_at": {
+                "type": "DATETIME",
+                "notNull": false,
+                "default": "NULL",
+                "primaryKey": 0
+            }
+        },
+        "indexes": {
+            "idx_api_key_created_at": {
+                "unique": false,
+                "columns": [
+                    {
+                        "name": "created_at",
+                        "descending": false,
+                        "collation": "BINARY"
+                    }
+                ],
+                "sql": "CREATE INDEX idx_api_key_created_at ON \"api_key\" (created_at)"
+            },
+            "idx_api_key_user": {
+                "unique": false,
+                "columns": [
+                    {
+                        "name": "user_id",
+                        "descending": false,
+                        "collation": "BINARY"
+                    }
+                ],
+                "sql": "CREATE INDEX idx_api_key_user ON \"api_key\" (user_id)"
+            },
+            "idx_api_key_hash": {
+                "unique": false,
+                "columns": [
+                    {
+                        "name": "key_hash",
+                        "descending": false,
+                        "collation": "BINARY"
+                    }
+                ],
+                "sql": "CREATE INDEX idx_api_key_hash ON \"api_key\" (key_hash)"
+            },
+            "sqlite_autoindex_api_key_1": {
+                "unique": true,
+                "columns": [
+                    {
+                        "name": "key_id",
+                        "descending": false,
+                        "collation": "BINARY"
+                    }
+                ],
+                "sql": null
+            }
+        },
+        "foreignKeys": []
+    },
+    "bookmark": {
+        "columns": {
+            "uuid": {
+                "type": "CHAR(36)",
+                "notNull": true,
+                "default": null,
+                "primaryKey": 1
+            },
+            "user_id": {
+                "type": "CHAR(36)",
+                "notNull": true,
+                "default": null,
+                "primaryKey": 0
+            },
+            "image_id": {
+                "type": "CHAR(36)",
+                "notNull": true,
+                "default": null,
+                "primaryKey": 0
+            },
+            "created_at": {
+                "type": "DATETIME",
+                "notNull": true,
+                "default": null,
+                "primaryKey": 0
+            },
+            "version": {
+                "type": "INTEGER",
+                "notNull": true,
+                "default": "1",
+                "primaryKey": 0
+            }
+        },
+        "indexes": {
+            "unique_user_image_bookmark": {
+                "unique": true,
+                "columns": [
+                    {
+                        "name": "user_id",
+                        "descending": false,
+                        "collation": "BINARY"
+                    },
+                    {
+                        "name": "image_id",
+                        "descending": false,
+                        "collation": "BINARY"
+                    }
+                ],
+                "sql": "CREATE UNIQUE INDEX unique_user_image_bookmark ON \"bookmark\" (user_id, image_id)"
+            },
+            "idx_bookmark_image": {
+                "unique": false,
+                "columns": [
+                    {
+                        "name": "image_id",
+                        "descending": false,
+                        "collation": "BINARY"
+                    }
+                ],
+                "sql": "CREATE INDEX idx_bookmark_image ON \"bookmark\" (image_id)"
+            },
+            "idx_bookmark_user_created": {
+                "unique": false,
+                "columns": [
+                    {
+                        "name": "user_id",
+                        "descending": false,
+                        "collation": "BINARY"
+                    },
+                    {
+                        "name": "created_at",
+                        "descending": false,
+                        "collation": "BINARY"
+                    }
+                ],
+                "sql": "CREATE INDEX idx_bookmark_user_created ON \"bookmark\" (user_id, created_at)"
+            },
+            "IDX_DA62921DA76ED395": {
+                "unique": false,
+                "columns": [
+                    {
+                        "name": "user_id",
+                        "descending": false,
+                        "collation": "BINARY"
+                    }
+                ],
+                "sql": "CREATE INDEX IDX_DA62921DA76ED395 ON \"bookmark\" (user_id)"
+            },
+            "sqlite_autoindex_bookmark_1": {
+                "unique": true,
+                "columns": [
+                    {
+                        "name": "uuid",
+                        "descending": false,
+                        "collation": "BINARY"
+                    }
+                ],
+                "sql": null
+            }
+        },
+        "foreignKeys": {
+            "image_id -> image": {
+                "from": [
+                    "image_id"
+                ],
+                "to": [
+                    "uuid"
+                ],
+                "target": "image",
+                "onUpdate": "NO ACTION",
+                "onDelete": "NO ACTION"
+            },
+            "user_id -> user": {
+                "from": [
+                    "user_id"
+                ],
+                "to": [
+                    "uuid"
+                ],
+                "target": "user",
+                "onUpdate": "NO ACTION",
+                "onDelete": "NO ACTION"
+            }
+        }
+    },
+    "collection": {
+        "columns": {
+            "uuid": {
+                "type": "CHAR(36)",
+                "notNull": true,
+                "default": null,
+                "primaryKey": 1
+            },
+            "name": {
+                "type": "VARCHAR(105)",
+                "notNull": true,
+                "default": null,
+                "primaryKey": 0
+            },
+            "description": {
+                "type": "VARCHAR(500)",
+                "notNull": true,
+                "default": null,
+                "primaryKey": 0
+            },
+            "created_at": {
+                "type": "DATETIME",
+                "notNull": true,
+                "default": null,
+                "primaryKey": 0
+            },
+            "updated_at": {
+                "type": "DATETIME",
+                "notNull": false,
+                "default": "NULL",
+                "primaryKey": 0
+            },
+            "user_id": {
+                "type": "CHAR(36)",
+                "notNull": true,
+                "default": null,
+                "primaryKey": 0
+            },
+            "version": {
+                "type": "INTEGER",
+                "notNull": true,
+                "default": "1",
+                "primaryKey": 0
+            }
+        },
+        "indexes": {
+            "idx_collection_user_created_at": {
+                "unique": false,
+                "columns": [
+                    {
+                        "name": "user_id",
+                        "descending": false,
+                        "collation": "BINARY"
+                    },
+                    {
+                        "name": "created_at",
+                        "descending": false,
+                        "collation": "BINARY"
+                    }
+                ],
+                "sql": "CREATE INDEX idx_collection_user_created_at ON \"collection\" (user_id, created_at)"
+            },
+            "IDX_FC4D6532A76ED395": {
+                "unique": false,
+                "columns": [
+                    {
+                        "name": "user_id",
+                        "descending": false,
+                        "collation": "BINARY"
+                    }
+                ],
+                "sql": "CREATE INDEX IDX_FC4D6532A76ED395 ON \"collection\" (user_id)"
+            },
+            "sqlite_autoindex_collection_1": {
+                "unique": true,
+                "columns": [
+                    {
+                        "name": "uuid",
+                        "descending": false,
+                        "collation": "BINARY"
+                    }
+                ],
+                "sql": null
+            }
+        },
+        "foreignKeys": {
+            "user_id -> user": {
+                "from": [
+                    "user_id"
+                ],
+                "to": [
+                    "uuid"
+                ],
+                "target": "user",
+                "onUpdate": "NO ACTION",
+                "onDelete": "NO ACTION"
+            }
+        }
+    },
+    "collection_item": {
+        "columns": {
+            "uuid": {
+                "type": "CHAR(36)",
+                "notNull": true,
+                "default": null,
+                "primaryKey": 1
+            },
+            "item_id": {
+                "type": "CHAR(36)",
+                "notNull": true,
+                "default": null,
+                "primaryKey": 0
+            },
+            "item_type": {
+                "type": "VARCHAR(32)",
+                "notNull": true,
+                "default": null,
+                "primaryKey": 0
+            },
+            "position": {
+                "type": "DOUBLE PRECISION",
+                "notNull": true,
+                "default": null,
+                "primaryKey": 0
+            },
+            "added_at": {
+                "type": "DATETIME",
+                "notNull": true,
+                "default": null,
+                "primaryKey": 0
+            },
+            "collection_id": {
+                "type": "CHAR(36)",
+                "notNull": true,
+                "default": null,
+                "primaryKey": 0
+            }
+        },
+        "indexes": {
+            "idx_collection_item_item_id": {
+                "unique": false,
+                "columns": [
+                    {
+                        "name": "item_id",
+                        "descending": false,
+                        "collation": "BINARY"
+                    }
+                ],
+                "sql": "CREATE INDEX idx_collection_item_item_id ON \"collection_item\" (item_id)"
+            },
+            "unique_collection_item": {
+                "unique": true,
+                "columns": [
+                    {
+                        "name": "collection_id",
+                        "descending": false,
+                        "collation": "BINARY"
+                    },
+                    {
+                        "name": "item_id",
+                        "descending": false,
+                        "collation": "BINARY"
+                    }
+                ],
+                "sql": "CREATE UNIQUE INDEX unique_collection_item ON \"collection_item\" (collection_id, item_id)"
+            },
+            "idx_collection_item_position": {
+                "unique": false,
+                "columns": [
+                    {
+                        "name": "collection_id",
+                        "descending": false,
+                        "collation": "BINARY"
+                    },
+                    {
+                        "name": "position",
+                        "descending": false,
+                        "collation": "BINARY"
+                    }
+                ],
+                "sql": "CREATE INDEX idx_collection_item_position ON \"collection_item\" (collection_id, position)"
+            },
+            "IDX_556C09F0514956FD": {
+                "unique": false,
+                "columns": [
+                    {
+                        "name": "collection_id",
+                        "descending": false,
+                        "collation": "BINARY"
+                    }
+                ],
+                "sql": "CREATE INDEX IDX_556C09F0514956FD ON \"collection_item\" (collection_id)"
+            },
+            "sqlite_autoindex_collection_item_1": {
+                "unique": true,
+                "columns": [
+                    {
+                        "name": "uuid",
+                        "descending": false,
+                        "collation": "BINARY"
+                    }
+                ],
+                "sql": null
+            }
+        },
+        "foreignKeys": {
+            "collection_id -> collection": {
+                "from": [
+                    "collection_id"
+                ],
+                "to": [
+                    "uuid"
+                ],
+                "target": "collection",
+                "onUpdate": "NO ACTION",
+                "onDelete": "CASCADE"
+            }
+        }
+    },
+    "comment": {
+        "columns": {
+            "uuid": {
+                "type": "CHAR(36)",
+                "notNull": true,
+                "default": null,
+                "primaryKey": 1
+            },
+            "referenced_comment_id": {
+                "type": "CHAR(36)",
+                "notNull": false,
+                "default": "NULL",
+                "primaryKey": 0
+            },
+            "image_id": {
+                "type": "CHAR(36)",
+                "notNull": true,
+                "default": null,
+                "primaryKey": 0
+            },
+            "user_id": {
+                "type": "CHAR(36)",
+                "notNull": true,
+                "default": null,
+                "primaryKey": 0
+            },
+            "content": {
+                "type": "CLOB",
+                "notNull": true,
+                "default": null,
+                "primaryKey": 0
+            },
+            "created_at": {
+                "type": "DATETIME",
+                "notNull": true,
+                "default": null,
+                "primaryKey": 0
+            },
+            "updated_at": {
+                "type": "DATETIME",
+                "notNull": false,
+                "default": "NULL",
+                "primaryKey": 0
+            },
+            "deleted_at": {
+                "type": "DATETIME",
+                "notNull": false,
+                "default": "NULL",
+                "primaryKey": 0
+            },
+            "version": {
+                "type": "INTEGER",
+                "notNull": true,
+                "default": "1",
+                "primaryKey": 0
+            }
+        },
+        "indexes": {
+            "idx_comment_referenced": {
+                "unique": false,
+                "columns": [
+                    {
+                        "name": "referenced_comment_id",
+                        "descending": false,
+                        "collation": "BINARY"
+                    }
+                ],
+                "sql": "CREATE INDEX idx_comment_referenced ON \"comment\" (referenced_comment_id)"
+            },
+            "idx_comment_user": {
+                "unique": false,
+                "columns": [
+                    {
+                        "name": "user_id",
+                        "descending": false,
+                        "collation": "BINARY"
+                    }
+                ],
+                "sql": "CREATE INDEX idx_comment_user ON \"comment\" (user_id)"
+            },
+            "idx_comment_image_created": {
+                "unique": false,
+                "columns": [
+                    {
+                        "name": "image_id",
+                        "descending": false,
+                        "collation": "BINARY"
+                    },
+                    {
+                        "name": "created_at",
+                        "descending": false,
+                        "collation": "BINARY"
+                    }
+                ],
+                "sql": "CREATE INDEX idx_comment_image_created ON \"comment\" (image_id, created_at)"
+            },
+            "IDX_9474526C3DA5256D": {
+                "unique": false,
+                "columns": [
+                    {
+                        "name": "image_id",
+                        "descending": false,
+                        "collation": "BINARY"
+                    }
+                ],
+                "sql": "CREATE INDEX IDX_9474526C3DA5256D ON \"comment\" (image_id)"
+            },
+            "sqlite_autoindex_comment_1": {
+                "unique": true,
+                "columns": [
+                    {
+                        "name": "uuid",
+                        "descending": false,
+                        "collation": "BINARY"
+                    }
+                ],
+                "sql": null
+            }
+        },
+        "foreignKeys": {
+            "user_id -> user": {
+                "from": [
+                    "user_id"
+                ],
+                "to": [
+                    "uuid"
+                ],
+                "target": "user",
+                "onUpdate": "NO ACTION",
+                "onDelete": "NO ACTION"
+            },
+            "image_id -> image": {
+                "from": [
+                    "image_id"
+                ],
+                "to": [
+                    "uuid"
+                ],
+                "target": "image",
+                "onUpdate": "NO ACTION",
+                "onDelete": "NO ACTION"
+            },
+            "referenced_comment_id -> comment": {
+                "from": [
+                    "referenced_comment_id"
+                ],
+                "to": [
+                    "uuid"
+                ],
+                "target": "comment",
+                "onUpdate": "NO ACTION",
+                "onDelete": "NO ACTION"
+            }
+        }
+    },
+    "image": {
+        "columns": {
+            "uuid": {
+                "type": "CHAR(36)",
+                "notNull": true,
+                "default": null,
+                "primaryKey": 1
+            },
+            "user_id": {
+                "type": "CHAR(36)",
+                "notNull": false,
+                "default": "NULL",
+                "primaryKey": 0
+            },
+            "file_name": {
+                "type": "VARCHAR(255)",
+                "notNull": true,
+                "default": null,
+                "primaryKey": 0
+            },
+            "description": {
+                "type": "VARCHAR(255)",
+                "notNull": true,
+                "default": null,
+                "primaryKey": 0
+            },
+            "is_public": {
+                "type": "BOOLEAN",
+                "notNull": true,
+                "default": null,
+                "primaryKey": 0
+            },
+            "created_at": {
+                "type": "DATETIME",
+                "notNull": true,
+                "default": null,
+                "primaryKey": 0
+            },
+            "updated_at": {
+                "type": "DATETIME",
+                "notNull": false,
+                "default": "NULL",
+                "primaryKey": 0
+            },
+            "views": {
+                "type": "INTEGER",
+                "notNull": true,
+                "default": null,
+                "primaryKey": 0
+            },
+            "size": {
+                "type": "INTEGER",
+                "notNull": true,
+                "default": null,
+                "primaryKey": 0
+            },
+            "mime_type": {
+                "type": "VARCHAR(255)",
+                "notNull": true,
+                "default": null,
+                "primaryKey": 0
+            },
+            "width": {
+                "type": "INTEGER",
+                "notNull": true,
+                "default": null,
+                "primaryKey": 0
+            },
+            "height": {
+                "type": "INTEGER",
+                "notNull": true,
+                "default": null,
+                "primaryKey": 0
+            },
+            "sha1_hash": {
+                "type": "VARCHAR(40)",
+                "notNull": false,
+                "default": "NULL",
+                "primaryKey": 0
+            },
+            "version": {
+                "type": "INTEGER",
+                "notNull": true,
+                "default": "1",
+                "primaryKey": 0
+            },
+            "alt": {
+                "type": "VARCHAR(255)",
+                "notNull": true,
+                "default": "''",
+                "primaryKey": 0
+            }
+        },
+        "indexes": {
+            "IDX_C53D045FA76ED395": {
+                "unique": false,
+                "columns": [
+                    {
+                        "name": "user_id",
+                        "descending": false,
+                        "collation": "BINARY"
+                    }
+                ],
+                "sql": "CREATE INDEX IDX_C53D045FA76ED395 ON image (user_id)"
+            },
+            "idx_image_user_created_at": {
+                "unique": false,
+                "columns": [
+                    {
+                        "name": "user_id",
+                        "descending": false,
+                        "collation": "BINARY"
+                    },
+                    {
+                        "name": "created_at",
+                        "descending": false,
+                        "collation": "BINARY"
+                    }
+                ],
+                "sql": "CREATE INDEX idx_image_user_created_at ON image (user_id, created_at)"
+            },
+            "sqlite_autoindex_image_1": {
+                "unique": true,
+                "columns": [
+                    {
+                        "name": "uuid",
+                        "descending": false,
+                        "collation": "BINARY"
+                    }
+                ],
+                "sql": null
+            }
+        },
+        "foreignKeys": {
+            "user_id -> user": {
+                "from": [
+                    "user_id"
+                ],
+                "to": [
+                    "uuid"
+                ],
+                "target": "user",
+                "onUpdate": "NO ACTION",
+                "onDelete": "NO ACTION"
+            }
+        }
+    },
+    "image_license": {
+        "columns": {
+            "uuid": {
+                "type": "CHAR(36)",
+                "notNull": true,
+                "default": null,
+                "primaryKey": 1
+            },
+            "image_id": {
+                "type": "CHAR(36)",
+                "notNull": true,
+                "default": null,
+                "primaryKey": 0
+            },
+            "license": {
+                "type": "VARCHAR(32)",
+                "notNull": true,
+                "default": null,
+                "primaryKey": 0
+            }
+        },
+        "indexes": {
+            "UNIQ_IMAGE_LICENSE_IMAGE": {
+                "unique": true,
+                "columns": [
+                    {
+                        "name": "image_id",
+                        "descending": false,
+                        "collation": "BINARY"
+                    }
+                ],
+                "sql": "CREATE UNIQUE INDEX UNIQ_IMAGE_LICENSE_IMAGE ON image_license (image_id)"
+            },
+            "sqlite_autoindex_image_license_1": {
+                "unique": true,
+                "columns": [
+                    {
+                        "name": "uuid",
+                        "descending": false,
+                        "collation": "BINARY"
+                    }
+                ],
+                "sql": null
+            }
+        },
+        "foreignKeys": []
+    },
+    "image_to_tag": {
+        "columns": {
+            "image_id": {
+                "type": "CHAR(36)",
+                "notNull": true,
+                "default": null,
+                "primaryKey": 1
+            },
+            "tag_id": {
+                "type": "CHAR(36)",
+                "notNull": true,
+                "default": null,
+                "primaryKey": 2
+            }
+        },
+        "indexes": {
+            "IDX_FAA82145BAD26311": {
+                "unique": false,
+                "columns": [
+                    {
+                        "name": "tag_id",
+                        "descending": false,
+                        "collation": "BINARY"
+                    }
+                ],
+                "sql": "CREATE INDEX IDX_FAA82145BAD26311 ON image_to_tag (tag_id)"
+            },
+            "IDX_FAA821453DA5256D": {
+                "unique": false,
+                "columns": [
+                    {
+                        "name": "image_id",
+                        "descending": false,
+                        "collation": "BINARY"
+                    }
+                ],
+                "sql": "CREATE INDEX IDX_FAA821453DA5256D ON image_to_tag (image_id)"
+            },
+            "sqlite_autoindex_image_to_tag_1": {
+                "unique": true,
+                "columns": [
+                    {
+                        "name": "image_id",
+                        "descending": false,
+                        "collation": "BINARY"
+                    },
+                    {
+                        "name": "tag_id",
+                        "descending": false,
+                        "collation": "BINARY"
+                    }
+                ],
+                "sql": null
+            }
+        },
+        "foreignKeys": {
+            "tag_id -> tag": {
+                "from": [
+                    "tag_id"
+                ],
+                "to": [
+                    "uuid"
+                ],
+                "target": "tag",
+                "onUpdate": "NO ACTION",
+                "onDelete": "CASCADE"
+            },
+            "image_id -> image": {
+                "from": [
+                    "image_id"
+                ],
+                "to": [
+                    "uuid"
+                ],
+                "target": "image",
+                "onUpdate": "NO ACTION",
+                "onDelete": "NO ACTION"
+            }
+        }
+    },
+    "messenger_messages": {
+        "columns": {
+            "id": {
+                "type": "INTEGER",
+                "notNull": true,
+                "default": null,
+                "primaryKey": 1
+            },
+            "body": {
+                "type": "CLOB",
+                "notNull": true,
+                "default": null,
+                "primaryKey": 0
+            },
+            "headers": {
+                "type": "CLOB",
+                "notNull": true,
+                "default": null,
+                "primaryKey": 0
+            },
+            "queue_name": {
+                "type": "VARCHAR(190)",
+                "notNull": true,
+                "default": null,
+                "primaryKey": 0
+            },
+            "created_at": {
+                "type": "DATETIME",
+                "notNull": true,
+                "default": null,
+                "primaryKey": 0
+            },
+            "available_at": {
+                "type": "DATETIME",
+                "notNull": true,
+                "default": null,
+                "primaryKey": 0
+            },
+            "delivered_at": {
+                "type": "DATETIME",
+                "notNull": false,
+                "default": "NULL",
+                "primaryKey": 0
+            }
+        },
+        "indexes": {
+            "IDX_75EA56E016BA31DB": {
+                "unique": false,
+                "columns": [
+                    {
+                        "name": "delivered_at",
+                        "descending": false,
+                        "collation": "BINARY"
+                    }
+                ],
+                "sql": "CREATE INDEX IDX_75EA56E016BA31DB ON messenger_messages (delivered_at)"
+            },
+            "IDX_75EA56E0E3BD61CE": {
+                "unique": false,
+                "columns": [
+                    {
+                        "name": "available_at",
+                        "descending": false,
+                        "collation": "BINARY"
+                    }
+                ],
+                "sql": "CREATE INDEX IDX_75EA56E0E3BD61CE ON messenger_messages (available_at)"
+            },
+            "IDX_75EA56E0FB7336F0": {
+                "unique": false,
+                "columns": [
+                    {
+                        "name": "queue_name",
+                        "descending": false,
+                        "collation": "BINARY"
+                    }
+                ],
+                "sql": "CREATE INDEX IDX_75EA56E0FB7336F0 ON messenger_messages (queue_name)"
+            }
+        },
+        "foreignKeys": []
+    },
+    "notification": {
+        "columns": {
+            "uuid": {
+                "type": "CHAR(36)",
+                "notNull": true,
+                "default": null,
+                "primaryKey": 1
+            },
+            "user_id": {
+                "type": "CHAR(36)",
+                "notNull": true,
+                "default": null,
+                "primaryKey": 0
+            },
+            "reference_id": {
+                "type": "CHAR(36)",
+                "notNull": true,
+                "default": null,
+                "primaryKey": 0
+            },
+            "related_comment_id": {
+                "type": "CHAR(36)",
+                "notNull": false,
+                "default": "NULL",
+                "primaryKey": 0
+            },
+            "actor_id": {
+                "type": "CHAR(36)",
+                "notNull": false,
+                "default": "NULL",
+                "primaryKey": 0
+            },
+            "type": {
+                "type": "VARCHAR(50)",
+                "notNull": true,
+                "default": null,
+                "primaryKey": 0
+            },
+            "created_at": {
+                "type": "DATETIME",
+                "notNull": true,
+                "default": null,
+                "primaryKey": 0
+            },
+            "is_read": {
+                "type": "BOOLEAN",
+                "notNull": true,
+                "default": null,
+                "primaryKey": 0
+            },
+            "read_at": {
+                "type": "DATETIME",
+                "notNull": false,
+                "default": "NULL",
+                "primaryKey": 0
+            },
+            "version": {
+                "type": "INTEGER",
+                "notNull": true,
+                "default": "1",
+                "primaryKey": 0
+            }
+        },
+        "indexes": {
+            "idx_notification_user_created": {
+                "unique": false,
+                "columns": [
+                    {
+                        "name": "user_id",
+                        "descending": false,
+                        "collation": "BINARY"
+                    },
+                    {
+                        "name": "created_at",
+                        "descending": false,
+                        "collation": "BINARY"
+                    }
+                ],
+                "sql": "CREATE INDEX idx_notification_user_created ON \"notification\" (user_id, created_at)"
+            },
+            "idx_notification_user_read_created": {
+                "unique": false,
+                "columns": [
+                    {
+                        "name": "user_id",
+                        "descending": false,
+                        "collation": "BINARY"
+                    },
+                    {
+                        "name": "is_read",
+                        "descending": false,
+                        "collation": "BINARY"
+                    },
+                    {
+                        "name": "created_at",
+                        "descending": false,
+                        "collation": "BINARY"
+                    }
+                ],
+                "sql": "CREATE INDEX idx_notification_user_read_created ON \"notification\" (user_id, is_read, created_at)"
+            },
+            "IDX_BF5476CA10DAF24A": {
+                "unique": false,
+                "columns": [
+                    {
+                        "name": "actor_id",
+                        "descending": false,
+                        "collation": "BINARY"
+                    }
+                ],
+                "sql": "CREATE INDEX IDX_BF5476CA10DAF24A ON \"notification\" (actor_id)"
+            },
+            "IDX_BF5476CA72A475A3": {
+                "unique": false,
+                "columns": [
+                    {
+                        "name": "related_comment_id",
+                        "descending": false,
+                        "collation": "BINARY"
+                    }
+                ],
+                "sql": "CREATE INDEX IDX_BF5476CA72A475A3 ON \"notification\" (related_comment_id)"
+            },
+            "IDX_BF5476CA1645DEA9": {
+                "unique": false,
+                "columns": [
+                    {
+                        "name": "reference_id",
+                        "descending": false,
+                        "collation": "BINARY"
+                    }
+                ],
+                "sql": "CREATE INDEX IDX_BF5476CA1645DEA9 ON \"notification\" (reference_id)"
+            },
+            "IDX_BF5476CAA76ED395": {
+                "unique": false,
+                "columns": [
+                    {
+                        "name": "user_id",
+                        "descending": false,
+                        "collation": "BINARY"
+                    }
+                ],
+                "sql": "CREATE INDEX IDX_BF5476CAA76ED395 ON \"notification\" (user_id)"
+            },
+            "sqlite_autoindex_notification_1": {
+                "unique": true,
+                "columns": [
+                    {
+                        "name": "uuid",
+                        "descending": false,
+                        "collation": "BINARY"
+                    }
+                ],
+                "sql": null
+            }
+        },
+        "foreignKeys": {
+            "actor_id -> user": {
+                "from": [
+                    "actor_id"
+                ],
+                "to": [
+                    "uuid"
+                ],
+                "target": "user",
+                "onUpdate": "NO ACTION",
+                "onDelete": "NO ACTION"
+            },
+            "related_comment_id -> comment": {
+                "from": [
+                    "related_comment_id"
+                ],
+                "to": [
+                    "uuid"
+                ],
+                "target": "comment",
+                "onUpdate": "NO ACTION",
+                "onDelete": "NO ACTION"
+            },
+            "reference_id -> image": {
+                "from": [
+                    "reference_id"
+                ],
+                "to": [
+                    "uuid"
+                ],
+                "target": "image",
+                "onUpdate": "NO ACTION",
+                "onDelete": "NO ACTION"
+            },
+            "user_id -> user": {
+                "from": [
+                    "user_id"
+                ],
+                "to": [
+                    "uuid"
+                ],
+                "target": "user",
+                "onUpdate": "NO ACTION",
+                "onDelete": "NO ACTION"
+            }
+        }
+    },
+    "oauth_link": {
+        "columns": {
+            "id": {
+                "type": "VARCHAR(36)",
+                "notNull": true,
+                "default": null,
+                "primaryKey": 1
+            },
+            "user_id": {
+                "type": "VARCHAR(36)",
+                "notNull": true,
+                "default": null,
+                "primaryKey": 0
+            },
+            "provider_slug": {
+                "type": "VARCHAR(50)",
+                "notNull": true,
+                "default": null,
+                "primaryKey": 0
+            },
+            "provider_user_id": {
+                "type": "VARCHAR(255)",
+                "notNull": true,
+                "default": null,
+                "primaryKey": 0
+            },
+            "provider_email": {
+                "type": "VARCHAR(255)",
+                "notNull": false,
+                "default": "NULL",
+                "primaryKey": 0
+            },
+            "linked_at": {
+                "type": "DATETIME",
+                "notNull": true,
+                "default": null,
+                "primaryKey": 0
+            }
+        },
+        "indexes": {
+            "uniq_oauth_link_provider": {
+                "unique": true,
+                "columns": [
+                    {
+                        "name": "provider_slug",
+                        "descending": false,
+                        "collation": "BINARY"
+                    },
+                    {
+                        "name": "provider_user_id",
+                        "descending": false,
+                        "collation": "BINARY"
+                    }
+                ],
+                "sql": "CREATE UNIQUE INDEX uniq_oauth_link_provider ON \"oauth_link\" (provider_slug, provider_user_id)"
+            },
+            "idx_oauth_link_user": {
+                "unique": false,
+                "columns": [
+                    {
+                        "name": "user_id",
+                        "descending": false,
+                        "collation": "BINARY"
+                    }
+                ],
+                "sql": "CREATE INDEX idx_oauth_link_user ON \"oauth_link\" (user_id)"
+            },
+            "sqlite_autoindex_oauth_link_1": {
+                "unique": true,
+                "columns": [
+                    {
+                        "name": "id",
+                        "descending": false,
+                        "collation": "BINARY"
+                    }
+                ],
+                "sql": null
+            }
+        },
+        "foreignKeys": []
+    },
+    "oauth_provider": {
+        "columns": {
+            "id": {
+                "type": "VARCHAR(36)",
+                "notNull": true,
+                "default": null,
+                "primaryKey": 1
+            },
+            "name": {
+                "type": "VARCHAR(100)",
+                "notNull": true,
+                "default": null,
+                "primaryKey": 0
+            },
+            "slug": {
+                "type": "VARCHAR(50)",
+                "notNull": true,
+                "default": null,
+                "primaryKey": 0
+            },
+            "type": {
+                "type": "VARCHAR(50)",
+                "notNull": true,
+                "default": null,
+                "primaryKey": 0
+            },
+            "client_id": {
+                "type": "VARCHAR(255)",
+                "notNull": true,
+                "default": null,
+                "primaryKey": 0
+            },
+            "client_secret": {
+                "type": "CLOB",
+                "notNull": true,
+                "default": null,
+                "primaryKey": 0
+            },
+            "discovery_url": {
+                "type": "VARCHAR(500)",
+                "notNull": true,
+                "default": null,
+                "primaryKey": 0
+            },
+            "scopes": {
+                "type": "VARCHAR(255)",
+                "notNull": true,
+                "default": null,
+                "primaryKey": 0
+            },
+            "enabled": {
+                "type": "BOOLEAN",
+                "notNull": true,
+                "default": null,
+                "primaryKey": 0
+            },
+            "sort_order": {
+                "type": "DOUBLE PRECISION",
+                "notNull": true,
+                "default": "0",
+                "primaryKey": 0
+            },
+            "registration_policy": {
+                "type": "VARCHAR(20)",
+                "notNull": true,
+                "default": "'inherit'",
+                "primaryKey": 0
+            },
+            "approval_policy": {
+                "type": "VARCHAR(20)",
+                "notNull": true,
+                "default": "'inherit'",
+                "primaryKey": 0
+            },
+            "version": {
+                "type": "INTEGER",
+                "notNull": true,
+                "default": "1",
+                "primaryKey": 0
+            }
+        },
+        "indexes": {
+            "uniq_oauth_provider_slug": {
+                "unique": true,
+                "columns": [
+                    {
+                        "name": "slug",
+                        "descending": false,
+                        "collation": "BINARY"
+                    }
+                ],
+                "sql": "CREATE UNIQUE INDEX uniq_oauth_provider_slug ON \"oauth_provider\" (slug)"
+            },
+            "sqlite_autoindex_oauth_provider_1": {
+                "unique": true,
+                "columns": [
+                    {
+                        "name": "id",
+                        "descending": false,
+                        "collation": "BINARY"
+                    }
+                ],
+                "sql": null
+            }
+        },
+        "foreignKeys": []
+    },
+    "refresh_token": {
+        "columns": {
+            "token": {
+                "type": "VARCHAR(255)",
+                "notNull": true,
+                "default": null,
+                "primaryKey": 1
+            },
+            "user_uuid": {
+                "type": "CHAR(36)",
+                "notNull": true,
+                "default": null,
+                "primaryKey": 0
+            },
+            "expires_at": {
+                "type": "DATETIME",
+                "notNull": true,
+                "default": null,
+                "primaryKey": 0
+            }
+        },
+        "indexes": {
+            "sqlite_autoindex_refresh_token_1": {
+                "unique": true,
+                "columns": [
+                    {
+                        "name": "token",
+                        "descending": false,
+                        "collation": "BINARY"
+                    }
+                ],
+                "sql": null
+            }
+        },
+        "foreignKeys": []
+    },
+    "settings": {
+        "columns": {
+            "key": {
+                "type": "VARCHAR(255)",
+                "notNull": true,
+                "default": null,
+                "primaryKey": 1
+            },
+            "value": {
+                "type": "CLOB",
+                "notNull": true,
+                "default": null,
+                "primaryKey": 0
+            },
+            "type": {
+                "type": "VARCHAR(255)",
+                "notNull": true,
+                "default": "'string'",
+                "primaryKey": 0
+            },
+            "category": {
+                "type": "VARCHAR(255)",
+                "notNull": true,
+                "default": null,
+                "primaryKey": 0
+            }
+        },
+        "indexes": {
+            "idx_category": {
+                "unique": false,
+                "columns": [
+                    {
+                        "name": "category",
+                        "descending": false,
+                        "collation": "BINARY"
+                    }
+                ],
+                "sql": "CREATE INDEX idx_category ON settings (category)"
+            },
+            "idx_key": {
+                "unique": false,
+                "columns": [
+                    {
+                        "name": "key",
+                        "descending": false,
+                        "collation": "BINARY"
+                    }
+                ],
+                "sql": "CREATE INDEX idx_key ON settings (\"key\")"
+            },
+            "sqlite_autoindex_settings_1": {
+                "unique": true,
+                "columns": [
+                    {
+                        "name": "key",
+                        "descending": false,
+                        "collation": "BINARY"
+                    }
+                ],
+                "sql": null
+            }
+        },
+        "foreignKeys": []
+    },
+    "share": {
+        "columns": {
+            "uuid": {
+                "type": "CHAR(36)",
+                "notNull": true,
+                "default": null,
+                "primaryKey": 1
+            },
+            "target_url": {
+                "type": "VARCHAR(2048)",
+                "notNull": true,
+                "default": null,
+                "primaryKey": 0
+            },
+            "created_at": {
+                "type": "DATETIME",
+                "notNull": true,
+                "default": null,
+                "primaryKey": 0
+            },
+            "shareable_id": {
+                "type": "CHAR(36)",
+                "notNull": true,
+                "default": null,
+                "primaryKey": 0
+            },
+            "shareable_type": {
+                "type": "VARCHAR(32)",
+                "notNull": true,
+                "default": null,
+                "primaryKey": 0
+            },
+            "is_published": {
+                "type": "BOOLEAN",
+                "notNull": true,
+                "default": "0",
+                "primaryKey": 0
+            },
+            "expires_at": {
+                "type": "DATETIME",
+                "notNull": false,
+                "default": "NULL",
+                "primaryKey": 0
+            },
+            "password_hash": {
+                "type": "VARCHAR(255)",
+                "notNull": false,
+                "default": "NULL",
+                "primaryKey": 0
+            },
+            "version": {
+                "type": "INTEGER",
+                "notNull": true,
+                "default": "1",
+                "primaryKey": 0
+            }
+        },
+        "indexes": {
+            "idx_share_expires_at": {
+                "unique": false,
+                "columns": [
+                    {
+                        "name": "expires_at",
+                        "descending": false,
+                        "collation": "BINARY"
+                    }
+                ],
+                "sql": "CREATE INDEX idx_share_expires_at ON \"share\" (expires_at)"
+            },
+            "idx_share_listing": {
+                "unique": false,
+                "columns": [
+                    {
+                        "name": "is_published",
+                        "descending": false,
+                        "collation": "BINARY"
+                    },
+                    {
+                        "name": "created_at",
+                        "descending": false,
+                        "collation": "BINARY"
+                    },
+                    {
+                        "name": "uuid",
+                        "descending": false,
+                        "collation": "BINARY"
+                    }
+                ],
+                "sql": "CREATE INDEX idx_share_listing ON \"share\" (is_published, created_at, uuid)"
+            },
+            "idx_share_shareable": {
+                "unique": false,
+                "columns": [
+                    {
+                        "name": "shareable_id",
+                        "descending": false,
+                        "collation": "BINARY"
+                    },
+                    {
+                        "name": "shareable_type",
+                        "descending": false,
+                        "collation": "BINARY"
+                    }
+                ],
+                "sql": "CREATE INDEX idx_share_shareable ON share (shareable_id, shareable_type)"
+            },
+            "idx_share_target_url": {
+                "unique": false,
+                "columns": [
+                    {
+                        "name": "target_url",
+                        "descending": false,
+                        "collation": "BINARY"
+                    }
+                ],
+                "sql": "CREATE INDEX idx_share_target_url ON share (target_url)"
+            },
+            "sqlite_autoindex_share_1": {
+                "unique": true,
+                "columns": [
+                    {
+                        "name": "uuid",
+                        "descending": false,
+                        "collation": "BINARY"
+                    }
+                ],
+                "sql": null
+            }
+        },
+        "foreignKeys": []
+    },
+    "short_url": {
+        "columns": {
+            "uuid": {
+                "type": "CHAR(36)",
+                "notNull": true,
+                "default": null,
+                "primaryKey": 1
+            },
+            "share_id": {
+                "type": "CHAR(36)",
+                "notNull": true,
+                "default": null,
+                "primaryKey": 0
+            },
+            "short_code": {
+                "type": "VARCHAR(32)",
+                "notNull": true,
+                "default": null,
+                "primaryKey": 0
+            }
+        },
+        "indexes": {
+            "UNIQ_833605312AE63FDB": {
+                "unique": true,
+                "columns": [
+                    {
+                        "name": "share_id",
+                        "descending": false,
+                        "collation": "BINARY"
+                    }
+                ],
+                "sql": "CREATE UNIQUE INDEX UNIQ_833605312AE63FDB ON short_url (share_id)"
+            },
+            "unique_short_code": {
+                "unique": true,
+                "columns": [
+                    {
+                        "name": "short_code",
+                        "descending": false,
+                        "collation": "BINARY"
+                    }
+                ],
+                "sql": "CREATE UNIQUE INDEX unique_short_code ON short_url (short_code)"
+            },
+            "sqlite_autoindex_short_url_1": {
+                "unique": true,
+                "columns": [
+                    {
+                        "name": "uuid",
+                        "descending": false,
+                        "collation": "BINARY"
+                    }
+                ],
+                "sql": null
+            }
+        },
+        "foreignKeys": {
+            "share_id -> share": {
+                "from": [
+                    "share_id"
+                ],
+                "to": [
+                    "uuid"
+                ],
+                "target": "share",
+                "onUpdate": "NO ACTION",
+                "onDelete": "CASCADE"
+            }
+        }
+    },
+    "tag": {
+        "columns": {
+            "uuid": {
+                "type": "CHAR(36)",
+                "notNull": true,
+                "default": null,
+                "primaryKey": 1
+            },
+            "user_id": {
+                "type": "VARCHAR(36)",
+                "notNull": true,
+                "default": null,
+                "primaryKey": 0
+            },
+            "parent_id": {
+                "type": "VARCHAR(36)",
+                "notNull": false,
+                "default": "NULL",
+                "primaryKey": 0
+            },
+            "name": {
+                "type": "VARCHAR(50)",
+                "notNull": true,
+                "default": null,
+                "primaryKey": 0
+            },
+            "path": {
+                "type": "CLOB",
+                "notNull": true,
+                "default": null,
+                "primaryKey": 0
+            },
+            "created_at": {
+                "type": "DATETIME",
+                "notNull": false,
+                "default": "NULL",
+                "primaryKey": 0
+            },
+            "updated_at": {
+                "type": "DATETIME",
+                "notNull": false,
+                "default": "NULL",
+                "primaryKey": 0
+            },
+            "version": {
+                "type": "INTEGER",
+                "notNull": true,
+                "default": "1",
+                "primaryKey": 0
+            }
+        },
+        "indexes": {
+            "idx_tag_user_path": {
+                "unique": false,
+                "columns": [
+                    {
+                        "name": "user_id",
+                        "descending": false,
+                        "collation": "BINARY"
+                    },
+                    {
+                        "name": "path",
+                        "descending": false,
+                        "collation": "BINARY"
+                    }
+                ],
+                "sql": "CREATE INDEX idx_tag_user_path ON \"tag\" (user_id, path)"
+            },
+            "idx_tag_user_parent": {
+                "unique": false,
+                "columns": [
+                    {
+                        "name": "user_id",
+                        "descending": false,
+                        "collation": "BINARY"
+                    },
+                    {
+                        "name": "parent_id",
+                        "descending": false,
+                        "collation": "BINARY"
+                    }
+                ],
+                "sql": "CREATE INDEX idx_tag_user_parent ON \"tag\" (user_id, parent_id)"
+            },
+            "idx_tag_user_name": {
+                "unique": false,
+                "columns": [
+                    {
+                        "name": "user_id",
+                        "descending": false,
+                        "collation": "BINARY"
+                    },
+                    {
+                        "name": "name",
+                        "descending": false,
+                        "collation": "BINARY"
+                    }
+                ],
+                "sql": "CREATE INDEX idx_tag_user_name ON \"tag\" (user_id, name)"
+            },
+            "IDX_389B783727ACA70": {
+                "unique": false,
+                "columns": [
+                    {
+                        "name": "parent_id",
+                        "descending": false,
+                        "collation": "BINARY"
+                    }
+                ],
+                "sql": "CREATE INDEX IDX_389B783727ACA70 ON \"tag\" (parent_id)"
+            },
+            "IDX_389B783A76ED395": {
+                "unique": false,
+                "columns": [
+                    {
+                        "name": "user_id",
+                        "descending": false,
+                        "collation": "BINARY"
+                    }
+                ],
+                "sql": "CREATE INDEX IDX_389B783A76ED395 ON \"tag\" (user_id)"
+            },
+            "sqlite_autoindex_tag_1": {
+                "unique": true,
+                "columns": [
+                    {
+                        "name": "uuid",
+                        "descending": false,
+                        "collation": "BINARY"
+                    }
+                ],
+                "sql": null
+            }
+        },
+        "foreignKeys": {
+            "parent_id -> tag": {
+                "from": [
+                    "parent_id"
+                ],
+                "to": [
+                    "uuid"
+                ],
+                "target": "tag",
+                "onUpdate": "NO ACTION",
+                "onDelete": "SET NULL"
+            },
+            "user_id -> user": {
+                "from": [
+                    "user_id"
+                ],
+                "to": [
+                    "uuid"
+                ],
+                "target": "user",
+                "onUpdate": "NO ACTION",
+                "onDelete": "NO ACTION"
+            }
+        }
+    },
+    "user": {
+        "columns": {
+            "uuid": {
+                "type": "CHAR(36)",
+                "notNull": true,
+                "default": null,
+                "primaryKey": 1
+            },
+            "email": {
+                "type": "VARCHAR(255)",
+                "notNull": false,
+                "default": "NULL",
+                "primaryKey": 0
+            },
+            "username": {
+                "type": "VARCHAR(255)",
+                "notNull": false,
+                "default": "NULL",
+                "primaryKey": 0
+            },
+            "password": {
+                "type": "VARCHAR(255)",
+                "notNull": true,
+                "default": null,
+                "primaryKey": 0
+            },
+            "created_at": {
+                "type": "DATETIME",
+                "notNull": true,
+                "default": null,
+                "primaryKey": 0
+            },
+            "updated_at": {
+                "type": "DATETIME",
+                "notNull": false,
+                "default": "NULL",
+                "primaryKey": 0
+            },
+            "display_name": {
+                "type": "VARCHAR(255)",
+                "notNull": false,
+                "default": "NULL",
+                "primaryKey": 0
+            },
+            "status": {
+                "type": "VARCHAR(255)",
+                "notNull": true,
+                "default": "'active'",
+                "primaryKey": 0
+            },
+            "version": {
+                "type": "INTEGER",
+                "notNull": true,
+                "default": "1",
+                "primaryKey": 0
+            },
+            "token_version": {
+                "type": "INTEGER",
+                "notNull": true,
+                "default": "0",
+                "primaryKey": 0
+            }
+        },
+        "indexes": {
+            "idx_user_created_at": {
+                "unique": false,
+                "columns": [
+                    {
+                        "name": "created_at",
+                        "descending": false,
+                        "collation": "BINARY"
+                    }
+                ],
+                "sql": "CREATE INDEX idx_user_created_at ON \"user\" (created_at)"
+            },
+            "idx_user_status": {
+                "unique": false,
+                "columns": [
+                    {
+                        "name": "status",
+                        "descending": false,
+                        "collation": "BINARY"
+                    }
+                ],
+                "sql": "CREATE INDEX idx_user_status ON \"user\" (status)"
+            },
+            "idx_user_display_name": {
+                "unique": false,
+                "columns": [
+                    {
+                        "name": "display_name",
+                        "descending": false,
+                        "collation": "BINARY"
+                    }
+                ],
+                "sql": "CREATE INDEX idx_user_display_name ON \"user\" (display_name)"
+            },
+            "idx_user_username": {
+                "unique": false,
+                "columns": [
+                    {
+                        "name": "username",
+                        "descending": false,
+                        "collation": "BINARY"
+                    }
+                ],
+                "sql": "CREATE INDEX idx_user_username ON \"user\" (username)"
+            },
+            "idx_user_email": {
+                "unique": false,
+                "columns": [
+                    {
+                        "name": "email",
+                        "descending": false,
+                        "collation": "BINARY"
+                    }
+                ],
+                "sql": "CREATE INDEX idx_user_email ON \"user\" (email)"
+            },
+            "UNIQ_8D93D649F85E0677": {
+                "unique": true,
+                "columns": [
+                    {
+                        "name": "username",
+                        "descending": false,
+                        "collation": "BINARY"
+                    }
+                ],
+                "sql": "CREATE UNIQUE INDEX UNIQ_8D93D649F85E0677 ON \"user\" (username)"
+            },
+            "UNIQ_8D93D649E7927C74": {
+                "unique": true,
+                "columns": [
+                    {
+                        "name": "email",
+                        "descending": false,
+                        "collation": "BINARY"
+                    }
+                ],
+                "sql": "CREATE UNIQUE INDEX UNIQ_8D93D649E7927C74 ON \"user\" (email)"
+            },
+            "sqlite_autoindex_user_1": {
+                "unique": true,
+                "columns": [
+                    {
+                        "name": "uuid",
+                        "descending": false,
+                        "collation": "BINARY"
+                    }
+                ],
+                "sql": null
+            }
+        },
+        "foreignKeys": []
+    },
+    "user_preferences": {
+        "columns": {
+            "id": {
+                "type": "CHAR(36)",
+                "notNull": true,
+                "default": null,
+                "primaryKey": 1
+            },
+            "user_id": {
+                "type": "CHAR(36)",
+                "notNull": true,
+                "default": null,
+                "primaryKey": 0
+            },
+            "preferences": {
+                "type": "CLOB",
+                "notNull": true,
+                "default": null,
+                "primaryKey": 0
+            },
+            "created_at": {
+                "type": "DATETIME",
+                "notNull": true,
+                "default": null,
+                "primaryKey": 0
+            },
+            "updated_at": {
+                "type": "DATETIME",
+                "notNull": true,
+                "default": null,
+                "primaryKey": 0
+            }
+        },
+        "indexes": {
+            "UNIQ_402A6F60A76ED395": {
+                "unique": true,
+                "columns": [
+                    {
+                        "name": "user_id",
+                        "descending": false,
+                        "collation": "BINARY"
+                    }
+                ],
+                "sql": "CREATE UNIQUE INDEX UNIQ_402A6F60A76ED395 ON user_preferences (user_id)"
+            },
+            "sqlite_autoindex_user_preferences_1": {
+                "unique": true,
+                "columns": [
+                    {
+                        "name": "id",
+                        "descending": false,
+                        "collation": "BINARY"
+                    }
+                ],
+                "sql": null
+            }
+        },
+        "foreignKeys": []
+    },
+    "user_role": {
+        "columns": {
+            "role": {
+                "type": "VARCHAR(255)",
+                "notNull": true,
+                "default": null,
+                "primaryKey": 1
+            },
+            "name": {
+                "type": "VARCHAR(255)",
+                "notNull": true,
+                "default": null,
+                "primaryKey": 0
+            }
+        },
+        "indexes": {
+            "sqlite_autoindex_user_role_1": {
+                "unique": true,
+                "columns": [
+                    {
+                        "name": "role",
+                        "descending": false,
+                        "collation": "BINARY"
+                    }
+                ],
+                "sql": null
+            }
+        },
+        "foreignKeys": []
+    },
+    "user_to_role": {
+        "columns": {
+            "user_id": {
+                "type": "CHAR(36)",
+                "notNull": true,
+                "default": null,
+                "primaryKey": 1
+            },
+            "role": {
+                "type": "VARCHAR(255)",
+                "notNull": true,
+                "default": null,
+                "primaryKey": 2
+            }
+        },
+        "indexes": {
+            "IDX_E88A85AF57698A6A": {
+                "unique": false,
+                "columns": [
+                    {
+                        "name": "role",
+                        "descending": false,
+                        "collation": "BINARY"
+                    }
+                ],
+                "sql": "CREATE INDEX IDX_E88A85AF57698A6A ON user_to_role (role)"
+            },
+            "IDX_E88A85AFA76ED395": {
+                "unique": false,
+                "columns": [
+                    {
+                        "name": "user_id",
+                        "descending": false,
+                        "collation": "BINARY"
+                    }
+                ],
+                "sql": "CREATE INDEX IDX_E88A85AFA76ED395 ON user_to_role (user_id)"
+            },
+            "sqlite_autoindex_user_to_role_1": {
+                "unique": true,
+                "columns": [
+                    {
+                        "name": "user_id",
+                        "descending": false,
+                        "collation": "BINARY"
+                    },
+                    {
+                        "name": "role",
+                        "descending": false,
+                        "collation": "BINARY"
+                    }
+                ],
+                "sql": null
+            }
+        },
+        "foreignKeys": {
+            "role -> user_role": {
+                "from": [
+                    "role"
+                ],
+                "to": [
+                    "role"
+                ],
+                "target": "user_role",
+                "onUpdate": "NO ACTION",
+                "onDelete": "NO ACTION"
+            },
+            "user_id -> user": {
+                "from": [
+                    "user_id"
+                ],
+                "to": [
+                    "uuid"
+                ],
+                "target": "user",
+                "onUpdate": "NO ACTION",
+                "onDelete": "NO ACTION"
+            }
+        }
+    }
+}

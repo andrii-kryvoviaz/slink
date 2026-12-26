@@ -30,6 +30,13 @@ final class RecordingBootReporter implements BootReporterInterface {
   }
 
   /**
+   * @return list<class-string<BootStepInterface>>
+   */
+  public function steps(): array {
+    return \array_keys($this->results);
+  }
+
+  /**
    * @param class-string<BootStepInterface> $step
    */
   public function resultOf(string $step): ?BootResult {

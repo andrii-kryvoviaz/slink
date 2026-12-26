@@ -23,8 +23,8 @@ final readonly class BootResult {
     return new self(BootStatus::UpToDate, $detail);
   }
 
-  public static function applied(string $detail): self {
-    return new self(BootStatus::Applied, $detail);
+  public static function applied(string $detail, ?string $verboseOutput = null): self {
+    return new self(BootStatus::Applied, $detail, $verboseOutput);
   }
 
   public static function info(string $detail): self {

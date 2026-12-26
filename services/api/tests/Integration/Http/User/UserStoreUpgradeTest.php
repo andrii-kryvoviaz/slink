@@ -68,13 +68,13 @@ final class UserStoreUpgradeTest extends HttpTestCase {
     $this->assertRoleRowMigrationPending();
     [$status, $output] = $this->bootResult();
     self::assertSame(0, $status, $output);
+    $this->keepSessions();
     $this->assertRoleRowMigrationExecuted();
     $this->userEntityManager()->clear();
   }
 
   protected function tearDown(): void {
     StubOAuthAdapter::reset();
-    $this->restorePreviousReleaseBackup();
     $this->removeLegacyStore();
 
     parent::tearDown();

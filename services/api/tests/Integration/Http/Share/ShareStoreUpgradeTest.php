@@ -41,12 +41,6 @@ final class ShareStoreUpgradeTest extends HttpTestCase {
     $this->bootApplicationOnPreviousReleaseDatabase();
   }
 
-  protected function tearDown(): void {
-    $this->restorePreviousReleaseBackup();
-
-    parent::tearDown();
-  }
-
   #[Test]
   public function aShareFromThePreviousReleaseReloadsFromItsRows(): void {
     $stored = $this->connection()->fetchAssociative('SELECT * FROM "share" WHERE uuid = ?', [$this->shareId]);

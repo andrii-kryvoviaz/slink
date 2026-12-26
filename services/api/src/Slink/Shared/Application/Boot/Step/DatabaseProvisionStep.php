@@ -5,22 +5,19 @@ declare(strict_types=1);
 namespace Slink\Shared\Application\Boot\Step;
 
 use Doctrine\DBAL\Connection;
-use Doctrine\DBAL\Platforms\SQLitePlatform;
 use Doctrine\Persistence\ManagerRegistry;
 use Slink\Shared\Application\Boot\BootCategory;
 use Slink\Shared\Application\Boot\BootContext;
 use Slink\Shared\Application\Boot\BootResult;
 use Slink\Shared\Application\Boot\BootStepInterface;
-use Slink\Shared\Application\Boot\SubCommandRunner;
 use Symfony\Component\DependencyInjection\Attribute\AsTaggedItem;
 
 #[AsTaggedItem(priority: 100)]
 final readonly class DatabaseProvisionStep implements BootStepInterface {
-  private const CONNECTIONS = ['read_model'];
+  private const DRIVERS = ['pdo_sqlite', 'sqlite3'];
 
   public function __construct(
     private ManagerRegistry $registry,
-    private SubCommandRunner $subCommandRunner,
   ) {}
 
   public function label(): string {
@@ -32,34 +29,14 @@ final readonly class DatabaseProvisionStep implements BootStepInterface {
   }
 
   public function run(BootContext $context): BootResult {
-    $created = [];
-    $sqlite = 0;
+    /** @var Connection $connection */
+    $connection = $this->registry->getConnection('read_model');
+    $driver = $connection->getParams()['driver'] ?? 'unknown';
 
-    foreach (self::CONNECTIONS as $connectionName) {
-      /** @var Connection $connection */
-      $connection = $this->registry->getConnection($connectionName);
-
-      if ($connection->getDatabasePlatform() instanceof SQLitePlatform) {
-        $sqlite++;
-        continue;
-      }
-
-      $result = $this->subCommandRunner->run('doctrine:database:create', [
-        '--connection' => $connectionName,
-        '--if-not-exists' => true,
-      ]);
-
-      if (!$result->isSuccessful()) {
-        return BootResult::fail(sprintf('failed to provision %s', $connectionName), $result->output);
-      }
-
-      $created[] = $connectionName;
+    if (!in_array($driver, self::DRIVERS, true)) {
+      return BootResult::fail(sprintf('2.0 supports only SQLite, DATABASE_URL uses the %s driver', $driver));
     }
 
-    if ($created === []) {
-      return BootResult::upToDate(sprintf('%d sqlite connection(s)', $sqlite));
-    }
-
-    return BootResult::ok(sprintf('verified %s', implode(', ', $created)));
+    return BootResult::upToDate('sqlite');
   }
 }

@@ -35,12 +35,6 @@ final class TagStoreUpgradeTest extends HttpTestCase {
     $this->bootApplicationOnPreviousReleaseDatabase();
   }
 
-  protected function tearDown(): void {
-    $this->restorePreviousReleaseBackup();
-
-    parent::tearDown();
-  }
-
   #[Test]
   public function aTagFromThePreviousReleaseMovesAndItsDescendantReloadsTheNewPath(): void {
     self::assertSame(204, $this->moveTag($this->parentId, $this->bucketId));

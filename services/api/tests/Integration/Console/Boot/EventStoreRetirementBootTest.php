@@ -22,7 +22,6 @@ final class EventStoreRetirementBootTest extends HttpTestCase {
   private ?string $freshInstallDirectory = null;
 
   protected function tearDown(): void {
-    $this->restorePreviousReleaseBackup();
     $this->removeLegacyStore();
 
     parent::tearDown();

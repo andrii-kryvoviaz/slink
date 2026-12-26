@@ -51,18 +51,6 @@ final class ShareXEmulatedUploadTest extends HttpTestCase {
     self::assertSame(404, $this->fetchAsGuest($result['thumbnailUrl'])->getStatusCode());
   }
 
-  private function enableAutoPublish(string $token): void {
-    $status = $this->apiRequest(
-      'PATCH',
-      '/api/user/preferences',
-      $token,
-      ['CONTENT_TYPE' => 'application/json'],
-      \json_encode(['image.externalUploadAutoPublish' => true], JSON_THROW_ON_ERROR),
-    );
-
-    self::assertContains($status, [200, 204], 'Enabling auto-publish failed.');
-  }
-
   /**
    * @return array{url: string, thumbnailUrl: string}
    */

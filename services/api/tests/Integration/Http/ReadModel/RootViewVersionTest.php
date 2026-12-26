@@ -51,12 +51,6 @@ final class RootViewVersionTest extends HttpTestCase {
   private string $shareId = '';
   private string $providerId = '';
 
-  protected function tearDown(): void {
-    $this->restorePreviousReleaseBackup();
-
-    parent::tearDown();
-  }
-
   /**
    * @return iterable<string, array{class-string}>
    */
