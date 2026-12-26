@@ -1,0 +1,24 @@
+<?php
+
+declare(strict_types=1);
+
+namespace UI\Http\Rest\Controller\Image;
+
+use Slink\Image\Application\Query\GetPublicImageThumbnail\GetPublicImageThumbnailQuery;
+use Slink\Shared\Application\Query\QueryTrait;
+use Slink\Shared\Infrastructure\Security\Voter\GuestAccessVoter;
+use Symfony\Component\HttpKernel\Attribute\AsController;
+use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
+use UI\Http\Rest\Response\ContentResponse;
+
+#[AsController]
+#[Route(path: '/image/public/{id}/thumbnail', name: 'get_public_image_thumbnail', methods: ['GET'])]
+#[IsGranted(GuestAccessVoter::GUEST_VIEW_ALLOWED)]
+final readonly class GetPublicImageThumbnailController {
+  use QueryTrait;
+
+  public function __invoke(string $id): ContentResponse {
+    return ContentResponse::file($this->ask(new GetPublicImageThumbnailQuery($id)));
+  }
+}

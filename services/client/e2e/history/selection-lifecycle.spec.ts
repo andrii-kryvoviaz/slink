@@ -54,6 +54,7 @@ for (const target of ['same image', 'different image']) {
 }
 
 test('returning to History gives a pending batch a fresh selection scope', async ({
+  hold,
   api,
   page,
   historyPage,
@@ -69,69 +70,51 @@ test('returning to History gives a pending batch a fresh selection scope', async
     .getByRole('button', { name: 'Select image', exact: true })
     .click();
 
-  const started = Promise.withResolvers<void>();
-  const release = Promise.withResolvers<void>();
   const endpoint = '**/api/images/batch';
-  await page.route(
-    endpoint,
-    async (route) => {
-      started.resolve();
-      await release.promise;
-      await route.continue();
-    },
-    { times: 1 },
-  );
+  const update = await hold(endpoint, 'PATCH');
 
-  try {
-    await historyPage.actionBar
-      .getByRole('button', { name: 'Visibility', exact: true })
-      .last()
-      .click();
-    await page
-      .getByRole('button', { name: 'Make Public', exact: true })
-      .click();
-    await started.promise;
+  await historyPage.actionBar
+    .getByRole('button', { name: 'Visibility', exact: true })
+    .last()
+    .click();
+  await page.getByRole('button', { name: 'Make Public', exact: true }).click();
+  await update.started;
 
-    const document = await page.evaluate(() => performance.timeOrigin);
-    await page.locator('a[href="/collections"]:visible').first().click();
-    await expect(page).toHaveURL(/\/collections$/);
-    await expect(historyPage.heading).toBeHidden();
-    await page.locator('a[href="/history"]:visible').first().click();
-    await expect(historyPage.heading).toBeVisible();
-    expect(await page.evaluate(() => performance.timeOrigin)).toBe(document);
-    await expect(historyPage.actionBar).toBeHidden();
+  const document = await page.evaluate(() => performance.timeOrigin);
+  await page.locator('a[href="/collections"]:visible').first().click();
+  await expect(page).toHaveURL(/\/collections$/);
+  await expect(historyPage.heading).toBeHidden();
+  await page.locator('a[href="/history"]:visible').first().click();
+  await expect(historyPage.heading).toBeVisible();
+  expect(await page.evaluate(() => performance.timeOrigin)).toBe(document);
+  await expect(historyPage.actionBar).toBeHidden();
 
-    const card = historyPage.cardFor(second);
-    await card
-      .getByRole('button', { name: 'Select image', exact: true })
-      .click();
-    const selected = card.getByRole('button', {
-      name: 'Deselect image',
-      exact: true,
-    });
-    const completed = page.waitForResponse(endpoint);
-    release.resolve();
-    const response = await completed;
-    expect(response.ok()).toBe(true);
-    await response.finished();
-    await expect.poll(() => api.content.getImageVisibility(first)).toBe(true);
-    await historyPage.cardFor(first).getByRole('status').hover();
-    await expect(
-      page.getByText('This image is publicly visible', { exact: true }),
-    ).toBeVisible();
-    await expect(selected).toBeVisible();
+  const card = historyPage.cardFor(second);
+  await card.getByRole('button', { name: 'Select image', exact: true }).click();
+  const selected = card.getByRole('button', {
+    name: 'Deselect image',
+    exact: true,
+  });
+  const completed = page.waitForResponse(endpoint);
+  update.release();
+  const response = await completed;
+  expect(response.ok()).toBe(true);
+  await response.finished();
+  await expect.poll(() => api.content.getImageVisibility(first)).toBe(true);
+  await historyPage.cardFor(first).getByRole('status').hover();
+  await expect(
+    page.getByText('This image is publicly visible', { exact: true }),
+  ).toBeVisible();
+  await expect(selected).toBeVisible();
 
-    const feedback = page.getByText('Successfully updated 1 image', {
-      exact: true,
-    });
-    expect(await feedback.count()).toBe(0);
-    await historyPage.setVisibility('public');
-    await expect(selected).toBeHidden();
-    await expect(feedback).toHaveCount(1);
-    await expect.poll(() => api.content.getImageVisibility(second)).toBe(true);
-  } finally {
-    release.resolve();
-  }
+  const feedback = page.getByText('Successfully updated 1 image', {
+    exact: true,
+  });
+  expect(await feedback.count()).toBe(0);
+  await historyPage.setVisibility('public');
+  await expect(selected).toBeHidden();
+  await expect(feedback).toHaveCount(1);
+  await expect.poll(() => api.content.getImageVisibility(second)).toBe(true);
 });
 
 const failures = {

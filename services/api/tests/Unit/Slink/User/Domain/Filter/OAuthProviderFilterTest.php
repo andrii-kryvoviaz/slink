@@ -28,11 +28,4 @@ final class OAuthProviderFilterTest extends TestCase {
     $this->assertInstanceOf(OAuthProviderFilter::class, $filter);
     $this->assertFalse($filter->isEnabledOnly());
   }
-
-  #[Test]
-  public function itExposesIsEnabledOnlyGetter(): void {
-    $filter = new OAuthProviderFilter(enabledOnly: false);
-
-    $this->assertFalse($filter->isEnabledOnly());
-  }
 }

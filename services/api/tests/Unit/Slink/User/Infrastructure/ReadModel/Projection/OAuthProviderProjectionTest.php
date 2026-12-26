@@ -33,10 +33,11 @@ final class OAuthProviderProjectionTest extends TestCase {
 
   #[Test]
   public function itCreatesViewOnProviderCreated(): void {
-    $repository = $this->createMock(OAuthProviderRepositoryInterface::class);
-    $repository->expects($this->once())
-      ->method('save')
-      ->with($this->isInstanceOf(OAuthProviderView::class));
+    $saved = null;
+    $repository = $this->createStub(OAuthProviderRepositoryInterface::class);
+    $repository->method('save')->willReturnCallback(function (OAuthProviderView $provider) use (&$saved): void {
+      $saved = $provider;
+    });
 
     $linkRepository = $this->createStub(OAuthLinkRepositoryInterface::class);
 
@@ -51,13 +52,27 @@ final class OAuthProviderProjectionTest extends TestCase {
       clientSecret: ClientSecret::fromString('client-secret-456'),
       discoveryUrl: DiscoveryUrl::fromString('https://accounts.google.com/.well-known/openid-configuration'),
       scopes: OAuthScopes::fromString('openid email profile'),
-      registrationPolicy: RegistrationPolicy::Inherit,
-      approvalPolicy: ApprovalPolicy::Inherit,
-      enabled: true,
-      sortOrder: 1.0,
+      registrationPolicy: RegistrationPolicy::Allowed,
+      approvalPolicy: ApprovalPolicy::Required,
+      enabled: false,
+      sortOrder: 3.0,
     );
 
     $projection->handleOAuthProviderWasCreated($event);
+
+    $this->assertInstanceOf(OAuthProviderView::class, $saved);
+    $this->assertSame($event->id->toString(), $saved->getId());
+    $this->assertSame('Google', $saved->getName());
+    $this->assertSame('google', $saved->getSlug()->toString());
+    $this->assertSame('oidc', $saved->getType());
+    $this->assertSame('client-id-123', $saved->getClientId()->toString());
+    $this->assertSame('client-secret-456', $saved->getClientSecret()->toString());
+    $this->assertSame('https://accounts.google.com/.well-known/openid-configuration', $saved->getDiscoveryUrl()->toString());
+    $this->assertSame('openid email profile', $saved->getScopes()->toString());
+    $this->assertFalse($saved->isEnabled());
+    $this->assertSame(3.0, $saved->getSortOrder());
+    $this->assertSame(RegistrationPolicy::Allowed, $saved->getRegistrationPolicy());
+    $this->assertSame(ApprovalPolicy::Required, $saved->getApprovalPolicy());
   }
 
   #[Test]

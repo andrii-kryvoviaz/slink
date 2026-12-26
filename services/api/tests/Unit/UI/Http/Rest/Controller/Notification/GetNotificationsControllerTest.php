@@ -10,42 +10,13 @@ use PHPUnit\Framework\TestCase;
 use Slink\Notification\Application\Query\GetNotifications\GetNotificationsQuery;
 use Slink\Notification\Domain\Enum\NotificationType;
 use Slink\Shared\Application\Http\Collection;
-use Slink\Shared\Application\Http\Item;
 use Slink\Shared\Application\Query\QueryBusInterface;
 use Slink\User\Infrastructure\Auth\JwtUser;
 use Symfony\Component\Messenger\Envelope;
 use Symfony\Component\Messenger\Stamp\HandlerArgumentsStamp;
 use UI\Http\Rest\Controller\Notification\GetNotificationsController;
-use UI\Http\Rest\Response\ApiResponse;
 
 final class GetNotificationsControllerTest extends TestCase {
-  #[Test]
-  public function itReturnsNotificationsSuccessfully(): void {
-    $queryBus = $this->createMock(QueryBusInterface::class);
-    $user = $this->createMock(JwtUser::class);
-    $collection = new Collection(1, 20, 0, []);
-
-    $user->expects($this->once())
-      ->method('getIdentifier')
-      ->willReturn('user-123');
-
-    $queryBus->expects($this->once())
-      ->method('ask')
-      ->with($this->callback(function ($envelope) {
-        return $envelope instanceof Envelope
-          && $envelope->getMessage() instanceof GetNotificationsQuery;
-      }))
-      ->willReturn($collection);
-
-    $controller = new GetNotificationsController();
-    $controller->setQueryBus($queryBus);
-
-    $response = $controller($user);
-
-    $this->assertInstanceOf(ApiResponse::class, $response);
-    $this->assertEquals(200, $response->getStatusCode());
-  }
-
   #[Test]
   public function itPassesUserIdToQuery(): void {
     $queryBus = $this->createMock(QueryBusInterface::class);
@@ -191,26 +162,5 @@ final class GetNotificationsControllerTest extends TestCase {
     $controller->setQueryBus($queryBus);
 
     $controller($user, type: NotificationType::COMMENT->value, unread: true);
-  }
-
-  #[Test]
-  public function itReturnsCollectionResponse(): void {
-    $queryBus = $this->createStub(QueryBusInterface::class);
-    $user = $this->createStub(JwtUser::class);
-    $collection = new Collection(2, 20, 0, [
-      Item::fromPayload('notification', ['id' => 'notif-1', 'type' => 'comment']),
-      Item::fromPayload('notification', ['id' => 'notif-2', 'type' => 'comment_reply']),
-    ]);
-
-    $user->method('getIdentifier')->willReturn('user-123');
-    $queryBus->method('ask')->willReturn($collection);
-
-    $controller = new GetNotificationsController();
-    $controller->setQueryBus($queryBus);
-
-    $response = $controller($user);
-
-    $this->assertInstanceOf(ApiResponse::class, $response);
-    $this->assertEquals(200, $response->getStatusCode());
   }
 }

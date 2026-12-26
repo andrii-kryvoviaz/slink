@@ -9,9 +9,6 @@ use PHPUnit\Framework\TestCase;
 
 #[Group('permissions')]
 abstract class PermissionTestCase extends TestCase {
-  protected const int WWW_DATA_UID = 33;
-  protected const int SLINK_GID = 1000;
-
   private ?PermissionScenario $_scenario = null;
 
   #[\Override]
@@ -51,18 +48,6 @@ abstract class PermissionTestCase extends TestCase {
         . 'run it only via docker compose -f docker/docker-compose.permissions-test.yaml '
         . '(expects SLINK_PERMTEST_SANDBOX=1 inside the slink:permissions-test container)'
       );
-    }
-  }
-
-  protected function requireRoot(string $reason): void {
-    if (!PermissionScenario::isRoot()) {
-      self::markTestSkipped('must run as root to ' . $reason);
-    }
-  }
-
-  protected function requireCommand(string $command, string $reason): void {
-    if (!PermissionScenario::hasCommand($command)) {
-      self::markTestSkipped($command . ' not available (' . $reason . ')');
     }
   }
 }

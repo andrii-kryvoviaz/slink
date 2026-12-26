@@ -1,243 +1,139 @@
-import type { BrowserContext, Page } from '@playwright/test';
-
-import { expect, test } from '../fixtures/auth.fixture';
+import { type SignIn, expect, test } from '../fixtures/auth.fixture';
 import { unique } from '../helpers/accounts';
-import type { ApiClient } from '../helpers/api';
 import { captureListingRequests } from '../helpers/listingRequests';
 import { provisionUser } from '../helpers/provisioning';
-import { signInContext } from '../helpers/session';
 import { live } from '../helpers/ssr';
 import { HistoryPage } from '../pages/HistoryPage';
 
 const PAGE_SIZE = 12;
 const TOTAL_UPLOADS = 18;
 
-test.describe('History cursor backfill after delete', () => {
-  test.describe.configure({ mode: 'serial' });
+async function seed(signIn: SignIn, label: string, count: number) {
+  const account = unique(label);
+  const api = await provisionUser(account);
+  for (let index = 1; index <= count; index++) {
+    const name = `${label}-${String(index).padStart(2, '0')}.png`;
+    await api.content.uploadImage({ fileName: name });
+  }
+  const order = await api.content.listHistoryIds(count * 2);
+  expect(order).toHaveLength(count);
+  const historyPage = new HistoryPage(await signIn(account));
+  return { historyPage, order };
+}
 
-  let context: BrowserContext;
-  let page: Page;
-  let historyPage: HistoryPage;
-  let api: ApiClient;
-  let expectedVisible: string[] = [];
-  let backfillQueue: string[] = [];
-
-  const expectVisibleIds = async () => {
-    await expect
-      .poll(
-        async () => {
-          const ids = await historyPage.visibleImageIds();
-          return ids.toSorted();
-        },
-        { timeout: 15000 },
-      )
-      .toEqual(expectedVisible.toSorted());
-  };
-
-  const applyDelete = (deleted: string[]) => {
-    const refill = backfillQueue.splice(0, deleted.length);
-    expectedVisible = expectedVisible
+test('deleting images backfills from the cursor until none are left', async ({
+  signIn,
+}) => {
+  const { historyPage, order } = await seed(signIn, 'backfill', TOTAL_UPLOADS);
+  let shown = order.slice(0, PAGE_SIZE);
+  const queue = order.slice(PAGE_SIZE);
+  const expectBackfill = async (deleted: string[]) => {
+    shown = shown
       .filter((id) => !deleted.includes(id))
-      .concat(refill);
-  };
-
-  test.beforeAll(async ({ browser }) => {
-    const account = unique('backfill');
-    api = await provisionUser(account);
-
-    for (let index = 1; index <= TOTAL_UPLOADS; index++) {
-      const name = `backfill-${String(index).padStart(2, '0')}.png`;
-      await api.content.uploadImage({ fileName: name });
-    }
-
-    const serverOrder = await api.content.listHistoryIds(TOTAL_UPLOADS * 2);
-    expect(serverOrder).toHaveLength(TOTAL_UPLOADS);
-
-    expectedVisible = serverOrder.slice(0, PAGE_SIZE);
-    backfillQueue = serverOrder.slice(PAGE_SIZE);
-
-    context = await signInContext(browser, account);
-    page = await context.newPage();
-    historyPage = new HistoryPage(page);
-    await historyPage.useGridView();
-  });
-
-  test.afterAll(async () => {
-    await context?.close();
-  });
-
-  test('initial load shows exactly one page of newest images', async () => {
-    await historyPage.goto();
-    await historyPage.gridCards.first().waitFor({ state: 'visible' });
-
-    await expect(historyPage.gridCards).toHaveCount(PAGE_SIZE);
-    await expectVisibleIds();
-    await expect(historyPage.loadMoreButton).toBeVisible();
-  });
-
-  test('batch delete of three backfills the next three images', async () => {
-    const visibleBefore = await historyPage.visibleImageIds();
-    const deleted = visibleBefore.slice(0, 3);
-
-    await historyPage.selectImages(3);
-    await expect(historyPage.deleteButton).toBeVisible();
-    await historyPage.batchDelete(3);
-
-    for (const id of deleted) {
-      await expect(historyPage.infoLink(id)).toBeHidden();
-    }
-
-    applyDelete(deleted);
-    await expect(historyPage.gridCards).toHaveCount(PAGE_SIZE, {
-      timeout: 15000,
-    });
-    await expectVisibleIds();
-  });
-
-  test('single delete backfills exactly the next image', async () => {
-    const [deleted] = await historyPage.visibleImageIds();
-
-    await historyPage.deleteSingle(deleted);
-
-    await expect(historyPage.infoLink(deleted)).toBeHidden();
-    applyDelete([deleted]);
-    await expect(historyPage.gridCards).toHaveCount(PAGE_SIZE, {
-      timeout: 15000,
-    });
-    await expectVisibleIds();
-  });
-
-  test('deleting past the remaining items only shrinks the list', async () => {
-    const visibleBefore = await historyPage.visibleImageIds();
-    const deleted = visibleBefore.slice(0, 3);
-
-    await historyPage.selectImages(3);
-    await expect(historyPage.deleteButton).toBeVisible();
-    await historyPage.batchDelete(3);
-
-    applyDelete(deleted);
-    await expectVisibleIds();
-    await expect(historyPage.loadMoreButton).toBeHidden();
-
-    const [single] = await historyPage.visibleImageIds();
-    await historyPage.deleteSingle(single);
-
-    applyDelete([single]);
-    await expectVisibleIds();
-    await expect(historyPage.loadMoreButton).toBeHidden();
-  });
-});
-
-test.describe('History two-page backfill after delete', () => {
-  const loaded = PAGE_SIZE * 2;
-
-  let context: BrowserContext;
-  let page: Page;
-  let historyPage: HistoryPage;
-  let serverOrder: string[] = [];
-
-  test.beforeAll(async ({ browser }) => {
-    const account = unique('bfpages');
-    const api = await provisionUser(account);
-
-    for (let index = 1; index <= loaded + 1; index++) {
-      const name = `bfpages-${String(index).padStart(2, '0')}.png`;
-      await api.content.uploadImage({ fileName: name });
-    }
-
-    serverOrder = await api.content.listHistoryIds((loaded + 1) * 2);
-    expect(serverOrder).toHaveLength(loaded + 1);
-
-    context = await signInContext(browser, account);
-    page = await context.newPage();
-    historyPage = new HistoryPage(page);
-    await historyPage.useGridView();
-  });
-
-  test.afterAll(async () => {
-    await context?.close();
-  });
-
-  test('deleting from the first page of two refills one image with one request', async () => {
-    await historyPage.goto();
-    await live(page, historyPage.loadMoreButton);
-    await expect(historyPage.gridCards).toHaveCount(PAGE_SIZE);
-
-    await historyPage.loadMoreButton.click();
-    await expect(historyPage.gridCards).toHaveCount(loaded, {
-      timeout: 15000,
-    });
-
-    const reads = captureListingRequests(page, '/api/images/history');
-    const [deleted] = serverOrder;
-    await historyPage.deleteSingle(deleted);
-
-    await expect(historyPage.infoLink(deleted)).toHaveCount(0);
-    const expected = serverOrder.slice(1, loaded + 1);
+      .concat(queue.splice(0, deleted.length));
     await expect
       .poll(async () => (await historyPage.visibleImageIds()).toSorted(), {
         timeout: 15000,
       })
-      .toEqual(expected.toSorted());
-    expect(reads).toHaveLength(1);
+      .toEqual(shown.toSorted());
+  };
+  const deleteBatch = async () => {
+    const deleted = (await historyPage.visibleImageIds()).slice(0, 3);
+    await historyPage.selectImages(3);
+    await historyPage.batchDelete(3);
+    await expectBackfill(deleted);
+  };
+  const deleteSingle = async () => {
+    const [deleted] = await historyPage.visibleImageIds();
+    await historyPage.deleteSingle(deleted);
+    await expectBackfill([deleted]);
+  };
+
+  await test.step('the first page shows the newest images', async () => {
+    await historyPage.useGridView();
+    await historyPage.goto();
+    await expectBackfill([]);
+    await expect(historyPage.loadMoreButton).toBeVisible();
+  });
+
+  await test.step('a batch delete of three brings in the next three', async () => {
+    await deleteBatch();
+    await expect(historyPage.gridCards).toHaveCount(PAGE_SIZE);
+  });
+
+  await test.step('a single delete brings in exactly the next one', async () => {
+    await deleteSingle();
+    await expect(historyPage.gridCards).toHaveCount(PAGE_SIZE);
+  });
+
+  await test.step('deleting past the remaining images only shrinks the list', async () => {
+    await deleteBatch();
+    await expect(historyPage.loadMoreButton).toBeHidden();
+    await deleteSingle();
+    await expect(historyPage.loadMoreButton).toBeHidden();
   });
 });
 
-test.describe('History table backfill after delete', () => {
-  let context: BrowserContext;
-  let page: Page;
-  let historyPage: HistoryPage;
-  let serverOrder: string[] = [];
+test('deleting from the first page of two refills one image with one request', async ({
+  signIn,
+}) => {
+  const loaded = PAGE_SIZE * 2;
+  const { historyPage, order } = await seed(signIn, 'bfpages', loaded + 1);
+  const { page } = historyPage;
+  await historyPage.useGridView();
+  await historyPage.goto();
+  await live(page, historyPage.loadMoreButton);
+  await expect(historyPage.gridCards).toHaveCount(PAGE_SIZE);
 
-  test.beforeAll(async ({ browser }) => {
-    const account = unique('bftable');
-    const api = await provisionUser(account);
-
-    for (let index = 1; index <= TOTAL_UPLOADS; index++) {
-      const name = `bftable-${String(index).padStart(2, '0')}.png`;
-      await api.content.uploadImage({ fileName: name });
-    }
-
-    serverOrder = await api.content.listHistoryIds(TOTAL_UPLOADS * 2);
-    expect(serverOrder).toHaveLength(TOTAL_UPLOADS);
-
-    context = await signInContext(browser, account);
-    page = await context.newPage();
-    historyPage = new HistoryPage(page);
-    await historyPage.useTableView();
+  await historyPage.loadMoreButton.click();
+  await expect(historyPage.gridCards).toHaveCount(loaded, {
+    timeout: 15000,
   });
 
-  test.afterAll(async () => {
-    await context?.close();
-  });
+  const reads = captureListingRequests(page, '/api/images/history');
+  const [deleted] = order;
+  await historyPage.deleteSingle(deleted);
 
-  test('row delete keeps remaining rows and backfills the next image', async () => {
-    await historyPage.goto();
-    await historyPage.tableRows
-      .locator('a[href^="/info/"]')
-      .first()
-      .waitFor({ state: 'visible' });
-
-    await expect(historyPage.tableRows).toHaveCount(PAGE_SIZE);
-    await expect
-      .poll(async () => historyPage.visibleTableImageIds(), { timeout: 15000 })
-      .toEqual(serverOrder.slice(0, PAGE_SIZE));
-
-    const visibleBefore = await historyPage.visibleTableImageIds();
-
-    const [deleted] = visibleBefore;
-    await historyPage.deleteTableRow(deleted);
-
-    await expect(historyPage.infoLink(deleted)).toHaveCount(0, {
+  await expect(historyPage.infoLink(deleted)).toHaveCount(0);
+  const expected = order.slice(1, loaded + 1);
+  await expect
+    .poll(async () => (await historyPage.visibleImageIds()).toSorted(), {
       timeout: 15000,
-    });
-    await expect(historyPage.tableRows).toHaveCount(PAGE_SIZE, {
-      timeout: 15000,
-    });
+    })
+    .toEqual(expected.toSorted());
+  expect(reads).toHaveLength(1);
+});
 
-    const expectedRows = visibleBefore.slice(1).concat(serverOrder[PAGE_SIZE]);
-    await expect
-      .poll(async () => historyPage.visibleTableImageIds(), { timeout: 15000 })
-      .toEqual(expectedRows);
+test('row delete keeps remaining rows and backfills the next image', async ({
+  signIn,
+}) => {
+  const { historyPage, order } = await seed(signIn, 'bftable', TOTAL_UPLOADS);
+  await historyPage.useTableView();
+  await historyPage.goto();
+  await historyPage.tableRows
+    .locator('a[href^="/info/"]')
+    .first()
+    .waitFor({ state: 'visible' });
+
+  await expect(historyPage.tableRows).toHaveCount(PAGE_SIZE);
+  await expect
+    .poll(async () => historyPage.visibleTableImageIds(), { timeout: 15000 })
+    .toEqual(order.slice(0, PAGE_SIZE));
+
+  const visibleBefore = await historyPage.visibleTableImageIds();
+
+  const [deleted] = visibleBefore;
+  await historyPage.deleteTableRow(deleted);
+
+  await expect(historyPage.infoLink(deleted)).toHaveCount(0, {
+    timeout: 15000,
   });
+  await expect(historyPage.tableRows).toHaveCount(PAGE_SIZE, {
+    timeout: 15000,
+  });
+
+  const expectedRows = visibleBefore.slice(1).concat(order[PAGE_SIZE]);
+  await expect
+    .poll(async () => historyPage.visibleTableImageIds(), { timeout: 15000 })
+    .toEqual(expectedRows);
 });

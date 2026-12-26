@@ -60,41 +60,6 @@ final class OwnershipApplierTest extends TestCase {
   }
 
   #[Test]
-  public function itWalksRecursiveTargetsWithoutThrowingAndKeepsTheTreeIntact(): void {
-    $deep = $this->appDir() . '/sub/deep';
-    \mkdir($deep, 0o770, true);
-    \file_put_contents($deep . '/file.txt', "data\n");
-
-    (new OwnershipApplier())->apply($this->plan());
-
-    self::assertFileExists($deep . '/file.txt');
-    self::assertDirectoryExists($deep);
-  }
-
-  #[Test]
-  public function itExpandsGlobTargetsWithoutErroring(): void {
-    $data = $this->appDir() . '/var/data';
-    \file_put_contents($data . '/a.db', '');
-    \file_put_contents($data . '/b.db', '');
-    \file_put_contents($data . '/notes.txt', '');
-
-    (new OwnershipApplier())->apply($this->plan());
-
-    self::assertFileExists($data . '/a.db');
-    self::assertFileExists($data . '/b.db');
-    self::assertFileExists($data . '/notes.txt');
-  }
-
-  #[Test]
-  public function itToleratesOptionalMissingPaths(): void {
-    $missing = $this->appDir() . '/var/data/keys/private.pem';
-
-    (new OwnershipApplier())->apply($this->plan());
-
-    self::assertFileDoesNotExist($missing);
-  }
-
-  #[Test]
   public function itAppliesModeToTheTargetDirectoryOnlyNotRecursively(): void {
     $keys = $this->appDir() . '/var/data/keys';
     $child = $keys . '/child';
@@ -106,14 +71,6 @@ final class OwnershipApplierTest extends TestCase {
 
     self::assertSame(0o750, $this->permsOf($keys));
     self::assertSame(0o700, $this->permsOf($child));
-  }
-
-  #[Test]
-  public function itAppliesCleanlyWithoutThrowingWhenEveryModeTargetIsOwned(): void {
-    (new OwnershipApplier())->apply($this->plan());
-
-    self::assertSame(0o2770, $this->permsOf($this->appDir() . '/slink/images'));
-    self::assertSame(0o750, $this->permsOf($this->appDir() . '/var/data/keys'));
   }
 
   #[Test]

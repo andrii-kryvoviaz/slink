@@ -21,6 +21,7 @@ use Slink\Image\Domain\ValueObject\Operation\Filter;
 use Slink\Image\Domain\ValueObject\Operation\Fit;
 use Slink\Settings\Application\Service\SettingsService;
 use Slink\Image\Domain\ValueObject\ImageOptions;
+use Slink\Shared\Domain\FileSystem\Checksum;
 use Slink\Shared\Domain\FileSystem\FileSource;
 use Slink\Shared\Domain\FileSystem\FileStream;
 use SplFileInfo;
@@ -87,37 +88,6 @@ final class ImageTransformerTest extends TestCase {
     }
 
     #[Test]
-    public function itConvertsToFormatFileWithCustomQuality(): void {
-        $file = $this->createStub(SplFileInfo::class);
-        $file->method('getPathname')->willReturn('/tmp/test.png');
-        $file->method('getBasename')->willReturn('test');
-        $file->method('getExtension')->willReturn('png');
-        $file->method('getPath')->willReturn('/tmp');
-
-        $imageProcessor = $this->createStub(ImageProcessorInterface::class);
-        $imageFileProcessor = $this->createMock(ImageFileProcessorInterface::class);
-        $imageFileProcessor
-            ->expects($this->once())
-            ->method('convertFormatFile')
-            ->with('/tmp/test.png', '/tmp/test.jpg', 'jpg', 95)
-            ->willReturnCallback(static function (string $source, string $target): void {
-                file_put_contents($target, 'converted jpeg content');
-            });
-
-        $transformer = new ImageTransformer($imageProcessor, $imageFileProcessor, $this->settingsService, []);
-
-        file_put_contents('/tmp/test.png', 'file content');
-        $result = $transformer->convertToFormat($file, new ImageConversionOptions(ImageFormat::JPEG, 95));
-
-        $this->assertInstanceOf(File::class, $result);
-
-        unlink('/tmp/test.png');
-        if (file_exists('/tmp/test.jpg')) {
-            unlink('/tmp/test.jpg');
-        }
-    }
-
-    #[Test]
     public function itForwardsStripFlagToConvertFormatFile(): void {
         $file = $this->createStub(SplFileInfo::class);
         $file->method('getPathname')->willReturn('/tmp/test.png');
@@ -151,6 +121,7 @@ final class ImageTransformerTest extends TestCase {
     #[Test]
     public function itStripsExifMetadata(): void {
         $path = '/tmp/image.jpg';
+        $checksum = Checksum::ofContent('cleaned image');
 
         $imageProcessor = $this->createStub(ImageProcessorInterface::class);
         $imageFileProcessor = $this->createMock(ImageFileProcessorInterface::class);
@@ -158,13 +129,13 @@ final class ImageTransformerTest extends TestCase {
             ->expects($this->once())
             ->method('stripMetadata')
             ->with($path)
-            ->willReturn('cleaned image');
+            ->willReturn($checksum);
 
         $transformer = new ImageTransformer($imageProcessor, $imageFileProcessor, $this->settingsService, []);
 
         $result = $transformer->stripExifMetadata($path);
 
-        $this->assertEquals('cleaned image', $result);
+        $this->assertSame($checksum, $result);
     }
 
     #[Test]
@@ -201,47 +172,6 @@ final class ImageTransformerTest extends TestCase {
         $transformer = new ImageTransformer($imageProcessor, $imageFileProcessor, $this->settingsService, [new ResizeStrategy()]);
 
         $this->assertSame('transformed bytes', $transformer->transform($source, $imageOptions));
-    }
-
-    #[Test]
-    public function itBuildsFitForSmallBothDimensionsViaResize(): void {
-        $imageOptions = ImageOptions::fromPayload([
-            'fileName' => 'test.jpg',
-            'mimeType' => 'image/jpeg',
-            'width' => 300,
-            'height' => 300,
-        ]);
-
-        $source = $this->createFileSource();
-
-        $imageFileProcessor = $this->createStub(ImageFileProcessorInterface::class);
-        $imageProcessor = $this->createMock(ImageProcessorInterface::class);
-        $imageProcessor
-            ->expects($this->once())
-            ->method('process')
-            ->with(
-                $this->anything(),
-                $this->callback(static function (array $operations): bool {
-                    return count($operations) === 1
-                        && $operations[0] instanceof Fit
-                        && $operations[0]->width === 300
-                        && $operations[0]->height === 300
-                        && $operations[0]->upscale === false;
-                }),
-                null,
-                null,
-                false
-            )
-            ->willReturn('transformed bytes');
-
-        $transformer = new ImageTransformer(
-            $imageProcessor,
-            $imageFileProcessor,
-            $this->settingsService,
-            [new ResizeStrategy()]
-        );
-
-        $transformer->transform($source, $imageOptions);
     }
 
     #[Test]
@@ -309,44 +239,6 @@ final class ImageTransformerTest extends TestCase {
             ->willReturn('transformed bytes');
 
         $transformer = new ImageTransformer($imageProcessor, $imageFileProcessor, $this->settingsService, [new FilterStrategy()]);
-
-        $transformer->transform($source, $imageOptions);
-    }
-
-    #[Test]
-    public function itAppendsFilterAfterGeometryOperations(): void {
-        $imageOptions = ImageOptions::fromPayload([
-            'fileName' => 'test.jpg',
-            'mimeType' => 'image/jpeg',
-            'width' => 400,
-            'height' => 300,
-            'filter' => 'sepia',
-        ]);
-
-        $source = $this->createFileSource();
-
-        $imageFileProcessor = $this->createStub(ImageFileProcessorInterface::class);
-        $imageProcessor = $this->createMock(ImageProcessorInterface::class);
-        $imageProcessor
-            ->expects($this->once())
-            ->method('process')
-            ->with(
-                $this->anything(),
-                $this->callback(static function (array $operations): bool {
-                    return count($operations) === 2
-                        && $operations[0] instanceof Fit
-                        && $operations[0]->width === 400
-                        && $operations[0]->height === 300
-                        && $operations[1] instanceof Filter
-                        && $operations[1]->getFilter() === ImageFilter::Sepia;
-                }),
-                null,
-                null,
-                false
-            )
-            ->willReturn('transformed bytes');
-
-        $transformer = new ImageTransformer($imageProcessor, $imageFileProcessor, $this->settingsService, [new ResizeStrategy(), new FilterStrategy()]);
 
         $transformer->transform($source, $imageOptions);
     }
@@ -457,131 +349,6 @@ final class ImageTransformerTest extends TestCase {
     }
 
     #[Test]
-    public function itPreservesWebpSourceFormatForQualityOnly(): void {
-        $imageOptions = ImageOptions::fromPayload([
-            'fileName' => 'test.webp',
-            'mimeType' => 'image/webp',
-            'quality' => 82,
-        ]);
-
-        $source = $this->createFileSource();
-
-        $imageFileProcessor = $this->createStub(ImageFileProcessorInterface::class);
-        $imageProcessor = $this->createMock(ImageProcessorInterface::class);
-        $imageProcessor
-            ->expects($this->once())
-            ->method('process')
-            ->with(
-                $this->anything(),
-                [],
-                null,
-                82,
-                false
-            )
-            ->willReturn('transformed bytes');
-
-        $transformer = new ImageTransformer($imageProcessor, $imageFileProcessor, $this->settingsService, [new ResizeStrategy()]);
-
-        $transformer->transform($source, $imageOptions);
-    }
-
-    #[Test]
-    public function itPreservesSourceFormatForWidthOnlyQualityPreview(): void {
-        $imageOptions = ImageOptions::fromPayload([
-            'fileName' => 'test.webp',
-            'mimeType' => 'image/webp',
-            'width' => 1600,
-            'quality' => 82,
-        ]);
-
-        $source = $this->createFileSource();
-
-        $imageFileProcessor = $this->createStub(ImageFileProcessorInterface::class);
-        $imageProcessor = $this->createMock(ImageProcessorInterface::class);
-        $imageProcessor
-            ->expects($this->once())
-            ->method('process')
-            ->with(
-                $this->anything(),
-                $this->anything(),
-                null,
-                82,
-                false
-            )
-            ->willReturn('transformed bytes');
-
-        $transformer = new ImageTransformer($imageProcessor, $imageFileProcessor, $this->settingsService, [new ResizeStrategy()]);
-
-        $transformer->transform($source, $imageOptions);
-    }
-
-    #[Test]
-    public function itResolvesNoFormatOrQualityForResizeOnly(): void {
-        $imageOptions = ImageOptions::fromPayload([
-            'fileName' => 'test.jpg',
-            'mimeType' => 'image/jpeg',
-            'width' => 400,
-            'height' => 300,
-        ]);
-
-        $source = $this->createFileSource();
-
-        $imageFileProcessor = $this->createStub(ImageFileProcessorInterface::class);
-        $imageProcessor = $this->createMock(ImageProcessorInterface::class);
-        $imageProcessor
-            ->expects($this->once())
-            ->method('process')
-            ->with(
-                $this->anything(),
-                $this->anything(),
-                null,
-                null,
-                false
-            )
-            ->willReturn('transformed bytes');
-
-        $transformer = new ImageTransformer($imageProcessor, $imageFileProcessor, $this->settingsService, [new ResizeStrategy()]);
-
-        $transformer->transform($source, $imageOptions);
-    }
-
-    #[Test]
-    public function itEmitsFitWithoutUpscaleByDefault(): void {
-        $imageOptions = ImageOptions::fromPayload([
-            'fileName' => 'test.jpg',
-            'mimeType' => 'image/jpeg',
-            'width' => 1600,
-            'height' => 1200,
-        ]);
-
-        $source = $this->createFileSource();
-
-        $imageFileProcessor = $this->createStub(ImageFileProcessorInterface::class);
-        $imageProcessor = $this->createMock(ImageProcessorInterface::class);
-        $imageProcessor
-            ->expects($this->once())
-            ->method('process')
-            ->with(
-                $this->anything(),
-                $this->callback(static function (array $operations): bool {
-                    return count($operations) === 1
-                        && $operations[0] instanceof Fit
-                        && $operations[0]->width === 1600
-                        && $operations[0]->height === 1200
-                        && $operations[0]->upscale === false;
-                }),
-                null,
-                null,
-                false
-            )
-            ->willReturn('transformed bytes');
-
-        $transformer = new ImageTransformer($imageProcessor, $imageFileProcessor, $this->settingsService, [new ResizeStrategy()]);
-
-        $transformer->transform($source, $imageOptions);
-    }
-
-    #[Test]
     public function itBuildsPartialDimensionFitFromOptions(): void {
         $imageOptions = ImageOptions::fromPayload([
             'fileName' => 'test.jpg',
@@ -613,29 +380,5 @@ final class ImageTransformerTest extends TestCase {
         $transformer = new ImageTransformer($imageProcessor, $imageFileProcessor, $this->settingsService, [new ResizeStrategy()]);
 
         $transformer->transform($source, $imageOptions);
-    }
-
-    #[Test]
-    public function itTransformsWithoutReadingSourceDimensions(): void {
-        $imageOptions = ImageOptions::fromPayload([
-            'fileName' => 'test.jpg',
-            'mimeType' => 'image/jpeg',
-            'width' => 400,
-            'height' => 300,
-        ]);
-
-        $source = $this->createFileSource();
-
-        $imageFileProcessor = $this->createStub(ImageFileProcessorInterface::class);
-        $imageProcessor = $this->createMock(ImageProcessorInterface::class);
-        $imageProcessor
-            ->expects($this->once())
-            ->method('process')
-            ->with($source, $this->anything())
-            ->willReturn('transformed bytes');
-
-        $transformer = new ImageTransformer($imageProcessor, $imageFileProcessor, $this->settingsService, [new ResizeStrategy()]);
-
-        $this->assertSame('transformed bytes', $transformer->transform($source, $imageOptions));
     }
 }

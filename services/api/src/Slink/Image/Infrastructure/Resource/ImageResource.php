@@ -56,7 +56,7 @@ final class ImageResource implements ResourceInterface, CursorAwareInterface {
   /**
    * @var array{
    *   fileName: string,
-   *   description: string,
+   *   caption: string,
    *   alt: string,
    *   isPublic: bool,
    *   createdAt: DateTime,
@@ -67,7 +67,7 @@ final class ImageResource implements ResourceInterface, CursorAwareInterface {
   public array $attributes {
     get => [
       'fileName' => $this->image->getAttributes()->getFileName(),
-      'description' => $this->image->getAttributes()->getDescription(),
+      'caption' => $this->image->getAttributes()->getDescription(),
       'alt' => $this->image->getAttributes()->getAlt(),
       'isPublic' => $this->image->getAttributes()->isPublic(),
       'createdAt' => $this->image->getAttributes()->getCreatedAt(),

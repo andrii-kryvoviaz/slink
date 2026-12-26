@@ -10,10 +10,6 @@ enum BrandingLogoFormat: string {
   case Svg = 'image/svg+xml';
   case Png = 'image/png';
 
-  public static function isSvgMimeType(string $mimeType): bool {
-    return self::tryFrom($mimeType) === self::Svg;
-  }
-
   public static function fromUploadedMimeType(?string $mimeType): self {
     if ($mimeType === self::Svg->value) {
       return self::Svg;

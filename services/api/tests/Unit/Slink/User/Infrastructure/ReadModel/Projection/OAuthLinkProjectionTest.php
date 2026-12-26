@@ -21,10 +21,11 @@ final class OAuthLinkProjectionTest extends TestCase {
 
   #[Test]
   public function itCreatesViewOnAccountLinked(): void {
-    $repository = $this->createMock(OAuthLinkRepositoryInterface::class);
-    $repository->expects($this->once())
-      ->method('save')
-      ->with($this->isInstanceOf(OAuthLinkView::class));
+    $saved = [];
+    $repository = $this->createStub(OAuthLinkRepositoryInterface::class);
+    $repository->method('save')->willReturnCallback(function (OAuthLinkView $link) use (&$saved): void {
+      $saved[] = $link->toPayload();
+    });
 
     $projection = new OAuthLinkProjection($repository);
 
@@ -38,6 +39,15 @@ final class OAuthLinkProjectionTest extends TestCase {
     );
 
     $projection->handleOAuthAccountWasLinked($event);
+
+    $this->assertSame([[
+      'id' => $event->linkId->toString(),
+      'userId' => $event->userId->toString(),
+      'providerSlug' => 'google',
+      'providerUserId' => 'google-sub-123',
+      'providerEmail' => 'user@example.com',
+      'linkedAt' => $event->linkedAt->toString(),
+    ]], $saved);
   }
 
   #[Test]

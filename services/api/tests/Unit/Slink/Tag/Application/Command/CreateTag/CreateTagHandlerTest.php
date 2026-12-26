@@ -96,31 +96,6 @@ final class CreateTagHandlerTest extends TestCase {
   }
 
   #[Test]
-  public function itHandlesTagNameCorrectly(): void {
-    $tagStore = $this->createStub(TagStoreRepositoryInterface::class);
-    $duplicateSpec = $this->createMock(TagDuplicateSpecificationInterface::class);
-
-    $duplicateSpec->expects($this->once())
-      ->method('ensureUnique')
-      ->with(
-        $this->callback(function (TagName $name) {
-          return $name->getValue() === 'special-chars_123';
-        }),
-        $this->isInstanceOf(ID::class),
-        $this->isNull()
-      );
-
-    $tagStore->method('store');
-
-    $handler = $this->handler($tagStore, $duplicateSpec);
-    $command = new CreateTagCommand('special-chars_123');
-
-    $tagId = $handler($command, 'user-special');
-
-    $this->assertInstanceOf(ID::class, $tagId);
-  }
-
-  #[Test]
   public function itHandlesUserIdCorrectly(): void {
     $tagStore = $this->createStub(TagStoreRepositoryInterface::class);
     $duplicateSpec = $this->createMock(TagDuplicateSpecificationInterface::class);

@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Unit\UI\Http\Rest\Response;
 
-use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use Slink\Shared\Application\Http\CachePolicy;
 use Slink\Shared\Application\Http\Item;
@@ -16,51 +16,41 @@ use UI\Http\Rest\Response\ContentResponse;
 final class ContentResponseTest extends TestCase {
   
   /**
-   * @param mixed $content
-   * @param string $contentType
-   * @param class-string<\Throwable>|null $expectedException
-   * @param int $status
-   * @return void
    * @throws NotFoundException
    */
-  #[DataProvider('providePayloads')]
-  public function testFileMethod(mixed $content, string $contentType, ?string $expectedException = null, int $status = Response::HTTP_OK): void {
-    if ($expectedException) {
-      $this->expectException($expectedException);
-    }
-    
-    $payload = Item::fromContent($content, $contentType);
-    $response = ContentResponse::file($payload, $status);
-    
-    $this->assertEquals($status, $response->getStatusCode());
-    $this->assertEquals($payload->resource, $response->getContent());
-    $this->assertEquals($contentType, $response->headers->get('Content-Type'));
+  #[Test]
+  #[TestWith(['', 'application/json', Response::HTTP_OK])]
+  #[TestWith(['binary data', 'image/png', Response::HTTP_PARTIAL_CONTENT])]
+  public function fileCarriesContentTypeAndStatus(string $content, string $contentType, int $status): void {
+    $response = ContentResponse::file(Item::fromContent($content, $contentType), $status);
+
+    $this->assertSame($status, $response->getStatusCode());
+    $this->assertSame($content, $response->getContent());
+    $this->assertSame($contentType, $response->headers->get('Content-Type'));
+  }
+
+  #[Test]
+  public function fileRejectsAResourceThatIsNotAString(): void {
+    $this->expectException(\InvalidArgumentException::class);
+
+    ContentResponse::file(Item::fromPayload('type', ['a' => 'b']));
   }
   
-  /**
-   * @return array<string, mixed>
-   */
-  public static function providePayloads(): array {
-    return [
-      'null' => [
-        'content' => null,
-        'contentType' => 'application/json',
-        'expectedException' => \TypeError::class
-      ],
-      'type-error' => [
-        'content' => 123,
-        'contentType' => 'application/json',
-        'expectedException' => \TypeError::class
-      ],
-      'empty string' => [
-        'content' => '',
-        'contentType' => 'application/json',
-      ],
-      'image/png' => [
-        'content' => 'binary data',
-        'contentType' => 'image/png',
-      ],
-    ];
+  #[Test]
+  public function svgResponseCarriesContentSecurityPolicy(): void {
+    $response = ContentResponse::file(Item::fromContent('<svg/>', 'image/svg+xml'));
+
+    $this->assertSame(
+      "default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:; sandbox",
+      $response->headers->get('Content-Security-Policy'),
+    );
+  }
+
+  #[Test]
+  public function rasterResponseCarriesNoContentSecurityPolicy(): void {
+    $response = ContentResponse::file(Item::fromContent('bytes', 'image/png'));
+
+    $this->assertFalse($response->headers->has('Content-Security-Policy'));
   }
 
   #[Test]

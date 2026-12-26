@@ -15,7 +15,6 @@ final readonly class GetImageContentQuery implements QueryInterface {
   public function __construct(
     private ?int $width = null,
     private ?int $height = null,
-    private ?int $quality = null,
     private bool $crop = false,
     private ?string $format = null,
     #[Assert\Choice(callback: [ImageFilter::class, 'values'], message: 'Invalid filter.')]
@@ -32,10 +31,6 @@ final readonly class GetImageContentQuery implements QueryInterface {
 
   public function getHeight(): ?int {
     return $this->height;
-  }
-
-  public function getQuality(): ?int {
-    return $this->quality;
   }
 
   public function isCropped(): bool {
@@ -66,7 +61,6 @@ final readonly class GetImageContentQuery implements QueryInterface {
     return new self(
       $this->width,
       $this->height,
-      $this->quality,
       $this->crop,
       $this->format,
       $this->filter,
@@ -80,7 +74,6 @@ final readonly class GetImageContentQuery implements QueryInterface {
     return new self(
       $this->width,
       $this->height,
-      $this->quality,
       $this->crop,
       $format,
       $this->filter,
@@ -94,7 +87,6 @@ final readonly class GetImageContentQuery implements QueryInterface {
     return new self(
       $this->width,
       $this->height,
-      $this->quality,
       $this->crop,
       $this->format,
       $this->filter,
@@ -111,7 +103,6 @@ final readonly class GetImageContentQuery implements QueryInterface {
     return [
       'width' => $this->width,
       'height' => $this->height,
-      'quality' => $this->quality,
       'crop' => $this->crop,
       'filter' => $this->filter,
     ];

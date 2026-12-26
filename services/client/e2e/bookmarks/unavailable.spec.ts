@@ -4,7 +4,6 @@ import { expect, test } from '../fixtures/auth.fixture';
 import { unique } from '../helpers/accounts';
 import { captureListingRequests } from '../helpers/listingRequests';
 import { provisionUser } from '../helpers/provisioning';
-import { signInContext } from '../helpers/session';
 import { beforeMount, inert, initial, live } from '../helpers/ssr';
 import { BookmarksPage } from '../pages/BookmarksPage';
 import { openers } from '../pages/MediaFeedPage';
@@ -28,7 +27,7 @@ const savedBadge = (scope: Locator) =>
 
 test.describe('Bookmarks saved date', () => {
   test('keeps the bookmark date and image date on page two without reloading', async ({
-    browser,
+    signIn,
     actor,
   }) => {
     const viewer = unique('saved');
@@ -42,8 +41,7 @@ test.describe('Bookmarks saved date', () => {
       );
     }
 
-    await using context = await signInContext(browser, viewer);
-    const page = await context.newPage();
+    const page = await signIn(viewer);
     const bookmarksPage = new BookmarksPage(page);
     await initial(page, '/bookmarks');
     await expect(bookmarksPage.feedItems).toHaveCount(limits.page);
@@ -201,7 +199,7 @@ test.describe('Bookmarks unavailable placeholder', () => {
   });
 
   test('the viewer skips a full page of unavailable bookmarks', async ({
-    browser,
+    signIn,
     actor,
   }) => {
     const owner = await actor('owner');
@@ -218,8 +216,7 @@ test.describe('Bookmarks unavailable placeholder', () => {
     await owner.content.setMediaVisibility(hidden, false);
     for (let i = 0; i < limits.page; i++) await bookmark();
 
-    await using context = await signInContext(browser, account);
-    const page = await context.newPage();
+    const page = await signIn(account);
     const feed = new BookmarksPage(page);
     await initial(page, '/bookmarks');
     await expect(feed.feedItems).toHaveCount(limits.page);

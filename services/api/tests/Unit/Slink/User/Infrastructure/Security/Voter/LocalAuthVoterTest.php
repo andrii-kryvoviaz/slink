@@ -8,13 +8,13 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
-use Slink\Settings\Domain\Provider\ConfigurationProviderInterface;
 use Slink\User\Infrastructure\Security\Voter\LocalAuthVoter;
 use Symfony\Component\Security\Core\Authentication\Token\NullToken;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
 use Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken;
 use Symfony\Component\Security\Core\Authorization\Voter\VoterInterface;
 use Symfony\Component\Security\Core\User\InMemoryUser;
+use Tests\Support\MemoryProvider;
 
 #[Group('sc-1186')]
 final class LocalAuthVoterTest extends TestCase {
@@ -25,11 +25,6 @@ final class LocalAuthVoterTest extends TestCase {
     yield 'anonymous caller' => [new NullToken()];
     yield 'signed-in user' => [self::tokenWithRoles(['ROLE_USER'])];
     yield 'signed-in admin' => [self::tokenWithRoles(['ROLE_USER', 'ROLE_ADMIN'])];
-  }
-
-  #[Test]
-  public function itNamesTheAttribute(): void {
-    self::assertSame('LOCAL_AUTH_ENABLED', LocalAuthVoter::LOCAL_AUTH_ENABLED);
   }
 
   #[Test]
@@ -72,13 +67,8 @@ final class LocalAuthVoterTest extends TestCase {
     self::assertSame(VoterInterface::ACCESS_ABSTAIN, $disabled->vote($token, null, ['GUEST_UPLOAD_ALLOWED']));
   }
 
-  private function configurationWith(?bool $localAuthEnabled): ConfigurationProviderInterface {
-    $configuration = $this->createStub(ConfigurationProviderInterface::class);
-    $configuration->method('get')->willReturnMap([
-      ['user.localAuthEnabled', $localAuthEnabled],
-    ]);
-
-    return $configuration;
+  private function configurationWith(?bool $localAuthEnabled): MemoryProvider {
+    return new MemoryProvider(['user.localAuthEnabled' => $localAuthEnabled]);
   }
 
   /**

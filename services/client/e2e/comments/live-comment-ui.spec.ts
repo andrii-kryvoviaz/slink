@@ -17,6 +17,7 @@ function subscription(page: Page, imageId: string) {
 
 test.describe('Live comment UI', () => {
   test('a rejected submission from the previous image cannot report an error or clear the active draft', async ({
+    hold,
     api,
     page,
     explorePage,
@@ -24,101 +25,84 @@ test.describe('Live comment UI', () => {
     const first = await api.content.uploadImage({ isPublic: true });
     const second = await api.content.uploadImage({ isPublic: true });
     const { displayName } = (await api.users.getMe()).data;
-    const held = Promise.withResolvers<void>();
     const path = `/api/image/${first}/comments`;
+    const submission = await hold((url) => url.pathname === path, 'POST');
+    await page.goto(
+      `/explore?search=${encodeURIComponent(displayName)}&searchBy=user&post=${first}`,
+    );
+    const old = new CommentSection(page, first);
+    await old.waitForLoaded();
+    await old.input.fill('Pending comment');
+    await old.input.press('Control+Enter');
+    await submission.started;
+    await explorePage.closeViewer();
+    await openers(explorePage.cardFor(second)).click();
+    expect(explorePage.currentPost()).toBe(second);
+    const current = new CommentSection(page, second);
+    await current.waitForLoaded();
+    await current.input.fill('Keep this draft');
+    await page.evaluate(() => {
+      const trace = document.createElement('output');
+      trace.id = 'comment-feedback';
+      trace.hidden = true;
+      trace.dataset.seen = 'false';
+      document.body.appendChild(trace);
+      const observer = new MutationObserver(() => {
+        if (trace.dataset.seen === 'true') return;
+        if (
+          document.querySelector(
+            '[data-sonner-toast]:not([data-removed="true"])',
+          )
+        )
+          trace.dataset.seen = 'true';
+      });
+      observer.observe(document.body, {
+        childList: true,
+        subtree: true,
+        attributes: true,
+      });
+    });
+    const completed = page.waitForResponse(
+      (response) =>
+        new URL(response.url()).pathname === path &&
+        response.request().method() === 'POST',
+    );
+    submission.release((route) =>
+      route.fulfill({
+        status: 503,
+        json: { message: 'Previous image failure' },
+      }),
+    );
+    await (await completed).finished();
+    await current.input.press('End');
+    await page.evaluate(
+      () =>
+        new Promise<void>((resolve) => requestAnimationFrame(() => resolve())),
+    );
+    await expect(current.input).toHaveValue('Keep this draft');
+    await expect(page.locator('#comment-feedback')).toHaveAttribute(
+      'data-seen',
+      'false',
+    );
+    await expect(
+      page.locator('[data-sonner-toast]:not([data-removed="true"])'),
+    ).toHaveCount(0);
     await page.route(
-      (url) => url.pathname === path,
-      async (route) => {
+      (url) => url.pathname === `/api/image/${second}/comments`,
+      (route) => {
         if (route.request().method() !== 'POST') return route.continue();
-        await held.promise;
-        await route.fulfill({
+        return route.fulfill({
           status: 503,
-          json: { message: 'Previous image failure' },
+          json: { message: 'Current image failure' },
         });
       },
     );
-    try {
-      await page.goto(
-        `/explore?search=${encodeURIComponent(displayName)}&searchBy=user&post=${first}`,
-      );
-      const old = new CommentSection(page, first);
-      await old.waitForLoaded();
-      await old.input.fill('Pending comment');
-      const submitted = page.waitForRequest(
-        (request) =>
-          new URL(request.url()).pathname === path &&
-          request.method() === 'POST',
-      );
-      await old.input.press('Control+Enter');
-      await submitted;
-      await explorePage.closeViewer();
-      await openers(explorePage.cardFor(second)).click();
-      expect(explorePage.currentPost()).toBe(second);
-      const current = new CommentSection(page, second);
-      await current.waitForLoaded();
-      await current.input.fill('Keep this draft');
-      await page.evaluate(() => {
-        const trace = document.createElement('output');
-        trace.id = 'comment-feedback';
-        trace.hidden = true;
-        trace.dataset.seen = 'false';
-        document.body.appendChild(trace);
-        const observer = new MutationObserver(() => {
-          if (trace.dataset.seen === 'true') return;
-          if (
-            document.querySelector(
-              '[data-sonner-toast]:not([data-removed="true"])',
-            )
-          )
-            trace.dataset.seen = 'true';
-        });
-        observer.observe(document.body, {
-          childList: true,
-          subtree: true,
-          attributes: true,
-        });
-      });
-      const completed = page.waitForResponse(
-        (response) =>
-          new URL(response.url()).pathname === path &&
-          response.request().method() === 'POST',
-      );
-      held.resolve();
-      await (await completed).finished();
-      await current.input.press('End');
-      await page.evaluate(
-        () =>
-          new Promise<void>((resolve) =>
-            requestAnimationFrame(() => resolve()),
-          ),
-      );
-      await expect(current.input).toHaveValue('Keep this draft');
-      await expect(page.locator('#comment-feedback')).toHaveAttribute(
-        'data-seen',
-        'false',
-      );
-      await expect(
-        page.locator('[data-sonner-toast]:not([data-removed="true"])'),
-      ).toHaveCount(0);
-      await page.route(
-        (url) => url.pathname === `/api/image/${second}/comments`,
-        (route) => {
-          if (route.request().method() !== 'POST') return route.continue();
-          return route.fulfill({
-            status: 503,
-            json: { message: 'Current image failure' },
-          });
-        },
-      );
-      const failed = await current.post('Keep this draft');
-      await failed.finished();
-      await expect(
-        page.locator('[data-sonner-toast]:not([data-removed="true"])'),
-      ).toBeVisible();
-      await expect(current.input).toHaveValue('Keep this draft');
-    } finally {
-      held.resolve();
-    }
+    const failed = await current.post('Keep this draft');
+    await failed.finished();
+    await expect(
+      page.locator('[data-sonner-toast]:not([data-removed="true"])'),
+    ).toBeVisible();
+    await expect(current.input).toHaveValue('Keep this draft');
   });
 
   test('recovers from a malformed comment listing without claiming the list is empty', async ({
@@ -181,14 +165,14 @@ test.describe('Live comment UI', () => {
 
     await page.goto(`/explore?post=${imageId}`);
     const comments = new CommentSection(page, imageId);
-    await expect(comments.row(first.content)).toBeVisible();
+    await expect(comments.row(first.text)).toBeVisible();
     await comments.root.getByRole('button', { name: '1 more comment' }).click();
     const retry = comments.root.getByRole('button', { name: 'Refresh' });
     await expect(retry).toBeVisible();
-    await expect(comments.row(first.content)).toBeVisible();
+    await expect(comments.row(first.text)).toBeVisible();
     await retry.click();
-    await expect(comments.row(second.content)).toBeVisible();
-    await expect(comments.row(first.content)).toBeVisible();
+    await expect(comments.row(second.text)).toBeVisible();
+    await expect(comments.row(first.text)).toBeVisible();
     await expect(retry).toHaveCount(0);
   });
 
@@ -207,15 +191,14 @@ test.describe('Live comment UI', () => {
     const events = [
       {
         event: 'comment_edited',
-        comment: { ...comment, editable: null, displayContent: 'Invalid edit' },
+        comment: { ...comment, editable: null, text: 'Invalid edit' },
       },
       {
         event: 'comment_created',
         comment: {
           ...comment,
           id: crypto.randomUUID(),
-          content: marker,
-          displayContent: marker,
+          text: marker,
         },
       },
     ];
@@ -240,6 +223,7 @@ test.describe('Live comment UI', () => {
   });
 
   test('receives live comments after closing during the first load and reopening', async ({
+    hold,
     actor,
     explorePage,
     page,
@@ -251,32 +235,18 @@ test.describe('Live comment UI', () => {
     await owner.content.createComment(imageId, 'Original comment');
     const path = `/api/image/${imageId}/comments`;
     const comments = new CommentSection(page, imageId);
-    const release = Promise.withResolvers<void>();
-    await page.route(
-      (url) => url.pathname === path,
-      async (route) => {
-        await release.promise;
-        await route.continue();
-      },
-      { times: 1 },
-    );
+    const listing = await hold((url) => url.pathname === path, 'GET');
 
-    const loading = page.waitForRequest(
-      (request) => new URL(request.url()).pathname === path,
+    await page.goto(
+      `/explore?search=${encodeURIComponent(displayName)}&searchBy=user&post=${imageId}`,
     );
-    try {
-      await page.goto(
-        `/explore?search=${encodeURIComponent(displayName)}&searchBy=user&post=${imageId}`,
-      );
-      await loading;
-      await explorePage.closeViewer();
-      await expect(comments.root).toHaveCount(0);
-    } finally {
-      release.resolve();
-    }
+    const loading = await listing.started;
+    await explorePage.closeViewer();
+    await expect(comments.root).toHaveCount(0);
+    listing.release();
 
     const subscribed = subscription(page, imageId);
-    const first = await (await loading).response();
+    const first = await loading.request().response();
     expect(first?.ok()).toBe(true);
     await first?.finished();
     await openers(explorePage.cardFor(imageId)).click();

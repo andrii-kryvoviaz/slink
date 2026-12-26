@@ -12,11 +12,6 @@ use Tests\Integration\Http\HttpTestCase;
 final class UploadSuccessTest extends HttpTestCase {
   private string $ownerToken = '';
 
-  private function bootOwner(): void {
-    $this->createUser('upload-owner@local.test', 'uploadowner', self::PASSWORD);
-    $this->ownerToken = $this->login('uploadowner', self::PASSWORD);
-  }
-
   /**
    * @return array<string, mixed>
    */
@@ -67,7 +62,7 @@ final class UploadSuccessTest extends HttpTestCase {
 
   #[Test]
   public function ownerUploadReturnsCreatedWithIdAndExposesDetail(): void {
-    $this->bootOwner();
+    $this->ownerToken = $this->actor('owner');
 
     $this->client->request(
       'POST',
@@ -93,24 +88,11 @@ final class UploadSuccessTest extends HttpTestCase {
   }
 
   #[Test]
-  public function ownerUploadWithIsPublicStoresPublicImage(): void {
-    $this->bootOwner();
-
-    $imageId = $this->uploadImage($this->ownerToken, true);
-    self::assertNotSame('', $imageId);
-
-    $detail = $this->getImageDetail($this->ownerToken, $imageId);
-
-    self::assertSame($imageId, $detail['id'] ?? null);
-    self::assertTrue($detail['isPublic'] ?? null);
-  }
-
-  #[Test]
   #[Group('sc-994')]
   #[DataProvider('falseSpellingProvider')]
   public function ownerUploadWithFalseIsPublicSpellingStoresPrivateImage(string $isPublic): void {
     $this->setAccessSettings(['allowUnauthenticatedAccess' => true]);
-    $this->bootOwner();
+    $this->ownerToken = $this->actor('owner');
 
     $imageId = $this->uploadWithVisibility($isPublic);
 
@@ -123,7 +105,7 @@ final class UploadSuccessTest extends HttpTestCase {
   #[DataProvider('trueSpellingProvider')]
   public function ownerUploadWithTrueIsPublicSpellingStoresPublicImage(string $isPublic): void {
     $this->setAccessSettings(['allowUnauthenticatedAccess' => true]);
-    $this->bootOwner();
+    $this->ownerToken = $this->actor('owner');
 
     $imageId = $this->uploadWithVisibility($isPublic);
 

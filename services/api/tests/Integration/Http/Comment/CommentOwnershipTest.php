@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Integration\Http\Comment;
 
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\TestWith;
 use Tests\Integration\Http\HttpTestCase;
 
 final class CommentOwnershipTest extends HttpTestCase {
@@ -14,22 +15,18 @@ final class CommentOwnershipTest extends HttpTestCase {
 
   private function bootActors(): void {
     $this->setAccessSettings([]);
-    $this->createUser('owner@local.test', 'owneruser', self::PASSWORD);
-    $this->createUser('author@local.test', 'authoruser', self::PASSWORD);
-    $this->createUser('nonowner@local.test', 'nonowneruser', self::PASSWORD);
-
-    $this->ownerToken = $this->login('owneruser', self::PASSWORD);
-    $this->authorToken = $this->login('authoruser', self::PASSWORD);
-    $this->nonOwnerToken = $this->login('nonowneruser', self::PASSWORD);
+    $this->ownerToken = $this->actor('owner');
+    $this->authorToken = $this->actor('author');
+    $this->nonOwnerToken = $this->actor('nonOwner');
   }
 
-  private function editComment(string $token, string $commentId): int {
+  private function editComment(string $token, string $commentId, string $content = 'edited content'): int {
     return $this->apiRequest(
       'PATCH',
       \sprintf('/api/comment/%s', $commentId),
       $token,
       ['CONTENT_TYPE' => 'application/json'],
-      \json_encode(['content' => 'edited content'], JSON_THROW_ON_ERROR),
+      \json_encode(['content' => $content], JSON_THROW_ON_ERROR),
     );
   }
 
@@ -58,6 +55,7 @@ final class CommentOwnershipTest extends HttpTestCase {
 
     self::assertCount(1, $comments);
     self::assertTrue($comments[0]['isDeleted']);
+    self::assertSame('[deleted]', $comments[0]['text']);
   }
 
   #[Test]
@@ -72,5 +70,19 @@ final class CommentOwnershipTest extends HttpTestCase {
 
     self::assertCount(1, $comments);
     self::assertFalse($comments[0]['isDeleted']);
+  }
+
+  #[Test]
+  #[TestWith(['"'], 'quotes')]
+  #[TestWith(['&'], 'ampersands')]
+  public function authorEditsAndDeletesACommentFullOfSpecialCharacters(string $character): void {
+    $this->bootActors();
+    $imageId = $this->uploadImage($this->ownerToken, true);
+    $commentId = $this->postComment($this->authorToken, $imageId, \str_repeat($character, 2000));
+
+    self::assertSame(\str_repeat($character, 2000), $this->fetchComments($imageId, $this->authorToken)[0]['text']);
+    self::assertSame(204, $this->editComment($this->authorToken, $commentId, \str_repeat($character, 1999)), (string) $this->client->getResponse()->getContent());
+    self::assertSame(\str_repeat($character, 1999), $this->fetchComments($imageId, $this->authorToken)[0]['text']);
+    self::assertSame(204, $this->deleteComment($this->authorToken, $commentId));
   }
 }

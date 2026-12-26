@@ -91,17 +91,6 @@ final class LocalAuthLockoutBootTest extends HttpTestCase {
   }
 
   #[Test]
-  public function itKeepsTheInfoResultWhenTheEnvDefaultTurnsLocalAuthOffButAProviderIsEnabled(): void {
-    $this->useEnv([self::ENV_DEFAULT => 'false']);
-    $this->createProvider(enabled: true);
-
-    $this->assertEffectiveLocalAuth(false);
-    self::assertSame(1, $this->enabledProviderCount());
-
-    self::assertSame(BootStatus::Info, $this->runAccessStep()->status);
-  }
-
-  #[Test]
   public function itKeepsTheInfoResultWhenLocalAuthIsOnAndNoProviderExists(): void {
     $this->useEnv([self::ENV_DEFAULT => 'true']);
     $this->saveAccessConfiguration(localAuthEnabled: true);

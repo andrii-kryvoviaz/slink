@@ -11,8 +11,8 @@ use Slink\Image\Application\Command\BatchImages\BatchImagesCommand;
 use Slink\Image\Application\Command\BatchImages\Operation\UpdateVisibilityOperation;
 use Slink\Image\Domain\Image;
 use Slink\Image\Domain\ValueObject\ImageAttributes;
-use Slink\Settings\Domain\Provider\ConfigurationProviderInterface;
 use Slink\Shared\Domain\ValueObject\ID;
+use Tests\Support\MemoryProvider;
 
 final class UpdateVisibilityOperationTest extends TestCase {
   private const USER_ID = '123e4567-e89b-12d3-a456-426614174000';
@@ -23,7 +23,7 @@ final class UpdateVisibilityOperationTest extends TestCase {
   #[Test]
   public function itSupportsCommandWithIsPublic(): void {
     $command = new BatchImagesCommand([], isPublic: true);
-    $configProvider = $this->createStub(ConfigurationProviderInterface::class);
+    $configProvider = new MemoryProvider();
 
     $operation = new UpdateVisibilityOperation($configProvider);
 
@@ -36,7 +36,7 @@ final class UpdateVisibilityOperationTest extends TestCase {
   #[Test]
   public function itDoesNotSupportCommandWithoutIsPublic(): void {
     $command = new BatchImagesCommand([]);
-    $configProvider = $this->createStub(ConfigurationProviderInterface::class);
+    $configProvider = new MemoryProvider();
 
     $operation = new UpdateVisibilityOperation($configProvider);
 
@@ -51,8 +51,7 @@ final class UpdateVisibilityOperationTest extends TestCase {
     $command = new BatchImagesCommand([], isPublic: false);
     $userId = ID::fromString(self::USER_ID);
 
-    $configProvider = $this->createStub(ConfigurationProviderInterface::class);
-    $configProvider->method('get')->willReturn(false);
+    $configProvider = new MemoryProvider(['image.allowOnlyPublicImages' => false]);
 
     $attributes = ImageAttributes::create('test.jpg', 'desc', true);
 
@@ -74,8 +73,7 @@ final class UpdateVisibilityOperationTest extends TestCase {
     $command = new BatchImagesCommand([], isPublic: false);
     $userId = ID::fromString(self::USER_ID);
 
-    $configProvider = $this->createStub(ConfigurationProviderInterface::class);
-    $configProvider->method('get')->willReturn(true);
+    $configProvider = new MemoryProvider(['image.allowOnlyPublicImages' => true]);
 
     $attributes = ImageAttributes::create('test.jpg', 'desc', false);
 

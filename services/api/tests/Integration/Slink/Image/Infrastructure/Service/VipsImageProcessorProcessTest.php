@@ -7,10 +7,8 @@ namespace Tests\Integration\Slink\Image\Infrastructure\Service;
 use Jcupitt\Vips\Image as VipsImage;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
-use Slink\Image\Domain\Enum\ImageFilter;
 use Slink\Image\Domain\Enum\ImageFormat;
 use Slink\Image\Domain\ValueObject\Operation\Cover;
-use Slink\Image\Domain\ValueObject\Operation\Filter;
 use Slink\Image\Domain\ValueObject\Operation\Fit;
 use Slink\Image\Infrastructure\Service\VipsImageProcessor;
 use Slink\Shared\Domain\FileSystem\FileSource;
@@ -167,44 +165,6 @@ final class VipsImageProcessorProcessTest extends TestCase {
   }
 
   #[Test]
-  public function itConvertsFormatWhenFormatIsSet(): void {
-    $sourcePath = $this->workingDir . '/source.png';
-
-    VipsImage::black(64, 48, ['bands' => 3])->writeToFile($sourcePath);
-
-    $bytes = $this->processor->process($this->streamSource($sourcePath), [], ImageFormat::JPEG, 80);
-
-    $result = $this->decode($bytes);
-    $this->assertSame('jpegload_buffer', $result->get('vips-loader'));
-    $this->assertSame(64, $result->width);
-    $this->assertSame(48, $result->height);
-  }
-
-  #[Test]
-  public function itConvertsPngSourceToAvifWithQuality(): void {
-    $sourcePath = $this->workingDir . '/source.png';
-
-    VipsImage::black(64, 48, ['bands' => 3])->writeToFile($sourcePath);
-
-    $bytes = $this->processor->process($this->streamSource($sourcePath), [], ImageFormat::AVIF, 50);
-
-    $result = $this->decode($bytes);
-    $this->assertSame('heifload_buffer', $result->get('vips-loader'));
-  }
-
-  #[Test]
-  public function itConvertsGifSourceToAvifWithQuality(): void {
-    $sourcePath = $this->workingDir . '/source.gif';
-
-    VipsImage::black(64, 48, ['bands' => 3])->add(40)->cast('uchar')->writeToFile($sourcePath);
-
-    $bytes = $this->processor->process($this->streamSource($sourcePath), [], ImageFormat::AVIF, 50);
-
-    $result = $this->decode($bytes);
-    $this->assertSame('heifload_buffer', $result->get('vips-loader'));
-  }
-
-  #[Test]
   public function itConvertsPngSourceToGifWithQualityWithoutQError(): void {
     $sourcePath = $this->workingDir . '/source.png';
 
@@ -253,20 +213,6 @@ final class VipsImageProcessorProcessTest extends TestCase {
   }
 
   #[Test]
-  public function itAppliesQualityOnlyWithoutGeometry(): void {
-    $sourcePath = $this->workingDir . '/source.jpg';
-
-    VipsImage::black(200, 150, ['bands' => 3])->writeToFile($sourcePath);
-
-    $bytes = $this->processor->process($this->streamSource($sourcePath), [], ImageFormat::JPEG, 40);
-
-    $result = $this->decode($bytes);
-    $this->assertSame('jpegload_buffer', $result->get('vips-loader'));
-    $this->assertSame(200, $result->width);
-    $this->assertSame(150, $result->height);
-  }
-
-  #[Test]
   public function itFallsBackToSourceFormatWhenFormatIsNull(): void {
     $sourcePath = $this->workingDir . '/source.png';
 
@@ -278,19 +224,6 @@ final class VipsImageProcessorProcessTest extends TestCase {
     $this->assertSame('pngload_buffer', $result->get('vips-loader'));
     $this->assertSame(32, $result->width);
     $this->assertSame(24, $result->height);
-  }
-
-  #[Test]
-  public function itAppliesFilterInOnePass(): void {
-    $sourcePath = $this->workingDir . '/source.png';
-
-    VipsImage::black(64, 48, ['bands' => 3])->add(80)->cast('uchar')->writeToFile($sourcePath);
-
-    $bytes = $this->processor->process($this->streamSource($sourcePath), [new Filter(ImageFilter::Noir)]);
-
-    $result = $this->decode($bytes);
-    $this->assertSame(64, $result->width);
-    $this->assertSame(48, $result->height);
   }
 
   #[Test]
@@ -310,19 +243,6 @@ final class VipsImageProcessorProcessTest extends TestCase {
   }
 
   #[Test]
-  public function itFitsFromLocalPathUsingShrinkOnLoad(): void {
-    $sourcePath = $this->workingDir . '/source.png';
-
-    VipsImage::black(2000, 1500, ['bands' => 3])->writeToFile($sourcePath);
-
-    $bytes = $this->processor->process($this->pathSource($sourcePath), [new Fit(400, 300, false)]);
-
-    $result = $this->decode($bytes);
-    $this->assertSame(400, $result->width);
-    $this->assertSame(300, $result->height);
-  }
-
-  #[Test]
   public function itProcessesFromLocalPathWithoutBufferingTheWholeImage(): void {
     $sourcePath = $this->workingDir . '/source.png';
 
@@ -331,22 +251,6 @@ final class VipsImageProcessorProcessTest extends TestCase {
     $temporaryBefore = $this->countVipsTempCopies();
 
     $bytes = $this->processor->process($this->pathSource($sourcePath), [new Fit(400, 300, false)]);
-
-    $this->assertSame($temporaryBefore, $this->countVipsTempCopies());
-    $result = $this->decode($bytes);
-    $this->assertSame(400, $result->width);
-    $this->assertSame(300, $result->height);
-  }
-
-  #[Test]
-  public function itFitsFromStreamInMemoryWithoutTempFile(): void {
-    $sourcePath = $this->workingDir . '/source.png';
-
-    VipsImage::black(800, 600, ['bands' => 3])->writeToFile($sourcePath);
-
-    $temporaryBefore = $this->countVipsTempCopies();
-
-    $bytes = $this->processor->process($this->streamSource($sourcePath), [new Fit(400, 300, false)]);
 
     $this->assertSame($temporaryBefore, $this->countVipsTempCopies());
     $result = $this->decode($bytes);

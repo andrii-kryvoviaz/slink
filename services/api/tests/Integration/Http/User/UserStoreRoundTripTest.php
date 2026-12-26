@@ -50,8 +50,7 @@ final class UserStoreRoundTripTest extends ViewBackedStoreRoundTripTestCase {
 
   private const string EMAIL = 'member@local.test';
   private const string USERNAME = 'memberuser';
-  private const string RAW_NAME = 'Ann & Bob';
-  private const string STORED_NAME = 'Ann &amp; Bob';
+  private const string DISPLAY_NAME = 'Ann & Bob';
   private const string SUBJECT = 'subject-member';
   private const string NEW_PASSWORD = 'NewPassword456!';
   private const string UNKNOWN_USER_ID = '11111111-2222-4333-8444-555555555555';
@@ -73,7 +72,7 @@ final class UserStoreRoundTripTest extends ViewBackedStoreRoundTripTestCase {
     return ID::fromString($this->createUserWithRolesSubjectAndPreferences(
       self::EMAIL,
       self::USERNAME,
-      self::RAW_NAME,
+      self::DISPLAY_NAME,
       self::SUBJECT,
     ));
   }
@@ -160,7 +159,7 @@ final class UserStoreRoundTripTest extends ViewBackedStoreRoundTripTestCase {
 
     self::assertSame(self::EMAIL, $this->emailOf($user));
     self::assertSame(self::USERNAME, $user->getUsername()?->toString());
-    self::assertSame(self::STORED_NAME, $user->getDisplayName()->toString());
+    self::assertSame(self::DISPLAY_NAME, $user->getDisplayName()->toString());
     self::assertTrue(HashedPassword::fromHash($this->passwordHashOf($user))->match(self::PASSWORD));
     self::assertSame(UserStatus::Active, $user->getStatus());
     self::assertSame(['ROLE_ADMIN', 'ROLE_USER'], $this->sortedRolesOf($user));
@@ -224,13 +223,15 @@ final class UserStoreRoundTripTest extends ViewBackedStoreRoundTripTestCase {
     $this->userEntityManager()->clear();
 
     $user = $this->reload($id);
-    $user->signIn(self::PASSWORD);
+    $stored = HashedPassword::fromHash($this->passwordHashOf($user));
+    self::assertTrue($stored->match(self::PASSWORD));
+    $user->signIn($stored);
 
     self::assertInstanceOf(UserSignedIn::class, $user->releaseEvents()[0]);
 
     $this->expectException(InvalidCredentialsException::class);
 
-    $user->signIn('WrongPassword789!');
+    $user->signIn(HashedPassword::encode('WrongPassword789!'));
   }
 
   #[Test]
@@ -387,23 +388,23 @@ final class UserStoreRoundTripTest extends ViewBackedStoreRoundTripTestCase {
   }
 
   /**
-   * @return array<string, array{string, string}>
+   * @return array<string, array{string}>
    */
   public static function displayNamesWithSpecialCharacters(): array {
     return [
-      'ampersand' => [self::RAW_NAME, self::STORED_NAME],
-      'apostrophe at the length limit' => ['Siobhan O\'Callaghan-Fitzgerald', 'Siobhan O&apos;Callaghan-Fitzgerald'],
-      'ampersands at the length limit' => ['a&b&c&d&e&f&g&h&i&j&k&l&m&n&o&', 'a&amp;b&amp;c&amp;d&amp;e&amp;f&amp;g&amp;h&amp;i&amp;j&amp;k&amp;l&amp;m&amp;n&amp;o&amp;'],
+      'ampersand' => [self::DISPLAY_NAME],
+      'apostrophe at the length limit' => ['Siobhan O\'Callaghan-Fitzgerald'],
+      'ampersands at the length limit' => ['a&b&c&d&e&f&g&h&i&j&k&l&m&n&o&'],
     ];
   }
 
   #[Test]
   #[DataProvider('displayNamesWithSpecialCharacters')]
-  public function aDisplayNameWithSpecialCharactersReloadsAsStoredInItsRow(string $rawName, string $storedName): void {
-    $userId = $this->createActiveUser(self::EMAIL, self::USERNAME, $rawName);
-    self::assertSame($storedName, $this->storedDisplayName($userId));
+  public function aDisplayNameWithSpecialCharactersIsStoredAndReloadedAsTyped(string $displayName): void {
+    $userId = $this->createActiveUser(self::EMAIL, self::USERNAME, $displayName);
+    self::assertSame($displayName, $this->storedDisplayName($userId));
 
-    self::assertSame($storedName, $this->reload(ID::fromString($userId))->getDisplayName()->toString());
+    self::assertSame($displayName, $this->reload(ID::fromString($userId))->getDisplayName()->toString());
   }
 
   #[Test]
@@ -426,15 +427,15 @@ final class UserStoreRoundTripTest extends ViewBackedStoreRoundTripTestCase {
 
   #[Test]
   #[DataProvider('statusesAfterActive')]
-  public function changingTheStatusLeavesAnEscapedNameUnchanged(UserStatus $status): void {
+  public function changingTheStatusLeavesANameWithSpecialCharactersUnchanged(UserStatus $status): void {
     $adminToken = $this->bootAdmin();
     $id = $this->bootMember();
     $this->userEntityManager()->clear();
 
     self::assertSame(200, $this->changeUserStatus($adminToken, $id->toString(), $status));
 
-    self::assertSame(self::STORED_NAME, $this->storedDisplayName($id->toString()));
-    self::assertSame(self::STORED_NAME, $this->reload($id)->getDisplayName()->toString());
+    self::assertSame(self::DISPLAY_NAME, $this->storedDisplayName($id->toString()));
+    self::assertSame(self::DISPLAY_NAME, $this->reload($id)->getDisplayName()->toString());
   }
 
   #[Test]
@@ -461,7 +462,7 @@ final class UserStoreRoundTripTest extends ViewBackedStoreRoundTripTestCase {
 
     self::assertContains($this->changePassword($token, self::NEW_PASSWORD), [200, 204]);
 
-    self::assertSame(self::STORED_NAME, $this->storedDisplayName($id->toString()));
+    self::assertSame(self::DISPLAY_NAME, $this->storedDisplayName($id->toString()));
     self::assertSame(200, $this->apiRequest('GET', '/api/user', $this->login(self::USERNAME, self::NEW_PASSWORD)));
     self::assertSame($nameBefore, $this->responsePayload()['data']['displayName'] ?? null);
   }
@@ -477,7 +478,7 @@ final class UserStoreRoundTripTest extends ViewBackedStoreRoundTripTestCase {
 
     self::assertNull($this->emailOf($user));
     self::assertNull($user->getUsername());
-    self::assertSame(self::STORED_NAME, $user->getDisplayName()->toString());
+    self::assertSame(self::DISPLAY_NAME, $user->getDisplayName()->toString());
     self::assertSame(UserStatus::Deleted, $user->getStatus());
     self::assertSame(['ROLE_USER'], $this->sortedRolesOf($user));
     self::assertSame([], $this->subjectsOf($user));
@@ -581,11 +582,11 @@ final class UserStoreRoundTripTest extends ViewBackedStoreRoundTripTestCase {
     $adminToken = $this->bootAdmin();
     $id = $this->createAggregate();
     $userId = $id->toString();
-    $tokens = $this->authenticateWithRefreshToken(self::USERNAME, self::PASSWORD);
-    $memberToken = $tokens['access_token'];
 
     $this->commandBus()->handle(new RevokeRoleCommand($userId, 'ROLE_ADMIN'));
     $this->commandBus()->handle(new GrantRoleCommand($userId, 'ROLE_ADMIN'));
+    $tokens = $this->authenticateWithRefreshToken(self::USERNAME, self::PASSWORD);
+    $memberToken = $tokens['access_token'];
     $this->updatePreferences($memberToken);
     self::assertContains($this->updateDisplayName($memberToken, 'Changed Name'), [200, 204]);
     $this->createApiKey($memberToken);
@@ -643,7 +644,7 @@ final class UserStoreRoundTripTest extends ViewBackedStoreRoundTripTestCase {
   }
 
   private function bootMember(): ID {
-    return ID::fromString($this->createActiveUser(self::EMAIL, self::USERNAME, self::RAW_NAME));
+    return ID::fromString($this->createActiveUser(self::EMAIL, self::USERNAME, self::DISPLAY_NAME));
   }
 
   /**

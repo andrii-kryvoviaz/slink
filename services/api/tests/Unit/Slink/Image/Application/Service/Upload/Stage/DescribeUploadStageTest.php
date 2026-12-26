@@ -11,6 +11,7 @@ use Slink\Image\Application\Service\Upload\Stage\DescribeUploadStage;
 use Slink\Image\Domain\Exception\UndeterminableImageExtensionException;
 use Slink\Image\Domain\Factory\ImageMetadataFactory;
 use Slink\Image\Domain\ValueObject\ImageMetadata;
+use Slink\Shared\Domain\FileSystem\Checksum;
 use Slink\Shared\Domain\ValueObject\ID;
 use Symfony\Component\HttpFoundation\File\File;
 use Tests\Unit\Slink\Image\Application\Service\Upload\UploadContextFactoryTrait;
@@ -33,20 +34,48 @@ class DescribeUploadStageTest extends TestCase {
     $file->method('getPathname')->willReturn('/tmp/test.webp');
     $file->method('getSize')->willReturn(512);
 
-    $metadata = new ImageMetadata(512, 'image/webp', 800, 600, 'hash');
+    $checksum = Checksum::ofContent('tagged');
+    $metadata = new ImageMetadata(512, 'image/webp', 800, 600, $checksum->toString());
     $metadataFactory->expects($this->once())
       ->method('createFromFile')
-      ->with($file)
+      ->with($file, $checksum)
       ->willReturn($metadata);
 
     $id = ID::generate();
-    $context = $this->uploadContext($file, id: $id);
+    $context = $this->uploadContext($file, id: $id)->withChecksum($checksum);
 
     $result = $stage->process($context);
 
     $this->assertSame(sprintf('%s.webp', $id->toString()), $result->key()->toString());
     $this->assertSame($metadata, $result->metadata());
-    $this->assertSame('/tmp/test.webp', $result->mediaFile()->getPathname());
+  }
+
+  /**
+   * @throws Exception
+   */
+  #[Test]
+  public function itTakesTheChecksumOfTheCurrentFileWhenNoStageDid(): void {
+    $path = (string) tempnam(sys_get_temp_dir(), 'describe');
+    file_put_contents($path, 'current');
+
+    $file = $this->createStub(File::class);
+    $file->method('guessExtension')->willReturn('jpg');
+    $file->method('getPathname')->willReturn($path);
+
+    $metadata = new ImageMetadata(512, 'image/jpeg', 800, 600);
+    $metadataFactory = $this->createMock(ImageMetadataFactory::class);
+    $metadataFactory->expects($this->once())
+      ->method('createFromFile')
+      ->with($file, Checksum::ofContent('current'))
+      ->willReturn($metadata);
+
+    try {
+      $result = (new DescribeUploadStage($metadataFactory))->process($this->uploadContext($file));
+
+      $this->assertSame($metadata, $result->metadata());
+    } finally {
+      unlink($path);
+    }
   }
 
   /**

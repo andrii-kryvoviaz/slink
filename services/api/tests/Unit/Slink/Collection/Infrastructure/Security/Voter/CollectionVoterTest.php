@@ -19,19 +19,19 @@ use Slink\Shared\Domain\ValueObject\ID;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
 use Symfony\Component\Security\Core\Authorization\Voter\VoterInterface;
 use Symfony\Component\Security\Core\User\UserInterface;
+use Tests\Support\MemoryProvider;
 
 final class CollectionVoterTest extends TestCase {
   private ShareRepositoryInterface&Stub $shareRepository;
   private ShareAccessGuard $accessGuard;
-  private ConfigurationProviderInterface&Stub $configurationProvider;
+  private ConfigurationProviderInterface $configurationProvider;
 
   protected function setUp(): void {
     parent::setUp();
 
     $this->shareRepository = $this->createStub(ShareRepositoryInterface::class);
     $this->accessGuard = $this->createStub(ShareAccessGuard::class);
-    $this->configurationProvider = $this->createStub(ConfigurationProviderInterface::class);
-    $this->configurationProvider->method('get')->willReturn(false);
+    $this->configurationProvider = new MemoryProvider(['access.requireAuthForCollectionShares' => false]);
   }
 
   private function createVoter(): CollectionVoter {
@@ -112,40 +112,6 @@ final class CollectionVoterTest extends TestCase {
 
   #[Test]
   public function itDeniesViewToNonOwnerWhenShareIsUnpublished(): void {
-    $ownerId = '550e8400-e29b-41d4-a716-446655440000';
-    $requesterId = '660e8400-e29b-41d4-a716-446655440000';
-
-    $share = $this->createStub(ShareView::class);
-    $this->shareRepository->method('findByShareable')->willReturn($share);
-    $this->accessGuard->method('allows')->willReturn(false);
-
-    $voter = $this->createVoter();
-    $collection = $this->createCollectionView($ownerId);
-
-    $result = $voter->vote($this->createToken($requesterId), $collection, [CollectionAccess::View]);
-
-    $this->assertSame(VoterInterface::ACCESS_DENIED, $result);
-  }
-
-  #[Test]
-  public function itDeniesViewToNonOwnerWhenShareIsLocked(): void {
-    $ownerId = '550e8400-e29b-41d4-a716-446655440000';
-    $requesterId = '660e8400-e29b-41d4-a716-446655440000';
-
-    $share = $this->createStub(ShareView::class);
-    $this->shareRepository->method('findByShareable')->willReturn($share);
-    $this->accessGuard->method('allows')->willReturn(false);
-
-    $voter = $this->createVoter();
-    $collection = $this->createCollectionView($ownerId);
-
-    $result = $voter->vote($this->createToken($requesterId), $collection, [CollectionAccess::View]);
-
-    $this->assertSame(VoterInterface::ACCESS_DENIED, $result);
-  }
-
-  #[Test]
-  public function itDeniesViewToNonOwnerWhenShareIsExpired(): void {
     $ownerId = '550e8400-e29b-41d4-a716-446655440000';
     $requesterId = '660e8400-e29b-41d4-a716-446655440000';
 
@@ -297,8 +263,7 @@ final class CollectionVoterTest extends TestCase {
     $shareRepository = $this->createMock(ShareRepositoryInterface::class);
     $shareRepository->expects($this->never())->method('findByShareable');
 
-    $configurationProvider = $this->createStub(ConfigurationProviderInterface::class);
-    $configurationProvider->method('get')->willReturn(true);
+    $configurationProvider = new MemoryProvider(['access.requireAuthForCollectionShares' => true]);
 
     $voter = new CollectionVoter($shareRepository, $this->accessGuard, $configurationProvider);
     $collection = $this->createCollectionView($ownerId);
@@ -317,8 +282,7 @@ final class CollectionVoterTest extends TestCase {
     $this->shareRepository->method('findByShareable')->willReturn($share);
     $this->accessGuard->method('allows')->willReturn(true);
 
-    $configurationProvider = $this->createStub(ConfigurationProviderInterface::class);
-    $configurationProvider->method('get')->willReturn(true);
+    $configurationProvider = new MemoryProvider(['access.requireAuthForCollectionShares' => true]);
 
     $voter = new CollectionVoter($this->shareRepository, $this->accessGuard, $configurationProvider);
     $collection = $this->createCollectionView($ownerId);

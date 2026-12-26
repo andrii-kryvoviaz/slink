@@ -73,12 +73,12 @@ test.describe('Explore card copy link', () => {
     );
 
     await copyButton.click();
-    await shared;
+    const { shareUrl } = await (await shared).json();
     await published;
     await expect(explorePage.viewer).toBeHidden();
 
     await expect
       .poll(() => page.evaluate(() => navigator.clipboard.readText()))
-      .not.toBe('');
+      .toContain(shareUrl);
   });
 });

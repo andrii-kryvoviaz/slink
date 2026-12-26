@@ -92,17 +92,14 @@ final readonly class CollectionItemSet extends AbstractValueObject {
    * @param array<string> $orderedItemIds
    */
   public function reorder(array $orderedItemIds): self {
+    $listed = array_filter(array_map(
+      fn(string $itemId): ?CollectionItem => $this->get(ID::fromString($itemId)),
+      $orderedItemIds,
+    ));
     $items = [];
-    $position = 1.0;
 
-    foreach ($orderedItemIds as $itemId) {
-      $id = ID::fromString($itemId);
-      $existingItem = $this->get($id);
-
-      if ($existingItem !== null) {
-        $items[] = $existingItem->withPosition($position);
-        $position += 1.0;
-      }
+    foreach ([...$listed, ...$this->getSortedItems()] as $item) {
+      $items[$item->getItemId()->toString()] ??= $item->withPosition(count($items) + 1.0);
     }
 
     return new self($items);

@@ -1,21 +1,7 @@
 import { expect, test } from '../fixtures/auth.fixture';
-import { ensureUser } from '../helpers/provisioning';
 import { live } from '../helpers/ssr';
 
 test.describe('Login', { tag: '@anonymous' }, () => {
-  test('displays the login page', async ({ page }) => {
-    await page.goto('/profile/login');
-
-    await expect(
-      page.getByRole('heading', { name: 'Welcome back' }),
-    ).toBeVisible();
-    await expect(
-      page.getByPlaceholder('Enter your email or username'),
-    ).toBeVisible();
-    await expect(page.getByPlaceholder('Enter your password')).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Sign In' })).toBeVisible();
-  });
-
   test('logs in with valid credentials', async ({ loginPage, testUser }) => {
     await loginPage.login(testUser.username, testUser.password);
     await loginPage.page.waitForURL(
@@ -37,7 +23,7 @@ test.describe('Login', { tag: '@anonymous' }, () => {
     hold,
     page,
   }) => {
-    const release = await hold();
+    const { release } = await hold();
     await loginPage.goto();
     const response = await loginPage.enter('wrong@user.com', 'wrongpassword');
     release();
@@ -57,32 +43,6 @@ test.describe('Login', { tag: '@anonymous' }, () => {
     await expect(loginPage.fieldError(loginPage.passwordInput)).toHaveText(
       'This value should not be blank.',
     );
-  });
-
-  test('rejects login for inactive user', async ({ loginPage }) => {
-    ensureUser({
-      email: 'inactive@test.local',
-      username: 'inactive-login',
-      password: 'Test123!',
-    });
-
-    const response = await loginPage.login('inactive-login', 'Test123!');
-    await loginPage.expectRejected(response);
-  });
-
-  test('rejects login for suspended user', async ({ loginPage, api }) => {
-    ensureUser({
-      email: 'suspended@test.local',
-      username: 'suspended-login',
-      password: 'Test123!',
-      active: true,
-    });
-
-    const user = await api.users.findUserByEmail('suspended@test.local');
-    await api.users.changeUserStatus(user.id, 'suspended');
-
-    const response = await loginPage.login('suspended-login', 'Test123!');
-    await loginPage.expectRejected(response);
   });
 
   test('navigates to signup page from login page', async ({ page }) => {

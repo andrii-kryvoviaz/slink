@@ -124,4 +124,11 @@ final class UserStore extends AbstractViewBackedStore implements UserStoreReposi
     
     $this->persist($user);
   }
+
+  #[\Override]
+  public function isRevoked(User $user): bool {
+    $id = ID::fromString($user->getIdentifier());
+
+    return $this->userRepository->findTokenVersion($id) !== $this->userRepository->one($id)->getTokenVersion();
+  }
 }

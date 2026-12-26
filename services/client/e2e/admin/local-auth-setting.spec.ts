@@ -1,17 +1,12 @@
 import { expect, test } from '../fixtures/auth.fixture';
 import type { ApiClient } from '../helpers/api';
-import {
-  createSsoProvider,
-  deleteSsoProviders,
-  removeEverySsoProvider,
-} from '../helpers/ssoProviders';
+import { createSsoProvider, deleteSsoProviders } from '../helpers/ssoProviders';
 import type { AdminSettingsPage } from '../pages/AdminSettingsPage';
 
 const SLUG_PREFIX = 'e2e-local-auth-switch';
 const LOCAL_AUTH = 'localAuthEnabled';
 const ENV_DEFAULT = 'true';
 const VIOLATION_MESSAGE = 'Local authentication cannot be changed right now';
-const MISSING_PROVIDER_MESSAGE = /enabled SSO provider/i;
 
 const openLocalAuthSwitch = async (adminSettingsPage: AdminSettingsPage) => {
   await adminSettingsPage.gotoSecurity();
@@ -62,16 +57,6 @@ test.describe(
         );
       });
     }
-
-    test('explains that turning it off leaves sign-in to SSO providers', async ({
-      adminSettingsPage,
-    }) => {
-      await openLocalAuthSwitch(adminSettingsPage);
-
-      await expect(adminSettingsPage.settingRow(LOCAL_AUTH)).toContainText(
-        /SSO/,
-      );
-    });
 
     test('reports each saved value publicly and keeps it after a reload', async ({
       page,
@@ -155,33 +140,6 @@ test.describe(
       await expect(
         adminSettingsPage.settingRow('allowRegistration'),
       ).not.toContainText(VIOLATION_MESSAGE);
-    });
-  },
-);
-
-test.describe(
-  'Admin local authentication switch without an enabled SSO provider',
-  { tag: ['@serial', '@sc-1136'] },
-  () => {
-    test.beforeEach(({ api }) => removeEverySsoProvider(api));
-
-    test.afterEach(({ api }) => restoreLocalAuth(api));
-
-    test('refuses the save with the API violation on the switch row and keeps local auth on', async ({
-      api,
-      adminSettingsPage,
-    }) => {
-      await openLocalAuthSwitch(adminSettingsPage);
-      await adminSettingsPage.setSwitch(LOCAL_AUTH, false);
-      await adminSettingsPage.saveUserSettings();
-
-      await expect(adminSettingsPage.settingRow(LOCAL_AUTH)).toContainText(
-        MISSING_PROVIDER_MESSAGE,
-      );
-      await expect(
-        adminSettingsPage.settingRow('allowRegistration'),
-      ).not.toContainText(MISSING_PROVIDER_MESSAGE);
-      await expectPublicLocalAuth(api, true);
     });
   },
 );

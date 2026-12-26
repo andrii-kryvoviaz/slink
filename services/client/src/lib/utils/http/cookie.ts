@@ -1,5 +1,3 @@
-import type { Cookies } from '@sveltejs/kit';
-
 import { browser } from '$app/env';
 
 interface CookieProvider {
@@ -85,49 +83,3 @@ class Cookie {
 }
 
 export const cookie = new Cookie();
-
-type ResponseWithCookiesData = {
-  response: Response;
-  cookies: Cookies;
-  requireSsl?: boolean;
-  authRefreshed?: boolean;
-};
-
-const AUTH_COOKIE_NAMES = ['refreshToken', 'sessionId'] as const;
-
-export const getResponseWithCookies = async ({
-  response,
-  cookies,
-  requireSsl = false,
-  authRefreshed,
-}: ResponseWithCookiesData): Promise<Response> => {
-  if (!authRefreshed) {
-    return response;
-  }
-
-  const headers = new Headers(response.headers);
-
-  for (const name of AUTH_COOKIE_NAMES) {
-    const value = cookies.get(name);
-
-    let cookieString: string;
-    if (!value) {
-      cookieString = `${name}=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0;`;
-    } else {
-      cookieString = `${name}=${encodeURIComponent(value)}; Path=/; HttpOnly; SameSite=Strict;`;
-    }
-
-    if (requireSsl) {
-      cookieString += ' Secure;';
-    }
-
-    headers.append('Set-Cookie', cookieString);
-  }
-
-  headers.append('x-auth-refreshed', 'true');
-
-  return new Response(response.body, {
-    status: response.status,
-    headers,
-  });
-};

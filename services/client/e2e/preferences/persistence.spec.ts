@@ -1,9 +1,8 @@
-import type { BrowserContext, Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
 
 import { expect, test } from '../fixtures/auth.fixture';
 import { unique } from '../helpers/accounts';
 import { provisionUser } from '../helpers/provisioning';
-import { signInContext } from '../helpers/session';
 import { LayoutControls } from '../pages/LayoutControls';
 import {
   PreferencesPage,
@@ -11,23 +10,17 @@ import {
 } from '../pages/PreferencesPage';
 
 test.describe('Preferences persistence', { tag: '@serial' }, () => {
-  let context: BrowserContext;
   let page: Page;
   let preferencesPage: PreferencesPage;
   let layoutControls: LayoutControls;
 
-  test.beforeAll(async ({ browser }) => {
+  test.beforeEach(async ({ signIn }) => {
     const account = unique('prefs');
     await provisionUser(account);
 
-    context = await signInContext(browser, account);
-    page = await context.newPage();
+    page = await signIn(account);
     preferencesPage = new PreferencesPage(page);
     layoutControls = new LayoutControls(page);
-  });
-
-  test.afterAll(async () => {
-    await context?.close();
   });
 
   test('saves every field through the UI and leaves untouched fields alone', async ({

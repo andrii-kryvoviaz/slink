@@ -27,9 +27,9 @@ final class TagStoreUpgradeTest extends HttpTestCase {
 
     $this->ownerId = $this->createUser('tag-upgrade-owner@local.test', 'tagupgradeowner', self::PASSWORD);
     $this->ownerToken = $this->login('tagupgradeowner', self::PASSWORD);
-    $this->parentId = $this->createTag('parent');
-    $this->childId = $this->createTag('child', $this->parentId);
-    $this->bucketId = $this->createTag('bucket');
+    $this->parentId = $this->addTag('parent');
+    $this->childId = $this->addTag('child', $this->parentId);
+    $this->bucketId = $this->addTag('bucket');
 
     $this->rollBackToPreviousRelease();
     $this->bootApplicationOnPreviousReleaseDatabase();
@@ -50,7 +50,7 @@ final class TagStoreUpgradeTest extends HttpTestCase {
 
   #[Test]
   public function aTagFromThePreviousReleaseTakesNewChildren(): void {
-    $newChildId = $this->createTag('new-child', $this->parentId);
+    $newChildId = $this->addTag('new-child', $this->parentId);
 
     self::assertSame('#parent/new-child', $this->reloadedPath($newChildId));
   }
@@ -81,22 +81,13 @@ final class TagStoreUpgradeTest extends HttpTestCase {
     self::assertSame(200, $this->apiRequest('GET', '/api/tags', $this->ownerToken));
     self::assertSame(200, $this->apiRequest('GET', \sprintf('/api/tags/%s', $this->childId), $this->ownerToken));
     self::assertSame(204, $this->updateDisplayName($this->ownerToken, 'Renamed Owner'));
-    $newTagId = $this->createTag('after-upgrade');
+    $newTagId = $this->addTag('after-upgrade');
   }
 
-  private function createTag(string $name, ?string $parentId = null): string {
+  private function addTag(string $name, ?string $parentId = null): string {
     $this->clearEntityManager();
-    $status = $this->apiRequest(
-      'POST',
-      '/api/tags',
-      $this->ownerToken,
-      ['CONTENT_TYPE' => 'application/json'],
-      \json_encode(['name' => $name, 'parentId' => $parentId], JSON_THROW_ON_ERROR),
-    );
 
-    self::assertSame(201, $status, 'Create tag failed: ' . (string) $this->client->getResponse()->getContent());
-
-    return $this->extractId((string) $this->client->getResponse()->getContent());
+    return $this->createTag($this->ownerToken, $name, $parentId);
   }
 
   private function moveTag(string $tagId, string $newParentId): int {

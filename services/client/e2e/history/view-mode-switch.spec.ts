@@ -1,11 +1,10 @@
-import type { BrowserContext, Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
 
 import { expect, test } from '../fixtures/auth.fixture';
-import { unique } from '../helpers/accounts';
+import { type Account, unique } from '../helpers/accounts';
 import type { ApiClient } from '../helpers/api';
 import { captureListingRequests, refresh } from '../helpers/listingRequests';
 import { provisionUser } from '../helpers/provisioning';
-import { signInContext } from '../helpers/session';
 import { beforeMount, inert, live, render } from '../helpers/ssr';
 import { HistoryPage } from '../pages/HistoryPage';
 
@@ -22,23 +21,20 @@ const seedUploads = async (api: ApiClient, prefix: string) => {
 test.describe('History view mode pagination', () => {
   test.describe.configure({ mode: 'serial' });
 
-  let context: BrowserContext;
+  let account: Account;
   let page: Page;
   let historyPage: HistoryPage;
   let api: ApiClient;
 
-  test.beforeAll(async ({ browser }) => {
-    const account = unique('vmsw');
+  test.beforeAll(async () => {
+    account = unique('vmsw');
     api = await provisionUser(account);
     await seedUploads(api, 'vmsw');
-
-    context = await signInContext(browser, account);
-    page = await context.newPage();
-    historyPage = new HistoryPage(page);
   });
 
-  test.afterAll(async () => {
-    await context?.close();
+  test.beforeEach(async ({ signIn }) => {
+    page = await signIn(account);
+    historyPage = new HistoryPage(page);
   });
 
   test('grid accumulated -> table resets to page 1', async () => {

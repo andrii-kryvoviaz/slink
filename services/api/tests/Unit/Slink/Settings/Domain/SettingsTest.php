@@ -6,6 +6,7 @@ namespace Unit\Slink\Settings\Domain;
 
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use Slink\Settings\Domain\Event\SettingsChanged;
 use Slink\Settings\Domain\Exception\InvalidSettingsException;
@@ -21,15 +22,6 @@ use Tests\Traits\PrivatePropertyTrait;
 
 final class SettingsTest extends TestCase {
     use PrivatePropertyTrait;
-
-    #[Test]
-    public function itShouldReturnCorrectIdReference(): void {
-        $expected = 'settings.global';
-        
-        $actual = Settings::getIdReference();
-        
-        $this->assertSame($expected, $actual);
-    }
 
     #[Test]
     public function itShouldInitializeWithValidSettingsValueObjects(): void {
@@ -60,41 +52,23 @@ final class SettingsTest extends TestCase {
     }
 
     #[Test]
-    public function itShouldGetNestedSettingValue(): void {
-        $settings = $this->createSettingsWithData();
-        
-        $result = $settings->get('user.approvalRequired');
-        
-        $this->assertTrue($result);
+    #[TestWith(['user.approvalRequired', true])]
+    #[TestWith(['user.password.minLength', 8])]
+    public function itShouldGetNestedSettingValue(string $key, mixed $expected): void {
+        $this->assertSame($expected, $this->createSettingsWithData()->get($key));
     }
 
     #[Test]
-    public function itShouldGetDeeplyNestedSettingValue(): void {
+    #[TestWith(['nonexistent.key'], 'unknown category')]
+    #[TestWith(['user.nonexistent'], 'unknown setting')]
+    #[TestWith(['share.enableUrlShortening'], 'uninitialized category')]
+    public function itShouldThrowExceptionForInvalidKey(string $key): void {
         $settings = $this->createSettingsWithData();
-        
-        $result = $settings->get('user.password.minLength');
-        
-        $this->assertSame(8, $result);
-    }
 
-    #[Test]
-    public function itShouldThrowExceptionForInvalidRootKey(): void {
-        $settings = $this->createSettingsWithData();
-        
         $this->expectException(\RuntimeException::class);
         $this->expectExceptionMessage('Invalid Settings key');
-        
-        $settings->get('nonexistent.key');
-    }
 
-    #[Test]
-    public function itShouldThrowExceptionForInvalidNestedKey(): void {
-        $settings = $this->createSettingsWithData();
-        
-        $this->expectException(\RuntimeException::class);
-        $this->expectExceptionMessage('Invalid Settings key');
-        
-        $settings->get('user.nonexistent');
+        $settings->get($key);
     }
 
     #[Test]
@@ -111,16 +85,6 @@ final class SettingsTest extends TestCase {
         $this->assertInstanceOf(SettingsChanged::class, $event);
         $this->assertSame(SettingCategory::User, $event->category);
         $this->assertSame($newUserSettings, $event->settings);
-    }
-
-    #[Test]
-    public function itShouldThrowExceptionForUninitializedProperty(): void {
-        $settings = $this->createSettings();
-        
-        $this->expectException(\RuntimeException::class);
-        $this->expectExceptionMessage('Invalid Settings key');
-        
-        $settings->get('storage.driver');
     }
 
     #[Test]

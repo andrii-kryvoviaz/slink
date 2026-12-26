@@ -3,7 +3,10 @@ import type { Cookies } from '@sveltejs/kit';
 import { browser } from '$app/env';
 import { SESSION_TTL_SECONDS } from '$app/env/private';
 
-import type { CookieManager } from '@slink/lib/auth/CookieManager';
+import type {
+  CookieManager,
+  CookieOptions,
+} from '@slink/lib/auth/CookieManager';
 import { RedisSessionProvider } from '@slink/lib/auth/SessionProvider/RedisSessionProvider';
 import type { SessionProviderInterface } from '@slink/lib/auth/SessionProvider/SessionProviderInterface';
 import type { User } from '@slink/lib/auth/Type/User';
@@ -15,7 +18,16 @@ type SessionItem = {
 
 type SessionData = {
   user: User | null;
+  refreshToken?: string;
 } & Record<string, unknown>;
+
+const timing = { retired: 60 } as const;
+
+export const persistent = (
+  maxAge = Number(SESSION_TTL_SECONDS),
+): CookieOptions => ({ maxAge, httpOnly: true });
+
+const retiredKey = (sessionId: string) => `retired:${sessionId}`;
 
 class SessionManager {
   private static _instance: SessionManager;
@@ -59,10 +71,7 @@ class SessionManager {
 
     await this._provider.create(sessionId, lifetime);
 
-    cookieManager.setCookie('sessionId', sessionId, {
-      maxAge: lifetime,
-      httpOnly: true,
-    });
+    cookieManager.setCookie('sessionId', sessionId, persistent(lifetime));
 
     return sessionId;
   }
@@ -102,6 +111,28 @@ class SessionManager {
       session,
       ttl ?? Number(SESSION_TTL_SECONDS),
     );
+  }
+
+  public async retired(sessionId: string | undefined): Promise<boolean> {
+    if (!sessionId) return false;
+
+    return (await this._provider.get<true>(retiredKey(sessionId))) ?? false;
+  }
+
+  public async rotate(
+    cookies: Cookies,
+    cookieManager: CookieManager,
+    data: Partial<SessionData> = {},
+  ) {
+    const retiredId = cookies.get('sessionId');
+
+    if (retiredId) {
+      await this._provider.set(retiredKey(retiredId), true, timing.retired);
+    }
+
+    await this.destroy(cookies, cookieManager);
+    const sessionId = await this.create(cookies, cookieManager);
+    await this.set(sessionId, data);
   }
 
   public async destroy(cookies: Cookies, cookieManager: CookieManager) {

@@ -13,27 +13,8 @@ final class TagParentAccessTest extends HttpTestCase {
   private string $nonOwnerToken = '';
 
   private function bootActors(): void {
-    $this->createUser('tag-parent-owner@local.test', 'tagparentowner', self::PASSWORD);
-    $this->createUser('tag-parent-non-owner@local.test', 'tagparentnonowner', self::PASSWORD);
-
-    $this->ownerToken = $this->login('tagparentowner', self::PASSWORD);
-    $this->nonOwnerToken = $this->login('tagparentnonowner', self::PASSWORD);
-  }
-
-  private function createTag(string $token, string $name, ?string $parentId = null): int {
-    return $this->apiRequest(
-      'POST',
-      '/api/tags',
-      $token,
-      ['CONTENT_TYPE' => 'application/json'],
-      \json_encode(['name' => $name, 'parentId' => $parentId], JSON_THROW_ON_ERROR),
-    );
-  }
-
-  private function ownTag(string $token, string $name): string {
-    self::assertSame(201, $this->createTag($token, $name), 'Create tag failed: ' . (string) $this->client->getResponse()->getContent());
-
-    return $this->extractId((string) $this->client->getResponse()->getContent());
+    $this->ownerToken = $this->actor('owner');
+    $this->nonOwnerToken = $this->actor('nonOwner');
   }
 
   private function moveTag(string $token, string $tagId, ?string $newParentId): int {
@@ -49,8 +30,8 @@ final class TagParentAccessTest extends HttpTestCase {
   /**
    * @return array<string, list<string>>
    */
-  private function ownerTree(): array {
-    self::assertSame(200, $this->apiRequest('GET', '/api/tags?rootOnly=1&includeChildren=1', $this->ownerToken));
+  private function tree(string $token): array {
+    self::assertSame(200, $this->apiRequest('GET', '/api/tags?rootOnly=1&includeChildren=1', $token));
 
     /** @var list<array{path: string, children?: list<array{path: string}>}> $roots */
     $roots = $this->responsePayload()['data'] ?? [];
@@ -76,40 +57,41 @@ final class TagParentAccessTest extends HttpTestCase {
   #[Test]
   public function creatingTagUnderNonOwnedParentIsDenied(): void {
     $this->bootActors();
-    $parent = $this->ownTag($this->ownerToken, 'parent');
+    $parent = $this->createTag($this->ownerToken, 'parent');
 
-    self::assertSame(400, $this->createTag($this->nonOwnerToken, 'stray', $parent));
+    self::assertSame(400, $this->requestTag($this->nonOwnerToken, 'stray', $parent));
     self::assertSame($this->deniedTitle(), $this->errorTitle());
-    self::assertSame(['#parent' => []], $this->ownerTree());
+    self::assertSame(['#parent' => []], $this->tree($this->ownerToken));
   }
 
   #[Test]
   public function movingTagUnderNonOwnedParentIsDenied(): void {
     $this->bootActors();
-    $parent = $this->ownTag($this->ownerToken, 'parent');
-    $stray = $this->ownTag($this->nonOwnerToken, 'stray');
+    $parent = $this->createTag($this->ownerToken, 'parent');
+    $stray = $this->createTag($this->nonOwnerToken, 'stray');
 
     self::assertSame(400, $this->moveTag($this->nonOwnerToken, $stray, $parent));
     self::assertSame($this->deniedTitle(), $this->errorTitle());
-    self::assertSame(['#parent' => []], $this->ownerTree());
+    self::assertSame(['#parent' => []], $this->tree($this->ownerToken));
+    self::assertSame(['#stray' => []], $this->tree($this->nonOwnerToken));
   }
 
   #[Test]
   public function creatingTagUnderOwnParentNestsIt(): void {
     $this->bootActors();
-    $parent = $this->ownTag($this->ownerToken, 'parent');
+    $parent = $this->createTag($this->ownerToken, 'parent');
 
-    self::assertSame(201, $this->createTag($this->ownerToken, 'child', $parent));
-    self::assertSame(['#parent' => ['#parent/child']], $this->ownerTree());
+    self::assertSame(201, $this->requestTag($this->ownerToken, 'child', $parent));
+    self::assertSame(['#parent' => ['#parent/child']], $this->tree($this->ownerToken));
   }
 
   #[Test]
   public function movingTagUnderOwnParentNestsIt(): void {
     $this->bootActors();
-    $parent = $this->ownTag($this->ownerToken, 'parent');
-    $child = $this->ownTag($this->ownerToken, 'child');
+    $parent = $this->createTag($this->ownerToken, 'parent');
+    $child = $this->createTag($this->ownerToken, 'child');
 
     self::assertSame(204, $this->moveTag($this->ownerToken, $child, $parent));
-    self::assertSame(['#parent' => ['#parent/child']], $this->ownerTree());
+    self::assertSame(['#parent' => ['#parent/child']], $this->tree($this->ownerToken));
   }
 }

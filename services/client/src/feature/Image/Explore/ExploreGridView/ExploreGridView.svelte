@@ -113,12 +113,9 @@
             {/if}
           </div>
 
-          {#if image.attributes.description?.trim()}
+          {#if image.attributes.caption?.trim()}
             <div class={theme.description()}>
-              <ExpandableText
-                maxLines={2}
-                text={image.attributes.description}
-              />
+              <ExpandableText maxLines={2} text={image.attributes.caption} />
             </div>
           {/if}
         </div>

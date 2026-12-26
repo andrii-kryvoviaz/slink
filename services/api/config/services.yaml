@@ -9,6 +9,7 @@ parameters:
   slink.runtime_dir: '/app/etc/runtime'
   slink.message_queue_transport: feed
   image.public_max_width: 1920
+  image.thumbnail_size: 80
 
   exception_to_status:
     Slink\Share\Domain\Exception\SharePasswordRequiredException: 423

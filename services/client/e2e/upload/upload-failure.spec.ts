@@ -1,12 +1,11 @@
 import { expect, test } from '@e2e/fixtures/auth.fixture';
 import { createUniquePng } from '@e2e/helpers/uniqueImage';
+import type { Page, Route } from '@playwright/test';
 
 const INIT_URL = /\/api\/upload\/chunked$/;
 const CHUNK_URL = /\/api\/upload\/chunked\/[^/]+\/\d+/;
 
-async function mockInitSuccess(
-  page: import('@playwright/test').Page,
-): Promise<void> {
+async function mockInitSuccess(page: Page): Promise<void> {
   await page.route(INIT_URL, async (route) => {
     if (route.request().method() !== 'POST') {
       await route.continue();
@@ -29,62 +28,45 @@ async function mockInitSuccess(
 
 test.describe('Upload failure feedback', () => {
   test('an upload continues after leaving its page without redirecting the new page', async ({
+    hold,
     uploadPage,
     page,
     api,
   }) => {
-    const release = Promise.withResolvers<void>();
+    const chunk = await hold(CHUNK_URL, 'PUT');
     const cancelled: string[] = [];
     page.on('requestfailed', (request) => {
       if (CHUNK_URL.test(request.url()) && request.method() === 'PUT') {
         cancelled.push(request.url());
       }
     });
-    await page.route(
-      CHUNK_URL,
-      async (route) => {
-        if (route.request().method() !== 'PUT') return route.fallback();
-        await release.promise;
-        await route.continue();
-      },
-      { times: 1 },
-    );
     await uploadPage.goto();
-    const started = page.waitForRequest(
-      (request) => CHUNK_URL.test(request.url()) && request.method() === 'PUT',
-    );
     await uploadPage.uploadSingleImage();
-    await started;
+    await chunk.started;
 
-    try {
-      await page.getByRole('link', { name: 'History', exact: true }).click();
-      await expect(
-        page.getByRole('heading', { name: 'Upload History', exact: true }),
-      ).toBeVisible();
-      expect(cancelled).toEqual([]);
-      const completed = page.waitForResponse(
-        (response) =>
-          CHUNK_URL.test(response.url()) &&
-          response.request().method() === 'PUT',
-      );
-      release.resolve();
-      const response = await completed;
-      expect(response.ok()).toBe(true);
-      await response.finished();
-      const payload: { id?: unknown; data?: { id?: unknown } } =
-        await response.json();
-      const id = payload.id ?? payload.data?.id;
-      if (typeof id !== 'string')
-        throw new Error('Expected completed image ID');
-      await expect.poll(() => api.content.listHistoryIds()).toContain(id);
-      expect((await api.content.getImage(id)).status).toBe(200);
-      await expect(page).toHaveURL(/\/history$/);
-      await expect(
-        page.getByRole('heading', { name: 'Upload History', exact: true }),
-      ).toBeVisible();
-    } finally {
-      release.resolve();
-    }
+    await page.getByRole('link', { name: 'History', exact: true }).click();
+    await expect(
+      page.getByRole('heading', { name: 'Upload History', exact: true }),
+    ).toBeVisible();
+    expect(cancelled).toEqual([]);
+    const completed = page.waitForResponse(
+      (response) =>
+        CHUNK_URL.test(response.url()) && response.request().method() === 'PUT',
+    );
+    chunk.release();
+    const response = await completed;
+    expect(response.ok()).toBe(true);
+    await response.finished();
+    const payload: { id?: unknown; data?: { id?: unknown } } =
+      await response.json();
+    const id = payload.id ?? payload.data?.id;
+    if (typeof id !== 'string') throw new Error('Expected completed image ID');
+    await expect.poll(() => api.content.listHistoryIds()).toContain(id);
+    expect((await api.content.getImage(id)).status).toBe(200);
+    await expect(page).toHaveURL(/\/history$/);
+    await expect(
+      page.getByRole('heading', { name: 'Upload History', exact: true }),
+    ).toBeVisible();
   });
 
   test('explains a malformed upload session even when the server returns 201', async ({
@@ -104,122 +86,64 @@ test.describe('Upload failure feedback', () => {
     await expect(uploadPage.fileInput).toBeAttached();
   });
 
-  test('shows an error toast when the backend rejects a single upload', async ({
-    uploadPage,
-    page,
-  }) => {
-    await page.route(/\/api\/upload\/chunked$/, async (route) => {
-      await route.fulfill({
-        status: 413,
-        contentType: 'application/json',
-        body: JSON.stringify({
-          error: { message: 'File too large. Please choose a smaller file.' },
+  const failures: {
+    reason: string;
+    url: RegExp;
+    answer: (route: Route) => Promise<void>;
+    message: RegExp;
+  }[] = [
+    {
+      reason: 'the backend rejects the file',
+      url: INIT_URL,
+      answer: (route) =>
+        route.fulfill({
+          status: 413,
+          json: { error: { message: 'Too large' } },
         }),
-      });
+      message: /too large/i,
+    },
+    {
+      reason: 'a chunk fails',
+      url: CHUNK_URL,
+      answer: (route) =>
+        route.fulfill({
+          status: 500,
+          json: { error: { message: 'Internal Server Error' } },
+        }),
+      message: /internal server error/i,
+    },
+    {
+      reason: 'the connection drops',
+      url: CHUNK_URL,
+      answer: (route) => route.abort('connectionreset'),
+      message: /connection interrupted/i,
+    },
+    {
+      reason: 'the upload session is gone',
+      url: CHUNK_URL,
+      answer: (route) =>
+        route.fulfill({ status: 410, json: { error: { message: 'Gone' } } }),
+      message: /session expired/i,
+    },
+  ];
+
+  for (const { reason, url, answer, message } of failures) {
+    test(`a single upload reports it when ${reason}`, async ({
+      uploadPage,
+      page,
+    }) => {
+      await mockInitSuccess(page);
+      await page.route(url, answer);
+
+      await uploadPage.goto();
+      await uploadPage.uploadSingleImage();
+
+      await expect(await uploadPage.waitForToast()).toContainText(message);
+      await expect(uploadPage.successHeading).toBeHidden();
+      await expect(uploadPage.heading).toBeVisible();
+      await expect(uploadPage.fileInput).toBeAttached();
     });
-
-    await uploadPage.goto();
-    await expect(uploadPage.heading).toBeVisible();
-
-    await uploadPage.uploadSingleImage();
-
-    const toast = await uploadPage.waitForToast();
-    await expect(toast).toContainText(/too large/i);
-
-    await expect(uploadPage.successHeading).toBeHidden();
-    await expect(uploadPage.heading).toBeVisible();
-    await expect(uploadPage.fileInput).toBeAttached();
-  });
-
-  test('single upload shows server-error message when a chunk fails', async ({
-    uploadPage,
-    page,
-  }) => {
-    await mockInitSuccess(page);
-
-    await page.route(CHUNK_URL, async (route) => {
-      if (route.request().method() !== 'PUT') {
-        await route.continue();
-        return;
-      }
-
-      await route.fulfill({
-        status: 500,
-        contentType: 'application/json',
-        body: JSON.stringify({ error: { message: 'Internal Server Error' } }),
-      });
-    });
-
-    await uploadPage.goto();
-    await expect(uploadPage.heading).toBeVisible();
-
-    await uploadPage.uploadSingleImage();
-
-    const toast = await uploadPage.waitForToast();
-    await expect(toast).toContainText(/internal server error/i);
-
-    await expect(uploadPage.successHeading).toBeHidden();
-    await expect(uploadPage.heading).toBeVisible();
-    await expect(uploadPage.fileInput).toBeAttached();
-  });
-
-  test('single upload shows connection-interrupted message on network abort', async ({
-    uploadPage,
-    page,
-  }) => {
-    await mockInitSuccess(page);
-
-    await page.route(CHUNK_URL, async (route) => {
-      if (route.request().method() !== 'PUT') {
-        await route.continue();
-        return;
-      }
-
-      await route.abort('connectionreset');
-    });
-
-    await uploadPage.goto();
-    await expect(uploadPage.heading).toBeVisible();
-
-    await uploadPage.uploadSingleImage();
-
-    const toast = await uploadPage.waitForToast();
-    await expect(toast).toContainText(/connection interrupted/i);
-
-    await expect(uploadPage.successHeading).toBeHidden();
-    await expect(uploadPage.heading).toBeVisible();
-  });
-
-  test('single upload shows session-expired message on 410', async ({
-    uploadPage,
-    page,
-  }) => {
-    await mockInitSuccess(page);
-
-    await page.route(CHUNK_URL, async (route) => {
-      if (route.request().method() !== 'PUT') {
-        await route.continue();
-        return;
-      }
-
-      await route.fulfill({
-        status: 410,
-        contentType: 'application/json',
-        body: JSON.stringify({ error: { message: 'Gone' } }),
-      });
-    });
-
-    await uploadPage.goto();
-    await expect(uploadPage.heading).toBeVisible();
-
-    await uploadPage.uploadSingleImage();
-
-    const toast = await uploadPage.waitForToast();
-    await expect(toast).toContainText(/session expired/i);
-
-    await expect(uploadPage.successHeading).toBeHidden();
-    await expect(uploadPage.heading).toBeVisible();
-  });
+  }
 
   test('single upload shows timed-out message when the chunk request hangs', async ({
     uploadPage,

@@ -14,11 +14,6 @@ use Tests\Integration\Http\HttpTestCase;
 final class ChunkedUploadTest extends HttpTestCase {
   private string $authToken = '';
 
-  private function bootUser(): void {
-    $this->createUser('chunked@local.test', 'chunkeduser', self::PASSWORD);
-    $this->authToken = $this->login('chunkeduser', self::PASSWORD);
-  }
-
   private function chunkSize(): int {
     /** @var ConfigurationProviderInterface<object> $provider */
     $provider = static::getContainer()->get(ConfigurationProviderInterface::class);
@@ -186,7 +181,7 @@ final class ChunkedUploadTest extends HttpTestCase {
 
   #[Test]
   public function itReturnsTokenAndChunkSizeOnInit(): void {
-    $this->bootUser();
+    $this->authToken = $this->actor('owner');
 
     [$status, $data] = $this->init([
       'fileName' => 'sample.png',
@@ -204,7 +199,7 @@ final class ChunkedUploadTest extends HttpTestCase {
 
   #[Test]
   public function itUploadsImageInChunksAndCompletesOnLastChunk(): void {
-    $this->bootUser();
+    $this->authToken = $this->actor('owner');
 
     $chunkSize = $this->chunkSize();
     $bytes = $this->multiChunkPng($chunkSize);
@@ -241,8 +236,43 @@ final class ChunkedUploadTest extends HttpTestCase {
   }
 
   #[Test]
+  public function itStripsMetadataFromAnImageUploadedInChunks(): void {
+    $this->authToken = $this->actor('owner');
+    $this->saveSettings('image', ['maxSize' => '15M', 'stripExifMetadata' => true]);
+
+    $chunkSize = $this->chunkSize();
+    $bytes = $this->multiChunkPng($chunkSize);
+    $chunks = $this->splitIntoChunks($bytes, $chunkSize);
+    self::assertGreaterThanOrEqual(2, \count($chunks));
+
+    [, $data] = $this->init([
+      'fileName' => 'sample.png',
+      'totalSize' => \strlen($bytes),
+      'mimeType' => 'image/png',
+    ]);
+
+    $completionData = [];
+    foreach ($chunks as $index => $chunk) {
+      [, $completionData] = $this->putChunkResponse(
+        (string) $data['uploadId'],
+        $index,
+        $chunk,
+        (string) $data['token'],
+        complete: $index === \count($chunks) - 1,
+      );
+    }
+
+    self::assertSame(200, $this->apiRequest('GET', \sprintf('/api/image/%s.png', $completionData['id']), $this->authToken));
+
+    $body = (string) $this->client->getResponse()->getContent();
+    self::assertStringStartsWith("\x89PNG", $body);
+    self::assertStringNotContainsString('Comment', $body);
+    self::assertLessThan($chunkSize, \strlen($body));
+  }
+
+  #[Test]
   public function itReturnsSameImageIdOnIdempotentCompletionReplay(): void {
-    $this->bootUser();
+    $this->authToken = $this->actor('owner');
 
     $chunkSize = $this->chunkSize();
     $bytes = $this->multiChunkPng($chunkSize);
@@ -277,7 +307,7 @@ final class ChunkedUploadTest extends HttpTestCase {
 
   #[Test]
   public function itDoesNotCreateASecondImageWhenCompletionRunsAgain(): void {
-    $this->bootUser();
+    $this->authToken = $this->actor('owner');
 
     $chunkSize = $this->chunkSize();
     $bytes = $this->multiChunkPng($chunkSize);
@@ -311,7 +341,7 @@ final class ChunkedUploadTest extends HttpTestCase {
 
   #[Test]
   public function itReportsCompletedStatusWithImageId(): void {
-    $this->bootUser();
+    $this->authToken = $this->actor('owner');
 
     $chunkSize = $this->chunkSize();
     $bytes = $this->multiChunkPng($chunkSize);
@@ -348,7 +378,7 @@ final class ChunkedUploadTest extends HttpTestCase {
 
   #[Test]
   public function itRejectsChunkWithoutToken(): void {
-    $this->bootUser();
+    $this->authToken = $this->actor('owner');
 
     $bytes = $this->pngBytes();
 
@@ -363,7 +393,7 @@ final class ChunkedUploadTest extends HttpTestCase {
 
   #[Test]
   public function itRejectsChunkWithTamperedToken(): void {
-    $this->bootUser();
+    $this->authToken = $this->actor('owner');
 
     $bytes = $this->pngBytes();
 
@@ -378,7 +408,7 @@ final class ChunkedUploadTest extends HttpTestCase {
 
   #[Test]
   public function itReturnsGoneForExpiredToken(): void {
-    $this->bootUser();
+    $this->authToken = $this->actor('owner');
 
     $expired = $this->codec()->encode(UploadToken::create(
       uploadId: '0b8f3a52-6d41-4c1e-9a77-2f5d1c3e8a01',
@@ -400,7 +430,7 @@ final class ChunkedUploadTest extends HttpTestCase {
 
   #[Test]
   public function itRejectsOwnerMismatch(): void {
-    $this->bootUser();
+    $this->authToken = $this->actor('owner');
 
     $foreign = $this->codec()->encode(UploadToken::create(
       uploadId: '5c2d7e19-83a4-4f60-b1d2-7a9e4c06f312',
@@ -444,7 +474,7 @@ final class ChunkedUploadTest extends HttpTestCase {
 
   #[Test]
   public function itReportsStatusForResume(): void {
-    $this->bootUser();
+    $this->authToken = $this->actor('owner');
 
     $chunkSize = $this->chunkSize();
     $bytes = $this->multiChunkPng($chunkSize);
@@ -475,7 +505,7 @@ final class ChunkedUploadTest extends HttpTestCase {
 
   #[Test]
   public function itRejectsCompletionWithMissingChunks(): void {
-    $this->bootUser();
+    $this->authToken = $this->actor('owner');
 
     $chunkSize = $this->chunkSize();
     $bytes = $this->multiChunkPng($chunkSize);
@@ -496,7 +526,7 @@ final class ChunkedUploadTest extends HttpTestCase {
 
   #[Test]
   public function itRejectsOversizedDeclaredTotalSize(): void {
-    $this->bootUser();
+    $this->authToken = $this->actor('owner');
 
     [$status] = $this->init([
       'fileName' => 'huge.png',
@@ -509,7 +539,7 @@ final class ChunkedUploadTest extends HttpTestCase {
 
   #[Test]
   public function itRejectsUnsupportedMimeType(): void {
-    $this->bootUser();
+    $this->authToken = $this->actor('owner');
 
     [$status] = $this->init([
       'fileName' => 'note.txt',
@@ -542,7 +572,7 @@ final class ChunkedUploadTest extends HttpTestCase {
   #[Test]
   #[DataProvider('separatedFileNames')]
   public function itRejectsFileNamesWithPathSeparators(string $fileName): void {
-    $this->bootUser();
+    $this->authToken = $this->actor('owner');
 
     [$status] = $this->init([
       'fileName' => $fileName,
@@ -556,7 +586,7 @@ final class ChunkedUploadTest extends HttpTestCase {
   #[Test]
   #[DataProvider('ordinaryFileNames')]
   public function itAcceptsOrdinaryFileNames(string $fileName): void {
-    $this->bootUser();
+    $this->authToken = $this->actor('owner');
 
     [$status] = $this->init([
       'fileName' => $fileName,
@@ -578,7 +608,7 @@ final class ChunkedUploadTest extends HttpTestCase {
   #[Test]
   #[DataProvider('methods')]
   public function itReturnsNotFoundForNonUuidUploadId(string $method): void {
-    $this->bootUser();
+    $this->authToken = $this->actor('owner');
 
     $this->client->request(
       $method,
@@ -593,7 +623,7 @@ final class ChunkedUploadTest extends HttpTestCase {
 
   #[Test]
   public function itReturnsNotFoundForChunkWithNonUuidUploadId(): void {
-    $this->bootUser();
+    $this->authToken = $this->actor('owner');
 
     $this->client->request(
       'PUT',
@@ -609,7 +639,7 @@ final class ChunkedUploadTest extends HttpTestCase {
 
   #[Test]
   public function itAbortsUpload(): void {
-    $this->bootUser();
+    $this->authToken = $this->actor('owner');
 
     $bytes = $this->pngBytes();
 
@@ -650,7 +680,7 @@ final class ChunkedUploadTest extends HttpTestCase {
 
   #[Test]
   public function garbageCollectionReapsCompletedPrefixesAfterTtl(): void {
-    $this->bootUser();
+    $this->authToken = $this->actor('owner');
 
     $chunkSize = $this->chunkSize();
     $bytes = $this->multiChunkPng($chunkSize);
@@ -689,7 +719,7 @@ final class ChunkedUploadTest extends HttpTestCase {
 
   #[Test]
   public function garbageCollectionReapsAbandonedUploadsAndKeepsFreshOnes(): void {
-    $this->bootUser();
+    $this->authToken = $this->actor('owner');
 
     $chunkSize = $this->chunkSize();
     $bytes = $this->multiChunkPng($chunkSize);

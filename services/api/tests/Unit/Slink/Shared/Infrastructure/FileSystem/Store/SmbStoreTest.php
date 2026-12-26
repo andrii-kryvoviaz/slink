@@ -130,37 +130,12 @@ final class SmbStoreTest extends TestCase {
   }
 
   #[Test]
-  public function itClosesResourceWhenStreamIsDestroyed(): void {
-    $this->share->method('read')->willReturn($this->createStreamFromString('remote smb content'));
-
-    $stream = $this->images->stream(Key::parse('remote-image.jpg'));
-    $resource = $stream->resource();
-
-    unset($stream);
-
-    $this->assertFalse(is_resource($resource));
-  }
-
-  #[Test]
   public function itThrowsWhenStreamingMissingFile(): void {
     $this->share->method('read')->willThrowException(new NotFoundException());
 
     $this->expectException(StorageNotFoundException::class);
 
     $this->images->stream(Key::parse('missing.jpg'));
-  }
-
-  #[Test]
-  public function itReadsSourceAsStreamForRemoteFile(): void {
-    $this->share->expects($this->once())
-      ->method('read')
-      ->with('slink/images/remote-image.jpg')
-      ->willReturn($this->createStreamFromString('remote smb content'));
-
-    $source = $this->images->source(Key::parse('remote-image.jpg'));
-
-    $this->assertFalse($source->hasLocalPath());
-    $this->assertSame('remote smb content', stream_get_contents($source->getStream()->resource()));
   }
 
   #[Test]

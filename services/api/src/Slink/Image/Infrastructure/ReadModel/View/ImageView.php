@@ -18,7 +18,6 @@ use Slink\Shared\Domain\FileSystem\Storage\Key;
 use Slink\Shared\Domain\ValueObject\Cursor;
 use Slink\Shared\Domain\ValueObject\Date\DateTime;
 use Slink\Shared\Domain\ValueObject\ID;
-use Slink\Shared\Infrastructure\Attribute\Sanitize;
 use Slink\Shared\Infrastructure\Persistence\ReadModel\AbstractView;
 use Slink\Shared\Infrastructure\Persistence\ReadModel\VersionedView;
 use Slink\Tag\Infrastructure\ReadModel\View\TagView;
@@ -61,7 +60,6 @@ class ImageView extends AbstractView implements CursorAwareInterface, OwnerAware
 
     #[ORM\Embedded(class: ImageAttributes::class, columnPrefix: false)]
     #[Groups(['public'])]
-    #[Sanitize]
     private ImageAttributes $attributes,
 
     #[ORM\Embedded(class: ImageMetadata::class, columnPrefix: false)]
@@ -225,11 +223,15 @@ class ImageView extends AbstractView implements CursorAwareInterface, OwnerAware
    * @return array<string, mixed>
    */
   public function toPayload(): array {
+    $attributes = $this->attributes->toPayload();
+    unset($attributes['description']);
+
     return [
       'id' => $this->uuid,
       'user' => $this->getOwner(),
       'license' => $this->getLicense()?->value,
-      ...$this->attributes->toPayload(),
+      ...$attributes,
+      'caption' => $this->getDescription(),
       ...$this->metadata ? $this->metadata->toPayload() : []
     ];
   }

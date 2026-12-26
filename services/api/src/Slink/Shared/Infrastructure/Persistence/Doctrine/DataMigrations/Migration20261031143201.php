@@ -8,12 +8,12 @@ use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Tools\DsnParser;
 use Psr\Log\LoggerInterface;
-use Slink\Shared\Domain\ValueObject\EscapedString;
 use Slink\Shared\Infrastructure\DataMigration\DataMigrationInterface;
 use Slink\User\Domain\Enum\UserStatus;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 final class Migration20261031143201 implements DataMigrationInterface {
+  private const int FLAGS = ENT_QUOTES | ENT_HTML5;
   private const string ADMIN_ROLE = 'ROLE_ADMIN';
   private const string GRANTED = 'slink.user.domain.event.role.user_granted_role';
   private const string REVOKED = 'slink.user.domain.event.role.user_revoked_role';
@@ -117,12 +117,12 @@ final class Migration20261031143201 implements DataMigrationInterface {
    * @param list<string> $revoked
    */
   private function restoreAdminRole(array $revoked): void {
-    $filter = 'username = :username AND email = :email';
+    $filter = 'username IN (:usernames) AND email = :email';
     $params = [
-      'username' => EscapedString::fromString($this->adminUsername ?: 'admin')->getValue(),
+      'usernames' => $this->storedUsernames($this->adminUsername ?: 'admin'),
       'email' => (string) $this->adminEmail,
     ];
-    $types = [];
+    $types = ['usernames' => ArrayParameterType::STRING];
 
     if ($revoked !== []) {
       $filter .= ' AND uuid NOT IN (:revoked)';
@@ -131,6 +131,15 @@ final class Migration20261031143201 implements DataMigrationInterface {
     }
 
     $this->insert($filter, $params, $types);
+  }
+
+  /**
+   * @return list<string>
+   */
+  private function storedUsernames(string $username): array {
+    $decoded = \html_entity_decode($username, self::FLAGS);
+
+    return [$username, $decoded, \htmlspecialchars($decoded, self::FLAGS)];
   }
 
   /**

@@ -16,7 +16,7 @@
     </div>
     <p class="text-sm text-accent-text">
       {#if message}
-        {@html message}
+        {message}
       {:else}
         The file you're trying to upload is not supported. Please use one of the
         supported image formats.

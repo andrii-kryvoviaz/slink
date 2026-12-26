@@ -27,10 +27,6 @@ final readonly class CollectionItem extends AbstractValueObject {
     );
   }
 
-  public static function forImage(ID $imageId, float $position, ?DateTime $addedAt = null): self {
-    return self::create($imageId, ItemType::Image, $position, $addedAt);
-  }
-
   public function getItemId(): ID {
     return $this->itemId;
   }

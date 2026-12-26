@@ -40,6 +40,7 @@ final class TagTest extends TestCase {
     $this->assertEquals($tagName, $event->name);
     $this->assertNull($event->parentId);
     $this->assertInstanceOf(TagPath::class, $event->path);
+    $this->assertNotNull($event->createdAt);
   }
 
   #[Test]
@@ -86,36 +87,6 @@ final class TagTest extends TestCase {
   }
 
   #[Test]
-  public function itHasCorrectAggregateId(): void {
-    $tagId = ID::generate();
-    $userId = ID::generate();
-    $tagName = TagName::fromString('test-tag');
-
-    $tag = Tag::create($tagId, $userId, $tagName);
-
-    $this->assertEquals($tagId, $tag->aggregateRootId());
-  }
-
-  #[Test]
-  public function itRecordsCreationTimestamp(): void {
-    $tagId = ID::generate();
-    $userId = ID::generate();
-    $tagName = TagName::fromString('timestamped-tag');
-
-    $beforeCreation = DateTime::now();
-    $tag = Tag::create($tagId, $userId, $tagName);
-    $afterCreation = DateTime::now();
-
-    $events = $tag->releaseEvents();
-    $event = $events[0];
-
-    $this->assertInstanceOf(TagWasCreated::class, $event);
-    $this->assertInstanceOf(DateTime::class, $event->createdAt);
-    $this->assertGreaterThanOrEqual($beforeCreation->toDateTimeImmutable(), $event->createdAt->toDateTimeImmutable());
-    $this->assertLessThanOrEqual($afterCreation->toDateTimeImmutable(), $event->createdAt->toDateTimeImmutable());
-  }
-
-  #[Test]
   public function itDeletesTagWithChildIds(): void {
     $tagId = ID::generate();
     $userId = ID::generate();
@@ -130,21 +101,6 @@ final class TagTest extends TestCase {
     $deleteEvent = $events[1];
     $this->assertInstanceOf(TagWasDeleted::class, $deleteEvent);
     $this->assertEquals(['child-1', 'child-2'], $deleteEvent->directChildIds);
-    $this->assertEquals($userId->toString(), $deleteEvent->userId);
-  }
-
-  #[Test]
-  public function itDeletesTagWithUserId(): void {
-    $tagId = ID::generate();
-    $userId = ID::generate();
-    $tagName = TagName::fromString('owned-tag');
-
-    $tag = Tag::create($tagId, $userId, $tagName);
-    $tag->delete();
-
-    $events = $tag->releaseEvents();
-    $deleteEvent = $events[1];
-    $this->assertInstanceOf(TagWasDeleted::class, $deleteEvent);
     $this->assertEquals($userId->toString(), $deleteEvent->userId);
   }
 

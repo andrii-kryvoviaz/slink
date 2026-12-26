@@ -6,6 +6,7 @@ namespace Unit\Slink\User\Domain\ValueObject\Auth;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use Slink\User\Domain\Exception\InvalidPasswordException;
 use Slink\User\Domain\ValueObject\Auth\HashedPassword;
@@ -98,56 +99,30 @@ final class HashedPasswordTest extends TestCase {
   }
 
   #[Test]
-  public function itHandlesEmptyStringInMatching(): void {
-    $hashedPassword = HashedPassword::encode(self::VALID_PASSWORD);
-
-    $this->assertFalse($hashedPassword->match(''));
+  #[TestWith([''])]
+  #[TestWith(['!'])]
+  #[TestWith(['*0'])]
+  #[TestWith([self::VALID_PASSWORD])]
+  public function itNeverMatchesWithoutAPassword(string $password): void {
+    $this->assertFalse(HashedPassword::none()->match($password));
   }
 
   #[Test]
-  public function itHandlesSpecialCharacters(): void {
-    $password = 'P@ssw0rd!#$%';
-    $hashedPassword = HashedPassword::encode($password);
+  public function itEqualsOnlyTheSameHash(): void {
+    $password = HashedPassword::encode(self::VALID_PASSWORD);
 
-    $this->assertTrue($hashedPassword->match($password));
-    $this->assertFalse($hashedPassword->match('P@ssw0rd!#$'));
+    $this->assertTrue($password->equals(HashedPassword::fromHash($password->toString())));
+    $this->assertFalse($password->equals(HashedPassword::encode(self::VALID_PASSWORD)));
+    $this->assertFalse($password->equals(HashedPassword::none()));
+    $this->assertFalse($password->equals(null));
   }
 
   #[Test]
-  public function itHandlesUnicodeCharacters(): void {
-    $password = 'pássw0rd123ñ';
-    $hashedPassword = HashedPassword::encode($password);
-
-    $this->assertTrue($hashedPassword->match($password));
-    $this->assertFalse($hashedPassword->match('password123n'));
-  }
-
-  #[Test]
-  public function itHandlesVeryLongPasswords(): void {
-    $longPassword = str_repeat('a', 100) . '123!';
-    $hashedPassword = HashedPassword::encode($longPassword);
-
-    $this->assertTrue($hashedPassword->match($longPassword));
-    $this->assertFalse($hashedPassword->match(str_repeat('b', 100) . '123!'));
-  }
-
-  #[Test]
-  public function itMatchesCorrectPassword(): void {
-    $plainPassword = self::VALID_PASSWORD;
-    $hashedPassword = HashedPassword::encode($plainPassword);
-
-    $this->assertTrue($hashedPassword->match($plainPassword));
-  }
-
-  #[Test]
-  public function itProducesConsistentHashForSamePassword(): void {
-    $password = self::VALID_PASSWORD;
-    $hash1 = HashedPassword::encode($password);
-    $hash2 = HashedPassword::encode($password);
-
-    $this->assertNotSame($hash1->toString(), $hash2->toString());
-    $this->assertTrue($hash1->match($password));
-    $this->assertTrue($hash2->match($password));
+  public function itExistsUnlessTheStoredValueIsEmpty(): void {
+    $this->assertSame('', HashedPassword::none()->toString());
+    $this->assertFalse(HashedPassword::none()->exists());
+    $this->assertFalse(HashedPassword::fromHash('')->exists());
+    $this->assertTrue(HashedPassword::encode(self::VALID_PASSWORD)->exists());
   }
 
   #[Test]

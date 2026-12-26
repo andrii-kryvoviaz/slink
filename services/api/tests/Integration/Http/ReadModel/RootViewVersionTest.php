@@ -393,20 +393,6 @@ final class RootViewVersionTest extends HttpTestCase {
     return null;
   }
 
-  private function createTag(string $token, string $name, ?string $parentId = null): string {
-    $status = $this->apiRequest(
-      'POST',
-      '/api/tags',
-      $token,
-      ['CONTENT_TYPE' => 'application/json'],
-      \json_encode(['name' => $name, 'parentId' => $parentId], JSON_THROW_ON_ERROR),
-    );
-
-    self::assertSame(201, $status, 'Create tag failed: ' . (string) $this->client->getResponse()->getContent());
-
-    return $this->extractId((string) $this->client->getResponse()->getContent());
-  }
-
   private function moveTag(string $token, string $tagId, string $newParentId): void {
     $status = $this->apiRequest(
       'PATCH',

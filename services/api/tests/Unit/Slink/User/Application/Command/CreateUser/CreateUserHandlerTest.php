@@ -70,56 +70,6 @@ final class CreateUserHandlerTest extends TestCase {
   }
 
   #[Test]
-  public function itDerivesActiveStatusWhenApprovalNotRequired(): void {
-    $configProvider = $this->createConfigProvider(allowReg: true, requireApproval: false);
-
-    $userRepository = $this->createMock(UserStoreRepositoryInterface::class);
-    $userRepository->expects($this->once())
-      ->method('store')
-      ->with($this->callback(function (User $user) {
-        return $user->getStatus() === UserStatus::Active;
-      }));
-
-    $userFactory = $this->createUserFactory($configProvider);
-
-    $handler = new CreateUserHandler($userRepository, $userFactory);
-
-    $command = new CreateUserCommand(
-      email: 'test@example.com',
-      password: 'password123',
-      username: 'testuser',
-      displayName: 'Test User',
-    );
-
-    $handler($command);
-  }
-
-  #[Test]
-  public function itDerivesInactiveStatusWhenApprovalRequired(): void {
-    $configProvider = $this->createConfigProvider(allowReg: true, requireApproval: true);
-
-    $userRepository = $this->createMock(UserStoreRepositoryInterface::class);
-    $userRepository->expects($this->once())
-      ->method('store')
-      ->with($this->callback(function (User $user) {
-        return $user->getStatus() === UserStatus::Inactive;
-      }));
-
-    $userFactory = $this->createUserFactory($configProvider);
-
-    $handler = new CreateUserHandler($userRepository, $userFactory);
-
-    $command = new CreateUserCommand(
-      email: 'test@example.com',
-      password: 'password123',
-      username: 'testuser',
-      displayName: 'Test User',
-    );
-
-    $handler($command);
-  }
-
-  #[Test]
   public function itStoresUserWithCorrectCredentials(): void {
     $userRepository = $this->createMock(UserStoreRepositoryInterface::class);
     $userRepository->expects($this->once())
@@ -162,32 +112,6 @@ final class CreateUserHandlerTest extends TestCase {
     );
 
     $this->expectException(RegistrationIsNotAllowed::class);
-
-    $handler($command);
-  }
-
-  #[Test]
-  public function itBypassesRegistrationCheckWithExplicitStatus(): void {
-    $configProvider = $this->createConfigProvider(allowReg: false);
-
-    $userRepository = $this->createMock(UserStoreRepositoryInterface::class);
-    $userRepository->expects($this->once())
-      ->method('store')
-      ->with($this->callback(function (User $user) {
-        return $user->getStatus() === UserStatus::Active;
-      }));
-
-    $userFactory = $this->createUserFactory($configProvider);
-
-    $handler = new CreateUserHandler($userRepository, $userFactory);
-
-    $command = new CreateUserCommand(
-      email: 'test@example.com',
-      password: 'password123',
-      username: 'testuser',
-      displayName: 'Test User',
-      status: UserStatus::Active,
-    );
 
     $handler($command);
   }

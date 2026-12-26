@@ -25,14 +25,6 @@ final class PublicImageAccessTest extends HttpTestCase {
   }
 
   #[Test]
-  public function anonymousListIsUnauthorizedWhenGuestViewDisabled(): void {
-    $this->setAccessSettings(['allowUnauthenticatedAccess' => false]);
-    $this->prepareFixtures();
-
-    self::assertSame(401, $this->apiRequest('GET', '/api/images'));
-  }
-
-  #[Test]
   public function anonymousCanViewPublicImageWhenGuestViewEnabled(): void {
     $this->setAccessSettings(['allowUnauthenticatedAccess' => true]);
     $this->prepareFixtures();

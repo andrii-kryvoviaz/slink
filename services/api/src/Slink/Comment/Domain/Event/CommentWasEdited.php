@@ -23,7 +23,7 @@ final readonly class CommentWasEdited implements SerializablePayload {
   public function toPayload(): array {
     return [
       'id' => $this->id->toString(),
-      'content' => $this->content->toString(),
+      'text' => $this->content->toString(),
       'updatedAt' => $this->updatedAt->toString(),
     ];
   }
@@ -34,7 +34,7 @@ final readonly class CommentWasEdited implements SerializablePayload {
   public static function fromPayload(array $payload): static {
     return new self(
       ID::fromString($payload['id']),
-      CommentContent::fromString($payload['content']),
+      CommentContent::fromString($payload['text']),
       DateTime::fromString($payload['updatedAt']),
     );
   }

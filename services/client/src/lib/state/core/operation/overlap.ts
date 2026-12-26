@@ -1,24 +1,23 @@
 import type { Call, Operation } from '@slink/lib/state/core/operation/types';
 
-export function queue<Input, Value>(): Operation<Input, Value> {
+export function queue<Input, Value>(
+  tails = new Map<unknown, Promise<unknown>>(),
+): Operation<Input, Value> {
   return {
     stage: 'lock',
     group: 'overlap',
-    wrap: (next) => {
-      const tails = new Map<unknown, Promise<unknown>>();
-      return (call) => {
-        const previous = Promise.allSettled(
-          call.keys.map((key) => tails.get(key)),
-        );
-        const result = previous.then(() => next(call));
-        for (const key of call.keys) tails.set(key, result);
-        const clear = () => {
-          for (const key of call.keys)
-            if (tails.get(key) === result) tails.delete(key);
-        };
-        result.then(clear, clear);
-        return result;
+    wrap: (next) => (call) => {
+      const previous = Promise.allSettled(
+        call.keys.map((key) => tails.get(key)),
+      );
+      const result = previous.then(() => next(call));
+      for (const key of call.keys) tails.set(key, result);
+      const clear = () => {
+        for (const key of call.keys)
+          if (tails.get(key) === result) tails.delete(key);
       };
+      result.then(clear, clear);
+      return result;
     },
   };
 }

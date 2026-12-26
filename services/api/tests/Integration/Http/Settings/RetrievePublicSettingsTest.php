@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Tests\Integration\Http\Settings;
 
 use Doctrine\ORM\EntityManagerInterface;
-use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Slink\Media\Domain\Enum\MediaFormat;
 use Slink\Settings\Domain\Enum\SettingCategory;
@@ -35,14 +34,6 @@ final class RetrievePublicSettingsTest extends HttpTestCase {
     self::assertSame($expectedLabels, $image['allowedFormatLabels'] ?? null);
     self::assertArrayNotHasKey('allowedFormats', $image);
     self::assertMatchesRegularExpression('/^\d+[kM]$/', $image['maxSize'] ?? '');
-  }
-
-  #[Test]
-  #[Group('sc-1131')]
-  public function itExposesLocalAuthAsEnabledUnderTheDefaultEnvironment(): void {
-    $user = $this->requestPublicSettings('user');
-
-    self::assertTrue($user['localAuthEnabled'] ?? null);
   }
 
   /**

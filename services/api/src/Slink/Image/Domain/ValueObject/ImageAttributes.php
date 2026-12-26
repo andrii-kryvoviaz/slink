@@ -9,15 +9,12 @@ use Slink\Shared\Domain\Exception\Date\DateTimeException;
 use Slink\Shared\Domain\FileSystem\Storage\Key;
 use Slink\Shared\Domain\ValueObject\AbstractCompoundValueObject;
 use Slink\Shared\Domain\ValueObject\Date\DateTime;
-use Slink\Shared\Domain\ValueObject\EscapedString;
 use Slink\Shared\Domain\ValueObject\MutableValueObject;
-use Slink\Shared\Domain\ValueObject\SanitizableValueObject;
 use Slink\Shared\Infrastructure\Attribute\Groups;
-use Slink\Shared\Infrastructure\Attribute\Sanitize;
 use Symfony\Component\Serializer\Attribute\SerializedName;
 
 #[ORM\Embeddable]
-final readonly class ImageAttributes extends AbstractCompoundValueObject implements SanitizableValueObject {
+final readonly class ImageAttributes extends AbstractCompoundValueObject {
   use MutableValueObject;
   
   /**
@@ -37,7 +34,7 @@ final readonly class ImageAttributes extends AbstractCompoundValueObject impleme
     
     #[ORM\Column(type: 'string')]
     #[Groups(['public'])]
-    #[Sanitize]
+    #[SerializedName('caption')]
     private string $description,
     
     #[ORM\Column(type: 'boolean')]
@@ -60,7 +57,6 @@ final readonly class ImageAttributes extends AbstractCompoundValueObject impleme
     
     #[ORM\Column(type: 'string', options: ['default' => ''])]
     #[Groups(['public'])]
-    #[Sanitize]
     private string $alt = '',
   ) {
   }
@@ -139,18 +135,6 @@ final readonly class ImageAttributes extends AbstractCompoundValueObject impleme
     return pathinfo($this->fileName, PATHINFO_EXTENSION);
   }
   
-  public function sanitize(): static {
-    return new self(
-      $this->fileName,
-      EscapedString::fromString($this->description)->getValue(),
-      $this->isPublic,
-      $this->createdAt,
-      $this->updatedAt,
-      $this->views,
-      EscapedString::fromString($this->alt)->getValue(),
-    );
-  }
-
   public function toPayload(): array {
     return [
       'fileName' => $this->fileName,

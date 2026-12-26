@@ -1,9 +1,8 @@
-import type { BrowserContext, Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
 
 import { expect, test } from '../fixtures/auth.fixture';
 import { unique } from '../helpers/accounts';
 import { provisionUser } from '../helpers/provisioning';
-import { signInContext } from '../helpers/session';
 import { LayoutControls } from '../pages/LayoutControls';
 import { PreferencesPage } from '../pages/PreferencesPage';
 
@@ -34,51 +33,45 @@ test(
 );
 
 test('a new account uses defaults and rejects a malformed preference switch', async ({
-  browser,
+  signIn,
 }) => {
   const account = unique('defaults');
   await provisionUser(account);
-  const context = await signInContext(browser, account);
-  try {
-    const page = await context.newPage();
-    const preferences = new PreferencesPage(page);
-    await preferences.goto();
-    await expect(preferences.autoPublishSwitch).toHaveAttribute(
-      'aria-checked',
-      'false',
-    );
-    await expect(preferences.landingPageTrigger).toHaveText('Explore');
-    await expect(preferences.exifTrigger).toHaveText('Use server default');
+  const page = await signIn(account);
+  const preferences = new PreferencesPage(page);
+  await preferences.goto();
+  await expect(preferences.autoPublishSwitch).toHaveAttribute(
+    'aria-checked',
+    'false',
+  );
+  await expect(preferences.landingPageTrigger).toHaveText('Explore');
+  await expect(preferences.exifTrigger).toHaveText('Use server default');
 
-    await preferences.selectOption(preferences.landingPageTrigger, 'Upload');
-    const form = page.locator('form[action="?/updatePreferences"]');
-    await form.evaluate((element: HTMLFormElement) => {
-      element.addEventListener('formdata', (event) => {
-        event.formData.set('image.externalUploadAutoPublish', 'TRUE');
-      });
+  await preferences.selectOption(preferences.landingPageTrigger, 'Upload');
+  const form = page.locator('form[action="?/updatePreferences"]');
+  await form.evaluate((element: HTMLFormElement) => {
+    element.addEventListener('formdata', (event) => {
+      event.formData.set('image.externalUploadAutoPublish', 'TRUE');
     });
-    await page.getByRole('button', { name: 'Save Changes' }).click();
-    await expect(
-      form.getByText('Something went wrong', { exact: true }),
-    ).toBeVisible();
-    await page.reload();
-    await expect(preferences.landingPageTrigger).toHaveText('Explore');
-    await expect(preferences.autoPublishSwitch).toHaveAttribute(
-      'aria-checked',
-      'false',
-    );
-  } finally {
-    await context.close();
-  }
+  });
+  await page.getByRole('button', { name: 'Save Changes' }).click();
+  await expect(
+    form.getByText('Something went wrong', { exact: true }),
+  ).toBeVisible();
+  await page.reload();
+  await expect(preferences.landingPageTrigger).toHaveText('Explore');
+  await expect(preferences.autoPublishSwitch).toHaveAttribute(
+    'aria-checked',
+    'false',
+  );
 });
 
 test.describe('Auto-publish preference', { tag: '@serial' }, () => {
-  let context: BrowserContext;
   let page: Page;
   let preferencesPage: PreferencesPage;
   let layoutControls: LayoutControls;
 
-  test.beforeAll(async ({ browser }) => {
+  test.beforeEach(async ({ signIn }) => {
     const account = unique('apub');
     const api = await provisionUser(account);
 
@@ -86,14 +79,9 @@ test.describe('Auto-publish preference', { tag: '@serial' }, () => {
       'image.externalUploadAutoPublish': true,
     });
 
-    context = await signInContext(browser, account);
-    page = await context.newPage();
+    page = await signIn(account);
     preferencesPage = new PreferencesPage(page);
     layoutControls = new LayoutControls(page);
-  });
-
-  test.afterAll(async () => {
-    await context?.close();
   });
 
   test('stays visible and enabled when only public images are allowed', async ({
@@ -126,11 +114,10 @@ test.describe('Auto-publish preference', { tag: '@serial' }, () => {
 });
 
 test.describe('Preferences form forwarding', { tag: '@serial' }, () => {
-  let context: BrowserContext;
   let page: Page;
   let preferencesPage: PreferencesPage;
 
-  test.beforeAll(async ({ browser }) => {
+  test.beforeEach(async ({ signIn }) => {
     const account = unique('pfwd');
     const api = await provisionUser(account);
 
@@ -138,13 +125,8 @@ test.describe('Preferences form forwarding', { tag: '@serial' }, () => {
       'image.externalUploadAutoPublish': true,
     });
 
-    context = await signInContext(browser, account);
-    page = await context.newPage();
+    page = await signIn(account);
     preferencesPage = new PreferencesPage(page);
-  });
-
-  test.afterAll(async () => {
-    await context?.close();
   });
 
   test('turning auto-publish off persists as off', async ({ settingsApi }) => {

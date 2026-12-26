@@ -8,7 +8,6 @@ export type PreviewParams = {
   width?: number;
   height?: number;
   crop?: boolean;
-  quality?: number;
   format?: string;
   filter?: string;
 };

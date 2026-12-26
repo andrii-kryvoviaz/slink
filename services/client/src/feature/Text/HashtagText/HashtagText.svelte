@@ -1,8 +1,5 @@
 <script lang="ts">
-  import {
-    createHashtagSearchUrl,
-    splitTextIntoSegments,
-  } from '#lib/utils/text/hashtag.js';
+  import { createHashtagSearchUrl } from '#lib/utils/text/hashtag.js';
   import { className } from '#lib/utils/ui/className.js';
   import { goto } from '$app/navigation';
 
@@ -10,14 +7,20 @@
 
   import { type HashtagVariant, hashtagVariants } from './HashtagText.theme';
 
+  const HASHTAG = /(#\w+)/;
+  const EMPHASIS =
+    /(\*\*(?!\*\*).+?\*\*(?!\*)|\*(?:\*\*[^*\n]+\*\*|[^*\n])+\*(?!\*))/;
+
   interface Props extends HashtagVariant {
     text: string;
+    interactive?: boolean;
     class?: string;
     onBeforeNavigate?: () => void;
   }
 
   let {
     text,
+    interactive = true,
     class: classNameProp = '',
     variant = 'secondary',
     size = 'md',
@@ -26,7 +29,7 @@
     ...props
   }: Props = $props();
 
-  const segments = $derived(splitTextIntoSegments(text));
+  const parts = $derived(text?.split(HASHTAG) ?? []);
   const hashtagClasses = $derived(hashtagVariants({ variant, size, rounded }));
 
   const handleHashtagClick = (hashtag: string): void => {
@@ -42,26 +45,40 @@
   };
 </script>
 
+{#snippet formatted(value: string)}
+  {#each value.split(EMPHASIS) as part, index}
+    {#if index % 2 === 0}
+      {part}
+    {:else if part.startsWith('**')}
+      <strong>{@render formatted(part.slice(2, -2))}</strong>
+    {:else}
+      <em>{@render formatted(part.slice(1, -1))}</em>
+    {/if}
+  {/each}
+{/snippet}
+
 <span class={classNameProp}>
-  {#each segments as segment}
-    {#if segment.isHashtag && segment.hashtag}
+  {#each parts as part, index}
+    {#if index % 2 === 0}
+      {@render formatted(part)}
+    {:else if interactive}
       <span
         class={className(hashtagClasses)}
-        data-hashtag={segment.hashtag}
-        title="Click to search for {segment.text}"
+        data-hashtag={part.slice(1)}
+        title="Click to search for {part}"
         role="button"
         tabindex="0"
         onclick={(e) => {
           e.stopPropagation();
-          handleHashtagClick(segment.hashtag!);
+          handleHashtagClick(part.slice(1));
         }}
-        onkeydown={(event) => handleKeyDown(event, segment.hashtag!)}
+        onkeydown={(event) => handleKeyDown(event, part.slice(1))}
         {...props}
       >
-        {segment.text}
+        {part}
       </span>
     {:else}
-      {@html segment.text.toFormattedHtml()}
+      {part}
     {/if}
   {/each}
 </span>

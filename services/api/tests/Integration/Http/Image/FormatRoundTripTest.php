@@ -7,6 +7,8 @@ namespace Tests\Integration\Http\Image;
 use Jcupitt\Vips\Image as VipsImage;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
+use Slink\Image\Domain\Repository\ImageRepositoryInterface;
+use Slink\Image\Domain\Service\ImageFileTransformerInterface;
 use Slink\Shared\Domain\Service\UrlSignatureInterface;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\Response;
@@ -41,6 +43,13 @@ final class FormatRoundTripTest extends HttpTestCase {
   }
 
   /**
+   * @return array<int, array{0: string, 1: string}>
+   */
+  public static function animatedConversionProvider(): array {
+    return [['gif', 'webp'], ['webp', 'gif']];
+  }
+
+  /**
    * @return array<int, array{0: string}>
    */
   public static function forcedConversionProvider(): array {
@@ -61,17 +70,9 @@ final class FormatRoundTripTest extends HttpTestCase {
     return [['svg'], ['ico']];
   }
 
-  private function bootOwner(): void {
-    $this->createUser('format-owner@local.test', 'formatowner', self::PASSWORD);
-    $this->ownerToken = $this->login('formatowner', self::PASSWORD);
-  }
-
   private function bootActors(): void {
-    $this->createUser('format-owner@local.test', 'formatowner', self::PASSWORD);
-    $this->createUser('format-other@local.test', 'formatother', self::PASSWORD);
-
-    $this->ownerToken = $this->login('formatowner', self::PASSWORD);
-    $this->nonOwnerToken = $this->login('formatother', self::PASSWORD);
+    $this->ownerToken = $this->actor('owner');
+    $this->nonOwnerToken = $this->actor('nonOwner');
   }
 
   private function signature(): UrlSignatureInterface {
@@ -211,7 +212,7 @@ final class FormatRoundTripTest extends HttpTestCase {
   #[Test]
   #[DataProvider('allFormatProvider')]
   public function itUploadsEverySupportedFormat(string $format): void {
-    $this->bootOwner();
+    $this->ownerToken = $this->actor('owner');
 
     [$status] = $this->tryUpload($this->ownerToken, $format, false);
 
@@ -228,7 +229,7 @@ final class FormatRoundTripTest extends HttpTestCase {
   #[Test]
   #[DataProvider('forcedConversionProvider')]
   public function itForcesHeicAndTiffToJpegOnUpload(string $format): void {
-    $this->bootOwner();
+    $this->ownerToken = $this->actor('owner');
 
     $imageId = $this->uploadOrSkip($this->ownerToken, $format, false);
     $detail = $this->imageDetail($this->ownerToken, $imageId);
@@ -248,7 +249,7 @@ final class FormatRoundTripTest extends HttpTestCase {
   #[Test]
   #[DataProvider('preservedFormatProvider')]
   public function itStoresOtherFormatsWithoutForcedConversion(string $format): void {
-    $this->bootOwner();
+    $this->ownerToken = $this->actor('owner');
 
     $imageId = $this->uploadOrSkip($this->ownerToken, $format, false);
     $detail = $this->imageDetail($this->ownerToken, $imageId);
@@ -324,7 +325,7 @@ final class FormatRoundTripTest extends HttpTestCase {
   #[DataProvider('passThroughFormatProvider')]
   public function itServesSvgIcoTgaAsPassThrough(string $format): void {
     $this->setAccessSettings(['allowUnauthenticatedAccess' => true]);
-    $this->bootOwner();
+    $this->ownerToken = $this->actor('owner');
 
     [$uploadStatus, , $originalBytes] = $this->tryUpload($this->ownerToken, $format, true);
 
@@ -407,7 +408,7 @@ final class FormatRoundTripTest extends HttpTestCase {
 
   #[Test]
   public function itServesOwnerCroppedAnimatedImageAsWebp(): void {
-    $this->bootOwner();
+    $this->ownerToken = $this->actor('owner');
 
     $bytes = $this->animatedImageBytes('gif', 3, 800, 600);
     $imageId = $this->uploadOrSkip($this->ownerToken, 'gif', false, $bytes);
@@ -429,14 +430,14 @@ final class FormatRoundTripTest extends HttpTestCase {
   }
 
   #[Test]
-  public function itKeepsAnimatedWebpAnimatedThroughWidthAndQualityPreview(): void {
-    $this->bootOwner();
+  public function itKeepsAnimatedWebpAnimatedThroughWidthPreview(): void {
+    $this->ownerToken = $this->actor('owner');
 
     $bytes = $this->animatedImageBytes('webp', 3);
     $imageId = $this->uploadOrSkip($this->ownerToken, 'webp', false, $bytes);
 
     [$status, $contentType, $body] = $this->fetchAsOwner(
-      \sprintf('/api/image/%s.webp?width=1600&quality=82', $imageId),
+      \sprintf('/api/image/%s.webp?width=1600', $imageId),
     );
 
     self::assertSame(200, $status, \sprintf('Owner could not read animated webp preview: %s', $body));
@@ -446,35 +447,344 @@ final class FormatRoundTripTest extends HttpTestCase {
     self::assertGreaterThanOrEqual(
       2,
       (int) $decoded->get('n-pages'),
-      'Animation lost through width-only quality preview.',
+      'Animation lost through width-only preview.',
     );
   }
 
   #[Test]
-  #[DataProvider('animatedFormatProvider')]
-  public function itPreservesAnimationForQualityOnlyRequest(string $format): void {
-    $this->bootOwner();
+  #[DataProvider('animatedConversionProvider')]
+  public function itPreservesAnimationThroughFormatConversion(string $format, string $target): void {
+    $this->ownerToken = $this->actor('owner');
 
     $bytes = $this->animatedImageBytes($format, 3);
     $imageId = $this->uploadOrSkip($this->ownerToken, $format, false, $bytes);
-    $extension = self::formatExtension($format);
+    $extension = self::formatExtension($target);
 
     [$status, $contentType, $body] = $this->fetchAsOwner(
-      \sprintf('/api/image/%s.%s?quality=50', $imageId, $extension),
+      \sprintf('/api/image/%s.%s', $imageId, $extension),
     );
 
-    self::assertSame(200, $status, \sprintf('Owner could not read quality-only animated %s: %s', $format, $body));
+    self::assertSame(200, $status, \sprintf('Owner could not read animated %s as %s: %s', $format, $target, $body));
     self::assertSame(
-      self::formatMimeType($format),
+      self::formatMimeType($target),
       $contentType,
-      \sprintf('Quality-only request changed content type for animated %s.', $format),
+      \sprintf('Animated %s was not served as %s.', $format, $target),
     );
 
     $decoded = VipsImage::newFromBuffer($body, '', ['n' => -1]);
     self::assertGreaterThanOrEqual(
       2,
       (int) $decoded->get('n-pages'),
-      \sprintf('Animation lost through quality-only request for %s.', $format),
+      \sprintf('Animation lost converting %s to %s.', $format, $target),
     );
+  }
+
+  #[Test]
+  public function itIgnoresQualityQueryParameter(): void {
+    $this->ownerToken = $this->actor('owner');
+
+    $imageId = $this->uploadOrSkip($this->ownerToken, 'jpeg', false);
+
+    [$plainStatus, , $plainBody] = $this->fetchAsOwner(\sprintf('/api/image/%s.jpg?width=16', $imageId));
+    [$status, , $body] = $this->fetchAsOwner(\sprintf('/api/image/%s.jpg?width=16&quality=10', $imageId));
+
+    self::assertSame(200, $plainStatus);
+    self::assertSame(200, $status);
+    self::assertSame(\md5($plainBody), \md5($body), 'The quality parameter changed the served bytes.');
+  }
+
+  /**
+   * @return iterable<string, array{0: string, 1?: bool}>
+   */
+  public static function taggedFormatProvider(): iterable {
+    yield 'jpeg' => ['jpeg'];
+    yield 'png' => ['png'];
+    yield 'webp' => ['webp'];
+    yield 'avif' => ['avif'];
+    yield 'animated webp' => ['webp', true];
+  }
+
+  /**
+   * @return iterable<string, array{0: string, 1?: bool, 2?: bool, 3?: list<string>}>
+   */
+  public static function losslesslyStrippedFormatProvider(): iterable {
+    yield 'png' => ['png'];
+    yield 'webp' => ['webp'];
+    yield 'avif' => ['avif'];
+    yield 'animated webp' => ['webp', true];
+    yield 'palette png with transparency' => ['png', false, true, ['PLTE', 'tRNS', 'gAMA', 'pHYs']];
+    yield 'lossy webp with transparency' => ['webp', false, true, ['ALPH', 'VP8 ']];
+  }
+
+  private function saveStripping(bool $strip, ?string $override = null): void {
+    $this->saveSettings('image', ['maxSize' => '5M', 'stripExifMetadata' => $strip]);
+
+    if ($override === null) {
+      return;
+    }
+
+    $status = $this->apiRequest(
+      'PATCH',
+      '/api/user/preferences',
+      $this->ownerToken,
+      ['CONTENT_TYPE' => 'application/json'],
+      \json_encode(['image.stripExifMetadataOverride' => $override], JSON_THROW_ON_ERROR),
+    );
+
+    self::assertContains($status, [200, 204], (string) $this->client->getResponse()->getContent());
+  }
+
+  private function uploadAndFetchOriginal(string $format, string $bytes): string {
+    $imageId = $this->uploadOrSkip($this->ownerToken, $format, false, $bytes);
+
+    [$status, , $body] = $this->fetchAsOwner(\sprintf('/api/image/%s.%s', $imageId, self::formatExtension($format)));
+    self::assertSame(200, $status, $body);
+
+    return $body;
+  }
+
+  private function assertMetadataRemoved(string $body): void {
+    self::assertSame([], $this->metadataTraces($body), 'Metadata kept.');
+    self::assertNotSame(0, $this->decode($body)->getType('icc-profile-data'), 'ICC profile lost.');
+  }
+
+  private function assertMetadataKept(string $body): void {
+    $image = $this->decode($body);
+
+    self::assertStringContainsString(self::TAGGED_COPYRIGHT, (string) $image->get('exif-ifd0-Copyright'));
+    self::assertNotSame(0, $image->getType(self::TAGGED_LATITUDE), 'GPS position lost.');
+    self::assertStringContainsString(self::TAGGED_CREATOR, (string) $image->get('xmp-data'));
+  }
+
+  private function assertSameAnimation(VipsImage $expected, VipsImage $actual): void {
+    foreach (['n-pages', 'page-height', 'delay'] as $field) {
+      self::assertSame($expected->get($field), $actual->get($field), \sprintf('%s changed.', $field));
+    }
+  }
+
+  #[Test]
+  #[DataProvider('taggedFormatProvider')]
+  public function itServesTheOriginalWithoutMetadataWhenStrippingIsOn(string $format, bool $animated = false): void {
+    $this->ownerToken = $this->actor('owner');
+    $this->saveStripping(true);
+
+    $bytes = $this->taggedImageBytes($format, $animated);
+    $this->assertMetadataKept($bytes);
+
+    $body = $this->uploadAndFetchOriginal($format, $bytes);
+
+    $this->assertMetadataRemoved($body);
+
+    $source = $this->decode($bytes);
+    $served = $this->decode($body);
+    self::assertSame($source->getType('orientation'), $served->getType('orientation'), 'Orientation lost.');
+
+    if ($format !== 'avif') {
+      self::assertSame(self::TAGGED_ORIENTATION, $served->get('orientation'));
+    }
+  }
+
+  /**
+   * @param list<string> $chunks
+   */
+  #[Test]
+  #[DataProvider('losslesslyStrippedFormatProvider')]
+  public function itStripsMetadataWithoutChangingPixelsOrAnimation(
+    string $format,
+    bool $animated = false,
+    bool $transparent = false,
+    array $chunks = [],
+  ): void {
+    $this->ownerToken = $this->actor('owner');
+    $this->saveStripping(true);
+
+    $bytes = $this->taggedImageBytes($format, $animated, $transparent);
+    $body = $this->uploadAndFetchOriginal($format, $bytes);
+    self::assertNotSame($bytes, $body, 'Nothing was stripped.');
+
+    foreach ($chunks as $chunk) {
+      self::assertStringContainsString($chunk, $bytes);
+      self::assertStringContainsString($chunk, $body);
+    }
+
+    $options = $animated ? ['n' => -1] : [];
+    $source = VipsImage::newFromBuffer($bytes, '', $options);
+    $served = VipsImage::newFromBuffer($body, '', $options);
+
+    self::assertSame(
+      [$source->width, $source->height, $source->bands],
+      [$served->width, $served->height, $served->bands],
+    );
+    self::assertSame($transparent, $source->hasAlpha());
+    self::assertSame(0.0, $source->subtract($served)->abs()->max(), 'Pixels changed.');
+
+    if ($animated) {
+      self::assertSame(self::TAGGED_DELAYS, $source->get('delay'));
+      self::assertSame(self::TAGGED_LOOP, $source->get('loop'));
+      self::assertSame(self::TAGGED_LOOP, $served->get('loop'), 'Loop count changed.');
+      $this->assertSameAnimation($source, $served);
+    }
+  }
+
+  #[Test]
+  #[DataProvider('taggedFormatProvider')]
+  public function itServesTheUploadedBytesWhenStrippingIsOff(string $format, bool $animated = false): void {
+    $this->ownerToken = $this->actor('owner');
+    $this->saveStripping(false);
+
+    $bytes = $this->taggedImageBytes($format, $animated);
+    $this->assertMetadataKept($bytes);
+
+    self::assertSame(\md5($bytes), \md5($this->uploadAndFetchOriginal($format, $bytes)));
+  }
+
+  #[Test]
+  public function itLetsTheOwnerKeepMetadataWhenStrippingIsOn(): void {
+    $this->ownerToken = $this->actor('owner');
+    $this->saveStripping(true, 'keep');
+
+    $this->assertMetadataKept($this->uploadAndFetchOriginal('webp', $this->taggedImageBytes('webp')));
+  }
+
+  #[Test]
+  public function itLetsTheOwnerStripMetadataWhenStrippingIsOff(): void {
+    $this->ownerToken = $this->actor('owner');
+    $this->saveStripping(false, 'strip');
+
+    $this->assertMetadataRemoved($this->uploadAndFetchOriginal('webp', $this->taggedImageBytes('webp')));
+  }
+
+  #[Test]
+  public function itStripsAnAnimatedImageThatIsForciblyConverted(): void {
+    $this->ownerToken = $this->actor('owner');
+    $this->saveSettings('image', [
+      'maxSize' => '5M',
+      'stripExifMetadata' => true,
+      'forceFormatConversion' => true,
+      'convertAnimatedImages' => true,
+      'targetFormat' => 'webp',
+    ]);
+
+    $bytes = $this->taggedImageBytes('webp', true);
+    $body = $this->uploadAndFetchOriginal('webp', $bytes);
+
+    $this->assertMetadataRemoved($body);
+    $this->assertSameAnimation(
+      VipsImage::newFromBuffer($bytes, '', ['n' => -1]),
+      VipsImage::newFromBuffer($body, '', ['n' => -1]),
+    );
+  }
+
+  #[Test]
+  public function itRejectsAnImageWhoseMetadataCannotBeRemoved(): void {
+    $this->ownerToken = $this->actor('owner');
+    $this->saveStripping(true);
+
+    $tagged = $this->taggedImageBytes('webp');
+    $chunks = 'WEBP' . \substr($tagged, (int) \strpos($tagged, 'VP8 ')) . 'VP8X' . \pack('V', 0);
+    $bytes = 'RIFF' . \pack('V', \strlen($chunks)) . $chunks;
+    self::assertSame(['copyright', 'xmp'], $this->metadataTraces($bytes));
+
+    [$status] = $this->tryUpload($this->ownerToken, 'webp', false, $bytes);
+
+    self::assertSame(Response::HTTP_BAD_REQUEST, $status);
+    self::assertSame(200, $this->apiRequest('GET', '/api/images/history', $this->ownerToken));
+    self::assertSame([], $this->responsePayload()['data']);
+  }
+
+  /**
+   * @return iterable<string, array{0: string, 1?: bool}>
+   */
+  public static function hashedBeforeStripProvider(): iterable {
+    yield 'png' => ['png'];
+    yield 'webp' => ['webp'];
+    yield 'avif' => ['avif'];
+    yield 'animated webp' => ['webp', true];
+  }
+
+  private function storedHash(string $imageId): ?string {
+    /** @var ImageRepositoryInterface $images */
+    $images = static::getContainer()->get(ImageRepositoryInterface::class);
+
+    return $images->oneById($imageId)->getMetadata()?->getSha1Hash();
+  }
+
+  private function strippedBytes(string $format, string $bytes): string {
+    /** @var ImageFileTransformerInterface $transformer */
+    $transformer = static::getContainer()->get(ImageFileTransformerInterface::class);
+
+    $path = $this->uploadedImage($format, $bytes)->getPathname();
+    $transformer->stripExifMetadata($path);
+
+    return (string) \file_get_contents($path);
+  }
+
+  private function assertDuplicateOf(string $imageId, string $format, string $bytes): void {
+    [$status] = $this->tryUpload($this->ownerToken, $format, false, $bytes);
+    $body = (string) $this->client->getResponse()->getContent();
+
+    self::assertSame(Response::HTTP_BAD_REQUEST, $status, $body);
+    self::assertStringContainsString($imageId, $body);
+    self::assertSame(200, $this->apiRequest('GET', '/api/images/history', $this->ownerToken));
+    self::assertCount(1, (array) $this->responsePayload()['data']);
+  }
+
+  #[Test]
+  #[DataProvider('hashedBeforeStripProvider')]
+  public function itRecognizesAnImageThatWasStoredWithItsMetadata(string $format, bool $animated = false): void {
+    $this->ownerToken = $this->actor('owner');
+    $bytes = $this->taggedImageBytes($format, $animated);
+
+    $this->saveStripping(false);
+    $imageId = $this->uploadOrSkip($this->ownerToken, $format, false, $bytes);
+    self::assertSame(\sha1($bytes), $this->storedHash($imageId));
+
+    $this->saveStripping(true);
+    $this->assertDuplicateOf($imageId, $format, $bytes);
+  }
+
+  #[Test]
+  public function itRecognizesAJpegThatWasStoredWithoutItsMetadata(): void {
+    $this->ownerToken = $this->actor('owner');
+    $bytes = $this->taggedImageBytes('jpeg');
+    $stripped = $this->strippedBytes('jpeg', $bytes);
+    self::assertNotSame($bytes, $stripped);
+
+    $this->saveStripping(false);
+    $imageId = $this->uploadOrSkip($this->ownerToken, 'jpeg', false, $stripped);
+    self::assertSame(\sha1($stripped), $this->storedHash($imageId));
+
+    $this->saveStripping(true);
+    $this->assertDuplicateOf($imageId, 'jpeg', $bytes);
+  }
+
+  #[Test]
+  #[DataProvider('taggedFormatProvider')]
+  public function itRejectsTheSameTaggedImageUploadedTwice(string $format, bool $animated = false): void {
+    $this->ownerToken = $this->actor('owner');
+    $this->saveStripping(true);
+
+    $bytes = $this->taggedImageBytes($format, $animated);
+    $imageId = $this->uploadOrSkip($this->ownerToken, $format, false, $bytes);
+    [$status, , $body] = $this->fetchAsOwner(\sprintf('/api/image/%s.%s', $imageId, self::formatExtension($format)));
+
+    self::assertSame(200, $status, $body);
+    $this->assertMetadataRemoved($body);
+    $this->assertDuplicateOf($imageId, $format, $bytes);
+  }
+
+  #[Test]
+  public function itRemovesMetadataFromAFormatThatIsAlwaysConverted(): void {
+    $this->ownerToken = $this->actor('owner');
+    $this->saveStripping(true);
+
+    $bytes = $this->taggedImageBytes('tiff');
+    self::assertContains('xmp', $this->metadataTraces($bytes));
+
+    $imageId = $this->uploadOrSkip($this->ownerToken, 'tiff', false, $bytes);
+    [$status, , $body] = $this->fetchAsOwner(\sprintf('/api/image/%s.jpg', $imageId));
+
+    self::assertSame(200, $status, $body);
+    $this->assertMetadataRemoved($body);
   }
 }

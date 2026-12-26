@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace UI\Http\Rest\Controller\Settings;
 
 use Slink\Settings\Application\Query\GetBrandingLogo\GetBrandingLogoQuery;
-use Slink\Settings\Domain\Enum\BrandingLogoFormat;
 use Slink\Shared\Application\Http\Item;
 use Slink\Shared\Application\Query\QueryTrait;
 use Symfony\Component\HttpFoundation\Request;
@@ -22,12 +21,6 @@ final readonly class GetBrandingLogoController {
     /** @var Item $item */
     $item = $this->ask(new GetBrandingLogoQuery(versioned: $request->query->has('v')));
 
-    $response = ContentResponse::file($item);
-
-    if (BrandingLogoFormat::isSvgMimeType($item->type)) {
-      $response->headers->set('Content-Security-Policy', "default-src 'none'; style-src 'unsafe-inline'; sandbox");
-    }
-
-    return $response;
+    return ContentResponse::file($item);
   }
 }

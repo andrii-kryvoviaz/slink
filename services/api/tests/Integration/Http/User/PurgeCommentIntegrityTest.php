@@ -43,7 +43,7 @@ final class PurgeCommentIntegrityTest extends HttpTestCase {
     self::assertArrayHasKey('author', $referencedComment);
     self::assertNull($referencedComment['author']);
     self::assertFalse($referencedComment['isDeleted'] ?? true, 'The referenced content was not deleted, only its author was purged.');
-    self::assertSame('member root comment', $referencedComment['displayContent'] ?? null);
+    self::assertSame('member root comment', $referencedComment['text'] ?? null);
   }
 
   #[Test]

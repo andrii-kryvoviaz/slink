@@ -31,16 +31,6 @@ final class DuplicateImageExceptionTest extends TestCase {
   }
 
   #[Test]
-  public function itProvidesExistingImageAccess(): void {
-    $user = $this->createMockUser('testuser');
-    $imageView = $this->createImageView($user, 'access-test.jpg');
-
-    $exception = new DuplicateImageException($imageView);
-
-    $this->assertSame($imageView, $exception->getExistingImage());
-  }
-
-  #[Test]
   public function itProvidesCorrectProperty(): void {
     $imageView = $this->createImageView(null, 'property-test.jpg');
 
@@ -63,18 +53,6 @@ final class DuplicateImageExceptionTest extends TestCase {
     $this->assertStringContainsString('/info/', $customData['existingImageUrl']);
   }
 
-  #[Test]
-  public function itProvidesUploadedAtInCorrectFormat(): void {
-    $imageView = $this->createImageView(null, 'date-test.jpg');
-    $exception = new DuplicateImageException($imageView);
-    
-    $customData = $exception->toPayload();
-    $uploadedAt = $customData['uploadedAt'];
-    
-    // Should be ISO 8601 format
-    $this->assertMatchesRegularExpression('/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}[+-]\d{2}:\d{2}$/', $uploadedAt);
-  }
-
   private function createImageView(?UserView $user, string $fileName, ?string $sha1Hash = 'default_hash'): ImageView {
     $attributes = ImageAttributes::create($fileName, 'Test description', true);
     $metadata = new ImageMetadata(1024, 'image/jpeg', 800, 600, $sha1Hash);
@@ -85,11 +63,5 @@ final class DuplicateImageExceptionTest extends TestCase {
       $attributes,
       $metadata
     );
-  }
-
-  private function createMockUser(string $username): UserView {
-    $user = $this->createStub(UserView::class);
-    $user->method('getUsername')->willReturn($username);
-    return $user;
   }
 }

@@ -17,6 +17,7 @@ use Slink\User\Domain\Repository\CheckUserByEmailInterface;
 use Slink\User\Domain\Repository\CheckUserByRefreshTokenInterface;
 use Slink\User\Domain\Repository\CheckUserByUsernameInterface;
 use Slink\User\Domain\Repository\UserRepositoryInterface;
+use Slink\User\Domain\ValueObject\Auth\HashedPassword;
 use Slink\User\Domain\ValueObject\Auth\HashedRefreshToken;
 use Slink\User\Domain\ValueObject\DisplayName;
 use Slink\User\Domain\ValueObject\Email;
@@ -209,29 +210,41 @@ final class UserRepository extends AbstractRepository implements
   }
 
   /**
-   * @param Email $email
-   * @return array<int, mixed>
    * @throws NonUniqueResultException
-   * @throws NotFoundException
    */
-  public function getCredentialsByEmail(Email $email): array {
-    $qb = $this->getEntityManager()
+  #[\Override]
+  public function findPassword(Email|Username $username): ?HashedPassword {
+    $field = $username instanceof Email ? 'email' : 'username';
+    $result = $this->getEntityManager()
       ->createQueryBuilder()
       ->from(UserView::class, 'user')
-      ->select('
-        user.uuid,
-        user.email,
-        user.password'
-      )
-      ->where('user.email = :email')
-      ->setParameter('email', $email->toString());
+      ->select('user.password')
+      ->where(sprintf('user.%s = :username', $field))
+      ->setParameter('username', $username->toString())
+      ->getQuery()
+      ->getOneOrNullResult();
     
-    $user = $this->oneOrException($qb);
+    return $result['password'] ?? null;
+  }
+
+  /**
+   * @throws NonUniqueResultException
+   */
+  #[\Override]
+  public function findTokenVersion(ID $id): ?int {
+    $result = $this->getEntityManager()
+      ->createQueryBuilder()
+      ->from(UserView::class, 'user')
+      ->select('user.status, user.tokenVersion')
+      ->where('user.uuid = :id')
+      ->setParameter('id', $id->toString())
+      ->getQuery()
+      ->getOneOrNullResult();
     
-    return [
-      $user['uuid'],
-      $user['email'],
-      $user['password'],
-    ];
+    if ($result === null || $result['status']->isRestricted()) {
+      return null;
+    }
+    
+    return $result['tokenVersion'];
   }
 }

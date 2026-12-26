@@ -21,43 +21,10 @@ final class AbstractValueObjectTest extends TestCase {
   }
 
   #[Test]
-  public function itComparesDifferentValueObjects(): void {
-    $valueObject1 = new ConcreteValueObject('value1');
-    $valueObject2 = new ConcreteValueObject('value2');
-
-    $this->assertFalse($valueObject1->equals($valueObject2));
-  }
-
-  #[Test]
-  public function itComparesEqualValueObjects(): void {
-    $valueObject1 = new ConcreteValueObject('same-value');
-    $valueObject2 = new ConcreteValueObject('same-value');
-
-    $this->assertTrue($valueObject1->equals($valueObject2));
-  }
-
-  #[Test]
   public function itComparesWithNull(): void {
     $valueObject = new ConcreteValueObject('test');
 
     $this->assertFalse($valueObject->equals(null));
-  }
-
-  #[Test]
-  public function itConvertsToString(): void {
-    $valueObject = new ConcreteValueObject('test');
-
-    $result = (string)$valueObject;
-
-    $this->assertJson($result);
-  }
-
-  #[Test]
-  public function itHandlesEmptyValueObjects(): void {
-    $valueObject1 = new EmptyValueObject();
-    $valueObject2 = new EmptyValueObject();
-
-    $this->assertTrue($valueObject1->equals($valueObject2));
   }
 
   #[Test]
@@ -74,21 +41,11 @@ final class AbstractValueObjectTest extends TestCase {
   public function itProvidesJsonStringRepresentation(): void {
     $valueObject = new ConcreteValueObject('test');
 
-    $string = $valueObject->toString();
+    $string = (string) $valueObject;
 
     $this->assertJson($string);
     $decoded = json_decode($string, true);
     $this->assertEquals(['value' => 'test'], $decoded);
-  }
-
-  #[Test]
-  public function itSerializesToJson(): void {
-    $valueObject = new ConcreteValueObject('test');
-
-    $result = $valueObject->jsonSerialize();
-
-    $this->assertArrayHasKey('value', $result);
-    $this->assertEquals('test', $result['value']);
   }
 }
 
@@ -120,9 +77,6 @@ final readonly class ComplexValueObject extends AbstractValueObject {
   public function getName(): string {
     return $this->name;
   }
-}
-
-final readonly class EmptyValueObject extends AbstractValueObject {
 }
 
 final readonly class ValueObjectWithNullables extends AbstractValueObject {

@@ -4,8 +4,13 @@ declare(strict_types=1);
 
 namespace Tests\Integration\Http\User;
 
+use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\ORM\Events;
+use Doctrine\Persistence\Event\LifecycleEventArgs;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\TestWith;
+use Slink\Image\Infrastructure\ReadModel\View\ImageLicenseView;
+use Symfony\Bridge\Doctrine\Middleware\Debug\DebugDataHolder;
 use Tests\Integration\Http\HttpTestCase;
 
 final class UpdateUserPreferencesTest extends HttpTestCase {
@@ -58,6 +63,79 @@ final class UpdateUserPreferencesTest extends HttpTestCase {
     $data = $this->responsePayload()['data'] ?? [];
 
     return $data;
+  }
+
+  private function license(string $imageId, ?string $token = null): ?string {
+    self::assertSame(200, $this->apiRequest('GET', \sprintf('/api/image/%s/detail', $imageId), $token ?? $this->ownerToken));
+
+    /** @var array{data?: array{license?: ?string}} $payload */
+    $payload = $this->responsePayload();
+
+    return $payload['data']['license'] ?? null;
+  }
+
+  /**
+   * @return list<string>
+   */
+  private function uploadOwnerImages(): array {
+    $settings = ['maxSize' => '5M', 'enableDeduplication' => false];
+
+    $this->saveSettings('image', [...$settings, 'enableLicensing' => false]);
+    $unlicensed = $this->uploadImage($this->ownerToken, false);
+
+    $this->saveSettings('image', [...$settings, 'enableLicensing' => true]);
+
+    return [
+      $unlicensed,
+      $this->uploadImage($this->ownerToken, false),
+      $this->uploadImage($this->ownerToken, false),
+    ];
+  }
+
+  private function changeLicense(string $imageId, string $license): void {
+    self::assertContains($this->apiRequest(
+      'PATCH',
+      '/api/image/' . $imageId,
+      $this->ownerToken,
+      ['CONTENT_TYPE' => 'application/json'],
+      \json_encode(['license' => $license], JSON_THROW_ON_ERROR),
+    ), [200, 204]);
+  }
+
+  private function entityManager(): EntityManagerInterface {
+    /** @var EntityManagerInterface $entityManager */
+    $entityManager = static::getContainer()->get('doctrine.orm.read_model_entity_manager');
+
+    return $entityManager;
+  }
+
+  /**
+   * @return array<string, string>
+   */
+  private function licenseRows(): array {
+    /** @var array<string, string> $rows */
+    $rows = $this->entityManager()->getConnection()->fetchAllKeyValue(
+      'SELECT image_id, license FROM image_license ORDER BY image_id',
+    );
+
+    return $rows;
+  }
+
+  private function beforeLicenseIsAdded(\Closure $callback): void {
+    $this->entityManager()->getEventManager()->addEventListener(Events::prePersist, new readonly class($callback) {
+      public function __construct(private \Closure $callback) {}
+
+      /**
+       * @param LifecycleEventArgs<EntityManagerInterface> $args
+       */
+      public function prePersist(LifecycleEventArgs $args): void {
+        $license = $args->getObject();
+
+        if ($license instanceof ImageLicenseView) {
+          ($this->callback)($license->getImage()->getUuid());
+        }
+      }
+    });
   }
 
   #[Test]
@@ -159,5 +237,137 @@ final class UpdateUserPreferencesTest extends HttpTestCase {
     $preferences = $this->read('/api/user/preferences');
     self::assertArrayNotHasKey('license.syncToImages', $preferences);
     self::assertSame('cc-by', $preferences['license.default'] ?? null);
+  }
+
+  #[Test]
+  public function theSyncLicensesEveryImageOfTheUserInOneUpdate(): void {
+    $this->createUser('member@local.test', 'memberuser', self::PASSWORD);
+    $memberToken = $this->login('memberuser', self::PASSWORD);
+
+    $imageIds = $this->uploadOwnerImages();
+    $memberImageId = $this->uploadImage($memberToken, false);
+    $memberLicense = $this->license($memberImageId, $memberToken);
+
+    /** @var DebugDataHolder $holder */
+    $holder = static::getContainer()->get('doctrine.debug_data_holder');
+    $holder->reset();
+
+    $this->patch(['license.default' => 'cc-by', 'license.syncToImages' => true]);
+
+    /** @var list<array{sql: string}> $executed */
+    $executed = $holder->getData()['read_model'] ?? [];
+    $updates = \preg_grep('/^UPDATE "?image_license/', \array_column($executed, 'sql'));
+
+    foreach ($imageIds as $imageId) {
+      self::assertSame('cc-by', $this->license($imageId));
+    }
+
+    self::assertNotSame('cc-by', $memberLicense);
+    self::assertSame($memberLicense, $this->license($memberImageId, $memberToken));
+    self::assertCount(1, $updates ?: []);
+  }
+
+  #[Test]
+  public function anImageLicenseCanBeChangedAfterASync(): void {
+    $imageIds = $this->uploadOwnerImages();
+    $this->patch(['license.default' => 'cc-by', 'license.syncToImages' => true]);
+
+    foreach ($imageIds as $changed => $changedId) {
+      self::assertContains($this->apiRequest(
+        'PATCH',
+        '/api/image/' . $changedId,
+        $this->ownerToken,
+        ['CONTENT_TYPE' => 'application/json'],
+        \json_encode(['license' => 'cc0'], JSON_THROW_ON_ERROR),
+      ), [200, 204]);
+
+      foreach ($imageIds as $position => $imageId) {
+        self::assertSame($position <= $changed ? 'cc0' : 'cc-by', $this->license($imageId));
+      }
+    }
+  }
+
+  #[Test]
+  public function laterLicenseChangesLeaveTheOtherSyncedLicensesAlone(): void {
+    $this->createUser('member@local.test', 'memberuser', self::PASSWORD);
+    $memberToken = $this->login('memberuser', self::PASSWORD);
+
+    $imageIds = $this->uploadOwnerImages();
+    $memberImageId = $this->uploadImage($memberToken, false);
+    $memberLicense = $this->license($memberImageId, $memberToken);
+
+    $this->patch(['license.default' => 'cc-by', 'license.syncToImages' => true]);
+    $this->changeLicense($imageIds[1], 'cc0');
+    $this->patch(['license.default' => 'cc-by-nc']);
+    $imageIds[] = $this->uploadImage($this->ownerToken, false);
+
+    self::assertSame(['cc-by', 'cc0', 'cc-by', 'cc-by-nc'], \array_map($this->license(...), $imageIds));
+    self::assertSame($memberLicense, $this->license($memberImageId, $memberToken));
+  }
+
+  #[Test]
+  #[TestWith([true, true, true])]
+  #[TestWith([true, false, false])]
+  #[TestWith([false, true, false])]
+  public function licensesChangeOnlyWhenTheSyncIsRequestedAndLicensingIsOn(bool $licensing, bool $syncToImages, bool $synced): void {
+    $imageIds = $this->uploadOwnerImages();
+    $this->saveSettings('image', ['maxSize' => '5M', 'enableLicensing' => $licensing]);
+    $rows = $this->licenseRows();
+    self::assertNotContains('cc-by', $rows);
+
+    $this->patch(['license.default' => 'cc-by', 'license.syncToImages' => $syncToImages]);
+
+    if ($synced) {
+      $rows = \array_fill_keys($imageIds, 'cc-by');
+      \ksort($rows);
+    }
+
+    self::assertSame($rows, $this->licenseRows());
+  }
+
+  #[Test]
+  public function aFailedSyncLeavesTheLicensesUnchanged(): void {
+    $this->uploadOwnerImages();
+    $rows = $this->licenseRows();
+    self::assertCount(2, $rows);
+
+    $failure = new \RuntimeException('The license row was refused');
+    $this->beforeLicenseIsAdded(static fn () => throw $failure);
+    $this->client->catchExceptions(false);
+
+    try {
+      $this->patch(['license.default' => 'cc-by', 'license.syncToImages' => true]);
+      self::fail('The failure did not reach the caller');
+    } catch (\RuntimeException $exception) {
+      self::assertSame($failure, $exception);
+    }
+
+    self::assertSame($rows, $this->licenseRows());
+  }
+
+  #[Test]
+  public function noOtherConnectionAddsALicenseDuringASync(): void {
+    [$unlicensed] = $this->uploadOwnerImages();
+
+    /** @var array{path: string} $params */
+    $params = $this->entityManager()->getConnection()->getParams();
+    $rival = new \PDO('sqlite:' . $params['path'], options: [\PDO::ATTR_TIMEOUT => 0]);
+    /** @var \ArrayObject<string, string> $attempts */
+    $attempts = new \ArrayObject();
+
+    $this->beforeLicenseIsAdded(static function (string $imageId) use ($rival, $attempts): void {
+      try {
+        $rival->prepare("INSERT INTO image_license (uuid, image_id, license) VALUES ('rival', ?, 'cc0')")->execute([$imageId]);
+        $attempts[$imageId] = 'added';
+      } catch (\PDOException $exception) {
+        $attempts[$imageId] = $exception->getMessage();
+      }
+    });
+
+    $this->patch(['license.default' => 'cc-by', 'license.syncToImages' => true]);
+
+    self::assertSame([$unlicensed], \array_keys($attempts->getArrayCopy()));
+    self::assertStringContainsString('database is locked', (string) $attempts[$unlicensed]);
+    self::assertSame('cc-by', $this->license($unlicensed));
   }
 }

@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Unit\Slink\User\Domain\Factory;
 
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
-use Slink\Settings\Domain\Provider\ConfigurationProviderInterface;
 use Slink\User\Domain\Context\UserCreationContext;
 use Slink\User\Domain\Enum\UserStatus;
 use Slink\User\Domain\Factory\AdminUserFactory;
@@ -15,6 +15,7 @@ use Slink\User\Domain\Repository\UserStoreRepositoryInterface;
 use Slink\User\Domain\Specification\UniqueDisplayNameSpecificationInterface;
 use Slink\User\Domain\Specification\UniqueEmailSpecificationInterface;
 use Slink\User\Domain\Specification\UniqueUsernameSpecificationInterface;
+use Tests\Support\MemoryProvider;
 
 final class AdminUserFactoryTest extends TestCase {
   #[Test]
@@ -36,59 +37,14 @@ final class AdminUserFactoryTest extends TestCase {
   }
 
   #[Test]
-  public function itReturnsValidConfigurationWhenEmailAndPasswordSet(): void {
-    $factory = $this->createFactory('admin', 'admin@test.com', 'password123');
+  #[TestWith(['admin@test.com', 'password123', true, false], 'both set')]
+  #[TestWith(['', 'password123', false, false], 'no email')]
+  #[TestWith(['admin@test.com', '', false, true], 'no password')]
+  public function itReportsWhetherTheConfigurationIsUsable(string $email, string $password, bool $valid, bool $missingPassword): void {
+    $factory = $this->createFactory('admin', $email, $password);
 
-    $this->assertTrue($factory->hasValidConfiguration());
-  }
-
-  #[Test]
-  public function itReturnsInvalidConfigurationWhenEmailEmpty(): void {
-    $factory = $this->createFactory('admin', '', 'password123');
-
-    $this->assertFalse($factory->hasValidConfiguration());
-  }
-
-  #[Test]
-  public function itReturnsInvalidConfigurationWhenPasswordEmpty(): void {
-    $factory = $this->createFactory('admin', 'admin@test.com', '');
-
-    $this->assertFalse($factory->hasValidConfiguration());
-  }
-
-  #[Test]
-  public function itReturnsMissingPasswordWhenEmailSetButPasswordEmpty(): void {
-    $factory = $this->createFactory('admin', 'admin@test.com', '');
-
-    $this->assertTrue($factory->isMissingPassword());
-  }
-
-  #[Test]
-  public function itReturnsNotMissingPasswordWhenBothSet(): void {
-    $factory = $this->createFactory('admin', 'admin@test.com', 'password123');
-
-    $this->assertFalse($factory->isMissingPassword());
-  }
-
-  #[Test]
-  public function itReturnsNotMissingPasswordWhenEmailEmpty(): void {
-    $factory = $this->createFactory('admin', '', 'password123');
-
-    $this->assertFalse($factory->isMissingPassword());
-  }
-
-  #[Test]
-  public function itReturnsCorrectAdminUsername(): void {
-    $factory = $this->createFactory('customadmin', 'admin@test.com', 'password123');
-
-    $this->assertEquals('customadmin', $factory->getAdminUsername());
-  }
-
-  #[Test]
-  public function itReturnsCorrectAdminEmail(): void {
-    $factory = $this->createFactory('admin', 'custom@test.com', 'password123');
-
-    $this->assertEquals('custom@test.com', $factory->getAdminEmail());
+    $this->assertSame($valid, $factory->hasValidConfiguration());
+    $this->assertSame($missingPassword, $factory->isMissingPassword());
   }
 
   private function createFactory(string $username, string $email, string $password): AdminUserFactory {
@@ -101,8 +57,10 @@ final class AdminUserFactoryTest extends TestCase {
     $uniqueDisplayNameSpec = $this->createStub(UniqueDisplayNameSpecificationInterface::class);
     $uniqueDisplayNameSpec->method('isUnique')->willReturn(true);
 
-    $configProvider = $this->createStub(ConfigurationProviderInterface::class);
-    $configProvider->method('get')->willReturn(false);
+    $configProvider = new MemoryProvider([
+      'user.allowRegistration' => false,
+      'user.approvalRequired' => false,
+    ]);
 
     $userCreationContext = new UserCreationContext($uniqueEmailSpec, $uniqueUsernameSpec, $uniqueDisplayNameSpec);
     $userFactory = new UserFactory($configProvider, $userCreationContext);

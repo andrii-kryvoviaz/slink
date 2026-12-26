@@ -25,10 +25,10 @@ final class ChangePasswordController {
     #[CurrentUser] JwtUser $user,
     #[MapRequestPayload] ChangePasswordCommand $command
   ): ApiResponse {
-    $this->handle($command->withContext([
+    $tokenPair = $this->handleSync($command->withContext([
       'userId' => $user->getUserIdentifier(),
     ]));
     
-    return ApiResponse::empty();
+    return ApiResponse::fromSerializable($tokenPair);
   }
 }

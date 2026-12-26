@@ -5,6 +5,7 @@ import {
   expect,
 } from '@playwright/test';
 
+import { type Gate, gate } from './gate';
 import { captureListingRequests } from './listingRequests';
 
 export const thumbnail = (id: string) => new RegExp(`<img[^>]*src="[^"]*${id}`);
@@ -39,16 +40,17 @@ export function markup(request: APIRequestContext, url: string) {
   return inline(url, () => request.get(url));
 }
 
-export async function hold(page: Page) {
-  const gate = Promise.withResolvers<void>();
-  await page.route(entry, async (route) => {
-    await gate.promise;
-    await route.continue();
+export async function hold(page: Page): Promise<Gate> {
+  const { started, release } = await gate(page, entry, 'GET', {
+    every: true,
   });
   holds.add(page);
-  return () => {
-    holds.delete(page);
-    gate.resolve();
+  return {
+    started,
+    release: (answer) => {
+      holds.delete(page);
+      release(answer);
+    },
   };
 }
 
@@ -67,7 +69,7 @@ export async function beforeMount(
   url: string,
   interact: () => Promise<void>,
 ) {
-  const release = await hold(page);
+  const { release } = await hold(page);
   try {
     await visit(page, url);
     await interact();

@@ -1,9 +1,6 @@
-import type { BrowserContext, Page } from '@playwright/test';
-
 import { expect, test } from '../fixtures/auth.fixture';
 import { unique } from '../helpers/accounts';
 import { provisionUser } from '../helpers/provisioning';
-import { signInContext } from '../helpers/session';
 
 const ADMIN_ROUTES = [
   '/admin/dashboard',
@@ -16,45 +13,32 @@ const ADMIN_ROUTES = [
 ];
 
 test.describe('Admin route guard', () => {
-  test.describe('as anonymous visitor', { tag: '@anonymous' }, () => {
-    for (const route of ADMIN_ROUTES) {
-      test(`redirects anonymous visitor from ${route} to login`, async ({
-        page,
-      }) => {
-        await page.goto(route);
+  test(
+    'redirects an anonymous visitor from every admin route to login',
+    { tag: '@anonymous' },
+    async ({ request }) => {
+      for (const route of ADMIN_ROUTES) {
+        const response = await request.get(route, { maxRedirects: 0 });
 
-        await expect(page).toHaveURL(/\/profile\/login/);
-        await expect(
-          page.getByRole('heading', { name: 'Welcome back' }),
-        ).toBeVisible();
-      });
-    }
-  });
+        expect(response.status(), route).toBe(302);
+        expect(response.headers()['location'], route).toMatch(
+          /^\/profile\/login/,
+        );
+      }
+    },
+  );
 
-  test.describe('as signed-in non-admin user', () => {
-    test.describe.configure({ mode: 'serial' });
-
-    let context: BrowserContext;
-    let page: Page;
-
-    test.beforeAll(async ({ browser }) => {
-      const account = unique('guard');
-      await provisionUser(account);
-
-      context = await signInContext(browser, account);
-      page = await context.newPage();
-    });
-
-    test.afterAll(async () => {
-      await context?.close();
-    });
+  test('keeps a non-admin user out of every admin route', async ({
+    signIn,
+  }) => {
+    const account = unique('guard');
+    await provisionUser(account);
+    const { request } = await signIn(account);
 
     for (const route of ADMIN_ROUTES) {
-      test(`keeps a non-admin user out of ${route}`, async () => {
-        const response = await page.goto(route);
+      const response = await request.get(route);
 
-        expect(response?.status()).toBe(404);
-      });
+      expect(response.status(), route).toBe(404);
     }
   });
 });

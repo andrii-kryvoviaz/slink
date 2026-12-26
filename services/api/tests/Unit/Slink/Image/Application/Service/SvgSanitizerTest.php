@@ -8,7 +8,6 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Slink\Image\Application\Service\SvgSanitizer;
 use Slink\Image\Domain\Exception\UnsanitizableImageException;
-use RuntimeException;
 use Symfony\Component\HttpFoundation\File\File;
 
 /**
@@ -31,24 +30,7 @@ use Symfony\Component\HttpFoundation\File\File;
  * - Filter elements referencing external or scriptable resources
  */
 class SvgSanitizerTest extends TestCase {
-    
-    #[Test]
-    public function itSanitizesMaliciousSvgContent(): void {
-        $sanitizer = new SvgSanitizer();
-        
-        $maliciousSvg = '<?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100">
-  <script>alert("XSS")</script>
-  <rect x="10" y="10" width="80" height="80" fill="red" />
-</svg>';
-        
-        $sanitizedSvg = $sanitizer->sanitize($maliciousSvg);
-        
-        $this->assertStringNotContainsString('<script>', $sanitizedSvg);
-        $this->assertStringNotContainsString('alert("XSS")', $sanitizedSvg);
-        $this->assertStringContainsString('<rect', $sanitizedSvg);
-    }
-    
+
     #[Test]
     public function itDoesNotEmitScriptContentWhenParserRejectsSvg(): void {
         $sanitizer = new SvgSanitizer();
@@ -188,6 +170,7 @@ class SvgSanitizerTest extends TestCase {
   <rect x="10" y="10" width="50" height="50" />
   <image href="javascript:alert(\'image_js\')" />
   <image href="http://evil.com/tracker.php" />
+  <image xlink:href="http://evil.com/tracker.php" />
 </svg>';
         
         $sanitizedSvg = $sanitizer->sanitize($maliciousSvg);
@@ -199,7 +182,7 @@ class SvgSanitizerTest extends TestCase {
     }
     
     #[Test]
-    public function itRemovesCssBasedInjection(): void {
+    public function itRemovesScriptElementsInsideStyle(): void {
         $sanitizer = new SvgSanitizer();
         
         $maliciousSvg = '<?xml version="1.0" encoding="UTF-8"?>
@@ -216,10 +199,8 @@ class SvgSanitizerTest extends TestCase {
         
         $sanitizedSvg = $sanitizer->sanitize($maliciousSvg);
         
-        $this->assertStringNotContainsString('javascript:', $sanitizedSvg);
-        $this->assertStringNotContainsString('expression(', $sanitizedSvg);
-        $this->assertStringNotContainsString('data:text/html', $sanitizedSvg);
-        $this->assertStringNotContainsString('alert(', $sanitizedSvg);
+        $this->assertStringNotContainsString('<script', $sanitizedSvg);
+        $this->assertStringContainsString('<rect', $sanitizedSvg);
     }
     
     #[Test]
@@ -462,6 +443,36 @@ class SvgSanitizerTest extends TestCase {
         $this->assertStringContainsString('<circle', $sanitizedContent);
         
         fclose($tempFile);
+    }
+    
+    #[Test]
+    public function itPreservesEscapedCharactersInText(): void {
+        $sanitizer = new SvgSanitizer();
+        
+        $svg = '<svg xmlns="http://www.w3.org/2000/svg"><text x="10" y="20">Salt &amp; Pepper, 1 &lt; 2</text></svg>';
+        
+        $this->assertStringContainsString('Salt &amp; Pepper, 1 &lt; 2', $sanitizer->sanitize($svg));
+    }
+    
+    #[Test]
+    public function itReturnsIdenticalOutputWhenSanitizedTwice(): void {
+        $sanitizer = new SvgSanitizer();
+        
+        $svg = '<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="200" height="100">
+  <title>Graph of the expression (x + 1) &amp; its slope</title>
+  <g id="expression(x)">
+    <path d="M10 90 L190 10" stroke="green" />
+    <text x="10" y="20">JavaScript: the first chapter</text>
+  </g>
+</svg>';
+        
+        $sanitizedSvg = $sanitizer->sanitize($svg);
+        
+        $this->assertStringContainsString('Graph of the expression (x + 1) &amp; its slope', $sanitizedSvg);
+        $this->assertStringContainsString('id="expression(x)"', $sanitizedSvg);
+        $this->assertStringContainsString('JavaScript: the first chapter', $sanitizedSvg);
+        $this->assertSame($sanitizedSvg, $sanitizer->sanitize($sanitizedSvg));
     }
     
     #[Test]

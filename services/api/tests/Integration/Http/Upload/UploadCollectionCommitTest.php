@@ -31,14 +31,6 @@ final class UploadCollectionCommitTest extends HttpTestCase {
     return $entityManager->getConnection();
   }
 
-  private function createTag(string $name): string {
-    $status = $this->apiRequest('POST', '/api/tags', $this->ownerToken, ['CONTENT_TYPE' => 'application/json'], \json_encode(['name' => $name], JSON_THROW_ON_ERROR));
-
-    self::assertSame(201, $status, (string) $this->client->getResponse()->getContent());
-
-    return $this->extractId((string) $this->client->getResponse()->getContent());
-  }
-
   private function imageRows(): int {
     return (int) $this->connection()->fetchOne('SELECT COUNT(*) FROM "image"');
   }
@@ -110,7 +102,7 @@ final class UploadCollectionCommitTest extends HttpTestCase {
 
   #[Test]
   public function anUploadWhoseCollectionWriteFailsLeavesNoImageNoTagLinkAndNoCollectionItem(): void {
-    $tagId = $this->createTag('commit-failure-tag');
+    $tagId = $this->createTag($this->ownerToken, 'commit-failure-tag');
     $firstId = $this->createCollection($this->ownerToken);
     $secondId = $this->createCollection($this->ownerToken);
     $this->failItemInsertsInto($secondId);
@@ -130,7 +122,7 @@ final class UploadCollectionCommitTest extends HttpTestCase {
 
   #[Test]
   public function retryingTheSameFileAfterAFailedCommitSucceedsAndListsTheImageOnceInEachCollection(): void {
-    $tagId = $this->createTag('commit-retry-tag');
+    $tagId = $this->createTag($this->ownerToken, 'commit-retry-tag');
     $firstId = $this->createCollection($this->ownerToken);
     $secondId = $this->createCollection($this->ownerToken);
     $bytes = $this->pngBytes();

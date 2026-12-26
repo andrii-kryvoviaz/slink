@@ -12,14 +12,6 @@ use Slink\User\Domain\ValueObject\OAuth\AuthorizationCode;
 final class AuthorizationCodeTest extends TestCase {
 
   #[Test]
-  public function itCreatesFromValidString(): void {
-    $code = AuthorizationCode::fromString('auth-code-xyz');
-
-    $this->assertInstanceOf(AuthorizationCode::class, $code);
-    $this->assertSame('auth-code-xyz', $code->toString());
-  }
-
-  #[Test]
   public function itThrowsOnEmptyString(): void {
     $this->expectException(InvalidValueObjectException::class);
     $this->expectExceptionMessage('Invalid AuthorizationCode: cannot be empty');

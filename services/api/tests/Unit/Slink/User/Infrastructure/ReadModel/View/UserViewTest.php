@@ -50,4 +50,16 @@ final class UserViewTest extends TestCase {
     self::assertSame('Member', $user->getDisplayName());
     self::assertSame($password, $user->getPassword());
   }
+
+  #[Test]
+  public function itNeverRepeatsATokenVersionWhenAStaleCopyIsChanged(): void {
+    $user = $this->createUser();
+    $stale = clone $user;
+    $version = new \ReflectionProperty(UserView::class, 'tokenVersion');
+
+    $user->setPassword(HashedPassword::encode('password456'));
+    $stale->setStatus(UserStatus::Suspended);
+
+    self::assertCount(3, \array_unique([0, $version->getValue($user), $version->getValue($stale)]));
+  }
 }

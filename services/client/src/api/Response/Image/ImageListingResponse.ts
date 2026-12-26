@@ -18,7 +18,7 @@ export const dimensions = z.object({
 });
 export const attributes = z.object({
   fileName: z.string(),
-  description: z.string(),
+  caption: z.string(),
   alt: z.string(),
   isPublic: z.boolean(),
   createdAt: date,

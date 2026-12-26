@@ -48,12 +48,12 @@ test.describe('Collection card copy link', () => {
     );
 
     await copyButton.click();
-    await shared;
+    const { shareUrl } = await (await shared).json();
     await published;
     await expect(page.getByRole('dialog')).toBeHidden();
 
     await expect
       .poll(() => page.evaluate(() => navigator.clipboard.readText()))
-      .not.toBe('');
+      .toContain(shareUrl);
   });
 });

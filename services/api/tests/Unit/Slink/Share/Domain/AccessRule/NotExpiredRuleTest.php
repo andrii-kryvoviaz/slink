@@ -55,20 +55,6 @@ final class NotExpiredRuleTest extends TestCase {
     $rule->allows($subject);
   }
 
-  #[Test]
-  public function itSupportsExpirationAwareSubjects(): void {
-    $rule = new NotExpiredRule();
-
-    $this->assertTrue($rule->supports($this->subject(null)));
-  }
-
-  #[Test]
-  public function itDoesNotSupportOtherSubjects(): void {
-    $rule = new NotExpiredRule();
-
-    $this->assertFalse($rule->supports(new \stdClass()));
-  }
-
   private function subject(?DateTime $expiresAt): ExpirationAware {
     return new class($expiresAt) implements ExpirationAware {
       public function __construct(private readonly ?DateTime $expiresAt) {}

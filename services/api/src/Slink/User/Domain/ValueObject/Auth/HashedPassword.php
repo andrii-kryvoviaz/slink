@@ -23,6 +23,13 @@ final readonly class HashedPassword extends AbstractValueObject {
   }
   
   /**
+   * @return self
+   */
+  public static function none(): self {
+    return new self('');
+  }
+  
+  /**
    * @param string $hashedPassword
    * @return self
    */
@@ -35,7 +42,23 @@ final readonly class HashedPassword extends AbstractValueObject {
    * @return bool
    */
   public function match(#[\SensitiveParameter] string $plainPassword): bool {
+    if (!$this->exists()) {
+      return false;
+    }
+
     return \password_verify($plainPassword, $this->hashedPassword);
+  }
+  
+  #[\Override]
+  public function equals(?AbstractValueObject $other): bool {
+    return $other instanceof self && \hash_equals($this->hashedPassword, $other->hashedPassword);
+  }
+  
+  /**
+   * @return bool
+   */
+  public function exists(): bool {
+    return $this->hashedPassword !== '';
   }
   
   /**

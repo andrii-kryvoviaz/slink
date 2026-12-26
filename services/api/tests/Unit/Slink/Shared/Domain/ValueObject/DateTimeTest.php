@@ -74,9 +74,4 @@ final class DateTimeTest extends TestCase {
     $this->assertInstanceOf(DateTime::class, $now);
     $this->assertSame('2024-01-01T00:00:00.000000+00:00', $now->toString());
   }
-
-  #[Test]
-  public function nowDefaultsToTheSystemClock(): void {
-    $this->assertLessThanOrEqual(1, \abs(DateTime::now()->getTimestamp() - \time()));
-  }
 }

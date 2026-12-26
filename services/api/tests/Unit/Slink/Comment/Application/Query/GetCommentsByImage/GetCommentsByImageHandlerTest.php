@@ -26,7 +26,7 @@ final class GetCommentsByImageHandlerTest extends TestCase {
     $mock = $this->createStub(CommentView::class);
     $mock->method('getId')->willReturn('comment-123');
     $mock->method('getContent')->willReturn('Test content');
-    $mock->method('getDisplayContent')->willReturn('Test content');
+    $mock->method('getText')->willReturn('Test content');
     $mock->method('getCreatedAt')->willReturn(DateTime::now());
     $mock->method('getUpdatedAt')->willReturn(null);
     $mock->method('getDeletedAt')->willReturn(null);
@@ -160,43 +160,5 @@ final class GetCommentsByImageHandlerTest extends TestCase {
     $result = $handler($query);
 
     $this->assertCount(3, $result->data);
-  }
-
-  #[Test]
-  public function itReturnsEmptyCollectionWhenNoComments(): void {
-    $commentRepository = $this->createStub(CommentRepositoryInterface::class);
-    $imageId = 'image-with-no-comments';
-
-    $paginator = $this->createPaginatorStub([], 0);
-
-    $commentRepository->method('findByImageId')->willReturn($paginator);
-
-    $handler = $this->createHandler($commentRepository);
-
-    $query = new GetCommentsByImageQuery($imageId);
-
-    $result = $handler($query);
-
-    $this->assertCount(0, $result->data);
-    $this->assertEquals(0, $result->total);
-  }
-
-  #[Test]
-  public function itPassesCorrectImageIdToRepository(): void {
-    $commentRepository = $this->createMock(CommentRepositoryInterface::class);
-    $imageId = 'specific-image-id-12345';
-
-    $paginator = $this->createPaginatorStub([], 0);
-
-    $commentRepository->expects($this->once())
-      ->method('findByImageId')
-      ->with($imageId, $this->anything(), $this->anything())
-      ->willReturn($paginator);
-
-    $handler = $this->createHandler($commentRepository);
-
-    $query = new GetCommentsByImageQuery($imageId);
-
-    $handler($query);
   }
 }

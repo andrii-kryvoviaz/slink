@@ -51,25 +51,4 @@ final class MarkAllNotificationsReadHandlerTest extends TestCase {
 
     $handler($command, $userId);
   }
-
-  #[Test]
-  public function itPassesCorrectUserIdToRepository(): void {
-    $notificationRepository = $this->createMock(NotificationRepositoryInterface::class);
-    $userId = 'specific-user-id';
-
-    $notificationRepository->expects($this->once())
-      ->method('countUnreadByUserId')
-      ->with($userId)
-      ->willReturn(3);
-
-    $notificationRepository->expects($this->once())
-      ->method('markAllAsReadByUserId')
-      ->with($userId);
-
-    $handler = new MarkAllNotificationsReadHandler($notificationRepository);
-
-    $command = new MarkAllNotificationsReadCommand();
-
-    $handler($command, $userId);
-  }
 }

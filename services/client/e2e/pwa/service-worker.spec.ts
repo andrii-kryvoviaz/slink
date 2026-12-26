@@ -6,24 +6,14 @@ const ASSET_CACHE = /^slink-assets-/;
 test.use({ serviceWorkers: 'allow' });
 
 test.describe('Service worker', { tag: '@anonymous' }, () => {
-  test('registers the worker and takes control of the page', async ({
+  test('serves precached immutable assets while offline', async ({
     page,
     context,
   }) => {
     const probe = new ServiceWorkerProbe(page);
     const registered = context.waitForEvent('serviceworker');
     await page.goto('/explore');
-    const worker = await registered;
-    expect(worker.url()).toMatch(/\/service-worker\.js$/);
-    await probe.waitUntilControlling();
-  });
-
-  test('serves precached immutable assets while offline', async ({
-    page,
-    context,
-  }) => {
-    const probe = new ServiceWorkerProbe(page);
-    await page.goto('/explore');
+    expect((await registered).url()).toMatch(/\/service-worker\.js$/);
     await probe.waitUntilControlling();
     const asset = (await probe.cachedUrls()).find((url) => {
       const { pathname } = new URL(url);

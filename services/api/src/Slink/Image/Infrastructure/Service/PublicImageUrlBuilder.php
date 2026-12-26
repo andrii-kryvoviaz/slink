@@ -14,4 +14,8 @@ final readonly class PublicImageUrlBuilder implements PublicImageUrlBuilderInter
 
     return "/api/image/public/{$imageId}.{$extension}";
   }
+
+  public function thumbnail(string $imageId): string {
+    return "/api/image/public/{$imageId}/thumbnail";
+  }
 }

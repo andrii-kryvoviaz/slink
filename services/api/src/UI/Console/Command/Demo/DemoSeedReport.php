@@ -61,11 +61,11 @@ final class DemoSeedReport {
     ));
 
     if ($this->created !== []) {
-      $io->listing($this->created);
+      $io->listing(array_map(OutputFormatter::escape(...), $this->created));
     }
 
     if ($this->skipped !== []) {
-      $io->text('Already present: ' . implode(', ', $this->skipped));
+      $io->text(OutputFormatter::escape('Already present: ' . implode(', ', $this->skipped)));
     }
 
     foreach ($this->failures as $failure) {

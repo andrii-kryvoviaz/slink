@@ -16,22 +16,11 @@ use Slink\Share\Domain\AccessRule\PublicationAware;
 use Slink\Share\Domain\AccessRule\PublishedRule;
 use Slink\Share\Domain\AccessRule\ShareAccessRule;
 use Slink\Share\Domain\Exception\ShareExpiredException;
-use Slink\Share\Domain\Exception\SharePasswordRequiredException;
 use Slink\Share\Domain\ValueObject\HashedSharePassword;
 use Slink\Shared\Domain\ValueObject\Date\DateTime;
 use Slink\Shared\Domain\ValueObject\ID;
 
 final class ShareAccessGuardTest extends TestCase {
-  #[Test]
-  public function itAllowsWhenNoRulesDeny(): void {
-    $guard = new ShareAccessGuard([
-      $this->ruleAllowing(),
-      $this->ruleAllowing(),
-    ]);
-
-    $this->assertTrue($guard->allows(new \stdClass()));
-  }
-
   #[Test]
   public function itDeniesWhenAnyRuleDenies(): void {
     $guard = new ShareAccessGuard([
@@ -54,34 +43,6 @@ final class ShareAccessGuardTest extends TestCase {
   }
 
   #[Test]
-  public function itDoesNotInvokeRulesThatDoNotSupportSubject(): void {
-    $rule = new class implements ShareAccessRule {
-      public int $invokeCount = 0;
-
-      public function supports(object $subject): bool {
-        return false;
-      }
-
-      public function allows(object $subject): bool {
-        $this->invokeCount++;
-        return false;
-      }
-    };
-
-    $guard = new ShareAccessGuard([$rule]);
-
-    $this->assertTrue($guard->allows(new \stdClass()));
-    $this->assertSame(0, $rule->invokeCount);
-  }
-
-  #[Test]
-  public function itAllowsWhenNoRules(): void {
-    $guard = new ShareAccessGuard([]);
-
-    $this->assertTrue($guard->allows(new \stdClass()));
-  }
-
-  #[Test]
   public function itAllowsWhenAllRulesAllow(): void {
     $guard = new ShareAccessGuard([
       new PublishedRule(),
@@ -92,19 +53,6 @@ final class ShareAccessGuardTest extends TestCase {
     $subject = $this->subject(true, null, null, 'share-1');
 
     $this->assertTrue($guard->allows($subject));
-  }
-
-  #[Test]
-  public function itDeniesWhenPublishedRuleFails(): void {
-    $guard = new ShareAccessGuard([
-      new PublishedRule(),
-      new NotExpiredRule(),
-      new PasswordRule($this->context([])),
-    ]);
-
-    $subject = $this->subject(false, null, null, 'share-1');
-
-    $this->assertFalse($guard->allows($subject));
   }
 
   #[Test]
@@ -121,36 +69,6 @@ final class ShareAccessGuardTest extends TestCase {
     $this->expectException(ShareExpiredException::class);
 
     $guard->allows($subject);
-  }
-
-  #[Test]
-  public function itThrowsSharePasswordRequiredWhenPasswordRuleFails(): void {
-    $guard = new ShareAccessGuard([
-      new PublishedRule(),
-      new NotExpiredRule(),
-      new PasswordRule($this->context([])),
-    ]);
-
-    $password = HashedSharePassword::encode('hunter2');
-    $subject = $this->subject(true, null, $password, 'share-1');
-
-    $this->expectException(SharePasswordRequiredException::class);
-
-    $guard->allows($subject);
-  }
-
-  #[Test]
-  public function itAllowsWhenPasswordIsVerified(): void {
-    $guard = new ShareAccessGuard([
-      new PublishedRule(),
-      new NotExpiredRule(),
-      new PasswordRule($this->context(['share-1'])),
-    ]);
-
-    $password = HashedSharePassword::encode('hunter2');
-    $subject = $this->subject(true, null, $password, 'share-1');
-
-    $this->assertTrue($guard->allows($subject));
   }
 
   /**

@@ -14,7 +14,7 @@
 
   const label = $derived(
     image.attributes.alt?.trim() ||
-      image.attributes.description?.trim() ||
+      image.attributes.caption?.trim() ||
       image.attributes.fileName,
   );
 </script>

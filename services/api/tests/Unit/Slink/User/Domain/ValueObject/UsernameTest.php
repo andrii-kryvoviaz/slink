@@ -95,15 +95,6 @@ final class UsernameTest extends TestCase {
   }
 
   #[Test]
-  public function itCreatesValidUsername(): void {
-    $usernameString = 'testuser';
-    $username = Username::fromString($usernameString);
-
-    $this->assertInstanceOf(Username::class, $username);
-    $this->assertSame($usernameString, $username->toString());
-  }
-
-  #[Test]
   #[DataProvider('provideValidUsernames')]
   public function itCreatesValidUsernamesFromDifferentFormats(string $usernameString): void {
     $username = Username::fromString($usernameString);
@@ -113,48 +104,12 @@ final class UsernameTest extends TestCase {
   }
 
   #[Test]
-  public function itHandlesCaseSensitivity(): void {
-    $username1 = Username::fromString('TestUser');
-    $username2 = Username::fromString('testuser');
-
-    $this->assertNotSame($username1->toString(), $username2->toString());
-    $this->assertSame('TestUser', $username1->toString());
-  }
-
-  #[Test]
-  public function itHandlesUsernameEquality(): void {
-    $username1 = Username::fromString('testuser');
-    $username2 = Username::fromString('testuser');
-    $username3 = Username::fromString('differentuser');
-
-    $this->assertSame($username1->toString(), $username2->toString());
-    $this->assertNotSame($username1->toString(), $username3->toString());
-  }
-
-  #[Test]
   #[DataProvider('provideInvalidUsernames')]
   public function itThrowsExceptionForInvalidUsername(string $invalidUsername, string $expectedMessage): void {
     $this->expectException(InvalidUsernameException::class);
     $this->expectExceptionMessage($expectedMessage);
 
     Username::fromString($invalidUsername);
-  }
-
-  #[Test]
-  #[Group('sc-1142')]
-  public function itSanitizesMaximumLengthUsernameWithSpecialCharacterToItsEscapedForm(): void {
-    $sanitized = Username::fromString(str_repeat('a', 29) . '<')->sanitize();
-
-    $this->assertInstanceOf(Username::class, $sanitized);
-    $this->assertSame('aaaaaaaaaaaaaaaaaaaaaaaaaaaaa&lt;', $sanitized->toString());
-  }
-
-  #[Test]
-  #[Group('sc-1142')]
-  public function itSanitizesUsernameWithoutSpecialCharactersToAnEqualValue(): void {
-    $sanitized = Username::fromString('user_123.test-name')->sanitize();
-
-    $this->assertSame('user_123.test-name', $sanitized->toString());
   }
 
   #[Test]
@@ -169,10 +124,8 @@ final class UsernameTest extends TestCase {
   #[Test]
   #[Group('sc-1142')]
   #[DataProvider('provideShortMultibyteValues')]
-  public function itSanitizesShortMultibyteUsernameToAnEqualValue(string $value): void {
-    $sanitized = Username::fromString($value)->sanitize();
-
-    $this->assertSame($value, $sanitized->toString());
+  public function itAcceptsShortMultibyteUsername(string $value): void {
+    $this->assertSame($value, Username::fromString($value)->toString());
   }
 
   #[Test]

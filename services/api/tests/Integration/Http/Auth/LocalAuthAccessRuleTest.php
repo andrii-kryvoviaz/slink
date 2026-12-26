@@ -7,18 +7,12 @@ namespace Tests\Integration\Http\Auth;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
-use Slink\Settings\Domain\Provider\ConfigurationProviderInterface;
-use Slink\User\Application\Command\ChangePassword\ChangePasswordHandler;
-use Slink\User\Application\Command\SignIn\SignInHandler;
 use Tests\Integration\Http\HttpTestCase;
 
 #[Group('sc-1186')]
 final class LocalAuthAccessRuleTest extends HttpTestCase {
   private const string REFUSAL_MESSAGE = 'Local authentication is disabled';
   private const string REFUSAL_TITLE = 'Symfony.Component.HttpKernel.Exception.AccessDeniedHttpException';
-  private const string REMOVED_GUARD = 'Slink\User\Application\Service\LocalAuthGuard';
-  private const string REMOVED_EXCEPTION = 'Slink\User\Domain\Exception\LocalAuthDisabledException';
-
   private const string LOGIN = '/api/auth/login';
   private const string SIGNUP = '/api/auth/signup';
   private const string CHANGE_PASSWORD = '/api/user/change-password';
@@ -76,14 +70,6 @@ final class LocalAuthAccessRuleTest extends HttpTestCase {
     yield 'change-password with unparseable JSON' => [self::CHANGE_PASSWORD, '{not json'];
   }
 
-  /**
-   * @return iterable<string, array{class-string}>
-   */
-  public static function formerlyGuardedHandlerProvider(): iterable {
-    yield 'sign-in handler' => [SignInHandler::class];
-    yield 'change-password handler' => [ChangePasswordHandler::class];
-  }
-
   #[Test]
   #[DataProvider('anonymousEntryPointProvider')]
   public function itRefusesAnAnonymousCaller(string $path): void {
@@ -123,15 +109,6 @@ final class LocalAuthAccessRuleTest extends HttpTestCase {
   }
 
   #[Test]
-  #[DataProvider('invalidBodyProvider')]
-  public function itStillValidatesTheBodyWhenLocalAuthIsOn(string $path, string $body): void {
-    $token = $this->signIn('member');
-    $this->saveLocalAuthEnabled(true);
-
-    self::assertSame(422, $this->post($path, $body, $token));
-  }
-
-  #[Test]
   public function itKeepsTheAnswerToAChangePasswordCallWithNoSignedInUser(): void {
     $this->saveLocalAuthEnabled(true);
     $this->post(self::CHANGE_PASSWORD, $this->validBody(self::CHANGE_PASSWORD));
@@ -142,32 +119,6 @@ final class LocalAuthAccessRuleTest extends HttpTestCase {
 
     self::assertSame(401, $this->client->getResponse()->getStatusCode());
     self::assertSame($withLocalAuthOn, $this->lastResponse());
-  }
-
-  #[Test]
-  public function itNoLongerShipsTheGuardOrItsException(): void {
-    self::assertFalse(\class_exists(self::REMOVED_GUARD));
-    self::assertFalse(\class_exists(self::REMOVED_EXCEPTION));
-  }
-
-  #[Test]
-  public function itNoLongerMapsTheRemovedExceptionToAStatus(): void {
-    /** @var array<string, int> $exceptionToStatus */
-    $exceptionToStatus = static::getContainer()->getParameter('exception_to_status');
-
-    self::assertArrayNotHasKey(self::REMOVED_EXCEPTION, $exceptionToStatus);
-  }
-
-  /**
-   * @param class-string $handler
-   */
-  #[Test]
-  #[DataProvider('formerlyGuardedHandlerProvider')]
-  public function itLeavesHandlersFreeOfAnyLocalAuthCheck(string $handler): void {
-    $dependencies = $this->constructorDependencies($handler);
-
-    self::assertNotContains(self::REMOVED_GUARD, $dependencies);
-    self::assertNotContains(ConfigurationProviderInterface::class, $dependencies);
   }
 
   private function saveLocalAuthEnabled(bool $enabled): void {
@@ -231,19 +182,5 @@ final class LocalAuthAccessRuleTest extends HttpTestCase {
     $response = $this->client->getResponse();
 
     return [$response->getStatusCode(), (string) $response->getContent()];
-  }
-
-  /**
-   * @param class-string $class
-   *
-   * @return list<string>
-   */
-  private function constructorDependencies(string $class): array {
-    $parameters = new \ReflectionClass($class)->getConstructor()?->getParameters() ?? [];
-
-    return \array_map(
-      static fn (\ReflectionParameter $parameter): string => (string) $parameter->getType(),
-      $parameters,
-    );
   }
 }

@@ -1,16 +1,17 @@
 import { redirect } from '@sveltejs/kit';
 
-import { Auth } from '@slink/lib/auth/Auth';
-import { SsoError, SsoPkce } from '@slink/lib/auth/sso';
+import { SsoError, SsoLink, SsoPkce, SsoSession } from '@slink/lib/auth/sso';
 import { policies } from '@slink/lib/server/access/policies';
 import { localize } from '@slink/lib/utils/i18n';
+
+import { ssoRoutes } from '@slink/utils/url/routes/sso';
 
 import type { PageServerLoad } from './$types';
 
 export const _access = policies.open;
 
 export const load: PageServerLoad = async (event) => {
-  const { url, locals, cookies, fetch } = event;
+  const { url, locals } = event;
 
   const code = url.searchParams.get('code');
   const state = url.searchParams.get('state');
@@ -40,20 +41,13 @@ export const load: PageServerLoad = async (event) => {
       iss: url.searchParams.get('iss'),
     });
 
-    if ('approval_required' in response) {
-      locals.cookies.setCookie('createdUserId', response.userId);
-      redirect(302, '/profile/awaiting-approval');
+    if ('link_required' in response) {
+      const id = await SsoLink.store(event, state, response);
+      redirect(302, ssoRoutes.link(id));
     }
 
-    const { access_token, refresh_token } = response;
-
-    await Auth.loginWithTokens(
-      { accessToken: access_token, refreshToken: refresh_token },
-      { cookies, cookieManager: locals.cookies, fetch },
-    );
+    await SsoSession.open(event, response);
   } catch (e) {
     SsoError.handle(event, e);
   }
-
-  redirect(302, '/');
 };

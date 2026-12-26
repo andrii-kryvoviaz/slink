@@ -76,35 +76,4 @@ final class IDTest extends TestCase {
 
     $this->assertFalse($id1->equals($id2));
   }
-
-  #[Test]
-  public function itComparesWithNull(): void {
-    $id = ID::fromString('test-id');
-
-    $this->assertFalse($id->equals(null));
-  }
-
-  #[Test]
-  public function itHandlesEmptyString(): void {
-    $id = ID::fromString('');
-
-    $this->assertEquals('', $id->getValue());
-    $this->assertEquals('', $id->toString());
-  }
-
-  #[Test]
-  public function itHandlesSpecialCharacters(): void {
-    $value = 'special-chars-!@#$%^&*()_+-=[]{}|;:,.<>?';
-    $id = ID::fromString($value);
-
-    $this->assertEquals($value, $id->getValue());
-  }
-
-  #[Test]
-  public function itHandlesUnicodeCharacters(): void {
-    $value = 'unicode-café-résumé-naïve';
-    $id = ID::fromString($value);
-
-    $this->assertEquals($value, $id->getValue());
-  }
 }

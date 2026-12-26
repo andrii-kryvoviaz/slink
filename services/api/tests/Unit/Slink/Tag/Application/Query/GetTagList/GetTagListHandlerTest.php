@@ -8,7 +8,6 @@ use Doctrine\ORM\Tools\Pagination\Paginator;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Slink\Shared\Application\Http\Collection;
-use Slink\Shared\Application\Http\Item;
 use Slink\Shared\Domain\ValueObject\ID;
 use Slink\Tag\Application\Query\GetTagList\GetTagListHandler;
 use Slink\Tag\Application\Query\GetTagList\GetTagListQuery;
@@ -71,8 +70,6 @@ final class GetTagListHandlerTest extends TestCase {
         })
       )
       ->willReturn($paginator);
-
-
 
     $handler = new GetTagListHandler($tagRepository);
     $query = new GetTagListQuery(limit: $limit, page: $page);
@@ -151,50 +148,5 @@ final class GetTagListHandlerTest extends TestCase {
     $result = $handler($query, $userIdString);
 
     $this->assertInstanceOf(Collection::class, $result);
-  }
-
-  #[Test]
-  public function itHandlesEmptyResults(): void {
-    $tagRepository = $this->createStub(TagRepositoryInterface::class);
-    $tagViews = [];
-
-    $userIdString = 'user-empty';
-
-    $paginator = $this->createStub(Paginator::class);
-    $paginator->method('getIterator')->willReturn(new \ArrayIterator($tagViews));
-    $paginator->method('count')->willReturn(0);
-
-    $tagRepository->method('getAllByPage')->willReturn($paginator);
-
-    $handler = new GetTagListHandler($tagRepository);
-    $query = new GetTagListQuery();
-
-    $result = $handler($query, $userIdString);
-
-    $this->assertInstanceOf(Collection::class, $result);
-    $this->assertEquals(0, $result->total);
-    $this->assertEmpty($result->data);
-  }
-
-  #[Test]
-  public function itConvertsTagViewsToItems(): void {
-    $tagRepository = $this->createStub(TagRepositoryInterface::class);
-    $tagView = $this->createStub(TagView::class);
-    $tagViews = [$tagView];
-
-    $userIdString = 'user-items';
-    $tagIds = ['tag-single'];
-
-    $tagRepository->method('findExactTagsByIds')->willReturn($tagViews);
-
-    $handler = new GetTagListHandler($tagRepository);
-    $query = new GetTagListQuery(ids: $tagIds);
-
-    $result = $handler($query, $userIdString);
-
-    $items = $result->data;
-    $this->assertCount(1, $items);
-    $itemsArray = is_array($items) ? $items : iterator_to_array($items);
-    $this->assertInstanceOf(Item::class, $itemsArray[0]);
   }
 }

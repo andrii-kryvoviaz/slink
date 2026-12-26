@@ -13,7 +13,7 @@ services:
       - /shares/slink
 
   seaweedfs:
-    image: chrislusf/seaweedfs:4.33@sha256:f0b358973e81f884304737645dd3b278c590c2c9d47d60089729d46324f70495
+    image: chrislusf/seaweedfs:4.59@sha256:99e4fa17c0e5e449e75faa67957a6216b4c342f9c5ab868474c25d5f028c3aef
     container_name: slink-storage-test-seaweedfs
     command: mini -dir=/data
     environment:

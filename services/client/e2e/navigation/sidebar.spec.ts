@@ -1,4 +1,5 @@
 import { expect, test } from '../fixtures/auth.fixture';
+import { render } from '../helpers/ssr';
 
 test.describe('Sidebar', () => {
   test('toggles the sidebar and persists the collapsed state across reload', async ({
@@ -8,51 +9,41 @@ test.describe('Sidebar', () => {
     await page.goto('/');
     await layoutControls.sidebarTrigger.waitFor({ state: 'visible' });
 
-    const initialCookie = await layoutControls.readSettingCookie('sidebar');
-    const initialExpanded = initialCookie
-      ? Boolean(JSON.parse(initialCookie).expanded)
-      : true;
+    const sidebar = page.locator('[data-slot="sidebar"][data-state]');
+    await expect(sidebar).toHaveAttribute('data-state', 'expanded');
 
     await layoutControls.toggleSidebar();
 
+    await expect(sidebar).toHaveAttribute('data-state', 'collapsed');
     await expect
       .poll(async () => {
         const cookie = await layoutControls.readSettingCookie('sidebar');
         return cookie ? Boolean(JSON.parse(cookie).expanded) : null;
       })
-      .toBe(!initialExpanded);
+      .toBe(false);
 
-    await page.reload();
-    await layoutControls.sidebarTrigger.waitFor({ state: 'visible' });
-
-    const persisted = await layoutControls.readSettingCookie('sidebar');
-    expect(persisted).not.toBeNull();
-    expect(Boolean(JSON.parse(persisted as string).expanded)).toBe(
-      !initialExpanded,
+    const html = await render(page, '/');
+    expect(html).toMatch(
+      /data-slot="sidebar"[^>]*data-state="collapsed"|data-state="collapsed"[^>]*data-slot="sidebar"/,
     );
+    await expect(sidebar).toHaveAttribute('data-state', 'collapsed');
   });
 
   test(
     'keeps a sidebar toggle made while the root load is in flight',
     { tag: '@serial' },
-    async ({ api, page, layoutControls, adminSettingsPage }) => {
+    async ({ api, hold, page, layoutControls, adminSettingsPage }) => {
       await adminSettingsPage.gotoSecurity();
       await expect(adminSettingsPage.heading).toBeVisible();
       await layoutControls.sidebarTrigger.waitFor({ state: 'visible' });
       const sidebar = page.locator('[data-slot="sidebar"][data-state]');
       const before = await sidebar.getAttribute('data-state');
       const flipped = before === 'expanded' ? 'collapsed' : 'expanded';
-      const release = Promise.withResolvers<void>();
-      const held = Promise.withResolvers<void>();
-      await page.route(
+      const reload = await hold(
         (url) =>
           url.pathname.endsWith('__data.json') &&
           url.searchParams.has('x-sveltekit-invalidated'),
-        async (route) => {
-          held.resolve();
-          await release.promise;
-          await route.continue();
-        },
+        'GET',
       );
       try {
         const reloaded = page.waitForResponse(
@@ -60,15 +51,14 @@ test.describe('Sidebar', () => {
         );
         await adminSettingsPage.toggleSetting('accessAllowGuestUploads');
         await adminSettingsPage.saveAccessSettings();
-        await held.promise;
+        await reload.started;
         await layoutControls.toggleSidebar();
         await expect(sidebar).toHaveAttribute('data-state', flipped);
-        release.resolve();
+        reload.release();
         await reloaded;
         await page.evaluate(() => new Promise<number>(requestAnimationFrame));
         await expect(sidebar).toHaveAttribute('data-state', flipped);
       } finally {
-        release.resolve();
         await api.settings.updateSettings('access', {
           allowGuestUploads: false,
           allowUnauthenticatedAccess: true,

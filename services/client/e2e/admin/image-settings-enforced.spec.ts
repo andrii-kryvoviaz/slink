@@ -57,31 +57,23 @@ test.describe('Image settings enforcement', { tag: '@serial' }, () => {
   test('keeps Save disabled through settings invalidation', async ({
     page,
     api,
+    hold,
     settingsApi,
   }) => {
     const previous = (await api.settings.getSettings()).image.maxSize;
     const settings = new ImageSettingsPage(page);
-    let entered = false;
-    const release = Promise.withResolvers<void>();
     try {
       await settings.goto();
       await settings.fillMaxSize(String(parseInt(previous, 10) + 1));
-      await page.route(
-        '**/admin/settings/image/__data.json*',
-        async (route) => {
-          const response = await route.fetch();
-          entered = true;
-          await release.promise;
-          await route.fulfill({ response });
-        },
-      );
+      const reload = await hold('**/admin/settings/image/__data.json*', 'GET', {
+        fetched: true,
+      });
       await settings.saveButton.click();
-      await expect.poll(() => entered).toBe(true);
+      await reload.started;
       await expect(settings.saveButton).toBeDisabled();
-      release.resolve();
+      reload.release();
       await expect(settings.saveButton).toBeEnabled();
     } finally {
-      release.resolve();
       await settingsApi.set('image', { maxSize: previous });
     }
   });

@@ -7,6 +7,7 @@ namespace Tests\Integration\Http\Tag;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\TestWith;
 use Slink\Shared\Domain\ValueObject\ID;
 use Slink\Tag\Domain\Repository\TagRepositoryInterface;
 use Slink\Tag\Infrastructure\ReadModel\View\TagView;
@@ -26,20 +27,6 @@ final class MoveTagOwnerScopeTest extends HttpTestCase {
 
     $this->ownerToken = $this->login('tagowner', self::PASSWORD);
     $this->otherOwnerToken = $this->login('tagotherowner', self::PASSWORD);
-  }
-
-  private function createTag(string $token, string $name, ?string $parentId = null): string {
-    $status = $this->apiRequest(
-      'POST',
-      '/api/tags',
-      $token,
-      ['CONTENT_TYPE' => 'application/json'],
-      \json_encode(['name' => $name, 'parentId' => $parentId], JSON_THROW_ON_ERROR),
-    );
-
-    self::assertSame(201, $status, 'Create tag failed: ' . (string) $this->client->getResponse()->getContent());
-
-    return $this->extractId((string) $this->client->getResponse()->getContent());
   }
 
   private function moveTag(string $token, string $tagId, ?string $newParentId): int {
@@ -150,5 +137,36 @@ final class MoveTagOwnerScopeTest extends HttpTestCase {
 
     self::assertSame('#parent/child', $this->pathOf($ownerChild));
     self::assertSame('#outer/parent/child', $this->pathOf($otherChild));
+  }
+
+  #[Test]
+  public function descendantsFollowAMovedTagWithANonAsciiName(): void {
+    $this->bootActors();
+    $bucket = $this->createTag($this->ownerToken, 'bucket');
+    $moved = $this->createTag($this->ownerToken, 'Подорожі');
+    $child = $this->createTag($this->ownerToken, 'Карпати', $moved);
+    $leaf = $this->createTag($this->ownerToken, '2026', $child);
+
+    self::assertSame(204, $this->moveTag($this->ownerToken, $moved, $bucket));
+
+    self::assertSame('#bucket/Подорожі/Карпати', $this->pathOf($child));
+    self::assertSame('#bucket/Подорожі/Карпати/2026', $this->pathOf($leaf));
+  }
+
+  #[Test]
+  #[TestWith(['a_b', 'axb'], 'underscore')]
+  #[TestWith(['a%b', 'axxb'], 'percent')]
+  #[TestWith(['trip', 'Trip'], 'letter case')]
+  public function movingATagLeavesDescendantsOfASimilarNameAlone(string $name, string $similar): void {
+    $this->bootActors();
+    $bucket = $this->createTag($this->ownerToken, 'bucket');
+    $moved = $this->createTag($this->ownerToken, $name);
+    $child = $this->createTag($this->ownerToken, 'child', $moved);
+    $untouched = $this->createTag($this->ownerToken, 'child', $this->createTag($this->ownerToken, $similar));
+
+    self::assertSame(204, $this->moveTag($this->ownerToken, $moved, $bucket));
+
+    self::assertSame(\sprintf('#bucket/%s/child', $name), $this->pathOf($child));
+    self::assertSame(\sprintf('#%s/child', $similar), $this->pathOf($untouched));
   }
 }

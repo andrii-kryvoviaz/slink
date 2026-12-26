@@ -125,16 +125,6 @@ final class ImageSettingsTest extends TestCase {
   }
 
   #[Test]
-  public function itResolvesAllMediaFormatsFromFullMask(): void {
-    $settings = ImageSettings::fromPayload([
-      'maxSize' => '5M',
-      'allowedFormats' => -1,
-    ]);
-
-    $this->assertSame(MediaFormat::allValues(), $settings->getAllowedFormats());
-  }
-
-  #[Test]
   public function itResolvesAllowedMimeTypesFromMask(): void {
     $settings = ImageSettings::fromPayload([
       'maxSize' => '5M',

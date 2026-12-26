@@ -32,7 +32,7 @@ function image(value: ImageListingItem): ImageListingItem {
 }
 
 type Details = Partial<
-  Pick<ImageListingItem['attributes'], 'isPublic' | 'description' | 'alt'>
+  Pick<ImageListingItem['attributes'], 'isPublic' | 'caption' | 'alt'>
 >;
 type Assignment = Parameters<typeof ApiClient.image.batchReassign>[0];
 type AssignmentPatch = Pick<ImageListingItem, 'tags' | 'collections'>;
@@ -58,8 +58,10 @@ function membership<Value>(
 type Edit = { id: string; attributes: Details; admin: boolean };
 
 async function edit({ id, attributes, admin }: Edit) {
-  if (admin) await ApiClient.image.adminUpdateDetails(id, attributes);
-  else await ApiClient.image.updateDetails(id, attributes);
+  const { caption, ...rest } = attributes;
+  const details = { ...rest, description: caption };
+  if (admin) await ApiClient.image.adminUpdateDetails(id, details);
+  else await ApiClient.image.updateDetails(id, details);
   return {
     value: { kind: 'single' as const },
     changes: [{ kind: 'patch' as const, id, value: { attributes } }],

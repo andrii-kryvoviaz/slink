@@ -12,7 +12,7 @@ final class DuplicateImageException extends SpecificationException {
   private string $uploadedAt;
 
   public function __construct(
-    private readonly ImageView $existingImage
+    ImageView $existingImage
   ) {
     $this->imageId = $existingImage->getUuid();
     $this->uploadedAt = $existingImage->getAttributes()->getCreatedAt()->format('c'); // ISO 8601 format
@@ -23,10 +23,6 @@ final class DuplicateImageException extends SpecificationException {
     );
     
     parent::__construct($message);
-  }
-
-  public function getExistingImage(): ImageView {
-    return $this->existingImage;
   }
 
   public function getImageId(): string {

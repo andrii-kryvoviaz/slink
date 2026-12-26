@@ -31,7 +31,7 @@ final class ImageStoreRoundTripTest extends ViewBackedStoreRoundTripTestCase {
   use DrivesImageWrites;
 
   private const string DESCRIPTION = 'Tom & Jerry <b>"quoted"</b>';
-  private const string STORED_DESCRIPTION = 'Tom &amp; Jerry &lt;b&gt;&quot;quoted&quot;&lt;/b&gt;';
+  private const string STORED_DESCRIPTION = 'Tom & Jerry <b>"quoted"</b>';
   private const string UNKNOWN_IMAGE_ID = '11111111-2222-4333-8444-555555555555';
   private const string TIMESTAMP_FORMAT = 'Y-m-d H:i:s';
 
@@ -172,7 +172,7 @@ final class ImageStoreRoundTripTest extends ViewBackedStoreRoundTripTestCase {
   }
 
   #[Test]
-  public function updatingAReloadedImageKeepsItsDescriptionEscapedOnce(): void {
+  public function updatingAReloadedImageKeepsItsDescriptionAsTyped(): void {
     $id = $this->createAggregate();
     $description = $this->detailDescription($id->toString());
 

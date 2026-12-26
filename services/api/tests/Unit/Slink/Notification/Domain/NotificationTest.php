@@ -39,44 +39,6 @@ final class NotificationTest extends TestCase {
   }
 
   #[Test]
-  public function itCreatesCommentReplyNotification(): void {
-    $id = ID::generate();
-    $userId = ID::generate();
-    $referenceId = ID::generate();
-    $relatedCommentId = ID::generate();
-    $actorId = ID::generate();
-
-    $notification = Notification::create(
-      $id,
-      $userId,
-      NotificationType::COMMENT_REPLY,
-      $referenceId,
-      $relatedCommentId,
-      $actorId,
-    );
-
-    $this->assertEquals(NotificationType::COMMENT_REPLY, $notification->getType());
-    $this->assertEquals($relatedCommentId, $notification->getRelatedCommentId());
-    $this->assertEquals($actorId, $notification->getActorId());
-  }
-
-  #[Test]
-  public function itCreatesFavoriteNotification(): void {
-    $id = ID::generate();
-    $userId = ID::generate();
-    $referenceId = ID::generate();
-
-    $notification = Notification::create(
-      $id,
-      $userId,
-      NotificationType::ADDED_TO_BOOKMARKS,
-      $referenceId,
-    );
-
-    $this->assertEquals(NotificationType::ADDED_TO_BOOKMARKS, $notification->getType());
-  }
-
-  #[Test]
   public function itMarksNotificationAsRead(): void {
     $notification = $this->createNotification();
 

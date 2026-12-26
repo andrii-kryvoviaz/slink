@@ -435,13 +435,13 @@
                         {/if}
                       </div>
 
-                      {#if image.attributes.description?.trim()}
+                      {#if image.attributes.caption?.trim()}
                         <div
                           class="relative z-20 mt-3 text-sm text-foreground-muted leading-relaxed"
                         >
                           <ExpandableText
                             maxLines={2}
-                            text={image.attributes.description}
+                            text={image.attributes.caption}
                           />
                         </div>
                       {/if}

@@ -1,10 +1,9 @@
-import type { Browser, BrowserContext, Request } from '@playwright/test';
+import type { Request } from '@playwright/test';
 
-import { expect, test } from '../fixtures/auth.fixture';
+import { type SignIn, expect, test } from '../fixtures/auth.fixture';
 import { type Account, unique } from '../helpers/accounts';
 import { seedCollectionsAhead } from '../helpers/collections';
 import { provisionUser } from '../helpers/provisioning';
-import { signInContext } from '../helpers/session';
 import { CollectionsPage } from '../pages/CollectionsPage';
 import { UploadPage } from '../pages/UploadPage';
 
@@ -21,7 +20,6 @@ const isCollectionSearchFor = (term: string) => (request: Request) => {
 };
 
 test.describe('Upload collections option search', { tag: '@sc-1000' }, () => {
-  let context: BrowserContext | undefined;
   let account: Account;
 
   test.beforeAll(async () => {
@@ -30,14 +28,8 @@ test.describe('Upload collections option search', { tag: '@sc-1000' }, () => {
     await seedCollectionsAhead(api, TARGET_COLLECTION);
   });
 
-  test.afterEach(async () => {
-    await context?.close();
-    context = undefined;
-  });
-
-  const open = async (browser: Browser) => {
-    context = await signInContext(browser, account);
-    const page = await context.newPage();
+  const open = async (signIn: SignIn) => {
+    const page = await signIn(account);
     const upload = new UploadPage(page);
     await upload.goto();
     await expect(upload.heading).toBeVisible();
@@ -45,9 +37,9 @@ test.describe('Upload collections option search', { tag: '@sc-1000' }, () => {
   };
 
   test('selects collections created in the dialog and directly from a search', async ({
-    browser,
+    signIn,
   }) => {
-    const upload = await open(browser);
+    const upload = await open(signIn);
     await upload.searchCollections('');
     const name = `Upload ${Date.now()}`;
     await new CollectionsPage(upload.page).createIn(
@@ -68,10 +60,10 @@ test.describe('Upload collections option search', { tag: '@sc-1000' }, () => {
     );
   });
 
-  test('finds a collection past the first fifty by searching on the server', async ({
-    browser,
+  test('finds a collection past the first fifty on the server and does not offer to create it', async ({
+    signIn,
   }) => {
-    const uploadPage = await open(browser);
+    const uploadPage = await open(signIn);
     const searched = uploadPage.page.waitForRequest(
       isCollectionSearchFor(TARGET_COLLECTION),
       { timeout: 15000 },
@@ -82,18 +74,6 @@ test.describe('Upload collections option search', { tag: '@sc-1000' }, () => {
     const row = uploadPage.collectionsPickerItem(TARGET_COLLECTION);
     await expect(row).toBeVisible();
     await expect(row).toHaveAttribute('aria-pressed', 'false');
-  });
-
-  test('does not offer to create a collection that is already listed', async ({
-    browser,
-  }) => {
-    const uploadPage = await open(browser);
-
-    await uploadPage.searchCollections(TARGET_COLLECTION);
-
-    await expect(
-      uploadPage.collectionsPickerItem(TARGET_COLLECTION),
-    ).toBeVisible();
     await expect(uploadPage.createRow(TARGET_COLLECTION)).toHaveCount(0);
   });
 });

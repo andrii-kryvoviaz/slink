@@ -4,6 +4,7 @@ import { ProfilePage } from '../pages/ProfilePage';
 test.describe('Profile display name', () => {
   test('resubmitting hides old field feedback while the request is pending', async ({
     page,
+    hold,
   }) => {
     const profile = new ProfilePage(page);
     await profile.goto();
@@ -21,43 +22,26 @@ test.describe('Profile display name', () => {
     await validated.finished();
     await expect(profile.displayNameError()).toBeVisible();
     await expect(profile.saveProfileButton).toBeEnabled();
-    const held = Promise.withResolvers<void>();
-    const captured = Promise.withResolvers<void>();
-    const handled = Promise.withResolvers<void>();
-    let intercepted = false;
-    const matches = (url: URL) => url.search === '?/updateProfile';
-    await page.route(matches, async (route) => {
-      intercepted = true;
-      captured.resolve();
-      try {
-        await held.promise;
-        await route.continue();
-      } finally {
-        handled.resolve();
-      }
-    });
-    try {
-      await profile.saveProfileButton.click();
-      await captured.promise;
-      await expect(profile.saveProfileButton).toBeDisabled();
-      await expect(profile.displayNameError()).toBeHidden();
-      const completed = page.waitForResponse(
-        (response) =>
-          response.url().includes('?/updateProfile') &&
-          response.request().method() === 'POST',
-      );
-      held.resolve();
-      await (await completed).finished();
-      await expect(profile.displayNameError()).toBeVisible();
-      await expect(profile.displayNameInput).toHaveValue(current);
-      await expect(
-        page.locator('[data-sonner-toast]:not([data-removed="true"])'),
-      ).toHaveCount(0);
-    } finally {
-      held.resolve();
-      if (intercepted) await handled.promise;
-      await page.unroute(matches);
-    }
+    const update = await hold(
+      (url) => url.search === '?/updateProfile',
+      'POST',
+    );
+    await profile.saveProfileButton.click();
+    await update.started;
+    await expect(profile.saveProfileButton).toBeDisabled();
+    await expect(profile.displayNameError()).toBeHidden();
+    const completed = page.waitForResponse(
+      (response) =>
+        response.url().includes('?/updateProfile') &&
+        response.request().method() === 'POST',
+    );
+    update.release();
+    await (await completed).finished();
+    await expect(profile.displayNameError()).toBeVisible();
+    await expect(profile.displayNameInput).toHaveValue(current);
+    await expect(
+      page.locator('[data-sonner-toast]:not([data-removed="true"])'),
+    ).toHaveCount(0);
   });
 
   test('an unchanged display name is a validation failure rather than a successful update', async ({

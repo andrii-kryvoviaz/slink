@@ -14,6 +14,7 @@ export class CommentSection extends BasePage {
   readonly editInput: Locator;
   readonly menu: Locator;
   readonly deletedNotice: Locator;
+  readonly replyPreview: Locator;
 
   constructor(
     page: Page,
@@ -27,6 +28,9 @@ export class CommentSection extends BasePage {
     this.editInput = this.root.getByPlaceholder('Edit your comment...');
     this.menu = page.getByRole('menu');
     this.deletedNotice = this.root.getByText('This comment has been deleted');
+    this.replyPreview = this.root
+      .getByText(/^Replying to/)
+      .locator('xpath=../following-sibling::p');
   }
 
   row(content: string) {
@@ -63,6 +67,16 @@ export class CommentSection extends BasePage {
     await this.openActions(content);
     await this.menu.getByRole('menuitem', { name: 'Edit' }).click();
     await expect(this.editInput).toBeVisible();
+  }
+
+  async startReply(content: string) {
+    await this.clickUntil(
+      this.row(content)
+        .getByRole('button')
+        .filter({ hasNotText: /\S/ })
+        .first(),
+      this.replyPreview,
+    );
   }
 
   async edit(content: string, updated: string): Promise<Response> {

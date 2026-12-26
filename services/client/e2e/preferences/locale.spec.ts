@@ -1,31 +1,16 @@
-import type { Browser, BrowserContext, Page } from '@playwright/test';
-
 import { expect, test } from '../fixtures/auth.fixture';
 import { Locale } from '../helpers/Locale';
 import { unique } from '../helpers/accounts';
 import { provisionUser } from '../helpers/provisioning';
-import { signInContext } from '../helpers/session';
 import { PreferencesPage } from '../pages/PreferencesPage';
 
-async function open(browser: Browser, baseURL: string | undefined) {
-  const account = unique('late-locale');
-  const api = await provisionUser(account);
-  const signed = await signInContext(browser, account);
-  const context = await browser.newContext({
-    baseURL,
-    storageState: await signed.storageState(),
-    serviceWorkers: 'block',
-  });
-  await signed.close();
-  const page = await context.newPage();
-  return { context, page, locale: new Locale(page, api) };
-}
-
 test('a late account language load cannot translate the guest after expiry', async ({
-  browser,
-  baseURL,
+  signIn,
 }) => {
-  const { context, page } = await open(browser, baseURL);
+  const account = unique('late-locale');
+  await provisionUser(account);
+  const page = await signIn(account);
+  const context = page.context();
   const held = Promise.withResolvers<void>();
   const captured = Promise.withResolvers<string>();
   let pending = true;
@@ -39,126 +24,87 @@ test('a late account language load cannot translate the guest after expiry', asy
     }
     await route.fulfill({ response, body });
   });
-  try {
-    const preferences = new PreferencesPage(page);
-    await preferences.goto();
-    await expect(preferences.heading).toBeVisible();
-    await preferences.selectLocale('de');
-    await preferences.save();
-    const catalog = await captured.promise;
-    await context.clearCookies({ name: 'sessionId' });
-    await context.clearCookies({ name: 'refreshToken' });
-    await page.locator('a[href="/history"]').first().click();
-    await expect(page.locator('header a[href="/profile/login"]')).toBeVisible();
-    const heading = page.getByRole('heading', { name: 'Welcome back' });
-    await expect(heading).toBeVisible();
-    const completed = page.waitForResponse(catalog);
-    held.resolve();
-    await (await completed).finished();
-    await page.locator('header a[href="/profile/login"]').focus();
-    await page.evaluate(
-      () =>
-        new Promise<void>((resolve) => requestAnimationFrame(() => resolve())),
-    );
-    await expect(heading).toBeVisible();
-    expect(
-      (await context.cookies()).find(({ name }) => name === 'settings.locale')
-        ?.value,
-    ).not.toBe('de');
-  } finally {
-    held.resolve();
-    await context.close();
-  }
+  const preferences = new PreferencesPage(page);
+  await preferences.goto();
+  await expect(preferences.heading).toBeVisible();
+  await preferences.selectLocale('de');
+  await preferences.save();
+  const catalog = await captured.promise;
+  await context.clearCookies({ name: 'sessionId' });
+  await context.clearCookies({ name: 'refreshToken' });
+  await page.locator('a[href="/history"]').first().click();
+  await expect(page.locator('header a[href="/profile/login"]')).toBeVisible();
+  const heading = page.getByRole('heading', { name: 'Welcome back' });
+  await expect(heading).toBeVisible();
+  const completed = page.waitForResponse(catalog);
+  held.resolve();
+  await (await completed).finished();
+  await page.locator('header a[href="/profile/login"]').focus();
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) => requestAnimationFrame(() => resolve())),
+  );
+  await expect(heading).toBeVisible();
+  expect(
+    (await context.cookies()).find(({ name }) => name === 'settings.locale')
+      ?.value,
+  ).not.toBe('de');
 });
 
 test('a late save result leaves the destination page without a preferences toast', async ({
-  browser,
-  baseURL,
+  hold,
+  signIn,
 }) => {
-  const { context, page } = await open(browser, baseURL);
-  const held = Promise.withResolvers<void>();
-  const captured = Promise.withResolvers<void>();
-  await page.route('**/preferences?*/updatePreferences', async (route) => {
-    const response = await route.fetch();
-    captured.resolve();
-    await held.promise;
-    await route.fulfill({ response });
+  const account = unique('late-save');
+  await provisionUser(account);
+  const page = await signIn(account);
+  const save = await hold('**/preferences?*/updatePreferences', 'POST', {
+    page,
+    fetched: true,
   });
 
-  try {
-    const preferences = new PreferencesPage(page);
-    await preferences.goto();
-    await expect(preferences.heading).toBeVisible();
-    await preferences.selectTheme('nord');
-    await preferences.saveButton.click();
-    await captured.promise;
+  const preferences = new PreferencesPage(page);
+  await preferences.goto();
+  await expect(preferences.heading).toBeVisible();
+  await preferences.selectTheme('nord');
+  await preferences.saveButton.click();
+  await save.started;
 
-    await page.locator('a[href="/history"]:visible').first().click();
-    await expect(page).toHaveURL(/\/history$/);
-    await expect(preferences.heading).toBeHidden();
+  await page.locator('a[href="/history"]:visible').first().click();
+  await expect(page).toHaveURL(/\/history$/);
+  await expect(preferences.heading).toBeHidden();
 
-    const completed = page.waitForResponse(
-      (response) =>
-        response.request().method() === 'POST' &&
-        response.url().includes('?/updatePreferences'),
-    );
-    held.resolve();
-    expect((await (await completed).json()).type).toBe('success');
-    await page.goBack();
-    await expect(preferences.themeTrigger).toHaveText('Nord');
-    await expect(
-      page.getByText('Preferences updated successfully', { exact: true }),
-    ).toHaveCount(0);
-  } finally {
-    held.resolve();
-    await context.close();
-  }
+  const completed = page.waitForResponse(
+    (response) =>
+      response.request().method() === 'POST' &&
+      response.url().includes('?/updatePreferences'),
+  );
+  save.release();
+  expect((await (await completed).json()).type).toBe('success');
+  await page.goBack();
+  await expect(preferences.themeTrigger).toHaveText('Nord');
+  await expect(
+    page.getByText('Preferences updated successfully', { exact: true }),
+  ).toHaveCount(0);
 });
 
-test.describe('Locale preference', () => {
-  let context: BrowserContext;
-  let page: Page;
-  let preferencesPage: PreferencesPage;
-  let localeHelper: Locale;
+test('changing the display language translates the UI and persists', async ({
+  signIn,
+}) => {
+  const account = unique('locale');
+  const api = await provisionUser(account);
+  const page = await signIn(account);
+  const preferences = new PreferencesPage(page);
+  const heading = page.getByRole('heading', { name: 'Einstellungen' });
+  await preferences.goto();
+  await expect(preferences.heading).toBeVisible();
 
-  test.beforeAll(async ({ browser }) => {
-    const account = unique('locale');
-    const api = await provisionUser(account);
+  await preferences.selectLocale('de');
+  await preferences.save();
 
-    context = await signInContext(browser, account);
-    page = await context.newPage();
-    preferencesPage = new PreferencesPage(page);
-    localeHelper = new Locale(page, api);
-  });
+  await expect(heading).toBeVisible();
+  await expect.poll(() => new Locale(page, api).read()).toBe('de');
 
-  test.afterAll(async () => {
-    await context?.close();
-  });
-
-  test.beforeEach(async () => {
-    await localeHelper.reset();
-  });
-
-  test.afterEach(async () => {
-    await localeHelper.reset();
-  });
-
-  test('changing the display language translates the UI and persists', async () => {
-    await preferencesPage.goto();
-    await expect(preferencesPage.heading).toBeVisible();
-
-    await preferencesPage.selectLocale('de');
-    await preferencesPage.save();
-
-    await expect(
-      page.getByRole('heading', { name: 'Einstellungen' }),
-    ).toBeVisible();
-
-    await expect.poll(() => localeHelper.read()).toBe('de');
-
-    await page.reload();
-    await expect(
-      page.getByRole('heading', { name: 'Einstellungen' }),
-    ).toBeVisible();
-  });
+  await page.reload();
+  await expect(heading).toBeVisible();
 });

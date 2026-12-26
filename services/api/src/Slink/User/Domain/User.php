@@ -17,6 +17,7 @@ use Slink\User\Domain\Enum\UserStatus;
 use Slink\User\Domain\Event\Role\UserGrantedRole;
 use Slink\User\Domain\Event\Role\UserRevokedRole;
 use Slink\User\Domain\Event\UserDisplayNameWasChanged;
+use Slink\User\Domain\Event\UserLicenseWasSynced;
 use Slink\User\Domain\Event\UserLoggedOut;
 use Slink\User\Domain\Event\UserPasswordWasChanged;
 use Slink\User\Domain\Event\UserPasswordWasReset;
@@ -33,6 +34,7 @@ use Slink\User\Domain\Exception\DisplayNameAlreadyExistException;
 use Slink\User\Domain\Exception\EmailAlreadyExistException;
 use Slink\User\Domain\Exception\InvalidCredentialsException;
 use Slink\User\Domain\Exception\InvalidOldPassword;
+use Slink\User\Domain\Exception\InvalidPasswordException;
 use Slink\User\Domain\Exception\UsernameAlreadyExistException;
 use Slink\User\Domain\Specification\UniqueDisplayNameSpecificationInterface;
 use Slink\User\Domain\Exception\InvalidUserRole;
@@ -287,8 +289,18 @@ final class User extends AbstractAggregateRoot implements UserInterface {
    * @param string $password
    * @return void
    */
-  public function signIn(#[\SensitiveParameter] string $password): void {
+  public function confirm(#[\SensitiveParameter] string $password): void {
     if (!$this->hashedPassword->match($password)) {
+      throw new InvalidPasswordException();
+    }
+  }
+
+  /**
+   * @param HashedPassword $verified
+   * @return void
+   */
+  public function signIn(#[\SensitiveParameter] HashedPassword $verified): void {
+    if (!$this->hashedPassword->exists() || !$this->hashedPassword->equals($verified)) {
       throw new InvalidCredentialsException();
     }
 
@@ -379,6 +391,10 @@ final class User extends AbstractAggregateRoot implements UserInterface {
   
   public function applyUserPreferencesWasUpdated(UserPreferencesWasUpdated $event): void {
     $this->preferences = $event->preferences;
+  }
+
+  public function syncLicense(): void {
+    $this->recordThat(new UserLicenseWasSynced($this->aggregateRootId(), $this->preferences->getDefaultLicense()));
   }
   
   /**
@@ -479,6 +495,24 @@ final class User extends AbstractAggregateRoot implements UserInterface {
 
   public function authenticate(): void {
     $this->recordThat(new UserSignedIn($this->aggregateRootId(), $this->requireEmail()));
+  }
+
+  public function getEmail(): Email {
+    return $this->requireEmail();
+  }
+
+  public function needsConfirmation(OAuthIdentity $identity): bool {
+    return !$this->linkedOAuthSubjects->has($identity->getSubject()) && $this->hashedPassword->exists();
+  }
+
+  public function isClaimableBy(OAuthIdentity $identity): bool {
+    if (!$this->needsConfirmation($identity) || $this->status->isBlocked()) {
+      return false;
+    }
+
+    return $identity->isEmailVerified()
+      && $this->email !== null
+      && $identity->getEmail()?->toString() === $this->email->toString();
   }
 
   public function link(OAuthIdentity $identity): void {

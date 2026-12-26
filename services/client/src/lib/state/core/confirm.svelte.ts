@@ -18,13 +18,15 @@ export class Confirm<Option = void> {
     }),
   );
 
+  private readonly _target = $derived.by(() => this._input.target?.());
+
   open = $derived.by(() => {
-    this._input.target?.();
+    void this._target;
     return false;
   });
 
   option = $derived.by(() => {
-    this._input.target?.();
+    void this._target;
     return this._input.option;
   });
 

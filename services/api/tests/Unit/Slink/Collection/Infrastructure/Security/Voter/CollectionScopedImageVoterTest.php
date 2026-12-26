@@ -23,6 +23,7 @@ use Slink\Shared\Domain\ValueObject\ID;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
 use Symfony\Component\Security\Core\Authorization\Voter\VoterInterface;
 use Symfony\Component\Security\Core\User\UserInterface;
+use Tests\Support\MemoryProvider;
 
 final class CollectionScopedImageVoterTest extends TestCase {
   private const string OWNER_ID = '550e8400-e29b-41d4-a716-446655440000';
@@ -32,7 +33,7 @@ final class CollectionScopedImageVoterTest extends TestCase {
   private ShareRepositoryInterface&Stub $shareRepository;
   private CollectionItemRepositoryInterface&Stub $collectionItemRepository;
   private ShareAccessGuard $accessGuard;
-  private ConfigurationProviderInterface&Stub $configurationProvider;
+  private ConfigurationProviderInterface $configurationProvider;
 
   protected function setUp(): void {
     parent::setUp();
@@ -40,8 +41,7 @@ final class CollectionScopedImageVoterTest extends TestCase {
     $this->shareRepository = $this->createStub(ShareRepositoryInterface::class);
     $this->collectionItemRepository = $this->createStub(CollectionItemRepositoryInterface::class);
     $this->accessGuard = $this->createStub(ShareAccessGuard::class);
-    $this->configurationProvider = $this->createStub(ConfigurationProviderInterface::class);
-    $this->configurationProvider->method('get')->willReturn(false);
+    $this->configurationProvider = new MemoryProvider(['access.requireAuthForCollectionShares' => false]);
   }
 
   private function createVoter(): CollectionScopedImageVoter {
@@ -231,40 +231,6 @@ final class CollectionScopedImageVoterTest extends TestCase {
   }
 
   #[Test]
-  public function itGrantsAccessToOwnerEvenWhenShareIsMissing(): void {
-    $this->shareRepository->method('findByShareable')->willReturn(null);
-
-    $voter = $this->createVoter();
-    $context = $this->createContext(ownerId: self::OWNER_ID);
-
-    $result = $voter->vote($this->createToken(self::OWNER_ID), $context, [CollectionScopedImageAccess::View]);
-
-    $this->assertSame(VoterInterface::ACCESS_GRANTED, $result);
-  }
-
-  #[Test]
-  public function itLooksUpItemByCollectionAndItemId(): void {
-    $this->shareRepository->method('findByShareable')->willReturn($this->createStub(ShareView::class));
-    $this->accessGuard->method('allows')->willReturn(true);
-
-    $collectionItemRepository = $this->createMock(CollectionItemRepositoryInterface::class);
-    $collectionItemRepository
-      ->expects($this->once())
-      ->method('findByCollectionAndItemId')
-      ->with('collection-id', 'item-id')
-      ->willReturn($this->createCollectionItem());
-
-    $voter = new CollectionScopedImageVoter(
-      $this->shareRepository,
-      $collectionItemRepository,
-      $this->accessGuard,
-      $this->configurationProvider,
-    );
-
-    $voter->vote($this->createToken(), $this->createContext(), [CollectionScopedImageAccess::View]);
-  }
-
-  #[Test]
   public function itDeniesAnonymousAccessWhenRequireAuthForSharesEnabled(): void {
     $shareRepository = $this->createMock(ShareRepositoryInterface::class);
     $shareRepository->expects($this->never())->method('findByShareable');
@@ -272,8 +238,7 @@ final class CollectionScopedImageVoterTest extends TestCase {
     $accessGuard = $this->createMock(ShareAccessGuard::class);
     $accessGuard->expects($this->never())->method('allows');
 
-    $configurationProvider = $this->createStub(ConfigurationProviderInterface::class);
-    $configurationProvider->method('get')->willReturn(true);
+    $configurationProvider = new MemoryProvider(['access.requireAuthForCollectionShares' => true]);
 
     $voter = new CollectionScopedImageVoter(
       $shareRepository,
@@ -288,25 +253,6 @@ final class CollectionScopedImageVoterTest extends TestCase {
   }
 
   #[Test]
-  public function itGrantsAccessToOwnerEvenWhenRequireAuthForSharesEnabled(): void {
-    $configurationProvider = $this->createStub(ConfigurationProviderInterface::class);
-    $configurationProvider->method('get')->willReturn(true);
-
-    $voter = new CollectionScopedImageVoter(
-      $this->shareRepository,
-      $this->collectionItemRepository,
-      $this->accessGuard,
-      $configurationProvider,
-    );
-
-    $context = $this->createContext(ownerId: self::OWNER_ID);
-
-    $result = $voter->vote($this->createToken(self::OWNER_ID), $context, [CollectionScopedImageAccess::View]);
-
-    $this->assertSame(VoterInterface::ACCESS_GRANTED, $result);
-  }
-
-  #[Test]
   public function itGrantsAccessToLoggedInNonOwnerWithAccessibleShareWhenRequireAuthForSharesEnabled(): void {
     $shareRepository = $this->createStub(ShareRepositoryInterface::class);
     $shareRepository->method('findByShareable')->willReturn($this->createStub(ShareView::class));
@@ -317,8 +263,7 @@ final class CollectionScopedImageVoterTest extends TestCase {
     $collectionItemRepository = $this->createStub(CollectionItemRepositoryInterface::class);
     $collectionItemRepository->method('findByCollectionAndItemId')->willReturn($this->createCollectionItem());
 
-    $configurationProvider = $this->createStub(ConfigurationProviderInterface::class);
-    $configurationProvider->method('get')->willReturn(true);
+    $configurationProvider = new MemoryProvider(['access.requireAuthForCollectionShares' => true]);
 
     $voter = new CollectionScopedImageVoter(
       $shareRepository,

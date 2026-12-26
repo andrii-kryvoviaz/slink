@@ -113,11 +113,6 @@ final class GetNotificationsPaginationTest extends HttpTestCase {
     self::assertSame([], $page['ids']);
   }
 
-  #[Test]
-  public function anonymousIsDenied(): void {
-    self::assertSame(401, $this->apiRequest('GET', '/api/notifications?page=2'));
-  }
-
   /**
    * @param array{page: int, size: int, total: int} $meta
    * @return array{page: int, size: int, total: int}

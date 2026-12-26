@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { HashtagText } from '@slink/feature/Text';
   import { Button } from '@slink/ui/components/button';
 
   import Icon from '@iconify/svelte';
@@ -59,7 +60,7 @@
         </button>
       </div>
       <p class="text-xs text-on-surface-inverse/50 line-clamp-2">
-        {@html activeRef.displayContent.toFormattedHtml()}
+        <HashtagText text={activeRef.text} interactive={false} />
       </p>
     </div>
   {/if}

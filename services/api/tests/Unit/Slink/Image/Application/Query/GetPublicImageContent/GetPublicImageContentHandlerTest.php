@@ -17,7 +17,6 @@ use Slink\Image\Infrastructure\ReadModel\View\ImageView;
 use Slink\Shared\Application\Http\CachePolicy;
 use Slink\Shared\Application\Http\Item;
 use Slink\Shared\Infrastructure\Exception\NotFoundException;
-use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 
 final class GetPublicImageContentHandlerTest extends TestCase {
   private ImageRepositoryInterface&Stub $repository;
@@ -110,18 +109,5 @@ final class GetPublicImageContentHandlerTest extends TestCase {
     $result = $handler(new GetPublicImageContentQuery($imageId));
 
     $this->assertSame('delegated-bytes', $result->resource);
-  }
-
-  #[Test]
-  public function itDoesNotInvokeAuthorizationChecker(): void {
-    $access = $this->createMock(AuthorizationCheckerInterface::class);
-    $access->expects($this->never())->method('isGranted');
-
-    $imageId = 'public-image';
-    $this->repository->method('oneById')->willReturnMap([
-      [$imageId, $this->image($imageId, true)],
-    ]);
-
-    $this->createHandler()(new GetPublicImageContentQuery($imageId));
   }
 }

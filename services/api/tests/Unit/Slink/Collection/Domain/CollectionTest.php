@@ -14,12 +14,12 @@ use Slink\Collection\Domain\Event\CollectionWasCreated;
 use Slink\Collection\Domain\Event\CollectionWasDeleted;
 use Slink\Collection\Domain\Event\CollectionWasUpdated;
 use Slink\Collection\Domain\Event\ItemWasAddedToCollection;
-use Slink\Shared\Domain\ValueObject\Date\DateTime;
 use Slink\Collection\Domain\Event\ItemWasRemovedFromCollection;
 use Slink\Collection\Domain\ValueObject\CollectionDescription;
 use Slink\Collection\Domain\ValueObject\CollectionItem;
 use Slink\Collection\Domain\ValueObject\CollectionName;
 use Slink\Collection\Infrastructure\ReadModel\View\CollectionView;
+use Slink\Shared\Domain\ValueObject\Date\DateTime;
 use Slink\Shared\Domain\ValueObject\ID;
 use Slink\User\Infrastructure\ReadModel\View\UserView;
 
@@ -42,6 +42,10 @@ final class CollectionTest extends TestCase {
     $this->assertTrue($event->userId->equals($userId));
     $this->assertEquals($name->toString(), $event->name->toString());
     $this->assertEquals($description->toString(), $event->description->toString());
+
+    $this->assertTrue($collection->getUserId()->equals($userId));
+    $this->assertEquals($name->toString(), $collection->getName()->toString());
+    $this->assertEquals($description->toString(), $collection->getDescription()->toString());
   }
 
   #[Test]
@@ -185,41 +189,6 @@ final class CollectionTest extends TestCase {
   }
 
   #[Test]
-  public function itCountsItems(): void {
-    $collection = $this->createCollection();
-    
-    $this->assertEquals(0, $collection->getItemCount());
-    
-    $collection->addItem(ID::generate(), ItemType::Image);
-    $collection->releaseEvents();
-    
-    $this->assertEquals(1, $collection->getItemCount());
-    
-    $collection->addItem(ID::generate(), ItemType::Image);
-    $collection->releaseEvents();
-    
-    $this->assertEquals(2, $collection->getItemCount());
-  }
-
-  #[Test]
-  public function itGetsCollectionDetails(): void {
-    $id = ID::generate();
-    $userId = ID::generate();
-    $name = CollectionName::fromString('My Collection');
-    $description = CollectionDescription::fromString('Test description');
-    
-    $collection = Collection::create($id, $userId, $name, $description);
-    $collection->releaseEvents();
-    
-    $this->assertTrue($collection->aggregateRootId()->equals($id));
-    $this->assertTrue($collection->getUserId()->equals($userId));
-    $this->assertEquals($name->toString(), $collection->getName()->toString());
-    $this->assertEquals($description->toString(), $collection->getDescription()->toString());
-    $this->assertInstanceOf(DateTime::class, $collection->getCreatedAt());
-    $this->assertNull($collection->getUpdatedAt());
-  }
-
-  #[Test]
   public function itTracksUpdatedAt(): void {
     $collection = $this->createCollection();
     
@@ -253,7 +222,7 @@ final class CollectionTest extends TestCase {
     $this->assertSame('Stored description', $collection->getDescription()->toString());
     $this->assertTrue($createdAt->equals($collection->getCreatedAt()));
     $this->assertTrue($updatedAt->equals($collection->getUpdatedAt()));
-    $this->assertSame(1, $collection->getItemCount());
+    $this->assertSame(1, $collection->getItems()->count());
     $item = $collection->getItems()->get($imageId);
     $this->assertInstanceOf(CollectionItem::class, $item);
     $this->assertSame(ItemType::Image, $item->getItemType());
@@ -270,7 +239,7 @@ final class CollectionTest extends TestCase {
 
     $this->assertSame('', $collection->getDescription()->toString());
     $this->assertNull($collection->getUpdatedAt());
-    $this->assertSame(0, $collection->getItemCount());
+    $this->assertSame(0, $collection->getItems()->count());
   }
 
   #[Test]

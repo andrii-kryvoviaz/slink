@@ -8,37 +8,26 @@ const BASELINE_ACCESS = {
   requireSsl: false,
 };
 
-test.describe('Admin access settings', { tag: '@serial' }, () => {
+test.describe('Admin access settings form', () => {
   test.beforeEach(async ({ adminSettingsPage }) => {
     await adminSettingsPage.gotoSecurity();
     await expect(adminSettingsPage.heading).toBeVisible();
     await expect(adminSettingsPage.allowGuestUploadsSwitch).toBeVisible();
   });
 
-  test.afterEach(async ({ api }) => {
-    await api.settings.updateSettings('access', BASELINE_ACCESS);
-  });
+  for (const guestView of [false, true]) {
+    test(`shows guest upload warning when guest upload is on and guest view is ${guestView}`, async ({
+      adminSettingsPage,
+    }) => {
+      await adminSettingsPage.setSwitch('accessAllowGuestUploads', true);
+      await adminSettingsPage.setSwitch(
+        'accessAllowUnauthenticatedAccess',
+        guestView,
+      );
 
-  test('shows guest upload warning when guest upload is on and guest view off', async ({
-    adminSettingsPage,
-  }) => {
-    await adminSettingsPage.setSwitch('accessAllowGuestUploads', true);
-    await adminSettingsPage.setSwitch(
-      'accessAllowUnauthenticatedAccess',
-      false,
-    );
-
-    await expect(adminSettingsPage.guestUploadWarningNotice).toBeVisible();
-  });
-
-  test('shows guest upload warning when both guest upload and guest view are on', async ({
-    adminSettingsPage,
-  }) => {
-    await adminSettingsPage.setSwitch('accessAllowGuestUploads', true);
-    await adminSettingsPage.setSwitch('accessAllowUnauthenticatedAccess', true);
-
-    await expect(adminSettingsPage.guestUploadWarningNotice).toBeVisible();
-  });
+      await expect(adminSettingsPage.guestUploadWarningNotice).toBeVisible();
+    });
+  }
 
   test('hides guest upload warning when guest upload is off', async ({
     adminSettingsPage,
@@ -55,6 +44,40 @@ test.describe('Admin access settings', { tag: '@serial' }, () => {
 
     await adminSettingsPage.setSwitch('accessRequireAuthForMediaShares', true);
     await expect(adminSettingsPage.embedNotice).toBeVisible();
+  });
+
+  test('resets an access setting to its default value', async ({
+    page,
+    adminSettingsPage,
+  }) => {
+    await page.route('**/api/settings', (route) => {
+      if (route.request().method() !== 'POST') return route.fallback();
+      return route.fulfill({ status: 204 });
+    });
+    await adminSettingsPage.setSwitch('accessAllowGuestUploads', true);
+    await expect(adminSettingsPage.allowGuestUploadsSwitch).toHaveAttribute(
+      'aria-checked',
+      'true',
+    );
+
+    await adminSettingsPage.resetSetting('accessAllowGuestUploads');
+
+    await expect(adminSettingsPage.allowGuestUploadsSwitch).toHaveAttribute(
+      'aria-checked',
+      'false',
+    );
+  });
+});
+
+test.describe('Admin access settings', { tag: '@serial' }, () => {
+  test.beforeEach(async ({ adminSettingsPage }) => {
+    await adminSettingsPage.gotoSecurity();
+    await expect(adminSettingsPage.heading).toBeVisible();
+    await expect(adminSettingsPage.allowGuestUploadsSwitch).toBeVisible();
+  });
+
+  test.afterEach(async ({ api }) => {
+    await api.settings.updateSettings('access', BASELINE_ACCESS);
   });
 
   test('persists a mix of access flags across reload', async ({
@@ -96,22 +119,5 @@ test.describe('Admin access settings', { tag: '@serial' }, () => {
     await expect(
       adminSettingsPage.allowUnauthenticatedAccessSwitch,
     ).toHaveAttribute('aria-checked', 'false');
-  });
-
-  test('resets an access setting to its default value', async ({
-    adminSettingsPage,
-  }) => {
-    await adminSettingsPage.setSwitch('accessAllowGuestUploads', true);
-    await expect(adminSettingsPage.allowGuestUploadsSwitch).toHaveAttribute(
-      'aria-checked',
-      'true',
-    );
-
-    await adminSettingsPage.resetSetting('accessAllowGuestUploads');
-
-    await expect(adminSettingsPage.allowGuestUploadsSwitch).toHaveAttribute(
-      'aria-checked',
-      'false',
-    );
   });
 });

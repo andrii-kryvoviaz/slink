@@ -2,7 +2,7 @@ import type { Cookies } from '@sveltejs/kit';
 
 import { Auth } from '@slink/lib/auth/Auth';
 import type { CookieManager } from '@slink/lib/auth/CookieManager';
-import type { TokenPair } from '@slink/lib/auth/Type/TokenPair';
+import { Session } from '@slink/lib/auth/Session';
 
 import { TokenRefreshError, handleApiError } from './ApiError';
 
@@ -12,22 +12,15 @@ type RefreshContext = {
   fetch: typeof fetch;
 };
 
-type QueuedRequest = {
-  resolve: (response: Response) => void;
-  reject: (error: Error) => void;
-  makeRequest: (accessToken?: string) => Promise<Response>;
-};
-
 export type TokenRefreshResult = {
-  response: Response;
+  accessToken: string;
   tokensRefreshed: boolean;
 };
 
 export class TokenRefreshManager {
   private static instance: TokenRefreshManager;
 
-  private refreshPromises = new Map<string, Promise<TokenPair>>();
-  private requestQueues = new Map<string, QueuedRequest[]>();
+  private refreshPromises = new Map<string, Promise<string>>();
 
   private constructor() {}
 
@@ -40,85 +33,45 @@ export class TokenRefreshManager {
 
   public async handleTokenRefresh(
     sessionId: string,
+    usedToken: string | undefined,
     context: RefreshContext,
-    makeRequest: (accessToken?: string) => Promise<Response>,
   ): Promise<TokenRefreshResult> {
-    const isInitiatorRequest = !this.refreshPromises.has(sessionId);
+    const running = this.refreshPromises.get(sessionId);
+    const session = await Session.get(sessionId);
+    const shared = running ?? this.refreshPromises.get(sessionId);
 
-    if (isInitiatorRequest) {
-      this.startRefresh(sessionId, context);
+    if (shared) {
+      return { accessToken: await shared, tokensRefreshed: false };
     }
 
-    const response = await this.enqueue(sessionId, makeRequest);
+    const currentToken = session?.accessToken as string | undefined;
 
-    return { response, tokensRefreshed: isInitiatorRequest };
+    if (currentToken && currentToken !== usedToken) {
+      return { accessToken: currentToken, tokensRefreshed: false };
+    }
+
+    const refreshPromise = this.refresh(sessionId, context);
+    this.refreshPromises.set(sessionId, refreshPromise);
+
+    return { accessToken: await refreshPromise, tokensRefreshed: true };
   }
 
-  private startRefresh(sessionId: string, context: RefreshContext): void {
-    const refreshPromise = Auth.refresh(context).then((tokens) => {
+  private async refresh(
+    sessionId: string,
+    context: RefreshContext,
+  ): Promise<string> {
+    try {
+      const tokens = await Auth.refresh(context);
+
       if (!tokens) {
         throw new TokenRefreshError('Failed to refresh access token');
       }
-      return tokens;
-    });
 
-    this.refreshPromises.set(sessionId, refreshPromise);
-
-    refreshPromise
-      .then((tokens) => this.processQueue(sessionId, true, tokens.accessToken))
-      .catch((error) => {
-        this.processQueue(sessionId, false, undefined, handleApiError(error));
-      })
-      .finally(() => {
-        this.refreshPromises.delete(sessionId);
-        this.requestQueues.delete(sessionId);
-      });
-  }
-
-  private enqueue(
-    sessionId: string,
-    makeRequest: (accessToken?: string) => Promise<Response>,
-  ): Promise<Response> {
-    return new Promise((resolve, reject) => {
-      if (!this.requestQueues.has(sessionId)) {
-        this.requestQueues.set(sessionId, []);
-      }
-      this.requestQueues.get(sessionId)!.push({ resolve, reject, makeRequest });
-    });
-  }
-
-  private async processQueue(
-    sessionId: string,
-    success: boolean,
-    accessToken?: string,
-    error?: Error,
-  ): Promise<void> {
-    const queue = this.requestQueues.get(sessionId) || [];
-
-    if (!success || !accessToken) {
-      for (const queuedRequest of queue) {
-        queuedRequest.reject(
-          error || new TokenRefreshError('Token refresh failed'),
-        );
-      }
-      return;
+      return tokens.accessToken;
+    } catch (error) {
+      throw handleApiError(error);
+    } finally {
+      this.refreshPromises.delete(sessionId);
     }
-
-    const results = await Promise.allSettled(
-      queue.map((queuedRequest) => queuedRequest.makeRequest(accessToken)),
-    );
-
-    results.forEach((result, index) => {
-      if (result.status === 'fulfilled') {
-        queue[index].resolve(result.value);
-      } else {
-        queue[index].reject(result.reason as Error);
-      }
-    });
-  }
-
-  public cleanup(): void {
-    this.refreshPromises.clear();
-    this.requestQueues.clear();
   }
 }

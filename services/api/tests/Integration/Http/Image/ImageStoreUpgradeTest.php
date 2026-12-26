@@ -20,7 +20,7 @@ final class ImageStoreUpgradeTest extends HttpTestCase {
   use RollsBackToPreviousRelease;
 
   private const string DESCRIPTION = 'Tom & Jerry <b>"quoted"</b>';
-  private const string STORED_DESCRIPTION = 'Tom &amp; Jerry &lt;b&gt;&quot;quoted&quot;&lt;/b&gt;';
+  private const string STORED_DESCRIPTION = 'Tom & Jerry <b>"quoted"</b>';
 
   private string $imageId = '';
 
@@ -59,7 +59,7 @@ final class ImageStoreUpgradeTest extends HttpTestCase {
   }
 
   #[Test]
-  public function aViewOfAnImageFromThePreviousReleaseCountsAndKeepsTheDescriptionEscapedOnce(): void {
+  public function aViewOfAnImageFromThePreviousReleaseCountsAndKeepsTheDescriptionAsTyped(): void {
     self::assertSame(200, $this->viewImage($this->imageId));
 
     self::assertSame(1, (int) $this->imageColumn($this->imageId, 'views'));
@@ -78,7 +78,7 @@ final class ImageStoreUpgradeTest extends HttpTestCase {
   }
 
   #[Test]
-  public function anUpdateOfAnImageFromThePreviousReleaseKeepsTheDescriptionEscapedOnce(): void {
+  public function anUpdateOfAnImageFromThePreviousReleaseKeepsTheDescriptionAsTyped(): void {
     self::assertWriteSucceeded($this->updateImage($this->imageId, ['description' => null, 'isPublic' => false]));
 
     self::assertSame(self::STORED_DESCRIPTION, $this->imageColumn($this->imageId, 'description'));

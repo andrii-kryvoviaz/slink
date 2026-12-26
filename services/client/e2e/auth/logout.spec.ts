@@ -1,14 +1,15 @@
 import { type Account, unique } from '@e2e/helpers/accounts';
 import { provisionUser } from '@e2e/helpers/provisioning';
-import { logOut, signInContext } from '@e2e/helpers/session';
+import { logOut } from '@e2e/helpers/session';
 import { LoginPage } from '@e2e/pages/LoginPage';
-import type { BrowserContext, Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
 
 import { expect, test } from '../fixtures/auth.fixture';
 
+const API_URL = process.env.E2E_API_URL ?? 'http://localhost:8180';
+
 test.describe('Logout', () => {
   let member: Account;
-  let context: BrowserContext;
   let page: Page;
   let loginPage: LoginPage;
 
@@ -17,14 +18,9 @@ test.describe('Logout', () => {
     await provisionUser(member);
   });
 
-  test.beforeEach(async ({ browser }) => {
-    context = await signInContext(browser, member);
-    page = await context.newPage();
+  test.beforeEach(async ({ signIn }) => {
+    page = await signIn(member);
     loginPage = new LoginPage(page);
-  });
-
-  test.afterEach(async () => {
-    await context?.close();
   });
 
   test('resets local settings when another account signs in', async () => {
@@ -39,7 +35,7 @@ test.describe('Logout', () => {
     await expect
       .poll(
         async () =>
-          (await context.cookies()).find(
+          (await page.context().cookies()).find(
             ({ name }) => name === 'settings.sidebar',
           )?.value,
       )
@@ -55,16 +51,13 @@ test.describe('Logout', () => {
     await expect(sidebar).toHaveAttribute('data-state', 'expanded');
   });
 
-  test('logs out and redirects to login', async () => {
+  test('clears session and prevents accessing protected pages after logout', async ({
+    request,
+  }) => {
     await page.goto('/');
-
-    await logOut(page);
-
-    await expect(page).toHaveURL(/\/profile\/login/);
-  });
-
-  test('clears session and prevents accessing protected pages after logout', async () => {
-    await page.goto('/');
+    const { value: refreshToken } = (await page.context().cookies()).find(
+      ({ name }) => name === 'refreshToken',
+    )!;
 
     await logOut(page);
 
@@ -72,27 +65,10 @@ test.describe('Logout', () => {
 
     await page.goto('/profile');
     await expect(page).toHaveURL(/\/profile\/login/);
-  });
 
-  test('shows login page after logout with heading visible', async () => {
-    await page.goto('/');
-
-    await logOut(page);
-
-    await expect(page).toHaveURL(/\/profile\/login/);
-    await expect(
-      page.getByRole('heading', { name: 'Welcome back' }),
-    ).toBeVisible();
-  });
-
-  test('allows re-login after logout', async () => {
-    await page.goto('/');
-
-    await logOut(page);
-
-    await expect(page).toHaveURL(/\/profile\/login/);
-
-    await loginPage.login(member.username, member.password);
-    await page.waitForURL((url) => !url.pathname.startsWith('/profile/login'));
+    const refreshed = await request.post(`${API_URL}/api/auth/refresh`, {
+      data: { refresh_token: refreshToken },
+    });
+    expect(refreshed.status()).toBe(400);
   });
 });

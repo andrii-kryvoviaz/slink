@@ -5,12 +5,10 @@ declare(strict_types=1);
 namespace Slink\User\Domain\ValueObject;
 
 use Slink\Shared\Domain\ValueObject\AbstractValueObject;
-use Slink\Shared\Domain\ValueObject\EscapedString;
-use Slink\Shared\Domain\ValueObject\SanitizableValueObject;
 use Slink\User\Domain\Contracts\SuffixableName;
 use Slink\User\Domain\Exception\InvalidUsernameException;
 
-final readonly class Username extends AbstractValueObject implements SanitizableValueObject, SuffixableName {
+final readonly class Username extends AbstractValueObject implements SuffixableName {
   use FitsNumericSuffix;
 
   public const int MIN_LENGTH = 3;
@@ -46,10 +44,6 @@ final readonly class Username extends AbstractValueObject implements Sanitizable
     return $this->username;
   }
 
-  public function sanitize(): static {
-    return clone($this, ['username' => EscapedString::fromString($this->username)->getValue()]);
-  }
-  
   /**
    * @param string $username
    * @return void

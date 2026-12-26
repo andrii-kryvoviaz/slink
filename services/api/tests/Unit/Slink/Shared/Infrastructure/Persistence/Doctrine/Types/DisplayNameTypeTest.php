@@ -10,29 +10,17 @@ use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Slink\Shared\Infrastructure\Persistence\Doctrine\Types\DisplayNameType;
-use Slink\User\Domain\ValueObject\DisplayName;
 
 final class DisplayNameTypeTest extends TestCase {
 
   /**
    * @return array<string, array{string}>
    */
-  public static function provideStoredEscapedValuesInvalidOnceUnescaped(): array {
+  public static function provideInvalidStoredValues(): array {
     return [
-      'Too long - 31 chars unescaped' => [str_repeat('a', 30) . '&apos;'],
-      'Too short - 2 chars unescaped' => ['&apos;&apos;'],
+      'Too long - 31 chars' => [str_repeat('a', 31)],
+      'Too short - 2 chars' => ['ab'],
     ];
-  }
-
-  #[Test]
-  #[Group('sc-1142')]
-  public function itLoadsStoredEscapedMaximumLengthDisplayNameAsItsEscapedValue(): void {
-    $type = new DisplayNameType();
-
-    $displayName = $type->convertToPHPValue('Siobhan O&apos;Callaghan-Fitzgerald', $this->createStub(AbstractPlatform::class));
-
-    $this->assertInstanceOf(DisplayName::class, $displayName);
-    $this->assertSame('Siobhan O&apos;Callaghan-Fitzgerald', $displayName->toString());
   }
 
   #[Test]
@@ -57,8 +45,8 @@ final class DisplayNameTypeTest extends TestCase {
 
   #[Test]
   #[Group('sc-1142')]
-  #[DataProvider('provideStoredEscapedValuesInvalidOnceUnescaped')]
-  public function itRejectsStoredEscapedValueInvalidOnceUnescaped(string $storedValue): void {
+  #[DataProvider('provideInvalidStoredValues')]
+  public function itRejectsInvalidStoredValue(string $storedValue): void {
     $this->expectException(\InvalidArgumentException::class);
 
     (new DisplayNameType())->convertToPHPValue($storedValue, $this->createStub(AbstractPlatform::class));

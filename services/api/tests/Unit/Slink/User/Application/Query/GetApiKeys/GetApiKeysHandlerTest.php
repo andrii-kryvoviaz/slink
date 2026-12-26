@@ -6,6 +6,7 @@ namespace Unit\Slink\User\Application\Query\GetApiKeys;
 
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
+use Slink\Shared\Domain\ValueObject\Date\DateTime;
 use Slink\Shared\Domain\ValueObject\ID;
 use Slink\User\Application\Query\GetApiKeys\GetApiKeysHandler;
 use Slink\User\Application\Query\GetApiKeys\GetApiKeysQuery;
@@ -21,42 +22,23 @@ final class GetApiKeysHandlerTest extends TestCase {
     $this->handler = new GetApiKeysHandler($this->apiKeyRepository);
   }
 
-  public function testItReturnsApiKeysForUser(): void {
+  public function testItReturnsApiKeysForUserWithoutTheKeyHash(): void {
     $userId = ID::generate();
-    $query = new GetApiKeysQuery($userId);
-    
-    $apiKey1 = $this->createStub(ApiKeyView::class);
-    $apiKey2 = $this->createStub(ApiKeyView::class);
-    
-    $apiKey1Payload = ['id' => 'key-1', 'name' => 'Key 1'];
-    $apiKey2Payload = ['id' => 'key-2', 'name' => 'Key 2'];
-    
-    $apiKey1->method('toPayload')->willReturn($apiKey1Payload);
-    $apiKey2->method('toPayload')->willReturn($apiKey2Payload);
-    
-    $this->apiKeyRepository
-      ->expects($this->once())
-      ->method('findByUserId')
-      ->with($userId)
-      ->willReturn([$apiKey1, $apiKey2]);
-    
-    $result = $this->handler->__invoke($query);
-    
-    $this->assertEquals([$apiKey1Payload, $apiKey2Payload], $result);
-  }
+    $createdAt = DateTime::fromString('2026-01-02 03:04:05');
 
-  public function testItReturnsEmptyArrayWhenNoApiKeys(): void {
-    $userId = ID::generate();
-    $query = new GetApiKeysQuery($userId);
-    
     $this->apiKeyRepository
       ->expects($this->once())
       ->method('findByUserId')
       ->with($userId)
-      ->willReturn([]);
-    
-    $result = $this->handler->__invoke($query);
-    
-    $this->assertEquals([], $result);
+      ->willReturn([ApiKeyView::create('key-1', $userId->toString(), 'key-hash', 'Key 1', $createdAt)]);
+
+    $this->assertSame([[
+      'id' => 'key-1',
+      'name' => 'Key 1',
+      'createdAt' => $createdAt->toString(),
+      'expiresAt' => null,
+      'lastUsedAt' => null,
+      'isExpired' => false,
+    ]], $this->handler->__invoke(new GetApiKeysQuery($userId)));
   }
 }

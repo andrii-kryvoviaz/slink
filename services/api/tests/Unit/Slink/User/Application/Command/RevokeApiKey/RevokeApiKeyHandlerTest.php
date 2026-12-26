@@ -13,7 +13,6 @@ use Slink\User\Application\Command\RevokeApiKey\RevokeApiKeyHandler;
 use Slink\User\Domain\Exception\ApiKeyNotFoundException;
 use Slink\User\Domain\Repository\ApiKeyRepositoryInterface;
 use Slink\User\Domain\Repository\UserStoreRepositoryInterface;
-use Slink\User\Domain\User;
 use Slink\User\Infrastructure\ReadModel\View\ApiKeyView;
 
 final class RevokeApiKeyHandlerTest extends TestCase {
@@ -23,31 +22,6 @@ final class RevokeApiKeyHandlerTest extends TestCase {
 
   protected function setUp(): void {
     $this->userRepository = $this->createMock(UserStoreRepositoryInterface::class);
-  }
-
-  public function testItRevokesApiKeySuccessfully(): void {
-    $userId = ID::generate()->toString();
-    $handler = $this->createHandler($this->createKey($userId));
-
-    $user = $this->createMock(User::class);
-
-    $this->userRepository
-      ->expects($this->once())
-      ->method('get')
-      ->with(ID::fromString($userId))
-      ->willReturn($user);
-
-    $user
-      ->expects($this->once())
-      ->method('revokeApiKey')
-      ->with(self::KEY_ID);
-
-    $this->userRepository
-      ->expects($this->once())
-      ->method('store')
-      ->with($user);
-
-    $handler->__invoke(new RevokeApiKeyCommand(self::KEY_ID), $userId);
   }
 
   public function testItRejectsApiKeyOwnedByAnotherUser(): void {

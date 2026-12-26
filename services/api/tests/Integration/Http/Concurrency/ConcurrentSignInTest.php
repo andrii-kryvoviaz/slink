@@ -6,16 +6,23 @@ namespace Tests\Integration\Http\Concurrency;
 
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
+use Slink\Shared\Application\Command\CommandBusInterface;
+use Slink\User\Application\Command\ResetPassword\ResetPasswordCommand;
+use Slink\User\Domain\Enum\UserStatus;
 use Slink\User\Infrastructure\ReadModel\View\RefreshTokenView;
 
 #[Group('sc-1203')]
 final class ConcurrentSignInTest extends ConcurrentRequestTestCase {
+  private const string EMAIL = 'concurrent-member@local.test';
   private const string USERNAME = 'concurrentmember';
+  private const string NEW_PASSWORD = 'NewPassword456!';
+
+  private string $memberId = '';
 
   protected function setUp(): void {
     parent::setUp();
 
-    $this->createUser('concurrent-member@local.test', self::USERNAME, self::PASSWORD);
+    $this->memberId = $this->createUser(self::EMAIL, self::USERNAME, self::PASSWORD);
   }
 
   /**
@@ -124,5 +131,66 @@ final class ConcurrentSignInTest extends ConcurrentRequestTestCase {
 
     self::assertIsArray($overlapping);
     $this->assertSessionsStillRefresh($overlapping['refreshToken']);
+  }
+
+  #[Test]
+  public function aSignInOverlappingAPasswordChangeOpensNoSession(): void {
+    $token = $this->login(self::USERNAME, self::PASSWORD);
+    $overlapping = null;
+
+    $this->beforeTheNextFlush(function () use (&$overlapping, $token): void {
+      $overlapping = $this->requestFromAnotherKernel('POST', '/api/user/change-password', $token, [
+        'old_password' => self::PASSWORD,
+        'password' => self::NEW_PASSWORD,
+        'confirm' => self::NEW_PASSWORD,
+      ]);
+    });
+
+    $status = $this->sendJson('POST', '/api/auth/login', null, ['username' => self::USERNAME, 'password' => self::PASSWORD]);
+
+    self::assertIsArray($overlapping);
+    $this->assertSessionsStillRefresh($this->sessionFrom($overlapping)['refreshToken']);
+    self::assertSame(400, $status, (string) $this->client->getResponse()->getContent());
+    self::assertSame(1, $this->rows('refresh_token'));
+  }
+
+  #[Test]
+  public function aSignInOverlappingABanOpensNoSession(): void {
+    $adminToken = $this->bootAdmin();
+    $sessions = $this->rows('refresh_token');
+    $overlapping = null;
+
+    $this->beforeTheNextFlush(function () use (&$overlapping, $adminToken): void {
+      $overlapping = $this->requestFromAnotherKernel('PATCH', '/api/user/status', $adminToken, [
+        'id' => $this->memberId,
+        'status' => UserStatus::Banned->value,
+      ]);
+    });
+
+    $status = $this->sendJson('POST', '/api/auth/login', null, ['username' => self::USERNAME, 'password' => self::PASSWORD]);
+
+    self::assertSame(200, $overlapping['status'] ?? null);
+    self::assertSame(400, $status, (string) $this->client->getResponse()->getContent());
+    self::assertSame($sessions, $this->rows('refresh_token'));
+  }
+
+  #[Test]
+  public function anApiKeyRequestOverlappingAPasswordResetCreatesNoKey(): void {
+    $token = $this->login(self::USERNAME, self::PASSWORD);
+    $this->createApiKey($token);
+    self::assertSame(1, $this->rows('api_key'));
+
+    $this->beforeTheNextFlush(function (): void {
+      /** @var CommandBusInterface $bus */
+      $bus = $this->independentContainer()->get(CommandBusInterface::class);
+      $bus->handle(new ResetPasswordCommand(self::EMAIL, self::NEW_PASSWORD));
+    });
+
+    self::assertSame(400, $this->sendJson('POST', '/api/user/api-keys', $token, ['name' => 'late-key']));
+    self::assertSame(0, $this->rows('api_key'));
+  }
+
+  private function rows(string $table): int {
+    return (int) $this->connection()->fetchOne(\sprintf('SELECT COUNT(*) FROM "%s"', $table));
   }
 }

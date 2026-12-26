@@ -33,16 +33,4 @@ final readonly class Credentials {
   ): static {
     return new self($email, $username, $password);
   }
-  
-  /**
-   * @param array<string, mixed> $payload
-   * @return static
-   */
-  public static function fromPayload(array $payload): static {
-    return new self(
-      Email::fromString($payload['email']),
-      Username::fromString($payload['username']),
-      HashedPassword::fromHash($payload['password'])
-    );
-  }
 }

@@ -1,12 +1,7 @@
 variable "NODE_VERSION"                  { default = "26.15.1" }
 variable "PHP_VERSION"                   { default = "8.6.1" }
-variable "FRANKENPHP_VERSION"            { default = "1.14.2" }
-variable "GO_OVERRIDES" {
-  default = [
-    "go.step.sm/crypto=go.step.sm/crypto@v0.92.1",
-    "github.com/smallstep/certificates=github.com/smallstep/certificates@v0.30.3-0.20261105213751-6d5a251fbe01",
-  ]
-}
+variable "FRANKENPHP_VERSION"            { default = "1.14.3" }
+variable "GO_OVERRIDES"                  { default = [] }
 variable "ALPINE_VERSION"                { default = "3.24" }
 variable "COMPOSER_VERSION"              { default = "2" }
 variable "VERSION"                       { default = "dev" }

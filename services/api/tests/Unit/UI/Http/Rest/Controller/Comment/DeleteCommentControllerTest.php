@@ -101,20 +101,4 @@ final class DeleteCommentControllerTest extends TestCase {
 
     $controller($user, $commentId);
   }
-
-  #[Test]
-  public function itReturnsEmptyResponse(): void {
-    $commandBus = $this->createStub(CommandBusInterface::class);
-    $user = $this->createStub(JwtUser::class);
-
-    $user->method('getIdentifier')->willReturn('user-123');
-    $commandBus->method('handle');
-
-    $controller = new DeleteCommentController();
-    $controller->setCommandBus($commandBus);
-
-    $response = $controller($user, 'comment-456');
-
-    $this->assertEquals(204, $response->getStatusCode());
-  }
 }

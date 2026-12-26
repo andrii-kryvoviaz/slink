@@ -18,4 +18,6 @@ interface UserStoreRepositoryInterface {
   public function getByRefreshToken(HashedRefreshToken $hashedRefreshToken): ?User;
 
   public function store(User $user): void;
+
+  public function isRevoked(User $user): bool;
 }

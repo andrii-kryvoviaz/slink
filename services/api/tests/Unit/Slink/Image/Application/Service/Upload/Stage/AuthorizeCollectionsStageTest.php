@@ -26,20 +26,6 @@ class AuthorizeCollectionsStageTest extends TestCase {
    * @throws Exception
    */
   #[Test]
-  public function itPassesThroughWhenNoCollectionIdsGiven(): void {
-    $access = $this->createMock(AuthorizationCheckerInterface::class);
-    $access->expects($this->never())->method('isGranted');
-
-    $stage = new AuthorizeCollectionsStage($this->createStub(CollectionStoreRepositoryInterface::class), $access);
-    $context = $this->uploadContext($this->createStub(File::class), userId: ID::generate());
-
-    $this->assertSame($context, $stage->process($context));
-  }
-
-  /**
-   * @throws Exception
-   */
-  #[Test]
   public function itPassesThroughForAnonymousUpload(): void {
     $access = $this->createMock(AuthorizationCheckerInterface::class);
     $access->expects($this->never())->method('isGranted');

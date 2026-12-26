@@ -38,6 +38,10 @@ final readonly class OAuthSubjectSet extends AbstractValueObject {
     $this->subjects->remove($subject->toKey());
   }
 
+  public function isEmpty(): bool {
+    return $this->subjects->count() === 0;
+  }
+
   /** @return array<string> */
   public function toArray(): array {
     return $this->subjects->keys();

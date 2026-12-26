@@ -73,6 +73,7 @@ final readonly class GetImageContentHandler implements QueryHandlerInterface {
   /**
    * @param array<string, mixed> $transforms
    * @return array<string, mixed>
+   * @throws NotFoundException
    */
   private function authorizedTransforms(string $imageId, array $transforms, ?string $signature, bool $isOwner): array {
     if ($isOwner) {
@@ -94,11 +95,11 @@ final readonly class GetImageContentHandler implements QueryHandlerInterface {
     }
 
     if ($signature === null) {
-      return [];
+      throw new NotFoundException();
     }
 
     if (!$this->signature->verify($imageId, $signedPayload, $signature)) {
-      return [];
+      throw new NotFoundException();
     }
 
     return $transforms;

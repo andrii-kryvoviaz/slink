@@ -141,22 +141,6 @@ final class BatchReassignImagesHandlerTest extends TestCase {
    * @throws Exception
    */
   #[Test]
-  public function itHandlesEmptyAssignments(): void {
-    $command = new BatchReassignImagesCommand([]);
-
-    $imageRepository = $this->createStub(ImageStoreRepositoryInterface::class);
-
-    $handler = $this->handler($imageRepository, $this->createStub(EntityManagerInterface::class), $this->createStub(ManagerRegistry::class), []);
-    $result = $handler($command, self::USER_ID);
-
-    $this->assertEmpty($result['processed']);
-    $this->assertEmpty($result['failed']);
-  }
-
-  /**
-   * @throws Exception
-   */
-  #[Test]
   public function itSkipsOperationsThatDoNotSupportCommand(): void {
     $command = new BatchReassignImagesCommand([
       self::IMAGE_ID_1 => ['tagIds' => [self::TAG_ID_1]],

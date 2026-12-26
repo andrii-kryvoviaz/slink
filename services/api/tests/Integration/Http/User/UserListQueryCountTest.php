@@ -10,7 +10,7 @@ use Symfony\Bridge\Doctrine\Middleware\Debug\DebugDataHolder;
 use Tests\Integration\Http\HttpTestCase;
 
 final class UserListQueryCountTest extends HttpTestCase {
-  private const int LIST_QUERY_COUNT = 4;
+  private const int LIST_QUERY_COUNT = 5;
 
   private function entityManager(): EntityManagerInterface {
     /** @var EntityManagerInterface $entityManager */

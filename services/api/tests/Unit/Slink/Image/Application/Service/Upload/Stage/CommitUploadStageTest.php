@@ -20,7 +20,6 @@ use Slink\Image\Domain\Exception\DuplicateImageException;
 use Slink\Image\Domain\Exception\UnauthorizedTagAccessException;
 use Slink\Image\Domain\Repository\ImageStoreRepositoryInterface;
 use Slink\Image\Domain\Specification\ImageDuplicateSpecificationInterface;
-use Slink\Image\Domain\ValueObject\ImageFile;
 use Slink\Image\Domain\ValueObject\ImageMetadata;
 use Slink\Image\Infrastructure\ReadModel\View\ImageView;
 use Slink\Shared\Domain\Exception\Date\DateTimeException;
@@ -53,7 +52,6 @@ class CommitUploadStageTest extends TestCase {
       ->uploadContext($file, userId: $userId ?? ID::generate(), description: 'desc')
       ->withDescribed(
         Key::parse('123.webp'),
-        new ImageFile('/tmp/test.webp', 'image/webp', 'webp', 512),
         new ImageMetadata(512, 'image/webp', 800, 600, 'hash'),
       )
       ->withVisibility(true)
@@ -135,7 +133,7 @@ class CommitUploadStageTest extends TestCase {
 
     $stage->process($this->describedContext()->withCollections([$this->loadedCollection(), $this->loadedCollection()]));
 
-    $this->assertSame([1, 1], \array_map(static fn(Collection $collection): int => $collection->getItemCount(), $stored));
+    $this->assertSame([1, 1], \array_map(static fn(Collection $collection): int => $collection->getItems()->count(), $stored));
   }
 
   /**
@@ -205,7 +203,8 @@ class CommitUploadStageTest extends TestCase {
     $existing = $this->createStub(ImageView::class);
 
     $duplicateSpec = $this->createMock(ImageDuplicateSpecificationInterface::class);
-    $duplicateSpec->expects($this->once())->method('ensureNoDuplicate')->willThrowException(new DuplicateImageException($existing));
+    $context = $this->describedContext();
+    $duplicateSpec->expects($this->once())->method('ensureNoDuplicate')->with($context->metadata())->willThrowException(new DuplicateImageException($existing));
 
     $creationContext = new ImageCreationContext($duplicateSpec);
 
@@ -226,6 +225,6 @@ class CommitUploadStageTest extends TestCase {
 
     $this->expectException(DuplicateImageException::class);
 
-    $stage->process($this->describedContext());
+    $stage->process($context);
   }
 }

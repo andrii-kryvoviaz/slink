@@ -7,6 +7,12 @@
          colors="true"
          cacheDirectory=".phpunit.cache"
          bootstrap="tests/bootstrap.php"
+         executionOrder="random"
+         failOnRisky="true"
+         failOnWarning="true"
+         failOnNotice="true"
+         failOnSelfDeprecation="true"
+         failOnDirectDeprecation="true"
 >
     <php>
         <ini name="display_errors" value="1" />

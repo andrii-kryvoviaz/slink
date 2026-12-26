@@ -10,80 +10,13 @@ use PHPUnit\Framework\TestCase;
 use Slink\Image\Application\Service\ImageCapabilityChecker;
 
 final class ImageCapabilityCheckerTest extends TestCase {
-    private ImageCapabilityChecker $checker;
-
-    protected function setUp(): void {
-        parent::setUp();
-
-        $this->checker = new ImageCapabilityChecker(
-            resizableMimeTypes: ['image/jpeg', 'image/png', 'image/webp'],
-            stripExifMimeTypes: ['image/jpeg', 'image/tiff'],
-            enforceConversionMimeTypes: ['image/bmp', 'image/tiff']
-        );
-    }
-
     private function configuredChecker(): ImageCapabilityChecker {
         return new ImageCapabilityChecker(
             resizableMimeTypes: ['image/bmp', 'image/png', 'image/jpeg', 'image/jpg', 'image/webp', 'image/gif', 'image/avif'],
-            stripExifMimeTypes: ['image/jpeg', 'image/jpg', 'image/heic', 'image/heif', 'image/tiff', 'image/tif'],
+            stripExifMimeTypes: ['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'image/avif', 'image/heic', 'image/heif', 'image/tiff', 'image/tif'],
             enforceConversionMimeTypes: ['image/heic', 'image/heif', 'image/tiff', 'image/tif', 'image/x-tga', 'image/targa', 'image/tga', 'image/x-targa', 'application/tga'],
             sanitizationRequiredMimeTypes: ['image/svg+xml', 'image/svg']
         );
-    }
-
-    #[Test]
-    public function itDetectsConversionRequired(): void {
-        $this->assertTrue($this->checker->isConversionRequired('image/bmp'));
-        $this->assertTrue($this->checker->isConversionRequired('image/tiff'));
-        $this->assertFalse($this->checker->isConversionRequired('image/jpeg'));
-        $this->assertFalse($this->checker->isConversionRequired('image/png'));
-        $this->assertFalse($this->checker->isConversionRequired(null));
-    }
-
-    #[Test]
-    public function itChecksExifProfileSupport(): void {
-        $this->assertTrue($this->checker->supportsExifProfile('image/jpeg'));
-        $this->assertTrue($this->checker->supportsExifProfile('image/tiff'));
-        $this->assertFalse($this->checker->supportsExifProfile('image/png'));
-        $this->assertFalse($this->checker->supportsExifProfile('image/gif'));
-        $this->assertFalse($this->checker->supportsExifProfile(null));
-    }
-
-    #[Test]
-    public function itChecksResizeSupport(): void {
-        $this->assertTrue($this->checker->supportsResize('image/jpeg'));
-        $this->assertTrue($this->checker->supportsResize('image/png'));
-        $this->assertTrue($this->checker->supportsResize('image/webp'));
-        $this->assertFalse($this->checker->supportsResize('image/svg+xml'));
-        $this->assertFalse($this->checker->supportsResize('image/bmp'));
-        $this->assertFalse($this->checker->supportsResize(null));
-    }
-
-    #[Test]
-    public function itHandlesNullMimeTypeGracefully(): void {
-        $this->assertFalse($this->checker->isConversionRequired(null));
-        $this->assertFalse($this->checker->supportsExifProfile(null));
-        $this->assertFalse($this->checker->supportsResize(null));
-    }
-
-    #[Test]
-    public function itHandlesEmptyConfiguration(): void {
-        $emptyChecker = new ImageCapabilityChecker(
-            resizableMimeTypes: [],
-            stripExifMimeTypes: [],
-            enforceConversionMimeTypes: []
-        );
-
-        $this->assertFalse($emptyChecker->isConversionRequired('image/jpeg'));
-        $this->assertFalse($emptyChecker->supportsExifProfile('image/jpeg'));
-        $this->assertFalse($emptyChecker->supportsResize('image/jpeg'));
-    }
-
-    #[Test]
-    public function itHandlesUnknownMimeTypes(): void {
-        $this->assertFalse($this->checker->isConversionRequired('unknown/type'));
-        $this->assertFalse($this->checker->supportsExifProfile('unknown/type'));
-        $this->assertFalse($this->checker->supportsResize('unknown/type'));
     }
 
     #[Test]
@@ -149,10 +82,10 @@ final class ImageCapabilityCheckerTest extends TestCase {
         yield 'tiff supports exif profile' => ['image/tiff', true];
         yield 'tif supports exif profile' => ['image/tif', true];
         yield 'bmp has no exif profile' => ['image/bmp', false];
-        yield 'png has no exif profile' => ['image/png', false];
+        yield 'png supports exif profile' => ['image/png', true];
         yield 'gif has no exif profile' => ['image/gif', false];
-        yield 'webp has no exif profile' => ['image/webp', false];
-        yield 'avif has no exif profile' => ['image/avif', false];
+        yield 'webp supports exif profile' => ['image/webp', true];
+        yield 'avif supports exif profile' => ['image/avif', true];
         yield 'svg+xml has no exif profile' => ['image/svg+xml', false];
         yield 'svg has no exif profile' => ['image/svg', false];
         yield 'x-icon has no exif profile' => ['image/x-icon', false];

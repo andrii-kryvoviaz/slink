@@ -1,10 +1,9 @@
-import type { Browser, BrowserContext, Page, Request } from '@playwright/test';
+import type { Page, Request } from '@playwright/test';
 
-import { expect, test } from '../fixtures/auth.fixture';
+import { type SignIn, expect, test } from '../fixtures/auth.fixture';
 import { type Account, unique } from '../helpers/accounts';
 import type { ApiClient } from '../helpers/api';
 import { provisionUser } from '../helpers/provisioning';
-import { signInContext } from '../helpers/session';
 import { fillerTagName, seedTags } from '../helpers/tags';
 import { HistoryPage } from '../pages/HistoryPage';
 
@@ -36,6 +35,9 @@ const searchTermOf = (request: Request) =>
   new URL(request.url()).searchParams.get('searchTerm');
 
 const isTagListUrl = (url: URL) => url.pathname === '/api/tags';
+
+const isTargetSearch = (url: URL) =>
+  isTagListUrl(url) && url.searchParams.get('searchTerm') === TARGET_TAG;
 
 const isTagList = (request: Request) =>
   request.method() === 'GET' && isTagListUrl(new URL(request.url()));
@@ -77,7 +79,6 @@ const waitForReassign = (page: Page) =>
   );
 
 test.describe('History batch tag picker search', { tag: '@sc-997' }, () => {
-  let context: BrowserContext | undefined;
   let fewTags: Catalogue;
   let manyTags: Catalogue;
 
@@ -87,13 +88,12 @@ test.describe('History batch tag picker search', { tag: '@sc-997' }, () => {
   });
 
   const openScene = async (
-    browser: Browser,
+    signIn: SignIn,
     catalogue: Catalogue,
   ): Promise<Scene> => {
     const imageId = await catalogue.api.content.uploadImage();
 
-    context = await signInContext(browser, catalogue.account);
-    const page = await context.newPage();
+    const page = await signIn(catalogue.account);
     const historyPage = new HistoryPage(page);
     await historyPage.useGridView();
 
@@ -109,15 +109,10 @@ test.describe('History batch tag picker search', { tag: '@sc-997' }, () => {
     await expect(historyPage.actionBar).toBeVisible();
   };
 
-  test.afterEach(async () => {
-    await context?.close();
-    context = undefined;
-  });
-
   test('finds an existing tag when the user has a few tags', async ({
-    browser,
+    signIn,
   }) => {
-    const scene = await openScene(browser, fewTags);
+    const scene = await openScene(signIn, fewTags);
     const { historyPage } = scene;
     await selectOwnImage(scene);
 
@@ -132,9 +127,9 @@ test.describe('History batch tag picker search', { tag: '@sc-997' }, () => {
   });
 
   test('finds an existing tag that sorts after the first fifty tags', async ({
-    browser,
+    signIn,
   }) => {
-    const scene = await openScene(browser, manyTags);
+    const scene = await openScene(signIn, manyTags);
     const { historyPage } = scene;
     await selectOwnImage(scene);
 
@@ -147,9 +142,9 @@ test.describe('History batch tag picker search', { tag: '@sc-997' }, () => {
   });
 
   test('applies a searched tag after the search is cleared', async ({
-    browser,
+    signIn,
   }) => {
-    const scene = await openScene(browser, manyTags);
+    const scene = await openScene(signIn, manyTags);
     const { api, page, historyPage, imageId, targetTagId } = scene;
     await selectOwnImage(scene);
 
@@ -170,9 +165,9 @@ test.describe('History batch tag picker search', { tag: '@sc-997' }, () => {
   });
 
   test('shows a late tag already on the image as checked', async ({
-    browser,
+    signIn,
   }) => {
-    const scene = await openScene(browser, manyTags);
+    const scene = await openScene(signIn, manyTags);
     const { api, page, historyPage, imageId, targetTagId } = scene;
     await api.content.tagImage(imageId, targetTagId);
     expect(await api.content.getImageTagIds(imageId)).toContain(targetTagId);
@@ -195,94 +190,62 @@ test.describe('History batch tag picker search', { tag: '@sc-997' }, () => {
   });
 
   test('sends one search for a fast-typed term and restores the default list without a request', async ({
-    browser,
+    hold,
+    signIn,
   }) => {
-    const scene = await openScene(browser, fewTags);
+    const scene = await openScene(signIn, fewTags);
     const { page, historyPage } = scene;
     const terms = captureTagListTerms(page);
-    const held = Promise.withResolvers<void>();
-    const release = Promise.withResolvers<void>();
-    const delivered = Promise.withResolvers<void>();
-    let captured = false;
-    await page.route(isTagListUrl, async (route) => {
-      if (
-        !isTagList(route.request()) ||
-        searchTermOf(route.request()) ||
-        captured
-      ) {
-        await route.continue();
-        return;
-      }
-      captured = true;
-      const response = await route.fetch();
-      held.resolve();
-      await release.promise;
-      try {
-        await route.fulfill({ response });
-      } finally {
-        delivered.resolve();
-      }
-    });
+    const unsearched = await hold(
+      (url) => isTagListUrl(url) && !url.searchParams.get('searchTerm'),
+      'GET',
+      { page, fetched: true },
+    );
 
-    try {
-      await selectOwnImage(scene);
-      await historyPage.searchTagPicker('');
-      await held.promise;
-      const searched = page.waitForResponse((response) =>
-        isTagSearchFor(TARGET_TAG)(response.request()),
-      );
-      await historyPage.tagPickerSearchInput.pressSequentially(TARGET_TAG);
-      await (await searched).finished();
-      expect(terms).toEqual(['', TARGET_TAG]);
-      release.resolve();
-      await delivered.promise;
-      await flushRendering(page);
-      await expect(historyPage.tagPickerItem(TARGET_TAG)).toBeVisible();
-      await expect(historyPage.tagPickerItem(fillerTagName(1))).toHaveCount(0);
+    await selectOwnImage(scene);
+    await historyPage.searchTagPicker('');
+    await unsearched.started;
+    const searched = page.waitForResponse((response) =>
+      isTagSearchFor(TARGET_TAG)(response.request()),
+    );
+    await historyPage.tagPickerSearchInput.pressSequentially(TARGET_TAG);
+    await (await searched).finished();
+    expect(terms).toEqual(['', TARGET_TAG]);
+    const settled = settledRequest(
+      page,
+      (request) => isTagList(request) && !searchTermOf(request),
+    );
+    unsearched.release();
+    await settled;
+    await flushRendering(page);
+    await expect(historyPage.tagPickerItem(TARGET_TAG)).toBeVisible();
+    await expect(historyPage.tagPickerItem(fillerTagName(1))).toHaveCount(0);
 
-      await historyPage.searchTagPicker('');
-      await expect(historyPage.tagPickerItem(fillerTagName(1))).toBeVisible();
-      await expect(historyPage.tagPickerItem(TARGET_TAG)).toBeVisible();
-      expect(terms).toEqual(['', TARGET_TAG]);
+    await historyPage.searchTagPicker('');
+    await expect(historyPage.tagPickerItem(fillerTagName(1))).toBeVisible();
+    await expect(historyPage.tagPickerItem(TARGET_TAG)).toBeVisible();
+    expect(terms).toEqual(['', TARGET_TAG]);
 
-      const settled = settledRequest(page, isTagSearchFor(fillerTagName(2)));
-      await historyPage.searchTagPicker(fillerTagName(2));
-      await settled;
-      await expect(historyPage.tagPickerItem(fillerTagName(2))).toBeVisible();
+    const refetched = settledRequest(page, isTagSearchFor(fillerTagName(2)));
+    await historyPage.searchTagPicker(fillerTagName(2));
+    await refetched;
+    await expect(historyPage.tagPickerItem(fillerTagName(2))).toBeVisible();
 
-      expect(terms).toEqual(['', TARGET_TAG, fillerTagName(2)]);
-    } finally {
-      release.resolve();
-    }
+    expect(terms).toEqual(['', TARGET_TAG, fillerTagName(2)]);
   });
 
   test('keeps newer results when the same search is cleared and repeated before an older response arrives', async ({
-    browser,
+    hold,
+    signIn,
   }) => {
-    const scene = await openScene(browser, fewTags);
+    const scene = await openScene(signIn, fewTags);
     const { api, page, historyPage } = scene;
     await selectOwnImage(scene);
 
-    let staleCaptured = false;
-    let releaseStale: () => void = () => {};
-    const staleGate = new Promise<void>((resolve) => {
-      releaseStale = resolve;
-    });
-
-    await page.route(isTagListUrl, async (route) => {
-      if (searchTermOf(route.request()) !== TARGET_TAG || staleCaptured) {
-        await route.continue();
-        return;
-      }
-
-      const response = await route.fetch();
-      staleCaptured = true;
-      await staleGate;
-      await route.fulfill({ response });
-    });
+    const stale = await hold(isTargetSearch, 'GET', { page, fetched: true });
 
     await historyPage.searchTagPicker(TARGET_TAG);
-    await expect.poll(() => staleCaptured).toBe(true);
+    await stale.started;
 
     const newTag = `${TARGET_TAG}-new-${Date.now().toString(36)}`;
     await api.content.createTag(newTag);
@@ -291,7 +254,7 @@ test.describe('History batch tag picker search', { tag: '@sc-997' }, () => {
     await expect(historyPage.tagPickerItem(newTag)).toBeVisible();
 
     const staleSettled = settledRequest(page, isTagSearchFor(TARGET_TAG));
-    releaseStale();
+    stale.release();
     await staleSettled;
     await flushRendering(page);
 
@@ -300,31 +263,17 @@ test.describe('History batch tag picker search', { tag: '@sc-997' }, () => {
   });
 
   test('keeps the newer result when an older search answers late and shows no stale list meanwhile', async ({
-    browser,
+    hold,
+    signIn,
   }) => {
-    const scene = await openScene(browser, fewTags);
+    const scene = await openScene(signIn, fewTags);
     const { page, historyPage } = scene;
     await selectOwnImage(scene);
 
-    let staleRequested = false;
-    let releaseStale: () => void = () => {};
-    const staleGate = new Promise<void>((resolve) => {
-      releaseStale = resolve;
-    });
-
-    await page.route(isTagListUrl, async (route) => {
-      if (searchTermOf(route.request()) !== TARGET_TAG) {
-        await route.continue();
-        return;
-      }
-
-      staleRequested = true;
-      await staleGate;
-      await route.continue();
-    });
+    const stale = await hold(isTargetSearch, 'GET', { page });
 
     await historyPage.searchTagPicker(TARGET_TAG);
-    await expect.poll(() => staleRequested).toBe(true);
+    await stale.started;
 
     await expect(historyPage.tagPickerItem(fillerTagName(1))).toHaveCount(0);
     await expect(
@@ -336,7 +285,7 @@ test.describe('History batch tag picker search', { tag: '@sc-997' }, () => {
     await expect(historyPage.tagPickerItem(fillerTagName(1))).toBeVisible();
 
     const staleSettled = settledRequest(page, isTagSearchFor(TARGET_TAG));
-    releaseStale();
+    stale.release();
     await staleSettled;
     await flushRendering(page);
 

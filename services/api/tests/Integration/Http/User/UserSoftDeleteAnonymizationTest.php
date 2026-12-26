@@ -64,18 +64,6 @@ final class UserSoftDeleteAnonymizationTest extends HttpTestCase {
     return $this->client->getResponse()->getStatusCode();
   }
 
-  private function createTag(string $token, string $name): void {
-    $status = $this->apiRequest(
-      'POST',
-      '/api/tags',
-      $token,
-      ['CONTENT_TYPE' => 'application/json'],
-      \json_encode(['name' => $name], JSON_THROW_ON_ERROR),
-    );
-
-    self::assertContains($status, [200, 201], 'Create tag failed: ' . (string) $this->client->getResponse()->getContent());
-  }
-
   /**
    * @return array<int, string>
    */
@@ -134,7 +122,7 @@ final class UserSoftDeleteAnonymizationTest extends HttpTestCase {
 
     $comments = $this->fetchComments($adminImage, $adminToken);
     self::assertCount(1, $comments);
-    self::assertSame('member comment on admin image', $comments[0]['displayContent'] ?? null);
+    self::assertSame('member comment on admin image', $comments[0]['text'] ?? null);
     self::assertArrayHasKey('author', $comments[0]);
     self::assertNull($comments[0]['author']);
 
@@ -151,18 +139,6 @@ final class UserSoftDeleteAnonymizationTest extends HttpTestCase {
     self::assertSame(200, $this->apiRequest('GET', '/api/user/api-keys', $freshToken));
     $apiKeys = $this->responsePayload();
     self::assertSame([], $apiKeys['data'] ?? null);
-  }
-
-  #[Test]
-  public function reRegistrationWithTheHandleOfASoftDeletedUserSucceeds(): void {
-    $this->setAccessSettings([]);
-    $adminToken = $this->bootAdmin();
-    $memberId = $this->createUser('member@local.test', 'memberuser', self::PASSWORD);
-
-    $this->softDelete($adminToken, $memberId);
-
-    $this->allowRegistration();
-    self::assertContains($this->signUp('member@local.test', 'memberuser'), [200, 201, 204]);
   }
 
   #[Test]

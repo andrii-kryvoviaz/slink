@@ -9,6 +9,7 @@ use PHPUnit\Framework\Attributes\Group;
 use Monolog\Handler\TestHandler;
 use Monolog\Logger;
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\TestWith;
 use Slink\Shared\Application\Boot\BootStatus;
 use Slink\Shared\Infrastructure\DataMigration\DataMigrationRunner;
 use Tests\Integration\Http\HttpTestCase;
@@ -111,10 +112,13 @@ final class RoleBackfillBootTest extends HttpTestCase {
   }
 
   #[Test]
-  public function aUsernameWithCharactersThatArePersistedEscapedStillMatches(): void {
-    $username = 'boot&<admin>"\'s';
+  #[TestWith(['boot&<>"\'s'])]
+  #[TestWith(['boot&amp;&lt;&gt;&quot;&apos;s'])]
+  public function aUsernameWithSpecialCharactersMatchesStoredAsTypedOrEscaped(string $stored): void {
+    $username = 'boot&<>"\'s';
     $this->useAdminEnv($username, self::EMAIL);
     $userId = $this->userWithoutARoleRow($username);
+    $this->connection()->update('"user"', ['username' => $stored], ['uuid' => $userId]);
 
     $report = $this->bootReport();
 

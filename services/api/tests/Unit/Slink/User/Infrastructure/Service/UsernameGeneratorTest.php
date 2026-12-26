@@ -28,7 +28,6 @@ final class UsernameGeneratorTest extends TestCase {
       'Mixed case' => ['CamelCase Name', 'camelcase.name'],
       'Apostrophe' => ["O'Neil Smith", 'o.neil.smith'],
       'Adjacent special characters' => ['john__doe', 'john.doe'],
-      'Escaped apostrophe' => ['O&apos;Neil', 'o.neil'],
     ];
   }
 
@@ -41,7 +40,6 @@ final class UsernameGeneratorTest extends TestCase {
       'Double quotes' => ['"Quoted" Name'],
       'Ampersand' => ['Tom & Jerry'],
       'Angle brackets' => ['<b>Bold</b>'],
-      'Encoded entity' => ['O&apos;Neil'],
       'Expands past maximum length' => [str_repeat('½', 15)],
     ];
   }

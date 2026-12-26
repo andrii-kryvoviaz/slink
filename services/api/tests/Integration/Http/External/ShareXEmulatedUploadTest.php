@@ -28,7 +28,7 @@ final class ShareXEmulatedUploadTest extends HttpTestCase {
   public function shareXClientUploadsAndPublishedUrlsServeImageBytes(): void {
     $this->setAccessSettings(['requireAuthForMediaShares' => false]);
 
-    $token = $this->bootOwnerToken();
+    $token = $this->actor('owner');
     $apiKey = $this->createApiKey($token);
     $this->enableAutoPublish($token);
 
@@ -42,19 +42,13 @@ final class ShareXEmulatedUploadTest extends HttpTestCase {
   public function shareXUploadWithoutAutoPublishStaysHiddenFromGuests(): void {
     $this->setAccessSettings(['requireAuthForMediaShares' => false]);
 
-    $token = $this->bootOwnerToken();
+    $token = $this->actor('owner');
     $apiKey = $this->createApiKey($token);
 
     $result = $this->uploadThroughShareX($token, $apiKey['key']);
 
     self::assertSame(404, $this->fetchAsGuest($result['url'])->getStatusCode());
     self::assertSame(404, $this->fetchAsGuest($result['thumbnailUrl'])->getStatusCode());
-  }
-
-  private function bootOwnerToken(): string {
-    $this->createUser('sharex-client@local.test', 'sharexclient', self::PASSWORD);
-
-    return $this->login('sharexclient', self::PASSWORD);
   }
 
   private function enableAutoPublish(string $token): void {

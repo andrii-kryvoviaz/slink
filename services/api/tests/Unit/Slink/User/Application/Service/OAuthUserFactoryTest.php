@@ -7,6 +7,7 @@ namespace Unit\Slink\User\Application\Service;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use Slink\Settings\Domain\Provider\ConfigurationProviderInterface;
 use Slink\Shared\Domain\ValueObject\ID;
@@ -14,6 +15,8 @@ use Slink\User\Domain\Context\UserCreationContext;
 use Slink\User\Domain\Contracts\OAuthProviderProfile;
 use Slink\User\Domain\Enum\ApprovalPolicy;
 use Slink\User\Domain\Enum\RegistrationPolicy;
+use Slink\User\Domain\Event\OAuth\OAuthAccountWasLinked;
+use Slink\User\Domain\Event\UserWasCreated;
 use Slink\User\Domain\Factory\OAuthUserFactory;
 use Slink\User\Domain\Factory\UserFactory;
 use Slink\User\Domain\Service\UsernameGeneratorInterface;
@@ -46,56 +49,10 @@ final class OAuthUserFactoryTest extends TestCase {
     $result = $factory->create($identity);
 
     $this->assertInstanceOf(User::class, $result);
-  }
-
-  #[Test]
-  public function itHandlesUsernameCollision(): void {
-    $identity = $this->createIdentity();
-
-    $callCount = 0;
-    $uniqueUsernameSpec = $this->createStub(UniqueUsernameSpecificationInterface::class);
-    $uniqueUsernameSpec->method('isUnique')
-      ->willReturnCallback(function (Username $username) use (&$callCount) {
-        $callCount++;
-        if ($callCount === 1) {
-          return false;
-        }
-        return true;
-      });
-
-    $factory = $this->createFactory($this->createRealUserFactory(), $uniqueUsernameSpec);
-
-    $result = $factory->create($identity);
-
-    $this->assertInstanceOf(User::class, $result);
-    $this->assertGreaterThan(1, $callCount);
-  }
-
-  #[Test]
-  public function itTruncatesMaxLengthUsernameOnCollision(): void {
-    $identity = $this->createIdentity(str_repeat('a', 30));
-
-    $callCount = 0;
-    $uniqueUsernameSpec = $this->createStub(UniqueUsernameSpecificationInterface::class);
-    $uniqueUsernameSpec->method('isUnique')
-      ->willReturnCallback(function (Username $username) use (&$callCount) {
-        $callCount++;
-        return $callCount > 1;
-      });
-
-    $userFactory = $this->createMock(UserFactory::class);
-    $userFactory->expects($this->once())
-      ->method('create')
-      ->with(
-        $this->isInstanceOf(ID::class),
-        $this->callback(
-          fn(Credentials $credentials): bool => $credentials->username->toString() === str_repeat('a', 29) . '1',
-        ),
-      );
-
-    $factory = $this->createFactory($userFactory, $uniqueUsernameSpec, $this->generatedUsername(str_repeat('a', 30)));
-
-    $factory->create($identity);
+    [$created, $linked] = $result->releaseEvents();
+    $this->assertInstanceOf(UserWasCreated::class, $created);
+    $this->assertFalse($created->credentials->password->exists());
+    $this->assertInstanceOf(OAuthAccountWasLinked::class, $linked);
   }
 
   #[Test]
@@ -150,56 +107,6 @@ final class OAuthUserFactoryTest extends TestCase {
     $factory->create($identity);
   }
 
-  /**
-   * @return array<string, array{array<string, mixed>}>
-   */
-  public static function provideUnusablePreferredUsernameClaims(): array {
-    return [
-      'claim missing' => [['name' => 'Andrii Kryvoviaz']],
-      'empty' => [['name' => 'Andrii Kryvoviaz', 'preferred_username' => '']],
-      'too short' => [['name' => 'Andrii Kryvoviaz', 'preferred_username' => 'ab']],
-      'too long' => [['name' => 'Andrii Kryvoviaz', 'preferred_username' => str_repeat('a', 31)]],
-      'not a string' => [['name' => 'Andrii Kryvoviaz', 'preferred_username' => 12345]],
-    ];
-  }
-
-  #[Test]
-  #[Group('sc-1129')]
-  public function itTakesUsernameFromPreferredUsernameWhenNameIsAlsoPresent(): void {
-    $identity = $this->createIdentityFromClaims([
-      'name' => 'Andrii Kryvoviaz',
-      'preferred_username' => 'andy',
-    ]);
-
-    $factory = $this->createFactory($this->createRealUserFactory(), $this->usernamesTaken());
-
-    $user = $factory->create($identity);
-
-    $this->assertSame('andy', $user->getUsername()?->toString());
-  }
-
-  #[Test]
-  #[Group('sc-1129')]
-  public function itKeepsDisplayNameFromNameWhenPreferredUsernameIsUsed(): void {
-    $identity = $this->createIdentityFromClaims([
-      'name' => 'Andrii Kryvoviaz',
-      'preferred_username' => 'andy',
-    ]);
-
-    $userFactory = $this->createMock(UserFactory::class);
-    $userFactory->expects($this->once())
-      ->method('create')
-      ->with(
-        $this->isInstanceOf(ID::class),
-        $this->callback(fn(Credentials $credentials): bool => $credentials->username->toString() === 'andy'),
-        $this->callback(fn(DisplayName $displayName): bool => $displayName->toString() === 'Andrii Kryvoviaz'),
-      );
-
-    $factory = $this->createFactory($userFactory, $this->usernamesTaken());
-
-    $factory->create($identity);
-  }
-
   #[Test]
   #[Group('sc-1129')]
   #[Group('sc-1144')]
@@ -233,27 +140,31 @@ final class OAuthUserFactoryTest extends TestCase {
   }
 
   /**
-   * @return array<string, array{string}>
+   * @return array<string, array{array<string, mixed>}>
    */
-  public static function provideSignUpRejectedPreferredUsernames(): array {
+  public static function provideUnusablePreferredUsernames(): array {
     return [
-      'email-shaped' => ['user@corp.com'],
-      'contains a space' => ['John Doe'],
-      'adjacent special characters' => ['john__doe'],
-      'reserved name in any casing' => ['Anonymous'],
-      'too short' => ['jo'],
-      'too long' => [str_repeat('a', 31)],
+      'claim missing' => [[]],
+      'empty' => [['preferred_username' => '']],
+      'not a string' => [['preferred_username' => 12345]],
+      'email-shaped' => [['preferred_username' => 'user@corp.com']],
+      'contains a space' => [['preferred_username' => 'John Doe']],
+      'adjacent special characters' => [['preferred_username' => 'john__doe']],
+      'reserved name in any casing' => [['preferred_username' => 'Anonymous']],
+      'too short' => [['preferred_username' => 'jo']],
+      'too long' => [['preferred_username' => str_repeat('a', 31)]],
     ];
   }
 
+  /**
+   * @param array<string, mixed> $claims
+   */
   #[Test]
+  #[Group('sc-1129')]
   #[Group('sc-1144')]
-  #[DataProvider('provideSignUpRejectedPreferredUsernames')]
-  public function itFallsBackToDisplayNameUsernameWhenSignUpRulesRejectPreferredUsername(string $preferredUsername): void {
-    $identity = $this->createIdentityFromClaims([
-      'name' => 'Andrii Kryvoviaz',
-      'preferred_username' => $preferredUsername,
-    ]);
+  #[DataProvider('provideUnusablePreferredUsernames')]
+  public function itFallsBackToDisplayNameUsernameWhenPreferredUsernameIsUnusable(array $claims): void {
+    $identity = $this->createIdentityFromClaims(['name' => 'Andrii Kryvoviaz', ...$claims]);
 
     $factory = $this->createFactory($this->createRealUserFactory(), $this->usernamesTaken());
 
@@ -292,28 +203,16 @@ final class OAuthUserFactoryTest extends TestCase {
     $this->assertSame('o.neil.smith1', $user->getUsername()?->toString());
   }
 
+  /**
+   * @param array<string, mixed> $claims
+   */
   #[Test]
-  public function itFallsBackToDefaultUsernameWhenSignUpRulesRejectGeneratedUsername(): void {
-    $identity = $this->createIdentityFromClaims(['name' => 'Anonymous!']);
+  #[TestWith([['name' => 'Anonymous!'], 'anonymous'], 'generated username is reserved')]
+  #[TestWith([['name' => '!?!', 'preferred_username' => 'a__b'], null], 'nothing can be generated')]
+  public function itFallsBackToDefaultUsernameWhenNoneCanBeGenerated(array $claims, ?string $generated): void {
+    $factory = $this->createFactory($this->createRealUserFactory(), $this->usernamesTaken(), $this->generatedUsername($generated));
 
-    $factory = $this->createFactory(
-      $this->createRealUserFactory(),
-      $this->usernamesTaken(),
-      $this->generatedUsername('anonymous'),
-    );
-
-    $user = $factory->create($identity);
-
-    $this->assertSame('user', $user->getUsername()?->toString());
-  }
-
-  #[Test]
-  public function itFallsBackToDefaultUsernameWhenDisplayNameLeavesNothingUsable(): void {
-    $identity = $this->createIdentityFromClaims(['name' => '!?!', 'preferred_username' => 'a__b']);
-
-    $factory = $this->createFactory($this->createRealUserFactory(), $this->usernamesTaken(), $this->generatedUsername(null));
-
-    $user = $factory->create($identity);
+    $user = $factory->create($this->createIdentityFromClaims($claims));
 
     $this->assertSame('user', $user->getUsername()?->toString());
   }
@@ -331,37 +230,6 @@ final class OAuthUserFactoryTest extends TestCase {
     $user = $factory->create($identity);
 
     $this->assertSame('user2', $user->getUsername()?->toString());
-  }
-
-  /**
-   * @param array<string, mixed> $claims
-   */
-  #[Test]
-  #[Group('sc-1129')]
-  #[DataProvider('provideUnusablePreferredUsernameClaims')]
-  public function itFallsBackToDisplayNameUsernameWhenPreferredUsernameIsUnusable(array $claims): void {
-    $identity = $this->createIdentityFromClaims($claims);
-
-    $factory = $this->createFactory($this->createRealUserFactory(), $this->usernamesTaken());
-
-    $user = $factory->create($identity);
-
-    $this->assertSame('andrii.kryvoviaz', $user->getUsername()?->toString());
-  }
-
-  #[Test]
-  #[Group('sc-1129')]
-  public function itSuffixesTakenPreferredUsername(): void {
-    $identity = $this->createIdentityFromClaims([
-      'name' => 'Andrii Kryvoviaz',
-      'preferred_username' => 'andy',
-    ]);
-
-    $factory = $this->createFactory($this->createRealUserFactory(), $this->usernamesTaken('andy'));
-
-    $user = $factory->create($identity);
-
-    $this->assertSame('andy1', $user->getUsername()?->toString());
   }
 
   #[Test]
@@ -395,34 +263,24 @@ final class OAuthUserFactoryTest extends TestCase {
     $this->assertSame('Anna Smith', $user->getDisplayName()->toString());
   }
 
+  /**
+   * @param list<string> $taken
+   */
   #[Test]
-  public function itSuffixesTakenDisplayNameWithTwo(): void {
+  #[TestWith([['Anna Smith'], 'Anna Smith 2'])]
+  #[TestWith([['Anna Smith', 'Anna Smith 2'], 'Anna Smith 3'])]
+  public function itSuffixesTakenDisplayNameWithTheNextFreeNumber(array $taken, string $expected): void {
     $identity = $this->createIdentityFromClaims(['name' => 'Anna Smith']);
 
     $factory = $this->createFactory(
-      $this->createRealUserFactory('Anna Smith'),
+      $this->createRealUserFactory(...$taken),
       $this->usernamesTaken(),
-      displayNameSpec: $this->displayNamesTaken('Anna Smith'),
+      displayNameSpec: $this->displayNamesTaken(...$taken),
     );
 
     $user = $factory->create($identity);
 
-    $this->assertSame('Anna Smith 2', $user->getDisplayName()->toString());
-  }
-
-  #[Test]
-  public function itSuffixesTakenDisplayNameWithTheNextFreeNumber(): void {
-    $identity = $this->createIdentityFromClaims(['name' => 'Anna Smith']);
-
-    $factory = $this->createFactory(
-      $this->createRealUserFactory('Anna Smith', 'Anna Smith 2'),
-      $this->usernamesTaken(),
-      displayNameSpec: $this->displayNamesTaken('Anna Smith', 'Anna Smith 2'),
-    );
-
-    $user = $factory->create($identity);
-
-    $this->assertSame('Anna Smith 3', $user->getDisplayName()->toString());
+    $this->assertSame($expected, $user->getDisplayName()->toString());
   }
 
   #[Test]

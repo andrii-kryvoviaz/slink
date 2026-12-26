@@ -53,29 +53,6 @@ final readonly class TagPath extends AbstractValueObject {
     return ['value' => $this->value];
   }
 
-  public function getDepth(): int {
-    if (empty($this->value) || $this->value === self::PREFIX) {
-      return 1;
-    }
-
-    return substr_count($this->value, self::SEPARATOR) + 1;
-  }
-
-  public function getParentPath(): ?self {
-    if ($this->value === self::PREFIX) {
-      return null;
-    }
-    
-    $lastSeparatorPos = strrpos($this->value, self::SEPARATOR);
-
-    if ($lastSeparatorPos === false) {
-      return null;
-    }
-
-    $parentPathValue = substr($this->value, 0, $lastSeparatorPos);
-    return $parentPathValue === self::PREFIX ? null : new self($parentPathValue);
-  }
-
   public function getTagName(): string {
     $lastSeparatorPos = strrpos($this->value, self::SEPARATOR);
 
@@ -86,18 +63,6 @@ final readonly class TagPath extends AbstractValueObject {
     }
 
     return substr($this->value, $lastSeparatorPos + 1);
-  }
-
-  public function isChild(): bool {
-    return str_contains($this->value, self::SEPARATOR);
-  }
-
-  public function isParentOf(TagPath $other): bool {
-    return str_starts_with($other->getValue(), $this->value . self::SEPARATOR);
-  }
-
-  public function isDescendantOf(TagPath $other): bool {
-    return str_starts_with($this->value, $other->getValue() . self::SEPARATOR);
   }
 
   /**
@@ -119,20 +84,5 @@ final readonly class TagPath extends AbstractValueObject {
 
   public function getDescendantSearchPattern(): string {
     return $this->value . self::SEPARATOR . '%';
-  }
-
-  public function isRoot(): bool {
-    return !str_contains($this->value, self::SEPARATOR);
-  }
-
-  public function replacePrefix(TagPath $old, TagPath $new): self {
-    $oldValue = $old->getValue();
-    $newValue = $new->getValue();
-
-    if (!str_starts_with($this->value, $oldValue)) {
-      return $this;
-    }
-
-    return new self($newValue . substr($this->value, strlen($oldValue)));
   }
 }

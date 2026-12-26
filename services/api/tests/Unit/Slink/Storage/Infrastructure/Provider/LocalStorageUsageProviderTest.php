@@ -6,41 +6,14 @@ namespace Unit\Slink\Storage\Infrastructure\Provider;
 
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
-use PHPUnit\Framework\MockObject\MockObject;
-use Slink\Settings\Domain\Provider\ConfigurationProviderInterface;
-use Slink\Shared\Domain\Enum\StorageProvider;
 use Slink\Storage\Domain\Exception\StorageDirectoryNotFoundException;
 use Slink\Storage\Infrastructure\Provider\LocalStorageUsageProvider;
+use Tests\Support\MemoryProvider;
 
 final class LocalStorageUsageProviderTest extends TestCase {
-    private ConfigurationProviderInterface $configurationProvider;
-    private LocalStorageUsageProvider $provider;
-
-    protected function setUp(): void {
-        $this->configurationProvider = $this->createStub(ConfigurationProviderInterface::class);
-        $this->provider = new LocalStorageUsageProvider($this->configurationProvider);
-    }
-
-    #[Test]
-    public function itSupportsLocalProvider(): void {
-        $this->assertTrue($this->provider->supports(StorageProvider::Local));
-        $this->assertFalse($this->provider->supports(StorageProvider::AmazonS3));
-        $this->assertFalse($this->provider->supports(StorageProvider::SmbShare));
-    }
-
-    #[Test]
-    public function itReturnsCorrectAlias(): void {
-        $this->assertSame('local', LocalStorageUsageProvider::getAlias());
-    }
-
     #[Test]
     public function itThrowsExceptionWhenStorageDirectoryIsNull(): void {
-        $configurationProvider = $this->createMock(ConfigurationProviderInterface::class);
-        $configurationProvider
-            ->expects($this->once())
-            ->method('get')
-            ->with('storage.adapter.local.dir')
-            ->willReturn(null);
+        $configurationProvider = new MemoryProvider(['storage.adapter.local.dir' => null]);
 
         $provider = new LocalStorageUsageProvider($configurationProvider);
 
@@ -54,12 +27,7 @@ final class LocalStorageUsageProviderTest extends TestCase {
     public function itThrowsExceptionWhenStorageDirectoryDoesNotExist(): void {
         $nonExistentDir = '/nonexistent/directory';
 
-        $configurationProvider = $this->createMock(ConfigurationProviderInterface::class);
-        $configurationProvider
-            ->expects($this->once())
-            ->method('get')
-            ->with('storage.adapter.local.dir')
-            ->willReturn($nonExistentDir);
+        $configurationProvider = new MemoryProvider(['storage.adapter.local.dir' => $nonExistentDir]);
 
         $provider = new LocalStorageUsageProvider($configurationProvider);
 
@@ -75,12 +43,7 @@ final class LocalStorageUsageProviderTest extends TestCase {
         mkdir($tempDir, 0755, true);
 
         try {
-            $configurationProvider = $this->createMock(ConfigurationProviderInterface::class);
-            $configurationProvider
-                ->expects($this->once())
-                ->method('get')
-                ->with('storage.adapter.local.dir')
-                ->willReturn($tempDir);
+            $configurationProvider = new MemoryProvider(['storage.adapter.local.dir' => $tempDir]);
 
             $provider = new LocalStorageUsageProvider($configurationProvider);
             $usage = $provider->getUsage();
@@ -108,12 +71,7 @@ final class LocalStorageUsageProviderTest extends TestCase {
         file_put_contents($slinkDir . '/subdir/file3.txt', 'content3');
 
         try {
-            $configurationProvider = $this->createMock(ConfigurationProviderInterface::class);
-            $configurationProvider
-                ->expects($this->once())
-                ->method('get')
-                ->with('storage.adapter.local.dir')
-                ->willReturn($tempDir);
+            $configurationProvider = new MemoryProvider(['storage.adapter.local.dir' => $tempDir]);
 
             $provider = new LocalStorageUsageProvider($configurationProvider);
             $usage = $provider->getUsage();

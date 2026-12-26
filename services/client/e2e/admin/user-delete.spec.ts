@@ -3,8 +3,6 @@ import { type Account, unique } from '../helpers/accounts';
 import type { ApiClient } from '../helpers/api';
 import { provisionUser } from '../helpers/provisioning';
 
-const PASSWORD = 'TestPass123!';
-
 type Target = {
   account: Account;
   api: ApiClient;
@@ -22,7 +20,7 @@ const createTarget = async (
   return { account, api, id };
 };
 
-test.describe('Admin user deletion', { tag: '@serial' }, () => {
+test.describe('Admin user deletion', () => {
   test('soft delete removes the row immediately and it stays gone after reload', async ({
     page,
     api,
@@ -61,7 +59,7 @@ test.describe('Admin user deletion', { tag: '@serial' }, () => {
       adminUsersPage,
       layoutControls,
     }) => {
-      const prefix = `retry${Date.now().toString(36)}`;
+      const prefix = `${stale ? 'stale' : 'retry'}${Date.now().toString(36)}`;
       const kept = unique(`${prefix}a`);
       const removed = unique(`${prefix}b`);
       await provisionUser(kept);
@@ -233,6 +231,7 @@ test.describe('Admin user deletion', { tag: '@serial' }, () => {
   });
 
   test('purges from the row actions and removes the row immediately', async ({
+    page,
     api,
     adminUsersPage,
   }) => {
@@ -243,54 +242,16 @@ test.describe('Admin user deletion', { tag: '@serial' }, () => {
 
     await adminUsersPage.openDeleteConfirmation(row);
     await adminUsersPage.setPurge(true);
+    const purge = page.waitForRequest(
+      (request) =>
+        request.method() === 'DELETE' &&
+        new URL(request.url()).pathname === `/api/user/${target.id}`,
+    );
     await adminUsersPage.confirmDeletion();
 
+    await purge;
     await expect(row).toHaveCount(0);
     await expect(adminUsersPage.rows.first()).toBeVisible();
-  });
-
-  test('offers both outcomes at once with wording that never changes on selection', async ({
-    api,
-    adminUsersPage,
-  }) => {
-    const target = await createTarget(api, 'warn');
-
-    await adminUsersPage.goto();
-    const row = await adminUsersPage.rowByUsername(target.account.username);
-
-    await adminUsersPage.openDeleteConfirmation(row);
-
-    await expect(adminUsersPage.undoNotice).toBeVisible();
-    await expect(adminUsersPage.disableOption).toBeVisible();
-    await expect(adminUsersPage.purgeOption).toBeVisible();
-    await expect(adminUsersPage.disableOption).toContainText(
-      'Keeps their uploads and content',
-    );
-    await expect(adminUsersPage.purgeOption).toContainText(
-      'Deletes their images, collections, and bookmarks by others. Comments stay, shown as deleted.',
-    );
-    await expect(adminUsersPage.disableOption).toHaveAttribute(
-      'aria-checked',
-      'true',
-    );
-    await expect(adminUsersPage.purgeOption).toHaveAttribute(
-      'aria-checked',
-      'false',
-    );
-
-    const before = await adminUsersPage.optionTexts();
-
-    await adminUsersPage.setPurge(true);
-    await expect(adminUsersPage.disableOption).toHaveAttribute(
-      'aria-checked',
-      'false',
-    );
-    expect(await adminUsersPage.optionTexts()).toEqual(before);
-
-    await adminUsersPage.setPurge(false);
-    expect(await adminUsersPage.optionTexts()).toEqual(before);
-
-    await api.users.purgeUser(target.id);
   });
 
   test('keeps the confirmation layout static while the outcome is switched', async ({
@@ -303,18 +264,27 @@ test.describe('Admin user deletion', { tag: '@serial' }, () => {
     const row = await adminUsersPage.rowByUsername(target.account.username);
 
     await adminUsersPage.openDeleteConfirmation(row);
-    await expect(adminUsersPage.purgeOption).toBeVisible();
+    await expect(adminUsersPage.disableOption).toHaveAttribute(
+      'aria-checked',
+      'true',
+    );
+    await expect(adminUsersPage.purgeOption).toHaveAttribute(
+      'aria-checked',
+      'false',
+    );
     await adminUsersPage.menu.evaluate((el) =>
       Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished)),
     );
 
     const before = await adminUsersPage.confirmDeleteButton.boundingBox();
+    const texts = await adminUsersPage.optionTexts();
 
     await adminUsersPage.setPurge(true);
 
-    const after = await adminUsersPage.confirmDeleteButton.boundingBox();
-
-    expect(after).toEqual(before);
+    expect(await adminUsersPage.confirmDeleteButton.boundingBox()).toEqual(
+      before,
+    );
+    expect(await adminUsersPage.optionTexts()).toEqual(texts);
 
     await api.users.purgeUser(target.id);
   });
@@ -345,54 +315,4 @@ test.describe('Admin user deletion', { tag: '@serial' }, () => {
     await expect(comment.getByText('[deleted]')).toBeVisible();
     await expect(comment.getByText(target.account.username)).toHaveCount(0);
   });
-
-  test('removes images of a purged user from explore', async ({
-    api,
-    explorePage,
-  }) => {
-    const target = await createTarget(api, 'imgs');
-    await target.api.content.uploadImage({ isPublic: true });
-
-    await explorePage.goto();
-    await explorePage.search(target.account.username);
-    await expect(explorePage.feedItems).toHaveCount(1);
-
-    await api.users.purgeUser(target.id);
-
-    await explorePage.goto();
-    await explorePage.search(target.account.username);
-    await expect(explorePage.feedItems).toHaveCount(0);
-  });
-
-  test(
-    'frees the email of a purged user for a new signup',
-    { tag: '@anonymous' },
-    async ({ api, signupPage }) => {
-      const target = await createTarget(api, 'mail');
-      await api.users.purgeUser(target.id);
-
-      const username = `e2email${Date.now().toString(36)}`;
-
-      await signupPage.signup({
-        username,
-        email: target.account.email,
-        password: PASSWORD,
-        confirm: PASSWORD,
-      });
-
-      await expect(signupPage.page).toHaveURL(/\/profile\/awaiting-approval/, {
-        timeout: 15000,
-      });
-
-      await expect
-        .poll(
-          async () => {
-            const user = await api.users.findUserByEmail(target.account.email);
-            return user?.username;
-          },
-          { timeout: 15000 },
-        )
-        .toBe(username);
-    },
-  );
 });

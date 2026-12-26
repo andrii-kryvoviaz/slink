@@ -19,6 +19,7 @@ msgstr "Ein Fehler ist aufgetreten. Bitte versuchen Sie es später erneut."
 #: src/routes/preferences/+page.server.ts
 #: src/routes/profile/(auth)/login/+page.server.ts
 #: src/routes/profile/(auth)/signup/+page.server.ts
+#: src/routes/profile/(auth)/sso/link/[id]/+page.server.ts
 #: src/routes/profile/+page.server.ts
 #: src/routes/profile/+page.server.ts
 msgid "Something went wrong. Please try again later."
@@ -1682,6 +1683,7 @@ msgstr "Authentifizierungs-Benutzername"
 #: src/feature/Share/Locked/PasswordPrompt.svelte
 #: src/routes/profile/(auth)/login/+page.svelte
 #: src/routes/profile/(auth)/signup/+page.svelte
+#: src/routes/profile/(auth)/sso/link/[id]/+page.svelte
 msgid "Password"
 msgstr "Passwort"
 
@@ -2053,7 +2055,7 @@ msgstr "In die Zwischenablage kopieren"
 msgid "Click to add..."
 msgstr "Zum Hinzufügen klicken..."
 
-#. 0: segment.text
+#. 0: part
 #: src/feature/Text/HashtagText/HashtagText.svelte
 msgid "Click to search for {0}"
 msgstr "Klicken, um nach {0} zu suchen"
@@ -2667,6 +2669,7 @@ msgid "Enter your email or username"
 msgstr "Geben Sie Ihre E-Mail oder Ihren Benutzernamen ein"
 
 #: src/routes/profile/(auth)/login/+page.svelte
+#: src/routes/profile/(auth)/sso/link/[id]/+page.svelte
 msgid "Enter your password"
 msgstr "Geben Sie Ihr Passwort ein"
 
@@ -5118,3 +5121,29 @@ msgstr "Melden Sie sich beim Anbieter an und versuchen Sie es dann erneut."
 #: src/lib/auth/sso.language.ts
 msgid "Access wasn't granted. Please try again and allow access."
 msgstr "Der Zugriff wurde nicht gewährt. Bitte versuchen Sie es erneut und erlauben Sie den Zugriff."
+
+#: src/routes/profile/(auth)/sso/link/[id]/+page.svelte
+#: src/routes/profile/(auth)/sso/link/[id]/+page.svelte
+msgid "Link your account"
+msgstr "Konto verknüpfen"
+
+#: src/routes/profile/(auth)/sso/link/[id]/+page.svelte
+msgid "Link and continue"
+msgstr "Verknüpfen und fortfahren"
+
+#: src/routes/profile/(auth)/sso/link/[id]/+page.svelte
+msgid "Enter the password of that account to link it to your SSO sign-in. You only do this once."
+msgstr "Geben Sie das Passwort dieses Kontos ein, um es mit Ihrer SSO-Anmeldung zu verknüpfen. Das ist nur einmal nötig."
+
+#: src/routes/profile/(auth)/sso/link/[id]/+page.svelte
+msgid "Cancel and go back to sign in"
+msgstr "Abbrechen und zurück zur Anmeldung"
+
+#. 0: data.email
+#: src/routes/profile/(auth)/sso/link/[id]/+page.svelte
+msgid "An account with the email {0} already exists"
+msgstr "Ein Konto mit der E-Mail-Adresse {0} existiert bereits"
+
+#: src/routes/profile/(auth)/sso/link/[id]/+page.svelte
+msgid "If you don't know it, ask an administrator to reset it."
+msgstr "Wenn Sie es nicht kennen, bitten Sie einen Administrator, es zurückzusetzen."

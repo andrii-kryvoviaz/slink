@@ -6,48 +6,10 @@ namespace Tests\Unit\Slink\Image\Domain\ValueObject;
 
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
-use Slink\Image\Domain\ValueObject\ImageDimensions;
 use Slink\Image\Domain\ValueObject\ImageTransformationRequest;
-use Slink\Image\Domain\ValueObject\PartialImageDimensions;
 use Slink\Image\Domain\ValueObject\ImageOptions;
 
 final class ImageTransformationRequestTest extends TestCase {
-    #[Test]
-    public function itCreatesWithAllParameters(): void {
-        $targetDimensions = new ImageDimensions(800, 600);
-        $partialDimensions = new PartialImageDimensions(400, null);
-        
-        $request = new ImageTransformationRequest(
-            targetDimensions: $targetDimensions,
-            partialDimensions: $partialDimensions,
-            crop: true,
-            quality: 85,
-            upscale: true,
-            filter: 'sepia'
-        );
-
-        $this->assertEquals($targetDimensions, $request->getTargetDimensions());
-        $this->assertEquals($partialDimensions, $request->getPartialDimensions());
-        $this->assertTrue($request->shouldCrop());
-        $this->assertEquals(85, $request->getQuality());
-        $this->assertTrue($request->upscale());
-        $this->assertEquals('sepia', $request->getFilter());
-        $this->assertTrue($request->hasPartialDimensions());
-    }
-
-    #[Test]
-    public function itCreatesWithDefaults(): void {
-        $request = new ImageTransformationRequest();
-
-        $this->assertNull($request->getTargetDimensions());
-        $this->assertNull($request->getPartialDimensions());
-        $this->assertFalse($request->shouldCrop());
-        $this->assertNull($request->getQuality());
-        $this->assertFalse($request->upscale());
-        $this->assertNull($request->getFilter());
-        $this->assertFalse($request->hasPartialDimensions());
-    }
-
     #[Test]
     public function itCreatesFromImageOptions(): void {
         $imageOptions = ImageOptions::fromPayload([
@@ -113,117 +75,6 @@ final class ImageTransformationRequestTest extends TestCase {
     }
 
     #[Test]
-    public function itCreatesFromPayload(): void {
-        $payload = [
-            'targetDimensions' => ['width' => 800, 'height' => 600],
-            'partialDimensions' => ['width' => 400, 'height' => null],
-            'crop' => true,
-            'quality' => 85,
-            'upscale' => true,
-            'filter' => 'sepia'
-        ];
-
-        $request = ImageTransformationRequest::fromPayload($payload);
-
-        $targetDimensions = $request->getTargetDimensions();
-        $partialDimensions = $request->getPartialDimensions();
-
-        $this->assertNotNull($targetDimensions);
-        $this->assertNotNull($partialDimensions);
-        $this->assertEquals(800, $targetDimensions->getWidth());
-        $this->assertEquals(600, $targetDimensions->getHeight());
-        $this->assertEquals(400, $partialDimensions->getWidth());
-        $this->assertNull($partialDimensions->getHeight());
-        $this->assertTrue($request->shouldCrop());
-        $this->assertEquals(85, $request->getQuality());
-        $this->assertTrue($request->upscale());
-        $this->assertEquals('sepia', $request->getFilter());
-    }
-
-    #[Test]
-    public function itCreatesFromPayloadWithNulls(): void {
-        $payload = [
-            'targetDimensions' => null,
-            'partialDimensions' => null,
-            'crop' => false,
-            'quality' => null,
-            'upscale' => false
-        ];
-
-        $request = ImageTransformationRequest::fromPayload($payload);
-
-        $this->assertNull($request->getTargetDimensions());
-        $this->assertNull($request->getPartialDimensions());
-        $this->assertFalse($request->shouldCrop());
-        $this->assertNull($request->getQuality());
-        $this->assertFalse($request->upscale());
-        $this->assertNull($request->getFilter());
-    }
-
-    #[Test]
-    public function itCreatesFromPayloadWithoutFilterKey(): void {
-        $payload = [
-            'targetDimensions' => null,
-            'partialDimensions' => null,
-            'crop' => false,
-            'quality' => null,
-            'upscale' => false
-        ];
-
-        $request = ImageTransformationRequest::fromPayload($payload);
-
-        $this->assertNull($request->getFilter());
-    }
-
-    #[Test]
-    public function itConvertsToPayload(): void {
-        $request = new ImageTransformationRequest(
-            targetDimensions: new ImageDimensions(800, 600),
-            partialDimensions: new PartialImageDimensions(400, null),
-            crop: true,
-            quality: 85,
-            upscale: true,
-            filter: 'sepia'
-        );
-
-        $payload = $request->toPayload();
-
-        $this->assertEquals([
-            'targetDimensions' => ['width' => 800, 'height' => 600],
-            'partialDimensions' => ['width' => 400, 'height' => null],
-            'crop' => true,
-            'quality' => 85,
-            'upscale' => true,
-            'filter' => 'sepia'
-        ], $payload);
-    }
-
-    #[Test]
-    public function itRoundTripsFilterThroughPayload(): void {
-        $request = new ImageTransformationRequest(filter: 'noir');
-
-        $restored = ImageTransformationRequest::fromPayload($request->toPayload());
-
-        $this->assertEquals('noir', $restored->getFilter());
-    }
-
-    #[Test]
-    public function itConvertsToPayloadWithNulls(): void {
-        $request = new ImageTransformationRequest();
-
-        $payload = $request->toPayload();
-
-        $this->assertEquals([
-            'targetDimensions' => null,
-            'partialDimensions' => null,
-            'crop' => false,
-            'quality' => null,
-            'upscale' => false,
-            'filter' => null
-        ], $payload);
-    }
-
-    #[Test]
     public function itCreatesFromImageOptionsWithFilter(): void {
         $imageOptions = ImageOptions::fromPayload([
             'fileName' => 'test.jpg',
@@ -234,48 +85,5 @@ final class ImageTransformationRequestTest extends TestCase {
         $this->assertEquals('sepia', $imageOptions->getFilter());
         $this->assertTrue($imageOptions->isModified());
         $this->assertFalse($imageOptions->isEmpty());
-    }
-
-    #[Test]
-    public function itIncludesFilterInCacheFileName(): void {
-        $imageOptions = ImageOptions::fromPayload([
-            'fileName' => 'test.jpg',
-            'mimeType' => 'image/jpeg',
-            'filter' => 'dramatic'
-        ]);
-
-        $cacheFileName = $imageOptions->key()->toString();
-
-        $this->assertStringContainsString('filterdramatic', $cacheFileName);
-    }
-
-    #[Test]
-    public function itIncludesFilterWithOtherParamsInCacheFileName(): void {
-        $imageOptions = ImageOptions::fromPayload([
-            'fileName' => 'test.jpg',
-            'mimeType' => 'image/jpeg',
-            'width' => 800,
-            'height' => 600,
-            'filter' => 'noir'
-        ]);
-
-        $cacheFileName = $imageOptions->key()->toString();
-
-        $this->assertStringContainsString('w800', $cacheFileName);
-        $this->assertStringContainsString('h600', $cacheFileName);
-        $this->assertStringContainsString('filternoir', $cacheFileName);
-    }
-
-    #[Test]
-    public function itExcludesFilterFromCacheFileNameWhenNull(): void {
-        $imageOptions = ImageOptions::fromPayload([
-            'fileName' => 'test.jpg',
-            'mimeType' => 'image/jpeg',
-            'width' => 800,
-        ]);
-
-        $cacheFileName = $imageOptions->key()->toString();
-
-        $this->assertStringNotContainsString('filter', $cacheFileName);
     }
 }

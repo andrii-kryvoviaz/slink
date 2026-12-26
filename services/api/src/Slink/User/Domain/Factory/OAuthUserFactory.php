@@ -40,17 +40,20 @@ final readonly class OAuthUserFactory {
     $credentials = Credentials::create(
       $identity->getEmail() ?? throw new OAuthEmailRequiredException(),
       $username,
-      HashedPassword::encode(bin2hex(random_bytes(32))),
+      HashedPassword::none(),
     );
     $displayName = $this->resolveUnique($identity->getDisplayName(), $this->uniqueDisplayNameSpecification->isUnique(...), self::FIRST_DISPLAY_NAME_SUFFIX);
 
-    return $this->userFactory->create(
+    $user = $this->userFactory->create(
       ID::generate(),
       $credentials,
       $displayName,
       registrationPolicy: $provider?->getRegistrationPolicy() ?? RegistrationPolicy::Inherit,
       approvalPolicy: $provider?->getApprovalPolicy() ?? ApprovalPolicy::Inherit,
     );
+    $user->link($identity);
+
+    return $user;
   }
 
   /**

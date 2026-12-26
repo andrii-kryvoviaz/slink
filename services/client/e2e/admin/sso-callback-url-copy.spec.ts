@@ -34,44 +34,33 @@ test.use({
 });
 
 test.describe('Admin SSO callback URL copy', () => {
-  test.beforeEach(async ({ ssoSettingsPage }) => {
-    await ssoSettingsPage.gotoWithPausedClock(() => ssoSettingsPage.gotoList());
-    await expect(ssoSettingsPage.callbackUrlChip).toContainText('Callback URL');
-  });
+  for (const button of [
+    'callbackUrlButton',
+    'callbackUrlCopyButton',
+  ] as const) {
+    test(`copying from ${button} marks both buttons copied until the two second reset`, async ({
+      page,
+      baseURL,
+      ssoSettingsPage,
+    }) => {
+      await ssoSettingsPage.gotoWithPausedClock(() =>
+        ssoSettingsPage.gotoList(),
+      );
+      await expectTitles(ssoSettingsPage, 'Click to copy', 'Copy to clipboard');
 
-  test('copying the callback URL text marks both buttons copied until the two second reset', async ({
-    page,
-    baseURL,
-    ssoSettingsPage,
-  }) => {
-    await ssoSettingsPage.clickUntilOnPausedClock(
-      ssoSettingsPage.callbackUrlButton,
-      page.getByRole('button', { name: 'Copied!', exact: true }),
-    );
+      await ssoSettingsPage.clickUntilOnPausedClock(
+        ssoSettingsPage[button],
+        page.getByRole('button', { name: 'Copied!', exact: true }),
+      );
+      await expectCallbackUrlCopied(page, ssoSettingsPage, baseURL);
 
-    await expectCallbackUrlCopied(page, ssoSettingsPage, baseURL);
+      await page.clock.runFor(1600);
+      await expectTitles(ssoSettingsPage, 'Copied!', 'Copied!');
 
-    await page.clock.runFor(1600);
-    await expectTitles(ssoSettingsPage, 'Copied!', 'Copied!');
-
-    await page.clock.runFor(400);
-    await expectTitles(ssoSettingsPage, 'Click to copy', 'Copy to clipboard');
-  });
-
-  test('copying from the icon button writes the callback URL and marks both buttons copied', async ({
-    page,
-    baseURL,
-    ssoSettingsPage,
-  }) => {
-    await expectTitles(ssoSettingsPage, 'Click to copy', 'Copy to clipboard');
-
-    await ssoSettingsPage.clickUntilOnPausedClock(
-      ssoSettingsPage.callbackUrlCopyButton,
-      page.getByRole('button', { name: 'Copied!', exact: true }),
-    );
-
-    await expectCallbackUrlCopied(page, ssoSettingsPage, baseURL);
-  });
+      await page.clock.runFor(400);
+      await expectTitles(ssoSettingsPage, 'Click to copy', 'Copy to clipboard');
+    });
+  }
 });
 
 test.describe('Admin SSO provider form callback URL', () => {

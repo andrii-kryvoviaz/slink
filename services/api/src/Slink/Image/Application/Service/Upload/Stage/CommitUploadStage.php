@@ -34,7 +34,6 @@ final readonly class CommitUploadStage implements UploadStageInterface {
       userId: $context->userId(),
       attributes: $context->attributes(),
       metadata: $context->metadata(),
-      imageFile: $context->mediaFile(),
       license: $context->license(),
     );
 

@@ -6,15 +6,14 @@ namespace Slink\Image\Application\Command\CalculateImageHash;
 
 use Slink\Image\Domain\Repository\ImageRepositoryInterface;
 use Slink\Image\Domain\Repository\ImageStoreRepositoryInterface;
-use Slink\Image\Domain\Service\ImageHashCalculatorInterface;
 use Slink\Shared\Application\Command\CommandHandlerInterface;
+use Slink\Shared\Domain\FileSystem\Checksum;
 use Slink\Shared\Domain\FileSystem\Storage\StorageInterface;
 
 final readonly class CalculateImageHashHandler implements CommandHandlerInterface {
   public function __construct(
     private ImageStoreRepositoryInterface $imageStoreRepository,
     private ImageRepositoryInterface      $imageRepository,
-    private ImageHashCalculatorInterface  $hashCalculator,
     private StorageInterface              $storage
   ) {
   }
@@ -30,12 +29,12 @@ final readonly class CalculateImageHashHandler implements CommandHandlerInterfac
       throw new \RuntimeException(sprintf('Could not read image content for %s', $key->toString()));
     }
 
-    $sha1Hash = $this->hashCalculator->calculateFromContent($imageContent);
+    $checksum = Checksum::ofContent($imageContent);
 
     $image = $this->imageStoreRepository->get($command->getImageId());
     $currentMetadata = $image->getMetadata();
 
-    $updatedMetadata = $currentMetadata->withHash($sha1Hash);
+    $updatedMetadata = $currentMetadata->withHash($checksum->toString());
     $image->updateMetadata($updatedMetadata);
 
     $this->imageStoreRepository->store($image);

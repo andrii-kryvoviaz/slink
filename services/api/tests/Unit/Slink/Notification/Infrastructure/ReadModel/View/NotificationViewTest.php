@@ -84,8 +84,8 @@ final class NotificationViewTest extends TestCase {
     $summary = $this->createNotification(null, $reply)->getRelatedCommentSummary();
 
     self::assertNotNull($summary);
-    self::assertSame(['id', 'content', 'isDeleted', 'referencedComment'], \array_keys($summary));
-    self::assertSame(['id' => $parent->getId(), 'content' => 'parent words'], $summary['referencedComment']);
+    self::assertSame(['id', 'text', 'isDeleted', 'referencedComment'], \array_keys($summary));
+    self::assertSame(['id' => $parent->getId(), 'text' => 'parent words'], $summary['referencedComment']);
   }
 
   #[Test]

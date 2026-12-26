@@ -1,10 +1,9 @@
-import type { Browser, Page, Response } from '@playwright/test';
+import type { Page, Response } from '@playwright/test';
 
 import { expect, test } from '../fixtures/auth.fixture';
 import { type Account, unique } from '../helpers/accounts';
 import type { ApiClient } from '../helpers/api';
 import { provisionUser } from '../helpers/provisioning';
-import { signInContext } from '../helpers/session';
 import { ExplorePage } from '../pages/ExplorePage';
 import { NotificationsPage } from '../pages/NotificationsPage';
 
@@ -49,20 +48,6 @@ async function pauseUpdates(page: Page) {
 
 function isPublicImageRequest(response: Response, imageId: string): boolean {
   return new URL(response.url()).pathname.endsWith(`/image/${imageId}/public`);
-}
-
-async function withSignedInPage(
-  browser: Browser,
-  account: Account,
-  run: (page: Page) => Promise<void>,
-) {
-  const context = await signInContext(browser, account);
-
-  try {
-    await run(await context.newPage());
-  } finally {
-    await context.close();
-  }
 }
 
 function collectPageErrors(page: Page): string[] {
@@ -142,69 +127,69 @@ test.describe('Notifications open post', () => {
   });
 
   test("falls back to explore when the owner's non-public image is opened from a notification", async ({
-    browser,
+    signIn,
   }) => {
     const { owner, imageId } = nonPublic;
 
-    await withSignedInPage(browser, owner, async (page) => {
-      const errors = collectPageErrors(page);
-      const fetched = page.waitForResponse((response) =>
-        isPublicImageRequest(response, imageId),
-      );
+    const page = await signIn(owner);
+    const errors = collectPageErrors(page);
+    const fetched = page.waitForResponse((response) =>
+      isPublicImageRequest(response, imageId),
+    );
 
-      await openFromBookmarkNotification(page);
+    await openFromBookmarkNotification(page);
 
-      expect((await fetched).status()).toBe(404);
-      await expectCleanExploreFallback(page, errors);
-    });
+    expect((await fetched).status()).toBe(404);
+    await expectCleanExploreFallback(page, errors);
   });
 
   test('opens a public image outside the first explore page', async ({
-    browser,
+    signIn,
   }) => {
     const { owner, imageId } = offFirstPage;
 
-    await withSignedInPage(browser, owner, async (page) => {
-      const explorePage = new ExplorePage(page);
-      await pauseUpdates(page);
-      await explorePage.goto();
-      await expect(explorePage.feedItems.first()).toBeVisible();
-      await expect(explorePage.cardFor(imageId)).toHaveCount(0);
+    const page = await signIn(owner);
+    const explorePage = new ExplorePage(page);
+    await pauseUpdates(page);
+    await explorePage.goto();
+    await expect(explorePage.feedItems.first()).toBeVisible();
+    await expect(explorePage.cardFor(imageId)).toHaveCount(0);
 
-      await openFromBookmarkNotification(page);
+    await openFromBookmarkNotification(page);
 
-      await expectViewerShows(page, imageId);
-    });
+    await expectViewerShows(page, imageId);
   });
 
   test('reopens a standalone post from the notification after closing it', async ({
-    browser,
+    signIn,
   }) => {
     const { owner, imageId } = reopened;
 
-    await withSignedInPage(browser, owner, async (page) => {
-      const explorePage = new ExplorePage(page);
-      await pauseUpdates(page);
+    const page = await signIn(owner);
+    const explorePage = new ExplorePage(page);
+    await pauseUpdates(page);
 
-      await openFromBookmarkNotification(page);
-      await expectViewerShows(page, imageId);
+    await openFromBookmarkNotification(page);
+    await expectViewerShows(page, imageId);
 
-      await explorePage.closeViewer();
-      await expect
-        .poll(() => new URL(page.url()).searchParams.has('post'))
-        .toBe(false);
+    await explorePage.closeViewer();
+    await expect
+      .poll(() => new URL(page.url()).searchParams.has('post'))
+      .toBe(false);
 
-      await openFromBookmarkNotification(page);
-      await expectViewerShows(page, imageId);
-    });
+    await openFromBookmarkNotification(page);
+    await expectViewerShows(page, imageId);
   });
 
-  test('clears the url without errors when the post cannot be opened', async ({
-    browser,
-  }) => {
-    const { imageId } = nonPublic;
-
-    await withSignedInPage(browser, visitor, async (page) => {
+  for (const { reason, post } of [
+    { reason: 'is not public', post: () => nonPublic.imageId },
+    { reason: 'does not exist', post: () => UNKNOWN_IMAGE_ID },
+  ]) {
+    test(`clears the url without errors when the post ${reason}`, async ({
+      signIn,
+    }) => {
+      const imageId = post();
+      const page = await signIn(visitor);
       const errors = collectPageErrors(page);
       const fetched = page.waitForResponse((response) =>
         isPublicImageRequest(response, imageId),
@@ -215,7 +200,7 @@ test.describe('Notifications open post', () => {
       expect((await fetched).status()).toBe(404);
       await expectCleanExploreFallback(page, errors);
     });
-  });
+  }
 
   async function failedPost(page: Page) {
     const { imageId } = offFirstPage;
@@ -234,44 +219,26 @@ test.describe('Notifications open post', () => {
   }
 
   test('keeps a temporary post failure in the URL until an explicit retry', async ({
-    browser,
+    signIn,
   }) => {
-    await withSignedInPage(browser, visitor, async (page) => {
-      const { imageId, retry, url } = await failedPost(page);
-      await retry.click();
-      await expectViewerShows(page, imageId);
-      await expect(page).toHaveURL(url);
-      await expect(retry).toBeHidden();
-    });
+    const page = await signIn(visitor);
+    const { imageId, retry, url } = await failedPost(page);
+    await retry.click();
+    await expectViewerShows(page, imageId);
+    await expect(page).toHaveURL(url);
+    await expect(retry).toBeHidden();
   });
 
   test('clears a failed post when navigating back to Explore', async ({
-    browser,
+    signIn,
   }) => {
-    await withSignedInPage(browser, visitor, async (page) => {
-      const { retry } = await failedPost(page);
-      const origin = await page.evaluate(() => performance.timeOrigin);
-      await page.getByRole('link', { name: 'Explore', exact: true }).click();
-      await expect(page).toHaveURL('/explore');
-      expect(await page.evaluate(() => performance.timeOrigin)).toBe(origin);
-      await expect(retry).toBeHidden();
-      await expect(page.getByRole('alert')).toBeHidden();
-    });
-  });
-
-  test('clears the url without errors when the post does not exist', async ({
-    browser,
-  }) => {
-    await withSignedInPage(browser, visitor, async (page) => {
-      const errors = collectPageErrors(page);
-      const fetched = page.waitForResponse((response) =>
-        isPublicImageRequest(response, UNKNOWN_IMAGE_ID),
-      );
-
-      await page.goto(`/explore?post=${UNKNOWN_IMAGE_ID}&comment=x`);
-
-      expect((await fetched).status()).toBe(404);
-      await expectCleanExploreFallback(page, errors);
-    });
+    const page = await signIn(visitor);
+    const { retry } = await failedPost(page);
+    const origin = await page.evaluate(() => performance.timeOrigin);
+    await page.getByRole('link', { name: 'Explore', exact: true }).click();
+    await expect(page).toHaveURL('/explore');
+    expect(await page.evaluate(() => performance.timeOrigin)).toBe(origin);
+    await expect(retry).toBeHidden();
+    await expect(page.getByRole('alert')).toBeHidden();
   });
 });

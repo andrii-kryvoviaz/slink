@@ -2,6 +2,7 @@ import { error, fail } from '@sveltejs/kit';
 
 import { HttpException } from '@slink/api/Exceptions';
 
+import { Auth } from '@slink/lib/auth/Auth';
 import { Session } from '@slink/lib/auth/Session';
 
 import { formData } from '@slink/utils/form/formData';
@@ -25,15 +26,15 @@ export const load: PageServerLoad = async ({ locals, parent }) => {
 };
 
 export const actions: Actions = {
-  changePassword: async ({ request, locals }) => {
+  changePassword: async ({ request, locals, cookies }) => {
     const { old_password, password, confirm } = await formData(request);
 
     try {
-      await locals.api.user.changePassword({
-        old_password,
-        password,
-        confirm,
-      });
+      await Auth.replace(
+        () =>
+          locals.api.user.changePassword({ old_password, password, confirm }),
+        { cookies, cookieManager: locals.cookies },
+      );
     } catch (e) {
       if (e instanceof HttpException) {
         return fail(422, {

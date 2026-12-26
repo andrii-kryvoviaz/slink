@@ -1,7 +1,6 @@
 import { expect, test } from '../fixtures/auth.fixture';
 import { unique } from '../helpers/accounts';
 import { provisionUser } from '../helpers/provisioning';
-import { signInContext } from '../helpers/session';
 import { initial } from '../helpers/ssr';
 import { LayoutControls } from '../pages/LayoutControls';
 import { SharesPage } from '../pages/SharesPage';
@@ -12,7 +11,7 @@ const timing = { expires: 3 * 60 * 60 * 1000 } as const;
 test.describe('My shares management', () => {
   for (const change of ['paging', 'removal'] as const) {
     test(`unpublishes the displayed link after ${change}`, async ({
-      browser,
+      signIn,
     }) => {
       const owner = unique('links');
       const api = await provisionUser(owner);
@@ -23,8 +22,7 @@ test.describe('My shares management', () => {
         links.set(`/info/${id}`, shareId);
       }
 
-      await using context = await signInContext(browser, owner);
-      const page = await context.newPage();
+      const page = await signIn(owner);
       const shares = new SharesPage(page);
       const pageSize = change === 'paging' ? limits.page : limits.total;
       await new LayoutControls(page).setSettingCookie(
@@ -39,8 +37,17 @@ test.describe('My shares management', () => {
         await expect(page.getByLabel('Current page 2')).toBeVisible();
         await expect(rows).toHaveCount(1);
       } else {
+        const removed = await rows
+          .first()
+          .locator('a[href^="/info/"]')
+          .first()
+          .getAttribute('href');
+        expect(links.has(removed ?? '')).toBe(true);
         await shares.unpublishRow(rows.first());
         await expect(rows).toHaveCount(limits.total - 1);
+        await expect(
+          page.locator(`main tbody a[href="${removed}"]`),
+        ).toHaveCount(0);
         await expect(shares.actionsPopover).toHaveCount(0);
       }
 
@@ -65,7 +72,7 @@ test.describe('My shares management', () => {
   }
 
   test('shows updated expiration and password after returning to a share page', async ({
-    browser,
+    signIn,
   }) => {
     const owner = unique('links');
     const api = await provisionUser(owner);
@@ -76,8 +83,7 @@ test.describe('My shares management', () => {
       links.set(`/info/${id}`, shareId);
     }
 
-    await using context = await signInContext(browser, owner);
-    const page = await context.newPage();
+    const page = await signIn(owner);
     const shares = new SharesPage(page);
     await new LayoutControls(page).setSettingCookie(
       'table',
@@ -125,28 +131,8 @@ test.describe('My shares management', () => {
     ).toBeVisible();
   });
 
-  test('unpublishes a share and removes its row', async ({
-    api,
-    page,
-    sharesPage,
-  }) => {
-    const imageId = await api.content.uploadImage({ isPublic: true });
-    await api.shares.publishImageShare(imageId);
-
-    const main = await initial(page, '/shares', '/api/shares');
-    expect(main).toContain(`href="/info/${imageId}"`);
-    await expect(sharesPage.heading).toBeVisible();
-
-    const row = sharesPage.rowForImage(imageId);
-    await expect(row).toHaveCount(1);
-
-    await sharesPage.unpublishRow(row);
-
-    await expect(row).toHaveCount(0, { timeout: 15000 });
-  });
-
   test('updates the displayed total after unpublishing from a partial last page', async ({
-    browser,
+    signIn,
   }) => {
     const owner = unique('last-links');
     const api = await provisionUser(owner);
@@ -156,8 +142,7 @@ test.describe('My shares management', () => {
       await api.shares.publishImageShare(id);
     }
 
-    await using context = await signInContext(browser, owner);
-    const page = await context.newPage();
+    const page = await signIn(owner);
     const shares = new SharesPage(page);
     await new LayoutControls(page).setSettingCookie(
       'table',

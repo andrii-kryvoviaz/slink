@@ -107,22 +107,4 @@ final class UpdateCommentControllerTest extends TestCase {
 
     $controller($command, $user, $commentId);
   }
-
-  #[Test]
-  public function itReturnsEmptyResponse(): void {
-    $commandBus = $this->createStub(CommandBusInterface::class);
-    $user = $this->createStub(JwtUser::class);
-
-    $user->method('getIdentifier')->willReturn('user-123');
-    $commandBus->method('handle');
-
-    $controller = new UpdateCommentController();
-    $controller->setCommandBus($commandBus);
-
-    $command = new UpdateCommentCommand('New content');
-
-    $response = $controller($command, $user, 'comment-456');
-
-    $this->assertEquals(204, $response->getStatusCode());
-  }
 }

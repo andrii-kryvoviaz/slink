@@ -42,19 +42,4 @@ final class GetOAuthProvidersHandlerTest extends TestCase {
 
     $this->assertCount(2, $result);
   }
-
-  #[Test]
-  public function itReturnsEmptyArrayForNoProviders(): void {
-    $query = new GetOAuthProvidersQuery();
-
-    $this->providerRepository
-      ->expects($this->once())
-      ->method('getProviders')
-      ->with($this->isInstanceOf(OAuthProviderFilter::class))
-      ->willReturn([]);
-
-    $result = $this->handler->__invoke($query);
-
-    $this->assertSame([], $result);
-  }
 }

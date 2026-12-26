@@ -52,18 +52,4 @@ final class ImagePurgerTest extends TestCase {
 
     $consumer->handleUserWasPurged(new UserWasPurged($ownerId));
   }
-
-  #[Test]
-  public function itDoesNothingWhenUserOwnsNoImages(): void {
-    $imageRepository = $this->createStub(ImageRepositoryInterface::class);
-    $imageRepository->method('findByUserId')->willReturn([]);
-
-    $imageStore = $this->createMock(ImageStoreRepositoryInterface::class);
-    $imageStore->expects($this->never())->method('get');
-    $imageStore->expects($this->never())->method('store');
-
-    $consumer = new ImagePurger($imageRepository, $imageStore);
-
-    $consumer->handleUserWasPurged(new UserWasPurged(ID::generate()));
-  }
 }

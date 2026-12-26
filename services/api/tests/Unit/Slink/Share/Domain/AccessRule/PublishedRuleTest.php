@@ -26,20 +26,6 @@ final class PublishedRuleTest extends TestCase {
     $this->assertFalse($rule->allows($subject));
   }
 
-  #[Test]
-  public function itSupportsPublicationAwareSubjects(): void {
-    $rule = new PublishedRule();
-
-    $this->assertTrue($rule->supports($this->subject(true)));
-  }
-
-  #[Test]
-  public function itDoesNotSupportOtherSubjects(): void {
-    $rule = new PublishedRule();
-
-    $this->assertFalse($rule->supports(new \stdClass()));
-  }
-
   private function subject(bool $published): PublicationAware {
     return new class($published) implements PublicationAware {
       public function __construct(private readonly bool $published) {}

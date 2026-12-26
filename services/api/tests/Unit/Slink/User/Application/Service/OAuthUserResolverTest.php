@@ -29,7 +29,7 @@ use Slink\User\Infrastructure\ReadModel\View\OAuthProviderView;
 final class OAuthUserResolverTest extends TestCase {
 
   #[Test]
-  public function itReturnsUserWhenOauthLinkExists(): void {
+  public function itReturnsUserWithItsPasswordKeptWhenOauthLinkExists(): void {
     $userId = ID::generate();
     $subject = $this->createStub(OAuthSubject::class);
     $identity = $this->createStub(OAuthIdentity::class);
@@ -38,6 +38,9 @@ final class OAuthUserResolverTest extends TestCase {
     $existingLink = $this->createStub(OAuthLinkView::class);
     $existingLink->method('getUserId')->willReturn($userId->toString());
 
+    $user = $this->createMock(User::class);
+    $user->expects($this->never())->method('resetPassword');
+
     $resolver = $this->createResolver(
       linkConfig: function (OAuthLinkRepositoryInterface&MockObject $repo) use ($subject, $existingLink) {
         $repo->expects($this->once())
@@ -45,10 +48,11 @@ final class OAuthUserResolverTest extends TestCase {
           ->with($subject)
           ->willReturn($existingLink);
       },
-      storeConfig: function (UserStoreRepositoryInterface&MockObject $store) use ($userId) {
+      storeConfig: function (UserStoreRepositoryInterface&MockObject $store) use ($userId, $user) {
         $store->expects($this->once())
           ->method('get')
-          ->with($this->callback(fn(ID $id) => $id->toString() === $userId->toString()));
+          ->with($this->callback(fn(ID $id) => $id->toString() === $userId->toString()))
+          ->willReturn($user);
       },
     );
 
@@ -58,7 +62,7 @@ final class OAuthUserResolverTest extends TestCase {
   }
 
   #[Test]
-  public function itReturnsExistingUserWhenEmailMatches(): void {
+  public function itReturnsTheExistingUserWithItsPasswordKeptWhenEmailMatches(): void {
     $existingUserId = Uuid::uuid4();
     $email = Email::fromString('existing@example.com');
     $subject = $this->createStub(OAuthSubject::class);
@@ -68,16 +72,20 @@ final class OAuthUserResolverTest extends TestCase {
     $identity->method('getEmail')->willReturn($email);
     $identity->method('isEmailVerified')->willReturn(true);
 
+    $user = $this->createMock(User::class);
+    $user->expects($this->never())->method('resetPassword');
+
     $resolver = $this->createResolver(
       linkConfig: function (OAuthLinkRepositoryInterface&MockObject $repo) {
         $repo->expects($this->once())
           ->method('findBySubject')
           ->willReturn(null);
       },
-      storeConfig: function (UserStoreRepositoryInterface&MockObject $store) use ($existingUserId) {
+      storeConfig: function (UserStoreRepositoryInterface&MockObject $store) use ($existingUserId, $user) {
         $store->expects($this->once())
           ->method('get')
-          ->with($this->callback(fn(ID $id) => $id->toString() === $existingUserId->toString()));
+          ->with($this->callback(fn(ID $id) => $id->toString() === $existingUserId->toString()))
+          ->willReturn($user);
       },
       emailCheckConfig: function (CheckUserByEmailInterface&MockObject $check) use ($email, $existingUserId) {
         $check->expects($this->once())

@@ -6,96 +6,48 @@ test.use({
 });
 
 test.describe('Post viewer copy link', () => {
-  test('lets the owner copy from the toolbar and persists the chosen format', async ({
-    api,
-    page,
-    explorePage,
-    layoutControls,
-  }) => {
-    const imageId = await api.content.uploadImage({ isPublic: true });
+  for (const { format, menu, wrap } of [
+    {
+      format: 'markdown',
+      menu: 'Markdown',
+      wrap: (url: string, name: string) => `![${name}](${url})`,
+    },
+    {
+      format: 'bbcode',
+      menu: 'BBCode',
+      wrap: (url: string) => `[img]${url}[/img]`,
+    },
+    {
+      format: 'html',
+      menu: 'HTML',
+      wrap: (url: string, name: string) => `<img src="${url}" alt="${name}" />`,
+    },
+  ]) {
+    test(`the owner copies the ${menu} format from the toolbar and it becomes the chosen format`, async ({
+      api,
+      page,
+      explorePage,
+      layoutControls,
+    }) => {
+      const imageId = await api.content.uploadImage({ isPublic: true });
+      const { fileName } = await api.content.getImageDetail(imageId);
+      const { shareUrl } = await api.shares.createImageShare(imageId);
 
-    await explorePage.page.goto(`/explore?post=${imageId}`);
-    await expect(explorePage.viewer).toBeVisible();
+      await page.goto(`/explore?post=${imageId}`);
+      await expect(explorePage.viewer).toBeVisible();
 
-    const item = explorePage.viewer.locator(`[data-post-id="${imageId}"]`);
-    const copyButton = item.getByRole('button', {
-      name: 'Copy link',
-      exact: true,
+      const item = explorePage.viewer.locator(`[data-post-id="${imageId}"]`);
+      await item.getByRole('button', { name: 'Copy link format' }).click();
+      await page.getByRole('menuitem', { name: menu }).click();
+      await expect(item.getByRole('button', { name: 'Copied' })).toBeVisible();
+
+      expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
+        wrap(shareUrl, fileName),
+      );
+      const cookie = await layoutControls.readSettingCookie('share');
+      expect(JSON.parse(cookie ?? '{}')).toEqual({ format });
     });
-    await expect(copyButton).toBeVisible();
-
-    const caret = item.getByRole('button', { name: 'Copy link format' });
-    await caret.click();
-
-    const markdownItem = page.getByRole('menuitem', { name: 'Markdown' });
-    await expect(markdownItem).toBeVisible();
-    await markdownItem.click();
-
-    await expect(item.getByRole('button', { name: 'Copied' })).toBeVisible();
-
-    const clipboardText = await page.evaluate(() =>
-      navigator.clipboard.readText(),
-    );
-    expect(clipboardText.length).toBeGreaterThan(0);
-
-    const shareCookie = await layoutControls.readSettingCookie('share');
-    expect(shareCookie).not.toBeNull();
-    expect(JSON.parse(shareCookie!)).toEqual({ format: 'markdown' });
-  });
-
-  test('copies the BBCode format wrapping the share link', async ({
-    api,
-    page,
-    explorePage,
-  }) => {
-    const imageId = await api.content.uploadImage({ isPublic: true });
-
-    await explorePage.page.goto(`/explore?post=${imageId}`);
-    await expect(explorePage.viewer).toBeVisible();
-
-    const item = explorePage.viewer.locator(`[data-post-id="${imageId}"]`);
-    const caret = item.getByRole('button', { name: 'Copy link format' });
-    await caret.click();
-
-    const bbcodeItem = page.getByRole('menuitem', { name: 'BBCode' });
-    await expect(bbcodeItem).toBeVisible();
-    await bbcodeItem.click();
-
-    await expect(item.getByRole('button', { name: 'Copied' })).toBeVisible();
-
-    const clipboardText = await page.evaluate(() =>
-      navigator.clipboard.readText(),
-    );
-    expect(clipboardText).toMatch(/^\[img\].+\[\/img\]$/);
-  });
-
-  test('copies the HTML format wrapping the share link with the file name as alt', async ({
-    api,
-    page,
-    explorePage,
-  }) => {
-    const imageId = await api.content.uploadImage({ isPublic: true });
-    const { fileName } = await api.content.getImageDetail(imageId);
-
-    await explorePage.page.goto(`/explore?post=${imageId}`);
-    await expect(explorePage.viewer).toBeVisible();
-
-    const item = explorePage.viewer.locator(`[data-post-id="${imageId}"]`);
-    const caret = item.getByRole('button', { name: 'Copy link format' });
-    await caret.click();
-
-    const htmlItem = page.getByRole('menuitem', { name: 'HTML' });
-    await expect(htmlItem).toBeVisible();
-    await htmlItem.click();
-
-    await expect(item.getByRole('button', { name: 'Copied' })).toBeVisible();
-
-    const clipboardText = await page.evaluate(() =>
-      navigator.clipboard.readText(),
-    );
-    expect(clipboardText).toMatch(/^<img src=".+" alt=".+" \/>$/);
-    expect(clipboardText).toContain(`alt="${fileName}"`);
-  });
+  }
 
   test('owner copies the share link, which stays copied until the 1500ms reset', async ({
     api,

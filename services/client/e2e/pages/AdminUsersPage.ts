@@ -53,10 +53,6 @@ export class AdminUsersPage extends BasePage {
     return this.menu.getByRole('button', { name: 'Delete User' });
   }
 
-  get undoNotice(): Locator {
-    return this.menu.getByText('This cannot be undone.');
-  }
-
   rowFor(displayName: string): Locator {
     return this.rows.filter({ hasText: displayName });
   }

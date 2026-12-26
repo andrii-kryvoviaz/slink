@@ -37,11 +37,10 @@
   let newValue = $state('');
   let editing = $state(false);
 
-  const decodedValue = $derived(value.decodeHtmlEntities());
-  const hasChanges = $derived(newValue.trim() !== decodedValue.trim());
+  const hasChanges = $derived(newValue.trim() !== value.trim());
 
   function startEditing() {
-    newValue = decodedValue;
+    newValue = value;
     editing = true;
   }
 
@@ -154,7 +153,7 @@
           {#if type === 'textarea'}
             <HashtagText text={value} />
           {:else}
-            {decodedValue}
+            {value}
           {/if}
         </span>
       {:else}

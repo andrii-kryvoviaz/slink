@@ -1,6 +1,4 @@
-import type { Browser, BrowserContext } from '@playwright/test';
-
-import { expect, test } from '../fixtures/auth.fixture';
+import { type SignIn, expect, test } from '../fixtures/auth.fixture';
 import { type Account, unique } from '../helpers/accounts';
 import type { ApiClient } from '../helpers/api';
 import {
@@ -9,7 +7,6 @@ import {
   seedCollectionsAhead,
 } from '../helpers/collections';
 import { provisionUser } from '../helpers/provisioning';
-import { signInContext } from '../helpers/session';
 import { CollectionsPage } from '../pages/CollectionsPage';
 import { HistoryPage } from '../pages/HistoryPage';
 import { ImageInfoPage } from '../pages/ImageInfoPage';
@@ -20,7 +17,6 @@ test.describe(
   'Single-image collection picker search',
   { tag: '@sc-1000' },
   () => {
-    let context: BrowserContext | undefined;
     let account: Account;
     let api: ApiClient;
     let targetId: string;
@@ -35,10 +31,7 @@ test.describe(
       ));
     });
 
-    const openAssignedScene = async (
-      browser: Browser,
-      includeTarget = false,
-    ) => {
+    const openAssignedScene = async (signIn: SignIn, includeTarget = false) => {
       const imageId = await api.content.uploadImage();
       await api.content.addImageToCollection(olderId, imageId);
 
@@ -46,22 +39,16 @@ test.describe(
         await api.content.addImageToCollection(targetId, imageId);
       }
 
-      context = await signInContext(browser, account);
-      const imageInfoPage = new ImageInfoPage(await context.newPage());
+      const imageInfoPage = new ImageInfoPage(await signIn(account));
       await imageInfoPage.goto(imageId);
 
       return { imageId, imageInfoPage };
     };
 
-    test.afterEach(async () => {
-      await context?.close();
-      context = undefined;
-    });
-
     test('returns to the image picker with the new collection ready to select', async ({
-      browser,
+      signIn,
     }) => {
-      const { imageInfoPage } = await openAssignedScene(browser);
+      const { imageInfoPage } = await openAssignedScene(signIn);
       await imageInfoPage.openCollectionPicker();
       const name = `Image ${Date.now()}`;
       const id = await new CollectionsPage(imageInfoPage.page).createIn(
@@ -76,12 +63,11 @@ test.describe(
     });
 
     test('reconciles omitted history collection memberships after assigning', async ({
-      browser,
+      signIn,
     }) => {
       const imageId = await api.content.uploadImage();
       await api.content.addImageToCollection(olderId, imageId);
-      context = await signInContext(browser, account);
-      const page = await context.newPage();
+      const page = await signIn(account);
       const history = new HistoryPage(page);
       await history.useTableView();
       await history.goto();
@@ -129,8 +115,8 @@ test.describe(
     test(
       'keeps a never-fetched collection listed when adding a searched collection and after reload',
       { tag: '@sc-1002' },
-      async ({ browser }) => {
-        const { imageId, imageInfoPage } = await openAssignedScene(browser);
+      async ({ signIn }) => {
+        const { imageId, imageInfoPage } = await openAssignedScene(signIn);
         await expect(imageInfoPage.collectionLink(olderId)).toBeVisible();
         await expect(imageInfoPage.collectionLinks).toHaveCount(1);
 
@@ -171,9 +157,9 @@ test.describe(
     test(
       'removes only the searched collection while keeping a never-fetched collection and after reload',
       { tag: '@sc-1002' },
-      async ({ browser }) => {
+      async ({ signIn }) => {
         const { imageId, imageInfoPage } = await openAssignedScene(
-          browser,
+          signIn,
           true,
         );
         await expect(imageInfoPage.collectionLink(olderId)).toBeVisible();

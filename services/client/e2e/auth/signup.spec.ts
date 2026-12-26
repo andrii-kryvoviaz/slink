@@ -1,23 +1,6 @@
 import { expect, test } from '../fixtures/auth.fixture';
 
 test.describe('Signup', { tag: '@anonymous' }, () => {
-  test('displays the signup page', async ({ page }) => {
-    await page.goto('/profile/signup');
-
-    await expect(
-      page.getByRole('heading', { name: 'Create Account' }),
-    ).toBeVisible();
-    await expect(page.getByPlaceholder('Choose a username')).toBeVisible();
-    await expect(page.getByPlaceholder('Enter your email')).toBeVisible();
-    await expect(
-      page.getByPlaceholder('Create a strong password'),
-    ).toBeVisible();
-    await expect(page.getByPlaceholder('Confirm your password')).toBeVisible();
-    await expect(
-      page.getByRole('button', { name: 'Create Account' }),
-    ).toBeVisible();
-  });
-
   test('shows error for mismatched passwords', async ({ signupPage }) => {
     const suffix = Date.now();
 
@@ -73,17 +56,6 @@ test.describe('Signup', { tag: '@anonymous' }, () => {
     await expect(signupPage.page).toHaveURL(/\/profile\/signup/);
   });
 
-  test('shows link to login page', async ({ page }) => {
-    await page.goto('/profile/signup');
-
-    const banner = page
-      .getByText('Already have an account?')
-      .locator('xpath=ancestor::*[3]');
-    const signInLink = banner.getByRole('link', { name: 'Sign In' });
-    await expect(signInLink).toBeVisible();
-    await expect(signInLink).toHaveAttribute('href', '/profile/login');
-  });
-
   test('navigates to login page when sign in link is clicked', async ({
     page,
   }) => {
@@ -96,23 +68,7 @@ test.describe('Signup', { tag: '@anonymous' }, () => {
     await expect(page).toHaveURL(/\/profile\/login/);
   });
 
-  test('shows awaiting approval page after signup', async ({ signupPage }) => {
-    const suffix = Date.now();
-
-    await signupPage.signup({
-      username: `approval${suffix}`,
-      email: `approval${suffix}@example.com`,
-      password: 'TestPass123!',
-      confirm: 'TestPass123!',
-    });
-
-    await expect(signupPage.page).toHaveURL(/\/profile\/awaiting-approval/);
-    await expect(
-      signupPage.page.getByRole('heading', { name: 'Review in Progress' }),
-    ).toBeVisible();
-  });
-
-  test('shows welcome aboard after admin approves user', async ({
+  test('shows the review page after signup and welcome aboard once approved', async ({
     signupPage,
     api,
   }) => {
@@ -126,6 +82,9 @@ test.describe('Signup', { tag: '@anonymous' }, () => {
     });
 
     await expect(signupPage.page).toHaveURL(/\/profile\/awaiting-approval/);
+    await expect(
+      signupPage.page.getByRole('heading', { name: 'Review in Progress' }),
+    ).toBeVisible();
 
     const accountRef = signupPage.page
       .getByText('Your Account Reference')

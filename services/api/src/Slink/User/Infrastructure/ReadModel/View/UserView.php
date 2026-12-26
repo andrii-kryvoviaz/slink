@@ -8,7 +8,6 @@ use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
 use Slink\Shared\Domain\ValueObject\Date\DateTime;
-use Slink\Shared\Infrastructure\Attribute\Sanitize;
 use Slink\Shared\Infrastructure\Persistence\ReadModel\AbstractView;
 use Slink\Shared\Infrastructure\Persistence\ReadModel\VersionedView;
 use Slink\User\Domain\Enum\UserStatus;
@@ -54,12 +53,10 @@ class UserView extends AbstractView {
     
     #[ORM\Column(type: 'username', unique: true, nullable: true)]
     #[Groups(['internal'])]
-    #[Sanitize]
     private ?Username $username,
     
     #[ORM\Column(type: 'display_name', nullable: true)]
     #[Groups(['public', 'internal'])]
-    #[Sanitize]
     private ?DisplayName $displayName,
 
     #[ORM\Column(type: 'hashed_password')]
@@ -92,6 +89,9 @@ class UserView extends AbstractView {
   public function getUuid(): string {
     return $this->uuid;
   }
+
+  #[ORM\Column(type: 'integer', options: ['default' => 0])]
+  protected int $tokenVersion = 0;
   
   /**
    * @return string|null
@@ -178,6 +178,7 @@ class UserView extends AbstractView {
    */
   public function setStatus(UserStatus $status): void {
     $this->status = $status;
+    $this->revokeTokens();
   }
   
   /**
@@ -186,6 +187,7 @@ class UserView extends AbstractView {
    */
   public function addRole(UserRoleView $role): void {
     $this->roles?->add($role);
+    $this->revokeTokens();
   }
   
   /**
@@ -194,6 +196,7 @@ class UserView extends AbstractView {
    */
   public function removeRole(UserRoleView $role): void {
     $this->roles?->removeElement($role);
+    $this->revokeTokens();
   }
   
   /**
@@ -216,6 +219,7 @@ class UserView extends AbstractView {
    */
   public function setPassword(HashedPassword $password): void {
     $this->password = $password;
+    $this->revokeTokens();
   }
   
   /**
@@ -232,5 +236,13 @@ class UserView extends AbstractView {
   public function revokeIdentity(): void {
     $this->email = null;
     $this->username = null;
+  }
+
+  public function getTokenVersion(): int {
+    return $this->tokenVersion;
+  }
+
+  private function revokeTokens(): void {
+    $this->tokenVersion = random_int(1, PHP_INT_MAX);
   }
 }

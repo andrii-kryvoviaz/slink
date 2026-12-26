@@ -83,7 +83,7 @@ test.describe('Bundled public feed worker', { tag: '@serial' }, () => {
         (event) =>
           event.event === 'image_added' && event.image?.id === publicId,
       );
-      expect(recovered.image.attributes.description).toBe(description);
+      expect(recovered.image.attributes.caption).toBe(description);
       expect(
         (await sse.events(TOPIC)).filter((event) =>
           [privateId, deletedId].includes(event.image?.id),

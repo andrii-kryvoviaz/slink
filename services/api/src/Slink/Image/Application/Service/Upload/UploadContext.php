@@ -8,9 +8,9 @@ use Slink\Collection\Domain\Collection;
 use Slink\Image\Application\Command\UploadImage\UploadImageCommand;
 use Slink\Image\Domain\Enum\License;
 use Slink\Image\Domain\ValueObject\ImageAttributes;
-use Slink\Image\Domain\ValueObject\ImageFile;
 use Slink\Image\Domain\ValueObject\ImageMetadata;
 use Slink\Shared\Domain\Exception\Date\DateTimeException;
+use Slink\Shared\Domain\FileSystem\Checksum;
 use Slink\Shared\Domain\FileSystem\Storage\Key;
 use Slink\Shared\Domain\ValueObject\ID;
 use Slink\User\Domain\ValueObject\UserPreferences;
@@ -21,7 +21,7 @@ final class UploadContext {
 
   private ?Key $key = null;
 
-  private ?ImageFile $mediaFile = null;
+  private ?Checksum $checksum = null;
 
   private ?ImageMetadata $metadata = null;
 
@@ -75,10 +75,16 @@ final class UploadContext {
     return $clone;
   }
 
-  public function withDescribed(Key $key, ImageFile $mediaFile, ImageMetadata $metadata): self {
+  public function withChecksum(Checksum $checksum): self {
+    $clone = clone $this;
+    $clone->checksum = $checksum;
+
+    return $clone;
+  }
+
+  public function withDescribed(Key $key, ImageMetadata $metadata): self {
     $clone = clone $this;
     $clone->key = $key;
-    $clone->mediaFile = $mediaFile;
     $clone->metadata = $metadata;
 
     return $clone;
@@ -164,8 +170,8 @@ final class UploadContext {
     return $this->key ?? throw new \LogicException('key not resolved');
   }
 
-  public function mediaFile(): ImageFile {
-    return $this->mediaFile ?? throw new \LogicException('mediaFile not resolved');
+  public function checksum(): ?Checksum {
+    return $this->checksum;
   }
 
   public function metadata(): ImageMetadata {

@@ -16,7 +16,6 @@ use Slink\Image\Domain\Event\ImageWasTagged;
 use Slink\Image\Domain\Event\ImageWasUntagged;
 use Slink\Image\Domain\Exception\DuplicateImageException;
 use Slink\Image\Domain\ValueObject\ImageAttributes;
-use Slink\Image\Domain\ValueObject\ImageFile;
 use Slink\Image\Domain\ValueObject\ImageMetadata;
 use Slink\Image\Domain\ValueObject\TagSet;
 use Slink\Image\Infrastructure\ReadModel\View\ImageView;
@@ -90,14 +89,6 @@ final class Image extends AbstractAggregateRoot implements OwnerAwareInterface {
     return $this->metadata;
   }
 
-  /**
-   * @param string $extension
-   * @return bool
-   */
-  public function hasExtension(string $extension): bool {
-    return $this->getAttributes()->getExtension() === $extension;
-  }
-
   public function isOwnedBy(?ID $userId): bool {
     return $this->userId?->equals($userId) ?? false;
   }
@@ -147,11 +138,10 @@ final class Image extends AbstractAggregateRoot implements OwnerAwareInterface {
     ImageAttributes       $attributes,
     ImageMetadata         $metadata,
     ?ImageCreationContext $context = null,
-    ?ImageFile            $imageFile = null,
     ?License              $license = null
   ): self {
-    if ($imageFile && $context) {
-      $context->duplicateSpecification->ensureNoDuplicate($imageFile, $userId);
+    if ($context) {
+      $context->duplicateSpecification->ensureNoDuplicate($metadata, $userId);
     }
 
     $image = new self($id);

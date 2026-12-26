@@ -75,7 +75,7 @@
       </div>
     {:else}
       <p class="text-sm text-accent-text">
-        {@html message}
+        {message}
       </p>
     {/if}
   </div>

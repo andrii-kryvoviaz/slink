@@ -17,14 +17,6 @@ final class BatchReassignFlushFailureTest extends HttpTestCase {
     return $entityManager->getConnection();
   }
 
-  private function createTag(string $token, string $name): string {
-    $status = $this->apiRequest('POST', '/api/tags', $token, ['CONTENT_TYPE' => 'application/json'], \json_encode(['name' => $name], JSON_THROW_ON_ERROR));
-
-    self::assertSame(201, $status, (string) $this->client->getResponse()->getContent());
-
-    return $this->extractId((string) $this->client->getResponse()->getContent());
-  }
-
   /**
    * @return list<string>
    */

@@ -25,7 +25,7 @@ final readonly class UniqueCollectionNameGenerator implements UniqueCollectionNa
 
     $maxSuffix = 0;
     $exactMatch = false;
-    $pattern = '/^' . preg_quote($baseNameValue, '/') . ' \((\d+)\)$/';
+    $pattern = '/^' . preg_quote($baseNameValue, '/') . ' \((\d{1,9})\)$/';
 
     foreach ($existingNames as $name) {
       if ($name === $baseNameValue) {
@@ -42,6 +42,18 @@ final readonly class UniqueCollectionNameGenerator implements UniqueCollectionNa
       return $baseName;
     }
 
-    return CollectionName::fromString(sprintf('%s (%d)', $baseNameValue, $maxSuffix + 1));
+    $suffix = $maxSuffix + 1;
+
+    while ($this->isTaken($baseName->withSuffix($suffix), $userId)) {
+      $suffix++;
+    }
+
+    return $baseName->withSuffix($suffix);
+  }
+
+  private function isTaken(CollectionName $name, ID $userId): bool {
+    $names = $this->collectionRepository->findNamesByPatternAndUser($name->toString(), $userId->toString());
+
+    return in_array($name->toString(), $names, true);
   }
 }

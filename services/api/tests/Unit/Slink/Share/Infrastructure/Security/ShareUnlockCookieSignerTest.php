@@ -143,11 +143,6 @@ final class ShareUnlockCookieSignerTest extends TestCase {
   }
 
   #[Test]
-  public function itDerivesCookieNameDeterministically(): void {
-    $this->assertSame('__share_abc', ShareUnlockCookieSigner::cookieName(ID::fromString('abc')));
-  }
-
-  #[Test]
   public function itMintsSignedUnlockVerifiableBySigner(): void {
     $signer = new ShareUnlockCookieSigner(self::SECRET, 'test', new RequestStack());
     $shareId = ID::generate();

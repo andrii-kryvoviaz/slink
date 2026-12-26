@@ -3,6 +3,7 @@ import type {
   UserListFilter,
   UserPreferencesPatch,
 } from '@slink/api/Request/UserRequest';
+import { login } from '@slink/api/Response/Auth/LoginResponse';
 import { current } from '@slink/api/Response/User/AuthenticatedUser';
 import { accountStatus } from '@slink/api/Response/User/CheckStatusResponse';
 import { user } from '@slink/api/Response/User/SingleUserResponse';
@@ -26,7 +27,7 @@ export class UserResource extends AbstractResource {
     return this.get('/user', { response: current, headers });
   }
 
-  public async changePassword({
+  public changePassword({
     old_password,
     password,
     confirm,
@@ -34,8 +35,9 @@ export class UserResource extends AbstractResource {
     old_password: string;
     password: string;
     confirm: string;
-  }): Promise<void> {
-    await this.post('/user/change-password', {
+  }) {
+    return this.post('/user/change-password', {
+      response: login,
       json: { old_password, password, confirm },
     });
   }

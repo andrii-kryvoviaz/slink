@@ -30,9 +30,7 @@
   let { image, isActive = false }: Props = $props();
 
   const viewer = use(Viewer);
-  const hasDescription = $derived(
-    Boolean(image.attributes.description?.trim()),
-  );
+  const hasDescription = $derived(Boolean(image.attributes.caption?.trim()));
 
   function describe(open: boolean) {
     if (open) viewer.collapsed.delete(image.id);
@@ -137,7 +135,7 @@
         >
           <div class="pt-2 pb-1">
             <PostViewerDescription
-              text={image.attributes.description}
+              text={image.attributes.caption}
               onClose={viewer.dismiss}
             />
           </div>

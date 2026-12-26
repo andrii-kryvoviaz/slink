@@ -61,7 +61,7 @@ final readonly class TokenClaims extends AbstractCompoundValueObject {
   }
 
   public function isEmailVerified(): bool {
-    return (bool) ($this->claims['email_verified'] ?? false);
+    return in_array($this->claims['email_verified'] ?? null, [true, 'true'], true);
   }
 
   private function stringClaim(string $name): ?string {

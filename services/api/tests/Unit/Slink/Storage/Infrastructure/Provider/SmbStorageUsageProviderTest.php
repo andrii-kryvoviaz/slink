@@ -9,44 +9,24 @@ use Icewind\SMB\Exception\ConnectException;
 use Icewind\SMB\Exception\ConnectionRefusedException;
 use Icewind\SMB\IShare;
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
-use Slink\Settings\Domain\Provider\ConfigurationProviderInterface;
-use Slink\Shared\Domain\Enum\StorageProvider;
 use Slink\Storage\Domain\Exception\SmbConfigurationIncompleteException;
 use Slink\Storage\Infrastructure\Provider\SmbShareFactoryInterface;
 use Slink\Storage\Infrastructure\Provider\SmbStorageUsageProvider;
+use Tests\Support\MemoryProvider;
 
 final class SmbStorageUsageProviderTest extends TestCase {
-    private ConfigurationProviderInterface $configurationProvider;
-    private SmbStorageUsageProvider $provider;
-
-    protected function setUp(): void {
-        $this->configurationProvider = $this->createStub(ConfigurationProviderInterface::class);
-        $this->provider = new SmbStorageUsageProvider($this->configurationProvider);
-    }
-
+    /**
+     * @param array<string, string>|null $config
+     */
     #[Test]
-    public function itSupportsSmbProvider(): void {
-        $this->assertTrue($this->provider->supports(StorageProvider::SmbShare));
-        $this->assertFalse($this->provider->supports(StorageProvider::Local));
-        $this->assertFalse($this->provider->supports(StorageProvider::AmazonS3));
-    }
-
-    #[Test]
-    public function itReturnsCorrectAlias(): void {
-        $this->assertSame('smb', SmbStorageUsageProvider::getAlias());
-    }
-
-    #[Test]
-    public function itThrowsExceptionWhenConfigurationIsNull(): void {
-        $configurationProvider = $this->createMock(ConfigurationProviderInterface::class);
-        $configurationProvider
-            ->expects($this->once())
-            ->method('get')
-            ->with('storage.adapter.smb')
-            ->willReturn(null);
-
-        $provider = new SmbStorageUsageProvider($configurationProvider);
+    #[TestWith([null], 'nothing configured')]
+    #[TestWith([['share' => 'myshare', 'username' => 'user']], 'no host')]
+    #[TestWith([['host' => 'example.com', 'username' => 'user']], 'no share')]
+    #[TestWith([['host' => 'example.com', 'share' => 'myshare']], 'no username')]
+    public function itThrowsExceptionWhenConfigurationIsIncomplete(?array $config): void {
+        $provider = new SmbStorageUsageProvider(new MemoryProvider(['storage.adapter.smb' => $config]));
 
         $this->expectException(SmbConfigurationIncompleteException::class);
 
@@ -54,84 +34,10 @@ final class SmbStorageUsageProviderTest extends TestCase {
     }
 
     #[Test]
-    public function itThrowsExceptionWhenHostIsMissing(): void {
-        $config = [
-            'share' => 'myshare',
-            'username' => 'user'
-        ];
-
-        $configurationProvider = $this->createMock(ConfigurationProviderInterface::class);
-        $configurationProvider
-            ->expects($this->once())
-            ->method('get')
-            ->with('storage.adapter.smb')
-            ->willReturn($config);
-
-        $provider = new SmbStorageUsageProvider($configurationProvider);
-
-        $this->expectException(SmbConfigurationIncompleteException::class);
-
-        $provider->getUsage();
-    }
-
-    #[Test]
-    public function itThrowsExceptionWhenShareIsMissing(): void {
-        $config = [
-            'host' => 'example.com',
-            'username' => 'user'
-        ];
-
-        $configurationProvider = $this->createMock(ConfigurationProviderInterface::class);
-        $configurationProvider
-            ->expects($this->once())
-            ->method('get')
-            ->with('storage.adapter.smb')
-            ->willReturn($config);
-
-        $provider = new SmbStorageUsageProvider($configurationProvider);
-
-        $this->expectException(SmbConfigurationIncompleteException::class);
-
-        $provider->getUsage();
-    }
-
-    #[Test]
-    public function itThrowsExceptionWhenUsernameIsMissing(): void {
-        $config = [
-            'host' => 'example.com',
-            'share' => 'myshare'
-        ];
-
-        $configurationProvider = $this->createMock(ConfigurationProviderInterface::class);
-        $configurationProvider
-            ->expects($this->once())
-            ->method('get')
-            ->with('storage.adapter.smb')
-            ->willReturn($config);
-
-        $provider = new SmbStorageUsageProvider($configurationProvider);
-
-        $this->expectException(SmbConfigurationIncompleteException::class);
-
-        $provider->getUsage();
-    }
-
-    #[Test]
-    public function itMapsAuthenticationFailureToConfigurationError(): void {
-        $provider = $this->providerForFailingShare(
-            new AuthenticationException('Authentication failed')
-        );
-
-        $this->expectException(SmbConfigurationIncompleteException::class);
-
-        $provider->getUsage();
-    }
-
-    #[Test]
-    public function itMapsConnectFailureToConfigurationError(): void {
-        $provider = $this->providerForFailingShare(
-            new ConnectionRefusedException('Connection refused')
-        );
+    #[TestWith([new AuthenticationException('Authentication failed')])]
+    #[TestWith([new ConnectionRefusedException('Connection refused')])]
+    public function itMapsConnectFailureToConfigurationError(ConnectException $failure): void {
+        $provider = $this->providerForFailingShare($failure);
 
         $this->expectException(SmbConfigurationIncompleteException::class);
 
@@ -146,13 +52,10 @@ final class SmbStorageUsageProviderTest extends TestCase {
             'password' => 'password',
         ];
 
-        $configurationProvider = $this->createStub(ConfigurationProviderInterface::class);
-        $configurationProvider
-            ->method('get')
-            ->willReturnMap([
-                ['storage.adapter.smb', $config],
-                ['storage.adapter.path', 'slink'],
-            ]);
+        $configurationProvider = new MemoryProvider([
+            'storage.adapter.smb' => $config,
+            'storage.adapter.path' => 'slink',
+        ]);
 
         $share = $this->createStub(IShare::class);
         $share->method('stat')->willThrowException($failure);

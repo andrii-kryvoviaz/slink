@@ -12,57 +12,32 @@ function matchesListingRequest(url: URL, searchTerm: string, searchBy: string) {
 }
 
 test.describe('Explore search scope', () => {
-  test('selecting Description searches by description', async ({
-    page,
-    explorePage,
-    api,
-  }) => {
-    await api.content.uploadImage({ isPublic: true });
+  for (const scope of ['Description', 'Hashtag'] as const) {
+    test(`selecting ${scope} searches by ${scope.toLowerCase()}`, async ({
+      page,
+      explorePage,
+      api,
+    }) => {
+      const searchBy = scope.toLowerCase();
+      await api.content.uploadImage({ isPublic: true });
 
-    await explorePage.goto();
-    await explorePage.search(SEARCH_TERM);
+      await explorePage.goto();
+      await explorePage.search(SEARCH_TERM);
 
-    const requestPromise = page.waitForRequest(
-      (request) =>
-        request.method() === 'GET' &&
-        matchesListingRequest(
-          new URL(request.url()),
-          SEARCH_TERM,
-          'description',
-        ),
-    );
-    await explorePage.selectSearchBy('Description');
-    await requestPromise;
+      const requestPromise = page.waitForRequest(
+        (request) =>
+          request.method() === 'GET' &&
+          matchesListingRequest(new URL(request.url()), SEARCH_TERM, searchBy),
+      );
+      await explorePage.selectSearchBy(scope);
+      await requestPromise;
 
-    await expect
-      .poll(() => new URL(page.url()).searchParams.get('searchBy'))
-      .toBe('description');
-    expect(new URL(page.url()).searchParams.get('search')).toBe(SEARCH_TERM);
-  });
-
-  test('selecting Hashtag searches by hashtag', async ({
-    page,
-    explorePage,
-    api,
-  }) => {
-    await api.content.uploadImage({ isPublic: true });
-
-    await explorePage.goto();
-    await explorePage.search(SEARCH_TERM);
-
-    const requestPromise = page.waitForRequest(
-      (request) =>
-        request.method() === 'GET' &&
-        matchesListingRequest(new URL(request.url()), SEARCH_TERM, 'hashtag'),
-    );
-    await explorePage.selectSearchBy('Hashtag');
-    await requestPromise;
-
-    await expect
-      .poll(() => new URL(page.url()).searchParams.get('searchBy'))
-      .toBe('hashtag');
-    expect(new URL(page.url()).searchParams.get('search')).toBe(SEARCH_TERM);
-  });
+      await expect
+        .poll(() => new URL(page.url()).searchParams.get('searchBy'))
+        .toBe(searchBy);
+      expect(new URL(page.url()).searchParams.get('search')).toBe(SEARCH_TERM);
+    });
+  }
 
   test('a hashtag term switches the scope to hashtag on its own', async ({
     page,

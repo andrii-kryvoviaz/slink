@@ -13,44 +13,6 @@ use Slink\Shared\Domain\ValueObject\ID;
 
 final class CollectionItemTest extends TestCase {
   #[Test]
-  public function itCreatesCollectionItem(): void {
-    $itemId = ID::generate();
-    $itemType = ItemType::Image;
-    $position = 1.0;
-    
-    $item = CollectionItem::create($itemId, $itemType, $position);
-    
-    $this->assertTrue($item->getItemId()->equals($itemId));
-    $this->assertEquals($itemType, $item->getItemType());
-    $this->assertEquals($position, $item->getPosition());
-    $this->assertInstanceOf(DateTime::class, $item->getAddedAt());
-  }
-
-  #[Test]
-  public function itCreatesCollectionItemWithCustomDate(): void {
-    $itemId = ID::generate();
-    $itemType = ItemType::Image;
-    $position = 1.0;
-    $addedAt = DateTime::now();
-    
-    $item = CollectionItem::create($itemId, $itemType, $position, $addedAt);
-    
-    $this->assertEquals($addedAt->toString(), $item->getAddedAt()->toString());
-  }
-
-  #[Test]
-  public function itCreatesForImage(): void {
-    $imageId = ID::generate();
-    $position = 2.0;
-    
-    $item = CollectionItem::forImage($imageId, $position);
-    
-    $this->assertTrue($item->getItemId()->equals($imageId));
-    $this->assertEquals(ItemType::Image, $item->getItemType());
-    $this->assertEquals($position, $item->getPosition());
-  }
-
-  #[Test]
   public function itUpdatesPosition(): void {
     $item = CollectionItem::create(ID::generate(), ItemType::Image, 1.0);
     

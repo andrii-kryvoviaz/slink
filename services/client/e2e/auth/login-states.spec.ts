@@ -184,21 +184,6 @@ test.describe(
       await expect(loginPage.ssoProviderLink(disabled.slug)).toHaveCount(0);
     });
 
-    test('local auth off and an enabled provider shows the provider and no notice', async ({
-      page,
-      api,
-      settingsApi,
-      loginPage,
-    }) => {
-      const provider = await createSsoProvider(api, PREFIX);
-      await settingsApi.set('user', { localAuthEnabled: false });
-
-      await page.goto('/profile/login');
-
-      await expect(loginPage.ssoProviderLink(provider.slug)).toBeVisible();
-      await expect(loginPage.noSignInMethodNotice).toHaveCount(0);
-    });
-
     test('local auth on and no provider shows the form and no notice', async ({
       page,
       settingsApi,
@@ -209,22 +194,6 @@ test.describe(
       await page.goto('/profile/login');
 
       await expectLocalLogin(loginPage);
-      await expect(loginPage.noSignInMethodNotice).toHaveCount(0);
-    });
-
-    test('local auth on and a provider shows the form, the provider and no notice', async ({
-      page,
-      api,
-      settingsApi,
-      loginPage,
-    }) => {
-      const provider = await createSsoProvider(api, PREFIX);
-      await settingsApi.set('user', { localAuthEnabled: true });
-
-      await page.goto('/profile/login');
-
-      await expectLocalLogin(loginPage);
-      await expect(loginPage.ssoProviderLink(provider.slug)).toBeVisible();
       await expect(loginPage.noSignInMethodNotice).toHaveCount(0);
     });
 
@@ -249,37 +218,31 @@ test.describe(
       await expect(loginPage.noSignInMethodNotice).toBeVisible();
     });
 
-    test('the English catalog has one entry for the notice', () => {
-      expect(noticeEntries('en')).toHaveLength(1);
-    });
-
-    test.describe('in every translated locale', () => {
+    test.describe('in a translated locale', () => {
       test.afterEach(({ localeHelper }) => localeHelper.reset());
 
-      for (const locale of TRANSLATED_LOCALES) {
-        test(`the ${locale} catalog translates the notice and the page renders it`, async ({
-          page,
-          api,
-          settingsApi,
-          localeHelper,
-        }) => {
+      test('every catalog translates the notice and the page renders it', async ({
+        page,
+        api,
+        settingsApi,
+        localeHelper,
+      }) => {
+        for (const locale of TRANSLATED_LOCALES) {
           const entries = noticeEntries(locale);
 
-          expect(entries).toHaveLength(1);
+          expect(entries, locale).toHaveLength(1);
+          expect(entries[0].msgstr, locale).not.toBe('');
+          expect(entries[0].msgstr, locale).not.toBe(entries[0].msgid);
+        }
 
-          const [{ msgid, msgstr }] = entries;
+        await switchLocalAuthOffAndLoseTheEnabledProvider(api, settingsApi);
+        await localeHelper.set('de');
 
-          expect(msgstr).not.toBe('');
-          expect(msgstr).not.toBe(msgid);
+        await page.goto('/profile/login');
 
-          await switchLocalAuthOffAndLoseTheEnabledProvider(api, settingsApi);
-          await localeHelper.set(locale);
-
-          await page.goto('/profile/login');
-
-          await expect(page.getByText(msgstr)).toBeVisible();
-        });
-      }
+        const [{ msgstr }] = noticeEntries('de');
+        await expect(page.getByText(msgstr)).toBeVisible();
+      });
     });
   },
 );

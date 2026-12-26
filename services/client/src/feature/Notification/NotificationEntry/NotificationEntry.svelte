@@ -8,7 +8,6 @@
   import Icon from '@iconify/svelte';
 
   import type { NotificationGroup } from '@slink/utils/notification';
-  import { PreviewUrl } from '@slink/utils/url';
 
   import { notificationEntry } from './NotificationEntry.theme';
 
@@ -44,21 +43,22 @@
     bind:this={target}
     onclick={() => onOpen(group)}
   >
-    <LazyImage
-      src={PreviewUrl.image(group.reference.fileName, {
-        width: 80,
-        height: 80,
-        crop: true,
-        format: 'webp',
-      })}
-      alt=""
-      containerClass={theme.thumb()}
-      class={theme.image()}
-    >
-      {#snippet placeholder()}
-        <Skeleton width="40px" height="40px" rounded="lg" />
-      {/snippet}
-    </LazyImage>
+    {#if group.reference.previewUrl}
+      <LazyImage
+        src={group.reference.previewUrl}
+        alt=""
+        containerClass={theme.thumb()}
+        class={theme.image()}
+      >
+        {#snippet placeholder()}
+          <Skeleton width="40px" height="40px" rounded="lg" />
+        {/snippet}
+      </LazyImage>
+    {:else}
+      <span class={theme.fallback()} aria-hidden="true">
+        <Icon icon="ph:image-broken" class={theme.fallbackIcon()} />
+      </span>
+    {/if}
     <span class={theme.badge()} aria-hidden="true">
       {#if group.type === 'comment'}
         <Icon icon="lucide:message-circle" class={theme.badgeIcon()} />

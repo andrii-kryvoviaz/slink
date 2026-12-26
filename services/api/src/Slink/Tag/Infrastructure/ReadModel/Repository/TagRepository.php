@@ -227,17 +227,19 @@ final class TagRepository extends AbstractRepository implements TagRepositoryInt
   }
 
   public function updateDescendantPaths(string $oldPath, string $newPath, DateTime $updatedAt, ID $userId): void {
+    $prefix = $oldPath . '/';
+
     $this->createQueryBuilder('t')
       ->update()
-      ->set('t.path', 'CONCAT(:newPrefix, SUBSTRING(t.path, :oldPrefixLen + 1))')
+      ->set('t.path', 'CONCAT(:newPrefix, SUBSTRING(t.path, :prefixLength))')
       ->set('t.updatedAt', ':updatedAt')
-      ->where('t.path LIKE :pattern')
+      ->where('SUBSTRING(t.path, 1, :prefixLength) = :prefix')
       ->andWhere('t.userId = :userId')
       ->setParameter('userId', $userId->toString())
       ->setParameter('newPrefix', $newPath)
-      ->setParameter('oldPrefixLen', strlen($oldPath))
+      ->setParameter('prefix', $prefix)
+      ->setParameter('prefixLength', mb_strlen($prefix))
       ->setParameter('updatedAt', $updatedAt)
-      ->setParameter('pattern', $oldPath . '/%')
       ->getQuery()
       ->execute();
   }

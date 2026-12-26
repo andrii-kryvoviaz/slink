@@ -16,6 +16,7 @@ use Slink\Image\Domain\ValueObject\ImageTransformationRequest;
 use Slink\Image\Domain\ValueObject\Operation\ImageOperation;
 use Slink\Settings\Application\Service\SettingsService;
 use Slink\Image\Domain\ValueObject\ImageOptions;
+use Slink\Shared\Domain\FileSystem\Checksum;
 use SplFileInfo;
 use Symfony\Component\DependencyInjection\Attribute\AsAlias;
 use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
@@ -71,7 +72,7 @@ final readonly class ImageTransformer implements ImageTransformerInterface, Imag
     return $this->imageProcessor->process($source, $operations, $format, $quality, false);
   }
 
-  public function stripExifMetadata(string $path): string {
+  public function stripExifMetadata(string $path): Checksum {
     return $this->imageFileProcessor->stripMetadata($path);
   }
 

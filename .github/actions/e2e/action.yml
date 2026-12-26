@@ -22,7 +22,7 @@ runs:
         version: 12
 
     - name: Setup Node.js
-      uses: actions/setup-node@v5
+      uses: actions/setup-node@v7
       with:
         cache: pnpm
         cache-dependency-path: services/client/pnpm-lock.yaml
@@ -39,7 +39,7 @@ runs:
       run: echo "version=$(pnpm exec playwright --version)" >> $GITHUB_OUTPUT
 
     - name: Cache Playwright browsers
-      uses: actions/cache@v5
+      uses: actions/cache@v6
       id: playwright-cache
       with:
         path: ~/.cache/ms-playwright

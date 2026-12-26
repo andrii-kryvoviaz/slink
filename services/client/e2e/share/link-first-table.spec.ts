@@ -87,7 +87,10 @@ test.describe('Link-first shares table', () => {
     const row = sharesPage.rowForImage(imageId);
     await expect(row).toHaveCount(1);
     await expect(await sharesPage.expiresCell(row)).toHaveText('Expired');
-    await expect(row).toHaveClass(/opacity-60/);
+    await expect(row.locator('td').first().locator('> *').first()).toHaveCSS(
+      'opacity',
+      '0.6',
+    );
   });
 
   test('renders a placeholder when a share never expires', async ({

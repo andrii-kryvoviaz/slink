@@ -18,9 +18,9 @@ final class ConcurrentImageTagTest extends ConcurrentRequestTestCase {
 
     $this->createUser('tag-race-owner@local.test', 'tagraceowner', self::PASSWORD);
     $this->ownerToken = $this->login('tagraceowner', self::PASSWORD);
-    $this->attachedTagId = $this->createTag('attached');
-    $this->freeTagId = $this->createTag('free');
-    $this->winnerTagId = $this->createTag('winner');
+    $this->attachedTagId = $this->createTag($this->ownerToken, 'attached');
+    $this->freeTagId = $this->createTag($this->ownerToken, 'free');
+    $this->winnerTagId = $this->createTag($this->ownerToken, 'winner');
   }
 
   /**
@@ -30,14 +30,6 @@ final class ConcurrentImageTagTest extends ConcurrentRequestTestCase {
     yield 'tag' => ['tag'];
     yield 'untag' => ['untag'];
     yield 'batch reassign' => ['reassign'];
-  }
-
-  private function createTag(string $name): string {
-    $status = $this->sendJson('POST', '/api/tags', $this->ownerToken, ['name' => $name]);
-
-    self::assertSame(201, $status, (string) $this->client->getResponse()->getContent());
-
-    return $this->extractId((string) $this->client->getResponse()->getContent());
   }
 
   private function tagPath(string $imageId, string $tagId): string {

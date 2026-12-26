@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Unit\Slink\Shared\Domain;
 
 use EventSauce\EventSourcing\AggregateRootId;
-use EventSauce\EventSourcing\EventRecorder;
 use EventSauce\EventSourcing\EventSourcedAggregate;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -16,43 +15,12 @@ use Slink\Shared\Domain\ValueObject\ID;
 final class AbstractAggregateRootTest extends TestCase {
 
   #[Test]
-  public function itCanRegisterAbstractEventSourcedAggregate(): void {
-    $aggregateRoot = new ConcreteAggregateRoot(ID::fromString('test-id'));
-    $mockAggregate = $this->createMock(AbstractEventSourcedAggregate::class);
-    $mockAggregate->expects($this->once())
-      ->method('setEventRecorder');
-
-    $aggregateRoot->testRegisterAggregate($mockAggregate);
-  }
-
-  #[Test]
   public function itCanRegisterNullAggregate(): void {
     $aggregateRoot = new ConcreteAggregateRoot(ID::fromString('test-id'));
 
     $aggregateRoot->testRegisterAggregate(null);
 
     $this->assertInstanceOf(ConcreteAggregateRoot::class, $aggregateRoot);
-  }
-
-  #[Test]
-  public function itCanRegisterRegularEventSourcedAggregate(): void {
-    $aggregateRoot = new ConcreteAggregateRoot(ID::fromString('test-id'));
-    $stubAggregate = $this->createStub(EventSourcedAggregate::class);
-
-    $aggregateRoot->testRegisterAggregate($stubAggregate);
-
-    $this->assertInstanceOf(ConcreteAggregateRoot::class, $aggregateRoot);
-  }
-
-  #[Test]
-  public function itDoesNotSetEventRecorderOnRegularAggregate(): void {
-    $aggregateRoot = new ConcreteAggregateRoot(ID::fromString('test-id'));
-    $mockAggregate = $this->createMock(EventSourcedAggregate::class);
-
-    $mockAggregate->expects($this->never())
-      ->method($this->anything());
-
-    $aggregateRoot->testRegisterAggregate($mockAggregate);
   }
 
   #[Test]
@@ -67,13 +35,16 @@ final class AbstractAggregateRootTest extends TestCase {
   }
 
   #[Test]
-  public function itSetsEventRecorderOnAbstractEventSourcedAggregate(): void {
+  public function itRecordsAndAppliesEventsOfRegisteredAggregates(): void {
     $aggregateRoot = new ConcreteAggregateRoot(ID::fromString('test-id'));
     $aggregate = new ConcreteEventSourcedAggregateForRootTest();
+    $event = new \stdClass();
 
     $aggregateRoot->testRegisterAggregate($aggregate);
+    $aggregate->record($event);
 
-    $this->assertTrue($aggregate->hasEventRecorder());
+    $this->assertSame([$event], $aggregateRoot->releaseEvents());
+    $this->assertSame([$event], $aggregate->applied);
   }
 }
 
@@ -88,14 +59,16 @@ class ConcreteAggregateRoot extends AbstractAggregateRoot {
 }
 
 class ConcreteEventSourcedAggregateForRootTest extends AbstractEventSourcedAggregate {
-  private bool $hasEventRecorder = false;
+  /**
+   * @var list<object>
+   */
+  public array $applied = [];
 
-  public function hasEventRecorder(): bool {
-    return $this->hasEventRecorder;
+  public function record(object $event): void {
+    $this->recordThat($event);
   }
 
-  public function setEventRecorder(EventRecorder $eventRecorder): void {
-    parent::setEventRecorder($eventRecorder);
-    $this->hasEventRecorder = true;
+  public function applystdClass(\stdClass $event): void {
+    $this->applied[] = $event;
   }
 }

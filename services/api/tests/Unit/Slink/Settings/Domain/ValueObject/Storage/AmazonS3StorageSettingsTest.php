@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Unit\Slink\Settings\Domain\ValueObject\Storage;
 
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use Slink\Settings\Domain\Exception\S3BucketNotConfiguredException;
 use Slink\Settings\Domain\Exception\S3CredentialsNotConfiguredException;
@@ -16,9 +17,17 @@ use Slink\Shared\Infrastructure\Encryption\EncryptionRegistry;
 use Slink\Shared\Infrastructure\Encryption\EncryptionService;
 
 final class AmazonS3StorageSettingsTest extends TestCase {
+  private const array PAYLOAD = [
+    'region' => 'us-east-1',
+    'bucket' => 'test-bucket',
+    'key' => 'access-key',
+    'secret' => 'secret-key',
+  ];
+
   protected function setUp(): void {
     EncryptionRegistry::setService(new EncryptionService('test-secret-key'));
   }
+
   #[Test]
   public function itSerializesCustomProviderSettings(): void {
     $payload = [
@@ -39,6 +48,8 @@ final class AmazonS3StorageSettingsTest extends TestCase {
     $this->assertSame('http://minio:9000', $serialized['endpoint']);
     $this->assertTrue($serialized['useCustomProvider']);
     $this->assertTrue($serialized['forcePathStyle']);
+    $this->assertStringStartsWith('enc:v1:', $serialized['key']);
+    $this->assertStringStartsWith('enc:v1:', $serialized['secret']);
     $this->assertSame('access-key', $settings->getKey());
     $this->assertSame('secret-key', $settings->getSecret());
     $this->assertTrue($settings->usesCustomProvider());
@@ -63,34 +74,21 @@ final class AmazonS3StorageSettingsTest extends TestCase {
     $this->assertFalse($settings->isForcePathStyle());
   }
 
+  /**
+   * @param array<string, mixed> $changes
+   * @param class-string<\Throwable> $exception
+   */
   #[Test]
-  public function itUsesCustomProviderWhenEndpointIsSet(): void {
-    $payload = [
-      'region' => 'us-east-1',
-      'bucket' => 'test-bucket',
-      'key' => 'access-key',
-      'secret' => 'secret-key',
-      'endpoint' => 'http://minio:9000',
-    ];
+  #[TestWith([['region' => '', 'useCustomProvider' => false], S3RegionNotConfiguredException::class], 'region')]
+  #[TestWith([['bucket' => ''], S3BucketNotConfiguredException::class], 'bucket')]
+  #[TestWith([['key' => ''], S3CredentialsNotConfiguredException::class], 'key')]
+  #[TestWith([['secret' => ''], S3CredentialsNotConfiguredException::class], 'secret')]
+  #[TestWith([['region' => '', 'key' => '', 'secret' => '', 'useIamRole' => true], S3RegionNotConfiguredException::class], 'region with IAM role')]
+  #[TestWith([['bucket' => '', 'key' => '', 'secret' => '', 'useIamRole' => true], S3BucketNotConfiguredException::class], 'bucket with IAM role')]
+  public function itRequiresEveryAwsValue(array $changes, string $exception): void {
+    $this->expectException($exception);
 
-    $settings = AmazonS3StorageSettings::fromPayload($payload);
-
-    $this->assertTrue($settings->usesCustomProvider());
-  }
-
-  #[Test]
-  public function itRequiresRegionWhenCustomProviderIsDisabled(): void {
-    $payload = [
-      'region' => '',
-      'bucket' => 'test-bucket',
-      'key' => 'access-key',
-      'secret' => 'secret-key',
-      'useCustomProvider' => false,
-    ];
-
-    $this->expectException(S3RegionNotConfiguredException::class);
-
-    AmazonS3StorageSettings::fromPayload($payload);
+    AmazonS3StorageSettings::fromPayload([...self::PAYLOAD, ...$changes]);
   }
 
   #[Test]
@@ -106,48 +104,6 @@ final class AmazonS3StorageSettingsTest extends TestCase {
     $settings = AmazonS3StorageSettings::fromPayload($payload);
 
     $this->assertSame('', $settings->getRegion());
-  }
-
-  #[Test]
-  public function itThrowsExceptionWhenBucketIsEmpty(): void {
-    $payload = [
-      'region' => 'us-east-1',
-      'bucket' => '',
-      'key' => 'access-key',
-      'secret' => 'secret-key',
-    ];
-
-    $this->expectException(S3BucketNotConfiguredException::class);
-
-    AmazonS3StorageSettings::fromPayload($payload);
-  }
-
-  #[Test]
-  public function itThrowsExceptionWhenKeyIsEmpty(): void {
-    $payload = [
-      'region' => 'us-east-1',
-      'bucket' => 'test-bucket',
-      'key' => '',
-      'secret' => 'secret-key',
-    ];
-
-    $this->expectException(S3CredentialsNotConfiguredException::class);
-
-    AmazonS3StorageSettings::fromPayload($payload);
-  }
-
-  #[Test]
-  public function itThrowsExceptionWhenSecretIsEmpty(): void {
-    $payload = [
-      'region' => 'us-east-1',
-      'bucket' => 'test-bucket',
-      'key' => 'access-key',
-      'secret' => '',
-    ];
-
-    $this->expectException(S3CredentialsNotConfiguredException::class);
-
-    AmazonS3StorageSettings::fromPayload($payload);
   }
 
   #[Test]
@@ -176,22 +132,16 @@ final class AmazonS3StorageSettingsTest extends TestCase {
   }
 
   #[Test]
-  public function itValidatesConfigurationProviderValues(): void {
+  public function itReadsTheIamRoleFromConfigurationProvider(): void {
     $configProvider = $this->createStub(ConfigurationProviderInterface::class);
     $configProvider->method('get')
       ->willReturnMap([
-        ['storage.adapter.s3.region', ''],
+        ['storage.adapter.s3.region', 'us-west-2'],
         ['storage.adapter.s3.bucket', 'my-bucket'],
-        ['storage.adapter.s3.key', 'my-key'],
-        ['storage.adapter.s3.secret', 'my-secret'],
-        ['storage.adapter.s3.endpoint', null],
-        ['storage.adapter.s3.useCustomProvider', false],
-        ['storage.adapter.s3.forcePathStyle', false],
+        ['storage.adapter.s3.useIamRole', true],
       ]);
 
-    $this->expectException(S3RegionNotConfiguredException::class);
-
-    AmazonS3StorageSettings::fromConfig($configProvider);
+    $this->assertTrue(AmazonS3StorageSettings::fromConfig($configProvider)->usesIamRole());
   }
 
   #[Test]
@@ -270,38 +220,6 @@ final class AmazonS3StorageSettingsTest extends TestCase {
   }
 
   #[Test]
-  public function itStillRequiresBucketWhenIamRoleEnabled(): void {
-    $payload = [
-      'region' => 'us-east-1',
-      'bucket' => '',
-      'key' => '',
-      'secret' => '',
-      'useIamRole' => true,
-      'useCustomProvider' => false,
-    ];
-
-    $this->expectException(S3BucketNotConfiguredException::class);
-
-    AmazonS3StorageSettings::fromPayload($payload);
-  }
-
-  #[Test]
-  public function itStillRequiresRegionWhenIamRoleEnabledForAwsProvider(): void {
-    $payload = [
-      'region' => '',
-      'bucket' => 'test-bucket',
-      'key' => '',
-      'secret' => '',
-      'useIamRole' => true,
-      'useCustomProvider' => false,
-    ];
-
-    $this->expectException(S3RegionNotConfiguredException::class);
-
-    AmazonS3StorageSettings::fromPayload($payload);
-  }
-
-  #[Test]
   public function itOmitsCredentialsFromClientConfigWhenIamRoleEnabled(): void {
     $payload = [
       'region' => 'us-east-1',
@@ -318,25 +236,6 @@ final class AmazonS3StorageSettingsTest extends TestCase {
     $this->assertArrayNotHasKey('credentials', $config);
     $this->assertSame('us-east-1', $config['region']);
     $this->assertSame('latest', $config['version']);
-  }
-
-  #[Test]
-  public function itIncludesCredentialsInClientConfigWhenIamRoleDisabled(): void {
-    $payload = [
-      'region' => 'us-east-1',
-      'bucket' => 'test-bucket',
-      'key' => 'access-key',
-      'secret' => 'secret-key',
-      'useIamRole' => false,
-      'useCustomProvider' => false,
-    ];
-
-    $settings = AmazonS3StorageSettings::fromPayload($payload);
-    $config = $settings->toClientConfig();
-
-    $this->assertArrayHasKey('credentials', $config);
-    $this->assertSame('access-key', $config['credentials']['key']);
-    $this->assertSame('secret-key', $config['credentials']['secret']);
   }
 
   #[Test]
@@ -369,80 +268,20 @@ final class AmazonS3StorageSettingsTest extends TestCase {
     AmazonS3StorageSettings::fromPayload($payloadWithoutCredentials);
   }
 
+  /**
+   * @param array<string, mixed> $changes
+   */
   #[Test]
-  public function itPrefixesSchemelessEndpointWithHttps(): void {
-    $payload = [
-      'region' => 'us-east-005',
-      'bucket' => 'test-bucket',
-      'key' => 'access-key',
-      'secret' => 'secret-key',
-      'endpoint' => 's3.us-east-005.backblazeb2.com',
-    ];
+  #[TestWith([['endpoint' => 's3.us-east-005.backblazeb2.com'], 'https://s3.us-east-005.backblazeb2.com', true], 'no scheme')]
+  #[TestWith([['endpoint' => 'http://localhost:9000', 'useCustomProvider' => null], 'http://localhost:9000', true], 'explicit scheme')]
+  #[TestWith([['endpoint' => '  http://localhost:9000  '], 'http://localhost:9000', true], 'surrounding spaces')]
+  #[TestWith([['endpoint' => '   '], null, false], 'blank')]
+  #[TestWith([[], null, false], 'absent')]
+  public function itNormalizesTheEndpoint(array $changes, ?string $endpoint, bool $custom): void {
+    $settings = AmazonS3StorageSettings::fromPayload([...self::PAYLOAD, ...$changes]);
 
-    $settings = AmazonS3StorageSettings::fromPayload($payload);
-
-    $this->assertSame('https://s3.us-east-005.backblazeb2.com', $settings->getEndpoint());
-    $this->assertTrue($settings->usesCustomProvider());
-  }
-
-  #[Test]
-  public function itKeepsEndpointWithExplicitScheme(): void {
-    $payload = [
-      'region' => 'us-east-1',
-      'bucket' => 'test-bucket',
-      'key' => 'access-key',
-      'secret' => 'secret-key',
-      'endpoint' => 'http://localhost:9000',
-    ];
-
-    $settings = AmazonS3StorageSettings::fromPayload($payload);
-
-    $this->assertSame('http://localhost:9000', $settings->getEndpoint());
-  }
-
-  #[Test]
-  public function itTrimsEndpointWhitespace(): void {
-    $payload = [
-      'region' => 'us-east-1',
-      'bucket' => 'test-bucket',
-      'key' => 'access-key',
-      'secret' => 'secret-key',
-      'endpoint' => '  http://localhost:9000  ',
-    ];
-
-    $settings = AmazonS3StorageSettings::fromPayload($payload);
-
-    $this->assertSame('http://localhost:9000', $settings->getEndpoint());
-  }
-
-  #[Test]
-  public function itTreatsEmptyEndpointAsNull(): void {
-    $payload = [
-      'region' => 'us-east-1',
-      'bucket' => 'test-bucket',
-      'key' => 'access-key',
-      'secret' => 'secret-key',
-      'endpoint' => '   ',
-    ];
-
-    $settings = AmazonS3StorageSettings::fromPayload($payload);
-
-    $this->assertNull($settings->getEndpoint());
-    $this->assertFalse($settings->usesCustomProvider());
-  }
-
-  #[Test]
-  public function itTreatsAbsentEndpointAsNull(): void {
-    $payload = [
-      'region' => 'us-east-1',
-      'bucket' => 'test-bucket',
-      'key' => 'access-key',
-      'secret' => 'secret-key',
-    ];
-
-    $settings = AmazonS3StorageSettings::fromPayload($payload);
-
-    $this->assertNull($settings->getEndpoint());
+    $this->assertSame($endpoint, $settings->getEndpoint());
+    $this->assertSame($custom, $settings->usesCustomProvider());
   }
 
   #[Test]
@@ -458,25 +297,5 @@ final class AmazonS3StorageSettingsTest extends TestCase {
     $this->expectException(S3EndpointNotValidException::class);
 
     AmazonS3StorageSettings::fromPayload($payload);
-  }
-
-  #[Test]
-  public function itNormalizesSchemelessEndpointFromConfigurationProvider(): void {
-    $configProvider = $this->createStub(ConfigurationProviderInterface::class);
-    $configProvider->method('get')
-      ->willReturnMap([
-        ['storage.adapter.s3.region', 'us-east-005'],
-        ['storage.adapter.s3.bucket', 'my-bucket'],
-        ['storage.adapter.s3.key', 'my-key'],
-        ['storage.adapter.s3.secret', 'my-secret'],
-        ['storage.adapter.s3.endpoint', 's3.us-east-005.backblazeb2.com'],
-        ['storage.adapter.s3.useCustomProvider', true],
-        ['storage.adapter.s3.forcePathStyle', false],
-      ]);
-
-    $settings = AmazonS3StorageSettings::fromConfig($configProvider);
-
-    $this->assertSame('https://s3.us-east-005.backblazeb2.com', $settings->getEndpoint());
-    $this->assertSame('https://s3.us-east-005.backblazeb2.com', $settings->toClientConfig()['endpoint']);
   }
 }

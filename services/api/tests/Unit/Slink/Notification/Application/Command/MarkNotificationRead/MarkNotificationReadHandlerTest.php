@@ -42,6 +42,7 @@ final class MarkNotificationReadHandlerTest extends TestCase {
 
     $notificationStore->expects($this->once())
       ->method('get')
+      ->with($this->callback(fn (ID $id) => $id->equals($notificationId)))
       ->willReturn($notification);
 
     $notificationStore->expects($this->once())
@@ -104,42 +105,5 @@ final class MarkNotificationReadHandlerTest extends TestCase {
       $handler($command, $notificationId->toString(), $differentUserId->toString());
     } catch (ForbiddenException) {
     }
-  }
-
-  #[Test]
-  public function itFetchesNotificationByCorrectId(): void {
-    $notificationId = ID::generate();
-    $userId = ID::generate();
-
-    $notificationStore = $this->createMock(NotificationStoreRepositoryInterface::class);
-    $notificationRepository = $this->createMock(NotificationRepositoryInterface::class);
-
-    $notification = Notification::create(
-      $notificationId,
-      $userId,
-      NotificationType::COMMENT,
-      ID::generate(),
-    );
-
-    $notificationView = $this->createStub(NotificationView::class);
-    $notificationView->method('getUserId')->willReturn($userId->toString());
-
-    $notificationRepository->expects($this->once())
-      ->method('oneById')
-      ->with($notificationId->toString())
-      ->willReturn($notificationView);
-
-    $notificationStore->expects($this->once())
-      ->method('get')
-      ->with($this->callback(fn (ID $id) => $id->equals($notificationId)))
-      ->willReturn($notification);
-
-    $notificationStore->method('store');
-
-    $handler = new MarkNotificationReadHandler($notificationStore, $notificationRepository);
-
-    $command = new MarkNotificationReadCommand();
-
-    $handler($command, $notificationId->toString(), $userId->toString());
   }
 }

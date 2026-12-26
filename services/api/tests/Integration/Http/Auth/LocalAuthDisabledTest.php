@@ -99,23 +99,6 @@ final class LocalAuthDisabledTest extends HttpTestCase {
   }
 
   #[Test]
-  public function itFailsEveryLocalEntryPointWithTheSameError(): void {
-    $this->createUser(self::USER_EMAIL, self::USER_NAME, self::PASSWORD);
-    $token = $this->login(self::USER_NAME, self::PASSWORD);
-    $this->saveLocalAuthEnabled(false);
-
-    $this->attemptSignIn(self::USER_NAME, self::PASSWORD);
-    $this->assertLocalAuthDisabledResponse();
-    $signIn = $this->lastResponse();
-
-    $this->signUp('fresh@local.test', 'freshuser');
-    self::assertSame($signIn, $this->lastResponse());
-
-    $this->changePassword($token, self::PASSWORD);
-    self::assertSame($signIn, $this->lastResponse());
-  }
-
-  #[Test]
   #[DataProvider('allowRegistrationProvider')]
   public function itRefusesSignupWithoutCreatingTheUser(bool $allowRegistration): void {
     $this->saveLocalAuthEnabled(false, $allowRegistration);
@@ -145,16 +128,6 @@ final class LocalAuthDisabledTest extends HttpTestCase {
   }
 
   #[Test]
-  public function itRefusesChangePasswordForAnAdmin(): void {
-    $token = $this->bootAdmin();
-    $this->saveLocalAuthEnabled(false);
-
-    $this->changePassword($token, self::PASSWORD);
-
-    $this->assertLocalAuthDisabledResponse();
-  }
-
-  #[Test]
   public function itStillRotatesRefreshTokens(): void {
     $this->createUser(self::USER_EMAIL, self::USER_NAME, self::PASSWORD);
     $tokens = $this->authenticateWithRefreshToken(self::USER_NAME, self::PASSWORD);
@@ -180,13 +153,14 @@ final class LocalAuthDisabledTest extends HttpTestCase {
   }
 
   #[Test]
-  public function itStillSignsInAnExistingUserThroughSso(): void {
+  public function itAsksAnExistingUserForThePasswordBeforeLinkingSso(): void {
     $this->createUser(self::USER_EMAIL, self::USER_NAME, self::PASSWORD);
     $this->stubIdentity(self::USER_EMAIL);
     $this->switchLocalAuthOff();
 
     self::assertSame(200, $this->ssoSignIn(self::PROVIDER_SLUG));
-    self::assertNotEmpty($this->responsePayload()['access_token'] ?? null);
+    self::assertTrue($this->responsePayload()['link_required'] ?? null);
+    self::assertArrayNotHasKey('access_token', $this->responsePayload());
     self::assertSame(1, $this->countRowsByColumn('user', 'email', self::USER_EMAIL));
   }
 

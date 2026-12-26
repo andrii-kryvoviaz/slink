@@ -13,26 +13,6 @@ use Symfony\Component\Validator\Validator\ValidatorInterface;
 
 final class GetImageContentQueryTest extends TestCase {
   #[Test]
-  public function itDefaultsToNullTransformsAndSignature(): void {
-    $query = new GetImageContentQuery();
-
-    $this->assertNull($query->getWidth());
-    $this->assertNull($query->getHeight());
-    $this->assertNull($query->getQuality());
-    $this->assertFalse($query->isCropped());
-    $this->assertNull($query->getFormat());
-    $this->assertNull($query->getFilter());
-    $this->assertNull($query->getTransformSignature());
-  }
-
-  #[Test]
-  public function itExposesTransformSignature(): void {
-    $query = new GetImageContentQuery(width: 100, s: 'sig');
-
-    $this->assertSame('sig', $query->getTransformSignature());
-  }
-
-  #[Test]
   public function itPreservesSignatureWhenFormatIsApplied(): void {
     $query = new GetImageContentQuery(width: 100, s: 'sig');
 
@@ -47,7 +27,6 @@ final class GetImageContentQueryTest extends TestCase {
     $query = new GetImageContentQuery(
       width: 200,
       height: 100,
-      quality: 80,
       crop: true,
       filter: 'blur',
     );
@@ -56,7 +35,6 @@ final class GetImageContentQueryTest extends TestCase {
       [
         'width' => 200,
         'height' => 100,
-        'quality' => 80,
         'crop' => true,
         'filter' => 'blur',
       ],

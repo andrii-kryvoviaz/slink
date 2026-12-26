@@ -163,21 +163,12 @@ final class CommentTest extends TestCase {
   }
 
   #[Test]
-  public function itHasCreatedAtTimestamp(): void {
-    $comment = $this->createComment();
+  public function itKeepsSpecialCharactersWhenHydratedFromItsView(): void {
+    $content = CommentContent::fromString(\str_repeat('&', 2000));
 
-    $this->assertInstanceOf(DateTime::class, $comment->getCreatedAt());
-  }
+    $restored = Comment::fromView($this->createView($content->toString()));
 
-  #[Test]
-  public function itUpdatesContentOnEdit(): void {
-    $comment = $this->createComment();
-    $originalContent = $comment->getContent()->toString();
-
-    $comment->edit(CommentContent::fromString('New content'));
-
-    $this->assertNotEquals($originalContent, $comment->getContent()->toString());
-    $this->assertEquals('New content', $comment->getContent()->toString());
+    $this->assertTrue($restored->getContent()->equals($content));
   }
 
   #[Test]
@@ -220,7 +211,7 @@ final class CommentTest extends TestCase {
 
   #[Test]
   #[Group('sc-1176')]
-  public function itTakesStoredContentWithoutEscapingItAgain(): void {
+  public function itTakesStoredContentAsItIs(): void {
     $stored = 'Tom &amp; &quot;Jerry&quot; &lt;b&gt;';
 
     $comment = Comment::fromView($this->createView($stored));
@@ -240,16 +231,16 @@ final class CommentTest extends TestCase {
 
   #[Test]
   #[Group('sc-1176')]
-  public function itStillEscapesEditsOfAHydratedComment(): void {
-    $comment = Comment::fromView($this->createView('Tom &amp; Jerry'));
+  public function itKeepsEditsOfAHydratedCommentAsTyped(): void {
+    $comment = Comment::fromView($this->createView('Tom & Jerry'));
 
     $comment->edit(CommentContent::fromString('Tom & Spike'));
 
-    $this->assertSame('Tom &amp; Spike', $comment->getContent()->toString());
+    $this->assertSame('Tom & Spike', $comment->getContent()->toString());
     $events = $comment->releaseEvents();
     $this->assertCount(1, $events);
     $this->assertInstanceOf(CommentWasEdited::class, $events[0]);
-    $this->assertSame('Tom &amp; Spike', $events[0]->content->toString());
+    $this->assertSame('Tom & Spike', $events[0]->content->toString());
   }
 
   #[Test]

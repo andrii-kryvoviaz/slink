@@ -6,18 +6,19 @@ namespace Slink\User\Application\Command\SignIn;
 
 use Slink\Shared\Application\Command\CommandHandlerInterface;
 use Slink\Shared\Domain\Exception\Date\DateTimeException;
-use Slink\User\Domain\Contracts\AuthProviderInterface;
+use Slink\User\Application\Service\Session;
 use Slink\User\Domain\Exception\InvalidCredentialsException;
+use Slink\User\Domain\Repository\UserRepositoryInterface;
 use Slink\User\Domain\Repository\UserStoreRepositoryInterface;
-use Slink\User\Domain\ValueObject\Auth\HashedRefreshToken;
 use Slink\User\Domain\ValueObject\Auth\TokenPair;
 use Slink\User\Domain\ValueObject\Email;
 use Slink\User\Domain\ValueObject\Username;
 
 final readonly class SignInHandler implements CommandHandlerInterface {
   public function __construct(
+    private UserRepositoryInterface $userRepository,
     private UserStoreRepositoryInterface $userStore,
-    private AuthProviderInterface $authenticationProvider,
+    private Session $session,
   ) {
   }
   
@@ -26,6 +27,12 @@ final readonly class SignInHandler implements CommandHandlerInterface {
    */
   public function __invoke(SignInCommand $command): TokenPair {
     $username = Email::fromStringOrNull($command->getUsername()) ?? Username::fromString($command->getUsername());
+    $password = $this->userRepository->findPassword($username);
+    
+    if($password === null || !$password->match($command->getPassword())) {
+      throw new InvalidCredentialsException();
+    }
+    
     $user = $this->userStore->getByUsername($username);
     
     if($user === null) {
@@ -36,13 +43,8 @@ final readonly class SignInHandler implements CommandHandlerInterface {
       throw new InvalidCredentialsException();
     }
     
-    $user->signIn($command->getPassword());
+    $user->signIn($password);
     
-    $tokenPair = $this->authenticationProvider->generateTokenPair($user);
-    $user->refreshToken->issue(HashedRefreshToken::encode($tokenPair->getRefreshToken()));
-
-    $this->userStore->store($user);
-    
-    return $tokenPair;
+    return $this->session->open($user);
   }
 }

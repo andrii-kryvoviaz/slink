@@ -86,7 +86,7 @@ final class UserStoreUpgradeTest extends HttpTestCase {
 
     self::assertSame(self::MEMBER_EMAIL, $this->emailOf($user));
     self::assertSame(self::MEMBER_USERNAME, $user->getUsername()?->toString());
-    self::assertSame('Ann &amp; Bob', $user->getDisplayName()->toString());
+    self::assertSame('Ann & Bob', $user->getDisplayName()->toString());
     self::assertSame(UserStatus::Active, $user->getStatus());
     self::assertSame(['ROLE_ADMIN', 'ROLE_USER'], $this->sortedRolesOf($user));
     self::assertSame(['acme:subject-upgrade'], $this->subjectsOf($user));

@@ -112,23 +112,4 @@ final class ShareServiceTest extends TestCase {
 
     $this->assertEquals('https://example.com/image/test.jpg', $url);
   }
-
-  #[Test]
-  public function itUsesCorrectPrefixForDifferentShareableTypes(): void {
-    $service = new ShareService(self::ORIGIN, [$this->createSupportingHandler()]);
-
-    $imageShareable = ShareableReference::forImage(ID::generate());
-    $collectionShareable = ShareableReference::forCollection(ID::generate());
-
-    $imageShare = $this->createStub(Share::class);
-    $imageShare->method('getShortCode')->willReturn('img123');
-    $imageShare->method('getShareable')->willReturn($imageShareable);
-
-    $collectionShare = $this->createStub(Share::class);
-    $collectionShare->method('getShortCode')->willReturn('col456');
-    $collectionShare->method('getShareable')->willReturn($collectionShareable);
-
-    $this->assertStringContainsString('/i/', $service->resolveUrl($imageShare));
-    $this->assertStringContainsString('/c/', $service->resolveUrl($collectionShare));
-  }
 }

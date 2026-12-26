@@ -1,11 +1,10 @@
-import type { Browser, BrowserContext, Locator, Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 
-import { expect, test } from '../fixtures/auth.fixture';
+import { type SignIn, expect, test } from '../fixtures/auth.fixture';
 import { Locale } from '../helpers/Locale';
 import { type Account, unique } from '../helpers/accounts';
 import { ApiClient } from '../helpers/api';
 import { provisionUser } from '../helpers/provisioning';
-import { signInContext } from '../helpers/session';
 import { beforeMount, inert, live } from '../helpers/ssr';
 import { ExplorePage } from '../pages/ExplorePage';
 import { NotificationsPage } from '../pages/NotificationsPage';
@@ -73,28 +72,21 @@ async function seedTimeline(): Promise<Timeline> {
 }
 
 async function withTimelinePage(
-  browser: Browser,
+  signIn: SignIn,
   owner: Account,
   run: (notificationsPage: NotificationsPage, page: Page) => Promise<void>,
   pending?: (timeline: NotificationsPage) => Promise<void>,
 ) {
-  let context: BrowserContext | undefined;
-
-  try {
-    context = await signInContext(browser, owner);
-    const page = await context.newPage();
-    const notificationsPage = new NotificationsPage(page);
-    if (pending) {
-      await beforeMount(page, NotificationsPage.URL, () =>
-        pending(notificationsPage),
-      );
-    } else {
-      await notificationsPage.goto();
-    }
-    await run(notificationsPage, page);
-  } finally {
-    await context?.close();
+  const page = await signIn(owner);
+  const notificationsPage = new NotificationsPage(page);
+  if (pending) {
+    await beforeMount(page, NotificationsPage.URL, () =>
+      pending(notificationsPage),
+    );
+  } else {
+    await notificationsPage.goto();
   }
+  await run(notificationsPage, page);
 }
 
 async function visibleReplies(entry: Locator): Promise<ReplyLabel[]> {
@@ -132,14 +124,14 @@ test.describe('Notifications timeline', () => {
   });
 
   test('groups bookmarks, replies and comments into timeline entries', async ({
-    browser,
+    signIn,
   }) => {
     const { owner, firstReader, secondReader, thirdReader } = shared;
     const readers = [firstReader, secondReader, thirdReader]
       .map((reader) => reader.username)
       .join('|');
 
-    await withTimelinePage(browser, owner, async (notificationsPage) => {
+    await withTimelinePage(signIn, owner, async (notificationsPage) => {
       await expect(notificationsPage.heading).toBeVisible();
       await expect(notificationsPage.unreadSubtitle).toHaveText('6 unread');
       await expect(notificationsPage.markAllReadButton).toBeVisible();
@@ -195,7 +187,7 @@ test.describe('Notifications timeline', () => {
   });
 
   test('completes the bookmark sentence and lists every bookmarker in the actor card', async ({
-    browser,
+    signIn,
   }) => {
     const { owner, firstReader, secondReader, thirdReader } = shared;
     const usernames = [firstReader, secondReader, thirdReader].map(
@@ -206,7 +198,7 @@ test.describe('Notifications timeline', () => {
       `^(${readers}), (${readers}) and 1 other bookmarked$`,
     );
 
-    await withTimelinePage(browser, owner, async (notificationsPage, page) => {
+    await withTimelinePage(signIn, owner, async (notificationsPage, page) => {
       const bookmarkEntry = notificationsPage.entryByText(/bookmarked/);
       const seeAll = notificationsPage.seeAllButton(bookmarkEntry);
       const card = notificationsPage.actorCard;
@@ -243,7 +235,7 @@ test.describe('Notifications timeline', () => {
   });
 
   test('opens the bookmark actor card on hover and from the keyboard', async ({
-    browser,
+    signIn,
   }) => {
     const { owner } = shared;
     const trigger = (timeline: NotificationsPage) =>
@@ -255,7 +247,7 @@ test.describe('Notifications timeline', () => {
         .filter({ hasText: /\S/ });
 
     await withTimelinePage(
-      browser,
+      signIn,
       owner,
       async (notificationsPage, page) => {
         const seeAll = trigger(notificationsPage);
@@ -299,7 +291,7 @@ test.describe('Notifications timeline', () => {
     );
   });
 
-  test('shows no actor toggle for a single bookmarker', async ({ browser }) => {
+  test('shows no actor toggle for a single bookmarker', async ({ signIn }) => {
     const owner = unique('notif-owner');
     const reader = unique('notif-reader');
     const ownerApi = await provisionUser(owner);
@@ -308,7 +300,7 @@ test.describe('Notifications timeline', () => {
     const imageId = await ownerApi.content.uploadImage({ isPublic: true });
     await readerApi.content.bookmarkImage(imageId);
 
-    await withTimelinePage(browser, owner, async (notificationsPage) => {
+    await withTimelinePage(signIn, owner, async (notificationsPage) => {
       const bookmarkEntry = notificationsPage.entryByText(/bookmarked/);
 
       await expect(bookmarkEntry).toBeVisible();
@@ -318,14 +310,12 @@ test.describe('Notifications timeline', () => {
     });
   });
 
-  test('toggles the reply disclosure from the keyboard', async ({
-    browser,
-  }) => {
+  test('toggles the reply disclosure from the keyboard', async ({ signIn }) => {
     const { owner } = shared;
     const entry = (timeline: NotificationsPage) =>
       timeline.entryByText('replied to your comment');
     await withTimelinePage(
-      browser,
+      signIn,
       owner,
       async (timeline) => {
         const toggle = timeline.threadToggle(entry(timeline));
@@ -352,7 +342,7 @@ test.describe('Notifications timeline', () => {
   });
 
   test('shows each comment time once across the entry and its thread rows', async ({
-    browser,
+    signIn,
   }) => {
     const { owner, firstReader, secondReader } = shared;
     const replyAuthors: Record<ReplyLabel, Account> = {
@@ -360,7 +350,7 @@ test.describe('Notifications timeline', () => {
       'second reply': secondReader,
     };
 
-    await withTimelinePage(browser, owner, async (notificationsPage) => {
+    await withTimelinePage(signIn, owner, async (notificationsPage) => {
       const commentEntry = notificationsPage.entryByText(/\bcommented\b/);
       await expect(
         notificationsPage
@@ -405,7 +395,7 @@ test.describe('Notifications timeline', () => {
   });
 
   test('labels the comment disclosure by its earlier comments', async ({
-    browser,
+    signIn,
   }) => {
     const owner = unique('notif-owner');
     const reader = unique('notif-reader');
@@ -417,7 +407,7 @@ test.describe('Notifications timeline', () => {
     await readerApi.content.createComment(imageId, 'second comment');
     await readerApi.content.createComment(imageId, 'third comment');
 
-    await withTimelinePage(browser, owner, async (notificationsPage) => {
+    await withTimelinePage(signIn, owner, async (notificationsPage) => {
       const commentEntry = notificationsPage.entryByText(/\bcommented\b/);
       const toggle = notificationsPage.commentThreadToggle(commentEntry);
 
@@ -435,7 +425,7 @@ test.describe('Notifications timeline', () => {
   });
 
   test('hides the repeated author name in a single-author thread', async ({
-    browser,
+    signIn,
   }) => {
     const owner = unique('notif-owner');
     const reader = unique('notif-reader');
@@ -454,7 +444,7 @@ test.describe('Notifications timeline', () => {
       ),
     };
 
-    await withTimelinePage(browser, owner, async (notificationsPage, page) => {
+    await withTimelinePage(signIn, owner, async (notificationsPage, page) => {
       const entry = notificationsPage.entryByText(/\bcommented\b/);
       const row = notificationsPage.threadRow(entry, reader.username);
 
@@ -489,11 +479,11 @@ test.describe('Notifications timeline', () => {
   });
 
   test('marks a single entry read without leaving the page', async ({
-    browser,
+    signIn,
   }) => {
     const { owner } = await seedTimeline();
 
-    await withTimelinePage(browser, owner, async (notificationsPage, page) => {
+    await withTimelinePage(signIn, owner, async (notificationsPage, page) => {
       await expect(notificationsPage.unreadSubtitle).toHaveText('6 unread');
 
       const bookmarkEntry = notificationsPage.entryByText(/bookmarked/);
@@ -516,11 +506,11 @@ test.describe('Notifications timeline', () => {
   });
 
   test('keeps focus inside the entry when marking it read by keyboard', async ({
-    browser,
+    signIn,
   }) => {
     const { owner } = await seedTimeline();
 
-    await withTimelinePage(browser, owner, async (notificationsPage) => {
+    await withTimelinePage(signIn, owner, async (notificationsPage) => {
       const bookmarkEntry = notificationsPage.entryByText(/bookmarked/);
       const markRead = notificationsPage.markReadButton(bookmarkEntry);
 
@@ -537,56 +527,40 @@ test.describe('Notifications timeline', () => {
   });
 
   test('keeps the unread count accurate when it arrives between grouped reads', async ({
-    browser,
+    hold,
+    signIn,
   }) => {
     const { owner } = await seedTimeline();
-    await using context = await signInContext(browser, owner);
-    const page = await context.newPage();
+    const page = await signIn(owner);
     const timeline = new NotificationsPage(page);
     const count = '**/api/notifications/unread-count';
     const read = '**/api/notifications/*/read';
-    const first = Promise.withResolvers<void>();
-    const remaining = Promise.withResolvers<void>();
     const mark = timeline.markReadButton(timeline.entryByText(/bookmarked/));
 
-    await page.route(
-      count,
-      async (route) => {
-        await first.promise;
-        await route.continue();
-      },
-      { times: 1 },
-    );
-    await page.route(read, async (route) => {
-      await remaining.promise;
-      await route.continue();
-    });
+    const first = await hold(count, 'GET', { page });
+    const remaining = await hold(read, 'POST', { page, every: true });
     await page.route(read, (route) => route.continue(), { times: 1 });
 
-    try {
-      await Promise.all([page.waitForRequest(count), timeline.goto()]);
-      await expect(mark).toBeEnabled();
-      const [written] = await Promise.all([
-        page.waitForResponse(read),
-        mark.press('Enter'),
-      ]);
-      expect(written.ok()).toBe(true);
-      const partial = page.waitForResponse(count);
-      first.resolve();
-      expect(await (await partial).json()).toMatchObject({ count: 5 });
-    } finally {
-      first.resolve();
-      remaining.resolve();
-    }
+    await Promise.all([page.waitForRequest(count), timeline.goto()]);
+    await expect(mark).toBeEnabled();
+    const [written] = await Promise.all([
+      page.waitForResponse(read),
+      mark.press('Enter'),
+    ]);
+    expect(written.ok()).toBe(true);
+    const partial = page.waitForResponse(count);
+    first.release();
+    expect(await (await partial).json()).toMatchObject({ count: 5 });
+    remaining.release();
 
     await expect(mark).toHaveCount(0);
     await expect(timeline.unreadSubtitle).toHaveText('3 unread');
   });
 
-  test('marks every entry read at once', async ({ browser }) => {
+  test('marks every entry read at once', async ({ signIn }) => {
     const { owner } = await seedTimeline();
 
-    await withTimelinePage(browser, owner, async (notificationsPage) => {
+    await withTimelinePage(signIn, owner, async (notificationsPage) => {
       await expect(notificationsPage.unreadSubtitle).toHaveText('6 unread');
 
       await notificationsPage.markAllReadButton.click();
@@ -605,11 +579,11 @@ test.describe('Notifications timeline', () => {
   });
 
   test('opens the explore viewer at the comment from an entry', async ({
-    browser,
+    signIn,
   }) => {
     const { owner, imageId, plainCommentId } = await seedTimeline();
 
-    await withTimelinePage(browser, owner, async (notificationsPage, page) => {
+    await withTimelinePage(signIn, owner, async (notificationsPage, page) => {
       const commentEntry = notificationsPage.entryByText(/\bcommented\b/);
 
       await notificationsPage.openPostButton(commentEntry).click();
@@ -622,7 +596,7 @@ test.describe('Notifications timeline', () => {
   });
 
   test('opens the explore viewer at a reply from its thread row', async ({
-    browser,
+    signIn,
   }) => {
     const { owner, firstReader, secondReader, imageId, replyIds } =
       await seedTimeline();
@@ -631,7 +605,7 @@ test.describe('Notifications timeline', () => {
       'second reply': secondReader,
     };
 
-    await withTimelinePage(browser, owner, async (notificationsPage, page) => {
+    await withTimelinePage(signIn, owner, async (notificationsPage, page) => {
       const replyEntry = notificationsPage.entryByText(
         'replied to your comment',
       );
@@ -654,7 +628,7 @@ test.describe('Notifications timeline', () => {
   });
 
   test('routes thread row clicks to the comment and hashtag clicks to search', async ({
-    browser,
+    signIn,
   }) => {
     const owner = unique('notif-owner');
     const reader = unique('notif-reader');
@@ -673,7 +647,7 @@ test.describe('Notifications timeline', () => {
       `nice catch #${hashtag} indeed`,
     );
 
-    await withTimelinePage(browser, owner, async (notificationsPage, page) => {
+    await withTimelinePage(signIn, owner, async (notificationsPage, page) => {
       const replyEntry = notificationsPage.entryByText(
         'replied to your comment',
       );
@@ -702,7 +676,7 @@ test.describe('Notifications timeline', () => {
   });
 
   test('wraps long author names at phone width without overflow', async ({
-    browser,
+    signIn,
   }) => {
     const owner = unique('notif-owner');
     const otherCommenter = unique('notif-other');
@@ -720,7 +694,7 @@ test.describe('Notifications timeline', () => {
       'this comment keeps going long enough to wrap across several lines on a phone #e2ewrap and then ends',
     );
 
-    await withTimelinePage(browser, owner, async (notificationsPage, page) => {
+    await withTimelinePage(signIn, owner, async (notificationsPage, page) => {
       await page.setViewportSize({ width: 390, height: 844 });
 
       const entry = notificationsPage.entryByText(/\bcommented\b/);
@@ -814,11 +788,11 @@ test.describe('Notifications relative times', () => {
   });
 
   test('shows today times relative to now and advances them every minute', async ({
-    browser,
+    signIn,
   }) => {
     const { owner } = shared;
 
-    await withTimelinePage(browser, owner, async (notificationsPage, page) => {
+    await withTimelinePage(signIn, owner, async (notificationsPage, page) => {
       await pinClock(notificationsPage, page, sameMoment);
 
       let navigations = 0;
@@ -846,10 +820,10 @@ test.describe('Notifications relative times', () => {
     });
   });
 
-  test('advances thread row times with the entry time', async ({ browser }) => {
+  test('advances thread row times with the entry time', async ({ signIn }) => {
     const { owner } = shared;
 
-    await withTimelinePage(browser, owner, async (notificationsPage, page) => {
+    await withTimelinePage(signIn, owner, async (notificationsPage, page) => {
       await pinClock(notificationsPage, page, sameMoment);
 
       const replyEntry = notificationsPage.entryByText(
@@ -871,9 +845,9 @@ test.describe('Notifications relative times', () => {
   });
 
   test('moves today’s group to yesterday at local midnight without a reload', async ({
-    browser,
+    signIn,
   }) => {
-    await withTimelinePage(browser, shared.owner, async (timeline, page) => {
+    await withTimelinePage(signIn, shared.owner, async (timeline, page) => {
       await pinClock(timeline, page, (created) => {
         const hour = new Date(created);
         hour.setUTCMinutes(0, 0, 0);
@@ -893,10 +867,10 @@ test.describe('Notifications relative times', () => {
     });
   });
 
-  test('keeps the clock time for yesterday', async ({ browser }) => {
+  test('keeps the clock time for yesterday', async ({ signIn }) => {
     const { owner } = shared;
 
-    await withTimelinePage(browser, owner, async (notificationsPage, page) => {
+    await withTimelinePage(signIn, owner, async (notificationsPage, page) => {
       await pinClock(notificationsPage, page, daysLater(1));
 
       const time = notificationsPage.visibleTimes(
@@ -908,32 +882,35 @@ test.describe('Notifications relative times', () => {
     });
   });
 
-  test('keeps the short date for older days', async ({ browser }) => {
+  test('keeps the short date for older days', async ({ signIn }) => {
     const { owner } = shared;
 
-    await withTimelinePage(browser, owner, async (notificationsPage, page) => {
+    await withTimelinePage(signIn, owner, async (notificationsPage, page) => {
       await pinClock(notificationsPage, page, daysLater(8));
 
       const time = notificationsPage.visibleTimes(
         notificationsPage.entryByText(/\bcommented\b/),
       );
 
-      await expect(time).toHaveText(/\S/);
-      for (const format of [NOW, MINUTES, HOURS, CLOCK]) {
-        await expect(time).not.toHaveText(format);
-      }
+      const date = await time.evaluate((element: HTMLTimeElement) =>
+        new Date(element.dateTime).toLocaleDateString('en', {
+          month: 'short',
+          day: 'numeric',
+        }),
+      );
+      await expect(time).toHaveText(new RegExp(`^${date}(, \\d{4})?$`));
       await expect(time).toHaveAttribute('title', FULL_DATE_TIME);
     });
   });
 
-  test('localises today times for uk', async ({ browser }) => {
+  test('localises today times for uk', async ({ signIn }) => {
     const { owner } = await seedTimeline();
     const ownerApi = await ApiClient.createForUser(
       owner.username,
       owner.password,
     );
 
-    await withTimelinePage(browser, owner, async (notificationsPage, page) => {
+    await withTimelinePage(signIn, owner, async (notificationsPage, page) => {
       await new Locale(page, ownerApi).set('uk');
       await pinClock(notificationsPage, page, sameMoment);
 
@@ -951,11 +928,11 @@ test.describe('Notifications relative times', () => {
   });
 
   test('keeps a single entry time while the bookmark actor card is open', async ({
-    browser,
+    signIn,
   }) => {
     const { owner } = shared;
 
-    await withTimelinePage(browser, owner, async (notificationsPage, page) => {
+    await withTimelinePage(signIn, owner, async (notificationsPage, page) => {
       await pinClock(notificationsPage, page, sameMoment);
 
       let navigations = 0;
@@ -1014,9 +991,7 @@ function quoteLine(entry: Locator): Locator {
 }
 
 test.describe('Notifications parent comment quote', () => {
-  test('quotes the parent comment above a reply thread', async ({
-    browser,
-  }) => {
+  test('quotes the parent comment above a reply thread', async ({ signIn }) => {
     const { owner, imageId, parentId, parent } = await seedQuotedReply();
     const secondReader = unique('notif-second');
     const commenter = unique('notif-commenter');
@@ -1029,7 +1004,7 @@ test.describe('Notifications parent comment quote', () => {
     );
     await commenterApi.content.createComment(imageId, 'a plain comment');
 
-    await withTimelinePage(browser, owner, async (notificationsPage, page) => {
+    await withTimelinePage(signIn, owner, async (notificationsPage, page) => {
       const replyEntry = notificationsPage.entryByText(
         'replied to your comment',
       );
@@ -1078,12 +1053,12 @@ test.describe('Notifications parent comment quote', () => {
   });
 
   test('drops the quote once the parent comment is deleted', async ({
-    browser,
+    signIn,
   }) => {
     const { owner, ownerApi, parentId } = await seedQuotedReply();
     await ownerApi.content.deleteComment(parentId);
 
-    await withTimelinePage(browser, owner, async (notificationsPage) => {
+    await withTimelinePage(signIn, owner, async (notificationsPage) => {
       const replyEntry = notificationsPage.entryByText(
         'replied to your comment',
       );
@@ -1100,7 +1075,7 @@ test.describe('Notifications parent comment quote', () => {
   });
 
   test('quotes nothing when replies answer different parents', async ({
-    browser,
+    signIn,
   }) => {
     const owner = unique('notif-owner');
     const firstReader = unique('notif-first');
@@ -1117,7 +1092,7 @@ test.describe('Notifications parent comment quote', () => {
     await firstReaderApi.content.createReply(imageId, parentAId, 'reply a');
     await secondReaderApi.content.createReply(imageId, parentBId, 'reply b');
 
-    await withTimelinePage(browser, owner, async (notificationsPage) => {
+    await withTimelinePage(signIn, owner, async (notificationsPage) => {
       const replyEntry = notificationsPage.entryByText(
         'replied to your comment',
       );
@@ -1129,10 +1104,10 @@ test.describe('Notifications parent comment quote', () => {
     });
   });
 
-  test('translates the quote label for uk', async ({ browser }) => {
+  test('translates the quote label for uk', async ({ signIn }) => {
     const { owner, ownerApi, parent } = await seedQuotedReply();
 
-    await withTimelinePage(browser, owner, async (notificationsPage, page) => {
+    await withTimelinePage(signIn, owner, async (notificationsPage, page) => {
       await new Locale(page, ownerApi).set('uk');
       await notificationsPage.goto();
 
@@ -1144,6 +1119,90 @@ test.describe('Notifications parent comment quote', () => {
       await expect(page.getByRole('main').getByText(QUOTE_LABEL)).toHaveCount(
         0,
       );
+    });
+  });
+});
+
+interface RepliedComment {
+  owner: Account;
+  ownerApi: ApiClient;
+  commenter: Account;
+  imageId: string;
+}
+
+async function seedRepliedComment(): Promise<RepliedComment> {
+  const owner = unique('notif-owner');
+  const commenter = unique('notif-commenter');
+  const ownerApi = await provisionUser(owner);
+  const commenterApi = await provisionUser(commenter);
+
+  const imageId = await ownerApi.content.uploadImage({ isPublic: true });
+  const commentId = await commenterApi.content.createComment(
+    imageId,
+    'a plain comment',
+  );
+  await ownerApi.content.createReply(imageId, commentId, 'owner reply');
+
+  return { owner, ownerApi, commenter, imageId };
+}
+
+async function expectLoadedThumbnail(
+  notificationsPage: NotificationsPage,
+  entry: Locator,
+) {
+  const thumbnail = notificationsPage.thumbnail(entry);
+
+  await expect(thumbnail).toBeVisible();
+  await expect
+    .poll(() => thumbnail.evaluate((img: HTMLImageElement) => img.naturalWidth))
+    .toBeGreaterThan(0);
+  await expect(notificationsPage.thumbnailSkeleton(entry)).toHaveCount(0);
+}
+
+test.describe('Notifications thumbnail', () => {
+  test("loads the owner's public image for a commenter who got a reply", async ({
+    signIn,
+  }) => {
+    const { commenter } = await seedRepliedComment();
+
+    await withTimelinePage(signIn, commenter, async (notificationsPage) => {
+      const replyEntry = notificationsPage.entryByText(
+        'replied to your comment',
+      );
+
+      await expect(replyEntry).toHaveCount(1);
+      await expectLoadedThumbnail(notificationsPage, replyEntry);
+    });
+  });
+
+  test('loads the image for its owner on a comment', async ({ signIn }) => {
+    const { owner } = await seedRepliedComment();
+
+    await withTimelinePage(signIn, owner, async (notificationsPage) => {
+      const commentEntry = notificationsPage.entryByText(/\bcommented\b/);
+
+      await expect(commentEntry).toHaveCount(1);
+      await expectLoadedThumbnail(notificationsPage, commentEntry);
+    });
+  });
+
+  test('shows a static icon to the commenter once the image is non-public', async ({
+    signIn,
+  }) => {
+    const { ownerApi, commenter, imageId } = await seedRepliedComment();
+    await ownerApi.content.setMediaVisibility([imageId], false);
+
+    await withTimelinePage(signIn, commenter, async (notificationsPage) => {
+      const replyEntry = notificationsPage.entryByText(
+        'replied to your comment',
+      );
+
+      await expect(notificationsPage.openPostButton(replyEntry)).toBeVisible();
+      await expect.soft(notificationsPage.thumbnail(replyEntry)).toHaveCount(0);
+      await expect
+        .soft(notificationsPage.thumbnailSkeleton(replyEntry))
+        .toHaveCount(0);
+      await expect(notificationsPage.thumbnailIcons(replyEntry)).toHaveCount(2);
     });
   });
 });

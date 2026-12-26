@@ -5,50 +5,54 @@ declare(strict_types=1);
 namespace Unit\Slink\User\Application\Command\MoveOAuthProvider;
 
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use Slink\Shared\Domain\ValueObject\ID;
 use Slink\User\Application\Command\MoveOAuthProvider\MoveOAuthProviderCommand;
 use Slink\User\Application\Command\MoveOAuthProvider\MoveOAuthProviderHandler;
+use Slink\User\Domain\Enum\ApprovalPolicy;
+use Slink\User\Domain\Enum\RegistrationPolicy;
 use Slink\User\Domain\Exception\OAuthProviderNotFoundException;
 use Slink\User\Domain\OAuthProvider;
 use Slink\User\Domain\Repository\OAuthProviderRepositoryInterface;
 use Slink\User\Domain\Repository\OAuthProviderStoreRepositoryInterface;
+use Slink\User\Domain\ValueObject\OAuth\ClientId;
+use Slink\User\Domain\ValueObject\OAuth\ClientSecret;
+use Slink\User\Domain\ValueObject\OAuth\DiscoveryUrl;
+use Slink\User\Domain\ValueObject\OAuth\OAuthScopes;
+use Slink\User\Domain\ValueObject\OAuth\OAuthType;
+use Slink\User\Domain\ValueObject\OAuth\ProviderName;
+use Slink\User\Domain\ValueObject\OAuth\ProviderSlug;
 use Slink\User\Infrastructure\ReadModel\View\OAuthProviderView;
 
 final class MoveOAuthProviderHandlerTest extends TestCase {
 
+  /**
+   * @param array<int, float> $expected
+   */
   #[Test]
-  public function itMovesProviderToEarlierPosition(): void {
-    $ids = $this->generateIds(4);
-    $providers = $this->createOrderedProviders($ids);
+  #[TestWith([4, 2, 0, [2 => 0.0, 0 => 1.0, 1 => 2.0]], 'earlier')]
+  #[TestWith([4, 0, 2, [1 => 0.0, 2 => 1.0, 0 => 2.0]], 'later')]
+  #[TestWith([3, 0, 99, [1 => 0.0, 2 => 1.0, 0 => 2.0]], 'beyond the end')]
+  public function itReordersProvidersWithoutTouchingOtherFields(int $count, int $moved, int $position, array $expected): void {
+    $ids = $this->generateIds($count);
+    $stored = [];
 
-    $repository = $this->createRepository($providers);
-    $providerStore = $this->createProviderStore([
-      $ids[2] => 0.0,
-      $ids[0] => 1.0,
-      $ids[1] => 2.0,
-    ]);
+    $providerStore = $this->createStub(OAuthProviderStoreRepositoryInterface::class);
+    $providerStore->method('get')->willReturnCallback($this->createProvider(...));
+    $providerStore->method('store')->willReturnCallback(function (OAuthProvider $provider) use (&$stored, $ids): void {
+      foreach ($provider->releaseEvents() as $event) {
+        $index = \array_search($provider->aggregateRootId()->toString(), $ids, true);
+        $changes = \array_filter(\get_object_vars($event), static fn (mixed $value): bool => $value !== null);
+        $stored[$index] = \array_diff_key($changes, ['id' => true]);
+      }
+    });
 
-    $handler = new MoveOAuthProviderHandler($providerStore, $repository);
+    $handler = new MoveOAuthProviderHandler($providerStore, $this->createRepository($this->createOrderedProviders($ids)));
 
-    $handler(new MoveOAuthProviderCommand($ids[2], 0));
-  }
+    $handler(new MoveOAuthProviderCommand($ids[$moved], $position));
 
-  #[Test]
-  public function itMovesProviderToLaterPosition(): void {
-    $ids = $this->generateIds(4);
-    $providers = $this->createOrderedProviders($ids);
-
-    $repository = $this->createRepository($providers);
-    $providerStore = $this->createProviderStore([
-      $ids[1] => 0.0,
-      $ids[2] => 1.0,
-      $ids[0] => 2.0,
-    ]);
-
-    $handler = new MoveOAuthProviderHandler($providerStore, $repository);
-
-    $handler(new MoveOAuthProviderCommand($ids[0], 2));
+    $this->assertSame(\array_map(static fn (float $sortOrder): array => ['sortOrder' => $sortOrder], $expected), $stored);
   }
 
   #[Test]
@@ -65,23 +69,6 @@ final class MoveOAuthProviderHandlerTest extends TestCase {
     $handler = new MoveOAuthProviderHandler($providerStore, $repository);
 
     $handler(new MoveOAuthProviderCommand($ids[1], 1));
-  }
-
-  #[Test]
-  public function itClampsPositionBeyondEndToLast(): void {
-    $ids = $this->generateIds(3);
-    $providers = $this->createOrderedProviders($ids);
-
-    $repository = $this->createRepository($providers);
-    $providerStore = $this->createProviderStore([
-      $ids[1] => 0.0,
-      $ids[2] => 1.0,
-      $ids[0] => 2.0,
-    ]);
-
-    $handler = new MoveOAuthProviderHandler($providerStore, $repository);
-
-    $handler(new MoveOAuthProviderCommand($ids[0], 99));
   }
 
   #[Test]
@@ -135,27 +122,22 @@ final class MoveOAuthProviderHandlerTest extends TestCase {
     return $repository;
   }
 
-  /**
-   * @param array<string, float> $expectedSortOrders
-   */
-  private function createProviderStore(array $expectedSortOrders): OAuthProviderStoreRepositoryInterface {
-    $aggregates = [];
+  private function createProvider(ID $id): OAuthProvider {
+    $provider = OAuthProvider::create(
+      id: $id,
+      name: ProviderName::fromString('Google'),
+      slug: ProviderSlug::fromString('google'),
+      type: OAuthType::fromString('oidc'),
+      clientId: ClientId::fromString('client-id'),
+      clientSecret: ClientSecret::fromString('client-secret'),
+      discoveryUrl: DiscoveryUrl::fromString('https://accounts.google.com/.well-known/openid-configuration'),
+      scopes: OAuthScopes::fromString('openid'),
+      registrationPolicy: RegistrationPolicy::Inherit,
+      approvalPolicy: ApprovalPolicy::Inherit,
+      enabled: true,
+    );
+    $provider->releaseEvents();
 
-    foreach ($expectedSortOrders as $id => $sortOrder) {
-      $aggregate = $this->createMock(OAuthProvider::class);
-      $aggregate->expects($this->once())
-        ->method('update')
-        ->with(null, null, null, null, null, null, null, null, null, null, $sortOrder);
-      $aggregates[$id] = $aggregate;
-    }
-
-    $providerStore = $this->createMock(OAuthProviderStoreRepositoryInterface::class);
-    $providerStore->expects($this->exactly(count($expectedSortOrders)))
-      ->method('get')
-      ->willReturnCallback(fn(ID $id) => $aggregates[$id->toString()] ?? $this->fail('Unexpected ID: ' . $id->toString()));
-    $providerStore->expects($this->exactly(count($expectedSortOrders)))
-      ->method('store');
-
-    return $providerStore;
+    return $provider;
   }
 }

@@ -1,8 +1,6 @@
 import type { Account } from '../../accounts';
 import type { HttpClient } from '../HttpClient';
 
-export type ApiKeyRecord = { id: string; name: string };
-
 export class UsersApi {
   constructor(private http: HttpClient) {}
 
@@ -37,14 +35,5 @@ export class UsersApi {
 
   async purgeUser(id: string) {
     return this.http.request('DELETE', `/api/user/${id}`);
-  }
-
-  async apiKeys(): Promise<ApiKeyRecord[]> {
-    const data = await this.http.request('GET', '/api/user/api-keys');
-    return data.data;
-  }
-
-  async revokeApiKey(id: string) {
-    return this.http.requestRaw('DELETE', `/api/user/api-keys/${id}`);
   }
 }

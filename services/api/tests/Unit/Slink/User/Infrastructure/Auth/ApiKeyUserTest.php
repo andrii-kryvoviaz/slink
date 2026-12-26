@@ -24,17 +24,4 @@ final class ApiKeyUserTest extends TestCase {
     $this->assertEquals($keyId, $apiKeyUser->getKeyId());
     $this->assertEquals(['ROLE_USER'], $apiKeyUser->getRoles());
   }
-
-  public function testItErasesCredentials(): void {
-    $apiKeyView = $this->createStub(ApiKeyView::class);
-    $apiKeyView->method('getUserId')->willReturn('user-123');
-    $apiKeyView->method('getKeyId')->willReturn('key-456');
-    
-    $apiKeyUser = ApiKeyUser::fromApiKey($apiKeyView);
-    
-    $apiKeyUser->eraseCredentials();
-    
-    $this->assertEquals('user-123', $apiKeyUser->getIdentifier());
-    $this->assertEquals('key-456', $apiKeyUser->getKeyId());
-  }
 }

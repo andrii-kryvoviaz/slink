@@ -98,7 +98,6 @@ test.describe('History copy image link', () => {
     });
 
     await copyButton.click();
-    await page.clock.runFor(300);
 
     await expect
       .poll(() => page.evaluate(() => navigator.clipboard.readText()))

@@ -11,6 +11,7 @@ import {
   duration,
   failure,
   key,
+  queue,
   success,
 } from '@slink/lib/state/core/operation';
 import type { Store } from '@slink/lib/state/entity/store.svelte';
@@ -33,6 +34,7 @@ type Written<Value, Result> = {
 export function writer<Value extends object>(store: Store<Value>) {
   const outcomes = new SvelteMap<string, Outcome>();
   const flights = new SvelteMap<string, number>();
+  const tails = new Map<unknown, Promise<unknown>>();
 
   const apply = (changes: readonly Change<Value>[]) => {
     for (const change of changes) {
@@ -80,6 +82,7 @@ export function writer<Value extends object>(store: Store<Value>) {
     }) => request(),
   ).pipe(
     key(({ ids }) => ids),
+    queue(tails),
     duration(({ span }) => span),
     success((changes, { ids }) => {
       apply(changes);
@@ -115,6 +118,7 @@ export function writer<Value extends object>(store: Store<Value>) {
   ) {
     const send = mutation(request).pipe(
       key(({ id }) => id),
+      queue(tails),
       duration(span),
       success(({ changes }, { id }) => {
         apply(changes);

@@ -25,37 +25,7 @@ final class UpdateOAuthProviderHandlerTest extends TestCase {
 
   #[Test]
   public function itUpdatesProvider(): void {
-    $id = ID::generate();
-    $provider = $this->createMock(OAuthProvider::class);
-
-    $provider->expects($this->once())
-      ->method('update')
-      ->with(
-        $this->equalTo(ProviderName::fromString('Updated Google')),
-        $this->equalTo(ProviderSlug::fromString('google')),
-        $this->equalTo(OAuthType::fromString('oidc')),
-        $this->equalTo(ClientId::fromString('new-client-id')),
-        $this->equalTo(ClientSecret::fromString('new-client-secret')),
-        $this->equalTo(DiscoveryUrl::fromString('https://accounts.google.com/.well-known/openid-configuration')),
-        $this->equalTo(OAuthScopes::fromString('openid email')),
-        RegistrationPolicy::Allowed,
-        ApprovalPolicy::None,
-        true,
-        2.0,
-      );
-
-    $providerStore = $this->createMock(OAuthProviderStoreRepositoryInterface::class);
-    $providerStore->expects($this->once())
-      ->method('get')
-      ->with($this->callback(fn(ID $argId) => $argId->toString() === $id->toString()))
-      ->willReturn($provider);
-    $providerStore->expects($this->once())
-      ->method('store')
-      ->with($provider);
-
-    $handler = new UpdateOAuthProviderHandler($providerStore);
-
-    $command = new UpdateOAuthProviderCommand(
+    $changes = $this->update(new UpdateOAuthProviderCommand(
       name: 'Updated Google',
       slug: 'google',
       type: 'oidc',
@@ -67,39 +37,61 @@ final class UpdateOAuthProviderHandlerTest extends TestCase {
       sortOrder: 2.0,
       registrationPolicy: 'allowed',
       approvalPolicy: 'none',
-    );
+    ));
 
-    $handler($command, $id->toString());
+    $this->assertEquals([
+      'name' => ProviderName::fromString('Updated Google'),
+      'slug' => ProviderSlug::fromString('google'),
+      'type' => OAuthType::fromString('oidc'),
+      'clientId' => ClientId::fromString('new-client-id'),
+      'clientSecret' => ClientSecret::fromString('new-client-secret'),
+      'discoveryUrl' => DiscoveryUrl::fromString('https://accounts.google.com/.well-known/openid-configuration'),
+      'scopes' => OAuthScopes::fromString('openid email'),
+      'registrationPolicy' => RegistrationPolicy::Allowed,
+      'approvalPolicy' => ApprovalPolicy::None,
+      'enabled' => true,
+      'sortOrder' => 2.0,
+    ], $changes);
   }
 
   #[Test]
-  public function itLeavesPoliciesUnchangedWhenNotProvided(): void {
+  public function itLeavesOmittedFieldsUnchanged(): void {
+    $changes = $this->update(new UpdateOAuthProviderCommand(name: 'Updated Google'));
+
+    $this->assertEquals(['name' => ProviderName::fromString('Updated Google')], $changes);
+  }
+
+  /**
+   * @return array<string, mixed>
+   */
+  private function update(UpdateOAuthProviderCommand $command): array {
     $id = ID::generate();
-    $provider = $this->createMock(OAuthProvider::class);
+    $provider = OAuthProvider::create(
+      id: $id,
+      name: ProviderName::fromString('Google'),
+      slug: ProviderSlug::fromString('google'),
+      type: OAuthType::fromString('oidc'),
+      clientId: ClientId::fromString('client-id'),
+      clientSecret: ClientSecret::fromString('client-secret'),
+      discoveryUrl: DiscoveryUrl::fromString('https://accounts.google.com/.well-known/openid-configuration'),
+      scopes: OAuthScopes::fromString('openid'),
+      registrationPolicy: RegistrationPolicy::Inherit,
+      approvalPolicy: ApprovalPolicy::Inherit,
+      enabled: true,
+    );
+    $provider->releaseEvents();
 
-    $provider->expects($this->once())
-      ->method('update')
-      ->with(
-        $this->equalTo(ProviderName::fromString('Updated Google')),
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-      );
+    $providerStore = $this->createMock(OAuthProviderStoreRepositoryInterface::class);
+    $providerStore->expects($this->once())
+      ->method('get')
+      ->with($this->callback(fn (ID $argId): bool => $argId->equals($id)))
+      ->willReturn($provider);
+    $providerStore->expects($this->once())->method('store')->with($provider);
 
-    $providerStore = $this->createStub(OAuthProviderStoreRepositoryInterface::class);
-    $providerStore->method('get')->willReturn($provider);
+    (new UpdateOAuthProviderHandler($providerStore))($command, $id->toString());
 
-    $handler = new UpdateOAuthProviderHandler($providerStore);
+    $changes = \array_filter(\get_object_vars($provider->releaseEvents()[0]), static fn (mixed $value): bool => $value !== null);
 
-    $command = new UpdateOAuthProviderCommand(name: 'Updated Google');
-
-    $handler($command, $id->toString());
+    return \array_diff_key($changes, ['id' => true]);
   }
 }

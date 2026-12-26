@@ -41,25 +41,6 @@ final class CreateCommentHandlerTest extends TestCase {
   }
 
   #[Test]
-  public function itCreatesCommentSuccessfully(): void {
-    $commentStore = $this->createMock(CommentStoreRepositoryInterface::class);
-
-    $commentStore->expects($this->once())
-      ->method('store')
-      ->with($this->isInstanceOf(Comment::class));
-
-    $handler = $this->createHandler($commentStore);
-
-    $command = new CreateCommentCommand('This is a test comment');
-    $imageId = 'image-123';
-    $userId = 'user-456';
-
-    $result = $handler($command, $imageId, $userId);
-
-    $this->assertInstanceOf(ID::class, $result);
-  }
-
-  #[Test]
   public function itThrowsNotFoundWhenAccessDenied(): void {
     $commentStore = $this->createMock(CommentStoreRepositoryInterface::class);
     $commentStore->expects($this->never())->method('store');

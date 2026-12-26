@@ -12,11 +12,6 @@ final class ShareLifecycleTest extends HttpTestCase {
 
   private string $ownerToken = '';
 
-  private function bootOwner(): void {
-    $this->createUser('share-lifecycle-owner@local.test', 'sharelifecycleowner', self::PASSWORD);
-    $this->ownerToken = $this->login('sharelifecycleowner', self::PASSWORD);
-  }
-
   /**
    * @return array<int, array<string, mixed>>
    */
@@ -50,7 +45,7 @@ final class ShareLifecycleTest extends HttpTestCase {
 
   #[Test]
   public function newUnpublishedShareIsAbsentFromList(): void {
-    $this->bootOwner();
+    $this->ownerToken = $this->actor('owner');
 
     $imageId = $this->uploadImage($this->ownerToken, false);
     $shareId = $this->createImageShare($this->ownerToken, $imageId);
@@ -64,7 +59,7 @@ final class ShareLifecycleTest extends HttpTestCase {
 
   #[Test]
   public function ownerPublishesAndUnpublishesShare(): void {
-    $this->bootOwner();
+    $this->ownerToken = $this->actor('owner');
 
     $imageId = $this->uploadImage($this->ownerToken, false);
     $shareId = $this->createImageShare($this->ownerToken, $imageId);
@@ -86,7 +81,7 @@ final class ShareLifecycleTest extends HttpTestCase {
   #[Test]
   public function sharePastExpiryIsFlaggedExpiredAndListedByExpiredFilter(): void {
     $clock = self::mockTime();
-    $this->bootOwner();
+    $this->ownerToken = $this->actor('owner');
 
     $imageId = $this->uploadImage($this->ownerToken, true);
     $shareId = $this->createImageShare($this->ownerToken, $imageId);

@@ -6,7 +6,6 @@ namespace Slink\Shared\Infrastructure\Persistence\Doctrine\Migrations;
 
 use Doctrine\DBAL\Schema\Schema;
 use Doctrine\Migrations\AbstractMigration;
-use Slink\Shared\Domain\ValueObject\EscapedString;
 
 final class Version20260126000000 extends AbstractMigration {
   public function getDescription(): string {
@@ -21,6 +20,10 @@ final class Version20260126000000 extends AbstractMigration {
   }
 
   public function down(Schema $schema): void {
+  }
+
+  private function escape(string $value): string {
+    return htmlspecialchars(html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8'), ENT_QUOTES | ENT_HTML5, 'UTF-8');
   }
 
   /**
@@ -42,7 +45,7 @@ final class Version20260126000000 extends AbstractMigration {
           continue;
         }
         
-        $sanitized = EscapedString::fromString($value)->getValue();
+        $sanitized = $this->escape($value);
         
         if ($sanitized !== $value) {
           $updates[] = sprintf('%s = ?', $column);

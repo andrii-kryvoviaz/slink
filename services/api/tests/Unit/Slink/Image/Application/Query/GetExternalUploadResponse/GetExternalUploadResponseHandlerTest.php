@@ -53,7 +53,7 @@ final class GetExternalUploadResponseHandlerTest extends TestCase {
   private function createPreferencesView(bool $autoPublish): UserPreferencesView {
     $view = $this->createStub(UserPreferencesView::class);
     $view->method('getPreferences')->willReturn(
-      UserPreferences::create(externalUploadAutoPublish: $autoPublish),
+      UserPreferences::fromPayload(['image.externalUploadAutoPublish' => $autoPublish]),
     );
 
     return $view;

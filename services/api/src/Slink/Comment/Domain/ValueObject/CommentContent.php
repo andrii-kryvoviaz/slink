@@ -16,9 +16,9 @@ final readonly class CommentContent extends AbstractValueObject {
   }
 
   public static function fromString(string $content): self {
-    $escaped = htmlspecialchars($content, ENT_QUOTES | ENT_HTML5, 'UTF-8');
-    self::validate($escaped);
-    return new self($escaped);
+    self::validate($content);
+
+    return new self($content);
   }
 
   public static function fromStored(string $content): self {

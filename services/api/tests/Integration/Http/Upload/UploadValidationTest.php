@@ -12,11 +12,6 @@ use Tests\Integration\Http\HttpTestCase;
 final class UploadValidationTest extends HttpTestCase {
   private string $token = '';
 
-  private function bootUser(): void {
-    $this->createUser('uploader@local.test', 'uploaderuser', self::PASSWORD);
-    $this->token = $this->login('uploaderuser', self::PASSWORD);
-  }
-
   private function upload(UploadedFile $file): int {
     $this->client->request(
       'POST',
@@ -102,21 +97,21 @@ final class UploadValidationTest extends HttpTestCase {
 
   #[Test]
   public function nonImageFileIsRejected(): void {
-    $this->bootUser();
+    $this->token = $this->actor('owner');
 
     self::assertSame(422, $this->upload($this->textFile()));
   }
 
   #[Test]
   public function corruptImageIsRejected(): void {
-    $this->bootUser();
+    $this->token = $this->actor('owner');
 
     self::assertSame(422, $this->upload($this->corruptImage()));
   }
 
   #[Test]
   public function oversizedImageIsRejected(): void {
-    $this->bootUser();
+    $this->token = $this->actor('owner');
 
     $file = $this->oversizedPng(6 * 1024 * 1024);
     self::assertGreaterThan(5 * 1024 * 1024, (int) $file->getSize());
@@ -126,7 +121,7 @@ final class UploadValidationTest extends HttpTestCase {
 
   #[Test]
   public function disallowedFormatIsRejectedWhenAllowedFormatsRestricted(): void {
-    $this->bootUser();
+    $this->token = $this->actor('owner');
     $this->saveSettings('image', ['maxSize' => '5M', 'allowedFormats' => MediaFormat::Png->bit()]);
 
     self::assertSame(422, $this->upload($this->sampleGif()));
@@ -134,7 +129,7 @@ final class UploadValidationTest extends HttpTestCase {
 
   #[Test]
   public function allowedFormatPassesWhenAllowedFormatsRestricted(): void {
-    $this->bootUser();
+    $this->token = $this->actor('owner');
     $this->saveSettings('image', ['maxSize' => '5M', 'allowedFormats' => MediaFormat::Png->bit()]);
 
     self::assertContains($this->upload($this->sampleImage()), [200, 201]);

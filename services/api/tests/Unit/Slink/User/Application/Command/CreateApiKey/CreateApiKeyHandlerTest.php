@@ -10,8 +10,10 @@ use Slink\Shared\Domain\ValueObject\Date\DateTime;
 use Slink\Shared\Domain\ValueObject\ID;
 use Slink\User\Application\Command\CreateApiKey\CreateApiKeyCommand;
 use Slink\User\Application\Command\CreateApiKey\CreateApiKeyHandler;
+use Slink\User\Application\Service\TokenRevocationInterface;
 use Slink\User\Domain\Context\UserCreationContext;
 use Slink\User\Domain\Enum\UserStatus;
+use Slink\User\Domain\Event\ApiKeyWasCreated;
 use Slink\User\Domain\Repository\UserStoreRepositoryInterface;
 use Slink\User\Domain\Specification\UniqueDisplayNameSpecificationInterface;
 use Slink\User\Domain\Specification\UniqueEmailSpecificationInterface;
@@ -22,14 +24,21 @@ use Slink\User\Domain\ValueObject\Auth\HashedPassword;
 use Slink\User\Domain\ValueObject\DisplayName;
 use Slink\User\Domain\ValueObject\Email;
 use Slink\User\Domain\ValueObject\Username;
+use Tests\Traits\TransactionTrait;
 
 final class CreateApiKeyHandlerTest extends TestCase {
+  use TransactionTrait;
+
   private UserStoreRepositoryInterface&MockObject $userRepository;
   private CreateApiKeyHandler $handler;
 
   protected function setUp(): void {
     $this->userRepository = $this->createMock(UserStoreRepositoryInterface::class);
-    $this->handler = new CreateApiKeyHandler($this->userRepository);
+    $this->handler = new CreateApiKeyHandler(
+      $this->userRepository,
+      $this->createStub(TokenRevocationInterface::class),
+      $this->entityManager(),
+    );
   }
 
   public function testItCreatesApiKeySuccessfully(): void {
@@ -55,6 +64,12 @@ final class CreateApiKeyHandlerTest extends TestCase {
     $result = $this->handler->__invoke($command, $userId->toString());
     
     $this->assertStringStartsWith('sk_', $result);
+
+    $event = $user->releaseEvents()[0];
+    $this->assertInstanceOf(ApiKeyWasCreated::class, $event);
+    $this->assertSame($command->getId()->toString(), $event->keyId);
+    $this->assertSame($keyName, $event->name);
+    $this->assertEquals(DateTime::fromString($expiresAt), $event->expiresAt);
   }
 
   public function testItCreatesApiKeyWithoutExpirationDate(): void {

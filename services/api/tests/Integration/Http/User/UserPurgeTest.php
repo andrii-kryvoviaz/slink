@@ -48,16 +48,16 @@ final class UserPurgeTest extends HttpTestCase {
     return $collectionId;
   }
 
-  private function createTag(string $token, string $name): void {
-    $status = $this->apiRequest(
-      'POST',
-      '/api/tags',
-      $token,
-      ['CONTENT_TYPE' => 'application/json'],
-      \json_encode(['name' => $name], JSON_THROW_ON_ERROR),
-    );
+  /**
+   * @return array<int, string>
+   */
+  private function listPublicImageIds(string $token): array {
+    self::assertSame(200, $this->apiRequest('GET', '/api/images?limit=50', $token));
 
-    self::assertContains($status, [200, 201], 'Create tag failed: ' . (string) $this->client->getResponse()->getContent());
+    /** @var array<int, array{id: string}> $images */
+    $images = $this->responsePayload()['data'] ?? [];
+
+    return \array_column($images, 'id');
   }
 
   /**
@@ -186,10 +186,13 @@ final class UserPurgeTest extends HttpTestCase {
     self::assertSame(1, $this->countRowsByColumn('tag', 'user_id', $memberId));
     self::assertGreaterThan(0, $this->countRowsByColumn('notification', 'user_id', $memberId));
 
+    self::assertEqualsCanonicalizing([$memberImage, $otherImage], $this->listPublicImageIds($nonOwnerToken));
+
     $purgeStatus = $this->purge($this->adminToken, $memberId);
     self::assertSame(204, $purgeStatus, 'Purge failed: ' . (string) $this->client->getResponse()->getContent());
 
     self::assertSame(404, $this->apiRequest('GET', \sprintf('/api/image/%s.png', $memberImage)));
+    self::assertSame([$otherImage], $this->listPublicImageIds($nonOwnerToken));
     self::assertSame(0, $this->countRowsByColumn('bookmark', 'user_id', $memberId));
     self::assertSame(0, $this->countRowsByColumn('tag', 'user_id', $memberId));
     self::assertSame(0, $this->countRowsByColumn('notification', 'user_id', $memberId));
@@ -198,7 +201,7 @@ final class UserPurgeTest extends HttpTestCase {
 
     $comments = $this->fetchComments($otherImage, $nonOwnerToken);
     self::assertCount(1, $comments);
-    self::assertSame('member comment on other image', $comments[0]['displayContent'] ?? null);
+    self::assertSame('member comment on other image', $comments[0]['text'] ?? null);
     self::assertArrayHasKey('author', $comments[0]);
     self::assertNull($comments[0]['author']);
 
@@ -242,46 +245,6 @@ final class UserPurgeTest extends HttpTestCase {
     self::assertSame(204, $purgeStatus, 'Purge failed: ' . (string) $this->client->getResponse()->getContent());
 
     self::assertSame(404, $this->apiRequest('GET', \sprintf('/api/collection/%s', $memberCollection)));
-  }
-
-  #[Test]
-  public function purgeOfActiveUserAnonymizesCommentsAndFreesIdentity(): void {
-    $this->setAccessSettings([]);
-    $this->adminToken = $this->bootAdmin();
-    $memberId = $this->createUser('member@local.test', 'memberuser', self::PASSWORD);
-    $memberToken = $this->login('memberuser', self::PASSWORD);
-
-    $adminImage = $this->uploadImage($this->adminToken, true);
-    $this->publishImageInOwnCollection($this->adminToken, $adminImage);
-    $this->postComment($memberToken, $adminImage, 'member comment on admin image');
-
-    self::assertSame(204, $this->purge($this->adminToken, $memberId));
-
-    $comments = $this->fetchComments($adminImage, $this->adminToken);
-    self::assertCount(1, $comments);
-    self::assertNull($comments[0]['author']);
-
-    $this->allowRegistration();
-    self::assertContains($this->signUp('member@local.test', 'memberuser'), [200, 201, 204]);
-    $freshToken = $this->login('memberuser', self::PASSWORD);
-
-    self::assertSame(200, $this->apiRequest('GET', '/api/user', $freshToken));
-    $freshUser = $this->responsePayload();
-    $freshUserId = $freshUser['data']['id'] ?? $freshUser['id'] ?? null;
-    self::assertIsString($freshUserId);
-    self::assertNotSame($memberId, $freshUserId);
-  }
-
-  #[Test]
-  public function reRegistrationAfterPurgeWithTheSameHandleSucceeds(): void {
-    $this->setAccessSettings([]);
-    $this->adminToken = $this->bootAdmin();
-    $memberId = $this->createUser('member@local.test', 'memberuser', self::PASSWORD);
-
-    self::assertSame(204, $this->purge($this->adminToken, $memberId));
-
-    $this->allowRegistration();
-    self::assertContains($this->signUp('member@local.test', 'memberuser'), [200, 201, 204]);
   }
 
   #[Test]

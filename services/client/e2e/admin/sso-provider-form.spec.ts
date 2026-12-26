@@ -27,122 +27,97 @@ async function includesSecret(page: Page, method: 'POST' | 'PUT') {
   return Object.hasOwn(request.postDataJSON(), 'clientSecret');
 }
 
-test.describe('Admin SSO provider form validation', { tag: '@serial' }, () => {
+test.describe('Admin SSO provider form validation', () => {
   test.afterEach(({ api }) => deleteSsoProviders(api, SLUG_PREFIX));
 
   test('another provider remains editable while an earlier editor update is pending', async ({
     api,
+    hold,
     page,
     ssoSettingsPage,
   }) => {
     const first = await createSsoProvider(api, SLUG_PREFIX);
     const second = await createSsoProvider(api, SLUG_PREFIX);
-    const release = Promise.withResolvers<void>();
-    const started = Promise.withResolvers<void>();
-    await page.route(
+    const update = await hold(
       `**/api/admin/oauth/providers/${first.id}`,
-      async (route) => {
-        if (route.request().method() !== 'PUT') return route.fallback();
-        started.resolve();
-        await release.promise;
-        await route.continue();
-      },
+      'PUT',
     );
-    try {
-      await ssoSettingsPage.gotoEdit(first.id);
-      await ssoSettingsPage.clientIdInput.fill('pending-first-client');
-      await ssoSettingsPage.updateProviderButton.click();
-      await started.promise;
-      await page
-        .getByRole('link', { name: 'Back to SSO', exact: true })
-        .click();
-      await ssoSettingsPage
-        .providerRow(second.slug)
-        .getByRole('button', { name: 'Provider actions', exact: true })
-        .click();
-      await page.getByText('Edit', { exact: true }).click();
-      await expect(ssoSettingsPage.clientIdInput).toHaveValue('e2e-client-id');
-      await expect(ssoSettingsPage.customProviderNameInput).toBeEditable();
-      await ssoSettingsPage.customProviderNameInput.fill(
-        'Independently updated provider',
-      );
-      const saved = page.waitForResponse(
-        (response) =>
-          new URL(response.url()).pathname ===
-            `/api/admin/oauth/providers/${second.id}` &&
-          response.request().method() === 'PUT' &&
-          response.ok(),
-      );
-      await ssoSettingsPage.updateProviderButton.click();
-      await saved;
-      await ssoSettingsPage.waitForList();
-      await expect(ssoSettingsPage.providerRow(second.slug)).toContainText(
-        'Independently updated provider',
-      );
-      const completed = page.waitForResponse(
-        (response) =>
-          new URL(response.url()).pathname ===
-            `/api/admin/oauth/providers/${first.id}` &&
-          response.request().method() === 'PUT',
-      );
-      release.resolve();
-      const response = await completed;
-      expect(response.ok()).toBe(true);
-      await response.finished();
-    } finally {
-      release.resolve();
-    }
+    await ssoSettingsPage.gotoEdit(first.id);
+    await ssoSettingsPage.clientIdInput.fill('pending-first-client');
+    await ssoSettingsPage.updateProviderButton.click();
+    await update.started;
+    await page.getByRole('link', { name: 'Back to SSO', exact: true }).click();
+    await ssoSettingsPage
+      .providerRow(second.slug)
+      .getByRole('button', { name: 'Provider actions', exact: true })
+      .click();
+    await page.getByText('Edit', { exact: true }).click();
+    await expect(ssoSettingsPage.clientIdInput).toHaveValue('e2e-client-id');
+    await expect(ssoSettingsPage.customProviderNameInput).toBeEditable();
+    await ssoSettingsPage.customProviderNameInput.fill(
+      'Independently updated provider',
+    );
+    const saved = page.waitForResponse(
+      (response) =>
+        new URL(response.url()).pathname ===
+          `/api/admin/oauth/providers/${second.id}` &&
+        response.request().method() === 'PUT' &&
+        response.ok(),
+    );
+    await ssoSettingsPage.updateProviderButton.click();
+    await saved;
+    await ssoSettingsPage.waitForList();
+    await expect(ssoSettingsPage.providerRow(second.slug)).toContainText(
+      'Independently updated provider',
+    );
+    const completed = page.waitForResponse(
+      (response) =>
+        new URL(response.url()).pathname ===
+          `/api/admin/oauth/providers/${first.id}` &&
+        response.request().method() === 'PUT',
+    );
+    update.release();
+    const response = await completed;
+    expect(response.ok()).toBe(true);
+    await response.finished();
   });
 
   test('the mounted provider list reconciles an editor update completed after returning to the list', async ({
     api,
+    hold,
     page,
     ssoSettingsPage,
   }) => {
     const provider = await createSsoProvider(api, SLUG_PREFIX);
-    const release = Promise.withResolvers<void>();
-    const started = Promise.withResolvers<void>();
-    await page.route(
+    const update = await hold(
       `**/api/admin/oauth/providers/${provider.id}`,
-      async (route) => {
-        if (route.request().method() !== 'PUT') return route.fallback();
-        started.resolve();
-        await release.promise;
-        await route.continue();
-      },
+      'PUT',
     );
-    try {
-      await ssoSettingsPage.gotoEdit(provider.id);
-      await ssoSettingsPage.customProviderNameInput.fill(
-        'Updated while list remained mounted',
-      );
-      await ssoSettingsPage.updateProviderButton.click();
-      await started.promise;
-      await page
-        .getByRole('link', { name: 'Back to SSO', exact: true })
-        .click();
-      const row = ssoSettingsPage.providerRow(provider.slug);
-      await expect(row).toBeVisible();
-      await expect(row).not.toContainText(
-        'Updated while list remained mounted',
-      );
-      const saved = page.waitForResponse(
-        (response) =>
-          new URL(response.url()).pathname ===
-            `/api/admin/oauth/providers/${provider.id}` &&
-          response.request().method() === 'PUT' &&
-          response.ok(),
-      );
-      release.resolve();
-      await saved;
-      await expect(row).toContainText('Updated while list remained mounted');
-      await expect(page).toHaveURL(/\/admin\/settings\/sso$/);
-    } finally {
-      release.resolve();
-    }
+    await ssoSettingsPage.gotoEdit(provider.id);
+    await ssoSettingsPage.customProviderNameInput.fill(
+      'Updated while list remained mounted',
+    );
+    await ssoSettingsPage.updateProviderButton.click();
+    await update.started;
+    await page.getByRole('link', { name: 'Back to SSO', exact: true }).click();
+    const row = ssoSettingsPage.providerRow(provider.slug);
+    await expect(row).toBeVisible();
+    await expect(row).not.toContainText('Updated while list remained mounted');
+    const saved = page.waitForResponse(
+      (response) =>
+        new URL(response.url()).pathname ===
+          `/api/admin/oauth/providers/${provider.id}` &&
+        response.request().method() === 'PUT' &&
+        response.ok(),
+    );
+    update.release();
+    await saved;
+    await expect(row).toContainText('Updated while list remained mounted');
+    await expect(page).toHaveURL(/\/admin\/settings\/sso$/);
   });
 
   test('keeps the submitted provider pending after its editable slug changes and reconciles after leaving', async ({
+    hold,
     page,
     api,
     ssoSettingsPage,
@@ -151,95 +126,79 @@ test.describe('Admin SSO provider form validation', { tag: '@serial' }, () => {
     await ssoSettingsPage.gotoNew();
     await ssoSettingsPage.selectCustomProvider();
     await ssoSettingsPage.fillCustomProviderForm(validFields(slug));
-    const release = Promise.withResolvers<void>();
-    let entered = false;
-    const completed = Promise.withResolvers<void>();
-    await page.route('**/api/admin/oauth/providers', async (route) => {
-      if (route.request().method() !== 'POST') return route.continue();
-      const response = await route.fetch();
-      expect(response.status()).toBe(201);
-      entered = true;
-      await release.promise;
-      await route.fulfill({ response });
-      completed.resolve();
+    const creation = await hold('**/api/admin/oauth/providers', 'POST', {
+      fetched: true,
     });
-    try {
-      await ssoSettingsPage.addProviderButton.click();
-      await expect.poll(() => entered).toBe(true);
-      await expect(ssoSettingsPage.slugInput).toBeEditable();
-      await ssoSettingsPage.slugInput.fill(uniqueSsoSlug(SLUG_PREFIX));
-      await expect(ssoSettingsPage.addProviderButton).toBeDisabled();
-      await expect(
-        page.getByRole('button', { name: 'Change', exact: true }),
-      ).toBeDisabled();
-      await page.getByRole('link', { name: 'Dashboard', exact: true }).click();
-      await expect(page).toHaveURL(/\/admin\/dashboard$/);
-      release.resolve();
-      await completed.promise;
-      await expect
-        .poll(async () =>
-          (await api.oauth.listProviders()).some(
-            (provider) => provider.slug === slug,
-          ),
-        )
-        .toBe(true);
-      await expect(page).toHaveURL(/\/admin\/dashboard$/);
-      await ssoSettingsPage.gotoList();
-      await expect(ssoSettingsPage.providerRow(slug)).toBeVisible();
-    } finally {
-      release.resolve();
-    }
+    await ssoSettingsPage.addProviderButton.click();
+    await creation.started;
+    await expect(ssoSettingsPage.slugInput).toBeEditable();
+    await ssoSettingsPage.slugInput.fill(uniqueSsoSlug(SLUG_PREFIX));
+    await expect(ssoSettingsPage.addProviderButton).toBeDisabled();
+    await expect(
+      page.getByRole('button', { name: 'Change', exact: true }),
+    ).toBeDisabled();
+    await page.getByRole('link', { name: 'Dashboard', exact: true }).click();
+    await expect(page).toHaveURL(/\/admin\/dashboard$/);
+    const completed = page.waitForResponse(
+      (response) =>
+        new URL(response.url()).pathname === '/api/admin/oauth/providers' &&
+        response.request().method() === 'POST',
+    );
+    creation.release();
+    expect((await completed).status()).toBe(201);
+    await expect
+      .poll(async () =>
+        (await api.oauth.listProviders()).some(
+          (provider) => provider.slug === slug,
+        ),
+      )
+      .toBe(true);
+    await expect(page).toHaveURL(/\/admin\/dashboard$/);
+    await ssoSettingsPage.gotoList();
+    await expect(ssoSettingsPage.providerRow(slug)).toBeVisible();
   });
 
   test('refreshes retained settings after a provider deletion finishes off the list page', async ({
+    hold,
     page,
     api,
     ssoSettingsPage,
   }) => {
     const { id, slug } = await createSsoProvider(api, SLUG_PREFIX);
     await ssoSettingsPage.gotoList();
-    const release = Promise.withResolvers<void>();
-    let entered = false;
-    await page.route(`**/api/admin/oauth/providers/${id}`, async (route) => {
-      if (route.request().method() !== 'DELETE') return route.continue();
-      const response = await route.fetch();
-      expect(response.ok()).toBe(true);
-      entered = true;
-      await release.promise;
-      await route.fulfill({ response });
-    });
-    try {
-      await ssoSettingsPage
-        .providerRow(slug)
-        .getByRole('button', { name: 'Provider actions', exact: true })
-        .click();
-      await page.getByText('Delete', { exact: true }).click();
-      await page
-        .getByRole('button', { name: 'Delete Provider', exact: true })
-        .click();
-      await expect.poll(() => entered).toBe(true);
-      await page.keyboard.press('Escape');
-      await expect(
-        page.getByRole('button', { name: 'Delete Provider', exact: true }),
-      ).toBeHidden();
-      await page.locator('a[href="/admin/settings/security"]').first().click();
-      await expect(page).toHaveURL(/\/admin\/settings\/security$/);
-      const refreshed = page.waitForResponse(
-        '**/admin/settings/security/__data.json*',
-      );
-      release.resolve();
-      expect((await refreshed).ok()).toBe(true);
-      await expect
-        .poll(async () =>
-          (await api.oauth.listProviders()).some(
-            (provider) => provider.id === id,
-          ),
-        )
-        .toBe(false);
-      await expect(page).toHaveURL(/\/admin\/settings\/security$/);
-    } finally {
-      release.resolve();
-    }
+    const deletion = await hold(
+      `**/api/admin/oauth/providers/${id}`,
+      'DELETE',
+      { fetched: true },
+    );
+    await ssoSettingsPage
+      .providerRow(slug)
+      .getByRole('button', { name: 'Provider actions', exact: true })
+      .click();
+    await page.getByText('Delete', { exact: true }).click();
+    await page
+      .getByRole('button', { name: 'Delete Provider', exact: true })
+      .click();
+    await deletion.started;
+    await page.keyboard.press('Escape');
+    await expect(
+      page.getByRole('button', { name: 'Delete Provider', exact: true }),
+    ).toBeHidden();
+    await page.locator('a[href="/admin/settings/security"]').first().click();
+    await expect(page).toHaveURL(/\/admin\/settings\/security$/);
+    const refreshed = page.waitForResponse(
+      '**/admin/settings/security/__data.json*',
+    );
+    deletion.release();
+    expect((await refreshed).ok()).toBe(true);
+    await expect
+      .poll(async () =>
+        (await api.oauth.listProviders()).some(
+          (provider) => provider.id === id,
+        ),
+      )
+      .toBe(false);
+    await expect(page).toHaveURL(/\/admin\/settings\/security$/);
   });
 
   test('keeps the delete confirm open and reports the error when deletion fails', async ({

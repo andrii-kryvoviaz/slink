@@ -110,23 +110,4 @@ final class MarkNotificationReadControllerTest extends TestCase {
 
     $controller($user, $notificationId);
   }
-
-  #[Test]
-  public function itReturnsEmptyResponse(): void {
-    $commandBus = $this->createStub(CommandBusInterface::class);
-    $user = $this->createStub(JwtUser::class);
-
-    $user->method('getIdentifier')->willReturn('user-123');
-    $commandBus->method('handle');
-
-    $controller = new MarkNotificationReadController();
-
-    $reflection = new \ReflectionClass($controller);
-    $property = $reflection->getProperty('commandBus');
-    $property->setValue($controller, $commandBus);
-
-    $response = $controller($user, 'notification-456');
-
-    $this->assertEquals(204, $response->getStatusCode());
-  }
 }

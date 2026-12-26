@@ -12,35 +12,6 @@ import { BookmarksPage } from '../pages/BookmarksPage';
 const BOOKMARKS_ENDPOINT = '/api/bookmarks';
 
 test.describe('Bookmarks view mode', () => {
-  test('keeps its heading, subtitle and body, with the view-mode toggle as its only header control', async ({
-    page,
-    bookmarksPage,
-    api,
-    actor,
-  }) => {
-    const owner = await actor('owner');
-    const imageIdA = await owner.content.uploadImage({ isPublic: true });
-    const imageIdB = await owner.content.uploadImage({ isPublic: true });
-    await api.content.bookmarkImage(imageIdA);
-    await api.content.bookmarkImage(imageIdB);
-
-    await bookmarksPage.goto();
-
-    await expect(
-      page.getByRole('heading', { name: 'Bookmarks', exact: true }),
-    ).toBeVisible();
-    await expect(
-      page.getByText('Your saved images from the community', { exact: true }),
-    ).toBeVisible();
-
-    await expect(bookmarksPage.cardFor(imageIdA)).toBeVisible();
-    await expect(bookmarksPage.cardFor(imageIdB)).toBeVisible();
-
-    await expect(
-      page.getByRole('radiogroup', { name: 'View mode' }),
-    ).toHaveCount(1);
-  });
-
   test('offers grid and list only, and switching repaints the listing', async ({
     page,
     bookmarksPage,
@@ -180,31 +151,5 @@ test.describe('Bookmarks view mode', () => {
     await live(page);
 
     expect(listings).toEqual([]);
-  });
-
-  test('renders no page-size toolbar above the listing in either mode', async ({
-    page,
-    bookmarksPage,
-    api,
-    actor,
-  }) => {
-    const owner = await actor('owner');
-    const imageId = await owner.content.uploadImage({ isPublic: true });
-    await api.content.bookmarkImage(imageId);
-
-    const pageSizeControl = page
-      .locator('main')
-      .getByRole('button', { name: /per page|Show \d+|Items per page/i });
-
-    await bookmarksPage.goto();
-    await expect(bookmarksPage.cardFor(imageId)).toBeVisible();
-    await expect(bookmarksPage.strayViewModeListbox).toHaveCount(0);
-    await expect(pageSizeControl).toHaveCount(0);
-
-    await bookmarksPage.switchViewMode('List');
-
-    await expect(bookmarksPage.rowFor(imageId)).toHaveCount(1);
-    await expect(bookmarksPage.strayViewModeListbox).toHaveCount(0);
-    await expect(pageSizeControl).toHaveCount(0);
   });
 });

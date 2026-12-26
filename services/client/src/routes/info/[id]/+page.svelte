@@ -133,7 +133,7 @@
       {/if}
 
       <ImageDescription
-        description={state.image.description ?? ''}
+        description={state.image.caption ?? ''}
         isLoading={state.descriptionIsLoading}
         on={{ change: state.handleSaveDescription }}
       />

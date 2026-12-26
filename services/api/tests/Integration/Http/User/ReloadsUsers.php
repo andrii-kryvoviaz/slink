@@ -34,7 +34,7 @@ trait ReloadsUsers {
     $this->grantAdmin($userId);
     $this->updatePreferences($this->login($username, self::PASSWORD));
     $this->createOAuthProvider('acme');
-    $this->signInThroughSso($this->identity($subject, $email));
+    $this->linkThroughSso($this->identity($subject, $email));
 
     return $userId;
   }
@@ -73,6 +73,20 @@ trait ReloadsUsers {
     $status = $this->ssoSignIn('acme');
 
     self::assertSame(200, $status, 'SSO sign-in failed: ' . (string) $this->client->getResponse()->getContent());
+  }
+
+  private function linkThroughSso(OAuthIdentity $identity): void {
+    $this->signInThroughSso($identity);
+
+    $status = $this->apiRequest(
+      'POST',
+      '/api/auth/sso/link',
+      null,
+      ['CONTENT_TYPE' => 'application/json'],
+      \json_encode(['token' => $this->responsePayload()['token'] ?? null, 'password' => self::PASSWORD], JSON_THROW_ON_ERROR),
+    );
+
+    self::assertSame(200, $status, 'SSO link failed: ' . (string) $this->client->getResponse()->getContent());
   }
 
   private function changeUserStatus(string $adminToken, string $userId, UserStatus $status): int {

@@ -138,7 +138,7 @@ final class CollectionStoreRoundTripTest extends ViewBackedStoreRoundTripTestCas
     self::assertSame($this->ownerId, $collection->getUserId()->toString());
     self::assertSame('2021-02-03 04:05:06', $collection->getCreatedAt()->format(self::TIMESTAMP_FORMAT));
     self::assertSame('2022-03-04 05:06:07', $collection->getUpdatedAt()?->format(self::TIMESTAMP_FORMAT));
-    self::assertSame(1, $collection->getItemCount());
+    self::assertSame(1, $collection->getItems()->count());
     $item = $collection->getItems()->get(ID::fromString($imageId));
     self::assertInstanceOf(CollectionItem::class, $item);
     self::assertSame('image', $item->getItemType()->value);
@@ -157,7 +157,7 @@ final class CollectionStoreRoundTripTest extends ViewBackedStoreRoundTripTestCas
     self::assertSame('functional-collection', $collection->getName()->toString());
     self::assertSame('', $collection->getDescription()->toString());
     self::assertNull($collection->getUpdatedAt());
-    self::assertSame(0, $collection->getItemCount());
+    self::assertSame(0, $collection->getItems()->count());
   }
 
   #[Test]

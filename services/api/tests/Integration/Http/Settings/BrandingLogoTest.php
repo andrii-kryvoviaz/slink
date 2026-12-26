@@ -138,7 +138,7 @@ final class BrandingLogoTest extends HttpTestCase {
     $response = $this->client->getResponse();
     self::assertSame(200, $response->getStatusCode());
     self::assertSame('image/svg+xml', $response->headers->get('Content-Type'));
-    self::assertSame("default-src 'none'; style-src 'unsafe-inline'; sandbox", $response->headers->get('Content-Security-Policy'));
+    self::assertSame("default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:; sandbox", $response->headers->get('Content-Security-Policy'));
   }
 
   #[Test]

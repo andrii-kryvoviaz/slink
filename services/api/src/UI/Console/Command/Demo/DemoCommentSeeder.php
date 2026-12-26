@@ -6,7 +6,6 @@ namespace UI\Console\Command\Demo;
 
 use Slink\Comment\Application\Command\CreateComment\CreateCommentCommand;
 use Slink\Comment\Domain\Repository\CommentRepositoryInterface;
-use Slink\Comment\Domain\ValueObject\CommentContent;
 use Slink\Comment\Infrastructure\ReadModel\View\CommentView;
 use Slink\Image\Infrastructure\ReadModel\View\ImageView;
 use Slink\Shared\Application\Command\CommandTrait;
@@ -181,7 +180,7 @@ final class DemoCommentSeeder {
   }
 
   private function messageKey(UserView $actor, string $content): string {
-    return $this->key($actor->getUuid(), CommentContent::fromString($content)->toString());
+    return $this->key($actor->getUuid(), $content);
   }
 
   private function key(string $userId, string $content): string {

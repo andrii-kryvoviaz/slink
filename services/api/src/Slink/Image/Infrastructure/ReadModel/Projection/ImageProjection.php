@@ -20,6 +20,7 @@ use Slink\Shared\Domain\Event\EventWithEntityManager;
 use Slink\Shared\Infrastructure\Exception\NotFoundException;
 use Slink\Shared\Infrastructure\Persistence\ReadModel\AbstractProjection;
 use Ramsey\Uuid\Uuid;
+use Slink\User\Domain\Event\UserLicenseWasSynced;
 
 final class ImageProjection extends AbstractProjection {
   public function __construct(
@@ -104,5 +105,9 @@ final class ImageProjection extends AbstractProjection {
       );
       $this->licenseRepository->add($licenseView);
     }
+  }
+
+  public function handleUserLicenseWasSynced(UserLicenseWasSynced $event): void {
+    $this->licenseRepository->replaceByUserId($event->id, $event->license);
   }
 }

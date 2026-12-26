@@ -32,8 +32,8 @@ trait DrivesImageWrites {
     $this->adminToken = $this->bootAdmin();
     $this->ownerId = $this->createUser('image-owner@local.test', 'imageowner', self::PASSWORD);
     $this->ownerToken = $this->login('imageowner', self::PASSWORD);
-    $this->attachedTagId = $this->createTag('attached');
-    $this->freeTagId = $this->createTag('free');
+    $this->attachedTagId = $this->createTag($this->ownerToken, 'attached');
+    $this->freeTagId = $this->createTag($this->ownerToken, 'free');
     $this->collectionId = $this->createCollection($this->ownerToken);
   }
 
@@ -68,15 +68,6 @@ trait DrivesImageWrites {
     self::assertWriteSucceeded($this->updateImage($imageId, ['description' => null, 'isPublic' => true]));
 
     return $imageId;
-  }
-
-  private function createTag(string $name): string {
-    $status = $this->send('POST', '/api/tags', $this->ownerToken, ['name' => $name]);
-    $content = (string) $this->client->getResponse()->getContent();
-
-    self::assertSame(201, $status, 'Create tag failed: ' . $content);
-
-    return $this->extractId($content);
   }
 
   /**

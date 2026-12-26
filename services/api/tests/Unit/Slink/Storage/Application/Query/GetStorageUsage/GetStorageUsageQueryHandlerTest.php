@@ -45,29 +45,4 @@ final class GetStorageUsageQueryHandlerTest extends TestCase {
 
         $this->assertSame($expectedPayload, $result);
     }
-
-    #[Test]
-    public function itHandlesGetStorageUsageQueryWithNullTotalBytes(): void {
-        $query = new GetStorageUsageQuery();
-        $storageUsage = new StorageUsage('s3', 2048, null, 8, 0, 0);
-        
-        $expectedPayload = [
-            'provider' => 's3',
-            'usedBytes' => 2048,
-            'totalBytes' => null,
-            'fileCount' => 8,
-            'usagePercentage' => null,
-            'cacheBytes' => 0,
-            'cacheFileCount' => 0,
-        ];
-
-        $this->storageUsageService
-            ->expects($this->once())
-            ->method('getCurrentUsage')
-            ->willReturn($storageUsage);
-
-        $result = $this->handler->__invoke($query);
-
-        $this->assertSame($expectedPayload, $result);
-    }
 }

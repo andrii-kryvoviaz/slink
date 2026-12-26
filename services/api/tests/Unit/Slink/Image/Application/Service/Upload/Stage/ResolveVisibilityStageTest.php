@@ -9,11 +9,11 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\MockObject\Exception;
 use PHPUnit\Framework\TestCase;
 use Slink\Image\Application\Service\Upload\Stage\ResolveVisibilityStage;
-use Slink\Settings\Domain\Provider\ConfigurationProviderInterface;
 use Slink\Shared\Domain\ValueObject\ID;
 use Slink\User\Domain\Enum\DefaultVisibility;
 use Slink\User\Domain\ValueObject\UserPreferences;
 use Symfony\Component\HttpFoundation\File\File;
+use Tests\Support\MemoryProvider;
 use Tests\Unit\Slink\Image\Application\Service\Upload\UploadContextFactoryTrait;
 
 class ResolveVisibilityStageTest extends TestCase {
@@ -41,17 +41,14 @@ class ResolveVisibilityStageTest extends TestCase {
   #[Test]
   #[DataProvider('visibilityMatrixProvider')]
   public function itResolvesVisibility(?DefaultVisibility $preference, bool $requestedPublic, bool $allowOnlyPublic, bool $guest, bool $expected): void {
-    $configProvider = $this->createStub(ConfigurationProviderInterface::class);
-    $configProvider->method('get')->willReturnMap([
-      ['image.allowOnlyPublicImages', $allowOnlyPublic],
-    ]);
+    $configProvider = new MemoryProvider(['image.allowOnlyPublicImages' => $allowOnlyPublic]);
 
     $stage = new ResolveVisibilityStage($configProvider);
 
     $file = $this->createStub(File::class);
     $context = $this
       ->uploadContext($file, userId: $guest ? null : ID::generate(), requestedPublic: $requestedPublic)
-      ->withPreferences(UserPreferences::create(defaultVisibility: $preference));
+      ->withPreferences(UserPreferences::fromPayload(['image.defaultVisibility' => $preference?->value]));
 
     $result = $stage->process($context);
 
