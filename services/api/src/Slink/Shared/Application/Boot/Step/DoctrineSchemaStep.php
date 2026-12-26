@@ -9,6 +9,7 @@ use Slink\Shared\Application\Boot\BootContext;
 use Slink\Shared\Application\Boot\BootResult;
 use Slink\Shared\Application\Boot\BootStepInterface;
 use Slink\Shared\Application\Boot\SubCommandRunner;
+use Slink\Shared\Infrastructure\Persistence\Doctrine\Migrations\Version20261222215857;
 use Symfony\Component\DependencyInjection\Attribute\AsTaggedItem;
 
 #[AsTaggedItem(priority: 80)]
@@ -28,7 +29,6 @@ final readonly class DoctrineSchemaStep implements BootStepInterface {
   public function run(BootContext $context): BootResult {
     $result = $this->subCommandRunner->run('doctrine:migrations:migrate', [
       '--no-interaction' => true,
-      '--em' => 'read_model',
       '--allow-no-migration' => true,
     ]);
 
@@ -40,6 +40,6 @@ final readonly class DoctrineSchemaStep implements BootStepInterface {
       return BootResult::upToDate();
     }
 
-    return BootResult::applied('schema migrated');
+    return BootResult::applied('schema migrated', $result->line(Version20261222215857::report));
   }
 }

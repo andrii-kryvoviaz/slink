@@ -32,7 +32,7 @@ class CommentView extends AbstractView {
     private string $uuid,
 
     #[ORM\ManyToOne(targetEntity: ImageView::class)]
-    #[ORM\JoinColumn(name: 'image_id', referencedColumnName: 'uuid', nullable: false)]
+    #[ORM\JoinColumn(name: 'image_id', referencedColumnName: 'uuid', nullable: false, onDelete: 'CASCADE')]
     private readonly ImageView $image,
 
     #[ORM\ManyToOne(targetEntity: UserView::class, fetch: 'EAGER')]

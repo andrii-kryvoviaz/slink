@@ -1,4 +1,7 @@
 services:
+  Doctrine\DBAL\Driver\AbstractSQLiteDriver\Middleware\EnableForeignKeys:
+    tags: ['doctrine.middleware']
+
   Slink\Settings\Domain\Provider\ConfigurationProviderInterface:
     class: Slink\Settings\Application\Service\SettingsService
     arguments:

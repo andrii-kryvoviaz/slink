@@ -78,6 +78,11 @@ final class UserStoreRoundTripTest extends ViewBackedStoreRoundTripTestCase {
   }
 
   #[\Override]
+  protected function childless(): ID {
+    return ID::fromString($this->createActiveUser(self::EMAIL, self::USERNAME, self::DISPLAY_NAME));
+  }
+
+  #[\Override]
   protected function fetch(ID $id): User {
     return $this->userStore()->get($id);
   }

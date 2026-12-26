@@ -76,7 +76,8 @@ final class LegacyBaselineTest extends HttpTestCase {
   }
 
   #[Test]
-  public function anOrphanRowCanBeSeededAndIsStillThereAtHead(): void {
+  #[Group('sc-2140')]
+  public function anOrphanRowCanBeSeededAndIsRemovedAtHead(): void {
     $legacy = $this->start(Baseline::release('v1.14.8'));
     self::assertEquals(0, $legacy->fetchOne('PRAGMA foreign_keys'));
 
@@ -89,9 +90,11 @@ final class LegacyBaselineTest extends HttpTestCase {
       'added_at' => '2025-01-01 00:00:00',
     ]);
 
+    self::assertSame([self::ORPHAN], $legacy->fetchFirstColumn('SELECT uuid FROM collection_item'));
+
     $head = $this->migrate();
 
-    self::assertSame([self::ORPHAN], $head->fetchFirstColumn('SELECT uuid FROM collection_item'));
+    self::assertSame([], $head->fetchFirstColumn('SELECT uuid FROM collection_item'));
   }
 
   #[Test]

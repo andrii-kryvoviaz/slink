@@ -37,6 +37,10 @@ abstract class ViewBackedStoreRoundTripTestCase extends HttpTestCase {
 
   abstract protected function rootTable(): string;
 
+  protected function childless(): ID {
+    return $this->createAggregate();
+  }
+
   protected function rootIdColumn(): string {
     return 'uuid';
   }
@@ -72,7 +76,7 @@ abstract class ViewBackedStoreRoundTripTestCase extends HttpTestCase {
 
   #[Test]
   public function reloadingAfterTheRootRowIsDeletedThrowsNotFound(): void {
-    $id = $this->createAggregate();
+    $id = $this->childless();
     $this->readModel()->executeStatement(
       \sprintf('DELETE FROM "%s" WHERE %s = ?', $this->rootTable(), $this->rootIdColumn()),
       [$id->toString()],

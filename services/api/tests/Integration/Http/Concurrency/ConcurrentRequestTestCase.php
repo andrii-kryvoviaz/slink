@@ -123,19 +123,6 @@ abstract class ConcurrentRequestTestCase extends HttpTestCase {
     return ['status' => $response->getStatusCode(), 'body' => $responseBody];
   }
 
-  /**
-   * @param array<mixed> $body
-   */
-  protected function sendJson(string $method, string $path, ?string $token, array $body): int {
-    return $this->apiRequest(
-      $method,
-      $path,
-      $token,
-      ['CONTENT_TYPE' => 'application/json'],
-      \json_encode($body, JSON_THROW_ON_ERROR),
-    );
-  }
-
   protected function imageColumn(string $imageId, string $column): mixed {
     return $this->connection()->fetchOne(
       \sprintf('SELECT %s FROM "image" WHERE uuid = ?', $column),

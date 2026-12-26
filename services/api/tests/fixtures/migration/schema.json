@@ -576,7 +576,7 @@
                 ],
                 "target": "image",
                 "onUpdate": "NO ACTION",
-                "onDelete": "NO ACTION"
+                "onDelete": "CASCADE"
             },
             "referenced_comment_id -> comment": {
                 "from": [
@@ -861,7 +861,7 @@
                 ],
                 "target": "image",
                 "onUpdate": "NO ACTION",
-                "onDelete": "NO ACTION"
+                "onDelete": "CASCADE"
             }
         }
     },

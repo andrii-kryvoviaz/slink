@@ -52,6 +52,13 @@ final class CommentStoreRoundTripTest extends ViewBackedStoreRoundTripTestCase {
   }
 
   #[\Override]
+  protected function childless(): ID {
+    $this->bootParties();
+
+    return ID::fromString($this->postComment($this->adminToken, $this->imageId, 'alone'));
+  }
+
+  #[\Override]
   protected function fetch(ID $id): Comment {
     return $this->storeOf(static::getContainer())->get($id);
   }

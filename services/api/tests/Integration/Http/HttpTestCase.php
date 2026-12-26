@@ -559,6 +559,19 @@ abstract class HttpTestCase extends WebTestCase {
     return $this->client->getResponse()->getStatusCode();
   }
 
+  /**
+   * @param array<mixed>|null $body
+   */
+  protected function sendJson(string $method, string $path, ?string $token = null, ?array $body = null): int {
+    $encoded = null;
+
+    if ($body !== null) {
+      $encoded = \json_encode($body, JSON_THROW_ON_ERROR);
+    }
+
+    return $this->apiRequest($method, $path, $token, ['CONTENT_TYPE' => 'application/json'], $encoded);
+  }
+
   protected function uploadImage(string $token, bool $isPublic): string {
     $file = $this->sampleImage();
     $parameters = [];

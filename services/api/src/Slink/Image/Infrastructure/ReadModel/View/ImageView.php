@@ -34,7 +34,7 @@ class ImageView extends AbstractView implements CursorAwareInterface, OwnerAware
 
   #[ORM\ManyToMany(targetEntity: TagView::class)]
   #[ORM\JoinTable(name: 'image_to_tag')]
-  #[ORM\JoinColumn(name: 'image_id', referencedColumnName: 'uuid')]
+  #[ORM\JoinColumn(name: 'image_id', referencedColumnName: 'uuid', onDelete: 'CASCADE')]
   #[ORM\InverseJoinColumn(name: 'tag_id', referencedColumnName: 'uuid', onDelete: 'CASCADE')]
   private Collection $tags;
 

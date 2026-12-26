@@ -9,6 +9,7 @@ use Slink\Shared\Infrastructure\Persistence\Doctrine\Migrations\Version202610311
 use Slink\Shared\Infrastructure\Persistence\Doctrine\Migrations\Version20261031161157;
 use Slink\Shared\Infrastructure\Persistence\Doctrine\Migrations\Version20261031202314;
 use Slink\Shared\Infrastructure\Persistence\Doctrine\Migrations\Version20261128000000;
+use Slink\Shared\Infrastructure\Persistence\Doctrine\Migrations\Version20261222215857;
 use Slink\Shared\Infrastructure\Persistence\Doctrine\Migrations\Version20261224165229;
 
 final readonly class Baseline {
@@ -27,6 +28,7 @@ final readonly class Baseline {
         Version20261031113024::class,
         Version20261031161157::class,
         Version20261031202314::class,
+        Version20261222215857::class,
       ],
     ],
   ];
