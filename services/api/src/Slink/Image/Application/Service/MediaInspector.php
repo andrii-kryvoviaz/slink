@@ -27,7 +27,7 @@ final readonly class MediaInspector implements MediaInspectorInterface {
 
     $content = $this->storage->images()->read($key);
 
-    if ($content === null) {
+    if ($content === null || $content === '') {
       return false;
     }
 

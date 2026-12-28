@@ -20,6 +20,7 @@ final class MediaInspectorTest extends TestCase {
   #[TestWith([ImageFormat::GIF, 'moving', true])]
   #[TestWith([ImageFormat::GIF, 'still', false])]
   #[TestWith([ImageFormat::GIF, null, false])]
+  #[TestWith([ImageFormat::GIF, '', false])]
   #[TestWith([ImageFormat::JPEG, 'moving', false])]
   public function itDetectsAnimationFromTheStoredFile(ImageFormat $format, ?string $content, bool $expected): void {
     $images = $this->createStub(StoreInterface::class);
