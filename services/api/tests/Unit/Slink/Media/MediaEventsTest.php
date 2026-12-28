@@ -16,7 +16,7 @@ use Slink\Media\Application\Command\UntagMedia\UntagMediaCommand;
 use Slink\Media\Application\Command\UpdateMedia\UpdateMediaCommand;
 use Slink\Media\Application\Service\MediaTagAssigner;
 use Slink\Media\Infrastructure\EventConsumer\MediaPurger;
-use Slink\Media\Infrastructure\EventHandler\FileCleanupHandler;
+use Slink\Media\Infrastructure\EventListener\FileCleanupListener;
 use Slink\Media\Infrastructure\ReadModel\Projection\MediaProjection;
 use Slink\Share\Infrastructure\EventConsumer\ShareRevoker;
 use Slink\Tag\Infrastructure\ReadModel\Projection\TagProjection;
@@ -107,7 +107,6 @@ final class MediaEventsTest extends TestCase {
       'MediaMetadataWasUpdated',
     ]];
     yield 'tags' => [TagProjection::class, ['MediaWasTagged', 'MediaWasUntagged', 'MediaTagsWereReassigned']];
-    yield 'files' => [FileCleanupHandler::class, ['MediaWasDeleted']];
     yield 'shares' => [ShareRevoker::class, ['MediaWasDeleted']];
   }
 
@@ -131,7 +130,7 @@ final class MediaEventsTest extends TestCase {
     yield 'BatchDeleteMediaCommand' => [BatchDeleteMediaCommand::class];
     yield 'BatchReassignMediaCommand' => [BatchReassignMediaCommand::class];
     yield 'MediaProjection' => [MediaProjection::class];
-    yield 'FileCleanupHandler' => [FileCleanupHandler::class];
+    yield 'FileCleanupListener' => [FileCleanupListener::class];
     yield 'MediaTagAssigner' => [MediaTagAssigner::class];
     yield 'MediaPurger' => [MediaPurger::class];
   }

@@ -10,6 +10,7 @@ use Slink\Shared\Domain\Exception\NotFoundException;
 use Slink\Shared\Domain\FileSystem\Storage\Key;
 use Slink\Shared\Infrastructure\Exception\Storage\LocalStorageException;
 use Slink\Shared\Infrastructure\FileSystem\Store\LocalStore;
+use Symfony\Component\Filesystem\Exception\IOException;
 use Symfony\Component\HttpFoundation\File\File;
 
 final class LocalStoreTest extends TestCase {
@@ -94,6 +95,19 @@ final class LocalStoreTest extends TestCase {
     $this->images->delete(Key::parse('test-image.jpg'));
 
     $this->assertFileDoesNotExist($path);
+  }
+
+  #[Test]
+  public function itReportsAFileThatCannotBeDeleted(): void {
+    stream_wrapper_register('stuck', StuckFiles::class);
+
+    try {
+      $this->expectException(IOException::class);
+
+      new LocalStore('stuck://images')->delete(Key::parse('test-image.jpg'));
+    } finally {
+      stream_wrapper_unregister('stuck');
+    }
   }
 
   #[Test]

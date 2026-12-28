@@ -87,6 +87,7 @@ final class MediaSubtypeTest extends HttpTestCase {
     $this->database()->executeStatement('PRAGMA foreign_keys = OFF');
 
     $this->remove($way, $id);
+    $this->consume('files');
 
     self::assertSame(self::consumed(self::nothing()), self::consumed($this->kept($id, $file)));
   }
@@ -99,6 +100,7 @@ final class MediaSubtypeTest extends HttpTestCase {
     $files = [$image => $this->file($image), $reel => $this->file($reel)];
 
     $this->succeed('DELETE', '/api/user/' . $this->ownerId, $this->adminToken);
+    $this->consume('files');
 
     foreach ($files as $id => $file) {
       self::assertSame(self::nothing(), $this->kept($id, $file));

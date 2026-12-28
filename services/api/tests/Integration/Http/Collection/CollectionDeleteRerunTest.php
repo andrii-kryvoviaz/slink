@@ -9,9 +9,12 @@ use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\Test;
 use Slink\Shared\Domain\FileSystem\Storage\Key;
 use Slink\Shared\Domain\FileSystem\Storage\StorageInterface;
+use Tests\Integration\Http\DrivesQueues;
 use Tests\Integration\Http\HttpTestCase;
 
 final class CollectionDeleteRerunTest extends HttpTestCase {
+  use DrivesQueues;
+
   private function connection(): Connection {
     /** @var EntityManagerInterface $entityManager */
     $entityManager = static::getContainer()->get(EntityManagerInterface::class);
@@ -77,6 +80,7 @@ final class CollectionDeleteRerunTest extends HttpTestCase {
         $this->countWhere('item', 'resource_id', $stuckId),
         'The item of the image that failed to delete must stay in its collection.',
       );
+      self::assertSame(0, $this->queued('files'), 'A rolled back delete must not queue a file.');
     } finally {
       $connection->executeStatement('DROP TRIGGER fail_stuck_image_delete');
     }
@@ -86,6 +90,9 @@ final class CollectionDeleteRerunTest extends HttpTestCase {
       $this->deleteCollectionWithImages($token, $collectionId),
       'Rerun failed: ' . (string) $this->client->getResponse()->getContent(),
     );
+
+    self::assertSame(3, $this->queued('files'));
+    $this->consume('files');
 
     self::assertSame(0, $this->countWhere('collection', 'uuid', $collectionId));
     self::assertSame(0, $this->countWhere('item', 'root_id', $collectionId));

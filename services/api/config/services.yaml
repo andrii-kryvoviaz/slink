@@ -7,7 +7,7 @@ parameters:
   env(DATABASE_WAL_ENABLED): 'true'
   secret_file: '%env(trim:file:APP_SECRET_FILE)%'
   slink.runtime_dir: '/app/etc/runtime'
-  slink.message_queue_transport: feed
+  slink.message_queues: [feed, files]
 
   exception_to_status:
     Slink\Share\Domain\Exception\SharePasswordRequiredException: 423

@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Slink\Media\Infrastructure\ReadModel\Projection;
 
 use Doctrine\ORM\EntityManagerInterface;
-use Doctrine\ORM\NonUniqueResultException;
 use Slink\Media\Domain\Event\MediaAttributesWasUpdated;
 use Slink\Media\Domain\Event\MediaLicenseWasUpdated;
 use Slink\Media\Domain\Event\MediaMetadataWasUpdated;
@@ -50,20 +49,18 @@ final class MediaProjection extends AbstractProjection {
 
   /**
    * @throws NotFoundException
-   * @throws NonUniqueResultException
    */
   public function handleMediaAttributesWasUpdated(MediaAttributesWasUpdated $event): void {
-    $media = $this->repository->oneById($event->id->toString());
+    $media = $this->repository->loaded($event->id->toString());
 
     $media->updateAttributes($event->attributes);
   }
 
   /**
    * @throws NotFoundException
-   * @throws NonUniqueResultException
    */
   public function handleMediaMetadataWasUpdated(MediaMetadataWasUpdated $event): void {
-    $media = $this->repository->oneById($event->id->toString());
+    $media = $this->repository->loaded($event->id->toString());
 
     $media->updateMetadata($event->metadata);
   }
@@ -72,7 +69,12 @@ final class MediaProjection extends AbstractProjection {
     $mediaId = $event->id->toString();
 
     try {
-      $media = $this->repository->oneById($mediaId);
+      $media = $this->repository->loaded($mediaId);
+
+      if ($event->preserveOnDisk) {
+        $media->preserve();
+      }
+
       $this->repository->remove($media);
       $this->resourceRepository->remove($media->getResource());
     } catch (NotFoundException) {
@@ -81,10 +83,9 @@ final class MediaProjection extends AbstractProjection {
 
   /**
    * @throws NotFoundException
-   * @throws NonUniqueResultException
    */
   public function handleMediaLicenseWasUpdated(MediaLicenseWasUpdated $event): void {
-    $media = $this->repository->oneById($event->id->toString());
+    $media = $this->repository->loaded($event->id->toString());
 
     $media->setLicense($event->license);
   }

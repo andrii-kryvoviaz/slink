@@ -24,6 +24,11 @@ interface MediaRepositoryInterface {
   public function oneById(string $id): MediaView;
 
   /**
+   * @throws NotFoundException
+   */
+  public function loaded(string $id): MediaView;
+
+  /**
    * @param list<string> $ids
    * @return list<MediaView>
    */

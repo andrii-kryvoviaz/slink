@@ -14,14 +14,17 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 #[AsTaggedItem(priority: 75)]
 final readonly class MessageQueueStep implements BootStepInterface {
+  /**
+   * @param list<string> $queues
+   */
   public function __construct(
     private SubCommandRunner $subCommandRunner,
-    #[Autowire('%slink.message_queue_transport%')]
-    private string $transportName,
+    #[Autowire('%slink.message_queues%')]
+    private array $queues,
   ) {}
 
   public function label(): string {
-    return 'message queue';
+    return 'message queues';
   }
 
   public function category(): BootCategory {
@@ -29,13 +32,15 @@ final readonly class MessageQueueStep implements BootStepInterface {
   }
 
   public function run(BootContext $context): BootResult {
-    $result = $this->subCommandRunner->run('messenger:setup-transports', [
-      $this->transportName,
-      '--no-interaction' => true,
-    ]);
+    foreach ($this->queues as $queue) {
+      $result = $this->subCommandRunner->run('messenger:setup-transports', [
+        $queue,
+        '--no-interaction' => true,
+      ]);
 
-    if (!$result->isSuccessful()) {
-      return BootResult::fail('queue setup failed', $result->output);
+      if (!$result->isSuccessful()) {
+        return BootResult::fail('queue setup failed', $result->output);
+      }
     }
 
     return BootResult::ok('ready');

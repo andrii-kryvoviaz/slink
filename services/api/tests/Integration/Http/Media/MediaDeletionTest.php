@@ -28,6 +28,11 @@ final class MediaDeletionTest extends HttpTestCase {
 
     $this->remove($way, $deleted);
 
+    self::assertSame(self::orphaned(), $this->kept($deleted, $deletedFile));
+    self::assertSame(1, $this->queued('files'));
+
+    $this->consume('files');
+
     self::assertSame(self::nothing(), $this->kept($deleted, $deletedFile));
     self::assertSame($before, $this->kept($other, $otherFile));
   }
@@ -44,6 +49,7 @@ final class MediaDeletionTest extends HttpTestCase {
 
     $this->remove($way, $id, true);
 
+    self::assertSame(0, $this->queued('files'));
     self::assertSame(self::without(self::nothing(file: true), 'cache'), self::without($this->kept($id, $file), 'cache'));
   }
 
@@ -56,6 +62,7 @@ final class MediaDeletionTest extends HttpTestCase {
     $this->database()->executeStatement('PRAGMA foreign_keys = OFF');
 
     $this->remove('owner', $id);
+    $this->consume('files');
 
     self::assertSame(self::consumed(self::nothing()), self::consumed($this->kept($id, $file)));
   }
@@ -68,6 +75,9 @@ final class MediaDeletionTest extends HttpTestCase {
     $files = [$first => $this->file($first), $second => $this->file($second)];
 
     $this->succeed('DELETE', '/api/user/' . $this->ownerId, $this->adminToken);
+
+    self::assertSame(2, $this->queued('files'));
+    $this->consume('files');
 
     foreach ($files as $id => $file) {
       self::assertSame(self::nothing(), $this->kept($id, $file));

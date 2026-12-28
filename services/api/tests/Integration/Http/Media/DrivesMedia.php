@@ -8,8 +8,11 @@ use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use Slink\Shared\Domain\FileSystem\Storage\Key;
 use Slink\Shared\Domain\FileSystem\Storage\StorageInterface;
+use Tests\Integration\Http\DrivesQueues;
 
 trait DrivesMedia {
+  use DrivesQueues;
+
   private string $adminToken = '';
   private string $ownerId = '';
   private string $ownerToken = '';
@@ -90,6 +93,13 @@ trait DrivesMedia {
       'tag' => 0,
       'item' => 0,
     ];
+  }
+
+  /**
+   * @return array{media: int, file: bool, cache: bool, share: int, bookmark: int, notification: int, tag: int, item: int}
+   */
+  private static function orphaned(): array {
+    return \array_replace(self::nothing(file: true), ['cache' => true]);
   }
 
   /**

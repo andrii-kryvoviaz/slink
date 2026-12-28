@@ -15,16 +15,19 @@ use Symfony\Component\Messenger\Event\WorkerStoppedEvent;
 #[AsEventListener(event: WorkerStartedEvent::class)]
 #[AsEventListener(event: WorkerRunningEvent::class)]
 #[AsEventListener(event: WorkerStoppedEvent::class)]
-final readonly class FeedWorkerListener {
+final readonly class QueueWorkerListener {
+  /**
+   * @param list<string> $queues
+   */
   public function __construct(
     private Connection $connection,
-    #[Autowire('%slink.message_queue_transport%')]
-    private string $transport,
+    #[Autowire('%slink.message_queues%')]
+    private array $queues,
   ) {
   }
 
   public function __invoke(WorkerStartedEvent|WorkerRunningEvent|WorkerStoppedEvent $event): void {
-    if (!in_array($this->transport, $event->getWorker()->getMetadata()->getTransportNames(), true)) {
+    if (array_intersect($this->queues, $event->getWorker()->getMetadata()->getTransportNames()) === []) {
       return;
     }
 

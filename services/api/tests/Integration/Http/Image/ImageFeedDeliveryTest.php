@@ -259,8 +259,8 @@ final class ImageFeedDeliveryTest extends HttpTestCase {
   }
 
   #[Test]
-  #[DataProvider('nestedDeletionTransactions')]
-  public function nestedDeletionNotificationsFollowTheirActualTransaction(bool $outerTransaction): void {
+  #[DataProvider('failedDeletionTransactions')]
+  public function aFailedCollectionDeletionKeepsEveryImageAndQueuesNothing(bool $outerTransaction): void {
     $firstId = $this->uploadImage($this->token, true);
     $secondId = $this->uploadImage($this->token, true);
     $collectionId = $this->createCollection($this->token);
@@ -288,24 +288,14 @@ final class ImageFeedDeliveryTest extends HttpTestCase {
       $connection->executeStatement('DROP TRIGGER fail_second_feed_delete');
     }
     self::assertSame([], $this->publisher->messages);
-    if ($outerTransaction) {
-      self::assertSame(0, $visibleBeforeRollback);
-      self::assertSame(2, (int) $connection->fetchOne('SELECT COUNT(*) FROM media WHERE uuid IN (?, ?)', [$firstId, $secondId]));
-      self::assertSame(0, $this->visiblePending());
-      return;
-    }
-    $remaining = $connection->fetchFirstColumn('SELECT uuid FROM media WHERE uuid IN (?, ?)', [$firstId, $secondId]);
-    $removed = array_values(array_diff([$firstId, $secondId], $remaining));
-    self::assertCount(1, $removed);
-    self::assertSame(1, $this->visiblePending());
-    $this->restartKernel();
-    $this->consumeOne();
-    $this->assertPublished('resource_removed', $removed[0]);
+    self::assertSame(0, $visibleBeforeRollback);
+    self::assertSame(2, (int) $connection->fetchOne('SELECT COUNT(*) FROM media WHERE uuid IN (?, ?)', [$firstId, $secondId]));
+    self::assertSame(0, $this->visiblePending());
   }
 
   /** @return array<string, array{bool}> */
-  public static function nestedDeletionTransactions(): array {
-    return ['independent nested commits' => [false], 'explicit outer rollback' => [true]];
+  public static function failedDeletionTransactions(): array {
+    return ['all or nothing in one transaction' => [false], 'explicit outer rollback' => [true]];
   }
 
   #[Test]

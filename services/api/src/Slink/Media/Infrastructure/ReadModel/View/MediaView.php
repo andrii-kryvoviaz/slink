@@ -33,6 +33,8 @@ class MediaView extends AbstractView implements CursorAwareInterface, OwnerAware
   #[ORM\Column(type: 'string', length: 32, nullable: true)]
   private ?string $license = null;
 
+  private bool $preserved = false;
+
   /**
    * @param string $uuid
    * @param ResourceView $resource
@@ -171,6 +173,14 @@ class MediaView extends AbstractView implements CursorAwareInterface, OwnerAware
    */
   public function updateMetadata(MediaMetadata $metadata): void {
     $this->metadata = $metadata;
+  }
+
+  public function preserve(): void {
+    $this->preserved = true;
+  }
+
+  public function isPreserved(): bool {
+    return $this->preserved;
   }
 
   public function getTags(): Collection {

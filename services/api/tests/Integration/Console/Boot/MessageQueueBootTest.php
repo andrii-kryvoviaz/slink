@@ -6,6 +6,7 @@ namespace Tests\Integration\Console\Boot;
 
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
+use Slink\Media\Infrastructure\Message\FileOrphaned;
 use Slink\Shared\Infrastructure\DataMigration\DataMigrationRunner;
 use Symfony\Component\Messenger\Envelope;
 use Symfony\Component\Messenger\Transport\Serialization\SerializerInterface;
@@ -34,9 +35,33 @@ final class MessageQueueBootTest extends HttpTestCase {
 
       self::assertSame(0, $status, $output);
       self::assertTrue($connection->createSchemaManager()->tablesExist(['message_queue']));
+
+      foreach (['feed', 'files'] as $queue) {
+        $message = new \DateTimeImmutable('2026-01-02T03:04:05Z');
+        $this->transport($queue)->send(new Envelope($message));
+        self::assertEquals($message, $this->receive($this->transport($queue)));
+      }
     } finally {
       $this->setupQueue();
     }
+  }
+
+  #[Test]
+  public function aDatabaseThatOnlyKnowsTheFeedQueueTakesTheFilesQueueWithoutAMigration(): void {
+    $connection = $this->connection();
+    $schema = $this->queueSchema();
+    $pending = new \DateTimeImmutable('2026-01-02T03:04:05Z');
+    $this->transport('feed')->send(new Envelope($pending));
+
+    $orphan = new FileOrphaned('orphan.png');
+    $this->transport('files')->send(new Envelope($orphan));
+    [$status, $output] = $this->bootResult();
+
+    self::assertSame(0, $status, $output);
+    self::assertSame($schema, $this->queueSchema());
+    self::assertEquals($pending, $this->receive($this->transport('feed')));
+    self::assertEquals($orphan, $this->receive($this->transport('files')));
+    self::assertSame(0, (int) $connection->fetchOne('SELECT COUNT(*) FROM message_queue'));
   }
 
   #[Test]
@@ -136,6 +161,11 @@ final class MessageQueueBootTest extends HttpTestCase {
   /** @return list<array<string, mixed>> */
   private function queueRows(): array {
     return $this->connection()->fetchAllAssociative('SELECT * FROM message_queue ORDER BY id');
+  }
+
+  /** @return list<mixed> */
+  private function queueSchema(): array {
+    return $this->connection()->fetchFirstColumn("SELECT sql FROM sqlite_master WHERE tbl_name = 'message_queue' ORDER BY name");
   }
 
   private function setupQueue(): void {

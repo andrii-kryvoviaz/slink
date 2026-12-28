@@ -63,6 +63,16 @@ final class MediaRepository extends AbstractRepository implements MediaRepositor
     return $media;
   }
 
+  public function loaded(string $id): MediaView {
+    $media = $this->find($id);
+
+    if (!$media instanceof MediaView) {
+      throw new NotFoundException();
+    }
+
+    return $media;
+  }
+
   public function findByIds(array $ids): array {
     if ($ids === []) {
       return [];

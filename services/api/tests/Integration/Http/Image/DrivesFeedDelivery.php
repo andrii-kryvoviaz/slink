@@ -7,12 +7,12 @@ namespace Tests\Integration\Http\Image;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use Slink\Shared\Infrastructure\Service\MercureServerSentEventPublisher;
-use Symfony\Bundle\FrameworkBundle\Console\Application;
-use Symfony\Component\Console\Input\ArrayInput;
-use Symfony\Component\Console\Output\BufferedOutput;
 use Tests\Integration\Http\Double\RecordingFeedPublisher;
+use Tests\Integration\Http\DrivesQueues;
 
 trait DrivesFeedDelivery {
+  use DrivesQueues;
+
   private RecordingFeedPublisher $publisher;
 
   protected function recordFeedPublications(): void {
@@ -32,27 +32,12 @@ trait DrivesFeedDelivery {
   }
 
   protected function pending(): int {
-    return (int) $this->connection()->fetchOne("SELECT COUNT(*) FROM message_queue WHERE queue_name = 'feed'");
+    return $this->queued('feed');
   }
 
   protected function consumeOne(): void {
     self::assertGreaterThan(0, $this->pending());
-    $this->console([
-      'command' => 'messenger:consume',
-      'receivers' => ['feed'],
-      '--limit' => 1,
-      '--no-interaction' => true,
-    ]);
-  }
-
-  /** @param array<string, bool|int|string|list<string>> $arguments */
-  protected function console(array $arguments): void {
-    self::assertNotNull(self::$kernel);
-    $application = new Application(self::$kernel);
-    $application->setAutoExit(false);
-    $output = new BufferedOutput();
-    $status = $application->run(new ArrayInput($arguments), $output);
-    self::assertSame(0, $status, $output->fetch());
+    $this->work('feed', 1);
   }
 
   protected function assertPublished(string $event, string $imageId): void {

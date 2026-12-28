@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Slink\Media\Application\Command\BatchDeleteMedia;
 
+use Doctrine\Persistence\ManagerRegistry;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\MockObject\Exception;
 use PHPUnit\Framework\TestCase;
@@ -15,7 +16,7 @@ use Slink\Media\Domain\Repository\MediaStoreRepositoryInterface;
 use Slink\Resource\Domain\Enum\ResourceAccess;
 use Slink\Resource\Domain\Enum\ResourceType;
 use Slink\Shared\Application\Batch\Outcome;
-use Slink\Shared\Domain\Exception\NotFoundException;
+use Slink\Shared\Domain\DataStructures\HashMap;
 use Slink\Shared\Domain\ValueObject\ID;
 use Tests\Support\AccessSeams;
 
@@ -26,9 +27,10 @@ final class BatchDeleteMediaHandlerTest extends TestCase {
   private const IMAGE_ID_1 = '11111111-1111-1111-1111-111111111111';
   private const IMAGE_ID_2 = '22222222-2222-2222-2222-222222222222';
 
-  private function handler(MediaStoreRepositoryInterface $imageRepository, ?LoggerInterface $logger = null): BatchDeleteMediaHandler {
+  private function handler(MediaStoreRepositoryInterface $imageRepository, ?LoggerInterface $logger = null, ?ManagerRegistry $managerRegistry = null): BatchDeleteMediaHandler {
     return new BatchDeleteMediaHandler(
       $imageRepository,
+      $managerRegistry ?? $this->createStub(ManagerRegistry::class),
       $this->accessOf(self::USER_ID, ResourceAccess::Delete),
       $logger ?? $this->createStub(LoggerInterface::class),
     );
@@ -50,13 +52,7 @@ final class BatchDeleteMediaHandlerTest extends TestCase {
     $image2->expects($this->once())->method('delete')->with(false);
 
     $imageRepository = $this->createMock(MediaStoreRepositoryInterface::class);
-    $imageRepository->method('get')->willReturnCallback(
-      fn (ID $id) => match ($id->toString()) {
-        self::IMAGE_ID_1 => $image1,
-        self::IMAGE_ID_2 => $image2,
-        default => throw new \RuntimeException('Unexpected image ID'),
-      }
-    );
+    $imageRepository->method('getByIds')->willReturn(new HashMap([self::IMAGE_ID_1 => $image1, self::IMAGE_ID_2 => $image2]));
     $imageRepository->expects($this->exactly(2))->method('store');
 
     $handler = $this->handler($imageRepository);
@@ -82,7 +78,7 @@ final class BatchDeleteMediaHandlerTest extends TestCase {
     $image->expects($this->once())->method('delete')->with(true);
 
     $imageRepository = $this->createMock(MediaStoreRepositoryInterface::class);
-    $imageRepository->method('get')->willReturn($image);
+    $imageRepository->method('getByIds')->willReturn(new HashMap([self::IMAGE_ID_1 => $image]));
     $imageRepository->expects($this->once())->method('store')->with($image);
 
     $handler = $this->handler($imageRepository);
@@ -103,18 +99,8 @@ final class BatchDeleteMediaHandlerTest extends TestCase {
     $image1->method('resource')->willReturn(self::resourceFor(ResourceType::Image, ID::fromString(self::USER_ID)));
     $image1->expects($this->once())->method('delete')->with(false);
 
-    $image2 = $this->createStub(Media::class);
-    $image2->method('resource')->willReturn(self::resourceFor(ResourceType::Image, ID::fromString(self::USER_ID)));
-    $image2->method('delete')->willThrowException(new NotFoundException());
-
     $imageRepository = $this->createMock(MediaStoreRepositoryInterface::class);
-    $imageRepository->method('get')->willReturnCallback(
-      fn (ID $id) => match ($id->toString()) {
-        self::IMAGE_ID_1 => $image1,
-        self::IMAGE_ID_2 => $image2,
-        default => throw new \RuntimeException('Unexpected image ID'),
-      }
-    );
+    $imageRepository->method('getByIds')->willReturn(new HashMap([self::IMAGE_ID_1 => $image1]));
     $imageRepository->expects($this->once())->method('store')->with($image1);
 
     $handler = $this->handler($imageRepository);
@@ -143,13 +129,7 @@ final class BatchDeleteMediaHandlerTest extends TestCase {
     $image2->expects($this->never())->method('delete');
 
     $imageRepository = $this->createMock(MediaStoreRepositoryInterface::class);
-    $imageRepository->method('get')->willReturnCallback(
-      fn (ID $id) => match ($id->toString()) {
-        self::IMAGE_ID_1 => $image1,
-        self::IMAGE_ID_2 => $image2,
-        default => throw new \RuntimeException('Unexpected image ID'),
-      }
-    );
+    $imageRepository->method('getByIds')->willReturn(new HashMap([self::IMAGE_ID_1 => $image1, self::IMAGE_ID_2 => $image2]));
     $imageRepository->expects($this->once())->method('store')->with($image1);
 
     $handler = $this->handler($imageRepository);
@@ -170,16 +150,21 @@ final class BatchDeleteMediaHandlerTest extends TestCase {
     $command = new BatchDeleteMediaCommand([self::IMAGE_ID_1], false);
 
     $imageRepository = $this->createStub(MediaStoreRepositoryInterface::class);
+    $image = $this->createStub(Media::class);
+    $image->method('resource')->willReturn(self::resourceFor(ResourceType::Image, ID::fromString(self::USER_ID)));
     $error = new \RuntimeException('Database error');
-    $imageRepository->method('get')->willThrowException($error);
+    $imageRepository->method('getByIds')->willReturn(new HashMap([self::IMAGE_ID_1 => $image]));
+    $imageRepository->method('store')->willThrowException($error);
 
     $logger = $this->createMock(LoggerInterface::class);
     $logger->expects($this->once())->method('error')->with(
       $this->isString(),
       ['id' => self::IMAGE_ID_1, 'exception' => $error],
     );
+    $managerRegistry = $this->createMock(ManagerRegistry::class);
+    $managerRegistry->expects($this->once())->method('resetManager');
 
-    $handler = $this->handler($imageRepository, $logger);
+    $handler = $this->handler($imageRepository, $logger, $managerRegistry);
     $result = $handler($command, self::USER_ID)->toArray();
 
     $this->assertEmpty($result['processed']);
