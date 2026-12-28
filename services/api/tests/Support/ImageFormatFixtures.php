@@ -114,6 +114,10 @@ trait ImageFormatFixtures {
       return $this->withGamma($image->writeToBuffer('.png', ['palette' => true]));
     }
 
+    if ($format === 'tiff') {
+      return $this->withCopyright($image->writeToBuffer('.tiff'));
+    }
+
     return $image->writeToBuffer('.' . self::formatExtension($format));
   }
 
@@ -153,6 +157,21 @@ trait ImageFormatFixtures {
     $chunk = 'gAMA' . \pack('N', 45455);
 
     return \substr($png, 0, $header) . \pack('N', 4) . $chunk . \pack('N', \crc32($chunk)) . \substr($png, $header);
+  }
+
+  private function withCopyright(string $tiff): string {
+    $directory = \hexdec(\bin2hex(\strrev(\substr($tiff, 4, 4))));
+    $count = \hexdec(\bin2hex(\strrev(\substr($tiff, (int) $directory, 2))));
+    $text = self::TAGGED_COPYRIGHT . "\x00\x00";
+    $entries = \str_split(\substr($tiff, (int) $directory + 2, (int) $count * 12), 12);
+    $entries[] = \pack('vvVV', 33432, 2, \strlen($text) - 1, \strlen($tiff));
+    \usort($entries, static fn (string $a, string $b): int => \strrev(\substr($a, 0, 2)) <=> \strrev(\substr($b, 0, 2)));
+
+    return \substr_replace($tiff, \pack('V', \strlen($tiff) + \strlen($text)), 4, 4)
+      . $text
+      . \pack('v', \count($entries))
+      . \implode('', $entries)
+      . \pack('V', 0);
   }
 
   protected function uploadedImage(string $format, ?string $bytes = null): UploadedFile {

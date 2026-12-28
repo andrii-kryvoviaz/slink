@@ -8,8 +8,8 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\MockObject\Exception;
 use PHPUnit\Framework\TestCase;
 use Slink\Media\Application\Service\Upload\Stage\DescribeUploadStage;
-use Slink\Resource\Domain\Enum\ResourceType;
 use Slink\Media\Domain\Exception\UndeterminableExtensionException;
+use Slink\Media\Domain\Format\ImageFormat;
 use Slink\Media\Domain\Service\MediaAnalyzerInterface;
 use Slink\Media\Domain\ValueObject\Image;
 use Slink\Media\Domain\ValueObject\MediaMetadata;
@@ -57,7 +57,7 @@ class DescribeUploadStageTest extends TestCase {
    * @return ServiceLocator<MediaAnalyzerInterface>
    */
   private function analyzers(MediaAnalyzerInterface $analyzer): ServiceLocator {
-    return new ServiceLocator([ResourceType::Image->value => static fn (): MediaAnalyzerInterface => $analyzer]);
+    return new ServiceLocator([ImageFormat::class => static fn (): MediaAnalyzerInterface => $analyzer]);
   }
 
   /**

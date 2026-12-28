@@ -7,6 +7,7 @@ namespace Tests\Integration\Http\Image;
 use Jcupitt\Vips\Image as VipsImage;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\TestWith;
 use Slink\Media\Domain\Repository\MediaRepositoryInterface;
 use Slink\Image\Domain\Service\ImageFileTransformerInterface;
 use Slink\Shared\Domain\Service\UrlSignatureInterface;
@@ -772,14 +773,17 @@ final class FormatRoundTripTest extends HttpTestCase {
   }
 
   #[Test]
-  public function itRemovesMetadataFromAFormatThatIsAlwaysConverted(): void {
+  #[TestWith(['tiff'])]
+  #[TestWith(['heic'])]
+  public function itRemovesMetadataFromAFormatThatIsAlwaysConverted(string $format): void {
     $this->ownerToken = $this->actor('owner');
     $this->saveStripping(true);
 
-    $bytes = $this->taggedImageBytes('tiff');
+    $bytes = $this->taggedImageBytes($format);
     self::assertContains('xmp', $this->metadataTraces($bytes));
+    self::assertContains('copyright', $this->metadataTraces($bytes));
 
-    $imageId = $this->uploadOrSkip($this->ownerToken, 'tiff', false, $bytes);
+    $imageId = $this->uploadOrSkip($this->ownerToken, $format, false, $bytes);
     [$status, , $body] = $this->fetchAsOwner(\sprintf('/api/image/%s.jpg', $imageId));
 
     self::assertSame(200, $status, $body);

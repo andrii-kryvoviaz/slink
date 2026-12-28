@@ -7,7 +7,6 @@ namespace Tests\Integration\Http\Settings;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
-use Slink\Media\Domain\Enum\MediaFormat;
 use Slink\Settings\Domain\Enum\ConfigurationProvider;
 use Slink\Settings\Domain\Enum\SettingCategory;
 use Slink\Settings\Domain\Provider\ConfigurationProviderInterface;
@@ -71,7 +70,7 @@ final class SettingsStoreRoundTripTest extends HttpTestCase {
       [
         'maxSize' => '7M',
         'chunkSize' => '4M',
-        'allowedFormats' => MediaFormat::Png->bit() | MediaFormat::Jpeg->bit(),
+        'allowedFormats' => 3,
         'allowOnlyPublicMedia' => true,
         'enableDeduplication' => false,
         'enableLicensing' => true,
@@ -79,7 +78,7 @@ final class SettingsStoreRoundTripTest extends HttpTestCase {
       [
         'media.maxSize' => '7M',
         'media.chunkSize' => '4M',
-        'media.allowedFormats' => MediaFormat::Png->bit() | MediaFormat::Jpeg->bit(),
+        'media.allowedFormats' => 3,
         'media.allowOnlyPublicMedia' => true,
         'media.enableDeduplication' => false,
         'media.enableLicensing' => true,
@@ -273,7 +272,7 @@ final class SettingsStoreRoundTripTest extends HttpTestCase {
     $media = [
       'maxSize' => '7M',
       'chunkSize' => '4M',
-      'allowedFormats' => MediaFormat::Png->bit() | MediaFormat::Jpeg->bit(),
+      'allowedFormats' => 3,
       'allowOnlyPublicMedia' => true,
       'enableDeduplication' => false,
       'enableLicensing' => true,
@@ -295,7 +294,7 @@ final class SettingsStoreRoundTripTest extends HttpTestCase {
       'compressionQuality' => 55,
       'maxSize' => '1M',
       'chunkSize' => '1M',
-      'allowedFormats' => MediaFormat::Png->bit(),
+      'allowedFormats' => 1,
       'allowOnlyPublicImages' => true,
       'allowOnlyPublicMedia' => true,
       'enableDeduplication' => false,

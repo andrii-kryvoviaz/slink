@@ -7,7 +7,7 @@ namespace Tests\Integration\Http\Settings;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
-use Slink\Media\Domain\Enum\MediaFormat;
+use Slink\Media\Domain\Format\ImageFormat;
 use Slink\Settings\Domain\Enum\SettingCategory;
 use Slink\Settings\Domain\Repository\SettingsRepositoryInterface;
 use Tests\Integration\Http\HttpTestCase;
@@ -91,7 +91,7 @@ final class RetrieveGlobalSettingsTest extends HttpTestCase {
 
     $formats = $payload['meta']['mediaFormats'] ?? null;
     self::assertIsArray($formats);
-    self::assertCount(\count(MediaFormat::cases()), $formats);
+    self::assertCount(\count(ImageFormat::cases()), $formats);
 
     $formatsByValue = \array_column($formats, null, 'value');
     self::assertSame(

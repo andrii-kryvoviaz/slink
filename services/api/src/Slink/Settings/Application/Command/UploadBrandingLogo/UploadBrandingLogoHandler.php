@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace Slink\Settings\Application\Command\UploadBrandingLogo;
 
-use Slink\Image\Domain\Enum\ImageFormat;
 use Slink\Image\Domain\Service\ImageFileTransformerInterface;
 use Slink\Image\Domain\Service\ImageSanitizerInterface;
 use Slink\Image\Domain\ValueObject\ImageConversionOptions;
+use Slink\Media\Domain\Format\ImageFormat;
 use Slink\Settings\Domain\Enum\BrandingLogoFormat;
 use Slink\Shared\Application\Command\CommandHandlerInterface;
 use Slink\Shared\Domain\FileSystem\Storage\StorageInterface;

@@ -6,7 +6,6 @@ namespace Tests\Integration\Http;
 
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
-use Slink\Media\Domain\Enum\MediaFormat;
 use Slink\Shared\Domain\ValueObject\ID;
 
 trait DrivesExplore {
@@ -61,7 +60,7 @@ trait DrivesExplore {
   private function allowOnlyPublicImages(bool $enabled = true): void {
     $this->saveSettings('media', [
       'maxSize' => '15M',
-      'allowedFormats' => MediaFormat::Png->bit(),
+      'allowedFormats' => 1,
       'allowOnlyPublicMedia' => $enabled,
       'enableDeduplication' => false,
     ]);

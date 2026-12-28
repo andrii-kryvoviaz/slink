@@ -10,6 +10,7 @@ use PHPUnit\Framework\TestCase;
 use Slink\Media\Application\Service\Upload\UploadContext;
 use Slink\Media\Application\Service\Upload\UploadPipeline;
 use Slink\Media\Application\Service\Upload\UploadStageInterface;
+use Slink\Media\Domain\Format\ImageFormat;
 use Slink\Resource\Domain\Enum\ResourceType;
 use Slink\Shared\Domain\ValueObject\ID;
 use Symfony\Component\HttpFoundation\File\File;
@@ -25,8 +26,8 @@ class UploadPipelineTest extends TestCase {
       ) {
       }
 
-      public function appliesTo(ResourceType $type): bool {
-        return $type === $this->supported;
+      public function appliesTo(UploadContext $context): bool {
+        return $context->type() === $this->supported;
       }
 
       public function process(UploadContext $context): UploadContext {
@@ -90,19 +91,19 @@ class UploadPipelineTest extends TestCase {
       public function __construct(private readonly File $converted) {
       }
 
-      public function appliesTo(ResourceType $type): bool {
+      public function appliesTo(UploadContext $context): bool {
         return true;
       }
 
       public function process(UploadContext $context): UploadContext {
-        return $context->withFile($this->converted);
+        return $context->withFile($this->converted, ImageFormat::WebP);
       }
     };
 
     $assert = new class implements UploadStageInterface {
       public ?File $seenFile = null;
 
-      public function appliesTo(ResourceType $type): bool {
+      public function appliesTo(UploadContext $context): bool {
         return true;
       }
 
@@ -119,5 +120,6 @@ class UploadPipelineTest extends TestCase {
 
     $this->assertSame($converted, $assert->seenFile);
     $this->assertSame($converted, $result->file());
+    $this->assertSame(ImageFormat::WebP, $result->format());
   }
 }

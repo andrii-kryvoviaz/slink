@@ -11,7 +11,6 @@ use Slink\Feed\Domain\ValueObject\FeedAccessContext;
 use Slink\Media\Application\Service\Upload\UploadContext;
 use Slink\Media\Application\Service\Upload\UploadPhase;
 use Slink\Media\Application\Service\Upload\UploadStageInterface;
-use Slink\Resource\Domain\Enum\ResourceType;
 use Slink\Shared\Domain\Exception\NotFoundException;
 use Symfony\Component\DependencyInjection\Attribute\AsTaggedItem;
 use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
@@ -24,7 +23,7 @@ final readonly class AuthorizeCollectionsStage implements UploadStageInterface {
   ) {
   }
 
-  public function appliesTo(ResourceType $type): bool {
+  public function appliesTo(UploadContext $context): bool {
     return true;
   }
 

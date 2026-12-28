@@ -7,7 +7,6 @@ namespace Tests\Integration\Http\Upload;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\TestWith;
-use Slink\Media\Domain\Enum\MediaFormat;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Tests\Integration\Http\HttpTestCase;
 
@@ -154,7 +153,7 @@ final class UploadValidationTest extends HttpTestCase {
   #[Test]
   public function disallowedFormatIsRejectedWhenAllowedFormatsRestricted(): void {
     $this->token = $this->actor('owner');
-    $this->saveSettings('media', ['maxSize' => '5M', 'allowedFormats' => MediaFormat::Png->bit()]);
+    $this->saveSettings('media', ['maxSize' => '5M', 'allowedFormats' => 1]);
 
     self::assertSame(422, $this->upload($this->sampleGif()));
   }
@@ -162,7 +161,7 @@ final class UploadValidationTest extends HttpTestCase {
   #[Test]
   public function allowedFormatPassesWhenAllowedFormatsRestricted(): void {
     $this->token = $this->actor('owner');
-    $this->saveSettings('media', ['maxSize' => '5M', 'allowedFormats' => MediaFormat::Png->bit()]);
+    $this->saveSettings('media', ['maxSize' => '5M', 'allowedFormats' => 1]);
 
     self::assertContains($this->upload($this->sampleImage()), [200, 201]);
   }
@@ -190,7 +189,7 @@ final class UploadValidationTest extends HttpTestCase {
   #[TestWith(['image'])]
   public function aFormatOutsideTheAllowedFormatsIsRejected(string $field): void {
     $this->token = $this->actor('owner');
-    $this->saveSettings('media', ['maxSize' => '5M', 'allowedFormats' => MediaFormat::Png->bit()]);
+    $this->saveSettings('media', ['maxSize' => '5M', 'allowedFormats' => 1]);
 
     self::assertSame(422, $this->upload($this->sampleGif(), $field));
     self::assertStringContainsString('The mime type "image/gif" is not supported.', $this->violation());
@@ -204,7 +203,7 @@ final class UploadValidationTest extends HttpTestCase {
     $this->saveSettings('media', ['maxSize' => '1M']);
 
     self::assertSame(422, $this->upload($this->oversizedPng(1536 * 1024), $field));
-    self::assertStringContainsString('The file is too large', $this->violation());
+    self::assertSame('The file is too large. Allowed maximum size is 1M.', $this->violation());
   }
 
   #[Test]

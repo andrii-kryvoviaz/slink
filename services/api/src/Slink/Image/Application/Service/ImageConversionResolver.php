@@ -4,9 +4,13 @@ declare(strict_types=1);
 
 namespace Slink\Image\Application\Service;
 
-use Slink\Image\Domain\Enum\ImageFormat;
-use Slink\Image\Domain\Service\ImageAnalyzerInterface;
 use Slink\Image\Domain\Service\ImageConversionResolverInterface;
+use Slink\Image\Domain\Service\ImageInspectorInterface;
+use Slink\Media\Domain\Format\Animatable;
+use Slink\Media\Domain\Format\Convertible;
+use Slink\Media\Domain\Format\Format;
+use Slink\Media\Domain\Format\ImageFormat;
+use Slink\Media\Domain\Format\Resizable;
 use Slink\Settings\Application\Service\SettingsService;
 use Slink\Settings\Domain\Provider\ConfigurationProviderInterface;
 use Symfony\Component\DependencyInjection\Attribute\AsAlias;
@@ -17,46 +21,43 @@ final readonly class ImageConversionResolver implements ImageConversionResolverI
   private const ImageFormat DEFAULT_FORMAT = ImageFormat::JPEG;
 
   public function __construct(
-    private ImageAnalyzerInterface $imageAnalyzer,
+    private ImageInspectorInterface $inspector,
     /** @var ConfigurationProviderInterface<SettingsService> */
     private ConfigurationProviderInterface $configurationProvider
   ) {
   }
 
-  public function resolve(File $file): ?ImageFormat {
-    $mimeType = $file->getMimeType();
-
-    if ($this->imageAnalyzer->isConversionRequired($mimeType)) {
-      return $this->getTargetFormat();
-    }
-
-    if ($this->shouldForceConversion($file)) {
-      return $this->getTargetFormat();
-    }
-
-    return null;
+  public function converts(File $file, Format $format): bool {
+    return $format->is(Convertible::class) || $this->shouldForceConversion($file, $format);
   }
 
-  private function shouldForceConversion(File $file): bool {
+  public function target(): ImageFormat {
+    if ($this->configurationProvider->get('image.forceFormatConversion')) {
+      $format = $this->configurationProvider->get('image.targetFormat');
+      return $format ? ImageFormat::target($format) : self::DEFAULT_FORMAT;
+    }
+
+    return self::DEFAULT_FORMAT;
+  }
+
+  private function shouldForceConversion(File $file, Format $format): bool {
     if (!$this->configurationProvider->get('image.forceFormatConversion')) {
       return false;
     }
 
-    $mimeType = $file->getMimeType();
-
-    if (!$this->imageAnalyzer->supportsFormatConversion($mimeType)) {
+    if (!$format->is(Resizable::class)) {
       return false;
     }
 
-    if ($this->isAnimatedImage($file) && !$this->configurationProvider->get('image.convertAnimatedImages')) {
+    if ($this->isAnimatedImage($file, $format) && !$this->configurationProvider->get('image.convertAnimatedImages')) {
       return false;
     }
 
     return true;
   }
 
-  private function isAnimatedImage(File $file): bool {
-    if (!$this->imageAnalyzer->supportsAnimation($file->getMimeType())) {
+  private function isAnimatedImage(File $file, Format $format): bool {
+    if (!$format->is(Animatable::class)) {
       return false;
     }
 
@@ -65,15 +66,6 @@ final readonly class ImageConversionResolver implements ImageConversionResolverI
       return false;
     }
 
-    return $this->imageAnalyzer->isAnimated($content);
-  }
-
-  private function getTargetFormat(): ImageFormat {
-    if ($this->configurationProvider->get('image.forceFormatConversion')) {
-      $format = $this->configurationProvider->get('image.targetFormat');
-      return $format ? ImageFormat::fromString($format) : self::DEFAULT_FORMAT;
-    }
-
-    return self::DEFAULT_FORMAT;
+    return $this->inspector->getAnimatedImageInfo($content)->isAnimated();
   }
 }

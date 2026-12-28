@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Slink\Image\Domain\ValueObject;
 
-use Slink\Image\Domain\Enum\ImageFormat;
+use Slink\Media\Domain\Format\ImageFormat;
 
 final readonly class ImageConversionOptions {
   public function __construct(

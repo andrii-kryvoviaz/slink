@@ -7,7 +7,6 @@ namespace Tests\Integration\Http\Explore;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
-use Slink\Media\Domain\Enum\MediaFormat;
 use Slink\Settings\Domain\Enum\SettingCategory;
 use Slink\Settings\Domain\Repository\SettingsRepositoryInterface;
 use Symfony\Component\Clock\ClockInterface;
@@ -97,7 +96,7 @@ final class ExploreUpgradeTest extends HttpTestCase {
     self::assertInstanceOf(SettingsRepositoryInterface::class, $settings);
     $settings->setBulk([
       'image.maxSize' => '15M',
-      'image.allowedFormats' => MediaFormat::Png->bit(),
+      'image.allowedFormats' => 1,
       'image.stripExifMetadata' => true,
       'image.compressionQuality' => 80,
       'image.allowOnlyPublicImages' => true,

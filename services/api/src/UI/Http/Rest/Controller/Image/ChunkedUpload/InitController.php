@@ -6,7 +6,7 @@ namespace UI\Http\Rest\Controller\Image\ChunkedUpload;
 
 use Slink\Image\Infrastructure\ChunkedUpload\UploadToken;
 use Slink\Image\Infrastructure\ChunkedUpload\UploadTokenCodec;
-use Slink\Media\Domain\Enum\MediaFormat;
+use Slink\Media\Application\Service\Upload\UploadGuard;
 use Slink\Settings\Application\Service\SettingsService;
 use Slink\Settings\Domain\Provider\ConfigurationProviderInterface;
 use Slink\Shared\Domain\ValueObject\ID;
@@ -15,7 +15,6 @@ use Slink\User\Domain\Contracts\UserInterface;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Attribute\AsController;
 use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
-use Symfony\Component\HttpKernel\Exception\HttpException;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
@@ -32,6 +31,7 @@ final readonly class InitController {
   public function __construct(
     private UploadTokenCodec $tokenCodec,
     private ConfigurationProviderInterface $configurationProvider,
+    private UploadGuard $guard,
   ) {
   }
 
@@ -39,17 +39,7 @@ final readonly class InitController {
     #[MapRequestPayload] InitUploadRequest $request,
     #[CurrentUser] ?UserInterface $user,
   ): ApiResponse {
-    $maxSize = convertSizeToBytes($this->configurationProvider->get('media.maxSize'));
-
-    if ($request->totalSize > $maxSize) {
-      throw new HttpException(Response::HTTP_REQUEST_ENTITY_TOO_LARGE, 'The uploaded file exceeds the maximum allowed size.');
-    }
-
-    $supportedFormats = MediaFormat::resolveMimeTypes((int) $this->configurationProvider->get('media.allowedFormats'));
-
-    if (!\in_array($request->mimeType, $supportedFormats, true)) {
-      throw new HttpException(Response::HTTP_UNPROCESSABLE_ENTITY, \sprintf('The mime type %s is not supported.', $request->mimeType));
-    }
+    $this->guard->check($request->mimeType, $request->totalSize);
 
     $chunkSize = convertSizeToBytes($this->configurationProvider->get('media.chunkSize'));
     $totalChunks = \max(1, (int) \ceil($request->totalSize / $chunkSize));

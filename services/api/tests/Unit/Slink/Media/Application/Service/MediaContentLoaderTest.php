@@ -5,13 +5,13 @@ declare(strict_types=1);
 namespace Unit\Slink\Media\Application\Service;
 
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Slink\Image\Application\Service\ImageContentTransformer;
 use Slink\Media\Application\Service\MediaContentLoader;
 use Slink\Resource\Domain\Enum\ResourceType;
 use Slink\Media\Domain\Service\MediaContentTransformerInterface;
-use Slink\Image\Domain\Service\ImageAnalyzerInterface;
 use Slink\Image\Domain\Service\ImageRetrievalInterface;
 use Slink\Image\Domain\Service\ImageSanitizerInterface;
 use Slink\Media\Infrastructure\ReadModel\View\MediaView;
@@ -29,7 +29,6 @@ use Tests\Support\ReadsItems;
 final class MediaContentLoaderTest extends TestCase {
   use ReadsItems;
 
-  private ImageAnalyzerInterface&Stub $imageAnalyzer;
   private ImageRetrievalInterface&Stub $imageRetrieval;
   private ImageSanitizerInterface&Stub $sanitizer;
   private StoreInterface&Stub $images;
@@ -38,16 +37,12 @@ final class MediaContentLoaderTest extends TestCase {
   public function setUp(): void {
     parent::setUp();
 
-    $this->imageAnalyzer = $this->createStub(ImageAnalyzerInterface::class);
     $this->imageRetrieval = $this->createStub(ImageRetrievalInterface::class);
     $this->sanitizer = $this->createStub(ImageSanitizerInterface::class);
 
     $this->images = $this->createStub(StoreInterface::class);
     $this->storage = $this->createStub(StorageInterface::class);
     $this->storage->method('images')->willReturn($this->images);
-
-    $this->imageAnalyzer->method('supportsResize')->willReturn(true);
-    $this->sanitizer->method('requiresSanitization')->willReturn(false);
   }
 
   private function imageView(string $fileName, string $mimeType, ResourceType $type = ResourceType::Image): MediaView&Stub {
@@ -61,14 +56,12 @@ final class MediaContentLoaderTest extends TestCase {
   }
 
   private function createLoader(
-    ?ImageAnalyzerInterface $imageAnalyzer = null,
     ?ImageRetrievalInterface $imageRetrieval = null,
     ?ImageSanitizerInterface $sanitizer = null,
   ): MediaContentLoader {
     return new MediaContentLoader(
       new ServiceLocator([
         ResourceType::Image->value => fn (): ImageContentTransformer => new ImageContentTransformer(
-          $imageAnalyzer ?? $this->imageAnalyzer,
           $imageRetrieval ?? $this->imageRetrieval,
           $sanitizer ?? $this->sanitizer,
         ),
@@ -233,7 +226,6 @@ final class MediaContentLoaderTest extends TestCase {
   #[Test]
   public function itSanitizesContentForSensitiveMimeTypes(): void {
     $sanitizer = $this->createStub(ImageSanitizerInterface::class);
-    $sanitizer->method('requiresSanitization')->willReturn(true);
     $sanitizer->method('sanitize')->willReturnCallback(static fn (string $content): string => "clean:{$content}");
 
     $imageRetrieval = $this->createStub(ImageRetrievalInterface::class);
@@ -253,7 +245,6 @@ final class MediaContentLoaderTest extends TestCase {
   #[Test]
   public function itNeverServesTheOriginalOfAFileThatNeedsSanitizing(): void {
     $sanitizer = $this->createStub(ImageSanitizerInterface::class);
-    $sanitizer->method('requiresSanitization')->willReturn(true);
     $this->images->method('stream')->willReturn(FileStream::fromString('<svg><script>x</script></svg>'));
     $this->imageRetrieval->method('getImage')->willReturn(null);
 
@@ -267,10 +258,7 @@ final class MediaContentLoaderTest extends TestCase {
   }
 
   #[Test]
-  public function itSkipsTransformParamsWhenAnalyzerDoesNotSupportResize(): void {
-    $analyzer = $this->createStub(ImageAnalyzerInterface::class);
-    $analyzer->method('supportsResize')->willReturn(false);
-
+  public function itSkipsTransformParamsWhenTheFormatCannotBeResized(): void {
     $captured = null;
     $imageRetrieval = $this->createStub(ImageRetrievalInterface::class);
     $imageRetrieval
@@ -280,7 +268,7 @@ final class MediaContentLoaderTest extends TestCase {
         return 'bytes';
       });
 
-    $loader = $this->createLoader($analyzer, $imageRetrieval);
+    $loader = $this->createLoader($imageRetrieval);
 
     $loader->load(
       $this->imageView('img.svg', 'image/svg+xml'),
@@ -291,5 +279,38 @@ final class MediaContentLoaderTest extends TestCase {
     $this->assertIsArray($captured);
     $this->assertNull($captured['width']);
     $this->assertNull($captured['height']);
+  }
+
+  #[Test]
+  public function itServesTheOriginalOfAnUnknownFormat(): void {
+    $this->images->method('stream')->willReturn(FileStream::fromString('unknown-bytes'));
+
+    $item = $this->createLoader()->load(
+      $this->imageView('img.jxl', 'image/jxl'),
+      new Variant(extension: 'webp'),
+      CachePolicy::revocable(),
+    );
+
+    $this->assertSame('unknown-bytes', self::bodyOf($item));
+    $this->assertSame('image/jxl', $item->type);
+  }
+
+  #[Test]
+  #[TestWith(['ico', 'image/x-icon'])]
+  #[TestWith(['tga', 'image/x-tga'])]
+  #[TestWith(['heic', 'image/heic'])]
+  #[TestWith(['tiff', 'image/tiff'])]
+  public function itServesTheOriginalOfAFormatThatCannotBeWritten(string $extension, string $mimeType): void {
+    $this->images->method('stream')->willReturn(FileStream::fromString('original-bytes'));
+    $this->imageRetrieval->method('getImage')->willReturn('converted');
+
+    $item = $this->createLoader()->load(
+      $this->imageView('img.' . $extension, $mimeType),
+      new Variant(extension: 'jpg'),
+      CachePolicy::revocable(),
+    );
+
+    $this->assertSame('original-bytes', self::bodyOf($item));
+    $this->assertSame($mimeType, $item->type);
   }
 }

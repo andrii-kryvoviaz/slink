@@ -9,6 +9,8 @@ use Slink\Collection\Domain\Service\CollectionScopedImageUrlBuilderInterface;
 use Slink\Collection\Infrastructure\ReadModel\View\CollectionView;
 use Slink\Feed\Domain\Repository\ContentRepositoryInterface;
 use Slink\Media\Domain\Enum\License;
+use Slink\Media\Domain\Format\ImageFormat;
+use Slink\Media\Domain\Format\Resizable;
 use Slink\Media\Domain\Repository\MediaRepositoryInterface;
 use Slink\Image\Domain\Service\PublicImageUrlBuilderInterface;
 use Slink\Media\Domain\Service\MediaInspectorInterface;
@@ -146,13 +148,18 @@ final readonly class Media implements ShapeInterface {
    * @return array{supportsResize: bool, supportsFormatConversion: bool, isAnimated: bool, src: string}
    */
   private function details(MediaView $image): array {
-    $mimeType = $image->getMimeType();
+    $src = '/api/media/' . $image->getFileName();
+    $format = ImageFormat::ofMime($image->getMimeType());
+
+    if ($format === null) {
+      return ['supportsResize' => false, 'supportsFormatConversion' => false, 'isAnimated' => false, 'src' => $src];
+    }
 
     return [
-      'supportsResize' => $this->inspector->supportsResize($mimeType),
-      'supportsFormatConversion' => $this->inspector->supportsFormatConversion($mimeType),
-      'isAnimated' => $this->inspector->isAnimated($image->key(), $mimeType),
-      'src' => '/api/media/' . $image->getFileName(),
+      'supportsResize' => $format->is(Resizable::class),
+      'supportsFormatConversion' => $format->is(Resizable::class),
+      'isAnimated' => $this->inspector->isAnimated($image->key(), $format),
+      'src' => $src,
     ];
   }
 

@@ -8,6 +8,7 @@ use Jcupitt\Vips\Image as VipsImage;
 use Slink\Feed\Domain\Repository\ContentRepositoryInterface;
 use Slink\Collection\Domain\Service\CollageBuilderInterface;
 use Slink\Collection\Domain\Service\CollectionCoverGeneratorInterface;
+use Slink\Media\Domain\Format\ImageFormat;
 use Slink\Media\Domain\Media;
 use Slink\Media\Domain\Repository\MediaStoreRepositoryInterface;
 use Slink\Shared\Domain\FileSystem\Storage\Key;
@@ -124,7 +125,7 @@ final class CollectionCoverGenerator implements CollectionCoverGeneratorInterfac
 
       $item = $media->get($imageId);
 
-      if (str_starts_with($item->getMetadata()->getMimeType(), 'image/svg')) {
+      if (ImageFormat::ofMime($item->getMetadata()->getMimeType()) === ImageFormat::SVG) {
         continue;
       }
 

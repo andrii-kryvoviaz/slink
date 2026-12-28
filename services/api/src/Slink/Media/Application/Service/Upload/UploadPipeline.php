@@ -18,7 +18,7 @@ final readonly class UploadPipeline {
 
   public function run(UploadContext $context): UploadContext {
     foreach ($this->stages as $stage) {
-      if (!$stage->appliesTo($context->type())) {
+      if (!$stage->appliesTo($context)) {
         continue;
       }
 

@@ -9,7 +9,6 @@ use Slink\Feed\Domain\Policy\ExplorePolicy;
 use Slink\Media\Application\Service\Upload\UploadContext;
 use Slink\Media\Application\Service\Upload\UploadPhase;
 use Slink\Media\Application\Service\Upload\UploadStageInterface;
-use Slink\Resource\Domain\Enum\ResourceType;
 use Symfony\Component\DependencyInjection\Attribute\AsTaggedItem;
 
 #[AsTaggedItem(priority: UploadPhase::Resolve->value)]
@@ -19,7 +18,7 @@ final readonly class ResolveVisibilityStage implements UploadStageInterface {
   ) {
   }
 
-  public function appliesTo(ResourceType $type): bool {
+  public function appliesTo(UploadContext $context): bool {
     return true;
   }
 

@@ -6,10 +6,10 @@ namespace Tests\Unit\Slink\Settings\Application\Command\UploadBrandingLogo;
 
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
-use Slink\Image\Domain\Enum\ImageFormat;
 use Slink\Image\Domain\Service\ImageFileTransformerInterface;
 use Slink\Image\Domain\Service\ImageSanitizerInterface;
 use Slink\Image\Domain\ValueObject\ImageConversionOptions;
+use Slink\Media\Domain\Format\ImageFormat;
 use Slink\Settings\Application\Command\UploadBrandingLogo\UploadBrandingLogoCommand;
 use Slink\Settings\Application\Command\UploadBrandingLogo\UploadBrandingLogoHandler;
 use Slink\Settings\Domain\Enum\BrandingLogoFormat;

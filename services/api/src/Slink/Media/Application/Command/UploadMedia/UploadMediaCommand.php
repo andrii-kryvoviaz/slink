@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Slink\Media\Application\Command\UploadMedia;
 
 use Slink\Media\Application\Validator\MediaUpload;
-use Slink\Media\Domain\Exception\UnsupportedMediaTypeException;
 use Slink\Shared\Application\Command\CommandInterface;
 use Slink\Shared\Domain\ValueObject\ID;
 use Slink\Shared\Infrastructure\MessageBus\EnvelopedMessage;
@@ -27,7 +26,7 @@ final readonly class UploadMediaCommand implements CommandInterface {
    * @param array<string> $collectionIds
    */
   public function __construct(
-    #[MediaUpload(mimeTypesMessage: UnsupportedMediaTypeException::TEMPLATE)]
+    #[MediaUpload]
     private File $file,
     
     private bool $isPublic = false,

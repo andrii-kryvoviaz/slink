@@ -11,7 +11,6 @@ use Slink\Image\Application\Service\ImageTransformer;
 use Slink\Image\Application\Service\TransformationStrategy\CropStrategy;
 use Slink\Image\Application\Service\TransformationStrategy\FilterStrategy;
 use Slink\Image\Application\Service\TransformationStrategy\ResizeStrategy;
-use Slink\Image\Domain\Enum\ImageFormat;
 use Slink\Image\Domain\Service\ImageFileProcessorInterface;
 use Slink\Image\Domain\Service\ImageProcessorInterface;
 use Slink\Image\Domain\ValueObject\ImageConversionOptions;
@@ -21,6 +20,7 @@ use Slink\Image\Domain\ValueObject\Operation\Fit;
 use Slink\Media\Domain\Enum\ImageFilter;
 use Slink\Settings\Application\Service\SettingsService;
 use Slink\Image\Domain\ValueObject\ImageOptions;
+use Slink\Media\Domain\Format\ImageFormat;
 use Slink\Shared\Domain\FileSystem\Checksum;
 use Slink\Shared\Domain\FileSystem\FileSource;
 use Slink\Shared\Domain\FileSystem\FileStream;
@@ -63,7 +63,7 @@ final class ImageTransformerTest extends TestCase {
         $imageFileProcessor
             ->expects($this->once())
             ->method('convertFormatFile')
-            ->with('/tmp/test.png', '/tmp/test.jpg', 'jpg', 85)
+            ->with('/tmp/test.png', '/tmp/test.jpeg', 'jpeg', 85)
             ->willReturnCallback(static function (string $source, string $target): void {
                 file_put_contents($target, 'converted jpeg content');
             });
@@ -74,11 +74,11 @@ final class ImageTransformerTest extends TestCase {
         $result = $transformer->convertToFormat($file, new ImageConversionOptions(ImageFormat::JPEG));
 
         $this->assertInstanceOf(File::class, $result);
-        $this->assertSame('/tmp/test.jpg', $result->getPathname());
+        $this->assertSame('/tmp/test.jpeg', $result->getPathname());
 
         unlink('/tmp/test.png');
-        if (file_exists('/tmp/test.jpg')) {
-            unlink('/tmp/test.jpg');
+        if (file_exists('/tmp/test.jpeg')) {
+            unlink('/tmp/test.jpeg');
         }
     }
 
@@ -95,7 +95,7 @@ final class ImageTransformerTest extends TestCase {
         $imageFileProcessor
             ->expects($this->once())
             ->method('convertFormatFile')
-            ->with('/tmp/test.png', '/tmp/test.jpg', 'jpg', 95, false)
+            ->with('/tmp/test.png', '/tmp/test.jpeg', 'jpeg', 95, false)
             ->willReturnCallback(static function (string $source, string $target): void {
                 file_put_contents($target, 'converted jpeg content');
             });
@@ -108,8 +108,8 @@ final class ImageTransformerTest extends TestCase {
         $this->assertInstanceOf(File::class, $result);
 
         unlink('/tmp/test.png');
-        if (file_exists('/tmp/test.jpg')) {
-            unlink('/tmp/test.jpg');
+        if (file_exists('/tmp/test.jpeg')) {
+            unlink('/tmp/test.jpeg');
         }
     }
 
@@ -303,7 +303,7 @@ final class ImageTransformerTest extends TestCase {
             ->with(
                 $this->anything(),
                 [],
-                ImageFormat::WEBP,
+                ImageFormat::WebP,
                 82,
                 false
             )

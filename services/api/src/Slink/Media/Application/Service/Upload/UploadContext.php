@@ -6,6 +6,7 @@ namespace Slink\Media\Application\Service\Upload;
 
 use Slink\Feed\Domain\Feed;
 use Slink\Media\Domain\Enum\License;
+use Slink\Media\Domain\Format\Format;
 use Slink\Resource\Domain\Enum\ResourceType;
 use Slink\Media\Domain\ValueObject\MediaAttributes;
 use Slink\Media\Domain\ValueObject\MediaMetadata;
@@ -39,13 +40,13 @@ final class UploadContext {
    */
   public function __construct(
     private readonly ID $id,
-    private readonly ResourceType $type,
     private readonly ?ID $userId,
     private readonly bool $requestedPublic,
     private readonly ?string $description,
     private readonly array $tagIds,
     private readonly array $collectionIds,
     private File $file,
+    private Format $format,
   ) {
   }
 
@@ -56,9 +57,10 @@ final class UploadContext {
     return $clone;
   }
 
-  public function withFile(File $file): self {
+  public function withFile(File $file, Format $format): self {
     $clone = clone $this;
     $clone->file = $file;
+    $clone->format = $format;
 
     return $clone;
   }
@@ -114,7 +116,7 @@ final class UploadContext {
   }
 
   public function type(): ResourceType {
-    return $this->type;
+    return $this->format->type();
   }
 
   public function userId(): ?ID {
@@ -148,6 +150,10 @@ final class UploadContext {
    */
   public function collections(): array {
     return $this->collections;
+  }
+
+  public function format(): Format {
+    return $this->format;
   }
 
   public function file(): File {

@@ -7,9 +7,7 @@ namespace Slink\Media\Application\Service\Upload\Stage;
 use Slink\Media\Application\Service\Upload\UploadContext;
 use Slink\Media\Application\Service\Upload\UploadPhase;
 use Slink\Media\Application\Service\Upload\UploadStageInterface;
-use Slink\Resource\Domain\Enum\ResourceType;
 use Slink\Media\Domain\Exception\UndeterminableExtensionException;
-use Slink\Media\Domain\Exception\UnsupportedMediaTypeException;
 use Slink\Media\Domain\Service\MediaAnalyzerInterface;
 use Slink\Shared\Domain\FileSystem\Checksum;
 use Slink\Shared\Domain\FileSystem\Storage\Key;
@@ -28,7 +26,7 @@ final readonly class DescribeUploadStage implements UploadStageInterface {
   ) {
   }
 
-  public function appliesTo(ResourceType $type): bool {
+  public function appliesTo(UploadContext $context): bool {
     return true;
   }
 
@@ -42,13 +40,7 @@ final readonly class DescribeUploadStage implements UploadStageInterface {
 
     $key = Key::of((string) $context->id(), $extension);
     $checksum = $context->checksum() ?? Checksum::ofFile($file->getPathname());
-    $type = $context->type()->value;
-
-    if (!$this->analyzers->has($type)) {
-      throw new UnsupportedMediaTypeException($file->getMimeType());
-    }
-
-    $metadata = $this->analyzers->get($type)->analyze($file, $checksum);
+    $metadata = $this->analyzers->get($context->format()::class)->analyze($file, $checksum);
 
     return $context->withDescribed($key, $metadata);
   }

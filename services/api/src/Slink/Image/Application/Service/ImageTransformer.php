@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Slink\Image\Application\Service;
 
-use Slink\Image\Domain\Enum\ImageFormat;
 use Slink\Image\Domain\Service\ImageFileProcessorInterface;
 use Slink\Image\Domain\Service\ImageFileTransformerInterface;
 use Slink\Image\Domain\Service\ImageProcessorInterface;
@@ -16,6 +15,7 @@ use Slink\Image\Domain\ValueObject\ImageTransformationRequest;
 use Slink\Image\Domain\ValueObject\Operation\ImageOperation;
 use Slink\Settings\Application\Service\SettingsService;
 use Slink\Image\Domain\ValueObject\ImageOptions;
+use Slink\Media\Domain\Format\ImageFormat;
 use Slink\Shared\Domain\FileSystem\Checksum;
 use SplFileInfo;
 use Symfony\Component\DependencyInjection\Attribute\AsAlias;
@@ -43,14 +43,14 @@ final readonly class ImageTransformer implements ImageTransformerInterface, Imag
   public function convertToFormat(SplFileInfo $file, ImageConversionOptions $options): File {
     $quality = $options->quality ?? $this->settingsService->get('image.compressionQuality');
 
-    $extension = $options->format->getExtension();
+    $extension = $options->format->value;
     $fileName = $file->getBasename('.' . $file->getExtension());
     $newPath = sprintf('%s/%s.%s', $file->getPath(), $fileName, $extension);
 
     $this->imageFileProcessor->convertFormatFile(
       $file->getPathname(),
       $newPath,
-      $options->format->value,
+      $extension,
       $quality,
       $options->stripMetadata
     );
@@ -98,7 +98,7 @@ final readonly class ImageTransformer implements ImageTransformerInterface, Imag
   private function resolveFormat(ImageOptions $imageOptions): ?ImageFormat {
     $format = $imageOptions->getFormat();
     if ($format !== null) {
-      return ImageFormat::fromString($format);
+      return ImageFormat::target($format);
     }
 
     return null;

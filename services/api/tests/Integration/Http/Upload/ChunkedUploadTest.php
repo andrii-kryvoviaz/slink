@@ -9,7 +9,6 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Slink\Image\Infrastructure\ChunkedUpload\UploadToken;
 use Slink\Image\Infrastructure\ChunkedUpload\UploadTokenCodec;
-use Slink\Media\Domain\Enum\MediaFormat;
 use Slink\Settings\Domain\Provider\ConfigurationProviderInterface;
 use Tests\Integration\Http\HttpTestCase;
 
@@ -236,6 +235,39 @@ final class ChunkedUploadTest extends HttpTestCase {
     self::assertNotSame('', $imageId);
 
     self::assertSame(200, $this->apiRequest('GET', \sprintf('/api/media/%s', $imageId), $this->authToken));
+  }
+
+  #[Test]
+  public function itStoresAFileThatTheStartOfTheUploadAccepted(): void {
+    $this->authToken = $this->actor('owner');
+    $this->saveSettings('media', ['maxSize' => '3M']);
+
+    $bytes = $this->pngBytes(3_050_000);
+    self::assertGreaterThan(3 * 1000 * 1000, \strlen($bytes));
+    self::assertLessThan(3 * 1024 * 1024, \strlen($bytes));
+
+    $chunks = $this->splitIntoChunks($bytes, $this->chunkSize());
+    self::assertGreaterThanOrEqual(2, \count($chunks));
+
+    [$status, $data] = $this->init([
+      'fileName' => 'sample.png',
+      'totalSize' => \strlen($bytes),
+      'mimeType' => 'image/png',
+    ]);
+    self::assertSame(201, $status);
+
+    $statuses = [];
+    foreach ($chunks as $index => $chunk) {
+      $statuses[] = $this->putChunk(
+        (string) $data['uploadId'],
+        $index,
+        $chunk,
+        (string) $data['token'],
+        complete: $index === \count($chunks) - 1,
+      );
+    }
+
+    self::assertSame([...\array_fill(0, \count($chunks) - 1, 200), 201], $statuses);
   }
 
   #[Test]
@@ -543,7 +575,7 @@ final class ChunkedUploadTest extends HttpTestCase {
   #[DataProvider('disallowedBytes')]
   public function itRejectsADisallowedFormatOnCompletion(string $bytes, string $mimeType): void {
     $this->authToken = $this->actor('owner');
-    $this->saveSettings('media', ['maxSize' => '5M', 'allowedFormats' => MediaFormat::Png->bit()]);
+    $this->saveSettings('media', ['maxSize' => '5M', 'allowedFormats' => 1]);
 
     [, $data] = $this->init([
       'fileName' => 'sample.png',

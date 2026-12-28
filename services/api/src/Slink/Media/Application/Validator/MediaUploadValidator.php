@@ -4,19 +4,16 @@ declare(strict_types=1);
 
 namespace Slink\Media\Application\Validator;
 
-use Slink\Media\Domain\Enum\MediaFormat;
-use Slink\Settings\Application\Service\SettingsService;
-use Slink\Settings\Domain\Provider\ConfigurationProviderInterface;
+use Slink\Media\Application\Service\Upload\UploadGuard;
+use Slink\Shared\Domain\Exception\SpecificationException;
+use Symfony\Component\HttpFoundation\File\File;
 use Symfony\Component\Validator\Constraint;
 use Symfony\Component\Validator\Constraints\FileValidator;
 use Symfony\Component\Validator\Exception\UnexpectedTypeException;
 
 final class MediaUploadValidator extends FileValidator {
-  /**
-   * @param ConfigurationProviderInterface<SettingsService> $configurationProvider
-   */
   public function __construct(
-    private readonly ConfigurationProviderInterface $configurationProvider,
+    private readonly UploadGuard $guard,
   ) {
   }
 
@@ -34,9 +31,18 @@ final class MediaUploadValidator extends FileValidator {
       return;
     }
 
-    $constraint->maxSize = $this->configurationProvider->get('media.maxSize');
-    $constraint->mimeTypes = MediaFormat::resolveMimeTypes((int) $this->configurationProvider->get('media.allowedFormats'));
+    $reported = $this->context->getViolations()->count();
 
     parent::validate($value, $constraint);
+
+    if (!$value instanceof File || $this->context->getViolations()->count() > $reported) {
+      return;
+    }
+
+    try {
+      $this->guard->check($value->getMimeType(), (int) $value->getSize());
+    } catch (SpecificationException $refusal) {
+      $this->context->buildViolation($refusal->getMessage())->addViolation();
+    }
   }
 }

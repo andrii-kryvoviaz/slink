@@ -7,16 +7,17 @@ namespace Tests\Integration\Http\Settings;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
-use Slink\Media\Domain\Enum\MediaFormat;
+use Slink\Media\Domain\Format\ImageFormat;
 use Slink\Settings\Domain\Enum\SettingCategory;
 use Slink\Settings\Domain\Repository\SettingsRepositoryInterface;
+use Symfony\Bridge\Doctrine\Middleware\Debug\DebugDataHolder;
 use Tests\Integration\Http\HttpTestCase;
 
 #[Group('sc-1227')]
 final class RetrievePublicSettingsTest extends HttpTestCase {
   #[Test]
   public function itExposesAllowedFormatLabelsForRestrictedMask(): void {
-    $this->seedAllowedFormats(MediaFormat::Png->bit() | MediaFormat::Jpeg->bit());
+    $this->seedAllowedFormats(3);
 
     $media = $this->requestPublicSettings('media');
 
@@ -29,8 +30,8 @@ final class RetrievePublicSettingsTest extends HttpTestCase {
     $media = $this->requestPublicSettings('media');
 
     $expectedLabels = array_map(
-      static fn (MediaFormat $format): string => $format->label(),
-      MediaFormat::cases(),
+      static fn (ImageFormat $format): string => $format->label(),
+      ImageFormat::cases(),
     );
 
     self::assertSame($expectedLabels, $media['allowedFormatLabels'] ?? null);
@@ -50,6 +51,22 @@ final class RetrievePublicSettingsTest extends HttpTestCase {
 
     self::assertArrayNotHasKey('allowOnlyPublicImages', $image);
     self::assertArrayNotHasKey('allowOnlyPublicImages', $media);
+  }
+
+  #[Test]
+  public function itDoesNotReadTheSettingsForEveryFormat(): void {
+    /** @var DebugDataHolder $holder */
+    $holder = static::getContainer()->get('doctrine.debug_data_holder');
+    $holder->reset();
+
+    $this->requestPublicSettings('media');
+
+    /** @var array<int, array{sql: string}> $queries */
+    $queries = $holder->getData()['read_model'] ?? [];
+    $reads = \array_filter($queries, static fn (array $query): bool => \str_contains($query['sql'], 'FROM "settings"'));
+
+    self::assertNotSame([], $reads);
+    self::assertLessThan(\count(ImageFormat::cases()), \count($reads));
   }
 
   /**

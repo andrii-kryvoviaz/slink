@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Slink\Image\Domain\Service;
 
-use Slink\Image\Domain\Enum\ImageFormat;
 use Slink\Image\Domain\ValueObject\Operation\ImageOperation;
+use Slink\Media\Domain\Format\ImageFormat;
 
 interface ImageProcessorInterface {
   /**

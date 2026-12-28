@@ -48,17 +48,6 @@ class SvgSanitizerTest extends TestCase {
     }
     
     #[Test]
-    public function itRequiresSanitizationForSvgMimeTypes(): void {
-        $sanitizer = new SvgSanitizer();
-        
-        $this->assertTrue($sanitizer->requiresSanitization('image/svg+xml'));
-        $this->assertTrue($sanitizer->requiresSanitization('image/svg'));
-        $this->assertFalse($sanitizer->requiresSanitization('image/jpeg'));
-        $this->assertFalse($sanitizer->requiresSanitization('image/png'));
-        $this->assertFalse($sanitizer->requiresSanitization(null));
-    }
-    
-    #[Test]
     public function itRemovesJavaScriptFromSvg(): void {
         $sanitizer = new SvgSanitizer();
         

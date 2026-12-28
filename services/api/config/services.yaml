@@ -19,6 +19,7 @@ parameters:
     Slink\Shared\Domain\Exception\NotFoundException: 404
     Slink\Shared\Domain\Exception\DemoForbiddenException: 403
     Slink\Media\Domain\Exception\UnsupportedMediaTypeException: 422
+    Slink\Media\Domain\Exception\FileTooLargeException: 413
     Slink\User\Domain\Exception\OidcDiscoveryException: 502
     Slink\Image\Infrastructure\ChunkedUpload\Exception\InvalidUploadTokenException: 401
     Slink\Image\Infrastructure\ChunkedUpload\Exception\ExpiredUploadTokenException: 410

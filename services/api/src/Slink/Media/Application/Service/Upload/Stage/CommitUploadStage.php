@@ -10,7 +10,6 @@ use Slink\Media\Application\Service\MediaTagAssigner;
 use Slink\Media\Application\Service\Upload\UploadContext;
 use Slink\Media\Application\Service\Upload\UploadPhase;
 use Slink\Media\Application\Service\Upload\UploadStageInterface;
-use Slink\Resource\Domain\Enum\ResourceType;
 use Slink\Media\Domain\Media;
 use Slink\Media\Domain\Repository\MediaStoreRepositoryInterface;
 use Slink\Media\Domain\Specification\DuplicateSpecificationInterface;
@@ -30,7 +29,7 @@ final readonly class CommitUploadStage implements UploadStageInterface {
   ) {
   }
 
-  public function appliesTo(ResourceType $type): bool {
+  public function appliesTo(UploadContext $context): bool {
     return true;
   }
 

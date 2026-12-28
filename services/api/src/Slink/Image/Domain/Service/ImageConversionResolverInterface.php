@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace Slink\Image\Domain\Service;
 
-use Slink\Image\Domain\Enum\ImageFormat;
+use Slink\Media\Domain\Format\Format;
+use Slink\Media\Domain\Format\ImageFormat;
 use Symfony\Component\HttpFoundation\File\File;
 
 interface ImageConversionResolverInterface {
-  public function resolve(File $file): ?ImageFormat;
+  public function converts(File $file, Format $format): bool;
+
+  public function target(): ImageFormat;
 }

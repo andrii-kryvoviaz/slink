@@ -20,8 +20,8 @@ final readonly class ResolveExifPolicyStage implements UploadStageInterface {
   ) {
   }
 
-  public function appliesTo(ResourceType $type): bool {
-    return $type === ResourceType::Image;
+  public function appliesTo(UploadContext $context): bool {
+    return $context->type() === ResourceType::Image;
   }
 
   public function process(UploadContext $context): UploadContext {

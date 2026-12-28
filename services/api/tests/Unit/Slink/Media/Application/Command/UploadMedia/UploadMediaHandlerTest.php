@@ -7,6 +7,7 @@ namespace Tests\Unit\Slink\Media\Application\Command\UploadMedia;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\MockObject\Exception;
 use PHPUnit\Framework\TestCase;
+use Slink\Image\Application\Service\ImageAnalyzer;
 use Slink\Media\Application\Command\UploadMedia\UploadMediaCommand;
 use Slink\Media\Application\Command\UploadMedia\UploadMediaHandler;
 use Slink\Media\Application\Command\UploadMedia\UploadMediaResult;
@@ -14,8 +15,11 @@ use Slink\Media\Application\Service\Upload\UploadContext;
 use Slink\Media\Application\Service\Upload\UploadPipeline;
 use Slink\Resource\Domain\Enum\ResourceType;
 use Slink\Media\Domain\Exception\UnsupportedMediaTypeException;
+use Slink\Media\Domain\Format\ImageFormat;
+use Slink\Media\Domain\Format\KnownFormats;
 use Slink\Shared\Domain\FileSystem\Storage\Key;
 use Slink\Shared\Domain\ValueObject\ID;
+use Symfony\Component\DependencyInjection\ServiceLocator;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\HttpFoundation\File\File;
 
@@ -31,6 +35,10 @@ class UploadMediaHandlerTest extends TestCase {
 
   protected function tearDown(): void {
     new Filesystem()->remove($this->folder);
+  }
+
+  private function formats(): KnownFormats {
+    return new KnownFormats(new ServiceLocator([ImageFormat::class => static fn (): ImageAnalyzer => new ImageAnalyzer()]));
   }
 
   private function picture(): File {
@@ -71,12 +79,13 @@ class UploadMediaHandlerTest extends TestCase {
           && $context->requestedPublic() === true
           && $context->description() === 'A description'
           && $context->type() === ResourceType::Image
+          && $context->format() === ImageFormat::PNG
           && $context->file()->getPathname() !== $file->getPathname()
           && $context->file()->getContent() === $file->getContent();
       }))
       ->willReturn($resolvedContext);
 
-    $handler = new UploadMediaHandler($pipeline);
+    $handler = new UploadMediaHandler($pipeline, $this->formats());
 
     $result = $handler($command, $userId->toString());
 
@@ -109,7 +118,7 @@ class UploadMediaHandlerTest extends TestCase {
       ->with($this->callback(static fn(UploadContext $context): bool => $context->userId() === null))
       ->willReturn($resolvedContext);
 
-    $handler = new UploadMediaHandler($pipeline);
+    $handler = new UploadMediaHandler($pipeline, $this->formats());
 
     $result = $handler($command);
 
@@ -139,7 +148,7 @@ class UploadMediaHandlerTest extends TestCase {
       return $resolvedContext;
     });
 
-    new UploadMediaHandler($pipeline)($command);
+    new UploadMediaHandler($pipeline, $this->formats())($command);
 
     $this->assertSame(['.', '..', 'picture.png'], \scandir($this->folder));
     $this->assertSame(\base64_decode(self::PNG), $file->getContent());
@@ -162,6 +171,6 @@ class UploadMediaHandlerTest extends TestCase {
 
     $this->expectException(UnsupportedMediaTypeException::class);
 
-    new UploadMediaHandler($pipeline)($command);
+    new UploadMediaHandler($pipeline, $this->formats())($command);
   }
 }

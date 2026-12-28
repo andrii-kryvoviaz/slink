@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Slink\Settings\Application\Query\RetrieveApplicationSettings;
 
-use Slink\Media\Domain\Enum\MediaFormat;
+use Slink\Media\Domain\Format\ImageFormat;
 use Slink\Settings\Application\Service\SettingsService;
 use Slink\Shared\Application\Query\QueryHandlerInterface;
 
@@ -46,12 +46,13 @@ final readonly class RetrieveApplicationSettingsHandler implements QueryHandlerI
    */
   private function mediaFormatRegistry(): array {
     return array_map(
-      static fn (MediaFormat $format): array => [
+      static fn (ImageFormat $format, int $position): array => [
         'value' => $format->value,
         'label' => $format->label(),
-        'bit' => $format->bit(),
+        'bit' => 1 << $position,
       ],
-      MediaFormat::cases(),
+      ImageFormat::cases(),
+      array_keys(ImageFormat::cases()),
     );
   }
 }

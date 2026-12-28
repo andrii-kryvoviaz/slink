@@ -8,12 +8,12 @@ use Jcupitt\Vips\Image as VipsImage;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
-use Slink\Image\Domain\Enum\ImageFormat;
 use Slink\Image\Domain\ValueObject\Operation\Cover;
 use Slink\Image\Domain\ValueObject\Operation\Filter;
 use Slink\Image\Domain\ValueObject\Operation\Fit;
 use Slink\Image\Infrastructure\Service\VipsImageProcessor;
 use Slink\Media\Domain\Enum\ImageFilter;
+use Slink\Media\Domain\Format\ImageFormat;
 use Slink\Shared\Domain\FileSystem\FileSource;
 use Slink\Shared\Domain\FileSystem\FileStream;
 use Tests\Support\ImageFormatFixtures;
@@ -78,7 +78,7 @@ final class VipsImageProcessorFormatMatrixTest extends TestCase {
     return [
       [ImageFormat::JPEG, 'jpegload_buffer'],
       [ImageFormat::PNG, 'pngload_buffer'],
-      [ImageFormat::WEBP, 'webpload_buffer'],
+      [ImageFormat::WebP, 'webpload_buffer'],
       [ImageFormat::AVIF, 'heifload_buffer'],
     ];
   }
@@ -177,7 +177,7 @@ final class VipsImageProcessorFormatMatrixTest extends TestCase {
     $this->assertTrue($sourceInfo->isAnimated(), 'Animated gif source not detected as animated');
 
     $source = $this->sourceFromBytes($animatedBytes, 'gif');
-    $bytes = $this->processor->process($source, [new Fit(20, 20, false)], ImageFormat::WEBP, 75);
+    $bytes = $this->processor->process($source, [new Fit(20, 20, false)], ImageFormat::WebP, 75);
 
     $result = VipsImage::newFromBuffer($bytes, '', ['n' => -1]);
     $this->assertSame('webpload_buffer', $result->get('vips-loader'), 'Target webp not produced from gif source');
@@ -188,7 +188,7 @@ final class VipsImageProcessorFormatMatrixTest extends TestCase {
   public function itPreservesAnimationWhenCroppingAnimatedImage(): void {
     $source = $this->sourceFromBytes($this->animatedImageBytes('gif', 3, 64, 64), 'gif');
 
-    $bytes = $this->processor->process($source, [new Cover(400, 400, true)], ImageFormat::WEBP);
+    $bytes = $this->processor->process($source, [new Cover(400, 400, true)], ImageFormat::WebP);
 
     $result = VipsImage::newFromBuffer($bytes, '', ['n' => -1]);
     $this->assertSame('webpload_buffer', $result->get('vips-loader'), 'Cropped animation not produced as webp');
@@ -230,8 +230,8 @@ final class VipsImageProcessorFormatMatrixTest extends TestCase {
     $source = $this->sourceFromBytes($this->noisyAnimatedWebpBytes(3, 160, 160), 'webp');
     $reference = $this->sourceFromBytes($this->noisyAnimatedWebpBytes(3, 160, 160), 'webp');
 
-    $low = $this->processor->process($source, [], ImageFormat::WEBP, 20);
-    $high = $this->processor->process($reference, [], ImageFormat::WEBP, 90);
+    $low = $this->processor->process($source, [], ImageFormat::WebP, 20);
+    $high = $this->processor->process($reference, [], ImageFormat::WebP, 90);
 
     $lowResult = VipsImage::newFromBuffer($low, '', ['n' => -1]);
     $highResult = VipsImage::newFromBuffer($high, '', ['n' => -1]);

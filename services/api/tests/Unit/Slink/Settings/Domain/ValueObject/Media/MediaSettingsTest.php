@@ -8,7 +8,7 @@ use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
-use Slink\Media\Domain\Enum\MediaFormat;
+use Slink\Media\Domain\Format\ImageFormat;
 use Slink\Settings\Domain\Enum\SettingCategory;
 use Slink\Settings\Domain\Exception\InvalidAllowedFormatsException;
 use Slink\Settings\Domain\Exception\InvalidChunkSizeException;
@@ -105,7 +105,7 @@ final class MediaSettingsTest extends TestCase {
 
   #[Test]
   public function itRoundTripsAllowedFormatsMaskThroughPayload(): void {
-    $mask = MediaFormat::Png->bit() | MediaFormat::Jpeg->bit();
+    $mask = 3;
 
     $settings = self::media([
       'maxSize' => '5M',
@@ -122,7 +122,7 @@ final class MediaSettingsTest extends TestCase {
       'maxSize' => '5M',
     ]);
 
-    $this->assertSame(MediaFormat::allValues(), $settings->getAllowedFormats());
+    $this->assertSame(array_column(ImageFormat::cases(), 'value'), $settings->getAllowedFormats());
     $this->assertSame(-1, $settings->toPayload()['allowedFormats']);
   }
 
@@ -133,14 +133,14 @@ final class MediaSettingsTest extends TestCase {
       'allowedFormats' => -1,
     ]);
 
-    $this->assertSame(MediaFormat::allValues(), $settings->getAllowedFormats());
+    $this->assertSame(array_column(ImageFormat::cases(), 'value'), $settings->getAllowedFormats());
   }
 
   #[Test]
   public function itResolvesAllowedMimeTypesFromMask(): void {
     $settings = self::media([
       'maxSize' => '5M',
-      'allowedFormats' => MediaFormat::Jpeg->bit() | MediaFormat::Svg->bit(),
+      'allowedFormats' => 34,
     ]);
 
     $this->assertSame(
@@ -153,7 +153,7 @@ final class MediaSettingsTest extends TestCase {
   public function itIgnoresUnknownBitsInAllowedFormatsMask(): void {
     $settings = self::media([
       'maxSize' => '5M',
-      'allowedFormats' => (1 << 30) | MediaFormat::Png->bit(),
+      'allowedFormats' => (1 << 30) | 1,
     ]);
 
     $this->assertSame(['png'], $settings->getAllowedFormats());
@@ -200,7 +200,7 @@ final class MediaSettingsTest extends TestCase {
     $rules = [
       'maxSize' => '7M',
       'chunkSize' => '4M',
-      'allowedFormats' => MediaFormat::Png->bit(),
+      'allowedFormats' => 1,
       'allowOnlyPublicMedia' => true,
       'enableDeduplication' => false,
       'enableLicensing' => true,

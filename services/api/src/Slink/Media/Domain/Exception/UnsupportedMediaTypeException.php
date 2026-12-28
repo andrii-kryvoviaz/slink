@@ -7,7 +7,7 @@ namespace Slink\Media\Domain\Exception;
 use Slink\Shared\Domain\Exception\SpecificationException;
 
 final class UnsupportedMediaTypeException extends SpecificationException {
-  public const string TEMPLATE = <<<'MESSAGE'
+  private const string TEMPLATE = <<<'MESSAGE'
     The mime type {{ type }} is not supported.
     <a href="/help/faq#supported-image-formats"
         class="text-indigo-500 hover:text-indigo-700 mt-2 block"

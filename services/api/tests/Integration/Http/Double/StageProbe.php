@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Integration\Http\Double;
 
-use Slink\Resource\Domain\Enum\ResourceType;
+use Slink\Media\Application\Service\Upload\UploadContext;
 
 final class StageProbe {
   /** @var list<string> */
@@ -15,8 +15,8 @@ final class StageProbe {
     private readonly string $type,
   ) {}
 
-  public function appliesTo(ResourceType $type): bool {
-    return $type->value === $this->type;
+  public function appliesTo(UploadContext $context): bool {
+    return $context->type()->value === $this->type;
   }
 
   public function process(object $context): object {

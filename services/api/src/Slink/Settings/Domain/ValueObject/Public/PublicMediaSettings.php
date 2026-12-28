@@ -4,8 +4,7 @@ declare(strict_types=1);
 
 namespace Slink\Settings\Domain\ValueObject\Public;
 
-use Slink\Media\Domain\Enum\MediaFormat;
-use Slink\Settings\Domain\ValueObject\Media\MediaSettings;
+use Slink\Media\Domain\Format\Format;
 use Slink\Shared\Infrastructure\Attribute\Groups;
 
 #[Groups(['public'])]
@@ -36,20 +35,16 @@ final readonly class PublicMediaSettings {
 
   /**
    * @param array<string, mixed> $settings
+   * @param list<Format> $formats
    */
-  public static function fromArray(array $settings): self {
-    $mediaSettings = MediaSettings::fromPayload($settings);
-
+  public static function fromArray(array $settings, array $formats): self {
     return new self(
       $settings['enableLicensing'] ?? false,
       $settings['allowOnlyPublicMedia'] ?? false,
       $settings['maxSize'] ?? '15M',
       $settings['chunkSize'] ?? '2M',
-      $mediaSettings->getAllowedMimeTypes(),
-      array_map(
-        static fn (string $format): string => MediaFormat::from($format)->label(),
-        $mediaSettings->getAllowedFormats(),
-      ),
+      array_merge(...array_map(static fn (Format $format): array => $format->mimeTypes(), $formats)),
+      array_map(static fn (Format $format): string => $format->label(), $formats),
     );
   }
 }

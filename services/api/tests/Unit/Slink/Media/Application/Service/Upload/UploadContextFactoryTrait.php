@@ -6,7 +6,8 @@ namespace Tests\Unit\Slink\Media\Application\Service\Upload;
 
 use PHPUnit\Framework\MockObject\Exception;
 use Slink\Media\Application\Service\Upload\UploadContext;
-use Slink\Resource\Domain\Enum\ResourceType;
+use Slink\Media\Domain\Format\Format;
+use Slink\Media\Domain\Format\ImageFormat;
 use Slink\Shared\Domain\ValueObject\ID;
 use Slink\User\Domain\ValueObject\UserPreferences;
 use Symfony\Component\HttpFoundation\File\File;
@@ -24,25 +25,25 @@ trait UploadContextFactoryTrait {
     array $tagIds = [],
     array $collectionIds = [],
     ?ID $id = null,
-    ResourceType $type = ResourceType::Image,
+    Format $format = ImageFormat::JPEG,
   ): UploadContext {
     return new UploadContext(
       id: $id ?? ID::generate(),
-      type: $type,
       userId: $userId,
       requestedPublic: $requestedPublic,
       description: $description,
       tagIds: $tagIds,
       collectionIds: $collectionIds,
       file: $file,
+      format: $format,
     );
   }
 
   /**
    * @throws Exception
    */
-  private function contextWithFile(File $file): UploadContext {
-    return $this->uploadContext($file);
+  private function contextWithFile(File $file, Format $format = ImageFormat::JPEG): UploadContext {
+    return $this->uploadContext($file, format: $format);
   }
 
   /**
@@ -55,7 +56,11 @@ trait UploadContextFactoryTrait {
   /**
    * @throws Exception
    */
-  private function contextWithStripExifMetadata(File $file, bool $stripExifMetadata): UploadContext {
-    return $this->uploadContext($file)->withStripExifMetadata($stripExifMetadata);
+  private function contextWithStripExifMetadata(
+    File $file,
+    bool $stripExifMetadata,
+    Format $format = ImageFormat::JPEG,
+  ): UploadContext {
+    return $this->uploadContext($file, format: $format)->withStripExifMetadata($stripExifMetadata);
   }
 }

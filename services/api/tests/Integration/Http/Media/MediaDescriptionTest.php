@@ -110,6 +110,31 @@ final class MediaDescriptionTest extends HttpTestCase {
     self::assertSame($resizable, $detail['supportsFormatConversion'] ?? null);
   }
 
+  #[Test]
+  #[TestWith(['png', 'image/jxl'])]
+  #[TestWith(['bmp', 'image/x-bmp'])]
+  public function aStoredFileOfAnUnknownTypeIsServedAsItIs(string $format, string $mimeType): void {
+    $id = $this->upload($format, $this->imageBytes($format));
+    $path = \sprintf('/api/media/%s.%s', $id, $format);
+    self::assertSame(200, $this->apiRequest('GET', $path, $this->token));
+    $original = $this->client->getInternalResponse()->getContent();
+
+    $entityManager = static::getContainer()->get(EntityManagerInterface::class);
+    self::assertInstanceOf(EntityManagerInterface::class, $entityManager);
+    $entityManager->getConnection()->executeStatement('UPDATE media SET mime_type = ? WHERE uuid = ?', [$mimeType, $id]);
+    $entityManager->clear();
+
+    $detail = $this->detail($id);
+
+    self::assertFalse($detail['supportsResize'] ?? null);
+    self::assertFalse($detail['supportsFormatConversion'] ?? null);
+    self::assertFalse($detail['isAnimated'] ?? null);
+
+    self::assertSame(200, $this->apiRequest('GET', $path, $this->token));
+    self::assertSame($original, $this->client->getInternalResponse()->getContent());
+    self::assertSame($mimeType, $this->client->getResponse()->headers->get('Content-Type'));
+  }
+
   private function filled(int $red, int $green, int $blue): string {
     return VipsImage::black(64, 64, ['bands' => 3])->add([$red, $green, $blue])->cast('uchar')->writeToBuffer('.png');
   }

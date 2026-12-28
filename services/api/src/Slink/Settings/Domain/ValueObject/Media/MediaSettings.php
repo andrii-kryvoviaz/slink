@@ -4,7 +4,8 @@ declare(strict_types=1);
 
 namespace Slink\Settings\Domain\ValueObject\Media;
 
-use Slink\Media\Domain\Enum\MediaFormat;
+use Slink\Media\Domain\Format\AllowedFormats;
+use Slink\Media\Domain\Format\ImageFormat;
 use Slink\Settings\Domain\Enum\SettingCategory;
 use Slink\Settings\Domain\Exception\InvalidAllowedFormatsException;
 use Slink\Settings\Domain\Exception\InvalidChunkSizeException;
@@ -57,7 +58,7 @@ final readonly class MediaSettings extends AbstractSettingsValueObject {
       throw new InvalidChunkSizeException('Chunk size cannot be greater than 25M');
     }
 
-    if (MediaFormat::fromMask($allowedFormats) === []) {
+    if (ImageFormat::allowedBy(AllowedFormats::of((string) $allowedFormats)) === []) {
       throw new InvalidAllowedFormatsException('At least one allowed format is required');
     }
   }
@@ -116,8 +117,8 @@ final readonly class MediaSettings extends AbstractSettingsValueObject {
    */
   public function getAllowedFormats(): array {
     return array_map(
-      static fn (MediaFormat $format): string => $format->value,
-      MediaFormat::fromMask($this->allowedFormats),
+      static fn (ImageFormat $format): string => $format->value,
+      ImageFormat::allowedBy(AllowedFormats::of((string) $this->allowedFormats)),
     );
   }
 
@@ -125,7 +126,10 @@ final readonly class MediaSettings extends AbstractSettingsValueObject {
    * @return list<string>
    */
   public function getAllowedMimeTypes(): array {
-    return MediaFormat::resolveMimeTypes($this->allowedFormats);
+    return array_merge(...array_map(
+      static fn (ImageFormat $format): array => $format->mimeTypes(),
+      ImageFormat::allowedBy(AllowedFormats::of((string) $this->allowedFormats)),
+    ));
   }
 
   /**

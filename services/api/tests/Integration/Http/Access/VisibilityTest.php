@@ -8,7 +8,6 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\TestWith;
-use Slink\Media\Domain\Enum\MediaFormat;
 use Tests\Integration\Http\Voter\AccessTestCase;
 use Tests\Support\VisibilitySeams;
 
@@ -173,7 +172,7 @@ final class VisibilityTest extends AccessTestCase {
   private function allowOnlyPublicImages(): void {
     $this->saveSettings('media', [
       'maxSize' => '15M',
-      'allowedFormats' => MediaFormat::Png->bit(),
+      'allowedFormats' => 1,
       'allowOnlyPublicMedia' => true,
       'enableDeduplication' => false,
     ]);
