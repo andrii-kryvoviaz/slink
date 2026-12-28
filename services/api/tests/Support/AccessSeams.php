@@ -19,46 +19,7 @@ use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 use Symfony\Component\Security\Core\User\InMemoryUser;
 
 trait AccessSeams {
-  protected const array ATTRIBUTES = ['View', 'Detail', 'Original', 'Edit', 'Delete', 'Tag', 'ManageItems', 'Moderate'];
-
-  protected const array VOTERS = [
-    'OwnerVoter' => 'Resource',
-    'UnownedVoter' => 'Resource',
-    'ModeratorVoter' => 'Resource',
-    'ExploreVoter' => 'Resource',
-    'SharedResourceVoter' => 'Share',
-    'CollectionItemVoter' => 'Collection',
-  ];
-
-  /**
-   * @return class-string
-   */
-  protected static function classIn(string $module, string $name): string {
-    $root = \dirname(__DIR__, 2) . '/src/Slink/' . $module;
-    $files = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($root, \FilesystemIterator::SKIP_DOTS));
-
-    /** @var \SplFileInfo $file */
-    foreach ($files as $file) {
-      if ($file->getFilename() !== $name . '.php') {
-        continue;
-      }
-
-      $path = \substr($file->getPathname(), \strlen($root) + 1, -4);
-      $class = 'Slink\\' . $module . '\\' . \str_replace('/', '\\', $path);
-
-      if (\class_exists($class)) {
-        return $class;
-      }
-    }
-
-    self::fail(\sprintf('Slink\\%s declares no %s', $module, $name));
-  }
-
-  protected static function attribute(string $case): mixed {
-    return \constant(self::classIn('Resource', 'ResourceAccess') . '::' . $case);
-  }
-
-  protected static function context(Resource $resource, string $targetPath = '', ?string $collectionId = null): object {
+  protected static function context(Resource $resource, string $targetPath = '', ?string $collectionId = null): ItemAccessContext|ShareAccessContext {
     if ($collectionId !== null) {
       return new ItemAccessContext($resource, ID::fromString($collectionId));
     }

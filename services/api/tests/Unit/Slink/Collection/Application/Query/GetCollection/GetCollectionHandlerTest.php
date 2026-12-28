@@ -15,6 +15,7 @@ use Slink\Collection\Infrastructure\ReadModel\View\CollectionView;
 use Slink\Feed\Domain\Repository\ItemRepositoryInterface;
 use Slink\Representation\Contract\ShapeInterface;
 use Slink\Representation\Shape\Processor;
+use Slink\Resource\Domain\Enum\ResourceAccess;
 use Slink\Resource\Domain\Enum\ResourceType;
 use Slink\Share\Domain\Service\OwnerShareInfoResolverInterface;
 use Slink\Share\Domain\ValueObject\ShareResponse;
@@ -108,7 +109,7 @@ final class GetCollectionHandlerTest extends TestCase {
     $collection->method('resource')->willReturn($resource);
     $this->access->method('isGranted')
       ->willReturnMap([
-        [self::attribute('View'), $resource, null, true],
+        [ResourceAccess::View, $resource, null, true],
         [GuestAccessVoter::GUEST_VIEW_ALLOWED, null, null, true],
       ]);
     $this->ownerShareInfoResolver->method('resolve')->willReturn(null);

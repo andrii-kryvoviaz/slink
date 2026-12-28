@@ -8,6 +8,10 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\TestWith;
+use Slink\Resource\Domain\Enum\ResourceAccess;
+use Slink\Resource\Domain\Service\VisibilityInterface;
+use Slink\Resource\Infrastructure\Security\Voter\ExploreVoter;
+use Slink\Shared\Domain\ValueObject\ID;
 use Tests\Integration\Http\Voter\AccessTestCase;
 use Tests\Support\VisibilitySeams;
 
@@ -82,7 +86,7 @@ final class VisibilityTest extends AccessTestCase {
     $resource = $this->imageResource($this->uploadImage($this->ownerToken, false));
     $this->portAnswers(true);
 
-    self::assertSame(['View', 'Detail'], $this->grantedBy('ExploreVoter', 'guest', $resource));
+    self::assertSame([ResourceAccess::View, ResourceAccess::Detail], $this->grantedBy(ExploreVoter::class, 'guest', $resource));
   }
 
   #[Test]
@@ -91,7 +95,7 @@ final class VisibilityTest extends AccessTestCase {
     $resource = $this->imageResource($this->uploadImage($this->ownerToken, true));
     $this->portAnswers(false);
 
-    self::assertSame([], $this->grantedBy('ExploreVoter', 'nonOwner', $resource));
+    self::assertSame([], $this->grantedBy(ExploreVoter::class, 'nonOwner', $resource));
   }
 
   #[Test]
@@ -107,11 +111,13 @@ final class VisibilityTest extends AccessTestCase {
     self::assertEqualsCanonicalizing($public, $this->listed($actor));
     self::assertSame($public, \array_values(\array_filter(
       $images,
-      fn (string $image): bool => $this->grantedBy('ExploreVoter', $actor, $this->imageResource($image)) === ['View', 'Detail'],
+      fn (string $image): bool => $this->grantedBy(ExploreVoter::class, $actor, $this->imageResource($image)) === [ResourceAccess::View, ResourceAccess::Detail],
     )));
+    /** @var VisibilityInterface $visibility */
+    $visibility = static::getContainer()->get(VisibilityInterface::class);
     self::assertSame($public, \array_values(\array_filter(
       $images,
-      static fn (string $image): bool => self::publicity(static::getContainer()->get(self::visibility()), $image) === true,
+      static fn (string $image): bool => $visibility->isPublic(ID::fromString($image)),
     )));
   }
 
@@ -136,10 +142,11 @@ final class VisibilityTest extends AccessTestCase {
     $public = $this->uploadImage($this->ownerToken, true);
     $private = $this->uploadImage($this->ownerToken, false);
     $this->allowOnlyPublicImages();
-    $visibility = static::getContainer()->get(self::visibility());
+    /** @var VisibilityInterface $visibility */
+    $visibility = static::getContainer()->get(VisibilityInterface::class);
 
-    self::assertTrue(self::publicity($visibility, $public));
-    self::assertFalse(self::publicity($visibility, $private));
+    self::assertTrue($visibility->isPublic(ID::fromString($public)));
+    self::assertFalse($visibility->isPublic(ID::fromString($private)));
   }
 
   #[Test]
@@ -163,7 +170,7 @@ final class VisibilityTest extends AccessTestCase {
   }
 
   private function portAnswers(bool $isPublic): void {
-    $implementation = static::getContainer()->get(self::visibility());
+    $implementation = static::getContainer()->get(VisibilityInterface::class);
     $this->useEnv([]);
 
     static::getContainer()->set($implementation::class, $this->visibilityAnswering($isPublic));

@@ -47,27 +47,9 @@ final class CapabilityTypeTest extends HttpTestCase {
     $subject = $this->createStub($declared);
     $subject->method('resource')->willReturnCallback(fn (): Resource => $this->resource);
 
-    foreach (new \ReflectionClass($declared)->getMethods() as $method) {
-      if ((string) $method->getReturnType() === 'bool') {
-        $subject->method($method->getName())->willReturn(true);
-      }
-    }
-
     $adapter = $this->createStub(ResourceAdapterInterface::class);
-
-    foreach (new \ReflectionClass(ResourceAdapterInterface::class)->getMethods() as $method) {
-      $returned = $method->getReturnType();
-
-      if ($method->isStatic() || $returned === null) {
-        continue;
-      }
-
-      $answer = $this->answer($returned, $subject);
-
-      if ($answer !== null) {
-        $adapter->method($method->getName())->willReturn($answer);
-      }
-    }
+    $adapter->method('resourceClass')->willReturn($subject::class);
+    $adapter->method('load')->willReturn($subject);
 
     static::getContainer()->set(ResourceAdapterLocator::class, new ResourceAdapterLocator(
       new ServiceLocator([ResourceType::Video->value => static fn (): ResourceAdapterInterface => $adapter]),
@@ -93,34 +75,6 @@ final class CapabilityTypeTest extends HttpTestCase {
       'views' => 0,
       'created_at' => '2025-01-01 00:00:00',
     ]);
-  }
-
-  private function answer(\ReflectionType $returned, HasResource $subject): mixed {
-    if ($returned instanceof \ReflectionUnionType) {
-      foreach ($returned->getTypes() as $type) {
-        $answer = $this->answer($type, $subject);
-
-        if ($answer !== null) {
-          return $answer;
-        }
-      }
-
-      return null;
-    }
-
-    if (!$returned instanceof \ReflectionNamedType) {
-      return null;
-    }
-
-    $name = $returned->getName();
-
-    return match (true) {
-      $name === 'string' => $subject::class,
-      $name === 'bool' => true,
-      $name === ResourceType::class => ResourceType::Video,
-      $name === 'object', $name === 'mixed', $subject instanceof $name => $subject,
-      default => null,
-    };
   }
 
   private function path(string $suffix, string $type = 'media'): string {

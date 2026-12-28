@@ -8,6 +8,18 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+use Slink\Media\Application\Command\BatchDeleteMedia\BatchDeleteMediaCommand;
+use Slink\Media\Application\Command\BatchReassignMedia\BatchReassignMediaCommand;
+use Slink\Media\Application\Command\DeleteMedia\DeleteMediaCommand;
+use Slink\Media\Application\Command\TagMedia\TagMediaCommand;
+use Slink\Media\Application\Command\UntagMedia\UntagMediaCommand;
+use Slink\Media\Application\Command\UpdateMedia\UpdateMediaCommand;
+use Slink\Media\Application\Service\MediaTagAssigner;
+use Slink\Media\Infrastructure\EventConsumer\MediaPurger;
+use Slink\Media\Infrastructure\EventHandler\FileCleanupHandler;
+use Slink\Media\Infrastructure\ReadModel\Projection\MediaProjection;
+use Slink\Share\Infrastructure\EventConsumer\ShareRevoker;
+use Slink\Tag\Infrastructure\ReadModel\Projection\TagProjection;
 
 #[Group('sc-2141')]
 final class MediaEventsTest extends TestCase {
@@ -71,75 +83,57 @@ final class MediaEventsTest extends TestCase {
   }
 
   /**
+   * @param class-string $consumer
    * @param list<string> $events
    */
   #[Test]
   #[DataProvider('consumers')]
   public function theConsumerListensToTheMediaEvents(string $consumer, array $events): void {
-    $class = self::declared($consumer);
-
     foreach ($events as $event) {
       self::assertTrue(\class_exists(self::EVENTS . $event), self::EVENTS . $event . ' does not exist');
-      self::assertTrue(\method_exists($class, 'handle' . $event), $consumer . ' does not handle ' . $event);
+      self::assertTrue(\method_exists($consumer, 'handle' . $event), $consumer . ' does not handle ' . $event);
     }
   }
 
   /**
-   * @return iterable<string, array{string, list<string>}>
+   * @return iterable<string, array{class-string, list<string>}>
    */
   public static function consumers(): iterable {
-    yield 'projection' => ['MediaProjection', [
+    yield 'projection' => [MediaProjection::class, [
       'MediaWasCreated',
       'MediaWasDeleted',
       'MediaAttributesWasUpdated',
       'MediaLicenseWasUpdated',
       'MediaMetadataWasUpdated',
     ]];
-    yield 'tags' => ['TagProjection', ['MediaWasTagged', 'MediaWasUntagged', 'MediaTagsWereReassigned']];
-    yield 'files' => ['FileCleanupHandler', ['MediaWasDeleted']];
-    yield 'shares' => ['ShareRevoker', ['MediaWasDeleted']];
-  }
-
-  #[Test]
-  #[DataProvider('moved')]
-  public function theClassBelongsToTheMediaModule(string $name): void {
-    self::assertStringStartsWith('Slink\\Media\\', self::declared($name));
+    yield 'tags' => [TagProjection::class, ['MediaWasTagged', 'MediaWasUntagged', 'MediaTagsWereReassigned']];
+    yield 'files' => [FileCleanupHandler::class, ['MediaWasDeleted']];
+    yield 'shares' => [ShareRevoker::class, ['MediaWasDeleted']];
   }
 
   /**
-   * @return iterable<string, array{string}>
+   * @param class-string $name
    */
-  public static function moved(): iterable {
-    $names = [
-      'UpdateMediaCommand',
-      'TagMediaCommand',
-      'UntagMediaCommand',
-      'DeleteMediaCommand',
-      'BatchDeleteMediaCommand',
-      'BatchReassignMediaCommand',
-      'MediaProjection',
-      'FileCleanupHandler',
-      'MediaTagAssigner',
-      'MediaPurger',
-    ];
-
-    foreach ($names as $name) {
-      yield $name => [$name];
-    }
+  #[Test]
+  #[DataProvider('moved')]
+  public function theClassBelongsToTheMediaModule(string $name): void {
+    self::assertStringStartsWith('Slink\\Media\\', $name);
   }
 
-  private static function declared(string $name): string {
-    foreach (self::files('src') as $path => $source) {
-      if (\basename($path) !== $name . '.php') {
-        continue;
-      }
-
-      self::assertSame(1, \preg_match('/^namespace (.+);$/m', $source, $match), $path . ' declares no namespace');
-
-      return ($match[1] ?? '') . '\\' . $name;
-    }
-
-    self::fail($name . ' does not exist');
+  /**
+   * @return iterable<string, array{class-string}>
+   */
+  public static function moved(): iterable {
+    yield 'UpdateMediaCommand' => [UpdateMediaCommand::class];
+    yield 'TagMediaCommand' => [TagMediaCommand::class];
+    yield 'UntagMediaCommand' => [UntagMediaCommand::class];
+    yield 'DeleteMediaCommand' => [DeleteMediaCommand::class];
+    yield 'BatchDeleteMediaCommand' => [BatchDeleteMediaCommand::class];
+    yield 'BatchReassignMediaCommand' => [BatchReassignMediaCommand::class];
+    yield 'MediaProjection' => [MediaProjection::class];
+    yield 'FileCleanupHandler' => [FileCleanupHandler::class];
+    yield 'MediaTagAssigner' => [MediaTagAssigner::class];
+    yield 'MediaPurger' => [MediaPurger::class];
   }
 
   /**

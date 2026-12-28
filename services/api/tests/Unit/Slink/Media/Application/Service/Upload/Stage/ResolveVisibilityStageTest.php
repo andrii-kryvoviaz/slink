@@ -9,22 +9,19 @@ use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\MockObject\Exception;
 use PHPUnit\Framework\TestCase;
+use Slink\Feed\Domain\Policy\ExplorePolicy;
 use Slink\Media\Application\Service\Upload\Stage\ResolveVisibilityStage;
 use Slink\Shared\Domain\ValueObject\ID;
 use Slink\User\Domain\Enum\DefaultVisibility;
 use Slink\User\Domain\ValueObject\UserPreferences;
 use Symfony\Component\HttpFoundation\File\File;
-use Tests\Support\AccessSeams;
 use Tests\Support\MemoryProvider;
-use Tests\Support\VisibilitySeams;
 use Tests\Unit\Slink\Media\Application\Service\Upload\UploadContextFactoryTrait;
 
 #[Group('sc-1716')]
 #[Group('sc-1227')]
 class ResolveVisibilityStageTest extends TestCase {
-  use AccessSeams;
   use UploadContextFactoryTrait;
-  use VisibilitySeams;
 
   /**
    * @return array<string, array{?DefaultVisibility, bool, bool, bool, bool}>
@@ -50,8 +47,7 @@ class ResolveVisibilityStageTest extends TestCase {
   public function itResolvesVisibility(?DefaultVisibility $preference, bool $requestedPublic, bool $allowOnlyPublic, bool $guest, bool $expected): void {
     $configProvider = new MemoryProvider(['media.allowOnlyPublicMedia' => $allowOnlyPublic]);
 
-    $policy = self::assembled(self::classIn('Feed', 'ExplorePolicy'), $configProvider);
-    $stage = self::assembled(ResolveVisibilityStage::class, $policy);
+    $stage = new ResolveVisibilityStage(new ExplorePolicy($configProvider));
 
     $file = $this->createStub(File::class);
     $context = $this

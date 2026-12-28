@@ -8,7 +8,9 @@ use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
+use Slink\Resource\Domain\Enum\ResourceAccess;
 use Slink\Resource\Domain\Enum\ResourceType;
+use Slink\Resource\Infrastructure\Security\Voter\UnownedVoter;
 use Slink\Shared\Domain\ValueObject\ID;
 use Symfony\Component\Security\Core\Authorization\Voter\VoterInterface;
 use Tests\Support\AccessSeams;
@@ -25,7 +27,7 @@ final class UnownedVoterTest extends TestCase {
   public function anyoneTagsAResourceWithoutAnOwner(?string $viewerId): void {
     $resource = self::resourceFor(ResourceType::Image, null);
 
-    self::assertSame(VoterInterface::ACCESS_GRANTED, $this->vote($viewerId, $resource, self::attribute('Tag')));
+    self::assertSame(VoterInterface::ACCESS_GRANTED, $this->vote($viewerId, $resource, ResourceAccess::Tag));
   }
 
   #[Test]
@@ -34,8 +36,8 @@ final class UnownedVoterTest extends TestCase {
   public function theMissingOwnerOpensNothingButTagging(?string $viewerId): void {
     $resource = self::resourceFor(ResourceType::Image, null);
 
-    foreach (['View', 'Detail', 'Original', 'Edit', 'Delete', 'ManageItems'] as $case) {
-      self::assertSame(VoterInterface::ACCESS_ABSTAIN, $this->vote($viewerId, $resource, self::attribute($case)), $case);
+    foreach ([ResourceAccess::View, ResourceAccess::Detail, ResourceAccess::Original, ResourceAccess::Edit, ResourceAccess::Delete, ResourceAccess::ManageItems] as $case) {
+      self::assertSame(VoterInterface::ACCESS_ABSTAIN, $this->vote($viewerId, $resource, $case), $case->name);
     }
   }
 
@@ -45,19 +47,15 @@ final class UnownedVoterTest extends TestCase {
   public function anOwnedResourceIsNotOpenedForTagging(?string $viewerId): void {
     $resource = self::resourceFor(ResourceType::Image, ID::generate());
 
-    self::assertNotSame(VoterInterface::ACCESS_GRANTED, $this->vote($viewerId, $resource, self::attribute('Tag')));
+    self::assertNotSame(VoterInterface::ACCESS_GRANTED, $this->vote($viewerId, $resource, ResourceAccess::Tag));
   }
 
   #[Test]
   public function itAbstainsForAnUnsupportedSubject(): void {
-    self::assertSame(VoterInterface::ACCESS_ABSTAIN, $this->vote(self::VIEWER_ID, new \stdClass(), self::attribute('Tag')));
+    self::assertSame(VoterInterface::ACCESS_ABSTAIN, $this->vote(self::VIEWER_ID, new \stdClass(), ResourceAccess::Tag));
   }
 
-  private function vote(?string $viewerId, object $subject, mixed $attribute): int {
-    $class = self::classIn(self::VOTERS['UnownedVoter'], 'UnownedVoter');
-    $voter = new $class();
-    self::assertInstanceOf(VoterInterface::class, $voter);
-
-    return $voter->vote(self::tokenFor($viewerId), $subject, [$attribute]);
+  private function vote(?string $viewerId, object $subject, ResourceAccess $attribute): int {
+    return new UnownedVoter()->vote(self::tokenFor($viewerId), $subject, [$attribute]);
   }
 }

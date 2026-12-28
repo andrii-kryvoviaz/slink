@@ -7,38 +7,45 @@ namespace Tests\Integration\Http\Resource;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\TestWith;
+use Slink\Resource\Domain\Bookmarkable;
+use Slink\Resource\Domain\Commentable;
 use Slink\Resource\Domain\Enum\ResourceType;
+use Slink\Resource\Domain\Shareable;
+use Slink\Resource\Domain\Taggable;
+use Slink\Resource\Infrastructure\Service\ResourceAdapterLocator;
 use Tests\Integration\Http\HttpTestCase;
-use Tests\Support\ResourceSeams;
 
 #[Group('sc-1216')]
 final class ResourceCapabilityTest extends HttpTestCase {
-  use ResourceSeams;
-
+  /**
+   * @param class-string $capability
+   */
   #[Test]
-  #[TestWith([ResourceType::Image, 'Commentable', true])]
-  #[TestWith([ResourceType::Image, 'Bookmarkable', true])]
-  #[TestWith([ResourceType::Image, 'Taggable', true])]
-  #[TestWith([ResourceType::Image, 'Shareable', true])]
-  #[TestWith([ResourceType::Collection, 'Shareable', true])]
-  #[TestWith([ResourceType::Collection, 'Commentable', false])]
-  #[TestWith([ResourceType::Collection, 'Bookmarkable', false])]
-  #[TestWith([ResourceType::Collection, 'Taggable', false])]
+  #[TestWith([ResourceType::Image, Commentable::class, true])]
+  #[TestWith([ResourceType::Image, Bookmarkable::class, true])]
+  #[TestWith([ResourceType::Image, Taggable::class, true])]
+  #[TestWith([ResourceType::Image, Shareable::class, true])]
+  #[TestWith([ResourceType::Collection, Shareable::class, true])]
+  #[TestWith([ResourceType::Collection, Commentable::class, false])]
+  #[TestWith([ResourceType::Collection, Bookmarkable::class, false])]
+  #[TestWith([ResourceType::Collection, Taggable::class, false])]
   public function aTypeAnswersWhetherItSupportsACapability(ResourceType $type, string $capability, bool $supported): void {
-    self::assertSame($supported, self::supports($this->locator(), $type, self::domain($capability)));
+    self::assertSame($supported, $this->locator()->supports($type, $capability));
   }
 
   #[Test]
   public function aTypeWithoutAnAdapterIsALogicError(): void {
     $locator = $this->locator();
-    $capability = self::domain('Commentable');
 
     $this->expectException(\LogicException::class);
 
-    self::supports($locator, ResourceType::Video, $capability);
+    $locator->supports(ResourceType::Video, Commentable::class);
   }
 
-  private function locator(): mixed {
-    return static::getContainer()->get(self::located('ResourceAdapterLocator'));
+  private function locator(): ResourceAdapterLocator {
+    /** @var ResourceAdapterLocator $locator */
+    $locator = static::getContainer()->get(ResourceAdapterLocator::class);
+
+    return $locator;
   }
 }

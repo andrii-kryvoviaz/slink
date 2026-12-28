@@ -8,14 +8,12 @@ use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\TestWith;
 use Slink\Shared\Application\Boot\BootStatus;
-use Slink\Shared\Application\Boot\BootStepInterface;
+use Slink\Shared\Application\Boot\Step\DeprecatedEnvStep;
 use Symfony\Component\Dotenv\Dotenv;
 use Tests\Integration\Http\HttpTestCase;
-use Tests\Support\AccessSeams;
 
 #[Group('sc-1227')]
 final class DeprecatedEnvBootTest extends HttpTestCase {
-  use AccessSeams;
   use RunsBootCommand;
 
   private const array RENAMED = [
@@ -243,19 +241,9 @@ final class DeprecatedEnvBootTest extends HttpTestCase {
     return $effective;
   }
 
-  /**
-   * @return class-string<BootStepInterface>
-   */
-  private function step(): string {
-    $step = self::classIn('Shared', 'DeprecatedEnvStep');
-    self::assertTrue(\is_a($step, BootStepInterface::class, true), $step . ' is not a boot step.');
-
-    return $step;
-  }
-
   private function deprecationWarning(RecordingBootReporter $report): string {
     self::assertSame([], $report->details(BootStatus::Fail));
-    $result = $report->resultOf($this->step());
+    $result = $report->resultOf(DeprecatedEnvStep::class);
     self::assertSame(BootStatus::Warn, $result?->status);
 
     return (string) $result->detail;
@@ -263,7 +251,7 @@ final class DeprecatedEnvBootTest extends HttpTestCase {
 
   private function assertNoDeprecationWarning(RecordingBootReporter $report): void {
     self::assertSame([], $report->details(BootStatus::Fail));
-    self::assertContains($this->step(), $report->steps());
+    self::assertContains(DeprecatedEnvStep::class, $report->steps());
     self::assertSame([], $report->details(BootStatus::Warn));
   }
 }

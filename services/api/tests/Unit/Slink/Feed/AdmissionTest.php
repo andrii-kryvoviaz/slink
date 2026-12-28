@@ -8,21 +8,18 @@ use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
+use Slink\Feed\Domain\Enum\Admission;
+use Slink\Feed\Domain\Policy\ExplorePolicy;
 use Slink\Settings\Domain\Provider\ConfigurationProviderInterface;
-use Tests\Support\AccessSeams;
-use Tests\Support\VisibilitySeams;
 
 #[Group('sc-1716')]
 #[Group('sc-1227')]
 final class AdmissionTest extends TestCase {
-  use AccessSeams;
-  use VisibilitySeams;
-
   #[Test]
-  #[TestWith([true, 'Automatic'])]
-  #[TestWith([false, 'Manual'])]
-  public function exploreAdmitsEveryUploadOnlyWhileOnlyPublicImagesAreAllowed(bool $enabled, string $expected): void {
-    self::assertSame(self::admission($expected), $this->admittedBy('ExplorePolicy', $enabled));
+  #[TestWith([true, Admission::Automatic])]
+  #[TestWith([false, Admission::Manual])]
+  public function exploreAdmitsEveryUploadOnlyWhileOnlyPublicImagesAreAllowed(bool $enabled, Admission $expected): void {
+    self::assertSame($expected, $this->admittedBy($enabled));
   }
 
   #[Test]
@@ -57,18 +54,10 @@ final class AdmissionTest extends TestCase {
     return $readers;
   }
 
-  private static function admission(string $case): mixed {
-    return \constant(self::classIn('Feed', 'Admission') . '::' . $case);
-  }
-
-  private function admittedBy(string $policy, bool $enabled): mixed {
+  private function admittedBy(bool $enabled): Admission {
     $settings = $this->createStub(ConfigurationProviderInterface::class);
     $settings->method('get')->willReturnMap([['media.allowOnlyPublicMedia', $enabled]]);
 
-    return self::ask(self::assembled(self::classIn('Feed', $policy), $settings));
-  }
-
-  private static function ask(mixed $policy): mixed {
-    return $policy->admission();
+    return new ExplorePolicy($settings)->admission();
   }
 }

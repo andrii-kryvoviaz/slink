@@ -7,6 +7,9 @@ namespace Tests\Integration\Http\Voter;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\TestWith;
+use Slink\Collection\Infrastructure\Security\Voter\CollectionItemVoter;
+use Slink\Resource\Domain\Enum\ResourceAccess;
+use Slink\Resource\Domain\HasResource;
 use Slink\Share\Domain\Exception\ShareExpiredException;
 use Slink\Share\Domain\Exception\SharePasswordRequiredException;
 use Symfony\Component\Security\Core\Authorization\Voter\VoterInterface;
@@ -22,7 +25,7 @@ final class CollectionItemVoterTest extends AccessTestCase {
     $collectionId = $this->sharedCollectionWith($imageId);
     $resource = $this->imageResource($imageId);
 
-    self::assertSame(['View'], $this->grantedBy('CollectionItemVoter', $actor, $resource));
+    self::assertSame([ResourceAccess::View], $this->grantedBy(CollectionItemVoter::class, $actor, $resource));
     self::assertTrue($this->viewsItem($actor, self::context($resource, collectionId: $collectionId)));
   }
 
@@ -37,7 +40,7 @@ final class CollectionItemVoterTest extends AccessTestCase {
     $this->addToExplore($this->ownerToken, $collectionId);
     $resource = $this->imageResource($imageId);
 
-    self::assertSame(['View'], $this->grantedBy('CollectionItemVoter', $actor, $resource));
+    self::assertSame([ResourceAccess::View], $this->grantedBy(CollectionItemVoter::class, $actor, $resource));
     self::assertTrue($this->viewsItem($actor, self::context($resource, collectionId: $collectionId)));
 
     $this->removeFromExplore($this->ownerToken, $collectionId);
@@ -240,11 +243,11 @@ final class CollectionItemVoterTest extends AccessTestCase {
 
     self::assertSame(
       VoterInterface::ACCESS_ABSTAIN,
-      $this->vote('CollectionItemVoter', 'nonOwner', 'unknown.attribute', $resource),
+      $this->vote(CollectionItemVoter::class, 'nonOwner', 'unknown.attribute', $resource),
     );
     self::assertSame(
       VoterInterface::ACCESS_ABSTAIN,
-      $this->vote('CollectionItemVoter', 'nonOwner', self::attribute('View'), new \stdClass()),
+      $this->vote(CollectionItemVoter::class, 'nonOwner', ResourceAccess::View, new \stdClass()),
     );
   }
 
@@ -265,7 +268,7 @@ final class CollectionItemVoterTest extends AccessTestCase {
     }
   }
 
-  private function viewsItem(string $actor, object $subject): bool {
-    return $this->vote('CollectionItemVoter', $actor, self::attribute('View'), $subject) === VoterInterface::ACCESS_GRANTED;
+  private function viewsItem(string $actor, HasResource $subject): bool {
+    return $this->vote(CollectionItemVoter::class, $actor, ResourceAccess::View, $subject) === VoterInterface::ACCESS_GRANTED;
   }
 }

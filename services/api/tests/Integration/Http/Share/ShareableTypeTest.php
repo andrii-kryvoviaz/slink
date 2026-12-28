@@ -8,12 +8,14 @@ use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
+use Slink\Resource\Domain\Enum\ResourceAccess;
 use Slink\Resource\Domain\Enum\ResourceType;
 use Slink\Resource\Domain\Resource;
 use Slink\Share\Application\Command\CreateShare\CreateShareCommand;
 use Slink\Share\Application\Command\CreateShare\CreateShareResult;
 use Slink\Share\Domain\ValueObject\ShareParams;
 use Slink\Share\Domain\ValueObject\TargetPath;
+use Slink\Share\Infrastructure\Security\Voter\SharedResourceVoter;
 use Slink\Shared\Domain\Exception\NotFoundException;
 use Slink\Shared\Domain\ValueObject\Date\DateTime;
 use Slink\Shared\Domain\ValueObject\ID;
@@ -22,12 +24,9 @@ use Tests\Integration\Http\Double\Clip;
 use Tests\Integration\Http\Double\VideoResourceAdapter;
 use Tests\Integration\Http\ShareTypeKernel;
 use Tests\Integration\Http\Voter\AccessTestCase;
-use Tests\Support\ShareSeams;
 
 #[Group('sc-1218')]
 final class ShareableTypeTest extends AccessTestCase {
-  use ShareSeams;
-
   private const string CREATED_AT = '2026-01-01 00:00:00';
 
   protected static ?string $class = null;
@@ -43,7 +42,7 @@ final class ShareableTypeTest extends AccessTestCase {
     $video = $this->video();
     $this->register(Clip::class, $video);
 
-    $shareId = $this->create(self::params('fromShareable', $video));
+    $shareId = $this->create(ShareParams::fromShareable($video->id()));
 
     self::assertSame(
       [
@@ -67,7 +66,7 @@ final class ShareableTypeTest extends AccessTestCase {
     self::assertSame([$expected], $this->listed('type=all'));
     self::assertSame([$expected], $this->listedAt(\sprintf('/api/media/%s/shares', $video->id()->toString())));
     self::assertSame([], $this->listed('type=image'));
-    self::assertSame(['View'], $this->grantedBy('SharedResourceVoter', 'nonOwner', $video));
+    self::assertSame([ResourceAccess::View], $this->grantedBy(SharedResourceVoter::class, 'nonOwner', $video));
   }
 
   #[Test]
@@ -75,7 +74,7 @@ final class ShareableTypeTest extends AccessTestCase {
     $this->bootActors();
     $video = $this->video();
     $this->register(Clip::class, $video);
-    $shareId = $this->create(self::params('fromShareable', $video));
+    $shareId = $this->create(ShareParams::fromShareable($video->id()));
     $this->setSharePassword($this->ownerToken, $shareId, self::SHARE_PASSWORD);
 
     $this->setAccessSettings(['requireAuthForCollectionShares' => true]);
@@ -94,7 +93,7 @@ final class ShareableTypeTest extends AccessTestCase {
     $this->bootActors();
     $video = $this->video();
     $this->register(\stdClass::class, $video);
-    $params = self::params('withTargetPath', $video, TargetPath::fromString('/video/' . $video->id()->toString()));
+    $params = ShareParams::withTargetPath($video->id(), TargetPath::fromString('/video/' . $video->id()->toString()));
 
     $failure = null;
 

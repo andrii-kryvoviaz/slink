@@ -51,8 +51,7 @@ final class GetPublicContentHandlerTest extends TestCase {
   }
 
   private function createHandler(bool $isPublic = true, ?MediaContentLoader $loader = null): GetPublicContentHandler {
-    return self::assembled(
-      GetPublicContentHandler::class,
+    return new GetPublicContentHandler(
       $this->repository,
       $loader ?? $this->loader,
       $this->visibilityAnswering($isPublic),

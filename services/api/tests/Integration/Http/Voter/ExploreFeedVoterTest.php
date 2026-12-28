@@ -8,6 +8,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\TestWith;
+use Slink\Feed\Domain\Enum\FeedAccess;
 use Slink\Resource\Domain\Resource;
 use Tests\Integration\Http\DrivesExplore;
 
@@ -26,19 +27,19 @@ final class ExploreFeedVoterTest extends AccessTestCase {
   }
 
   /**
-   * @return iterable<string, array{string, bool, array<string, list<string>>}>
+   * @return iterable<string, array{string, bool, array<string, list<FeedAccess>>}>
    */
   public static function rules(): iterable {
-    $everything = ['owner' => ['Add', 'Remove'], 'nonOwner' => [], 'admin' => ['Remove'], 'guest' => []];
+    $everything = ['owner' => [FeedAccess::Add, FeedAccess::Remove], 'nonOwner' => [], 'admin' => [FeedAccess::Remove], 'guest' => []];
 
     yield 'image, manual' => ['image', false, $everything];
-    yield 'image, automatic' => ['image', true, [...$everything, 'owner' => ['Add']]];
+    yield 'image, automatic' => ['image', true, [...$everything, 'owner' => [FeedAccess::Add]]];
     yield 'collection, manual' => ['collection', false, $everything];
     yield 'collection, automatic' => ['collection', true, $everything];
   }
 
   /**
-   * @param array<string, list<string>> $expected
+   * @param array<string, list<FeedAccess>> $expected
    */
   #[Test]
   #[DataProvider('rules')]
@@ -61,7 +62,7 @@ final class ExploreFeedVoterTest extends AccessTestCase {
     $this->allowOnlyPublicImages($automatic);
 
     self::assertSame(
-      ['owner' => [], 'nonOwner' => [], 'admin' => ['Remove'], 'guest' => []],
+      ['owner' => [], 'nonOwner' => [], 'admin' => [FeedAccess::Remove], 'guest' => []],
       $this->allowed($this->exploreFeed(), $this->imageResource($imageId)),
     );
   }
@@ -71,7 +72,7 @@ final class ExploreFeedVoterTest extends AccessTestCase {
     $collectionId = $this->createCollection($this->ownerToken);
     $resource = $this->imageResource($this->uploadImage($this->ownerToken, true));
 
-    self::assertSame(['Remove'], $this->allowed($this->exploreFeed(), $resource)['admin']);
+    self::assertSame([FeedAccess::Remove], $this->allowed($this->exploreFeed(), $resource)['admin']);
     self::assertSame([], $this->allowed($collectionId, $resource)['admin']);
   }
 
@@ -83,7 +84,7 @@ final class ExploreFeedVoterTest extends AccessTestCase {
   }
 
   /**
-   * @return array<string, list<string>>
+   * @return array<string, list<FeedAccess>>
    */
   private function allowed(string $feedId, Resource $resource): array {
     $allowed = [];
@@ -91,7 +92,7 @@ final class ExploreFeedVoterTest extends AccessTestCase {
     foreach (self::ACTORS as $actor) {
       $allowed[$actor] = [];
 
-      foreach (['Add' => $resource, 'Remove' => $resource, 'Arrange' => null] as $case => $subject) {
+      foreach ([[FeedAccess::Add, $resource], [FeedAccess::Remove, $resource], [FeedAccess::Arrange, null]] as [$case, $subject]) {
         if ($this->allows($actor, $case, $this->feedContext($feedId, $subject))) {
           $allowed[$actor][] = $case;
         }

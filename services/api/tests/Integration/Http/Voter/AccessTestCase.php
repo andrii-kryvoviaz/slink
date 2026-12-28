@@ -6,7 +6,11 @@ namespace Tests\Integration\Http\Voter;
 
 use Doctrine\ORM\EntityManagerInterface;
 use Slink\Collection\Domain\Repository\CollectionRepositoryInterface;
+use Slink\Feed\Domain\Enum\FeedAccess;
+use Slink\Feed\Domain\ValueObject\FeedAccessContext;
 use Slink\Media\Domain\Repository\MediaRepositoryInterface;
+use Slink\Resource\Domain\Enum\ResourceAccess;
+use Slink\Resource\Domain\HasResource;
 use Slink\Resource\Domain\Resource;
 use Slink\Share\Domain\Repository\ShareRepositoryInterface;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
@@ -160,24 +164,28 @@ abstract class AccessTestCase extends HttpTestCase {
     return $token;
   }
 
-  protected function vote(string $name, string $actor, mixed $attribute, mixed $subject): int {
-    $voter = static::getContainer()->get(self::classIn(self::VOTERS[$name], $name));
+  /**
+   * @param class-string<VoterInterface> $name
+   */
+  protected function vote(string $name, string $actor, ResourceAccess|string $attribute, object $subject): int {
+    $voter = static::getContainer()->get($name);
     self::assertInstanceOf(VoterInterface::class, $voter);
 
     return $voter->vote($this->actAs($actor), $subject, [$attribute]);
   }
 
   /**
-   * @return list<string>
+   * @param class-string<VoterInterface> $voter
+   * @return list<ResourceAccess>
    */
-  protected function grantedBy(string $voter, string $actor, object $subject): array {
+  protected function grantedBy(string $voter, string $actor, HasResource $subject): array {
     return \array_values(\array_filter(
-      self::ATTRIBUTES,
-      fn (string $case): bool => $this->vote($voter, $actor, self::attribute($case), $subject) === VoterInterface::ACCESS_GRANTED,
+      ResourceAccess::cases(),
+      fn (ResourceAccess $case): bool => $this->vote($voter, $actor, $case, $subject) === VoterInterface::ACCESS_GRANTED,
     ));
   }
 
-  protected function decide(string $actor, mixed $attribute, mixed $subject): bool {
+  protected function decide(string $actor, ResourceAccess|FeedAccess $attribute, HasResource|FeedAccessContext $subject): bool {
     $this->actAs($actor);
 
     /** @var AuthorizationCheckerInterface $access */
@@ -186,7 +194,7 @@ abstract class AccessTestCase extends HttpTestCase {
     return $access->isGranted($attribute, $subject);
   }
 
-  protected function may(string $actor, string $case, object $subject): bool {
-    return $this->decide($actor, self::attribute($case), $subject);
+  protected function may(string $actor, ResourceAccess $case, HasResource $subject): bool {
+    return $this->decide($actor, $case, $subject);
   }
 }

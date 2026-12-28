@@ -12,19 +12,16 @@ use PHPUnit\Framework\Attributes\TestWith;
 use Slink\Media\Domain\ValueObject\MediaMetadata;
 use Slink\Shared\Application\Boot\BootStatus;
 use Slink\Shared\Application\Boot\BootStepInterface;
+use Slink\Shared\Application\Boot\Step\MediaHashIntegrityStep;
 use Slink\Shared\Infrastructure\DataMigration\DataMigrationRunner;
 use Slink\Shared\Infrastructure\Persistence\Doctrine\DataMigrations\Migration20260416032039;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Tests\Integration\Console\Boot\RunsBootCommand;
 use Tests\Integration\Http\HttpTestCase;
-use Tests\Support\ResolvesContracts;
 
 #[Group('sc-1225')]
 final class MediaCommandTest extends HttpTestCase {
-  use ResolvesContracts;
   use RunsBootCommand;
-
-  private const string HASH_STEP = 'Slink\\Shared\\Application\\Boot\\Step\\MediaHashIntegrityStep';
 
   #[Test]
   #[TestWith(['calculate-missing-hashes'])]
@@ -68,10 +65,9 @@ final class MediaCommandTest extends HttpTestCase {
   public function bootReportsTheMediaHashStep(): void {
     [$mediaId, $hash] = $this->uploadWithoutHash();
 
-    $step = $this->contract(self::HASH_STEP);
-    self::assertTrue(\is_a($step, BootStepInterface::class, true));
+    self::assertTrue(new \ReflectionClass(MediaHashIntegrityStep::class)->implementsInterface(BootStepInterface::class));
 
-    $result = $this->bootReport()->resultOf($step);
+    $result = $this->bootReport()->resultOf(MediaHashIntegrityStep::class);
 
     self::assertNotNull($result);
     self::assertSame([BootStatus::Applied, '1 hashed'], [$result->status, $result->detail]);

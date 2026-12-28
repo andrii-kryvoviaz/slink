@@ -51,7 +51,7 @@ final class ResourceFeedChangeListenerTest extends TestCase {
   }
 
   private function listener(MessageBusInterface $bus, bool $isPublic): ResourceFeedChangeListener {
-    return self::assembled(ResourceFeedChangeListener::class, $bus, $this->visibilityAnswering($isPublic), $this->createStub(ItemRepositoryInterface::class));
+    return new ResourceFeedChangeListener($bus, $this->visibilityAnswering($isPublic), $this->createStub(ItemRepositoryInterface::class));
   }
 
   private function busExpectingNothing(): MockObject&MessageBusInterface {

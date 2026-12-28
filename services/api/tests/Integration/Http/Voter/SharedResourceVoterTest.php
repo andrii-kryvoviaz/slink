@@ -7,9 +7,12 @@ namespace Tests\Integration\Http\Voter;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\TestWith;
+use Slink\Resource\Domain\Enum\ResourceAccess;
 use Slink\Resource\Domain\Enum\ResourceType;
+use Slink\Resource\Domain\HasResource;
 use Slink\Share\Domain\Exception\ShareExpiredException;
 use Slink\Share\Domain\Exception\SharePasswordRequiredException;
+use Slink\Share\Infrastructure\Security\Voter\SharedResourceVoter;
 use Slink\Shared\Domain\ValueObject\ID;
 use Symfony\Component\Security\Core\Authorization\Voter\VoterInterface;
 
@@ -27,8 +30,8 @@ final class SharedResourceVoterTest extends AccessTestCase {
     $resource = $this->imageResource($imageId);
 
     self::assertSame(\sprintf('/media/%s.png', $imageId), $path);
-    self::assertSame(['Original'], $this->grantedBy('SharedResourceVoter', $actor, self::context($resource, targetPath: $path)));
-    self::assertSame([], $this->grantedBy('SharedResourceVoter', $actor, $resource));
+    self::assertSame([ResourceAccess::Original], $this->grantedBy(SharedResourceVoter::class, $actor, self::context($resource, targetPath: $path)));
+    self::assertSame([], $this->grantedBy(SharedResourceVoter::class, $actor, $resource));
   }
 
   #[Test]
@@ -125,8 +128,8 @@ final class SharedResourceVoterTest extends AccessTestCase {
     $shared = $this->collectionResource($this->sharedCollectionWith());
     $other = $this->collectionResource($this->collectionWith());
 
-    self::assertSame(['View'], $this->grantedBy('SharedResourceVoter', $actor, $shared));
-    self::assertSame([], $this->grantedBy('SharedResourceVoter', $actor, $other));
+    self::assertSame([ResourceAccess::View], $this->grantedBy(SharedResourceVoter::class, $actor, $shared));
+    self::assertSame([], $this->grantedBy(SharedResourceVoter::class, $actor, $other));
   }
 
   #[Test]
@@ -135,7 +138,7 @@ final class SharedResourceVoterTest extends AccessTestCase {
     $collectionId = $this->collectionWith();
     $this->unpublishShare($this->ownerToken, $this->createCollectionShare($this->ownerToken, $collectionId));
 
-    self::assertSame([], $this->grantedBy('SharedResourceVoter', 'nonOwner', $this->collectionResource($collectionId)));
+    self::assertSame([], $this->grantedBy(SharedResourceVoter::class, 'nonOwner', $this->collectionResource($collectionId)));
   }
 
   #[Test]
@@ -147,7 +150,7 @@ final class SharedResourceVoterTest extends AccessTestCase {
 
     $this->expectException(SharePasswordRequiredException::class);
 
-    $this->vote('SharedResourceVoter', 'nonOwner', self::attribute('View'), $resource);
+    $this->vote(SharedResourceVoter::class, 'nonOwner', ResourceAccess::View, $resource);
   }
 
   #[Test]
@@ -161,7 +164,7 @@ final class SharedResourceVoterTest extends AccessTestCase {
 
     $this->expectException(ShareExpiredException::class);
 
-    $this->vote('SharedResourceVoter', 'nonOwner', self::attribute('View'), $resource);
+    $this->vote(SharedResourceVoter::class, 'nonOwner', ResourceAccess::View, $resource);
   }
 
   #[Test]
@@ -172,7 +175,7 @@ final class SharedResourceVoterTest extends AccessTestCase {
     $resource = $this->collectionResource($collectionId);
     $this->setAccessSettings(['allowUnauthenticatedAccess' => true, 'requireAuthForCollectionShares' => true]);
 
-    self::assertSame([], $this->grantedBy('SharedResourceVoter', 'guest', $resource));
+    self::assertSame([], $this->grantedBy(SharedResourceVoter::class, 'guest', $resource));
   }
 
   #[Test]
@@ -185,19 +188,19 @@ final class SharedResourceVoterTest extends AccessTestCase {
 
     $this->setAccessSettings(['requireAuthForCollectionShares' => true]);
     self::assertTrue($this->opensOriginal('guest', $image));
-    self::assertSame([], $this->grantedBy('SharedResourceVoter', 'guest', $collection));
-    self::assertSame(['View'], $this->grantedBy('SharedResourceVoter', 'nonOwner', $collection));
+    self::assertSame([], $this->grantedBy(SharedResourceVoter::class, 'guest', $collection));
+    self::assertSame([ResourceAccess::View], $this->grantedBy(SharedResourceVoter::class, 'nonOwner', $collection));
 
     $this->setAccessSettings(['requireAuthForMediaShares' => true]);
     self::assertFalse($this->opensOriginal('guest', $image));
-    self::assertSame(['View'], $this->grantedBy('SharedResourceVoter', 'guest', $collection));
+    self::assertSame([ResourceAccess::View], $this->grantedBy(SharedResourceVoter::class, 'guest', $collection));
   }
 
   #[Test]
   public function aTypeThatCannotBeSharedIsNotOpened(): void {
     $this->bootActors();
 
-    self::assertSame([], $this->grantedBy('SharedResourceVoter', 'nonOwner', self::resourceFor(ResourceType::Video, ID::generate())));
+    self::assertSame([], $this->grantedBy(SharedResourceVoter::class, 'nonOwner', self::resourceFor(ResourceType::Video, ID::generate())));
   }
 
   #[Test]
@@ -207,15 +210,15 @@ final class SharedResourceVoterTest extends AccessTestCase {
 
     self::assertSame(
       VoterInterface::ACCESS_ABSTAIN,
-      $this->vote('SharedResourceVoter', 'nonOwner', 'unknown.attribute', $resource),
+      $this->vote(SharedResourceVoter::class, 'nonOwner', 'unknown.attribute', $resource),
     );
     self::assertSame(
       VoterInterface::ACCESS_ABSTAIN,
-      $this->vote('SharedResourceVoter', 'nonOwner', self::attribute('View'), new \stdClass()),
+      $this->vote(SharedResourceVoter::class, 'nonOwner', ResourceAccess::View, new \stdClass()),
     );
   }
 
-  private function opensOriginal(string $actor, object $subject): bool {
-    return $this->vote('SharedResourceVoter', $actor, self::attribute('Original'), $subject) === VoterInterface::ACCESS_GRANTED;
+  private function opensOriginal(string $actor, HasResource $subject): bool {
+    return $this->vote(SharedResourceVoter::class, $actor, ResourceAccess::Original, $subject) === VoterInterface::ACCESS_GRANTED;
   }
 }

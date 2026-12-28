@@ -7,7 +7,6 @@ namespace Tests\Integration\Http\Resource;
 use Doctrine\ORM\EntityManagerInterface;
 use Slink\Bookmark\Application\Command\AddBookmark\AddBookmarkCommand;
 use Slink\Comment\Application\Command\CreateComment\CreateCommentCommand;
-use Slink\Comment\Application\Command\CreateComment\CreateCommentHandler;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 use Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken;
 use Symfony\Component\Security\Core\User\InMemoryUser;
@@ -21,7 +20,7 @@ trait DispatchesFeatures {
   private function dispatchComment(string $resourceId, string $userId): void {
     $this->actAs($userId);
     $this->commandBus()->handleSync(new CreateCommentCommand('dispatched comment')->withContext([
-      self::commentedParameter() => $resourceId,
+      'resourceId' => $resourceId,
       'userId' => $userId,
     ]));
   }
@@ -52,15 +51,5 @@ trait DispatchesFeatures {
     /** @var TokenStorageInterface $storage */
     $storage = static::getContainer()->get(TokenStorageInterface::class);
     $storage->setToken(new UsernamePasswordToken(new InMemoryUser($userId, null), 'api', ['ROLE_USER']));
-  }
-
-  private static function commentedParameter(): string {
-    foreach (new \ReflectionMethod(CreateCommentHandler::class, '__invoke')->getParameters() as $parameter) {
-      if ((string) $parameter->getType() === 'string' && $parameter->getName() !== 'userId') {
-        return $parameter->getName();
-      }
-    }
-
-    self::fail('The create comment handler takes no id of the commented resource.');
   }
 }

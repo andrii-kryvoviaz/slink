@@ -8,7 +8,10 @@ use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
+use Slink\Resource\Domain\Enum\ResourceAccess;
 use Slink\Resource\Domain\Enum\ResourceType;
+use Slink\Resource\Domain\HasResource;
+use Slink\Resource\Infrastructure\Security\Voter\OwnerVoter;
 use Slink\Shared\Domain\ValueObject\ID;
 use Symfony\Component\Security\Core\Authorization\Voter\VoterInterface;
 use Tests\Support\AccessSeams;
@@ -27,7 +30,7 @@ final class OwnerVoterTest extends TestCase {
   public function theOwnerIsGrantedEveryAttribute(ResourceType $type): void {
     $ownerId = ID::generate();
 
-    self::assertSame(self::ATTRIBUTES, $this->grantedTo($ownerId, self::resourceFor($type, $ownerId)));
+    self::assertSame(ResourceAccess::cases(), $this->grantedTo($ownerId, self::resourceFor($type, $ownerId)));
   }
 
   #[Test]
@@ -35,8 +38,8 @@ final class OwnerVoterTest extends TestCase {
     $ownerId = ID::generate();
     $resource = self::resourceFor(ResourceType::Image, $ownerId);
 
-    self::assertSame(self::ATTRIBUTES, $this->grantedTo($ownerId, self::context($resource, targetPath: self::PATH)));
-    self::assertSame(self::ATTRIBUTES, $this->grantedTo($ownerId, self::context($resource, collectionId: self::COLLECTION_ID)));
+    self::assertSame(ResourceAccess::cases(), $this->grantedTo($ownerId, self::context($resource, targetPath: self::PATH)));
+    self::assertSame(ResourceAccess::cases(), $this->grantedTo($ownerId, self::context($resource, collectionId: self::COLLECTION_ID)));
   }
 
   #[Test]
@@ -63,28 +66,20 @@ final class OwnerVoterTest extends TestCase {
     $token = self::tokenFor($ownerId->toString());
     $resource = self::resourceFor(ResourceType::Image, $ownerId);
 
-    self::assertSame(VoterInterface::ACCESS_ABSTAIN, $this->voter()->vote($token, $resource, ['unknown.attribute']));
-    self::assertSame(VoterInterface::ACCESS_ABSTAIN, $this->voter()->vote($token, new \stdClass(), [self::attribute('View')]));
-  }
-
-  private function voter(): VoterInterface {
-    $class = self::classIn(self::VOTERS['OwnerVoter'], 'OwnerVoter');
-    $voter = new $class();
-    self::assertInstanceOf(VoterInterface::class, $voter);
-
-    return $voter;
+    self::assertSame(VoterInterface::ACCESS_ABSTAIN, new OwnerVoter()->vote($token, $resource, ['unknown.attribute']));
+    self::assertSame(VoterInterface::ACCESS_ABSTAIN, new OwnerVoter()->vote($token, new \stdClass(), [ResourceAccess::View]));
   }
 
   /**
-   * @return list<string>
+   * @return list<ResourceAccess>
    */
-  private function grantedTo(?ID $viewerId, object $subject): array {
+  private function grantedTo(?ID $viewerId, HasResource $subject): array {
     $token = self::tokenFor($viewerId?->toString());
-    $voter = $this->voter();
+    $voter = new OwnerVoter();
 
     return \array_values(\array_filter(
-      self::ATTRIBUTES,
-      static fn (string $case): bool => $voter->vote($token, $subject, [self::attribute($case)]) === VoterInterface::ACCESS_GRANTED,
+      ResourceAccess::cases(),
+      static fn (ResourceAccess $case): bool => $voter->vote($token, $subject, [$case]) === VoterInterface::ACCESS_GRANTED,
     ));
   }
 }

@@ -7,7 +7,9 @@ namespace Tests\Integration\Http\Voter;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\TestWith;
+use Slink\Resource\Domain\Enum\ResourceAccess;
 use Slink\Resource\Domain\Enum\ResourceType;
+use Slink\Resource\Domain\HasResource;
 use Slink\Resource\Domain\Resource;
 use Slink\Share\Domain\Exception\ShareExpiredException;
 use Slink\Share\Domain\Exception\SharePasswordRequiredException;
@@ -24,9 +26,9 @@ final class ResourceAccessTest extends AccessTestCase {
     $resource = $this->imageResource($imageId);
     $path = \sprintf('/image/%s.png', $imageId);
 
-    self::assertTrue($this->may($actor, 'View', $resource));
-    self::assertFalse($this->may($actor, 'Original', $resource));
-    self::assertFalse($this->may($actor, 'Original', self::context($resource, targetPath: $path)));
+    self::assertTrue($this->may($actor, ResourceAccess::View, $resource));
+    self::assertFalse($this->may($actor, ResourceAccess::Original, $resource));
+    self::assertFalse($this->may($actor, ResourceAccess::Original, self::context($resource, targetPath: $path)));
     self::assertSame(404, $this->fetch($actor, $path));
     self::assertSame(200, $this->fetch('owner', $path));
   }
@@ -41,11 +43,11 @@ final class ResourceAccessTest extends AccessTestCase {
     $resource = $this->imageResource($imageId);
     $path = \sprintf('/image/%s.png', $imageId);
 
-    self::assertTrue($this->may($actor, 'View', $resource));
-    self::assertTrue($this->may($actor, 'View', self::context($resource, collectionId: $collectionId)));
-    self::assertFalse($this->may($actor, 'Detail', $resource));
-    self::assertFalse($this->may($actor, 'Original', $resource));
-    self::assertFalse($this->may($actor, 'Original', self::context($resource, targetPath: $path)));
+    self::assertTrue($this->may($actor, ResourceAccess::View, $resource));
+    self::assertTrue($this->may($actor, ResourceAccess::View, self::context($resource, collectionId: $collectionId)));
+    self::assertFalse($this->may($actor, ResourceAccess::Detail, $resource));
+    self::assertFalse($this->may($actor, ResourceAccess::Original, $resource));
+    self::assertFalse($this->may($actor, ResourceAccess::Original, self::context($resource, targetPath: $path)));
     self::assertSame(404, $this->fetch($actor, $path));
     self::assertSame(200, $this->fetch($actor, \sprintf('/image/collection/%s/items/%s.png', $collectionId, $imageId)));
   }
@@ -60,9 +62,9 @@ final class ResourceAccessTest extends AccessTestCase {
     [, $otherSize] = $this->imageShare($imageId, '?width=2');
     $resource = $this->imageResource($imageId);
 
-    self::assertTrue($this->may($actor, 'Original', self::context($resource, targetPath: $path)));
-    self::assertFalse($this->may($actor, 'Original', self::context($resource, targetPath: $otherSize)));
-    self::assertFalse($this->may($actor, 'View', $resource));
+    self::assertTrue($this->may($actor, ResourceAccess::Original, self::context($resource, targetPath: $path)));
+    self::assertFalse($this->may($actor, ResourceAccess::Original, self::context($resource, targetPath: $otherSize)));
+    self::assertFalse($this->may($actor, ResourceAccess::View, $resource));
     self::assertSame(404, $this->fetch($actor, \sprintf('/media/%s/comments', $imageId)));
     self::assertSame(200, $this->fetch($actor, $path));
     self::assertSame(404, $this->fetch($actor, $otherSize));
@@ -77,8 +79,8 @@ final class ResourceAccessTest extends AccessTestCase {
     $resource = $this->imageResource($imageId);
     $this->setAccessSettings(['allowUnauthenticatedAccess' => true, 'requireAuthForMediaShares' => true]);
 
-    self::assertFalse($this->may('guest', 'Original', self::context($resource, targetPath: $path)));
-    self::assertTrue($this->may('guest', 'View', $resource));
+    self::assertFalse($this->may('guest', ResourceAccess::Original, self::context($resource, targetPath: $path)));
+    self::assertTrue($this->may('guest', ResourceAccess::View, $resource));
     self::assertSame(404, $this->fetch('guest', $path));
     self::assertSame(200, $this->fetch('nonOwner', $path));
   }
@@ -92,11 +94,11 @@ final class ResourceAccessTest extends AccessTestCase {
     $collection = $this->collectionResource($collectionId);
     $this->setAccessSettings(['allowUnauthenticatedAccess' => true, 'requireAuthForCollectionShares' => true]);
 
-    self::assertFalse($this->may('guest', 'View', $collection));
-    self::assertFalse($this->may('guest', 'View', $image));
+    self::assertFalse($this->may('guest', ResourceAccess::View, $collection));
+    self::assertFalse($this->may('guest', ResourceAccess::View, $image));
     self::assertSame(404, $this->fetch('guest', \sprintf('/media/%s/comments', $imageId)));
-    self::assertTrue($this->may('nonOwner', 'View', $collection));
-    self::assertTrue($this->may('nonOwner', 'View', $image));
+    self::assertTrue($this->may('nonOwner', ResourceAccess::View, $collection));
+    self::assertTrue($this->may('nonOwner', ResourceAccess::View, $image));
     self::assertSame(200, $this->fetch('nonOwner', \sprintf('/media/%s/comments', $imageId)));
   }
 
@@ -109,7 +111,7 @@ final class ResourceAccessTest extends AccessTestCase {
       $this->createCollectionShare($this->ownerToken, $this->collectionWith($imageId)),
     );
 
-    self::assertFalse($this->may('nonOwner', 'View', $this->imageResource($imageId)));
+    self::assertFalse($this->may('nonOwner', ResourceAccess::View, $this->imageResource($imageId)));
     self::assertSame(404, $this->fetch('nonOwner', \sprintf('/media/%s/comments', $imageId)));
   }
 
@@ -119,8 +121,8 @@ final class ResourceAccessTest extends AccessTestCase {
     $resource = $this->imageResource($this->uploadImage($this->ownerToken, true));
     $this->setAccessSettings(['allowUnauthenticatedAccess' => false]);
 
-    self::assertFalse($this->may('guest', 'View', $resource));
-    self::assertTrue($this->may('nonOwner', 'View', $resource));
+    self::assertFalse($this->may('guest', ResourceAccess::View, $resource));
+    self::assertTrue($this->may('nonOwner', ResourceAccess::View, $resource));
   }
 
   #[Test]
@@ -139,8 +141,8 @@ final class ResourceAccessTest extends AccessTestCase {
 
     foreach (['nonOwner', 'guest'] as $actor) {
       foreach ($subjects as $subject) {
-        foreach (['Edit', 'Delete', 'Tag', 'ManageItems', 'Moderate'] as $case) {
-          self::assertFalse($this->may($actor, $case, $subject), $actor . ' ' . $case);
+        foreach ([ResourceAccess::Edit, ResourceAccess::Delete, ResourceAccess::Tag, ResourceAccess::ManageItems, ResourceAccess::Moderate] as $case) {
+          self::assertFalse($this->may($actor, $case, $subject), $actor . ' ' . $case->name);
         }
       }
     }
@@ -155,10 +157,10 @@ final class ResourceAccessTest extends AccessTestCase {
     $this->removeOwner($imageId);
     $resource = $this->imageResource($imageId);
 
-    self::assertTrue($this->may($actor, 'Tag', $resource));
-    self::assertFalse($this->may($actor, 'Edit', $resource));
-    self::assertFalse($this->may($actor, 'Delete', $resource));
-    self::assertFalse($this->may($actor, 'Moderate', $resource));
+    self::assertTrue($this->may($actor, ResourceAccess::Tag, $resource));
+    self::assertFalse($this->may($actor, ResourceAccess::Edit, $resource));
+    self::assertFalse($this->may($actor, ResourceAccess::Delete, $resource));
+    self::assertFalse($this->may($actor, ResourceAccess::Moderate, $resource));
   }
 
   #[Test]
@@ -166,10 +168,10 @@ final class ResourceAccessTest extends AccessTestCase {
     $this->bootActors();
     $video = self::resourceFor(ResourceType::Video, ID::fromString($this->ownerId));
 
-    foreach (self::ATTRIBUTES as $case) {
-      self::assertTrue($this->may('owner', $case, $video), $case);
-      self::assertFalse($this->may('nonOwner', $case, $video), $case);
-      self::assertFalse($this->may('guest', $case, $video), $case);
+    foreach (ResourceAccess::cases() as $case) {
+      self::assertTrue($this->may('owner', $case, $video), $case->name);
+      self::assertFalse($this->may('nonOwner', $case, $video), $case->name);
+      self::assertFalse($this->may('guest', $case, $video), $case->name);
     }
   }
 
@@ -186,7 +188,7 @@ final class ResourceAccessTest extends AccessTestCase {
     $resource = $this->imageResource($imageId);
     $clock->sleep(2);
 
-    self::assertTrue($this->may($actor, 'View', $resource));
+    self::assertTrue($this->may($actor, ResourceAccess::View, $resource));
   }
 
   #[Test]
@@ -196,7 +198,7 @@ final class ResourceAccessTest extends AccessTestCase {
     $this->lockedCollectionShare($this->collectionWith($imageId));
     $this->sharedCollectionWith($imageId);
 
-    self::assertTrue($this->may('guest', 'View', $this->imageResource($imageId)));
+    self::assertTrue($this->may('guest', ResourceAccess::View, $this->imageResource($imageId)));
   }
 
   #[Test]
@@ -208,7 +210,7 @@ final class ResourceAccessTest extends AccessTestCase {
 
     $this->expectException(SharePasswordRequiredException::class);
 
-    $this->may('guest', 'View', $resource);
+    $this->may('guest', ResourceAccess::View, $resource);
   }
 
   #[Test]
@@ -222,7 +224,7 @@ final class ResourceAccessTest extends AccessTestCase {
 
     $this->expectException(ShareExpiredException::class);
 
-    $this->may('guest', 'View', $resource);
+    $this->may('guest', ResourceAccess::View, $resource);
   }
 
   #[Test]
@@ -240,18 +242,18 @@ final class ResourceAccessTest extends AccessTestCase {
     $collection = $this->collectionResource($collectionId);
     $clock->sleep(2);
 
-    $this->assertOwnerMay($image, ['View', 'Original']);
-    $this->assertOwnerMay(self::context($image, targetPath: $path), ['Original']);
-    $this->assertOwnerMay(self::context($image, collectionId: $collectionId), ['View']);
-    $this->assertOwnerMay($collection, ['View', 'Edit', 'Delete', 'ManageItems']);
+    $this->assertOwnerMay($image, [ResourceAccess::View, ResourceAccess::Original]);
+    $this->assertOwnerMay(self::context($image, targetPath: $path), [ResourceAccess::Original]);
+    $this->assertOwnerMay(self::context($image, collectionId: $collectionId), [ResourceAccess::View]);
+    $this->assertOwnerMay($collection, [ResourceAccess::View, ResourceAccess::Edit, ResourceAccess::Delete, ResourceAccess::ManageItems]);
   }
 
   /**
-   * @param list<string> $cases
+   * @param list<ResourceAccess> $cases
    */
-  private function assertOwnerMay(object $subject, array $cases): void {
+  private function assertOwnerMay(HasResource $subject, array $cases): void {
     foreach ($cases as $case) {
-      self::assertTrue($this->may('owner', $case, $subject), $case);
+      self::assertTrue($this->may('owner', $case, $subject), $case->name);
     }
   }
 

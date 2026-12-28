@@ -8,6 +8,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Slink\Media\Domain\Enum\License;
+use Slink\Media\Domain\Repository\MediaStoreRepositoryInterface;
 use Slink\Media\Domain\ValueObject\Image;
 use Slink\Media\Domain\Media;
 use Slink\Shared\Domain\Service\UrlSignatureInterface;
@@ -16,7 +17,6 @@ use Tests\Integration\Console\Boot\RollsBackToPreviousRelease;
 use Tests\Integration\Http\DrivesExplore;
 use Tests\Integration\Http\HttpTestCase;
 use Tests\Integration\Http\Image\DrivesImageWrites;
-use Tests\Support\ResolvesContracts;
 
 #[Group('sc-1179')]
 #[Group('sc-1215')]
@@ -26,13 +26,10 @@ use Tests\Support\ResolvesContracts;
 final class MediaStoreUpgradeTest extends HttpTestCase {
   use DrivesExplore;
   use DrivesImageWrites;
-  use ResolvesContracts;
   use RollsBackToPreviousRelease;
 
   private const string DESCRIPTION = 'Tom & Jerry <b>"quoted"</b>';
   private const string STORED_DESCRIPTION = 'Tom & Jerry <b>"quoted"</b>';
-
-  private const string STORE = 'Slink\\Media\\Domain\\Repository\\MediaStoreRepositoryInterface';
 
   private string $imageId = '';
   private string $signedPath = '';
@@ -198,7 +195,10 @@ final class MediaStoreUpgradeTest extends HttpTestCase {
     return \sprintf('/api/image/%s.png?width=1&s=%s', $imageId, $signature->sign($imageId, ['width' => 1]));
   }
 
-  private function mediaStore(): mixed {
-    return $this->service(static::getContainer(), self::STORE);
+  private function mediaStore(): MediaStoreRepositoryInterface {
+    /** @var MediaStoreRepositoryInterface $store */
+    $store = static::getContainer()->get(MediaStoreRepositoryInterface::class);
+
+    return $store;
   }
 }

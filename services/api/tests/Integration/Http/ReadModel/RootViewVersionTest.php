@@ -12,6 +12,7 @@ use PHPUnit\Framework\Attributes\Test;
 use Slink\Bookmark\Infrastructure\ReadModel\View\BookmarkView;
 use Slink\Collection\Infrastructure\ReadModel\View\CollectionView;
 use Slink\Comment\Infrastructure\ReadModel\View\CommentView;
+use Slink\Media\Infrastructure\ReadModel\View\MediaView;
 use Slink\Notification\Domain\Enum\NotificationType;
 use Slink\Notification\Infrastructure\ReadModel\View\NotificationView;
 use Slink\Share\Infrastructure\ReadModel\View\ShareView;
@@ -21,15 +22,11 @@ use Slink\User\Infrastructure\ReadModel\View\OAuthProviderView;
 use Slink\User\Infrastructure\ReadModel\View\UserView;
 use Tests\Integration\Console\Boot\RollsBackToPreviousRelease;
 use Tests\Integration\Http\HttpTestCase;
-use Tests\Support\ResolvesContracts;
 
 #[Group('sc-1174')]
 #[Group('sc-1225')]
 final class RootViewVersionTest extends HttpTestCase {
-  use ResolvesContracts;
   use RollsBackToPreviousRelease;
-
-  private const string MEDIA_VIEW = 'Slink\\Media\\Infrastructure\\ReadModel\\View\\MediaView';
 
   /** @var list<string> */
   private const array ROOT_TABLES = [
@@ -55,11 +52,11 @@ final class RootViewVersionTest extends HttpTestCase {
   private string $providerId = '';
 
   /**
-   * @return iterable<string, array{string}>
+   * @return iterable<string, array{class-string}>
    */
   public static function rootViews(): iterable {
     yield 'user' => [UserView::class];
-    yield 'media' => [self::MEDIA_VIEW];
+    yield 'media' => [MediaView::class];
     yield 'share' => [ShareView::class];
     yield 'collection' => [CollectionView::class];
     yield 'comment' => [CommentView::class];
@@ -69,10 +66,12 @@ final class RootViewVersionTest extends HttpTestCase {
     yield 'oauth provider' => [OAuthProviderView::class];
   }
 
+  /**
+   * @param class-string $viewClass
+   */
   #[Test]
   #[DataProvider('rootViews')]
   public function rootViewGuardsItsRowWithAReadOnlyIntegerVersion(string $viewClass): void {
-    $viewClass = $this->contract($viewClass);
     $metadata = $this->entityManager()->getClassMetadata($viewClass);
 
     self::assertTrue($metadata->isVersioned);
@@ -82,10 +81,12 @@ final class RootViewVersionTest extends HttpTestCase {
     self::assertFalse(\method_exists($viewClass, 'setVersion'));
   }
 
+  /**
+   * @param class-string $viewClass
+   */
   #[Test]
   #[DataProvider('rootViews')]
   public function flushingAnUnmodifiedRootViewLeavesItsVersionAlone(string $viewClass): void {
-    $viewClass = $this->contract($viewClass);
     $this->seedOneRowPerRootTable();
     $selectVersions = \sprintf(
       'SELECT version FROM "%s"',
@@ -339,7 +340,7 @@ final class RootViewVersionTest extends HttpTestCase {
   }
 
   private function mediaVersion(string $id): int {
-    return $this->versionOf($this->contract(self::MEDIA_VIEW), $id);
+    return $this->versionOf(MediaView::class, $id);
   }
 
   /**
@@ -369,15 +370,15 @@ final class RootViewVersionTest extends HttpTestCase {
     return $tag;
   }
 
-  private function loadMedia(string $mediaId): object {
+  private function loadMedia(string $mediaId): MediaView {
     $this->entityManager()->clear();
-    $media = $this->entityManager()->find($this->contract(self::MEDIA_VIEW), $mediaId);
+    $media = $this->entityManager()->find(MediaView::class, $mediaId);
     self::assertNotNull($media);
 
     return $media;
   }
 
-  private function markDescriptionDirty(object $media): void {
+  private function markDescriptionDirty(MediaView $media): void {
     $field = $this->entityManager()->getClassMetadata($media::class)->getFieldName('description');
     $this->entityManager()->getUnitOfWork()->setOriginalEntityProperty(\spl_object_id($media), $field, 'loaded before');
   }

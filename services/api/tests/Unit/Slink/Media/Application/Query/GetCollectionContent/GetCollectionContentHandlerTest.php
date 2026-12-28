@@ -14,6 +14,7 @@ use Slink\Media\Application\Service\MediaContentLoader;
 use Slink\Media\Domain\Repository\MediaRepositoryInterface;
 use Slink\Media\Domain\ValueObject\MediaAttributes;
 use Slink\Media\Infrastructure\ReadModel\View\MediaView;
+use Slink\Resource\Domain\Enum\ResourceAccess;
 use Slink\Resource\Domain\Enum\ResourceType;
 use Slink\Share\Domain\ValueObject\Variant;
 use Slink\Shared\Application\Http\CachePolicy;
@@ -111,7 +112,7 @@ final class GetCollectionContentHandlerTest extends TestCase {
       ->expects($this->once())
       ->method('isGranted')
       ->with(
-        self::attribute('View'),
+        ResourceAccess::View,
         self::context($imageView->resource(), collectionId: self::COLLECTION_ID),
       )
       ->willReturn(true);

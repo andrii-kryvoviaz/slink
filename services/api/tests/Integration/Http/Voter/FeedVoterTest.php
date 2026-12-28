@@ -7,6 +7,7 @@ namespace Tests\Integration\Http\Voter;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\TestWith;
+use Slink\Feed\Domain\Enum\FeedAccess;
 use Tests\Integration\Http\DrivesFeeds;
 
 #[Group('sc-1221')]
@@ -15,10 +16,10 @@ final class FeedVoterTest extends AccessTestCase {
   use DrivesFeeds;
 
   #[Test]
-  #[TestWith(['Add', false])]
-  #[TestWith(['Remove', true])]
-  #[TestWith(['Arrange', false])]
-  public function onlyTheOwnerChangesACollectionFeed(string $case, bool $withResource): void {
+  #[TestWith([FeedAccess::Add, false])]
+  #[TestWith([FeedAccess::Remove, true])]
+  #[TestWith([FeedAccess::Arrange, false])]
+  public function onlyTheOwnerChangesACollectionFeed(FeedAccess $case, bool $withResource): void {
     $this->bootActors();
     $collectionId = $this->createCollection($this->ownerToken);
     $resource = null;
@@ -39,12 +40,12 @@ final class FeedVoterTest extends AccessTestCase {
     $own = $this->imageResource($this->uploadImage($this->ownerToken, false));
     $theirs = $this->imageResource($this->uploadImage($this->nonOwnerToken, false));
 
-    self::assertTrue($this->allows('owner', 'Add', $this->feedContext($collectionId, $own)));
-    self::assertFalse($this->allows('owner', 'Add', $this->feedContext($collectionId, $theirs)));
+    self::assertTrue($this->allows('owner', FeedAccess::Add, $this->feedContext($collectionId, $own)));
+    self::assertFalse($this->allows('owner', FeedAccess::Add, $this->feedContext($collectionId, $theirs)));
 
     foreach ([$own, $theirs] as $resource) {
-      self::assertFalse($this->allows('nonOwner', 'Add', $this->feedContext($collectionId, $resource)));
-      self::assertFalse($this->allows('guest', 'Add', $this->feedContext($collectionId, $resource)));
+      self::assertFalse($this->allows('nonOwner', FeedAccess::Add, $this->feedContext($collectionId, $resource)));
+      self::assertFalse($this->allows('guest', FeedAccess::Add, $this->feedContext($collectionId, $resource)));
     }
   }
 
@@ -56,8 +57,8 @@ final class FeedVoterTest extends AccessTestCase {
     $rootId = (string) $this->database()->fetchOne('SELECT root_id FROM feed WHERE uuid = ?', [$groupId]);
 
     self::assertSame($collectionId, $rootId);
-    self::assertTrue($this->allows('owner', 'Arrange', $this->feedContext($rootId, null)));
-    self::assertFalse($this->allows('nonOwner', 'Arrange', $this->feedContext($rootId, null)));
-    self::assertFalse($this->allows('guest', 'Arrange', $this->feedContext($rootId, null)));
+    self::assertTrue($this->allows('owner', FeedAccess::Arrange, $this->feedContext($rootId, null)));
+    self::assertFalse($this->allows('nonOwner', FeedAccess::Arrange, $this->feedContext($rootId, null)));
+    self::assertFalse($this->allows('guest', FeedAccess::Arrange, $this->feedContext($rootId, null)));
   }
 }

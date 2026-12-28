@@ -9,7 +9,9 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Slink\Media\Domain\Enum\License;
+use Slink\Media\Domain\Event\MediaMetadataWasUpdated;
 use Slink\Media\Domain\Event\MediaWasCreated;
+use Slink\Media\Domain\Repository\MediaStoreRepositoryInterface;
 use Slink\Media\Domain\ValueObject\Image;
 use Slink\Media\Domain\Media;
 use Slink\Shared\Domain\Exception\NotFoundException;
@@ -24,7 +26,6 @@ use Tests\Integration\Http\Double\RecordingMessageDispatcher;
 use Tests\Integration\Http\DrivesExplore;
 use Tests\Integration\Http\Image\DrivesImageWrites;
 use Tests\Integration\Http\Store\ViewBackedStoreRoundTripTestCase;
-use Tests\Support\ResolvesContracts;
 
 /**
  * @extends ViewBackedStoreRoundTripTestCase<Media>
@@ -36,14 +37,11 @@ use Tests\Support\ResolvesContracts;
 final class MediaStoreRoundTripTest extends ViewBackedStoreRoundTripTestCase {
   use DrivesExplore;
   use DrivesImageWrites;
-  use ResolvesContracts;
 
   private const string DESCRIPTION = 'Tom & Jerry <b>"quoted"</b>';
   private const string STORED_DESCRIPTION = 'Tom & Jerry <b>"quoted"</b>';
   private const string UNKNOWN_IMAGE_ID = '11111111-2222-4333-8444-555555555555';
   private const string TIMESTAMP_FORMAT = 'Y-m-d H:i:s';
-  private const string STORE = 'Slink\\Media\\Domain\\Repository\\MediaStoreRepositoryInterface';
-  private const string METADATA_UPDATED = 'Slink\\Media\\Domain\\Event\\MediaMetadataWasUpdated';
 
   #[\Override]
   protected function createAggregate(): ID {
@@ -179,7 +177,7 @@ final class MediaStoreRoundTripTest extends ViewBackedStoreRoundTripTestCase {
     $media->updateMetadata($media->getMetadata());
     $store->store($media);
 
-    $this->assertDecoratedMessage($dispatcher, self::METADATA_UPDATED, $id, 'slink.media.domain.event.media_metadata_was_updated');
+    $this->assertDecoratedMessage($dispatcher, MediaMetadataWasUpdated::class, $id, 'slink.media.domain.event.media_metadata_was_updated');
   }
 
   #[Test]
@@ -502,11 +500,14 @@ final class MediaStoreRoundTripTest extends ViewBackedStoreRoundTripTestCase {
     return \array_column($failed, 'id');
   }
 
-  private function mediaStore(): mixed {
+  private function mediaStore(): MediaStoreRepositoryInterface {
     return $this->mediaStoreOf(static::getContainer());
   }
 
-  private function mediaStoreOf(ContainerInterface $container): mixed {
-    return $this->service($container, self::STORE);
+  private function mediaStoreOf(ContainerInterface $container): MediaStoreRepositoryInterface {
+    /** @var MediaStoreRepositoryInterface $store */
+    $store = $container->get(MediaStoreRepositoryInterface::class);
+
+    return $store;
   }
 }

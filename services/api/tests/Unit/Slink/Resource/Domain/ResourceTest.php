@@ -17,44 +17,50 @@ use Slink\Media\Domain\ValueObject\Image;
 use Slink\Media\Domain\ValueObject\MediaAttributes;
 use Slink\Media\Domain\ValueObject\MediaMetadata;
 use Slink\Media\Infrastructure\ReadModel\View\MediaView;
+use Slink\Resource\Domain\Bookmarkable;
+use Slink\Resource\Domain\Commentable;
 use Slink\Resource\Domain\Enum\ResourceType;
+use Slink\Resource\Domain\HasResource;
+use Slink\Resource\Domain\Resource;
+use Slink\Resource\Domain\Shareable;
+use Slink\Resource\Domain\Taggable;
 use Slink\Resource\Infrastructure\ReadModel\View\ResourceView;
 use Slink\Shared\Domain\ValueObject\Date\DateTime;
 use Slink\Shared\Domain\ValueObject\ID;
 use Slink\User\Infrastructure\ReadModel\View\UserView;
-use Tests\Support\ResourceSeams;
 
 #[Group('sc-1216')]
 final class ResourceTest extends TestCase {
-  use ResourceSeams;
-
   #[Test]
   public function anImageIsMediaHoldingAResourceItDoesNotExtend(): void {
     $image = $this->image(ID::generate());
 
-    self::assertInstanceOf(self::declared('Slink\\Media\\Domain\\Media'), $image);
-    self::assertInstanceOf(self::domain('HasResource'), $image);
-    self::assertInstanceOf(self::domain('Resource'), self::resourceOf($image));
-    self::assertFalse(\is_subclass_of(self::declared(Media::class), self::domain('Resource')));
+    self::assertInstanceOf(Media::class, $image);
+    self::assertInstanceOf(HasResource::class, $image);
+    self::assertInstanceOf(Resource::class, $image->resource());
+    self::assertFalse(new \ReflectionClass(Media::class)->isSubclassOf(Resource::class));
   }
 
   #[Test]
   public function aCollectionHoldsAResourceItDoesNotExtendAndIsNotMedia(): void {
     $collection = $this->collection(ID::generate());
 
-    self::assertInstanceOf(self::domain('HasResource'), $collection);
-    self::assertInstanceOf(self::domain('Resource'), self::resourceOf($collection));
-    self::assertFalse(\is_subclass_of(self::declared(Collection::class), self::domain('Resource')));
-    self::assertFalse(\is_subclass_of(self::declared(Collection::class), self::declared('Slink\\Media\\Domain\\Media')));
+    self::assertInstanceOf(HasResource::class, $collection);
+    self::assertInstanceOf(Resource::class, $collection->resource());
+    self::assertFalse(new \ReflectionClass(Collection::class)->isSubclassOf(Resource::class));
+    self::assertFalse(new \ReflectionClass(Collection::class)->isSubclassOf(Media::class));
   }
 
+  /**
+   * @param class-string $capability
+   */
   #[Test]
-  #[TestWith(['Commentable'])]
-  #[TestWith(['Bookmarkable'])]
-  #[TestWith(['Taggable'])]
-  #[TestWith(['Shareable'])]
+  #[TestWith([Commentable::class])]
+  #[TestWith([Bookmarkable::class])]
+  #[TestWith([Taggable::class])]
+  #[TestWith([Shareable::class])]
   public function allMediaHasTheCapability(string $capability): void {
-    self::assertTrue(\is_a(self::declared('Slink\\Media\\Domain\\Media'), self::domain($capability), true));
+    self::assertTrue(\is_a(Media::class, $capability, true));
   }
 
   #[Test]
@@ -73,7 +79,7 @@ final class ResourceTest extends TestCase {
 
   #[Test]
   public function theResourceOfAGuestImageHasNoOwner(): void {
-    $resource = self::resourceOf($this->image(null));
+    $resource = $this->image(null)->resource();
 
     self::assertFalse($resource->isOwnedBy(ID::generate()));
   }
@@ -108,8 +114,8 @@ final class ResourceTest extends TestCase {
     $this->assertOwnedOnlyBy($ownerId, Collection::fromView($view));
   }
 
-  private function assertOwnedOnlyBy(ID $ownerId, object $holder): void {
-    $resource = self::resourceOf($holder);
+  private function assertOwnedOnlyBy(ID $ownerId, HasResource $holder): void {
+    $resource = $holder->resource();
 
     self::assertTrue($resource->isOwnedBy($ownerId));
     self::assertFalse($resource->isOwnedBy(ID::generate()));

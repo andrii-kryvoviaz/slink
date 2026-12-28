@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Integration\Http;
 
+use Slink\Resource\Infrastructure\Service\ResourceAdapterLocator;
 use Slink\Shared\Infrastructure\Kernel;
 use Symfony\Component\DependencyInjection\Compiler\CompilerPassInterface;
 use Symfony\Component\DependencyInjection\Compiler\PassConfig;
@@ -31,10 +32,8 @@ class HttpTestKernel extends Kernel implements CompilerPassInterface {
 
   #[\Override]
   public function process(ContainerBuilder $container): void {
-    foreach ($container->getDefinitions() as $id => $definition) {
-      if (\str_starts_with($id, 'Slink\\Resource\\') && \str_ends_with($id, '\\ResourceAdapterLocator')) {
-        $definition->setPublic(true);
-      }
+    if ($container->hasDefinition(ResourceAdapterLocator::class)) {
+      $container->getDefinition(ResourceAdapterLocator::class)->setPublic(true);
     }
 
     $publisherId = \Slink\Shared\Infrastructure\Service\MercureServerSentEventPublisher::class;
