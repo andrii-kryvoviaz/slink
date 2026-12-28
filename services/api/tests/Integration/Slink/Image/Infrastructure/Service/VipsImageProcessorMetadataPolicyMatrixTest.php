@@ -119,7 +119,7 @@ final class VipsImageProcessorMetadataPolicyMatrixTest extends TestCase {
     $sourcePath = $this->createOrientedJpeg($orientation);
     $targetPath = sprintf('%s/converted_strip_%d.webp', $this->workingDir, $orientation);
 
-    $this->processor->convertFormatFile($sourcePath, $targetPath, ImageFormat::WebP->value, 90);
+    $this->processor->convertFormatFile($sourcePath, $targetPath, ImageFormat::WebP, 90);
 
     $converted = VipsImage::newFromFile($targetPath);
 
@@ -134,7 +134,7 @@ final class VipsImageProcessorMetadataPolicyMatrixTest extends TestCase {
     $sourcePath = $this->createOrientedJpeg($orientation);
     $targetPath = sprintf('%s/converted_keep_%d.webp', $this->workingDir, $orientation);
 
-    $this->processor->convertFormatFile($sourcePath, $targetPath, ImageFormat::WebP->value, 90, false);
+    $this->processor->convertFormatFile($sourcePath, $targetPath, ImageFormat::WebP, 90, false);
 
     $converted = VipsImage::newFromFile($targetPath);
 
@@ -169,7 +169,7 @@ final class VipsImageProcessorMetadataPolicyMatrixTest extends TestCase {
     $sourcePath = $this->createUntaggedJpeg();
     $targetPath = $this->workingDir . '/converted_strip_untagged.webp';
 
-    $this->processor->convertFormatFile($sourcePath, $targetPath, ImageFormat::WebP->value, 90);
+    $this->processor->convertFormatFile($sourcePath, $targetPath, ImageFormat::WebP, 90);
 
     $converted = VipsImage::newFromFile($targetPath);
 
@@ -203,7 +203,7 @@ final class VipsImageProcessorMetadataPolicyMatrixTest extends TestCase {
     $sourcePath = $this->createPngWithUnknownMetadata();
     $targetPath = $this->workingDir . '/converted_strip_unknown.png';
 
-    $this->processor->convertFormatFile($sourcePath, $targetPath, ImageFormat::PNG->value);
+    $this->processor->convertFormatFile($sourcePath, $targetPath, ImageFormat::PNG);
 
     $converted = VipsImage::newFromFile($targetPath);
 
@@ -235,7 +235,7 @@ final class VipsImageProcessorMetadataPolicyMatrixTest extends TestCase {
     $sourcePath = $this->createJpegWithIccProfile();
     $targetPath = $this->workingDir . '/converted_strip_icc.webp';
 
-    $this->processor->convertFormatFile($sourcePath, $targetPath, ImageFormat::WebP->value, 90);
+    $this->processor->convertFormatFile($sourcePath, $targetPath, ImageFormat::WebP, 90);
 
     $converted = VipsImage::newFromFile($targetPath);
 
@@ -267,7 +267,7 @@ final class VipsImageProcessorMetadataPolicyMatrixTest extends TestCase {
     $sourcePath = $this->createDeviceTaggedJpeg();
     $targetPath = $this->workingDir . '/converted_strip_device.webp';
 
-    $this->processor->convertFormatFile($sourcePath, $targetPath, ImageFormat::WebP->value, 90);
+    $this->processor->convertFormatFile($sourcePath, $targetPath, ImageFormat::WebP, 90);
 
     $converted = VipsImage::newFromFile($targetPath);
 
@@ -301,7 +301,7 @@ final class VipsImageProcessorMetadataPolicyMatrixTest extends TestCase {
     $sourcePath = $this->createDeviceTaggedJpeg();
     $targetPath = $this->workingDir . '/converted_keep_device.webp';
 
-    $this->processor->convertFormatFile($sourcePath, $targetPath, ImageFormat::WebP->value, 90, false);
+    $this->processor->convertFormatFile($sourcePath, $targetPath, ImageFormat::WebP, 90, false);
 
     $this->assertDeviceMetadataPreserved(VipsImage::newFromFile($targetPath));
   }
@@ -314,7 +314,7 @@ final class VipsImageProcessorMetadataPolicyMatrixTest extends TestCase {
     \file_put_contents($sourcePath, $this->taggedImageBytes('webp', true));
     $targetPath = $this->workingDir . '/animated_converted.webp';
 
-    $this->processor->convertFormatFile($sourcePath, $targetPath, ImageFormat::WebP->value, 90, $strip);
+    $this->processor->convertFormatFile($sourcePath, $targetPath, ImageFormat::WebP, 90, $strip);
 
     $converted = VipsImage::newFromFile($targetPath, ['n' => -1]);
 

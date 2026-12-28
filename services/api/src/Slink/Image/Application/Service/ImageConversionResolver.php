@@ -18,8 +18,6 @@ use Symfony\Component\HttpFoundation\File\File;
 
 #[AsAlias(ImageConversionResolverInterface::class)]
 final readonly class ImageConversionResolver implements ImageConversionResolverInterface {
-  private const ImageFormat DEFAULT_FORMAT = ImageFormat::JPEG;
-
   public function __construct(
     private ImageInspectorInterface $inspector,
     /** @var ConfigurationProviderInterface<SettingsService> */
@@ -32,12 +30,11 @@ final readonly class ImageConversionResolver implements ImageConversionResolverI
   }
 
   public function target(): ImageFormat {
-    if ($this->configurationProvider->get('image.forceFormatConversion')) {
-      $format = $this->configurationProvider->get('image.targetFormat');
-      return $format ? ImageFormat::target($format) : self::DEFAULT_FORMAT;
+    if (!$this->configurationProvider->get('image.forceFormatConversion')) {
+      return ImageFormat::JPEG;
     }
 
-    return self::DEFAULT_FORMAT;
+    return ImageFormat::target((string) $this->configurationProvider->get('image.targetFormat'));
   }
 
   private function shouldForceConversion(File $file, Format $format): bool {

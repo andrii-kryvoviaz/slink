@@ -63,7 +63,7 @@ final class ImageTransformerTest extends TestCase {
         $imageFileProcessor
             ->expects($this->once())
             ->method('convertFormatFile')
-            ->with('/tmp/test.png', '/tmp/test.jpeg', 'jpeg', 85)
+            ->with('/tmp/test.png', '/tmp/test.jpeg', ImageFormat::JPEG, 85)
             ->willReturnCallback(static function (string $source, string $target): void {
                 file_put_contents($target, 'converted jpeg content');
             });
@@ -95,7 +95,7 @@ final class ImageTransformerTest extends TestCase {
         $imageFileProcessor
             ->expects($this->once())
             ->method('convertFormatFile')
-            ->with('/tmp/test.png', '/tmp/test.jpeg', 'jpeg', 95, false)
+            ->with('/tmp/test.png', '/tmp/test.jpeg', ImageFormat::JPEG, 95, false)
             ->willReturnCallback(static function (string $source, string $target): void {
                 file_put_contents($target, 'converted jpeg content');
             });

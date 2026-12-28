@@ -2,6 +2,7 @@
 
 namespace Slink\Image\Domain\ValueObject;
 
+use Slink\Media\Domain\Format\ImageFormat;
 use Slink\Shared\Domain\ValueObject\AbstractCompoundValueObject;
 use Slink\Shared\Domain\FileSystem\Storage\Key;
 
@@ -23,7 +24,7 @@ final readonly class ImageOptions extends AbstractCompoundValueObject {
    * @param int|null $height
    * @param int|null $quality
    * @param bool|null $crop
-   * @param string|null $format
+   * @param ImageFormat|null $format
    */
   private function __construct(
     private string $fileName,
@@ -32,7 +33,7 @@ final readonly class ImageOptions extends AbstractCompoundValueObject {
     private ?int $height = null,
     private ?int $quality = null,
     private ?bool $crop = null,
-    private ?string $format = null,
+    private ?ImageFormat $format = null,
     private ?string $filter = null,
   ) {
   }
@@ -48,7 +49,7 @@ final readonly class ImageOptions extends AbstractCompoundValueObject {
       'height' => $this->height,
       'quality' => $this->quality,
       'crop' => $this->crop,
-      'format' => $this->format,
+      'format' => $this->format?->value,
       'filter' => $this->filter,
     ];
   }
@@ -65,7 +66,7 @@ final readonly class ImageOptions extends AbstractCompoundValueObject {
       height: $payload['height'] ?? null,
       quality: $payload['quality'] ?? null,
       crop: $payload['crop'] ?? null,
-      format: $payload['format'] ?? null,
+      format: isset($payload['format']) ? ImageFormat::from($payload['format']) : null,
       filter: $payload['filter'] ?? null,
     );
   }
@@ -79,7 +80,7 @@ final readonly class ImageOptions extends AbstractCompoundValueObject {
   }
 
   public function key(): Key {
-    return $this->source()->variant($this->tag(), $this->format);
+    return $this->source()->variant($this->tag(), $this->format?->value);
   }
 
   /**
@@ -111,6 +112,10 @@ final readonly class ImageOptions extends AbstractCompoundValueObject {
         }
 
         return $carry;
+      }
+
+      if ($value instanceof ImageFormat) {
+        $value = $value->value;
       }
 
       $carry[] = sprintf('%s%s', $name, $value);
@@ -149,7 +154,7 @@ final readonly class ImageOptions extends AbstractCompoundValueObject {
     return (bool) $this->crop;
   }
 
-  public function getFormat(): ?string {
+  public function getFormat(): ?ImageFormat {
     return $this->format;
   }
 

@@ -273,7 +273,7 @@ final class VipsImageProcessorFormatMatrixTest extends TestCase {
     $sourcePath = $this->writeWorkingFile($this->imageBytes($format, 48, 48), $format);
     $targetPath = $this->workingDir . '/converted.jpg';
 
-    $this->processor->convertFormatFile($sourcePath, $targetPath, ImageFormat::JPEG->value, 80);
+    $this->processor->convertFormatFile($sourcePath, $targetPath, ImageFormat::JPEG, 80);
 
     $this->assertFileExists($targetPath);
 

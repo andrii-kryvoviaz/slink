@@ -43,14 +43,13 @@ final readonly class ImageTransformer implements ImageTransformerInterface, Imag
   public function convertToFormat(SplFileInfo $file, ImageConversionOptions $options): File {
     $quality = $options->quality ?? $this->settingsService->get('image.compressionQuality');
 
-    $extension = $options->format->value;
     $fileName = $file->getBasename('.' . $file->getExtension());
-    $newPath = sprintf('%s/%s.%s', $file->getPath(), $fileName, $extension);
+    $newPath = sprintf('%s/%s.%s', $file->getPath(), $fileName, $options->format->value);
 
     $this->imageFileProcessor->convertFormatFile(
       $file->getPathname(),
       $newPath,
-      $extension,
+      $options->format,
       $quality,
       $options->stripMetadata
     );
@@ -66,7 +65,7 @@ final readonly class ImageTransformer implements ImageTransformerInterface, Imag
 
     $operations = $this->resolveOperations($request);
 
-    $format = $this->resolveFormat($imageOptions);
+    $format = $imageOptions->getFormat();
     $quality = $this->resolveQuality($imageOptions, $format);
 
     return $this->imageProcessor->process($source, $operations, $format, $quality, false);
@@ -93,15 +92,6 @@ final readonly class ImageTransformer implements ImageTransformerInterface, Imag
     }
 
     return $operations;
-  }
-
-  private function resolveFormat(ImageOptions $imageOptions): ?ImageFormat {
-    $format = $imageOptions->getFormat();
-    if ($format !== null) {
-      return ImageFormat::target($format);
-    }
-
-    return null;
   }
 
   private function resolveQuality(ImageOptions $imageOptions, ?ImageFormat $format): ?int {

@@ -141,11 +141,7 @@ final class VipsImageProcessor implements ImageProcessorInterface, ImageFileProc
     }
   }
 
-  public function convertFormatFile(string $sourcePath, string $targetPath, string $format, ?int $quality = null, bool $strip = true): void {
-    $this->doConvertFile($sourcePath, $targetPath, ImageFormat::target($format), $quality, $strip);
-  }
-
-  private function doConvertFile(string $sourcePath, string $targetPath, ImageFormat $format, ?int $quality, bool $strip): void {
+  public function convertFormatFile(string $sourcePath, string $targetPath, ImageFormat $format, ?int $quality = null, bool $strip = true): void {
     try {
       $source = VipsImage::newFromFile($sourcePath, ['access' => 'sequential']);
       $pages = $this->getImagePages($source);
