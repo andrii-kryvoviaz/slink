@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Slink\Image\Infrastructure\ChunkedUpload;
+namespace Slink\Media\Infrastructure\ChunkedUpload;
 
-use Slink\Image\Infrastructure\ChunkedUpload\Storage\ChunkStorageInterface;
 use Slink\Media\Application\Command\UploadMedia\UploadMediaCommand;
+use Slink\Media\Infrastructure\ChunkedUpload\Storage\ChunkStorageInterface;
 use Slink\Shared\Application\Command\CommandBusInterface;
 use Symfony\Component\HttpFoundation\File\File;
 use Symfony\Component\HttpFoundation\Response;

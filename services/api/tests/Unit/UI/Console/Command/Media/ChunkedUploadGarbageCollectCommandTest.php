@@ -6,7 +6,7 @@ namespace Tests\Unit\UI\Console\Command\Media;
 
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
-use Slink\Image\Infrastructure\ChunkedUpload\Storage\ChunkStorageInterface;
+use Slink\Media\Infrastructure\ChunkedUpload\Storage\ChunkStorageInterface;
 use Slink\Shared\Domain\ValueObject\ID;
 use Symfony\Component\Console\Tester\CommandTester;
 use Symfony\Component\Filesystem\Filesystem;

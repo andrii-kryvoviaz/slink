@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Slink\Image\Infrastructure\ChunkedUpload;
+namespace Slink\Media\Infrastructure\ChunkedUpload;
 
-use Slink\Image\Infrastructure\ChunkedUpload\Exception\ExpiredUploadTokenException;
-use Slink\Image\Infrastructure\ChunkedUpload\Exception\InvalidUploadTokenException;
+use Slink\Media\Infrastructure\ChunkedUpload\Exception\ExpiredUploadTokenException;
+use Slink\Media\Infrastructure\ChunkedUpload\Exception\InvalidUploadTokenException;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 final readonly class UploadTokenCodec {

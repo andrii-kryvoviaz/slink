@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Unit\Slink\Image\Infrastructure\ChunkedUpload;
+namespace Unit\Slink\Media\Infrastructure\ChunkedUpload;
 
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
-use Slink\Image\Infrastructure\ChunkedUpload\ChunkedUploadLock;
+use Slink\Media\Infrastructure\ChunkedUpload\ChunkedUploadLock;
 use Symfony\Component\Lock\LockFactory;
 use Symfony\Component\Lock\Store\InMemoryStore;
 

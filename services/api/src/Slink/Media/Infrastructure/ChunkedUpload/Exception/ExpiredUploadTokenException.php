@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Slink\Image\Infrastructure\ChunkedUpload\Exception;
+namespace Slink\Media\Infrastructure\ChunkedUpload\Exception;
 
 final class ExpiredUploadTokenException extends \RuntimeException {
   public function __construct(string $message = 'The upload token has expired.') {

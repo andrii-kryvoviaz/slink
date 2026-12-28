@@ -7,8 +7,8 @@ namespace Tests\Integration\Http\Upload;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
-use Slink\Image\Infrastructure\ChunkedUpload\UploadToken;
-use Slink\Image\Infrastructure\ChunkedUpload\UploadTokenCodec;
+use Slink\Media\Infrastructure\ChunkedUpload\UploadToken;
+use Slink\Media\Infrastructure\ChunkedUpload\UploadTokenCodec;
 use Slink\Settings\Domain\Provider\ConfigurationProviderInterface;
 use Slink\Shared\Domain\ValueObject\Size;
 use Tests\Integration\Http\HttpTestCase;
@@ -365,8 +365,8 @@ final class ChunkedUploadTest extends HttpTestCase {
 
     $decoded = $this->codec()->decode($token, \time());
 
-    /** @var \Slink\Image\Infrastructure\ChunkedUpload\ChunkedUploadCompleter $completer */
-    $completer = static::getContainer()->get(\Slink\Image\Infrastructure\ChunkedUpload\ChunkedUploadCompleter::class);
+    /** @var \Slink\Media\Infrastructure\ChunkedUpload\ChunkedUploadCompleter $completer */
+    $completer = static::getContainer()->get(\Slink\Media\Infrastructure\ChunkedUpload\ChunkedUploadCompleter::class);
 
     $first = $completer->complete($decoded);
     $second = $completer->complete($decoded);
@@ -855,9 +855,9 @@ final class ChunkedUploadTest extends HttpTestCase {
     return (string) $provider->get('storage.adapter.local.dir');
   }
 
-  private function chunkStorage(): \Slink\Image\Infrastructure\ChunkedUpload\Storage\ChunkStorageInterface {
-    /** @var \Slink\Image\Infrastructure\ChunkedUpload\Storage\ChunkStorageInterface $storage */
-    $storage = static::getContainer()->get(\Slink\Image\Infrastructure\ChunkedUpload\Storage\ChunkStorageInterface::class);
+  private function chunkStorage(): \Slink\Media\Infrastructure\ChunkedUpload\Storage\ChunkStorageInterface {
+    /** @var \Slink\Media\Infrastructure\ChunkedUpload\Storage\ChunkStorageInterface $storage */
+    $storage = static::getContainer()->get(\Slink\Media\Infrastructure\ChunkedUpload\Storage\ChunkStorageInterface::class);
 
     return $storage;
   }

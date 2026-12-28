@@ -6,6 +6,7 @@ namespace UI\Console\Command\Demo;
 
 use Slink\Media\Domain\Repository\MediaRepositoryInterface;
 use Slink\Media\Application\Command\UploadMedia\UploadMediaCommand;
+use Slink\Media\Domain\Exception\DuplicateImageException;
 use Slink\Media\Infrastructure\ReadModel\View\MediaView;
 use Slink\Shared\Application\Command\CommandTrait;
 use Slink\Shared\Domain\ValueObject\ID;
@@ -59,17 +60,16 @@ final class DemoMediaSeeder {
 
   private function ensureImage(ID $userId, string $path, DemoSeedReport $report): MediaView {
     $fileName = basename($path);
-    $hash = sha1_file($path) ?: throw new \RuntimeException('Unable to hash the picture');
-    $existing = $this->mediaRepository->findBySha1Hash($hash, $userId);
+    $command = new UploadMediaCommand(new File($path), isPublic: true);
 
-    if ($existing !== null) {
+    try {
+      $this->handle($command->withContext(['userId' => $userId->toString()]));
+    } catch (DuplicateImageException $duplicate) {
       $report->skipped($fileName);
 
-      return $existing;
+      return $this->mediaRepository->oneById($duplicate->getImageId());
     }
 
-    $command = new UploadMediaCommand(new File($path), isPublic: true);
-    $this->handle($command->withContext(['userId' => $userId->toString()]));
     $report->created($fileName);
 
     return $this->mediaRepository->oneById($command->getId()->toString());

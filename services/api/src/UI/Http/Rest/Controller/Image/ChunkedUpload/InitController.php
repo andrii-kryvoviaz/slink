@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace UI\Http\Rest\Controller\Image\ChunkedUpload;
 
-use Slink\Image\Infrastructure\ChunkedUpload\UploadToken;
-use Slink\Image\Infrastructure\ChunkedUpload\UploadTokenCodec;
 use Slink\Media\Application\Service\Upload\UploadGuard;
+use Slink\Media\Infrastructure\ChunkedUpload\UploadToken;
+use Slink\Media\Infrastructure\ChunkedUpload\UploadTokenCodec;
 use Slink\Settings\Application\Service\SettingsService;
 use Slink\Settings\Domain\Provider\ConfigurationProviderInterface;
 use Slink\Shared\Domain\ValueObject\ID;

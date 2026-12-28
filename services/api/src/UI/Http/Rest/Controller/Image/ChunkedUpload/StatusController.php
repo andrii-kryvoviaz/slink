@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace UI\Http\Rest\Controller\Image\ChunkedUpload;
 
-use Slink\Image\Infrastructure\ChunkedUpload\Storage\ChunkStorageInterface;
-use Slink\Image\Infrastructure\ChunkedUpload\UploadToken;
+use Slink\Media\Infrastructure\ChunkedUpload\Storage\ChunkStorageInterface;
+use Slink\Media\Infrastructure\ChunkedUpload\UploadToken;
 use Slink\Shared\Infrastructure\Security\Voter\GuestAccessVoter;
 use Symfony\Component\HttpKernel\Attribute\AsController;
 use Symfony\Component\Routing\Attribute\Route;

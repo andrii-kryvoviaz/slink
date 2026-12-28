@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace Tests\Unit\Slink\Image\Domain\Specification;
+namespace Tests\Unit\Slink\Media\Domain\Specification;
 
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
-use Slink\Image\Domain\Exception\DuplicateImageException;
+use Slink\Media\Domain\Exception\DuplicateImageException;
 use Slink\Media\Domain\Repository\MediaRepositoryInterface;
-use Slink\Image\Domain\Specification\ImageDuplicateSpecification;
+use Slink\Media\Domain\Specification\DuplicateSpecification;
 use Slink\Media\Domain\ValueObject\Image;
 use Slink\Media\Domain\ValueObject\MediaAttributes;
 use Slink\Media\Domain\ValueObject\MediaMetadata;
@@ -19,7 +19,7 @@ use Tests\Support\MemoryProvider;
 
 #[Group('sc-1215')]
 #[Group('sc-1227')]
-final class ImageDuplicateSpecificationTest extends TestCase {
+final class DuplicateSpecificationTest extends TestCase {
   #[Test]
   public function itThrowsExceptionWhenDuplicateFoundForSameUser(): void {
     $userId = ID::generate();
@@ -35,7 +35,7 @@ final class ImageDuplicateSpecificationTest extends TestCase {
 
     $configurationProvider = new MemoryProvider(['media.enableDeduplication' => true]);
 
-    $specification = new ImageDuplicateSpecification($repository, $configurationProvider);
+    $specification = new DuplicateSpecification($repository, $configurationProvider);
 
     $this->expectException(DuplicateImageException::class);
 
@@ -55,7 +55,7 @@ final class ImageDuplicateSpecificationTest extends TestCase {
 
     $configurationProvider = new MemoryProvider(['media.enableDeduplication' => true]);
 
-    $specification = new ImageDuplicateSpecification($repository, $configurationProvider);
+    $specification = new DuplicateSpecification($repository, $configurationProvider);
 
     $specification->ensureNoDuplicate($this->metadata($sha1Hash), $userId);
 
@@ -74,7 +74,7 @@ final class ImageDuplicateSpecificationTest extends TestCase {
 
     $configurationProvider = new MemoryProvider(['media.enableDeduplication' => true]);
 
-    $specification = new ImageDuplicateSpecification($repository, $configurationProvider);
+    $specification = new DuplicateSpecification($repository, $configurationProvider);
 
     $specification->ensureNoDuplicate($this->metadata($sha1Hash), null);
   }
@@ -90,7 +90,7 @@ final class ImageDuplicateSpecificationTest extends TestCase {
 
     $configurationProvider = new MemoryProvider(['media.enableDeduplication' => false]);
 
-    $specification = new ImageDuplicateSpecification($repository, $configurationProvider);
+    $specification = new DuplicateSpecification($repository, $configurationProvider);
 
     $specification->ensureNoDuplicate($this->metadata($sha1Hash), $userId);
   }
@@ -103,7 +103,7 @@ final class ImageDuplicateSpecificationTest extends TestCase {
 
     $configurationProvider = new MemoryProvider(['media.enableDeduplication' => true]);
 
-    $specification = new ImageDuplicateSpecification($repository, $configurationProvider);
+    $specification = new DuplicateSpecification($repository, $configurationProvider);
 
     $specification->ensureNoDuplicate($this->metadata(null), ID::generate());
   }
@@ -121,7 +121,7 @@ final class ImageDuplicateSpecificationTest extends TestCase {
 
     $configurationProvider = new MemoryProvider(['media.enableDeduplication' => null]);
 
-    $specification = new ImageDuplicateSpecification($repository, $configurationProvider);
+    $specification = new DuplicateSpecification($repository, $configurationProvider);
 
     $specification->ensureNoDuplicate($this->metadata($sha1Hash), $userId);
   }

@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace Unit\Slink\Image\Infrastructure\ChunkedUpload;
+namespace Unit\Slink\Media\Infrastructure\ChunkedUpload;
 
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
-use Slink\Image\Infrastructure\ChunkedUpload\Exception\ExpiredUploadTokenException;
-use Slink\Image\Infrastructure\ChunkedUpload\Exception\InvalidUploadTokenException;
-use Slink\Image\Infrastructure\ChunkedUpload\UploadToken;
-use Slink\Image\Infrastructure\ChunkedUpload\UploadTokenCodec;
+use Slink\Media\Infrastructure\ChunkedUpload\Exception\ExpiredUploadTokenException;
+use Slink\Media\Infrastructure\ChunkedUpload\Exception\InvalidUploadTokenException;
+use Slink\Media\Infrastructure\ChunkedUpload\UploadToken;
+use Slink\Media\Infrastructure\ChunkedUpload\UploadTokenCodec;
 
 final class UploadTokenCodecTest extends TestCase {
   private const string SECRET = 'test-secret-key';

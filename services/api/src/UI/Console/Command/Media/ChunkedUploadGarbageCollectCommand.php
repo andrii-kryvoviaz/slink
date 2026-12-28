@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace UI\Console\Command\Media;
 
 use Ramsey\Uuid\Uuid;
-use Slink\Image\Infrastructure\ChunkedUpload\Storage\ChunkStorageInterface;
-use Slink\Image\Infrastructure\ChunkedUpload\UploadTokenCodec;
 use Slink\Media\Application\Command\UploadMedia\UploadMediaHandler;
+use Slink\Media\Infrastructure\ChunkedUpload\Storage\ChunkStorageInterface;
+use Slink\Media\Infrastructure\ChunkedUpload\UploadTokenCodec;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;

@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Slink\Image\Application\Http\RequestValueResolver;
+namespace Slink\Media\Application\Http\RequestValueResolver;
 
-use Slink\Image\Infrastructure\ChunkedUpload\Exception\InvalidUploadTokenException;
-use Slink\Image\Infrastructure\ChunkedUpload\UploadToken;
-use Slink\Image\Infrastructure\ChunkedUpload\UploadTokenCodec;
+use Slink\Media\Infrastructure\ChunkedUpload\Exception\InvalidUploadTokenException;
+use Slink\Media\Infrastructure\ChunkedUpload\UploadToken;
+use Slink\Media\Infrastructure\ChunkedUpload\UploadTokenCodec;
 use Slink\Shared\Domain\Exception\ForbiddenException;
 use Slink\User\Domain\Contracts\UserInterface;
 use Symfony\Bundle\SecurityBundle\Security;

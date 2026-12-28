@@ -15,12 +15,12 @@ use Slink\Feed\Domain\Repository\ItemRepositoryInterface;
 use Slink\Media\Application\Service\MediaTagAssigner;
 use Slink\Media\Application\Service\Upload\Stage\CommitUploadStage;
 use Slink\Media\Application\Service\Upload\UploadContext;
-use Slink\Image\Domain\Exception\DuplicateImageException;
+use Slink\Media\Domain\Exception\DuplicateImageException;
 use Slink\Media\Domain\Exception\UnauthorizedTagAccessException;
-use Slink\Image\Domain\Specification\ImageDuplicateSpecification;
-use Slink\Media\Domain\Specification\DuplicateSpecificationInterface;
 use Slink\Media\Domain\Repository\MediaRepositoryInterface;
 use Slink\Media\Domain\Repository\MediaStoreRepositoryInterface;
+use Slink\Media\Domain\Specification\DuplicateSpecification;
+use Slink\Media\Domain\Specification\DuplicateSpecificationInterface;
 use Slink\Media\Domain\ValueObject\Image;
 use Slink\Media\Domain\ValueObject\MediaMetadata;
 use Slink\Media\Infrastructure\ReadModel\View\MediaView;
@@ -297,7 +297,7 @@ class CommitUploadStageTest extends TestCase {
     $mediaStore->expects($this->never())->method('store');
 
     $stage = new CommitUploadStage(
-      new ImageDuplicateSpecification($repository, new MemoryProvider(['media.enableDeduplication' => true])),
+      new DuplicateSpecification($repository, new MemoryProvider(['media.enableDeduplication' => true])),
       $this->createStub(MediaTagAssigner::class),
       $this->createStub(StorageInterface::class),
       $mediaStore,

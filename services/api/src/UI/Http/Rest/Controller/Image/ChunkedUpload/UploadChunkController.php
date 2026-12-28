@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace UI\Http\Rest\Controller\Image\ChunkedUpload;
 
-use Slink\Image\Infrastructure\ChunkedUpload\ChunkedUploadCompleter;
-use Slink\Image\Infrastructure\ChunkedUpload\Exception\ChunkIndexOutOfRangeException;
-use Slink\Image\Infrastructure\ChunkedUpload\Exception\ChunkTooLargeException;
-use Slink\Image\Infrastructure\ChunkedUpload\Storage\ChunkStorageInterface;
-use Slink\Image\Infrastructure\ChunkedUpload\UploadToken;
+use Slink\Media\Infrastructure\ChunkedUpload\ChunkedUploadCompleter;
+use Slink\Media\Infrastructure\ChunkedUpload\Exception\ChunkIndexOutOfRangeException;
+use Slink\Media\Infrastructure\ChunkedUpload\Exception\ChunkTooLargeException;
+use Slink\Media\Infrastructure\ChunkedUpload\Storage\ChunkStorageInterface;
+use Slink\Media\Infrastructure\ChunkedUpload\UploadToken;
 use Slink\Settings\Application\Service\SettingsService;
 use Slink\Settings\Domain\Provider\ConfigurationProviderInterface;
 use Slink\Shared\Domain\ValueObject\Size;

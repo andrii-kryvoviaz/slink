@@ -236,6 +236,22 @@ final class SeedDemoCommandTest extends HttpTestCase {
   }
 
   #[Test]
+  public function itFindsAPictureAgainWhoseMetadataWasRemovedAtTheFirstRun(): void {
+    $userId = $this->bootDemoUser();
+    $this->pictures[self::DANIEL_ROE] = $this->jpegWithMetadata();
+
+    self::assertSame(Command::SUCCESS, $this->runSeed()->getStatusCode());
+    self::assertNull($this->media()->findBySha1Hash(\sha1($this->pictures[self::DANIEL_ROE]), $userId));
+    $before = $this->rowCounts();
+
+    $tester = $this->runSeed();
+
+    self::assertSame(Command::SUCCESS, $tester->getStatusCode(), $tester->getDisplay());
+    self::assertStringContainsString(\sprintf('Images: 0 created, %d skipped, 0 failed', \count($this->pictures)), $tester->getDisplay());
+    self::assertSame($before, $this->rowCounts());
+  }
+
+  #[Test]
   public function itReusesAnImageAlreadyUploadedWithTheSameBytes(): void {
     $userId = $this->bootDemoUser();
     $existingId = $this->uploadAsDemoUser(self::DANIEL_ROE, $userId);
@@ -604,6 +620,16 @@ final class SeedDemoCommandTest extends HttpTestCase {
     }
 
     return $counts;
+  }
+
+  private function jpegWithMetadata(): string {
+    $image = \imagecreatetruecolor(8, 8);
+    \ob_start();
+    \imagejpeg($image);
+    $jpeg = (string) \ob_get_clean();
+    $exif = "Exif\0\0II*\0" . \pack('VvvvVVV', 8, 1, 0x010E, 2, 8, 26, 0) . "harbour\0";
+
+    return \substr($jpeg, 0, 2) . "\xFF\xE1" . \pack('n', \strlen($exif) + 2) . $exif . \substr($jpeg, 2);
   }
 
   private function randomPng(): string {

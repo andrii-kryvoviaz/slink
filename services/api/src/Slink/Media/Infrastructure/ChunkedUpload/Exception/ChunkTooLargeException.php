@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Slink\Image\Infrastructure\ChunkedUpload\Exception;
+namespace Slink\Media\Infrastructure\ChunkedUpload\Exception;
 
 final class ChunkTooLargeException extends \RuntimeException {
   public function __construct(string $message = 'The uploaded chunk exceeds the maximum allowed chunk size.') {

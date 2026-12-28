@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Slink\Image\Infrastructure\ChunkedUpload\Storage;
+namespace Slink\Media\Infrastructure\ChunkedUpload\Storage;
 
 use Symfony\Component\HttpFoundation\File\File;
 

@@ -6,9 +6,9 @@ namespace Tests\Unit\UI\Http\Rest\Controller\Image\ChunkedUpload;
 
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
-use Slink\Image\Infrastructure\ChunkedUpload\ChunkedUploadLock;
-use Slink\Image\Infrastructure\ChunkedUpload\Storage\ChunkStorageInterface;
-use Slink\Image\Infrastructure\ChunkedUpload\UploadToken;
+use Slink\Media\Infrastructure\ChunkedUpload\ChunkedUploadLock;
+use Slink\Media\Infrastructure\ChunkedUpload\Storage\ChunkStorageInterface;
+use Slink\Media\Infrastructure\ChunkedUpload\UploadToken;
 use Symfony\Component\Lock\LockFactory;
 use Symfony\Component\Lock\SharedLockInterface;
 use UI\Http\Rest\Controller\Image\ChunkedUpload\AbortController;

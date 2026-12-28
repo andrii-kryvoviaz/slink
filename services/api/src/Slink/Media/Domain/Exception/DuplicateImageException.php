@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Slink\Image\Domain\Exception;
+namespace Slink\Media\Domain\Exception;
 
 use Slink\Media\Infrastructure\ReadModel\View\MediaView;
 use Slink\Shared\Domain\Exception\SpecificationException;

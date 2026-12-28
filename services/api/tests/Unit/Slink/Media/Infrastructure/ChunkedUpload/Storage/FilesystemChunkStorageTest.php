@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Unit\Slink\Image\Infrastructure\ChunkedUpload\Storage;
+namespace Unit\Slink\Media\Infrastructure\ChunkedUpload\Storage;
 
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
-use Slink\Image\Infrastructure\ChunkedUpload\Storage\FilesystemChunkStorage;
+use Slink\Media\Infrastructure\ChunkedUpload\Storage\FilesystemChunkStorage;
 use Slink\Shared\Infrastructure\Exception\Storage\LocalStorageException;
 use Tests\Support\MemoryProvider;
 

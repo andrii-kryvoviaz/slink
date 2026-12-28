@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Slink\Image\Infrastructure\ChunkedUpload;
+namespace Slink\Media\Infrastructure\ChunkedUpload;
 
 use Slink\Shared\Domain\ValueObject\AbstractCompoundValueObject;
 

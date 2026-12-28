@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Slink\Image\Infrastructure\ChunkedUpload;
+namespace Slink\Media\Infrastructure\ChunkedUpload;
 
 final readonly class CompletionResult {
   public function __construct(
