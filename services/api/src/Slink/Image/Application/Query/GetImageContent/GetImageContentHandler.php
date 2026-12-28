@@ -13,8 +13,8 @@ use Slink\Shared\Application\Http\CachePolicy;
 use Slink\Shared\Application\Http\Item;
 use Slink\Shared\Application\Query\QueryHandlerInterface;
 use Slink\Shared\Application\Security\Viewer;
+use Slink\Shared\Domain\Exception\NotFoundException;
 use Slink\Shared\Domain\Service\UrlSignatureInterface;
-use Slink\Shared\Infrastructure\Exception\NotFoundException;
 use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 
 final readonly class GetImageContentHandler implements QueryHandlerInterface {

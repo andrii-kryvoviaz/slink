@@ -12,7 +12,7 @@ use Slink\Image\Domain\Event\ImageTagsWereReassigned;
 use Slink\Image\Domain\Event\ImageWasUntagged;
 use Slink\Image\Domain\Repository\ImageRepositoryInterface;
 use Slink\Image\Infrastructure\ReadModel\View\ImageView;
-use Slink\Shared\Infrastructure\Exception\NotFoundException;
+use Slink\Shared\Domain\Exception\NotFoundException;
 use Slink\Shared\Infrastructure\Persistence\ReadModel\AbstractProjection;
 use Slink\Tag\Domain\Event\TagWasCreated;
 use Slink\Tag\Domain\Event\TagWasDeleted;

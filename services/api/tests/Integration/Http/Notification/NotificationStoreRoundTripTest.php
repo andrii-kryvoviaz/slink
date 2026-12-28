@@ -9,8 +9,8 @@ use PHPUnit\Framework\Attributes\Test;
 use Slink\Notification\Domain\Enum\NotificationType;
 use Slink\Notification\Domain\Notification;
 use Slink\Notification\Domain\Repository\NotificationStoreRepositoryInterface;
+use Slink\Shared\Domain\Exception\NotFoundException;
 use Slink\Shared\Domain\ValueObject\ID;
-use Slink\Shared\Infrastructure\Exception\NotFoundException;
 use Tests\Integration\Http\Store\ViewBackedStoreRoundTripTestCase;
 
 /**

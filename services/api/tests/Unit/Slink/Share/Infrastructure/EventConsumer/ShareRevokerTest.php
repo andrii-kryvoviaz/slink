@@ -16,9 +16,9 @@ use Slink\Share\Domain\Share;
 use Slink\Share\Domain\ValueObject\ShareableReference;
 use Slink\Share\Infrastructure\EventConsumer\ShareRevoker;
 use Slink\Share\Infrastructure\ReadModel\View\ShareView;
+use Slink\Shared\Domain\Exception\NotFoundException;
 use Slink\Shared\Domain\ValueObject\Date\DateTime;
 use Slink\Shared\Domain\ValueObject\ID;
-use Slink\Shared\Infrastructure\Exception\NotFoundException;
 
 final class ShareRevokerTest extends TestCase {
   /** @var array<string, Share> */

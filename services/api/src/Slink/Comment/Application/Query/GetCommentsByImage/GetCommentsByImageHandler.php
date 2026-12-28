@@ -9,7 +9,7 @@ use Slink\Comment\Domain\Repository\CommentRepositoryInterface;
 use Slink\Shared\Application\Http\Collection;
 use Slink\Shared\Application\Http\Item;
 use Slink\Shared\Application\Query\QueryHandlerInterface;
-use Slink\Shared\Infrastructure\Exception\NotFoundException;
+use Slink\Shared\Domain\Exception\NotFoundException;
 use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 
 final readonly class GetCommentsByImageHandler implements QueryHandlerInterface {

@@ -8,7 +8,7 @@ use Slink\Bookmark\Application\Command\RemoveBookmark\RemoveBookmarkCommand;
 use Slink\Bookmark\Application\Query\GetBookmarkStatus\GetBookmarkStatusQuery;
 use Slink\Shared\Application\Command\CommandTrait;
 use Slink\Shared\Application\Query\QueryTrait;
-use Slink\Shared\Infrastructure\Exception\NotFoundException;
+use Slink\Shared\Domain\Exception\NotFoundException;
 use Slink\User\Infrastructure\Auth\JwtUser;
 use Symfony\Component\HttpKernel\Attribute\AsController;
 use Symfony\Component\Routing\Attribute\Route;

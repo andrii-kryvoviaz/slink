@@ -9,7 +9,7 @@ use Icewind\SMB\IFileInfo;
 use Icewind\SMB\IShare;
 use Slink\Shared\Domain\FileSystem\FileStream;
 use Slink\Shared\Domain\FileSystem\Storage\Key;
-use Slink\Shared\Infrastructure\Exception\NotFoundException as StorageNotFoundException;
+use Slink\Shared\Domain\Exception\NotFoundException as StorageNotFoundException;
 use Symfony\Component\HttpFoundation\File\File;
 
 final class SmbStore extends AbstractStore {

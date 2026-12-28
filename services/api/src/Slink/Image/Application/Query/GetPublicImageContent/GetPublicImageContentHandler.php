@@ -9,7 +9,7 @@ use Slink\Image\Domain\Repository\ImageRepositoryInterface;
 use Slink\Shared\Application\Http\CachePolicy;
 use Slink\Shared\Application\Http\Item;
 use Slink\Shared\Application\Query\QueryHandlerInterface;
-use Slink\Shared\Infrastructure\Exception\NotFoundException;
+use Slink\Shared\Domain\Exception\NotFoundException;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 final readonly class GetPublicImageContentHandler implements QueryHandlerInterface {

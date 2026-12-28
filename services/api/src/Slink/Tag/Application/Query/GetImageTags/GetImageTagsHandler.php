@@ -9,8 +9,8 @@ use Slink\Image\Domain\Repository\ImageRepositoryInterface;
 use Slink\Shared\Application\Http\Collection;
 use Slink\Shared\Application\Http\Item;
 use Slink\Shared\Application\Query\QueryHandlerInterface;
+use Slink\Shared\Domain\Exception\NotFoundException;
 use Slink\Shared\Domain\ValueObject\ID;
-use Slink\Shared\Infrastructure\Exception\NotFoundException;
 use Slink\Tag\Domain\Exception\TagAccessDeniedException;
 use Slink\Tag\Domain\Repository\TagRepositoryInterface;
 

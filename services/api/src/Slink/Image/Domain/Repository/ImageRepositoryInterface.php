@@ -9,8 +9,8 @@ use Doctrine\ORM\NonUniqueResultException;
 use Doctrine\ORM\Tools\Pagination\Paginator;
 use Slink\Image\Domain\Filter\ImageListFilter;
 use Slink\Image\Infrastructure\ReadModel\View\ImageView;
+use Slink\Shared\Domain\Exception\NotFoundException;
 use Slink\Shared\Domain\ValueObject\ID;
-use Slink\Shared\Infrastructure\Exception\NotFoundException;
 
 interface ImageRepositoryInterface extends ServiceEntityRepositoryInterface {
   public function add(ImageView $image): void;

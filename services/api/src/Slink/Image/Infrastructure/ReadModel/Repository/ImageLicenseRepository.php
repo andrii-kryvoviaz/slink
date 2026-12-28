@@ -10,8 +10,8 @@ use Ramsey\Uuid\Uuid;
 use Slink\Image\Domain\Enum\License;
 use Slink\Image\Infrastructure\ReadModel\View\ImageLicenseView;
 use Slink\Image\Infrastructure\ReadModel\View\ImageView;
+use Slink\Shared\Domain\Exception\NotFoundException;
 use Slink\Shared\Domain\ValueObject\ID;
-use Slink\Shared\Infrastructure\Exception\NotFoundException;
 use Slink\Shared\Infrastructure\Persistence\ReadModel\AbstractRepository;
 
 final class ImageLicenseRepository extends AbstractRepository {

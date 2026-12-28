@@ -12,8 +12,8 @@ use Slink\Comment\Application\Query\GetCommentsByImage\GetCommentsByImageQuery;
 use Slink\Comment\Domain\Repository\CommentRepositoryInterface;
 use Slink\Comment\Infrastructure\ReadModel\View\CommentView;
 use Slink\Shared\Application\Http\Collection;
+use Slink\Shared\Domain\Exception\NotFoundException;
 use Slink\Shared\Domain\ValueObject\Date\DateTime;
-use Slink\Shared\Infrastructure\Exception\NotFoundException;
 use Slink\User\Infrastructure\ReadModel\View\UserView;
 use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 

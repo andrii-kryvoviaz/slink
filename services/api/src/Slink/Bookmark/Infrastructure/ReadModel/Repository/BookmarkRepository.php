@@ -10,7 +10,7 @@ use Override;
 use Slink\Bookmark\Domain\Repository\BookmarkRepositoryInterface;
 use Slink\Bookmark\Domain\ValueObject\BookmarkStatus;
 use Slink\Bookmark\Infrastructure\ReadModel\View\BookmarkView;
-use Slink\Shared\Infrastructure\Exception\NotFoundException;
+use Slink\Shared\Domain\Exception\NotFoundException;
 use Slink\Shared\Infrastructure\Pagination\CursorPaginationTrait;
 use Slink\Shared\Infrastructure\Persistence\ReadModel\AbstractRepository;
 

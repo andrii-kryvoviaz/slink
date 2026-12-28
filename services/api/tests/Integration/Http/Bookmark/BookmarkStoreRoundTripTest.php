@@ -8,8 +8,8 @@ use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Slink\Bookmark\Domain\Bookmark;
 use Slink\Bookmark\Domain\Repository\BookmarkStoreRepositoryInterface;
+use Slink\Shared\Domain\Exception\NotFoundException;
 use Slink\Shared\Domain\ValueObject\ID;
-use Slink\Shared\Infrastructure\Exception\NotFoundException;
 use Tests\Integration\Http\Store\ViewBackedStoreRoundTripTestCase;
 
 /**

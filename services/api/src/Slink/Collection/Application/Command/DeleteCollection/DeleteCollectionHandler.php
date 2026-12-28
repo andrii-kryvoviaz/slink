@@ -11,8 +11,8 @@ use Slink\Collection\Domain\Repository\CollectionStoreRepositoryInterface;
 use Slink\Image\Application\Command\DeleteImage\DeleteImageCommand;
 use Slink\Shared\Application\Command\CommandBusInterface;
 use Slink\Shared\Application\Command\CommandHandlerInterface;
+use Slink\Shared\Domain\Exception\NotFoundException;
 use Slink\Shared\Domain\ValueObject\ID;
-use Slink\Shared\Infrastructure\Exception\NotFoundException;
 use Slink\Shared\Domain\Exception\ForbiddenException;
 use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 

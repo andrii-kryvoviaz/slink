@@ -13,7 +13,7 @@ use Slink\Image\Domain\Service\ImageRetrievalInterface;
 use Slink\Image\Domain\Service\ImageSanitizerInterface;
 use Slink\Image\Infrastructure\ReadModel\View\ImageView;
 use Slink\Image\Domain\ValueObject\ImageOptions;
-use Slink\Shared\Infrastructure\Exception\NotFoundException;
+use Slink\Shared\Domain\Exception\NotFoundException;
 
 final class ImageContentLoaderTest extends TestCase {
   private ImageAnalyzerInterface&Stub $imageAnalyzer;

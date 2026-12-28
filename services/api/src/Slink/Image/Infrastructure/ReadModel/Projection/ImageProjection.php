@@ -17,7 +17,7 @@ use Slink\Image\Infrastructure\ReadModel\Repository\ImageLicenseRepository;
 use Slink\Image\Infrastructure\ReadModel\View\ImageLicenseView;
 use Slink\Image\Infrastructure\ReadModel\View\ImageView;
 use Slink\Shared\Domain\Event\EventWithEntityManager;
-use Slink\Shared\Infrastructure\Exception\NotFoundException;
+use Slink\Shared\Domain\Exception\NotFoundException;
 use Slink\Shared\Infrastructure\Persistence\ReadModel\AbstractProjection;
 use Ramsey\Uuid\Uuid;
 use Slink\User\Domain\Event\UserLicenseWasSynced;

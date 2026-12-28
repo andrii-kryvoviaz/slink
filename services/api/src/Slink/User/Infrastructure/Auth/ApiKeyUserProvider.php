@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Slink\User\Infrastructure\Auth;
 
+use Slink\Shared\Domain\Exception\NotFoundException;
 use Slink\Shared\Domain\ValueObject\ID;
-use Slink\Shared\Infrastructure\Exception\NotFoundException;
 use Slink\User\Domain\Enum\UserStatus;
 use Slink\User\Domain\Repository\ApiKeyRepositoryInterface;
 use Slink\User\Domain\Repository\UserRepositoryInterface;

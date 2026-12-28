@@ -14,10 +14,10 @@ use Slink\Shared\Domain\Archive\ArchiveFile;
 use Slink\Shared\Domain\Archive\ArchiveFormat;
 use Slink\Shared\Domain\Archive\ArchivePackageInterface;
 use Slink\Shared\Domain\Archive\ArchivePackerInterface;
+use Slink\Shared\Domain\Exception\NotFoundException;
 use Slink\Shared\Domain\FileSystem\FileStream;
 use Slink\Shared\Domain\FileSystem\Storage\StorageInterface;
 use Slink\Shared\Domain\FileSystem\Storage\StoreInterface;
-use Slink\Shared\Infrastructure\Exception\NotFoundException;
 
 final class CollectionArchiveWriterTest extends TestCase {
   #[Test]

@@ -7,7 +7,7 @@ namespace Slink\User\Application\Query\User\FindByEmail;
 use Doctrine\ORM\NonUniqueResultException;
 use Slink\Shared\Application\Http\Item;
 use Slink\Shared\Application\Query\QueryHandlerInterface;
-use Slink\Shared\Infrastructure\Exception\NotFoundException;
+use Slink\Shared\Domain\Exception\NotFoundException;
 use Slink\User\Domain\Repository\UserRepositoryInterface;
 use Slink\User\Domain\ValueObject\Email;
 use Slink\User\Infrastructure\ReadModel\View\UserView;

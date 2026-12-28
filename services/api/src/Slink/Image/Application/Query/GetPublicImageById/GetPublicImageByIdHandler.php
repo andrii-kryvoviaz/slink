@@ -9,7 +9,7 @@ use Slink\Image\Infrastructure\Resource\ImageResourceContext;
 use Slink\Image\Infrastructure\Resource\ImageResourceProcessor;
 use Slink\Shared\Application\Http\Item;
 use Slink\Shared\Application\Query\QueryHandlerInterface;
-use Slink\Shared\Infrastructure\Exception\NotFoundException;
+use Slink\Shared\Domain\Exception\NotFoundException;
 
 final readonly class GetPublicImageByIdHandler implements QueryHandlerInterface {
   public function __construct(

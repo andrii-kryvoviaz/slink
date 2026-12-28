@@ -9,8 +9,8 @@ use Slink\Share\Domain\Exception\InvalidSharePasswordException;
 use Slink\Share\Domain\Repository\ShareStoreRepositoryInterface;
 use Slink\Share\Infrastructure\Security\ShareUnlockCookieSigner;
 use Slink\Shared\Application\Command\CommandHandlerInterface;
+use Slink\Shared\Domain\Exception\NotFoundException;
 use Slink\Shared\Domain\ValueObject\ID;
-use Slink\Shared\Infrastructure\Exception\NotFoundException;
 use Symfony\Component\HttpFoundation\Cookie;
 use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 

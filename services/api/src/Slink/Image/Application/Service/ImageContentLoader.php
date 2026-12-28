@@ -11,7 +11,7 @@ use Slink\Image\Domain\Service\ImageSanitizerInterface;
 use Slink\Image\Domain\ValueObject\ImageContent;
 use Slink\Image\Infrastructure\ReadModel\View\ImageView;
 use Slink\Image\Domain\ValueObject\ImageOptions;
-use Slink\Shared\Infrastructure\Exception\NotFoundException;
+use Slink\Shared\Domain\Exception\NotFoundException;
 
 readonly class ImageContentLoader {
   public function __construct(

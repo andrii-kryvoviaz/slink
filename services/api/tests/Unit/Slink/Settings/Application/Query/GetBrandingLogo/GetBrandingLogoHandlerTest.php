@@ -10,11 +10,10 @@ use Slink\Settings\Application\Query\GetBrandingLogo\GetBrandingLogoHandler;
 use Slink\Settings\Application\Query\GetBrandingLogo\GetBrandingLogoQuery;
 use Slink\Settings\Domain\Enum\BrandingLogoFormat;
 use Slink\Shared\Application\Http\CachePolicy;
-use Slink\Shared\Domain\Exception\NotFoundException as DomainNotFoundException;
+use Slink\Shared\Domain\Exception\NotFoundException;
 use Slink\Shared\Domain\FileSystem\Storage\Key;
 use Slink\Shared\Domain\FileSystem\Storage\StorageInterface;
 use Slink\Shared\Domain\FileSystem\Storage\StoreInterface;
-use Slink\Shared\Infrastructure\Exception\NotFoundException;
 
 final class GetBrandingLogoHandlerTest extends TestCase {
   #[Test]
@@ -54,7 +53,7 @@ final class GetBrandingLogoHandlerTest extends TestCase {
       ->method('read')
       ->willReturnCallback(function (Key $key): string {
         if ($key == BrandingLogoFormat::Svg->key()) {
-          throw new DomainNotFoundException();
+          throw new NotFoundException();
         }
 
         return 'png-bytes';

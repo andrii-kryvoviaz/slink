@@ -9,8 +9,8 @@ use Slink\Image\Domain\Event\ImageWasDeleted;
 use Slink\Share\Domain\Enum\ShareableType;
 use Slink\Share\Domain\Repository\ShareRepositoryInterface;
 use Slink\Share\Domain\Repository\ShareStoreRepositoryInterface;
+use Slink\Shared\Domain\Exception\NotFoundException;
 use Slink\Shared\Domain\ValueObject\ID;
-use Slink\Shared\Infrastructure\Exception\NotFoundException;
 use Slink\Shared\Infrastructure\MessageBus\Event\AbstractEventConsumer;
 
 final class ShareRevoker extends AbstractEventConsumer {

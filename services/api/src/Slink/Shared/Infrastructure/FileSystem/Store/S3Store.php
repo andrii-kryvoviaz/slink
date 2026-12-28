@@ -7,9 +7,9 @@ namespace Slink\Shared\Infrastructure\FileSystem\Store;
 use Aws\S3\BatchDelete;
 use Aws\S3\S3Client;
 use GuzzleHttp\Psr7\StreamWrapper;
+use Slink\Shared\Domain\Exception\NotFoundException;
 use Slink\Shared\Domain\FileSystem\FileStream;
 use Slink\Shared\Domain\FileSystem\Storage\Key;
-use Slink\Shared\Infrastructure\Exception\NotFoundException;
 use Slink\Shared\Infrastructure\Exception\Storage\AmazonS3Exception;
 use Symfony\Component\HttpFoundation\File\File;
 

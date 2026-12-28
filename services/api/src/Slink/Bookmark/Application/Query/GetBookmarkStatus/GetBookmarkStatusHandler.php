@@ -9,7 +9,7 @@ use Slink\Image\Application\Service\ImageVisibilityResolver;
 use Slink\Image\Domain\Repository\ImageRepositoryInterface;
 use Slink\Shared\Application\Query\QueryHandlerInterface;
 use Slink\Shared\Application\Security\Viewer;
-use Slink\Shared\Infrastructure\Exception\NotFoundException;
+use Slink\Shared\Domain\Exception\NotFoundException;
 
 final readonly class GetBookmarkStatusHandler implements QueryHandlerInterface {
   public function __construct(

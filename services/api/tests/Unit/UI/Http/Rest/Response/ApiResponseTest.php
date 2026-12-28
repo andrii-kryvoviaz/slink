@@ -8,7 +8,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Slink\Shared\Application\Http\Collection;
 use Slink\Shared\Application\Http\Item;
-use Slink\Shared\Infrastructure\Exception\NotFoundException;
+use Slink\Shared\Domain\Exception\NotFoundException;
 use Symfony\Component\HttpFoundation\Response;
 use UI\Http\Rest\Response\ApiResponse;
 

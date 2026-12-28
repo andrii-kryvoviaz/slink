@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace Slink\Shared\Infrastructure\FileSystem\Store;
 
+use Slink\Shared\Domain\Exception\NotFoundException;
 use Slink\Shared\Domain\FileSystem\FileSource;
 use Slink\Shared\Domain\FileSystem\FileStream;
 use Slink\Shared\Domain\FileSystem\Storage\Key;
-use Slink\Shared\Infrastructure\Exception\NotFoundException;
 use Slink\Shared\Infrastructure\Exception\Storage\LocalStorageException;
 use Symfony\Component\HttpFoundation\File\File;
 

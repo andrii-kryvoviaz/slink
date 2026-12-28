@@ -6,8 +6,8 @@ namespace UI\Console\Command\Demo;
 
 use Slink\Image\Infrastructure\ReadModel\View\ImageView;
 use Slink\Shared\Application\Command\CommandTrait;
+use Slink\Shared\Domain\Exception\NotFoundException;
 use Slink\Shared\Domain\ValueObject\ID;
-use Slink\Shared\Infrastructure\Exception\NotFoundException;
 use Slink\User\Application\Command\CreateUser\CreateUserCommand;
 use Slink\User\Domain\Enum\UserStatus;
 use Slink\User\Domain\Repository\UserRepositoryInterface;

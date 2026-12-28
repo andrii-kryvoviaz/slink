@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Unit\Slink\User\Infrastructure\Auth;
 
 use PHPUnit\Framework\TestCase;
-use Slink\Shared\Infrastructure\Exception\NotFoundException;
+use Slink\Shared\Domain\Exception\NotFoundException;
 use Slink\User\Domain\Enum\UserStatus;
 use Slink\User\Domain\Repository\ApiKeyRepositoryInterface;
 use Slink\User\Domain\Repository\UserRepositoryInterface;

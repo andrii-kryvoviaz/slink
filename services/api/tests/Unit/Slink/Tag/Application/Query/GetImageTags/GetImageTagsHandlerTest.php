@@ -11,7 +11,7 @@ use Slink\Image\Domain\Repository\ImageRepositoryInterface;
 use Slink\Image\Infrastructure\ReadModel\View\ImageView;
 use Slink\Shared\Application\Http\Collection;
 use Slink\Shared\Application\Http\Item;
-use Slink\Shared\Infrastructure\Exception\NotFoundException;
+use Slink\Shared\Domain\Exception\NotFoundException;
 use Slink\Tag\Application\Query\GetImageTags\GetImageTagsHandler;
 use Slink\Tag\Application\Query\GetImageTags\GetImageTagsQuery;
 use Slink\Tag\Domain\Exception\TagAccessDeniedException;

@@ -13,8 +13,8 @@ use Slink\Image\Application\Command\BatchDeleteImages\BatchDeleteImagesResult;
 use Slink\Image\Domain\Image;
 use Slink\Image\Domain\Repository\ImageStoreRepositoryInterface;
 use Slink\Shared\Domain\Exception\ForbiddenException;
+use Slink\Shared\Domain\Exception\NotFoundException;
 use Slink\Shared\Domain\ValueObject\ID;
-use Slink\Shared\Infrastructure\Exception\NotFoundException;
 
 final class BatchDeleteImagesHandlerTest extends TestCase {
   private const USER_ID = '123e4567-e89b-12d3-a456-426614174000';

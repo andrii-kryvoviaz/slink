@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Slink\User\Application\Command\ResetPassword;
 
 use Slink\Shared\Application\Command\CommandHandlerInterface;
-use Slink\Shared\Infrastructure\Exception\NotFoundException;
+use Slink\Shared\Domain\Exception\NotFoundException;
 use Slink\User\Domain\Repository\UserStoreRepositoryInterface;
 use Slink\User\Domain\ValueObject\Auth\HashedPassword;
 use Slink\User\Domain\ValueObject\Email;

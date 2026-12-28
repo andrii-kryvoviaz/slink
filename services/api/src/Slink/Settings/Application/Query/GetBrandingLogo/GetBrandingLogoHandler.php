@@ -8,9 +8,8 @@ use Slink\Settings\Domain\Enum\BrandingLogoFormat;
 use Slink\Shared\Application\Http\CachePolicy;
 use Slink\Shared\Application\Http\Item;
 use Slink\Shared\Application\Query\QueryHandlerInterface;
-use Slink\Shared\Domain\Exception\NotFoundException as DomainNotFoundException;
+use Slink\Shared\Domain\Exception\NotFoundException;
 use Slink\Shared\Domain\FileSystem\Storage\StorageInterface;
-use Slink\Shared\Infrastructure\Exception\NotFoundException;
 
 final readonly class GetBrandingLogoHandler implements QueryHandlerInterface {
   public function __construct(
@@ -35,7 +34,7 @@ final readonly class GetBrandingLogoHandler implements QueryHandlerInterface {
   private function readContent(BrandingLogoFormat $format): ?string {
     try {
       return $this->storage->images()->read($format->key());
-    } catch (DomainNotFoundException) {
+    } catch (NotFoundException) {
       return null;
     }
   }
