@@ -10,6 +10,4 @@ use Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag;
 #[AutoconfigureTag]
 interface StorageUsageProviderInterface {
   public function getUsage(): StorageUsage;
-  
-  public static function getAlias(): string;
 }

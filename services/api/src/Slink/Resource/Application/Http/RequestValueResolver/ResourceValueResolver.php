@@ -6,19 +6,16 @@ namespace Slink\Resource\Application\Http\RequestValueResolver;
 
 use Slink\Resource\Application\Guard\Capability;
 use Slink\Resource\Domain\Enum\ResourceType;
+use Slink\Resource\Domain\Enum\Segment;
 use Slink\Resource\Domain\HasResource;
 use Slink\Resource\Infrastructure\Service\ResourceAdapterLocator;
+use Slink\Shared\Domain\Exception\NotFoundException;
 use Slink\Shared\Domain\ValueObject\ID;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Controller\ValueResolverInterface;
 use Symfony\Component\HttpKernel\ControllerMetadata\ArgumentMetadata;
 
 final readonly class ResourceValueResolver implements ValueResolverInterface {
-  private const array pathTypes = [
-    'media' => ResourceType::MEDIA,
-    'collections' => [ResourceType::Collection],
-  ];
-
   public function __construct(
     private Capability $capability,
     private ResourceAdapterLocator $adapters,
@@ -35,9 +32,14 @@ final readonly class ResourceValueResolver implements ValueResolverInterface {
       return [];
     }
 
+    $segment = Segment::tryFrom($request->attributes->getString('type'));
+
+    if ($segment === null) {
+      throw new NotFoundException();
+    }
+
     $id = $request->attributes->getString('id');
-    $pathTypes = self::pathTypes[$request->attributes->getString('type')] ?? [];
-    $resource = $this->capability->ensure($id, $capability, $pathTypes);
+    $resource = $this->capability->ensure($id, $capability, ResourceType::under($segment));
 
     return [$this->adapters->get($resource->getType())->load(ID::fromString($id))];
   }

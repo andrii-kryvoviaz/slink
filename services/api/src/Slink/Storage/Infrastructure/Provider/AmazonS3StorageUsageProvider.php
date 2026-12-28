@@ -10,7 +10,9 @@ use Slink\Shared\Domain\Enum\StorageProvider;
 use Slink\Storage\Domain\Exception\StorageUsageMetricsDisabledException;
 use Slink\Storage\Domain\Service\StorageUsageProviderInterface;
 use Slink\Storage\Domain\ValueObject\StorageUsage;
+use Symfony\Component\DependencyInjection\Attribute\AsTaggedItem;
 
+#[AsTaggedItem(StorageProvider::AmazonS3->value)]
 final readonly class AmazonS3StorageUsageProvider implements StorageUsageProviderInterface {
   public function __construct(
     private ConfigurationProviderInterface $configurationProvider
@@ -25,9 +27,5 @@ final readonly class AmazonS3StorageUsageProvider implements StorageUsageProvide
     }
     
     throw new StorageUsageMetricsDisabledException('S3 usage calculation disabled to avoid high API costs. Consider using CloudWatch metrics for accurate usage data.');
-  }
-  
-  public static function getAlias(): string {
-    return StorageProvider::AmazonS3->value;
   }
 }

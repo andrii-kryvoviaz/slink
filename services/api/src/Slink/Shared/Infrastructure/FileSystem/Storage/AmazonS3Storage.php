@@ -11,7 +11,9 @@ use Slink\Shared\Domain\Enum\StorageProvider;
 use Slink\Shared\Domain\FileSystem\Storage\Area;
 use Slink\Shared\Domain\FileSystem\Storage\StoreInterface;
 use Slink\Shared\Infrastructure\FileSystem\Store\S3Store;
+use Symfony\Component\DependencyInjection\Attribute\AsTaggedItem;
 
+#[AsTaggedItem(StorageProvider::AmazonS3->value)]
 final class AmazonS3Storage extends AbstractStorage {
   private S3Client $client;
   private AmazonS3StorageSettings $settings;
@@ -23,10 +25,6 @@ final class AmazonS3Storage extends AbstractStorage {
 
   public function store(Area $area): StoreInterface {
     return new S3Store($this->client, $this->settings->getBucket(), $this->prefix($area));
-  }
-
-  public static function getAlias(): string {
-    return StorageProvider::AmazonS3->value;
   }
 
   private function prefix(Area $area): string {

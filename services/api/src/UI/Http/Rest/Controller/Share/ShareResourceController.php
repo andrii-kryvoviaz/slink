@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace UI\Http\Rest\Controller\Share;
 
 use Slink\Media\Domain\Media;
+use Slink\Resource\Domain\Enum\Segment;
 use Slink\Resource\Domain\Shareable;
 use Slink\Share\Application\Command\CreateShare\CreateShareCommand;
 use Slink\Share\Application\Command\CreateShare\CreateShareResult;
@@ -17,13 +18,14 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Attribute\AsController;
 use Symfony\Component\HttpKernel\Attribute\MapQueryString;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Routing\Requirement\EnumRequirement;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
 use UI\Http\Rest\Controller\Image\ShareImageRequest;
 use UI\Http\Rest\Response\ApiResponse;
 
 #[AsController]
-#[Route(path: '/{type}/{id}/shares', name: 'create_resource_share', methods: ['POST'], requirements: ['type' => 'media|collections'])]
+#[Route(path: '/{type}/{id}/shares', name: 'create_resource_share', methods: ['POST'], requirements: ['type' => new EnumRequirement(Segment::class)])]
 #[IsGranted('IS_AUTHENTICATED_FULLY')]
 final readonly class ShareResourceController {
   use CommandTrait;

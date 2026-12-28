@@ -6,18 +6,20 @@ namespace UI\Http\Rest\Controller\Bookmark;
 
 use Slink\Bookmark\Application\Query\GetBookmarkers\GetBookmarkersQuery;
 use Slink\Resource\Domain\Bookmarkable;
+use Slink\Resource\Domain\Enum\Segment;
 use Slink\Shared\Application\Query\QueryTrait;
 use Slink\User\Infrastructure\Auth\JwtUser;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Attribute\AsController;
 use Symfony\Component\HttpKernel\Attribute\MapQueryString;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Routing\Requirement\EnumRequirement;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 use UI\Http\Rest\Response\ApiResponse;
 
 #[AsController]
-#[Route(path: '/{type}/{id}/bookmarkers', name: 'get_resource_bookmarkers', methods: ['GET'], requirements: ['type' => 'media|collections'])]
+#[Route(path: '/{type}/{id}/bookmarkers', name: 'get_resource_bookmarkers', methods: ['GET'], requirements: ['type' => new EnumRequirement(Segment::class)])]
 #[IsGranted('IS_AUTHENTICATED_FULLY')]
 final readonly class GetBookmarkersController {
   use QueryTrait;

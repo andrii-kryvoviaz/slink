@@ -8,13 +8,14 @@ use Slink\Settings\Domain\Enum\ConfigurationProvider;
 use Slink\Settings\Domain\Enum\SettingType;
 use Slink\Settings\Domain\Repository\SettingsRepositoryInterface;
 use Slink\Settings\Domain\Provider\ConfigurationProviderInterface;
-use Slink\Shared\Infrastructure\DependencyInjection\ServiceLocator\Indexable;
 use Slink\Shared\Infrastructure\Encryption\EncryptionRegistry;
+use Symfony\Component\DependencyInjection\Attribute\AsTaggedItem;
 
 /**
  * @template-implements ConfigurationProviderInterface<DatabaseProvider>
  */
-final readonly class DatabaseProvider implements ConfigurationProviderInterface, Indexable {
+#[AsTaggedItem(ConfigurationProvider::Store->value)]
+final readonly class DatabaseProvider implements ConfigurationProviderInterface {
   /**
    * @param SettingsRepositoryInterface $settingsRepository
    */
@@ -98,12 +99,5 @@ final readonly class DatabaseProvider implements ConfigurationProviderInterface,
    */
   private function parseKey(string $key): array {
     return explode('.', $key);
-  }
-  
-  /**
-   * @return string
-   */
-  public static function getIndexName(): string {
-    return (ConfigurationProvider::Store)->value;
   }
 }

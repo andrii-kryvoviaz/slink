@@ -7,13 +7,14 @@ namespace Slink\Settings\Infrastructure\Provider;
 use Slink\Settings\Domain\Enum\ConfigurationProvider;
 use Slink\Settings\Domain\Enum\SettingCategory;
 use Slink\Settings\Domain\Provider\ConfigurationProviderInterface;
-use Slink\Shared\Infrastructure\DependencyInjection\ServiceLocator\Indexable;
+use Symfony\Component\DependencyInjection\Attribute\AsTaggedItem;
 use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
 
 /**
  * @template-implements ConfigurationProviderInterface<ParameterBagProvider>
  */
-final readonly class ParameterBagProvider implements ConfigurationProviderInterface, Indexable {
+#[AsTaggedItem(ConfigurationProvider::Default->value)]
+final readonly class ParameterBagProvider implements ConfigurationProviderInterface {
   
   public function __construct(
     private ParameterBagInterface $parameterBag
@@ -72,12 +73,5 @@ final readonly class ParameterBagProvider implements ConfigurationProviderInterf
     }
 
     return $settings;
-  }
-  
-  /**
-   * @return string
-   */
-  public static function getIndexName(): string {
-    return (ConfigurationProvider::Default)->value;
   }
 }

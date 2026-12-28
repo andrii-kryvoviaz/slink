@@ -13,7 +13,9 @@ use Slink\Shared\Domain\Enum\StorageProvider;
 use Slink\Shared\Domain\FileSystem\Storage\Area;
 use Slink\Shared\Domain\FileSystem\Storage\StoreInterface;
 use Slink\Shared\Infrastructure\FileSystem\Store\SmbStore;
+use Symfony\Component\DependencyInjection\Attribute\AsTaggedItem;
 
+#[AsTaggedItem(StorageProvider::SmbShare->value)]
 final class SmbStorage extends AbstractStorage {
   private IShare $share;
   
@@ -47,9 +49,5 @@ final class SmbStorage extends AbstractStorage {
   
   public function store(Area $area): StoreInterface {
     return new SmbStore($this->share, $this->directory($area));
-  }
-
-  public static function getAlias(): string {
-    return StorageProvider::SmbShare->value;
   }
 }

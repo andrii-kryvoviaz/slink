@@ -7,18 +7,20 @@ namespace UI\Http\Rest\Controller\Bookmark;
 use Slink\Bookmark\Application\Command\RemoveBookmark\RemoveBookmarkCommand;
 use Slink\Bookmark\Application\Query\GetBookmarkStatus\GetBookmarkStatusQuery;
 use Slink\Resource\Domain\Bookmarkable;
+use Slink\Resource\Domain\Enum\Segment;
 use Slink\Shared\Application\Command\CommandTrait;
 use Slink\Shared\Application\Query\QueryTrait;
 use Slink\Shared\Domain\Exception\NotFoundException;
 use Slink\User\Infrastructure\Auth\JwtUser;
 use Symfony\Component\HttpKernel\Attribute\AsController;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Routing\Requirement\EnumRequirement;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 use UI\Http\Rest\Response\ApiResponse;
 
 #[AsController]
-#[Route(path: '/{type}/{id}/bookmark', name: 'remove_resource_bookmark', methods: ['DELETE'], requirements: ['type' => 'media|collections'])]
+#[Route(path: '/{type}/{id}/bookmark', name: 'remove_resource_bookmark', methods: ['DELETE'], requirements: ['type' => new EnumRequirement(Segment::class)])]
 #[IsGranted('IS_AUTHENTICATED_FULLY')]
 final readonly class RemoveBookmarkController {
   use CommandTrait;

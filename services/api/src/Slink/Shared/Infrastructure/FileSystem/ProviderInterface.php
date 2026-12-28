@@ -11,6 +11,4 @@ use Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag;
 #[AutoconfigureTag(ProviderInterface::class)]
 interface ProviderInterface {
   public function store(Area $area): StoreInterface;
-
-  public static function getAlias(): string;
 }

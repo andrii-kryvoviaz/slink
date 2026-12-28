@@ -13,7 +13,9 @@ use Slink\Shared\Domain\Enum\StorageProvider;
 use Slink\Storage\Domain\Exception\SmbConfigurationIncompleteException;
 use Slink\Storage\Domain\Service\StorageUsageProviderInterface;
 use Slink\Storage\Domain\ValueObject\StorageUsage;
+use Symfony\Component\DependencyInjection\Attribute\AsTaggedItem;
 
+#[AsTaggedItem(StorageProvider::SmbShare->value)]
 final readonly class SmbStorageUsageProvider implements StorageUsageProviderInterface {
   public function __construct(
     private ConfigurationProviderInterface $configurationProvider,
@@ -63,9 +65,6 @@ final readonly class SmbStorageUsageProvider implements StorageUsageProviderInte
     } catch (ConnectException $e) {
       throw new SmbConfigurationIncompleteException('SMB connection failed: ' . $e->getMessage());
     }
-  }
-  public static function getAlias(): string {
-    return StorageProvider::SmbShare->value;
   }
   
   private function directoryExists(IShare $share, string $path): bool {
