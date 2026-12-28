@@ -16,6 +16,8 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Slink\Settings\Domain\Provider\ConfigurationProviderInterface;
 use Slink\Shared\Domain\Enum\StorageProvider;
+use Slink\Shared\Infrastructure\Encryption\EncryptionRegistry;
+use Slink\Shared\Infrastructure\Encryption\EncryptionService;
 use Slink\Storage\Domain\ValueObject\StorageUsage;
 use Slink\Storage\Infrastructure\Provider\SmbStorageUsageProvider;
 
@@ -111,8 +113,15 @@ final class SmbStorageUsageProviderContractTest extends TestCase {
   }
 
   private function usageProvider(string $slinkPath): SmbStorageUsageProvider {
+    EncryptionRegistry::setService(new EncryptionService('storage-integration-test-secret'));
+
+    $config = self::smbConfig();
+
     return new SmbStorageUsageProvider(self::createConfigurationProvider([
-      'storage.adapter.smb' => self::smbConfig(),
+      'storage.adapter.smb.host' => $config['host'],
+      'storage.adapter.smb.share' => $config['share'],
+      'storage.adapter.smb.username' => $config['username'],
+      'storage.adapter.smb.password' => $config['password'],
       'storage.adapter.path' => $slinkPath,
     ]));
   }

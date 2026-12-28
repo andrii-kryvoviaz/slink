@@ -16,6 +16,8 @@ use PHPUnit\Framework\Attributes\Test;
 use Slink\Settings\Domain\Provider\ConfigurationProviderInterface;
 use Slink\Shared\Domain\FileSystem\Storage\Area;
 use Slink\Shared\Domain\FileSystem\Storage\Key;
+use Slink\Shared\Infrastructure\Encryption\EncryptionRegistry;
+use Slink\Shared\Infrastructure\Encryption\EncryptionService;
 use Slink\Shared\Infrastructure\FileSystem\Storage\AbstractStorage;
 use Slink\Shared\Infrastructure\FileSystem\Storage\SmbStorage;
 use Symfony\Component\HttpFoundation\File\File;
@@ -116,14 +118,14 @@ final class SmbStorageContractTest extends StorageContractTestCase {
   }
 
   private static function smbConfigurationProvider(): ConfigurationProviderInterface {
+    EncryptionRegistry::setService(new EncryptionService('storage-integration-test-secret'));
+
     return self::createConfigurationProvider([
-      'storage.adapter.smb' => [
-        'host' => StorageTestEnvironment::smbHost(),
-        'share' => StorageTestEnvironment::smbShare(),
-        'username' => StorageTestEnvironment::smbUsername(),
-        'password' => StorageTestEnvironment::smbPassword(),
-        'workgroup' => StorageTestEnvironment::smbWorkgroup(),
-      ],
+      'storage.adapter.smb.host' => StorageTestEnvironment::smbHost(),
+      'storage.adapter.smb.share' => StorageTestEnvironment::smbShare(),
+      'storage.adapter.smb.username' => StorageTestEnvironment::smbUsername(),
+      'storage.adapter.smb.password' => StorageTestEnvironment::smbPassword(),
+      'storage.adapter.smb.workgroup' => StorageTestEnvironment::smbWorkgroup(),
     ]);
   }
 

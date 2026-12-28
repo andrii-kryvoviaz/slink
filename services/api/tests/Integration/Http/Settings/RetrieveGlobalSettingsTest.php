@@ -128,6 +128,50 @@ final class RetrieveGlobalSettingsTest extends HttpTestCase {
     self::assertTrue($payload['user']['localAuthEnabled'] ?? null);
   }
 
+  #[Test]
+  public function itAnswersAGroupWithItsSavedValuesAndDefaultsTogether(): void {
+    $this->seedRow('media.maxSize', '7M', SettingCategory::Media);
+    $this->seedRow('storage.adapter.smb.host', 'nas.local', SettingCategory::Storage);
+    $token = $this->bootAdmin();
+
+    $media = $this->settingsUnder('media', $token);
+    self::assertSame('7M', $media['maxSize'] ?? null);
+    self::assertSame('all', $media['allowedFormats'] ?? null);
+
+    $smb = $this->settingsUnder('storage.adapter.smb', $token);
+    self::assertSame('nas.local', $smb['host'] ?? null);
+    self::assertArrayHasKey('share', $smb);
+  }
+
+  #[Test]
+  public function itAnswersASingleKeyWithItsSavedValueOrDefault(): void {
+    $this->seedRow('media.maxSize', '7M', SettingCategory::Media);
+    $token = $this->bootAdmin();
+
+    self::assertSame(['media.maxSize' => '7M'], $this->settingsUnder('media.maxSize', $token));
+    self::assertSame(['media.allowedFormats' => 'all'], $this->settingsUnder('media.allowedFormats', $token));
+    self::assertSame(['media.unknown' => null], $this->settingsUnder('media.unknown', $token));
+  }
+
+  /**
+   * @return array<string, mixed>
+   */
+  private function settingsUnder(string $key, string $token): array {
+    self::assertSame(200, $this->apiRequest('GET', '/api/settings/global?key=' . $key, $token));
+
+    return $this->responsePayload();
+  }
+
+  private function seedRow(string $key, string $value, SettingCategory $category): void {
+    /** @var SettingsRepositoryInterface $repository */
+    $repository = static::getContainer()->get(SettingsRepositoryInterface::class);
+    $repository->set($key, $value, $category);
+
+    /** @var EntityManagerInterface $entityManager */
+    $entityManager = static::getContainer()->get(EntityManagerInterface::class);
+    $entityManager->flush();
+  }
+
   private function seedLegacyStorageSettings(): void {
     /** @var SettingsRepositoryInterface $repository */
     $repository = static::getContainer()->get(SettingsRepositoryInterface::class);

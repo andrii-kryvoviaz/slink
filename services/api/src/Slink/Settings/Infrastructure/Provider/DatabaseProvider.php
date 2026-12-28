@@ -47,18 +47,13 @@ final readonly class DatabaseProvider implements ConfigurationProviderInterface 
    */
   #[\Override]
   public function get(string $key): mixed {
-    $keyParts = $this->parseKey($key);
-    $entries = $this->all();
+    $setting = $this->settingsRepository->get($key);
     
-    foreach ($keyParts as $keyPart) {
-      if (!array_key_exists($keyPart, $entries)) {
-        return null;
-      }
-      
-      $entries = $entries[$keyPart];
+    if ($setting === null) {
+      return null;
     }
     
-    return $entries;
+    return $this->convertValueType($setting->value, $setting->type->value);
   }
   
   /**

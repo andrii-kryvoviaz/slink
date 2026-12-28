@@ -30,7 +30,7 @@ final readonly class RetrieveApplicationSettingsHandler implements QueryHandlerI
       ];
     }
 
-    $settingsValue = $this->settingsService->get($settingsKey);
+    $settingsValue = $this->find($settingsKey);
 
     if (is_array($settingsValue)) {
       return $settingsValue;
@@ -39,6 +39,20 @@ final readonly class RetrieveApplicationSettingsHandler implements QueryHandlerI
     return [
       $settingsKey => $settingsValue,
     ];
+  }
+
+  private function find(string $key): mixed {
+    $value = $this->settingsService->all();
+
+    foreach (explode('.', $key) as $part) {
+      if (!is_array($value) || !isset($value[$part])) {
+        return $this->settingsService->get($key);
+      }
+
+      $value = $value[$part];
+    }
+
+    return $value;
   }
 
   /**

@@ -9,6 +9,7 @@ use Icewind\SMB\Exception\DependencyException;
 use Icewind\SMB\IShare;
 use Icewind\SMB\ServerFactory;
 use Slink\Settings\Domain\Provider\ConfigurationProviderInterface;
+use Slink\Settings\Domain\ValueObject\Storage\SmbStorageSettings;
 use Slink\Shared\Domain\Enum\StorageProvider;
 use Slink\Shared\Domain\FileSystem\Storage\Area;
 use Slink\Shared\Domain\FileSystem\Storage\StoreInterface;
@@ -26,25 +27,16 @@ final class SmbStorage extends AbstractStorage {
    */
   #[\Override]
   function init(ConfigurationProviderInterface $configurationProvider): void {
-    $config = $configurationProvider->get('storage.adapter.smb');
-    
-    [
-      'host' => $host,
-      'share' => $share,
-      'username' => $username,
-      'password' => $password
-    ] = $config;
-    
-    $workgroup = $config['workgroup'] ?? 'workgroup';
+    $settings = SmbStorageSettings::fromConfig($configurationProvider);
     
     $basicAuth = new BasicAuth(
-      username: $username,
-      workgroup: $workgroup,
-      password: $password,
+      username: $settings->getUsername(),
+      workgroup: $settings->getWorkgroup(),
+      password: $settings->getPassword(),
     );
     
-    $smbClientServer = new ServerFactory()->createServer($host, $basicAuth);
-    $this->share = $smbClientServer->getShare($share);
+    $smbClientServer = new ServerFactory()->createServer($settings->getHost(), $basicAuth);
+    $this->share = $smbClientServer->getShare($settings->getShare());
   }
   
   public function store(Area $area): StoreInterface {

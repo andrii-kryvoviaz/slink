@@ -11,6 +11,7 @@ use Slink\Media\Infrastructure\ChunkedUpload\UploadToken;
 use Slink\Media\Infrastructure\ChunkedUpload\UploadTokenCodec;
 use Slink\Settings\Domain\Provider\ConfigurationProviderInterface;
 use Slink\Shared\Domain\ValueObject\Size;
+use Symfony\Bridge\Doctrine\Middleware\Debug\DebugDataHolder;
 use Tests\Integration\Http\HttpTestCase;
 
 #[Group('sc-1227')]
@@ -198,6 +199,30 @@ final class ChunkedUploadTest extends HttpTestCase {
     self::assertArrayHasKey('chunkSize', $data);
     self::assertIsString($data['token']);
     self::assertGreaterThan(0, $data['chunkSize']);
+  }
+
+  #[Test]
+  public function itStartsWithoutReadingTheWholeSettingsTable(): void {
+    $this->authToken = $this->actor('owner');
+
+    /** @var DebugDataHolder $holder */
+    $holder = static::getContainer()->get('doctrine.debug_data_holder');
+    $holder->reset();
+
+    [$status] = $this->init([
+      'fileName' => 'sample.png',
+      'totalSize' => 4096,
+      'mimeType' => 'image/png',
+    ]);
+
+    /** @var array<int, array{sql: string}> $queries */
+    $queries = $holder->getData()['read_model'] ?? [];
+    $reads = \array_filter(\array_column($queries, 'sql'), static fn (string $sql): bool => \str_contains($sql, 'FROM "settings"'));
+    $whole = \array_filter($reads, static fn (string $sql): bool => !\str_contains($sql, 'WHERE'));
+
+    self::assertSame(201, $status);
+    self::assertNotSame([], $reads);
+    self::assertSame([], $whole);
   }
 
   #[Test]

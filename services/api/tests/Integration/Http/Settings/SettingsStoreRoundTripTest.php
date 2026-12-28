@@ -214,6 +214,19 @@ final class SettingsStoreRoundTripTest extends HttpTestCase {
   }
 
   #[Test]
+  public function aNewKeySetTwiceBeforeTheFlushKeepsItsLastValue(): void {
+    /** @var SettingsRepositoryInterface $repository */
+    $repository = static::getContainer()->get(SettingsRepositoryInterface::class);
+
+    $repository->set('media.maxSize', '7M', SettingCategory::Media);
+    $repository->set('media.maxSize', '9M', SettingCategory::Media);
+    $this->entityManager()->flush();
+
+    self::assertSame('9M', $this->rawRow('media.maxSize'));
+    self::assertSame(1, $this->settingsRowCount());
+  }
+
+  #[Test]
   public function aCategoryWithoutRowsStaysEmptyBesideASavedOne(): void {
     $this->saveSettings('share', ['enableUrlShortening' => true, 'shortUrlLength' => 12]);
 

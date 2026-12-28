@@ -20,7 +20,7 @@ final class SettingsRepository extends AbstractRepository implements SettingsRep
    */
   #[\Override]
   public function set(string $key, mixed $value, SettingCategory $category): void {
-    $setting = $this->findOneBy(['key' => $key]);
+    $setting = $this->find($key);
     
     $valueTypeEnum = SettingType::from(strtolower(gettype($value)));
     $stringValue = match ($valueTypeEnum) {
@@ -57,17 +57,8 @@ final class SettingsRepository extends AbstractRepository implements SettingsRep
    */
   #[\Override]
   public function get(string $key): ?SettingsView {
-    $setting =  $this->findOneBy(['key' => $key]);
-    
-    if (!$setting) {
-      return null;
-    }
-    
-    if (!$setting instanceof SettingsView) {
-      throw new \RuntimeException('Setting not found');
-    }
-    
-    return $setting;
+    /** @var SettingsView|null */
+    return $this->find($key);
   }
   
   /**
