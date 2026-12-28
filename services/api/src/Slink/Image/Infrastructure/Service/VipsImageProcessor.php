@@ -49,12 +49,12 @@ final class VipsImageProcessor implements ImageProcessorInterface, ImageFileProc
       $probe = $vipsSource->load();
       $pages = $this->getImagePages($probe);
       $resolvedFormat = $format ?? $this->formatAdapter->detectFormatFromLoader($probe->get('vips-loader'));
-      $animated = $pages > 1 && $this->formatAdapter->hasSpecializedAnimatedWriter($resolvedFormat);
+      $animation = $this->formatAdapter->animation($resolvedFormat, $quality);
 
-      if ($animated) {
+      if ($pages > 1 && $animation !== null) {
         $image = $vipsSource->load(['access' => 'sequential', 'n' => -1]);
 
-        return $this->processAnimated($image, $operations, $resolvedFormat, $pages, $quality);
+        return $this->processAnimated($image, $operations, $resolvedFormat, $pages, $animation);
       }
 
       $context = VipsContext::forSource($vipsSource);
@@ -81,13 +81,14 @@ final class VipsImageProcessor implements ImageProcessorInterface, ImageFileProc
 
   /**
    * @param ImageOperation[] $operations
+   * @param array<string, mixed> $animation
    */
   private function processAnimated(
     VipsImage     $animated,
     array         $operations,
     ImageFormat $format,
     int           $pages,
-    ?int          $quality
+    array         $animation
   ): string {
     $delays = $this->getAnimatedDelays($animated, $pages);
     $frames = $this->extractAnimatedFrames(
@@ -102,7 +103,7 @@ final class VipsImageProcessor implements ImageProcessorInterface, ImageFileProc
     );
     $combined = $this->combineAnimatedFrames($frames, $delays);
 
-    return $this->formatAdapter->writeAnimatedToBuffer($combined, $format, $quality);
+    return $this->formatAdapter->writeToBuffer($combined, $format, $animation);
   }
 
   /**
@@ -145,9 +146,10 @@ final class VipsImageProcessor implements ImageProcessorInterface, ImageFileProc
     try {
       $source = VipsImage::newFromFile($sourcePath, ['access' => 'sequential']);
       $pages = $this->getImagePages($source);
+      $animation = $this->formatAdapter->animation($format, $quality);
 
-      if ($pages > 1 && $this->formatAdapter->hasSpecializedAnimatedWriter($format)) {
-        file_put_contents($targetPath, $this->convertAnimatedFormat($sourcePath, $format, $pages, $quality, $strip));
+      if ($pages > 1 && $animation !== null) {
+        file_put_contents($targetPath, $this->convertAnimatedFormat($sourcePath, $format, $pages, $animation, $strip));
 
         return;
       }
@@ -166,7 +168,10 @@ final class VipsImageProcessor implements ImageProcessorInterface, ImageFileProc
     }
   }
 
-  private function convertAnimatedFormat(string $sourcePath, ImageFormat $format, int $pages, ?int $quality, bool $strip): string {
+  /**
+   * @param array<string, mixed> $animation
+   */
+  private function convertAnimatedFormat(string $sourcePath, ImageFormat $format, int $pages, array $animation, bool $strip): string {
     $animated = VipsImage::newFromFile($sourcePath, ['access' => 'sequential', 'n' => -1]);
 
     if ($strip) {
@@ -177,7 +182,7 @@ final class VipsImageProcessor implements ImageProcessorInterface, ImageFileProc
     $frames = $this->extractAnimatedFrames($animated, fn(VipsImage $frame): VipsImage => $frame, $pages);
     $combined = $this->combineAnimatedFrames($frames, $delays);
 
-    return $this->formatAdapter->writeAnimatedToBuffer($combined, $format, $quality);
+    return $this->formatAdapter->writeToBuffer($combined, $format, $animation);
   }
 
   /**
