@@ -16,8 +16,8 @@ use Tests\Integration\Http\HttpTestCase;
 #[Group('sc-1227')]
 final class RetrievePublicSettingsTest extends HttpTestCase {
   #[Test]
-  public function itExposesAllowedFormatLabelsForRestrictedMask(): void {
-    $this->seedAllowedFormats(3);
+  public function itExposesAllowedFormatLabelsForRestrictedFormats(): void {
+    $this->seedAllowedFormats('png,jpeg');
 
     $media = $this->requestPublicSettings('media');
 
@@ -26,7 +26,7 @@ final class RetrievePublicSettingsTest extends HttpTestCase {
   }
 
   #[Test]
-  public function itExposesAllFormatLabelsByDefaultWithoutLeakingTheMask(): void {
+  public function itExposesAllFormatLabelsByDefaultWithoutLeakingTheSetting(): void {
     $media = $this->requestPublicSettings('media');
 
     $expectedLabels = array_map(
@@ -87,12 +87,12 @@ final class RetrievePublicSettingsTest extends HttpTestCase {
     return $settings;
   }
 
-  private function seedAllowedFormats(int $mask): void {
+  private function seedAllowedFormats(string $formats): void {
     /** @var SettingsRepositoryInterface $repository */
     $repository = static::getContainer()->get(SettingsRepositoryInterface::class);
 
     $repository->setBulk([
-      'media.allowedFormats' => $mask,
+      'media.allowedFormats' => $formats,
     ], SettingCategory::from('media'));
 
     /** @var EntityManagerInterface $entityManager */

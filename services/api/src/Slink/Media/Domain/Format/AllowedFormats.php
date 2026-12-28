@@ -34,6 +34,10 @@ final readonly class AllowedFormats {
     return in_array($format->value, explode(',', $this->value), true);
   }
 
+  public function toString(): string {
+    return $this->value;
+  }
+
   private function references(Format $format): bool {
     $marks = Marks::of($format);
 

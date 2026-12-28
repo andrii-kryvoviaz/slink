@@ -7,11 +7,13 @@ namespace Unit\Slink\Settings\Domain\ValueObject\Media;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
-use Slink\Media\Domain\Format\ImageFormat;
 use Slink\Settings\Domain\Enum\SettingCategory;
 use Slink\Settings\Domain\Exception\InvalidAllowedFormatsException;
 use Slink\Settings\Domain\Exception\InvalidChunkSizeException;
+use Slink\Settings\Domain\Exception\InvalidImageMaxSizeException;
+use Slink\Settings\Domain\ValueObject\Media\MediaSettings;
 
 #[Group('sc-1227')]
 final class MediaSettingsTest extends TestCase {
@@ -42,6 +44,22 @@ final class MediaSettingsTest extends TestCase {
     ]);
 
     $this->assertSame('2M', $settings->getChunkSize());
+  }
+
+  #[Test]
+  #[TestWith(['1536k'])]
+  #[TestWith(['1024000k'])]
+  public function itLimitsTheMaxSizeByWhatItMeansAndNotByItsNumber(string $maxSize): void {
+    $this->assertSame($maxSize, self::media(['maxSize' => $maxSize])->getMaxSize());
+  }
+
+  #[Test]
+  #[TestWith(['1001M'])]
+  #[TestWith(['1024001k'])]
+  public function itRejectsAMaxSizeOverTheLimit(string $maxSize): void {
+    $this->expectException(InvalidImageMaxSizeException::class);
+
+    self::media(['maxSize' => $maxSize]);
   }
 
   /**
@@ -104,16 +122,13 @@ final class MediaSettingsTest extends TestCase {
   }
 
   #[Test]
-  public function itRoundTripsAllowedFormatsMaskThroughPayload(): void {
-    $mask = 3;
-
+  public function itRoundTripsAllowedFormatsThroughPayload(): void {
     $settings = self::media([
       'maxSize' => '5M',
-      'allowedFormats' => $mask,
+      'allowedFormats' => 'png,jpeg',
     ]);
 
-    $this->assertSame(['png', 'jpeg'], $settings->getAllowedFormats());
-    $this->assertSame($mask, $settings->toPayload()['allowedFormats']);
+    $this->assertSame('png,jpeg', $settings->toPayload()['allowedFormats']);
   }
 
   #[Test]
@@ -122,8 +137,7 @@ final class MediaSettingsTest extends TestCase {
       'maxSize' => '5M',
     ]);
 
-    $this->assertSame(array_column(ImageFormat::cases(), 'value'), $settings->getAllowedFormats());
-    $this->assertSame(-1, $settings->toPayload()['allowedFormats']);
+    $this->assertSame('all', $settings->toPayload()['allowedFormats']);
   }
 
   #[Test]
@@ -133,20 +147,17 @@ final class MediaSettingsTest extends TestCase {
       'allowedFormats' => -1,
     ]);
 
-    $this->assertSame(array_column(ImageFormat::cases(), 'value'), $settings->getAllowedFormats());
+    $this->assertSame('all', $settings->toPayload()['allowedFormats']);
   }
 
   #[Test]
-  public function itResolvesAllowedMimeTypesFromMask(): void {
+  public function itResolvesAllowedFormatsFromMask(): void {
     $settings = self::media([
       'maxSize' => '5M',
       'allowedFormats' => 34,
     ]);
 
-    $this->assertSame(
-      ['image/jpeg', 'image/jpg', 'image/svg+xml', 'image/svg'],
-      $settings->getAllowedMimeTypes(),
-    );
+    $this->assertSame('jpeg,svg', $settings->toPayload()['allowedFormats']);
   }
 
   #[Test]
@@ -156,7 +167,7 @@ final class MediaSettingsTest extends TestCase {
       'allowedFormats' => (1 << 30) | 1,
     ]);
 
-    $this->assertSame(['png'], $settings->getAllowedFormats());
+    $this->assertSame('png', $settings->toPayload()['allowedFormats']);
   }
 
   #[Test]
@@ -176,6 +187,61 @@ final class MediaSettingsTest extends TestCase {
     self::media([
       'maxSize' => '5M',
       'allowedFormats' => 1 << 30,
+    ]);
+  }
+
+  #[Test]
+  public function itNamesAnUnknownFormat(): void {
+    $this->expectExceptionObject(new InvalidAllowedFormatsException('Unknown format "jpge", "tif"'));
+
+    self::media([
+      'maxSize' => '5M',
+      'allowedFormats' => 'png,jpge,tif',
+    ]);
+  }
+
+  #[Test]
+  public function everyOldNumberBecomesTheNamesItAllowed(): void {
+    $names = ['png', 'jpeg', 'gif', 'webp', 'avif', 'svg', 'bmp', 'ico', 'tga', 'heic', 'tiff'];
+
+    foreach (\range(1, 2047) as $number) {
+      $expected = \array_filter($names, static fn (int $position): bool => ($number & 1 << $position) !== 0, ARRAY_FILTER_USE_KEY);
+
+      self::assertSame(\implode(',', $expected), MediaSettings::formats((string) $number)->toString());
+    }
+  }
+
+  #[Test]
+  #[TestWith(['PNG, jpeg,', 'png,jpeg'])]
+  #[TestWith(['webp,png,webp', 'png,webp'])]
+  #[TestWith(['jpg', 'jpeg'])]
+  #[TestWith(['JPG, Jpeg,png', 'png,jpeg'])]
+  #[TestWith([' ALL ', 'all'])]
+  #[TestWith([' -1', 'all'])]
+  #[TestWith([' 3 ', 'png,jpeg'])]
+  #[TestWith(['2049', 'png'])]
+  public function itForgivesHowTheFormatsAreWritten(string $value, string $expected): void {
+    self::assertSame($expected, MediaSettings::formats($value)->toString());
+  }
+
+  #[Test]
+  #[TestWith([''])]
+  #[TestWith([' , '])]
+  #[TestWith(['0'])]
+  #[TestWith(['2048'])]
+  public function itRejectsAValueThatAllowsNothing(string $value): void {
+    $this->expectExceptionObject(new InvalidAllowedFormatsException('At least one allowed format is required'));
+
+    MediaSettings::formats($value);
+  }
+
+  #[Test]
+  public function itRejectsAnEmptyListOfNames(): void {
+    $this->expectExceptionObject(new InvalidAllowedFormatsException('At least one allowed format is required'));
+
+    self::media([
+      'maxSize' => '5M',
+      'allowedFormats' => '',
     ]);
   }
 
@@ -200,7 +266,7 @@ final class MediaSettingsTest extends TestCase {
     $rules = [
       'maxSize' => '7M',
       'chunkSize' => '4M',
-      'allowedFormats' => 1,
+      'allowedFormats' => 'png',
       'allowOnlyPublicMedia' => true,
       'enableDeduplication' => false,
       'enableLicensing' => true,

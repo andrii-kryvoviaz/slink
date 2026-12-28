@@ -55,6 +55,12 @@ export class ImageSettingsPage extends BasePage {
     }).toPass({ timeout: 15000 });
   }
 
+  formatPill(name: string): Locator {
+    return this.page
+      .getByLabel('Allowed upload formats')
+      .getByRole('button', { name, exact: true });
+  }
+
   async allowOnlyPublic(enabled: boolean) {
     await this.onlyPublicSwitch.click();
     await expect(this.onlyPublicSwitch).toHaveAttribute(

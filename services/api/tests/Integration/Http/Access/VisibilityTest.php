@@ -172,7 +172,7 @@ final class VisibilityTest extends AccessTestCase {
   private function allowOnlyPublicImages(): void {
     $this->saveSettings('media', [
       'maxSize' => '15M',
-      'allowedFormats' => 1,
+      'allowedFormats' => 'png',
       'allowOnlyPublicMedia' => true,
       'enableDeduplication' => false,
     ]);

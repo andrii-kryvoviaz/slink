@@ -31,7 +31,7 @@ final class DeprecatedEnvBootTest extends HttpTestCase {
   private const array DEFAULTS = [
     'media.maxSize' => '15M',
     'media.chunkSize' => '2M',
-    'media.allowedFormats' => -1,
+    'media.allowedFormats' => 'all',
     'media.allowOnlyPublicMedia' => false,
     'media.enableDeduplication' => true,
     'media.enableLicensing' => false,
@@ -66,7 +66,7 @@ final class DeprecatedEnvBootTest extends HttpTestCase {
   #[Test]
   #[TestWith(['IMAGE_MAX_SIZE', '20M', 'media.maxSize', '20M'])]
   #[TestWith(['IMAGE_CHUNK_SIZE', '4M', 'media.chunkSize', '4M'])]
-  #[TestWith(['IMAGE_ALLOWED_FORMATS', '3', 'media.allowedFormats', 3])]
+  #[TestWith(['IMAGE_ALLOWED_FORMATS', '3', 'media.allowedFormats', 'png,jpeg'])]
   #[TestWith(['IMAGE_ALLOW_ONLY_PUBLIC_IMAGES', 'true', 'media.allowOnlyPublicMedia', true])]
   #[TestWith(['IMAGE_ENABLE_DEDUPLICATION', 'false', 'media.enableDeduplication', false])]
   #[TestWith(['IMAGE_ENABLE_LICENSING', 'true', 'media.enableLicensing', true])]
@@ -121,6 +121,69 @@ final class DeprecatedEnvBootTest extends HttpTestCase {
 
     self::assertSame('30M', $this->effective(['media.maxSize'])['media.maxSize']);
     $this->assertNoDeprecationWarning($this->bootReport());
+  }
+
+  #[Test]
+  #[TestWith(['all', 'all'])]
+  #[TestWith(['-1', 'all'])]
+  #[TestWith(['PNG, webp,', 'png,webp'])]
+  #[TestWith(['Jpg,jpeg,png', 'png,jpeg'])]
+  #[TestWith(['9', 'png,webp'])]
+  #[TestWith(['2047', 'png,jpeg,gif,webp,avif,svg,bmp,ico,tga,heic,tiff'])]
+  public function theAllowedFormatsAreAnsweredByName(string $value, string $expected): void {
+    $this->installWith(['MEDIA_ALLOWED_FORMATS' => $value]);
+
+    $token = $this->bootAdmin();
+
+    foreach (['/api/settings/global', '/api/settings?provider=default'] as $path) {
+      self::assertSame(200, $this->apiRequest('GET', $path, $token));
+      self::assertSame($expected, $this->responsePayload()['media']['allowedFormats'] ?? null, $path);
+    }
+  }
+
+  #[Test]
+  #[TestWith(['png,jpge', 'Unknown format "jpge"', false])]
+  #[TestWith(['png,jpge', 'Unknown format "jpge"', true])]
+  #[TestWith(['', 'At least one allowed format is required', false])]
+  #[TestWith(['0', 'At least one allowed format is required', false])]
+  #[TestWith(['2048', 'At least one allowed format is required', true])]
+  public function allowedFormatsThatMakeNoSenseFailLoudly(string $value, string $reason, bool $stored): void {
+    if ($stored) {
+      $this->saveSettings('media', ['maxSize' => '5M', 'allowedFormats' => 'png']);
+    }
+
+    $this->installWith(['MEDIA_ALLOWED_FORMATS' => $value]);
+    $message = \sprintf('Invalid environment variable "MEDIA_ALLOWED_FORMATS": %s', $reason);
+
+    self::assertSame([$message], $this->bootReport()->details(BootStatus::Fail));
+    self::assertSame(500, $this->apiRequest('GET', '/api/settings/public'));
+    self::assertSame($message, $this->responsePayload()['error']['message'] ?? null);
+  }
+
+  #[Test]
+  #[TestWith(['1G', '1024M'])]
+  #[TestWith(['20m', '20M'])]
+  #[TestWith(['20971520', '20M'])]
+  #[TestWith(['1536K', '1536k'])]
+  public function theSizesAreAnsweredInTheSpellingOfTheSettings(string $value, string $expected): void {
+    $this->installWith(['MEDIA_MAX_SIZE' => $value, 'MEDIA_CHUNK_SIZE' => $value]);
+
+    self::assertSame(
+      ['media.maxSize' => $expected, 'media.chunkSize' => $expected],
+      $this->effective(['media.maxSize', 'media.chunkSize']),
+    );
+  }
+
+  #[Test]
+  #[TestWith(['MEDIA_MAX_SIZE', '20 MB'])]
+  #[TestWith(['MEDIA_CHUNK_SIZE', ''])]
+  public function sizesThatMakeNoSenseFailLoudly(string $name, string $value): void {
+    $this->installWith([$name => $value]);
+    $message = \sprintf('Invalid environment variable "%s": Invalid size: "%s" is not a number with an optional unit k, M or G', $name, $value);
+
+    self::assertSame([$message], $this->bootReport()->details(BootStatus::Fail));
+    self::assertSame(500, $this->apiRequest('GET', '/api/settings/public'));
+    self::assertSame($message, $this->responsePayload()['error']['message'] ?? null);
   }
 
   #[Test]

@@ -28,9 +28,9 @@ parameters:
       minLength: '%env(int:USER_PASSWORD_MIN_LENGTH)%'
       requirements: '%env(int:USER_PASSWORD_REQUIREMENTS)%'
   media:
-    maxSize: '%env(string:MEDIA_MAX_SIZE)%'
-    chunkSize: '%env(string:MEDIA_CHUNK_SIZE)%'
-    allowedFormats: '%env(int:MEDIA_ALLOWED_FORMATS)%'
+    maxSize: '%env(size:MEDIA_MAX_SIZE)%'
+    chunkSize: '%env(size:MEDIA_CHUNK_SIZE)%'
+    allowedFormats: '%env(formats:MEDIA_ALLOWED_FORMATS)%'
     allowOnlyPublicMedia: '%env(bool:MEDIA_ALLOW_ONLY_PUBLIC_MEDIA)%'
     enableDeduplication: '%env(bool:MEDIA_ENABLE_DEDUPLICATION)%'
     enableLicensing: '%env(bool:MEDIA_ENABLE_LICENSING)%'

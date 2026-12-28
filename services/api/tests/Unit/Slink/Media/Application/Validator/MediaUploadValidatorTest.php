@@ -32,7 +32,7 @@ final class MediaUploadValidatorTest extends ConstraintValidatorTestCase {
    */
   private array $settings = [
     'media.maxSize' => '15M',
-    'media.allowedFormats' => -1,
+    'media.allowedFormats' => 'all',
   ];
 
   private string $folder;
@@ -63,7 +63,7 @@ final class MediaUploadValidatorTest extends ConstraintValidatorTestCase {
 
   #[Test]
   public function itAcceptsAnAllowedFormat(): void {
-    $this->settings['media.allowedFormats'] = 2;
+    $this->settings['media.allowedFormats'] = 'jpeg';
 
     $this->validator->validate(new File(self::JPEG), new MediaUpload());
 
@@ -72,7 +72,7 @@ final class MediaUploadValidatorTest extends ConstraintValidatorTestCase {
 
   #[Test]
   public function itRejectsAFormatOutsideTheAllowedOnes(): void {
-    $this->settings['media.allowedFormats'] = 1;
+    $this->settings['media.allowedFormats'] = 'png';
 
     $this->validator->validate(new File(self::JPEG), new MediaUpload());
 

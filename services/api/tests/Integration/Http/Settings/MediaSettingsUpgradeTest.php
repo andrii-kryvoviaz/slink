@@ -6,6 +6,7 @@ namespace Tests\Integration\Http\Settings;
 
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\TestWith;
 use Slink\Settings\Domain\Enum\SettingCategory;
 use Slink\Settings\Domain\Repository\SettingsRepositoryInterface;
 use Slink\Shared\Infrastructure\DataMigration\DataMigrationRunner;
@@ -93,7 +94,7 @@ final class MediaSettingsUpgradeTest extends HttpTestCase {
     $settings = $this->reloadSettings();
 
     foreach (self::RENAMED as $old => $new) {
-      self::assertSame(self::MOVED[$old], $settings->get($new), $new);
+      self::assertSame([...self::MOVED, 'image.allowedFormats' => 'png'][$old], $settings->get($new), $new);
     }
   }
 
@@ -113,6 +114,33 @@ final class MediaSettingsUpgradeTest extends HttpTestCase {
     $settings = $this->reloadSettings();
     self::assertSame('9M', $settings->get('media.maxSize'));
     self::assertSame('1M', $settings->get('media.chunkSize'));
+  }
+
+  #[Test]
+  #[TestWith(['image.allowedFormats', 3, 'png,jpeg'])]
+  #[TestWith(['image.allowedFormats', 2047, 'png,jpeg,gif,webp,avif,svg,bmp,ico,tga,heic,tiff'])]
+  #[TestWith(['image.allowedFormats', -1, 'all'])]
+  #[TestWith(['media.allowedFormats', 9, 'png,webp'])]
+  #[TestWith(['media.allowedFormats', 'webp,png', 'webp,png'])]
+  #[TestWith(['media.allowedFormats', 'all', 'all'])]
+  public function theStoredFormatsBecomeNames(string $key, int|string $stored, string $expected): void {
+    $settings = static::getContainer()->get(SettingsRepositoryInterface::class);
+    self::assertInstanceOf(SettingsRepositoryInterface::class, $settings);
+    $settings->set($key, $stored, SettingCategory::Image);
+    $this->entityManager()->flush();
+
+    $this->upgrade();
+
+    $row = $this->rows()['media.allowedFormats'] ?? null;
+    self::assertIsArray($row);
+    self::assertSame([$expected, 'string'], [$row['value'], $row['type']]);
+  }
+
+  #[Test]
+  public function anInstallWithoutStoredFormatsGetsNone(): void {
+    $this->upgrade();
+
+    self::assertArrayNotHasKey('media.allowedFormats', $this->rows());
   }
 
   #[Test]

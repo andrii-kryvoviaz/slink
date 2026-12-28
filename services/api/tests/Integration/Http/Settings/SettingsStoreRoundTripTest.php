@@ -7,6 +7,7 @@ namespace Tests\Integration\Http\Settings;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\TestWith;
 use Slink\Settings\Domain\Enum\ConfigurationProvider;
 use Slink\Settings\Domain\Enum\SettingCategory;
 use Slink\Settings\Domain\Provider\ConfigurationProviderInterface;
@@ -70,7 +71,7 @@ final class SettingsStoreRoundTripTest extends HttpTestCase {
       [
         'maxSize' => '7M',
         'chunkSize' => '4M',
-        'allowedFormats' => 3,
+        'allowedFormats' => 'png,jpeg',
         'allowOnlyPublicMedia' => true,
         'enableDeduplication' => false,
         'enableLicensing' => true,
@@ -78,7 +79,7 @@ final class SettingsStoreRoundTripTest extends HttpTestCase {
       [
         'media.maxSize' => '7M',
         'media.chunkSize' => '4M',
-        'media.allowedFormats' => 3,
+        'media.allowedFormats' => 'png,jpeg',
         'media.allowOnlyPublicMedia' => true,
         'media.enableDeduplication' => false,
         'media.enableLicensing' => true,
@@ -272,7 +273,7 @@ final class SettingsStoreRoundTripTest extends HttpTestCase {
     $media = [
       'maxSize' => '7M',
       'chunkSize' => '4M',
-      'allowedFormats' => 3,
+      'allowedFormats' => 'png,jpeg',
       'allowOnlyPublicMedia' => true,
       'enableDeduplication' => false,
       'enableLicensing' => true,
@@ -281,6 +282,50 @@ final class SettingsStoreRoundTripTest extends HttpTestCase {
     $this->postSettings($token, 'media', $media);
 
     self::assertEquals($media, $this->globalSettings($token)['media'] ?? null);
+  }
+
+  /**
+   * @return iterable<string, array{mixed, string}>
+   */
+  public static function formats(): iterable {
+    yield 'everything' => ['all', 'all'];
+    yield 'names' => ['webp,png', 'png,webp'];
+    yield 'names written freely' => ['PNG, jpeg,', 'png,jpeg'];
+    yield 'jpg for jpeg' => ['jpg', 'jpeg'];
+    yield 'both spellings of jpeg' => ['jpg,jpeg', 'jpeg'];
+    yield 'jpg in mixed case' => ['Jpg,PNG', 'png,jpeg'];
+    yield 'an old number' => [3, 'png,jpeg'];
+    yield 'an old number as text' => ['3', 'png,jpeg'];
+    yield 'the old number for everything' => [-1, 'all'];
+    yield 'the sum of every format' => [2047, 'png,jpeg,gif,webp,avif,svg,bmp,ico,tga,heic,tiff'];
+  }
+
+  #[Test]
+  #[DataProvider('formats')]
+  public function allowedFormatsAreStoredAndAnsweredByName(mixed $sent, string $stored): void {
+    $token = $this->bootAdmin();
+
+    $this->postSettings($token, 'media', ['maxSize' => '7M', 'allowedFormats' => $sent]);
+
+    self::assertSame($stored, $this->rawRow('media.allowedFormats'));
+    self::assertSame($stored, $this->globalSettings($token)['media']['allowedFormats'] ?? null);
+  }
+
+  #[Test]
+  #[TestWith(['png,jpge', 'Unknown format "jpge"'])]
+  #[TestWith(['', 'At least one allowed format is required'])]
+  #[TestWith([0, 'At least one allowed format is required'])]
+  public function allowedFormatsThatMakeNoSenseAreRefused(mixed $sent, string $message): void {
+    $status = $this->sendJson('POST', '/api/settings', $this->bootAdmin(), [
+      'category' => 'media',
+      'settings' => ['maxSize' => '7M', 'allowedFormats' => $sent],
+    ]);
+
+    self::assertSame(400, $status);
+    self::assertSame(
+      ['property' => 'media.allowedFormats', 'message' => $message],
+      $this->responsePayload()['error']['violations'][0] ?? null,
+    );
   }
 
   #[Test]
@@ -294,7 +339,7 @@ final class SettingsStoreRoundTripTest extends HttpTestCase {
       'compressionQuality' => 55,
       'maxSize' => '1M',
       'chunkSize' => '1M',
-      'allowedFormats' => 1,
+      'allowedFormats' => 'png',
       'allowOnlyPublicImages' => true,
       'allowOnlyPublicMedia' => true,
       'enableDeduplication' => false,

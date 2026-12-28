@@ -10,6 +10,7 @@ use Slink\Media\Application\Service\Upload\UploadGuard;
 use Slink\Settings\Application\Service\SettingsService;
 use Slink\Settings\Domain\Provider\ConfigurationProviderInterface;
 use Slink\Shared\Domain\ValueObject\ID;
+use Slink\Shared\Domain\ValueObject\Size;
 use Slink\Shared\Infrastructure\Security\Voter\GuestAccessVoter;
 use Slink\User\Domain\Contracts\UserInterface;
 use Symfony\Component\HttpFoundation\Response;
@@ -41,7 +42,7 @@ final readonly class InitController {
   ): ApiResponse {
     $this->guard->check($request->mimeType, $request->totalSize);
 
-    $chunkSize = convertSizeToBytes($this->configurationProvider->get('media.chunkSize'));
+    $chunkSize = Size::parse($this->configurationProvider->get('media.chunkSize'))->bytes;
     $totalChunks = \max(1, (int) \ceil($request->totalSize / $chunkSize));
 
     $token = UploadToken::create(

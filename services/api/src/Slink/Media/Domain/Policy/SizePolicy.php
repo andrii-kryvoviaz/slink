@@ -8,6 +8,7 @@ use Slink\Media\Domain\Exception\FileTooLargeException;
 use Slink\Media\Domain\ValueObject\Upload;
 use Slink\Settings\Application\Service\SettingsService;
 use Slink\Settings\Domain\Provider\ConfigurationProviderInterface;
+use Slink\Shared\Domain\ValueObject\Size;
 
 final readonly class SizePolicy implements UploadPolicy {
   /**
@@ -19,10 +20,10 @@ final readonly class SizePolicy implements UploadPolicy {
   }
 
   public function check(Upload $upload): void {
-    $limit = $this->configurationProvider->get('media.maxSize');
+    $limit = Size::parse($this->configurationProvider->get('media.maxSize'));
 
-    if ($upload->size > convertSizeToBytes($limit)) {
-      throw new FileTooLargeException($limit);
+    if ($limit->isExceededBy($upload->size)) {
+      throw new FileTooLargeException($limit->toString());
     }
   }
 }

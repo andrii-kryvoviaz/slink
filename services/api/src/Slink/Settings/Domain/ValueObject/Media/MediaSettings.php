@@ -11,15 +11,17 @@ use Slink\Settings\Domain\Exception\InvalidAllowedFormatsException;
 use Slink\Settings\Domain\Exception\InvalidChunkSizeException;
 use Slink\Settings\Domain\Exception\InvalidImageMaxSizeException;
 use Slink\Settings\Domain\ValueObject\AbstractSettingsValueObject;
+use Slink\Shared\Domain\ValueObject\Size;
 
 final readonly class MediaSettings extends AbstractSettingsValueObject {
+  private const int MAX_SIZE_BYTES = 1000 * 1024 * 1024;
   private const int MIN_CHUNK_SIZE_BYTES = 1 * 1024 * 1024;
   private const int MAX_CHUNK_SIZE_BYTES = 25 * 1024 * 1024;
 
   /**
    * @param string $maxSize
    * @param string $chunkSize
-   * @param int $allowedFormats
+   * @param AllowedFormats $allowedFormats
    * @param bool $allowOnlyPublicMedia
    * @param bool $enableDeduplication
    * @param bool $enableLicensing
@@ -27,7 +29,7 @@ final readonly class MediaSettings extends AbstractSettingsValueObject {
   private function __construct(
     private string $maxSize,
     private string $chunkSize,
-    private int $allowedFormats,
+    private AllowedFormats $allowedFormats,
     private bool $allowOnlyPublicMedia,
     private bool $enableDeduplication,
     private bool $enableLicensing,
@@ -40,7 +42,7 @@ final readonly class MediaSettings extends AbstractSettingsValueObject {
       throw new InvalidImageMaxSizeException('Max size cannot be less than 0');
     }
 
-    if ((int) $maxSize > 1000) {
+    if (Size::parse($maxSize)->bytes > self::MAX_SIZE_BYTES) {
       throw new InvalidImageMaxSizeException('Max size cannot be greater than 1000');
     }
 
@@ -48,7 +50,7 @@ final readonly class MediaSettings extends AbstractSettingsValueObject {
       throw new InvalidChunkSizeException();
     }
 
-    $chunkSizeBytes = convertSizeToBytes($chunkSize);
+    $chunkSizeBytes = Size::parse($chunkSize)->bytes;
 
     if ($chunkSizeBytes < self::MIN_CHUNK_SIZE_BYTES) {
       throw new InvalidChunkSizeException('Chunk size cannot be smaller than 1M');
@@ -56,10 +58,6 @@ final readonly class MediaSettings extends AbstractSettingsValueObject {
 
     if ($chunkSizeBytes > self::MAX_CHUNK_SIZE_BYTES) {
       throw new InvalidChunkSizeException('Chunk size cannot be greater than 25M');
-    }
-
-    if (ImageFormat::allowedBy(AllowedFormats::of((string) $allowedFormats)) === []) {
-      throw new InvalidAllowedFormatsException('At least one allowed format is required');
     }
   }
 
@@ -70,7 +68,7 @@ final readonly class MediaSettings extends AbstractSettingsValueObject {
     return [
       'maxSize' => $this->maxSize,
       'chunkSize' => $this->chunkSize,
-      'allowedFormats' => $this->allowedFormats,
+      'allowedFormats' => $this->allowedFormats->toString(),
       'allowOnlyPublicMedia' => $this->allowOnlyPublicMedia,
       'enableDeduplication' => $this->enableDeduplication,
       'enableLicensing' => $this->enableLicensing,
@@ -84,11 +82,44 @@ final readonly class MediaSettings extends AbstractSettingsValueObject {
     return new self(
       $payload['maxSize'],
       $payload['chunkSize'] ?? '2M',
-      $payload['allowedFormats'] ?? -1,
+      self::formats((string) ($payload['allowedFormats'] ?? 'all')),
       $payload['allowOnlyPublicMedia'] ?? false,
       $payload['enableDeduplication'] ?? true,
       $payload['enableLicensing'] ?? false,
     );
+  }
+
+  /**
+   * @throws InvalidAllowedFormatsException
+   */
+  public static function formats(string $value): AllowedFormats {
+    $names = array_filter(
+      array_map(trim(...), explode(',', strtolower($value))),
+      static fn (string $name): bool => $name !== '',
+    );
+    $text = implode(',', array_map(
+      static fn (string $name): string => ImageFormat::named($name)->value ?? $name,
+      $names,
+    ));
+    $formats = AllowedFormats::of($text);
+
+    if ($formats->toString() === 'all') {
+      return $formats;
+    }
+
+    $unknown = array_filter($names, static fn (string $name): bool => ImageFormat::named($name) === null);
+
+    if ($unknown !== [] && !is_numeric($text)) {
+      throw new InvalidAllowedFormatsException(sprintf('Unknown format "%s"', implode('", "', $unknown)));
+    }
+
+    $allowed = ImageFormat::allowedBy($formats);
+
+    if ($allowed === []) {
+      throw new InvalidAllowedFormatsException('At least one allowed format is required');
+    }
+
+    return AllowedFormats::of(implode(',', array_column($allowed, 'value')));
   }
 
   /**
@@ -110,26 +141,6 @@ final readonly class MediaSettings extends AbstractSettingsValueObject {
    */
   public function getChunkSize(): string {
     return $this->chunkSize;
-  }
-
-  /**
-   * @return list<string>
-   */
-  public function getAllowedFormats(): array {
-    return array_map(
-      static fn (ImageFormat $format): string => $format->value,
-      ImageFormat::allowedBy(AllowedFormats::of((string) $this->allowedFormats)),
-    );
-  }
-
-  /**
-   * @return list<string>
-   */
-  public function getAllowedMimeTypes(): array {
-    return array_merge(...array_map(
-      static fn (ImageFormat $format): array => $format->mimeTypes(),
-      ImageFormat::allowedBy(AllowedFormats::of((string) $this->allowedFormats)),
-    ));
   }
 
   /**

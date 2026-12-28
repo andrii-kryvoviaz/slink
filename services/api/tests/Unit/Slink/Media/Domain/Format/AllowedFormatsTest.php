@@ -41,6 +41,7 @@ final class AllowedFormatsTest extends TestCase {
   public function everythingIsAllowedIncludingFormatsThatCameLater(string $value): void {
     self::assertSame(\array_keys(self::BITS), $this->allowed($value));
     self::assertSame([VideoFormat::MP4], VideoFormat::allowedBy(AllowedFormats::of($value)));
+    self::assertSame('all', AllowedFormats::of($value)->toString());
   }
 
   #[Test]

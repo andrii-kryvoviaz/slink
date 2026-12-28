@@ -10,6 +10,7 @@ use PHPUnit\Framework\Attributes\Test;
 use Slink\Image\Infrastructure\ChunkedUpload\UploadToken;
 use Slink\Image\Infrastructure\ChunkedUpload\UploadTokenCodec;
 use Slink\Settings\Domain\Provider\ConfigurationProviderInterface;
+use Slink\Shared\Domain\ValueObject\Size;
 use Tests\Integration\Http\HttpTestCase;
 
 #[Group('sc-1227')]
@@ -20,7 +21,7 @@ final class ChunkedUploadTest extends HttpTestCase {
     /** @var ConfigurationProviderInterface<object> $provider */
     $provider = static::getContainer()->get(ConfigurationProviderInterface::class);
 
-    return \max(1, convertSizeToBytes((string) $provider->get('media.chunkSize')));
+    return \max(1, Size::parse((string) $provider->get('media.chunkSize'))->bytes);
   }
 
   /**
@@ -575,7 +576,7 @@ final class ChunkedUploadTest extends HttpTestCase {
   #[DataProvider('disallowedBytes')]
   public function itRejectsADisallowedFormatOnCompletion(string $bytes, string $mimeType): void {
     $this->authToken = $this->actor('owner');
-    $this->saveSettings('media', ['maxSize' => '5M', 'allowedFormats' => 1]);
+    $this->saveSettings('media', ['maxSize' => '5M', 'allowedFormats' => 'png']);
 
     [, $data] = $this->init([
       'fileName' => 'sample.png',

@@ -42,17 +42,15 @@ final readonly class RetrieveApplicationSettingsHandler implements QueryHandlerI
   }
 
   /**
-   * @return list<array{value: string, label: string, bit: int}>
+   * @return list<array{value: string, label: string}>
    */
   private function mediaFormatRegistry(): array {
     return array_map(
-      static fn (ImageFormat $format, int $position): array => [
+      static fn (ImageFormat $format): array => [
         'value' => $format->value,
         'label' => $format->label(),
-        'bit' => 1 << $position,
       ],
       ImageFormat::cases(),
-      array_keys(ImageFormat::cases()),
     );
   }
 }

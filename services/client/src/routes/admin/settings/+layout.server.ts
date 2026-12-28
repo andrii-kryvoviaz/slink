@@ -7,7 +7,7 @@ const ensureAllowedFormats = (media?: Partial<MediaSettings>): void => {
     return;
   }
 
-  media.allowedFormats ??= -1;
+  media.allowedFormats ??= 'all';
 };
 
 export const load: LayoutServerLoad = async ({ parent, locals, depends }) => {

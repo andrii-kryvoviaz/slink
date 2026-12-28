@@ -2,7 +2,6 @@ import { expect, test } from '@e2e/fixtures/auth.fixture';
 import { createUniquePng } from '@e2e/helpers/uniqueImage';
 import { ImageSettingsPage } from '@e2e/pages/ImageSettingsPage';
 
-const JPEG_ONLY_MASK = 1 << 1;
 const OVERSIZED_PADDING_BYTES = 3 * 1024 * 1024;
 const timing = { frame: 100, flush: 1_000 } as const;
 const INIT_UPLOAD_URL = /\/api\/upload\/chunked$/;
@@ -45,6 +44,35 @@ test.describe('Image settings enforcement', { tag: '@serial' }, () => {
       );
     },
   );
+
+  test('saves the chosen upload formats by name and reloads them', async ({
+    page,
+    api,
+    settingsApi,
+  }) => {
+    await settingsApi.set('media', { allowedFormats: 'png,jpeg,webp' });
+    const settings = new ImageSettingsPage(page);
+    await settings.goto();
+    await settings.formatPill('JPEG').click();
+    await settings.formatPill('GIF').click();
+    await settings.save();
+
+    await expect
+      .poll(async () => (await api.settings.getSettings()).media.allowedFormats)
+      .toBe('png,gif,webp');
+
+    await page.reload();
+    for (const name of ['PNG', 'GIF', 'WebP']) {
+      await expect(settings.formatPill(name)).toHaveAttribute(
+        'aria-pressed',
+        'true',
+      );
+    }
+    await expect(settings.formatPill('JPEG')).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    );
+  });
 
   test('persists Save when leaving the settings layout immediately', async ({
     page,
@@ -160,7 +188,7 @@ test.describe('Image settings enforcement', { tag: '@serial' }, () => {
     settingsApi,
     uploadPage,
   }) => {
-    await settingsApi.set('media', { allowedFormats: JPEG_ONLY_MASK });
+    await settingsApi.set('media', { allowedFormats: 'jpeg' });
 
     let uploadRequested = false;
     page.on('request', (request) => {

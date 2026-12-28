@@ -37,7 +37,7 @@ final class RetrieveGlobalSettingsTest extends HttpTestCase {
     $payload = \json_decode((string) $response->getContent(), true, 512, JSON_THROW_ON_ERROR);
 
     self::assertSame('10M', $payload['media']['maxSize'] ?? null);
-    self::assertSame(-1, $payload['media']['allowedFormats'] ?? null);
+    self::assertSame('all', $payload['media']['allowedFormats'] ?? null);
     self::assertSame(71, $payload['image']['compressionQuality'] ?? null);
   }
 
@@ -86,7 +86,7 @@ final class RetrieveGlobalSettingsTest extends HttpTestCase {
     $response = $this->client->getResponse();
     self::assertSame(200, $response->getStatusCode(), (string) $response->getContent());
 
-    /** @var array{image?: array<string, mixed>, meta?: array{mediaFormats?: list<array{value: string, label: string, bit: int}>}} $payload */
+    /** @var array{image?: array<string, mixed>, meta?: array{mediaFormats?: list<array{value: string, label: string}>}} $payload */
     $payload = \json_decode((string) $response->getContent(), true, 512, JSON_THROW_ON_ERROR);
 
     $formats = $payload['meta']['mediaFormats'] ?? null;
@@ -95,10 +95,10 @@ final class RetrieveGlobalSettingsTest extends HttpTestCase {
 
     $formatsByValue = \array_column($formats, null, 'value');
     self::assertSame(
-      ['value' => 'png', 'label' => 'PNG', 'bit' => 1],
+      ['value' => 'png', 'label' => 'PNG'],
       $formatsByValue['png'] ?? null,
     );
-    self::assertSame(1024, $formatsByValue['tiff']['bit'] ?? null);
+    self::assertSame(['value' => 'tiff', 'label' => 'TIFF'], $formatsByValue['tiff'] ?? null);
 
     self::assertArrayHasKey('image', $payload);
     self::assertArrayNotHasKey('mediaFormats', $payload['image'] ?? []);

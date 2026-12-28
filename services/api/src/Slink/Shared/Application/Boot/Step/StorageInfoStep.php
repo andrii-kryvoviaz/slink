@@ -30,6 +30,7 @@ final readonly class StorageInfoStep implements BootStepInterface {
       ['Storage Provider', (string) $this->config->get('storage.provider')],
       ['Maximum Upload File Size', (string) $this->config->get('media.maxSize')],
       ['Upload Chunk Size', (string) $this->config->get('media.chunkSize')],
+      ['Allowed Upload Formats', (string) $this->config->all()['media']['allowedFormats']],
     ]);
   }
 }

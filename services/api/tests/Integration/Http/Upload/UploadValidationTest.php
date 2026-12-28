@@ -9,9 +9,12 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\TestWith;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Tests\Integration\Http\HttpTestCase;
+use Tests\Support\ImageFormatFixtures;
 
 #[Group('sc-1227')]
 final class UploadValidationTest extends HttpTestCase {
+  use ImageFormatFixtures;
+
   private string $token = '';
 
   private function upload(UploadedFile $file, string $field = 'image'): int {
@@ -151,9 +154,27 @@ final class UploadValidationTest extends HttpTestCase {
   }
 
   #[Test]
+  #[TestWith(['1G'])]
+  #[TestWith(['20m'])]
+  #[TestWith(['20971520'])]
+  public function aSizeFromTheEnvironmentAppliesToEveryWayToUpload(string $size): void {
+    $this->useEnv(['MEDIA_MAX_SIZE' => $size]);
+    $token = $this->actor('owner');
+    $key = $this->createApiKey($token)['key'];
+
+    self::assertSame(201, $this->uploadImageWithFields($token, []), (string) $this->client->getResponse()->getContent());
+    self::assertSame(201, $this->uploadImageWithFields($key, [], '/api/external/upload'), (string) $this->client->getResponse()->getContent());
+    self::assertSame(201, $this->sendJson('POST', '/api/upload/chunked', $token, [
+      'fileName' => 'a.png',
+      'totalSize' => 20 * 1024 * 1024,
+      'mimeType' => 'image/png',
+    ]), (string) $this->client->getResponse()->getContent());
+  }
+
+  #[Test]
   public function disallowedFormatIsRejectedWhenAllowedFormatsRestricted(): void {
     $this->token = $this->actor('owner');
-    $this->saveSettings('media', ['maxSize' => '5M', 'allowedFormats' => 1]);
+    $this->saveSettings('media', ['maxSize' => '5M', 'allowedFormats' => 'png']);
 
     self::assertSame(422, $this->upload($this->sampleGif()));
   }
@@ -161,9 +182,19 @@ final class UploadValidationTest extends HttpTestCase {
   #[Test]
   public function allowedFormatPassesWhenAllowedFormatsRestricted(): void {
     $this->token = $this->actor('owner');
-    $this->saveSettings('media', ['maxSize' => '5M', 'allowedFormats' => 1]);
+    $this->saveSettings('media', ['maxSize' => '5M', 'allowedFormats' => 'png']);
 
     self::assertContains($this->upload($this->sampleImage()), [200, 201]);
+  }
+
+  #[Test]
+  public function theEnvironmentDecidesTheAllowedFormatsWhenNothingWasSaved(): void {
+    $this->useEnv(['MEDIA_ALLOWED_FORMATS' => 'jpg,png']);
+    $this->token = $this->actor('owner');
+
+    self::assertSame(201, $this->upload($this->uploadedImage('jpeg')));
+    self::assertSame(422, $this->upload($this->sampleGif()));
+    self::assertStringContainsString('The mime type "image/gif" is not supported.', $this->violation());
   }
 
   #[Test]
@@ -189,7 +220,7 @@ final class UploadValidationTest extends HttpTestCase {
   #[TestWith(['image'])]
   public function aFormatOutsideTheAllowedFormatsIsRejected(string $field): void {
     $this->token = $this->actor('owner');
-    $this->saveSettings('media', ['maxSize' => '5M', 'allowedFormats' => 1]);
+    $this->saveSettings('media', ['maxSize' => '5M', 'allowedFormats' => 'png']);
 
     self::assertSame(422, $this->upload($this->sampleGif(), $field));
     self::assertStringContainsString('The mime type "image/gif" is not supported.', $this->violation());

@@ -11,6 +11,7 @@ use Slink\Image\Infrastructure\ChunkedUpload\Storage\ChunkStorageInterface;
 use Slink\Image\Infrastructure\ChunkedUpload\UploadToken;
 use Slink\Settings\Application\Service\SettingsService;
 use Slink\Settings\Domain\Provider\ConfigurationProviderInterface;
+use Slink\Shared\Domain\ValueObject\Size;
 use Slink\Shared\Infrastructure\Security\Voter\GuestAccessVoter;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -86,9 +87,9 @@ final readonly class UploadChunkController {
     }
 
     $content = $request->getContent();
-    $chunkSize = convertSizeToBytes((string) $this->configurationProvider->get('media.chunkSize'));
+    $limit = Size::parse($this->configurationProvider->get('media.chunkSize'));
 
-    if (\strlen($content) > $chunkSize) {
+    if ($limit->isExceededBy(\strlen($content))) {
       throw new ChunkTooLargeException();
     }
 

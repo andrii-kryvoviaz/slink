@@ -6,17 +6,32 @@ export class Media extends Category<'media'> {
     super(input, 'media');
   }
   get options() {
-    return this.input.formats.map(({ value, label }) => ({ value, label }));
+    return this.input.formats;
+  }
+  get fallback() {
+    return this.order(this.defaults?.allowedFormats);
+  }
+  get formats() {
+    return this.order(this.value.allowedFormats);
+  }
+  set formats(setting: string | undefined) {
+    this.value.allowedFormats = setting;
   }
   get selected() {
-    const mask = this.value.allowedFormats ?? -1;
-    return this.input.formats
-      .filter((format) => mask & format.bit)
-      .map((format) => format.value);
+    const setting = this.value.allowedFormats ?? 'all';
+    if (setting === 'all') return this.options.map(({ value }) => value);
+    return this.pick(setting.split(','));
   }
   set selected(values: string[]) {
-    this.value.allowedFormats = this.input.formats
-      .filter((format) => values.includes(format.value))
-      .reduce((mask, format) => mask | format.bit, 0);
+    this.value.allowedFormats = this.pick(values).join(',');
+  }
+  private pick(names: string[]) {
+    return this.options
+      .map(({ value }) => value)
+      .filter((value) => names.includes(value));
+  }
+  private order(setting?: string) {
+    if (!setting || setting === 'all') return setting;
+    return this.pick(setting.split(',')).join(',');
   }
 }

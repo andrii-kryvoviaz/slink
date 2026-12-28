@@ -103,9 +103,9 @@
     </SettingItem>
 
     <SettingItem
-      defaultValue={model.defaults?.allowedFormats}
+      defaultValue={model.fallback}
       defaultLabel="Default"
-      bind:value={model.value.allowedFormats}
+      bind:value={model.formats}
       layout="stacked"
     >
       {#snippet label()}
