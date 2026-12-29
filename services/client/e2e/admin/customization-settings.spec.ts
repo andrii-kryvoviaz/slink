@@ -1,6 +1,10 @@
 import { expect, test } from '@e2e/fixtures/auth.fixture';
+import { unique } from '@e2e/helpers/accounts';
+import { provisionUser } from '@e2e/helpers/provisioning';
+import { expireToken, sessionId } from '@e2e/helpers/renewal';
 import { live } from '@e2e/helpers/ssr';
 import { type Page } from '@playwright/test';
+import { createReadStream } from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 
@@ -187,6 +191,34 @@ test.describe('Admin customization settings', { tag: '@serial' }, () => {
     const src = await brandLogo.getAttribute('src');
     const logoResponse = await page.request.get(String(src));
     expect(logoResponse.status()).toBe(200);
+  });
+
+  test('sends its own cache headers with a logo that renews a session', async ({
+    baseURL,
+    page,
+    signIn,
+  }) => {
+    const uploaded = await page.request.post(
+      '/api/settings/customization/logo',
+      {
+        headers: { origin: baseURL! },
+        multipart: { file: createReadStream(PIXEL_PNG) },
+      },
+    );
+    const { url } = await uploaded.json();
+    const user = unique('renew-logo');
+    await provisionUser(user);
+    const visitor = await signIn(user);
+    expireToken((await sessionId(visitor))!);
+
+    const renewal = await visitor.request.get(url);
+    expect(renewal.status()).toBe(200);
+    expect(renewal.headers()['set-cookie']).toContain('sessionId=');
+    expect(renewal.headers()['cache-control']).toBe('private, no-store');
+
+    const plain = await visitor.request.get(url);
+    expect(plain.headers()['set-cookie']).toBeUndefined();
+    expect(plain.headers()['cache-control']).toContain('public');
   });
 
   test('falls back to the default favicon when the logo url is unreachable', async ({
