@@ -6,6 +6,7 @@ namespace Slink\Media\Infrastructure\ReadModel\Repository;
 
 use Doctrine\ORM\QueryBuilder;
 use Doctrine\ORM\Tools\Pagination\Paginator;
+use Slink\Feed\Infrastructure\ReadModel\Repository\Present;
 use Slink\Media\Domain\Enum\License;
 use Slink\Media\Domain\Enum\Sort;
 use Slink\Media\Domain\Filter\MediaListFilter;
@@ -18,9 +19,9 @@ use Slink\Shared\Domain\ValueObject\SortCursor;
 use Slink\Shared\Infrastructure\Persistence\ReadModel\AbstractRepository;
 use Slink\Shared\Infrastructure\Search\Search;
 use Slink\Tag\Infrastructure\ReadModel\Repository\TagFilter;
-use Slink\User\Domain\Enum\UserStatus;
 
 final class MediaRepository extends AbstractRepository implements MediaRepositoryInterface {
+  use Present;
   use Search;
   use TagFilter;
 
@@ -177,8 +178,7 @@ final class MediaRepository extends AbstractRepository implements MediaRepositor
       ->addSelect('resource')
       ->leftJoin('resource.user', 'user')
       ->addSelect('user')
-      ->andWhere('(resource.user IS NULL OR user.status != :ownerStatus)')
-      ->setParameter('ownerStatus', UserStatus::Deleted);
+      ->andWhere($this->present('user'));
 
     if ($userId = $filter->getUserId()) {
       $qb->andWhere('resource.user = :user')

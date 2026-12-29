@@ -68,12 +68,15 @@ final class FeedDeletedOwnerTest extends HttpTestCase {
     $this->publishShare($ownerToken, $this->createCollectionShare($ownerToken, $collection));
     $download = \sprintf('/api/collections/%s/download', $collection);
     $cover = \sprintf('/api/collections/%s/cover', $collection);
+    $preview = \sprintf('/api/media/collection/%s/items/%s.png', $collection, $image);
     self::assertSame(200, $this->apiRequest('GET', $download));
     self::assertSame(200, $this->apiRequest('GET', $cover));
+    self::assertSame(200, $this->apiRequest('GET', $preview));
 
     $this->softDelete($adminToken, $ownerId);
     self::assertSame(404, $this->apiRequest('GET', $download));
     self::assertSame(404, $this->apiRequest('GET', $cover));
+    self::assertSame(404, $this->apiRequest('GET', $preview));
     $page = $this->listing(\sprintf('/api/feeds/%s/items', $collection));
 
     self::assertSame([], \array_values(\array_filter($this->resourceIds($page['data']))));

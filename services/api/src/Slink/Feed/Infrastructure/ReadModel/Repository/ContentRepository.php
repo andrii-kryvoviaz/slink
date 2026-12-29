@@ -14,7 +14,6 @@ use Slink\Feed\Domain\ValueObject\Audience;
 use Slink\Media\Infrastructure\ReadModel\View\MediaView;
 use Slink\Resource\Domain\Enum\ResourceType;
 use Slink\Shared\Infrastructure\Persistence\ReadModel\AbstractRepository;
-use Slink\User\Domain\Enum\UserStatus;
 
 final class ContentRepository extends AbstractRepository implements ContentRepositoryInterface {
   use Seen;
@@ -53,9 +52,11 @@ final class ContentRepository extends AbstractRepository implements ContentRepos
     $collectionIds = $this->createQueryBuilder('i')
       ->select('IDENTITY(i.root)')
       ->join('i.root', 'root')
+      ->join('i.addedBy', 'owner')
       ->where('IDENTITY(i.resource) = :imageId')
       ->andWhere('IDENTITY(i.addedBy) = :userId')
       ->andWhere('root.type = :rootType')
+      ->andWhere($this->present('owner'))
       ->setParameter('imageId', $imageId)
       ->setParameter('userId', $userId)
       ->setParameter('rootType', FeedType::Collection)
@@ -104,15 +105,15 @@ final class ContentRepository extends AbstractRepository implements ContentRepos
     }
 
     $rows = $this->getEntityManager()->getConnection()->fetchAllAssociative(
-      'SELECT collection, media FROM (
+      \sprintf('SELECT collection, media FROM (
           SELECT i.root_id AS collection, i.resource_id AS media,
             ROW_NUMBER() OVER (PARTITION BY i.root_id ORDER BY i.position, i.uuid) AS place
           FROM item i CROSS JOIN resource r ON r.uuid = i.resource_id AND r.user_id = i.added_by
-            CROSS JOIN "user" u ON u.uuid = r.user_id AND u.status != ?
+            CROSS JOIN "user" u ON u.uuid = r.user_id AND %s
           WHERE i.root_id IN (?) AND r.type = ?
-        ) WHERE place <= ? ORDER BY collection, place',
-      [UserStatus::Deleted->value, $collectionIds, ResourceType::Image->value, $limit],
-      [ParameterType::STRING, ArrayParameterType::STRING, ParameterType::STRING, ParameterType::INTEGER],
+        ) WHERE place <= ? ORDER BY collection, place', $this->present('u')),
+      [$collectionIds, ResourceType::Image->value, $limit],
+      [ArrayParameterType::STRING, ParameterType::STRING, ParameterType::INTEGER],
     );
 
     $grouped = [];

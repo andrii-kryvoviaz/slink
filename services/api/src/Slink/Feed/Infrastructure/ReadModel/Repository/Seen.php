@@ -7,10 +7,10 @@ namespace Slink\Feed\Infrastructure\ReadModel\Repository;
 use Doctrine\ORM\QueryBuilder;
 use Slink\Feed\Domain\ValueObject\Audience;
 use Slink\Resource\Infrastructure\ReadModel\View\ResourceView;
-use Slink\User\Domain\Enum\UserStatus;
 
 trait Seen {
   use Listed;
+  use Present;
 
   /**
    * @param string[] $feedIds
@@ -40,8 +40,7 @@ trait Seen {
 
   private function excludeDeletedOwners(QueryBuilder $qb): void {
     $qb->leftJoin('r.user', 'u')
-      ->andWhere('(r.user IS NULL OR u.status != :ownerStatus)')
-      ->setParameter('ownerStatus', UserStatus::Deleted);
+      ->andWhere($this->present('u'));
   }
 
   private function admit(QueryBuilder $qb, ?Audience $audience): void {

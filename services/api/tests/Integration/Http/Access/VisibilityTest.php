@@ -26,6 +26,7 @@ final class VisibilityTest extends AccessTestCase {
   public static function publicChecks(): iterable {
     yield 'image by id' => ['guest', 'GET', '/api/media/%s', 200, 404];
     yield 'image content' => ['guest', 'GET', '/api/media/public/%s.png', 200, 404];
+    yield 'thumbnail' => ['guest', 'GET', '/api/media/public/%s/thumbnail', 200, 404];
     yield 'comment list' => ['guest', 'GET', '/api/media/%s/comments', 200, 404];
     yield 'comment' => ['nonOwner', 'POST', '/api/media/%s/comments', 201, 404];
     yield 'bookmark' => ['nonOwner', 'POST', '/api/media/%s/bookmark', 201, 400];
@@ -78,6 +79,69 @@ final class VisibilityTest extends AccessTestCase {
     $this->portAnswers(false);
 
     self::assertSame($refused, $this->statusOf($actor, $method, $path, $image));
+  }
+
+  #[Test]
+  #[DataProvider('publicChecks')]
+  public function aPublicImageOfADeletedOwnerIsRefused(string $actor, string $method, string $path, int $open, int $refused): void {
+    $this->bootActors();
+    $image = $this->uploadImage($this->ownerToken, true);
+    $this->softDelete($this->bootAdministrator(), $this->ownerId);
+
+    self::assertSame($refused, $this->statusOf($actor, $method, $path, $image));
+  }
+
+  #[Test]
+  #[DataProvider('publicChecks')]
+  public function aPublicImageWithoutAnOwnerIsOpen(string $actor, string $method, string $path, int $open, int $refused): void {
+    $this->bootActors();
+    $image = $this->uploadImage($this->ownerToken, true);
+    $this->removeOwner($image);
+
+    self::assertSame($open, $this->statusOf($actor, $method, $path, $image));
+  }
+
+  #[Test]
+  #[TestWith(['guest'])]
+  #[TestWith(['nonOwner'])]
+  public function aPublishedCollectionOfADeletedOwnerIsRefused(string $actor): void {
+    $this->bootActors();
+    $collection = $this->collectionWith($this->uploadImage($this->ownerToken, false));
+    $this->addToExplore($this->ownerToken, $collection);
+    $paths = ['/api/collections/%s', '/api/collections/%s/cover', '/api/collections/%s/download', '/api/feeds/%s/items'];
+    self::assertSame([200, 200, 200, 200], \array_map(fn (string $path): int => $this->statusOf($actor, 'GET', $path, $collection), $paths));
+
+    $this->softDelete($this->bootAdministrator(), $this->ownerId);
+
+    self::assertSame([404, 404, 404, 404], \array_map(fn (string $path): int => $this->statusOf($actor, 'GET', $path, $collection), $paths));
+  }
+
+  #[Test]
+  public function aSharedCollectionOfADeletedOwnerStaysOpenByItsLink(): void {
+    $this->bootActors();
+    $collection = $this->sharedCollectionWith($this->uploadImage($this->ownerToken, false));
+    $this->addToExplore($this->ownerToken, $collection);
+    $this->softDelete($this->bootAdministrator(), $this->ownerId);
+
+    self::assertSame(200, $this->statusOf('guest', 'GET', '/api/collections/%s', $collection));
+  }
+
+  #[Test]
+  public function anAdministratorStillTakesDownWhatADeletedOwnerPublished(): void {
+    $this->bootActors();
+    $withdrawn = $this->uploadImage($this->ownerToken, true);
+    $deleted = $this->uploadImage($this->ownerToken, true);
+    $adminToken = $this->bootAdministrator();
+    $this->softDelete($adminToken, $this->ownerId);
+    self::assertSame(2, $this->countRowsByColumn('item', 'added_by', $this->ownerId));
+
+    self::assertSame(204, $this->sendJson('PATCH', '/api/admin/media/' . $withdrawn, $adminToken, ['description' => 'moderated']));
+    $this->removeFromExplore($adminToken, $withdrawn);
+    self::assertSame(1, $this->countRowsByColumn('item', 'added_by', $this->ownerId));
+    self::assertSame(204, $this->sendJson('DELETE', '/api/admin/media/' . $deleted, $adminToken));
+
+    self::assertSame(0, $this->countRowsByColumn('item', 'added_by', $this->ownerId));
+    self::assertSame([1, 0], [$this->countRowsByColumn('media', 'uuid', $withdrawn), $this->countRowsByColumn('media', 'uuid', $deleted)]);
   }
 
   #[Test]

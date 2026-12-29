@@ -72,7 +72,7 @@ final class ResourceQueryCountTest extends HttpTestCase {
   private function visibilityLookups(array $queries): array {
     return \array_values(\array_filter(
       $queries,
-      static fn (string $sql): bool => \preg_match('/^SELECT \S+ AS \S+ FROM "resource" \S+ WHERE \S+ IN \([^)]+\) AND EXISTS/', $sql) === 1,
+      static fn (string $sql): bool => \preg_match('/^SELECT \S+ AS \S+ FROM "resource" \S+ LEFT JOIN "user" .+ WHERE \S+ IN \([^)]+\) AND EXISTS/', $sql) === 1,
     ));
   }
 
