@@ -155,8 +155,8 @@
                   </span>
                 {/if}
               </span>
-              {#if tag.imageCount > 0}
-                <Filter.ItemCount>{tag.imageCount}</Filter.ItemCount>
+              {#if tag.resourceCount > 0}
+                <Filter.ItemCount>{tag.resourceCount}</Filter.ItemCount>
               {/if}
             </Filter.Item>
           {/each}

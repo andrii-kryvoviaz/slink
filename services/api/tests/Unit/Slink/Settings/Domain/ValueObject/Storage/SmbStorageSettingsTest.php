@@ -11,6 +11,7 @@ use Slink\Settings\Domain\Exception\SmbShareNotConfiguredException;
 use Slink\Settings\Domain\ValueObject\Storage\SmbStorageSettings;
 use Slink\Shared\Infrastructure\Encryption\EncryptionRegistry;
 use Slink\Shared\Infrastructure\Encryption\EncryptionService;
+use Tests\Support\MemoryProvider;
 
 final class SmbStorageSettingsTest extends TestCase {
   protected function setUp(): void {
@@ -115,5 +116,32 @@ final class SmbStorageSettingsTest extends TestCase {
     $this->assertNotSame('super-secret', $payload['password']);
     $this->assertStringStartsWith('enc:v1:', $payload['password']);
     $this->assertSame('super-secret', EncryptionRegistry::decrypt($payload['password']));
+  }
+
+  #[Test]
+  public function itReadsEveryKeyFromTheConfiguration(): void {
+    $settings = SmbStorageSettings::fromConfig(new MemoryProvider([
+      'storage.adapter.smb.host' => 'nas.local',
+      'storage.adapter.smb.share' => 'media',
+      'storage.adapter.smb.username' => 'u',
+      'storage.adapter.smb.password' => 'already-plain',
+      'storage.adapter.smb.workgroup' => 'CORP',
+    ]));
+
+    $this->assertSame('nas.local', $settings->getHost());
+    $this->assertSame('media', $settings->getShare());
+    $this->assertSame('u', $settings->getUsername());
+    $this->assertSame('already-plain', $settings->getPassword());
+    $this->assertSame('CORP', $settings->getWorkgroup());
+  }
+
+  #[Test]
+  public function itNamesTheDefaultWorkgroupWhenTheConfigurationHasNone(): void {
+    $settings = SmbStorageSettings::fromConfig(new MemoryProvider([
+      'storage.adapter.smb.host' => 'nas.local',
+      'storage.adapter.smb.share' => 'media',
+    ]));
+
+    $this->assertSame('workgroup', $settings->getWorkgroup());
   }
 }

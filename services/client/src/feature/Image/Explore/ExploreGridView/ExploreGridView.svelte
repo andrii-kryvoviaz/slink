@@ -1,23 +1,18 @@
 <script lang="ts">
   import { StopPropagation } from '@slink/feature/Action';
-  import {
-    AdminImageDropdown,
-    CardActionsOverlay,
-    DimensionsBadge,
-    ImagePlaceholder,
-    LicenseInfo,
-    ViewCountBadge,
-  } from '@slink/feature/Image';
-  import MediaTrigger from '@slink/feature/Image/Trigger.svelte';
+  import { AdminImageDropdown, MediaCard } from '@slink/feature/Image';
   import { Masonry } from '@slink/feature/Layout';
-  import { ExpandableText, FormattedDate } from '@slink/feature/Text';
-  import { UserAvatar } from '@slink/feature/User';
+  import { Tile } from '@slink/feature/Resource';
 
-  import Icon from '@iconify/svelte';
+  import { plural } from '#lib/utils/i18n/index.js';
   import { fly } from 'svelte/transition';
 
+  import { hasMedia } from '@slink/api/Response/Resource/ResourceResponse';
+
+  import { routes } from '@slink/utils/url';
+
   import { exploreCardTheme } from '../ExploreView.theme';
-  import { hasMedia } from '../ExploreView.types';
+  import { isCollection } from '../ExploreView.types';
   import type { ExploreViewProps } from '../ExploreView.types';
 
   let {
@@ -34,90 +29,32 @@
 <Masonry {items}>
   {#snippet itemTemplate(image)}
     {#if hasMedia(image)}
+      <MediaCard media={image} {badge} showLicense={licensingEnabled}>
+        {#snippet menu()}
+          {#if userIsAdmin}
+            <StopPropagation class="relative z-20">
+              <AdminImageDropdown {image} />
+            </StopPropagation>
+          {/if}
+        {/snippet}
+      </MediaCard>
+    {:else if isCollection(image)}
+      {@const { name, itemCount } = image.collection}
       <div
         in:fly={{ y: 20, duration: 300, delay: Math.random() * 100 }}
         class={theme.root()}
-        data-slot="media-card"
       >
-        <MediaTrigger {image} />
-        <div class={theme.imageWrapper()}>
-          <ImagePlaceholder
-            src={image.url}
-            alt={image.attributes.alt}
-            metadata={image.metadata}
-            showMetadata={false}
-            showOpenInNewTab={false}
-            rounded={false}
-          />
-
-          <div class={theme.overlay()}></div>
-
-          <div class={theme.expandOverlay()}>
-            <div class={theme.expandCircle()}>
-              <Icon
-                icon="ph:arrows-out"
-                class="w-7 h-7 text-on-surface-inverse"
-              />
-            </div>
-          </div>
-
-          <div class={theme.badges()}>
-            <ViewCountBadge count={image.attributes.views} variant="overlay" />
-            <DimensionsBadge
-              width={image.metadata.width}
-              height={image.metadata.height}
-              variant="overlay"
-            />
-            {@render badge?.(image)}
-          </div>
-
-          {#if licensingEnabled && image.license}
-            <div class={theme.licenseWrapper()}>
-              <LicenseInfo
-                license={image.license}
-                variant="overlay"
-                size="sm"
-              />
-            </div>
-          {/if}
-
-          <CardActionsOverlay
-            image={{
-              id: image.id,
-              fileName: image.attributes.fileName,
-              url: image.url,
-              ownerId: image.owner.id,
-            }}
-            bookmark={{
-              isBookmarked: image.isBookmarked,
-              count: image.bookmarkCount,
-            }}
-          />
-        </div>
-
+        <a
+          href={routes.collection.detail(image.id)}
+          class={theme.link()}
+          aria-label={name}
+        ></a>
+        <Tile item={image} class="aspect-4/3 w-full" />
         <div class={theme.body()}>
-          <div class={theme.avatarRow()}>
-            <UserAvatar size="sm" user={image.owner} />
-            <div class={theme.nameWrapper()}>
-              <p class={theme.name()}>
-                {image.owner.displayName}
-              </p>
-              <div class={theme.date()}>
-                <FormattedDate date={image.attributes.createdAt.timestamp} />
-              </div>
-            </div>
-            {#if userIsAdmin}
-              <StopPropagation class="relative z-20">
-                <AdminImageDropdown {image} />
-              </StopPropagation>
-            {/if}
-          </div>
-
-          {#if image.attributes.caption?.trim()}
-            <div class={theme.description()}>
-              <ExpandableText maxLines={2} text={image.attributes.caption} />
-            </div>
-          {/if}
+          <p class={theme.name()}>{name}</p>
+          <p class={theme.date()}>
+            {plural(itemCount, ['# item', '# items'])}
+          </p>
         </div>
       </div>
     {:else}

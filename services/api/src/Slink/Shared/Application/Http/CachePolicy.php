@@ -43,7 +43,7 @@ final readonly class CachePolicy {
     );
   }
 
-  public static function forImageAccess(bool $isOwned): self {
+  public static function forMediaAccess(bool $isOwned): self {
     if ($isOwned) {
       return self::privateImmutable();
     }

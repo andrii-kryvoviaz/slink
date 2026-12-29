@@ -32,7 +32,7 @@ final class GetNotificationsPreviewTest extends HttpTestCase {
   private function uploadPhoto(): string {
     $this->client->request(
       'POST',
-      '/api/upload',
+      '/api/media',
       ['isPublic' => 'true'],
       ['image' => $this->uploadedImage('jpeg', $this->imageBytes('jpeg', 400, 300))],
       ['HTTP_AUTHORIZATION' => 'Bearer ' . $this->ownerToken],
@@ -55,28 +55,20 @@ final class GetNotificationsPreviewTest extends HttpTestCase {
     self::assertCount(1, $payload['data']);
 
     $reference = $payload['data'][0]['reference'];
-    self::assertSame(['id', 'fileName', 'previewUrl'], \array_keys($reference));
+    self::assertSame(['id', 'type', 'fileName', 'title', 'link', 'previewUrl'], \array_keys($reference));
     self::assertSame($this->imageId, $reference['id']);
 
     return $reference;
   }
 
   private function views(): int {
-    self::assertSame(200, $this->apiRequest('GET', \sprintf('/api/image/%s/detail', $this->imageId), $this->ownerToken));
+    self::assertSame(200, $this->apiRequest('GET', \sprintf('/api/media/%s', $this->imageId), $this->ownerToken));
 
-    return $this->responsePayload()['data']['views'];
+    return $this->responsePayload()['views'];
   }
 
   private function hideImage(): void {
-    $status = $this->apiRequest(
-      'PATCH',
-      \sprintf('/api/image/%s', $this->imageId),
-      $this->ownerToken,
-      ['CONTENT_TYPE' => 'application/json'],
-      \json_encode(['isPublic' => false], JSON_THROW_ON_ERROR),
-    );
-
-    self::assertContains($status, [200, 204], 'Update image failed: ' . (string) $this->client->getResponse()->getContent());
+    $this->removeFromExplore($this->ownerToken, $this->imageId);
   }
 
   #[Test]
@@ -86,7 +78,7 @@ final class GetNotificationsPreviewTest extends HttpTestCase {
     $previewUrl = $this->fetchReference('comment', $this->ownerToken)['previewUrl'];
 
     self::assertIsString($previewUrl);
-    self::assertStringStartsWith(\sprintf('/image/%s.webp?width=80&height=80&crop=1&s=', $this->imageId), $previewUrl);
+    self::assertStringStartsWith(\sprintf('/media/%s.webp?width=80&height=80&crop=1&s=', $this->imageId), $previewUrl);
     self::assertSame(200, $this->apiRequest('GET', '/api' . $previewUrl, $this->ownerToken));
     self::assertSame('image/webp', $this->client->getResponse()->headers->get('Content-Type'));
   }
@@ -98,9 +90,8 @@ final class GetNotificationsPreviewTest extends HttpTestCase {
     $previewUrl = $this->fetchReference('comment_reply', $this->commenterToken)['previewUrl'];
 
     self::assertIsString($previewUrl);
-    self::assertSame(200, $this->apiRequest('GET', $previewUrl, $this->commenterToken));
 
-    $thumbnail = VipsImage::newFromBuffer((string) $this->client->getResponse()->getContent());
+    $thumbnail = VipsImage::newFromBuffer($this->fetchContentWithToken($previewUrl, $this->commenterToken));
     self::assertSame(['views' => 0, 'width' => 80, 'height' => 80], [
       'views' => $this->views(),
       'width' => $thumbnail->width,
@@ -116,5 +107,11 @@ final class GetNotificationsPreviewTest extends HttpTestCase {
 
     self::assertNull($this->fetchReference('comment_reply', $this->commenterToken)['previewUrl']);
     self::assertSame(404, $this->apiRequest('GET', $previewUrl, $this->commenterToken));
+  }
+
+  private function fetchContentWithToken(string $path, string $token): string {
+    self::assertSame(200, $this->apiRequest('GET', $path, $token));
+
+    return $this->client->getInternalResponse()->getContent();
   }
 }

@@ -6,8 +6,8 @@ namespace UI\Console\Command\User;
 
 use Ramsey\Uuid\Uuid;
 use Slink\Shared\Application\Command\CommandTrait;
+use Slink\Shared\Domain\Exception\NotFoundException;
 use Slink\Shared\Domain\ValueObject\ID;
-use Slink\Shared\Infrastructure\Exception\NotFoundException;
 use Slink\User\Application\Command\PurgeUser\PurgeUserCommand as PurgeUser;
 use Slink\User\Domain\Enum\UserStatus;
 use Slink\User\Domain\Exception\InvalidEmailException;

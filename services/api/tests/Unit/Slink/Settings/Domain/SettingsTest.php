@@ -11,6 +11,7 @@ use PHPUnit\Framework\TestCase;
 use Slink\Settings\Domain\Event\SettingsChanged;
 use Slink\Settings\Domain\Exception\InvalidSettingsException;
 use Slink\Settings\Domain\Settings;
+use Slink\Settings\Domain\ValueObject\AbstractSettingsValueObject;
 use Slink\Settings\Domain\ValueObject\Access\AccessSettings;
 use Slink\Settings\Domain\ValueObject\User\UserSettings;
 use Slink\Settings\Domain\ValueObject\User\PasswordSettings;
@@ -20,6 +21,7 @@ use Slink\Settings\Domain\Enum\SettingCategory;
 use Slink\Shared\Domain\ValueObject\ID;
 use Tests\Traits\PrivatePropertyTrait;
 
+#[Group('sc-1227')]
 final class SettingsTest extends TestCase {
     use PrivatePropertyTrait;
 
@@ -28,13 +30,15 @@ final class SettingsTest extends TestCase {
         $settings = $this->createSettings();
         $userSettings = $this->createUserSettings();
         $imageSettings = $this->createImageSettings();
+        $mediaSettings = $this->createMediaSettings();
         $storageSettings = $this->createStorageSettings();
         $accessSettings = $this->createAccessSettings();
         
-        $settings->initialize([$userSettings, $imageSettings, $storageSettings, $accessSettings]);
+        $settings->initialize([$userSettings, $imageSettings, $mediaSettings, $storageSettings, $accessSettings]);
         
         $this->assertSame($userSettings, $this->getPrivateProperty($settings, 'user'));
         $this->assertSame($imageSettings, $this->getPrivateProperty($settings, 'image'));
+        $this->assertSame($mediaSettings, $this->getPrivateProperty($settings, 'media'));
         $this->assertSame($storageSettings, $this->getPrivateProperty($settings, 'storage'));
         $this->assertSame($accessSettings, $this->getPrivateProperty($settings, 'access'));
     }
@@ -102,20 +106,22 @@ final class SettingsTest extends TestCase {
     #[Test]
     #[Group('sc-1181')]
     public function itHydratesEachCategoryFromItsViewArray(): void {
-        $settings = Settings::fromView(
-            ['provider' => 'local', 'adapter' => ['local' => ['dir' => '/storage']]],
-            ['allowRegistration' => false, 'password' => ['minLength' => 11, 'requirements' => 3]],
-            ['maxSize' => '7M'],
-            ['allowGuestUploads' => true],
-            ['shortUrlLength' => 12],
-            ['siteName' => 'From the view'],
-        );
+        $settings = $this->hydrate([
+            'storage' => ['provider' => 'local', 'adapter' => ['local' => ['dir' => '/storage']]],
+            'user' => ['allowRegistration' => false, 'password' => ['minLength' => 11, 'requirements' => 3]],
+            'image' => ['compressionQuality' => 66],
+            'media' => ['maxSize' => '7M'],
+            'access' => ['allowGuestUploads' => true],
+            'share' => ['shortUrlLength' => 12],
+            'customization' => ['siteName' => 'From the view'],
+        ]);
 
         $this->assertSame(Settings::getIdReference(), $settings->aggregateRootId()->toString());
         $this->assertSame('local', $settings->get('storage.provider'));
         $this->assertFalse($settings->get('user.allowRegistration'));
         $this->assertSame(11, $settings->get('user.password.minLength'));
-        $this->assertSame('7M', $settings->get('image.maxSize'));
+        $this->assertSame(66, $settings->get('image.compressionQuality'));
+        $this->assertSame('7M', $settings->get('media.maxSize'));
         $this->assertTrue($settings->get('access.allowGuestUploads'));
         $this->assertSame(12, $settings->get('share.shortUrlLength'));
         $this->assertSame('From the view', $settings->get('customization.siteName'));
@@ -124,13 +130,36 @@ final class SettingsTest extends TestCase {
     #[Test]
     #[Group('sc-1181')]
     public function itHydratesACategoryWithoutRowsAsNull(): void {
-        $settings = Settings::fromView(null, null, ['maxSize' => '7M'], null, null, null);
+        $settings = $this->hydrate([
+            'storage' => null,
+            'user' => null,
+            'image' => null,
+            'media' => ['maxSize' => '7M'],
+            'access' => null,
+            'share' => null,
+            'customization' => null,
+        ]);
 
-        $this->assertSame('7M', $settings->get('image.maxSize'));
+        $this->assertSame('7M', $settings->get('media.maxSize'));
 
-        foreach (['storage', 'user', 'access', 'share', 'customization'] as $category) {
+        foreach (['storage', 'user', 'image', 'access', 'share', 'customization'] as $category) {
             $this->assertNull($this->getPrivateProperty($settings, $category), $category);
         }
+    }
+
+    #[Test]
+    public function itShouldRecordAMediaSettingsChangeUnderTheMediaCategory(): void {
+        $settings = $this->createSettingsWithData();
+        $media = $this->createMediaSettings();
+
+        $settings->setSettings($media);
+
+        $events = $settings->releaseEvents();
+        $this->assertCount(1, $events);
+        $event = $events[0];
+        $this->assertInstanceOf(SettingsChanged::class, $event);
+        $this->assertSame(SettingCategory::from('media'), $event->category);
+        $this->assertSame($media, $event->settings);
     }
 
     private function createSettings(): Settings {
@@ -175,10 +204,22 @@ final class SettingsTest extends TestCase {
 
     private function createImageSettings(): ImageSettings {
         return ImageSettings::fromPayload([
-            'maxSize' => '5M',
             'stripExifMetadata' => true,
             'compressionQuality' => 85,
-            'allowOnlyPublicImages' => false,
+        ]);
+    }
+
+    /**
+     * @param array<string, array<string, mixed>|null> $categories
+     */
+    private function hydrate(array $categories): Settings {
+        return Settings::fromView(...$categories);
+    }
+
+    private function createMediaSettings(): AbstractSettingsValueObject {
+        return SettingCategory::from('media')->createSettingsCategoryRoot([
+            'maxSize' => '5M',
+            'allowOnlyPublicMedia' => false,
             'enableDeduplication' => true,
         ]);
     }

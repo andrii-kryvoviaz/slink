@@ -125,6 +125,16 @@ test.describe('Upload failure feedback', () => {
         route.fulfill({ status: 410, json: { error: { message: 'Gone' } } }),
       message: /session expired/i,
     },
+    {
+      reason: 'the upload is refused',
+      url: CHUNK_URL,
+      answer: (route) =>
+        route.fulfill({
+          status: 403,
+          json: { error: { message: 'Access denied' } },
+        }),
+      message: /do not have permission/i,
+    },
   ];
 
   for (const { reason, url, answer, message } of failures) {

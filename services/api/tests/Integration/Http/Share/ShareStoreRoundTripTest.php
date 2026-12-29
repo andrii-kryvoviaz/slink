@@ -10,16 +10,15 @@ use EventSauce\EventSourcing\Header;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
-use Slink\Share\Application\Command\RevokeShare\RevokeShareCommand;
+use Slink\Resource\Domain\Enum\ResourceType;
 use Slink\Share\Domain\Event\ShareWasCreated;
 use Slink\Share\Domain\Repository\ShareStoreRepositoryInterface;
 use Slink\Share\Domain\Share;
-use Slink\Share\Domain\ValueObject\ShareableReference;
 use Slink\Share\Domain\ValueObject\ShareContext;
 use Slink\Share\Domain\ValueObject\TargetPath;
+use Slink\Shared\Domain\Exception\NotFoundException;
 use Slink\Shared\Domain\ValueObject\Date\DateTime;
 use Slink\Shared\Domain\ValueObject\ID;
-use Slink\Shared\Infrastructure\Exception\NotFoundException;
 use Slink\Shared\Infrastructure\MessageBus\Event\EventDispatcher;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 use Tests\Integration\Http\Double\RecordingMessageDispatcher;
@@ -62,8 +61,8 @@ final class ShareStoreRoundTripTest extends ViewBackedStoreRoundTripTestCase {
     $context = $aggregate->getContext();
 
     return [
-      'shareableId' => $aggregate->getShareable()->getShareableId(),
-      'shareableType' => $aggregate->getShareable()->getShareableType()->value,
+      'resourceId' => $aggregate->getResourceId()->toString(),
+      'resourceType' => $aggregate->getResourceType()->value,
       'targetPath' => $aggregate->getTargetPath()->toString(),
       'createdAt' => $aggregate->getCreatedAt()->format(self::TIMESTAMP_FORMAT),
       'shortUrlId' => $context->getShortUrlId()?->toString(),
@@ -82,8 +81,8 @@ final class ShareStoreRoundTripTest extends ViewBackedStoreRoundTripTestCase {
     self::assertIsArray($shortUrl);
 
     return [
-      'shareableId' => $share['shareable_id'],
-      'shareableType' => $share['shareable_type'],
+      'resourceId' => $share['resource_id'],
+      'resourceType' => $this->readModel()->fetchOne('SELECT type FROM "resource" WHERE uuid = ?', [$share['resource_id']]),
       'targetPath' => $share['target_url'],
       'createdAt' => $this->secondsOf($share['created_at']),
       'shortUrlId' => $shortUrl['uuid'],
@@ -113,10 +112,16 @@ final class ShareStoreRoundTripTest extends ViewBackedStoreRoundTripTestCase {
   #[Test]
   public function aReloadedShareTakesItsWholeStateFromTheRows(): void {
     $shareId = $this->createAggregate();
+    $this->readModel()->insert('resource', [
+      'uuid' => '99999999-8888-4777-8666-555555555555',
+      'type' => 'image',
+      'views' => 0,
+      'created_at' => '2021-02-03 04:05:06',
+    ]);
     $this->readModel()->executeStatement(
       <<<'SQL'
         UPDATE "share"
-        SET shareable_id = ?, target_url = ?, created_at = ?, is_published = 0, expires_at = ?, password_hash = ?
+        SET resource_id = ?, target_url = ?, created_at = ?, is_published = 0, expires_at = ?, password_hash = ?
         WHERE uuid = ?
         SQL,
       [
@@ -135,8 +140,8 @@ final class ShareStoreRoundTripTest extends ViewBackedStoreRoundTripTestCase {
 
     self::assertSame(
       [
-        'shareableId' => '99999999-8888-4777-8666-555555555555',
-        'shareableType' => 'image',
+        'resourceId' => '99999999-8888-4777-8666-555555555555',
+        'resourceType' => 'image',
         'targetPath' => '/image/relocated.png',
         'createdAt' => '2021-02-03 04:05:06',
         'shortUrlId' => 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee',
@@ -152,7 +157,7 @@ final class ShareStoreRoundTripTest extends ViewBackedStoreRoundTripTestCase {
   #[Test]
   public function aShareWithoutAShortUrlRowReloadsWithAnEmptyContext(): void {
     $shareId = $this->createAggregate();
-    $shareableId = $this->storedState($shareId)['shareableId'];
+    $resourceId = $this->storedState($shareId)['resourceId'];
     $this->readModel()->executeStatement('DELETE FROM "short_url" WHERE share_id = ?', [$shareId->toString()]);
 
     $share = $this->reload($shareId);
@@ -161,7 +166,7 @@ final class ShareStoreRoundTripTest extends ViewBackedStoreRoundTripTestCase {
     self::assertNull($share->getContext()->getShortCode());
     self::assertNull($share->getContext()->getShortUrlId());
     self::assertNull($share->getShortCode());
-    self::assertSame($shareableId, $share->getContext()->getShareable()->getShareableId());
+    self::assertSame($resourceId, $share->getResourceId()->toString());
     self::assertFalse($share->hasStaleShortCode(self::SHORT_CODE_LENGTH));
   }
 
@@ -351,14 +356,14 @@ final class ShareStoreRoundTripTest extends ViewBackedStoreRoundTripTestCase {
     $dispatcher = new RecordingMessageDispatcher();
     static::getContainer()->set(EventDispatcher::class, $dispatcher);
     $shareId = ID::generate();
-    $shareable = ShareableReference::forImage(ID::generate());
-
     $this->shareStore()->store(Share::create(
       $shareId,
-      $shareable,
+      ID::generate(),
+      ResourceType::Image,
       TargetPath::fromString('/image/decorated.png'),
       DateTime::now(),
-      ShareContext::for($shareable),
+      new ShareContext(),
+      false,
     ));
 
     self::assertCount(1, $dispatcher->messages);
@@ -402,8 +407,10 @@ final class ShareStoreRoundTripTest extends ViewBackedStoreRoundTripTestCase {
   }
 
   private function revoke(ID $shareId): void {
-    $this->entityManager()->clear();
-    $this->commandBus()->handleSync(new RevokeShareCommand($shareId->toString()));
+    $share = $this->reload($shareId);
+    $share->revoke();
+    $this->shareStore()->store($share);
+    $this->entityManager()->flush();
   }
 
   private function expireAndStore(ContainerInterface $container, Share $share, string $expiresAt): void {

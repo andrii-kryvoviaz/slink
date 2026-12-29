@@ -810,11 +810,6 @@ msgstr "Видалити колекцію"
 msgid "Also delete images"
 msgstr "Також видалити зображення"
 
-#. 0: collection.itemCount
-#: src/feature/Collection/CollectionDeletePopover/CollectionDeletePopover.svelte
-msgid "Delete all {0} images in this collection"
-msgstr "Видалити всі {0} зображення з цієї колекції"
-
 #: src/feature/Collection/CollectionItemDropdown/CollectionItemDropdown.svelte
 #: src/feature/Collection/RemoveFromCollectionPopover/RemoveFromCollectionPopover.svelte
 msgid "Remove from Collection"
@@ -892,12 +887,16 @@ msgstr "Скопійовано!"
 #: src/feature/Image/Actions/ImageVisibilityAction/ImageVisibilityAction.svelte
 #: src/feature/Image/Actions/ImageVisibilityAction/ImageVisibilityAction.svelte
 #: src/feature/Image/History/HistoryActionsMenu.svelte
+#: src/routes/collection/[id]/Collection.svelte
+#: src/routes/collection/[id]/Collection.svelte
 msgid "Make private"
 msgstr "Зробити приватним"
 
 #: src/feature/Image/Actions/ImageVisibilityAction/ImageVisibilityAction.svelte
 #: src/feature/Image/Actions/ImageVisibilityAction/ImageVisibilityAction.svelte
 #: src/feature/Image/History/HistoryActionsMenu.svelte
+#: src/routes/collection/[id]/Collection.svelte
+#: src/routes/collection/[id]/Collection.svelte
 msgid "Make public"
 msgstr "Зробити публічним"
 
@@ -1049,6 +1048,7 @@ msgid "Licensed under <0/>"
 msgstr "Ліцензія <0/>"
 
 #: src/feature/Image/Placeholder/ImagePlaceholder.svelte
+#: src/feature/Image/PostViewer/PostViewer.svelte
 msgid "Image unavailable"
 msgstr "Зображення недоступне"
 
@@ -1071,11 +1071,6 @@ msgstr "Попередній допис"
 #: src/feature/Image/PostViewer/PostViewerNavigation.svelte
 msgid "Next post"
 msgstr "Наступний допис"
-
-#. 0: image.attributes.views
-#: src/feature/Image/PostViewer/PostViewerSidebar.svelte
-msgid "<0/> {0} views"
-msgstr "<0/> {0} переглядів"
 
 #: src/feature/Image/ShareFormat/shareFormats.language.ts
 msgid "Direct Link"
@@ -1331,15 +1326,11 @@ msgstr "WEBP (Рекомендовано)"
 msgid "Image Settings"
 msgstr "Зображення"
 
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
-msgid "Configure image upload limits and processing options"
-msgstr "Налаштуйте обмеження завантаження та параметри обробки зображень"
-
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "Maximum Image Size"
 msgstr "Максимальний розмір зображення"
 
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "Set the maximum size limit for image uploads"
 msgstr "Встановіть максимальний розмір для завантаження зображень"
 
@@ -1351,23 +1342,19 @@ msgstr "Видалити EXIF-метадані"
 msgid "Automatically remove metadata from uploaded images for privacy"
 msgstr "Автоматично видаляти метадані із завантажених зображень для конфіденційності"
 
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "Allow Only Public Images"
 msgstr "Дозволити лише публічні зображення"
 
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
-msgid "When enabled, all images are automatically set to public and visibility cannot be changed"
-msgstr "Коли ввімкнено, всі зображення автоматично стають публічними і видимість не можна змінити"
-
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "Enable Image Deduplication"
 msgstr "Увімкнути дедуплікацію зображень"
 
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "Detect and reject duplicate images during upload"
 msgstr "Виявляти та відхиляти дублікати зображень під час завантаження"
 
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "Only applies to new uploads. Existing images are not affected."
 msgstr "Застосовується лише до нових завантажень. Наявні зображення не зачіпаються."
 
@@ -1416,11 +1403,11 @@ msgstr "Обробка анімованих зображень потребує 
 msgid "Converting to {0} will result in loss of animation."
 msgstr "Конвертація у {0} призведе до втрати анімації."
 
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "Enable Licensing"
 msgstr "Увімкнути ліцензування"
 
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "Allow users to set licenses on their images (Creative Commons, etc.)"
 msgstr "Дозволити користувачам встановлювати ліцензії на зображення (Creative Commons тощо)"
 
@@ -1922,10 +1909,6 @@ msgstr "Очистити"
 msgid "DEMO"
 msgstr "ДЕМО"
 
-#: src/feature/Tag/ImageTagList/ImageTagList.svelte
-msgid "No tags assigned to this image."
-msgstr "До цього зображення не призначено жодного тегу."
-
 #: src/routes/collections/+page.svelte
 msgid "No collections yet"
 msgstr "Колекцій ще немає"
@@ -2253,11 +2236,6 @@ msgstr "Назва колекції..."
 msgid "Add a name..."
 msgstr "Додати назву..."
 
-#. 0: feed.pages.total
-#: src/routes/collection/[id]/Collection.svelte
-msgid "{0} items"
-msgstr "{0} елементів"
-
 #: src/routes/collection/[id]/Collection.svelte
 #: src/routes/collection/[id]/Collection.svelte
 msgid "<0/> Add images"
@@ -2522,7 +2500,7 @@ msgstr "Налаштуйте провайдери сховищ та керува
 msgid "Visibility Options"
 msgstr "Параметри видимості"
 
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
 #: src/lib/settings/themes.svelte.ts
 #: src/routes/help/faq/+page.svelte
 msgid "Default"
@@ -4171,11 +4149,11 @@ msgstr "Не вдалося завантажити: сесію завантаж�
 msgid "Provider actions"
 msgstr "Дії провайдера"
 
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "Upload Chunk Size"
 msgstr "Розмір фрагмента завантаження"
 
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "Size of each upload chunk. Smaller chunks improve resumability on slow connections"
 msgstr "Розмір кожного фрагмента завантаження. Менші фрагменти покращують відновлення завантаження на повільних зʼєднаннях."
 
@@ -4454,15 +4432,15 @@ msgstr "Не вдалося створити колекцію"
 msgid "Copy link options"
 msgstr "Параметри копіювання посилання"
 
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "Allowed Upload Formats"
 msgstr "Дозволені формати завантаження"
 
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "Choose which media formats users may upload. At least one format is required."
 msgstr "Оберіть, які формати медіа можуть завантажувати користувачі. Потрібен щонайменше один формат."
 
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "Allowed upload formats"
 msgstr "Дозволені формати завантаження"
 
@@ -5136,11 +5114,11 @@ msgstr "Редагувати SSO-провайдера"
 msgid "FAQ"
 msgstr "FAQ"
 
-#: src/lib/auth/sso.language.ts
 #: src/lib/utils/i18n/messages/api.language.ts
 msgid "This was changed by someone else. Reload and try again."
 msgstr "Хтось інший уже це змінив. Оновіть сторінку і спробуйте ще раз."
 
+#: src/lib/auth/sso.language.ts
 #: src/lib/utils/i18n/messages/api.language.ts
 #: src/routes/profile/(auth)/sso/callback/+page.server.ts
 msgid "Sign-in could not be completed. Please start again."
@@ -5157,6 +5135,20 @@ msgstr "Увійдіть через провайдера, а потім спро
 #: src/lib/auth/sso.language.ts
 msgid "Access wasn't granted. Please try again and allow access."
 msgstr "Доступ не надано. Спробуйте ще раз і дозвольте доступ."
+
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
+msgid "New uploads are added to Explore automatically, and their owners cannot remove them. Images that are already private stay private until their owner publishes them."
+msgstr "Нові завантаження автоматично додаються в «Огляд», і власники не можуть їх прибрати. Уже приватні зображення залишаються приватними, доки власник їх не опублікує."
+
+#: src/feature/Image/Explore/ExploreGridView/ExploreGridView.svelte
+#: src/feature/Image/Explore/ExploreListView/ExploreListView.svelte
+#: src/routes/collection/[id]/Collection.svelte
+msgid "# item"
+msgid_plural "# items"
+msgstr[0] "# елемент"
+msgstr[1] "# елементи"
+msgstr[2] "# елементів"
+msgstr[3] "# елементів"
 
 #: src/routes/profile/(auth)/sso/link/[id]/+page.svelte
 #: src/routes/profile/(auth)/sso/link/[id]/+page.svelte
@@ -5183,3 +5175,31 @@ msgstr "Обліковий запис з email {0} вже існує"
 #: src/routes/profile/(auth)/sso/link/[id]/+page.svelte
 msgid "If you don't know it, ask an administrator to reset it."
 msgstr "Якщо ви його не знаєте, попросіть адміністратора скинути його."
+
+#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+msgid "Configure image processing options"
+msgstr "Налаштуйте параметри обробки зображень"
+
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
+msgid "Media Settings"
+msgstr "Медіа"
+
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
+msgid "Configure upload limits, allowed formats and licensing for media"
+msgstr "Налаштуйте обмеження завантаження, дозволені формати та ліцензування медіа"
+
+#: src/feature/Collection/CollectionDeletePopover/CollectionDeletePopover.svelte
+msgid "Delete # image in this collection"
+msgid_plural "Delete all # images in this collection"
+msgstr[0] "Видалити # зображення з цієї колекції"
+msgstr[1] "Видалити всі # зображення з цієї колекції"
+msgstr[2] "Видалити всі # зображень з цієї колекції"
+msgstr[3] "Видалити всі # зображення з цієї колекції"
+
+#: src/feature/Image/PostViewer/PostViewerSidebar.svelte
+msgid "# view"
+msgid_plural "# views"
+msgstr[0] "# перегляд"
+msgstr[1] "# перегляди"
+msgstr[2] "# переглядів"
+msgstr[3] "# перегляду"

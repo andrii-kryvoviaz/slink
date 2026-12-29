@@ -9,7 +9,9 @@ use Slink\Shared\Domain\Enum\StorageProvider;
 use Slink\Storage\Domain\Exception\StorageDirectoryNotFoundException;
 use Slink\Storage\Domain\Service\StorageUsageProviderInterface;
 use Slink\Storage\Domain\ValueObject\StorageUsage;
+use Symfony\Component\DependencyInjection\Attribute\AsTaggedItem;
 
+#[AsTaggedItem(StorageProvider::Local->value)]
 final readonly class LocalStorageUsageProvider implements StorageUsageProviderInterface {
   public function __construct(
     private ConfigurationProviderInterface $configurationProvider
@@ -54,10 +56,6 @@ final readonly class LocalStorageUsageProvider implements StorageUsageProviderIn
       cacheBytes: $cacheBytes,
       cacheFileCount: $cacheFileCount
     );
-  }
-  
-  public static function getAlias(): string {
-    return StorageProvider::Local->value;
   }
   
   private function getDirectorySize(string $directory): int {

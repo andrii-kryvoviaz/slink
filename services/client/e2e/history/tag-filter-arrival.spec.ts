@@ -19,7 +19,7 @@ test.describe('History tag filter arrival', () => {
     await api.content.tagImage(both, second);
     await api.content.tagImage(single, first);
     await historyPage.useGridView();
-    const listings = captureListingRequests(page, '/api/images/history');
+    const listings = captureListingRequests(page, '/api/media');
     const main = await initial(
       page,
       `/history?tagIds=${first},${other},${second}&requireAllTags=true`,
@@ -44,7 +44,7 @@ test.describe('History tag filter arrival', () => {
 
     await historyPage.useGridView();
 
-    const listings = captureListingRequests(page, '/api/images/history');
+    const listings = captureListingRequests(page, '/api/media');
     const main = await initial(page, `/history?tagIds=${tagId}`);
 
     expect(main).toContain(`href="/info/${taggedId}"`);
@@ -73,7 +73,7 @@ test.describe('History tag filter arrival', () => {
 
     await historyPage.useGridView();
 
-    const listings = captureListingRequests(page, '/api/images/history');
+    const listings = captureListingRequests(page, '/api/media');
     const main = await initial(page, '/history?tagIds=');
 
     expect(main).toContain(`href="/info/${imageId}"`);

@@ -1,8 +1,11 @@
+import type { Moment } from '@slink/api/Response/Common/Fields';
+
 import {
   daysUntil,
   formatDate,
   getLocale,
   hoursUntil,
+  instant,
   minuteClock,
   narrowFromDays,
   narrowUnit,
@@ -20,19 +23,15 @@ export interface ExpiryDecision {
   relative: string;
 }
 
-function date(value: Date | string) {
-  return typeof value === 'string' ? new Date(value) : value;
-}
-
 export function isShareExpired(
-  expiresAt: Date | string | null,
+  expiresAt: Moment | null,
   isExpired: boolean,
   now: Date = minuteClock.now,
 ): boolean {
   if (isExpired) return true;
   if (expiresAt === null) return false;
 
-  return date(expiresAt).getTime() < now.getTime();
+  return expiresAt.timestamp * 1000 < now.getTime();
 }
 
 const toneOf = (expired: boolean, hours: number, days: number): ExpiryTone => {
@@ -48,16 +47,16 @@ const narrowOf = (tone: ExpiryTone, hours: number, days: number): string => {
 };
 
 export function expiryDecision(
-  expiresAt: Date | string | null,
+  expiresAt: Moment | null,
   isExpired: boolean,
 ): ExpiryDecision | null {
   if (expiresAt === null) return null;
 
   const now = minuteClock.now;
-  const expiry = date(expiresAt);
-  const expired = isShareExpired(expiry, isExpired, now);
-  const hours = hoursUntil(expiresAt, now);
-  const days = daysUntil(expiresAt, now);
+  const expiry = instant(expiresAt);
+  const expired = isShareExpired(expiresAt, isExpired, now);
+  const hours = hoursUntil(expiry, now);
+  const days = daysUntil(expiry, now);
   const tone = toneOf(expired, hours, days);
 
   return {
@@ -67,6 +66,6 @@ export function expiryDecision(
     longDate: new Intl.DateTimeFormat(getLocale(), {
       dateStyle: 'long',
     }).format(expiry),
-    relative: formatDate(expiresAt),
+    relative: formatDate(expiry),
   };
 }

@@ -10,6 +10,6 @@ export class AnalyticsResource extends AbstractResource {
   public getImageAnalytics({ dateInterval }: { dateInterval?: string } = {}) {
     const query = dateInterval ? { dateInterval } : {};
 
-    return this.get(`/analytics/image`, { response: images, query });
+    return this.get(`/analytics/media`, { response: images, query });
   }
 }

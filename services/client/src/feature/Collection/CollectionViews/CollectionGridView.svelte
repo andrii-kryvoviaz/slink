@@ -8,11 +8,11 @@
   import Icon from '@iconify/svelte';
   import { fly } from 'svelte/transition';
 
-  import type { CollectionResponse } from '@slink/api/Response';
+  import type { CollectionItem } from '@slink/api/Response';
 
   interface Props {
-    items: CollectionResponse[];
-    actions: Snippet<[CollectionResponse]>;
+    items: CollectionItem[];
+    actions: Snippet<[CollectionItem]>;
   }
 
   let { items, actions }: Props = $props();
@@ -29,6 +29,7 @@
   }}
 >
   {#snippet itemTemplate(collection)}
+    {@const { name, coverUrl, itemCount } = collection.collection}
     <div
       in:fly={{ y: 20, duration: 300, delay: Math.random() * 100 }}
       class="group relative overflow-hidden rounded-lg border border-border bg-card transition-all duration-200 hover:border-border-strong hover:shadow-md dark:hover:shadow-surface-inverse/50"
@@ -38,8 +39,8 @@
           class="aspect-4/3 bg-muted flex items-center justify-center relative overflow-hidden"
         >
           <LazyImage
-            src={collection.coverImage}
-            alt={collection.name}
+            src={coverUrl}
+            alt={name}
             class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
             containerClass="w-full h-full"
           >
@@ -55,7 +56,7 @@
               class="flex items-center gap-1 px-2 py-1 rounded-full bg-scrim/40 backdrop-blur-md text-on-surface-inverse text-xs"
             >
               <Icon icon="ph:images" class="w-3.5 h-3.5" />
-              {collection.itemCount ?? 0}
+              {itemCount}
             </span>
           </div>
           <div class="absolute bottom-2 right-2">
@@ -70,7 +71,7 @@
       <div class="p-3 flex items-start justify-between gap-2">
         <a href="/collection/{collection.id}" class="flex-1 min-w-0">
           <h3 class="font-medium text-foreground truncate text-sm">
-            {collection.name}
+            {name}
           </h3>
           {#if collection.description}
             <p class="text-xs text-foreground-muted mt-1 line-clamp-2">

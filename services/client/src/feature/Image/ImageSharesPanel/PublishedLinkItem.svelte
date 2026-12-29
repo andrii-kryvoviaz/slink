@@ -11,6 +11,8 @@
 
   import type { ShareListItemResponse } from '@slink/api/Response/Share/ShareListItemResponse';
 
+  import { instant } from '@slink/utils/date.svelte';
+
   import { publishedLinks } from './ImageSharesPanel.theme';
 
   interface Props {
@@ -36,10 +38,6 @@
 
     return null;
   });
-
-  const createdTimestamp = $derived(
-    Math.floor(new Date(share.createdAt).getTime() / 1000),
-  );
 
   const theme = publishedLinks();
 </script>
@@ -76,8 +74,8 @@
         />
       </div>
 
-      <span class={theme.date()} title={share.createdAt}>
-        <FormattedDate date={createdTimestamp} showTime={false} />
+      <span class={theme.date()} title={instant(share.createdAt).toISOString()}>
+        <FormattedDate date={share.createdAt.timestamp} showTime={false} />
       </span>
 
       <div class={theme.actions()}>

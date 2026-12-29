@@ -3,6 +3,8 @@ import { browser } from '$app/env';
 import { page } from '$app/state';
 import { createSubscriber } from 'svelte/reactivity';
 
+import type { Moment } from '@slink/api/Response/Common/Fields';
+
 const MINUTE_MS = 1000 * 60;
 const HOUR_MS = MINUTE_MS * 60;
 const DAY_MS = HOUR_MS * 24;
@@ -26,6 +28,17 @@ function toDate(input: Date | string): Date {
   }
 
   return new Date(input);
+}
+
+export function instant({ timestamp }: Moment): Date {
+  return new Date(timestamp * 1000);
+}
+
+export function stamp(date: Date): Moment {
+  return {
+    formattedDate: date.toISOString().slice(0, 19).replace('T', ' '),
+    timestamp: Math.floor(date.getTime() / 1000),
+  };
 }
 
 export function datesEqual(a: Date | null, b: Date | null): boolean {

@@ -40,6 +40,19 @@ test.describe('Upload', () => {
     await expect(page.locator(`a[href="${pathname}"]`).first()).toBeVisible();
   });
 
+  for (const field of ['file', 'image'] as const) {
+    test(`an upload sent in the ${field} field opens on its image page`, async ({
+      api,
+      page,
+    }) => {
+      const id = await api.content.uploadImage({ field });
+
+      await page.goto(`/info/${id}`);
+
+      await expect(page.locator(`img[src*="${id}"]`).first()).toBeVisible();
+    });
+  }
+
   test('Space opens the file chooser on the dropzone', async ({
     uploadPage,
     page,

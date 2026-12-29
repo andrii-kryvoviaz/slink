@@ -1,10 +1,11 @@
 import { ApiClient } from '@slink/api';
 
-import type { ImageListingItem, PublicImage } from '@slink/api/Response';
-import { change } from '@slink/api/Response/Image/Event';
+import type { FeedItem, ResourceItem } from '@slink/api/Response';
+import { change } from '@slink/api/Response/Feed/Event';
+import { type Placement, key } from '@slink/api/Response/Feed/FeedResponse';
 
-import { ImageFeedEventType } from '@slink/lib/enum/ImageFeedEventType';
-import type { Listing } from '@slink/lib/state/core/feed/Feed.svelte';
+import { ResourceFeedEventType } from '@slink/lib/enum/ResourceFeedEventType';
+import { topics } from '@slink/lib/services/mercure.service';
 import {
   type Catchup,
   type Change,
@@ -14,38 +15,24 @@ import type { Query } from '@slink/lib/state/core/feed/paging';
 
 import type { SearchFilter } from '@slink/utils/url';
 
-import { type Snapshot, read } from './window';
+import { older, read } from './window';
 
-function list({ limit, cursor }: Pick<Query, 'limit' | 'cursor'>) {
-  return ApiClient.image.getPublicImages({ limit, cursor });
+function list({ limit, next }: Pick<Query, 'limit' | 'next'>) {
+  return ApiClient.feed.getItems('explore', { limit, next });
 }
 
-const changes = change.transform((message): Change<PublicImage> => {
-  if (message.event === ImageFeedEventType.Removed) {
-    return { id: message.imageId };
+const changes = change.transform((message): Change<Placement, ResourceItem> => {
+  if (message.event === ResourceFeedEventType.Removed) {
+    return { id: message.resource.id };
   }
-  return { id: message.image.id, item: message.image };
+  const { resource } = message;
+  if (message.event === ResourceFeedEventType.Added) {
+    return { id: resource.id, value: resource, item: message.item };
+  }
+  return { id: resource.id, value: resource };
 });
 
-type Head = (
-  snapshot: Snapshot,
-  rows: readonly PublicImage[],
-  cursor: string | null | undefined,
-) => Listing<PublicImage>;
-
-const heads = {
-  prepend: ({ data, meta }, _rows, cursor) => ({
-    data,
-    meta: { ...meta, nextCursor: cursor },
-  }),
-  trimmed: ({ data, meta }, _rows, cursor) => ({
-    data,
-    meta: { ...meta, nextCursor: cursor },
-  }),
-  window: ({ data, meta }) => ({ data, meta }),
-} satisfies Record<Snapshot['kind'], Head>;
-
-const catchup: Catchup<PublicImage, SearchFilter, PublicImage> = async (
+const catchup: Catchup<FeedItem, SearchFilter, Placement> = async (
   feed,
   arrivals,
   { sync, signal },
@@ -55,10 +42,11 @@ const catchup: Catchup<PublicImage, SearchFilter, PublicImage> = async (
     return;
   }
   const rows = feed.items;
-  const loaded = new Set(rows.map((image) => image.id));
+  const loaded = new Map(rows.map((row) => [key(row), row]));
   const tail = feed.more ? rows.at(-1) : undefined;
-  for (const [id, image] of arrivals) {
-    if (loaded.has(id) || (tail && image.position < tail.position)) {
+  for (const [id, row] of arrivals) {
+    const current = loaded.get(id);
+    if ((current && !older(current, row)) || (tail && older(row, tail))) {
       arrivals.delete(id);
     }
   }
@@ -74,21 +62,25 @@ const catchup: Catchup<PublicImage, SearchFilter, PublicImage> = async (
     };
     const snapshot = await read(batch, list, signal, (id) => loaded.has(id));
     if (!snapshot || signal.aborted) return;
-    const head = heads[snapshot.kind](snapshot, rows, feed.pages.nextCursor);
+    const { kind, data } = snapshot;
+    let { meta } = snapshot;
+    if (kind !== 'window') {
+      const { next } = feed.pages;
+      meta = { ...meta, next };
+    }
     let carried: string[] = [];
-    if (snapshot.kind === 'prepend') carried = rows.map(({ id }) => id);
-    feed.seed(head, settle, carried);
-    for (const [id, image] of batch.arrivals) {
-      if (arrivals.get(id) === image) arrivals.delete(id);
+    if (kind === 'prepend') carried = rows.map(key);
+    feed.seed({ data, meta }, settle, carried);
+    for (const [id, row] of batch.arrivals) {
+      if (arrivals.get(id) === row) arrivals.delete(id);
     }
   } finally {
     close();
   }
 };
 
-export const stream = live<
-  PublicImage,
-  SearchFilter,
-  ImageListingItem,
-  PublicImage
->('public-feed', changes, catchup);
+export const stream = live<FeedItem, SearchFilter, ResourceItem, Placement>(
+  topics.explore,
+  changes,
+  catchup,
+);

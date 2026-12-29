@@ -5,21 +5,21 @@ declare(strict_types=1);
 namespace Tests\Integration\Console\Demo;
 
 use Doctrine\ORM\EntityManagerInterface;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Slink\Bookmark\Domain\Repository\BookmarkRepositoryInterface;
-use Slink\Collection\Domain\Repository\CollectionItemRepositoryInterface;
+use Slink\Feed\Domain\Repository\ItemRepositoryInterface;
 use Slink\Collection\Domain\Repository\CollectionRepositoryInterface;
 use Slink\Comment\Domain\Repository\CommentRepositoryInterface;
 use Slink\Comment\Infrastructure\ReadModel\View\CommentView;
-use Slink\Image\Application\Command\TagImage\TagImageCommand;
-use Slink\Image\Application\Command\UploadImage\UploadImageCommand;
-use Slink\Image\Domain\Repository\ImageRepositoryInterface;
-use Slink\Image\Infrastructure\ReadModel\View\ImageView;
+use Slink\Media\Application\Command\TagMedia\TagMediaCommand;
+use Slink\Media\Domain\Repository\MediaRepositoryInterface;
+use Slink\Media\Application\Command\UploadMedia\UploadMediaCommand;
+use Slink\Media\Infrastructure\ReadModel\View\MediaView;
 use Slink\Notification\Domain\Filter\NotificationListFilter;
 use Slink\Notification\Domain\Repository\NotificationRepositoryInterface;
 use Slink\Notification\Infrastructure\ReadModel\View\NotificationView;
 use Slink\Settings\Domain\Provider\ConfigurationProviderInterface;
-use Slink\Share\Domain\Enum\ShareableType;
 use Slink\Share\Domain\Repository\ShareRepositoryInterface;
 use Slink\Share\Infrastructure\ReadModel\View\ShareView;
 use Slink\Shared\Domain\ValueObject\ID;
@@ -43,13 +43,14 @@ use Tests\Integration\Http\HttpTestCase;
 use UI\Console\Command\Demo\DemoAccountSeeder;
 use UI\Console\Command\Demo\DemoActivitySeeder;
 use UI\Console\Command\Demo\DemoCollectionSeeder;
-use UI\Console\Command\Demo\DemoImageSeeder;
+use UI\Console\Command\Demo\DemoMediaSeeder;
 use UI\Console\Command\Demo\DemoSession;
 use UI\Console\Command\Demo\DemoShareSeeder;
 use UI\Console\Command\Demo\DemoSsoSeeder;
 use UI\Console\Command\Demo\DemoTagSeeder;
 use UI\Console\Command\Demo\SeedDemoCommand;
 
+#[Group('sc-1220')]
 final class SeedDemoCommandTest extends HttpTestCase {
   private const string DEMO_USERNAME = 'demo';
   private const string DANIEL_ROE = 'daniel-roe-lpjb_UMOyx8-unsplash.jpg';
@@ -172,7 +173,7 @@ final class SeedDemoCommandTest extends HttpTestCase {
     self::assertNull($this->tokenStorage()->getToken());
 
     self::assertCount(self::PREDEFINED_TAG_COUNT, $this->tags()->findByUserId($userId));
-    self::assertCount(\count($this->pictures), $this->images()->findByUserId($userId));
+    self::assertCount(\count($this->pictures), $this->media()->findByUserId($userId));
 
     self::assertSame(
       ['#Nature/Lake', '#Nature/Mountain', '#Travel/Landscape'],
@@ -235,6 +236,22 @@ final class SeedDemoCommandTest extends HttpTestCase {
   }
 
   #[Test]
+  public function itFindsAPictureAgainWhoseMetadataWasRemovedAtTheFirstRun(): void {
+    $userId = $this->bootDemoUser();
+    $this->pictures[self::DANIEL_ROE] = $this->jpegWithMetadata();
+
+    self::assertSame(Command::SUCCESS, $this->runSeed()->getStatusCode());
+    self::assertNull($this->media()->findBySha1Hash(\sha1($this->pictures[self::DANIEL_ROE]), $userId));
+    $before = $this->rowCounts();
+
+    $tester = $this->runSeed();
+
+    self::assertSame(Command::SUCCESS, $tester->getStatusCode(), $tester->getDisplay());
+    self::assertStringContainsString(\sprintf('Images: 0 created, %d skipped, 0 failed', \count($this->pictures)), $tester->getDisplay());
+    self::assertSame($before, $this->rowCounts());
+  }
+
+  #[Test]
   public function itReusesAnImageAlreadyUploadedWithTheSameBytes(): void {
     $userId = $this->bootDemoUser();
     $existingId = $this->uploadAsDemoUser(self::DANIEL_ROE, $userId);
@@ -242,7 +259,7 @@ final class SeedDemoCommandTest extends HttpTestCase {
     $tester = $this->runSeed();
 
     self::assertSame(Command::SUCCESS, $tester->getStatusCode(), $tester->getDisplay());
-    self::assertCount(\count($this->pictures), $this->images()->findByUserId($userId));
+    self::assertCount(\count($this->pictures), $this->media()->findByUserId($userId));
 
     $image = $this->imageOf(self::DANIEL_ROE, $userId);
     self::assertSame($existingId, $image->getUuid());
@@ -341,12 +358,12 @@ final class SeedDemoCommandTest extends HttpTestCase {
     $tester = $this->runSeed();
 
     self::assertSame(Command::SUCCESS, $tester->getStatusCode(), $tester->getDisplay());
-    self::assertCount(\count($this->pictures), $this->images()->findByUserId($userId));
+    self::assertCount(\count($this->pictures), $this->media()->findByUserId($userId));
 
     $alice = $this->users()->oneByUsername(Username::fromString('alice'));
     $aliceImage = $this->images()->findBySha1Hash(\sha1($this->alicePicture), ID::fromString($alice->getUuid()));
     self::assertNotNull($aliceImage);
-    self::assertTrue($aliceImage->getAttributes()->isPublic());
+    self::assertTrue($this->isListed($aliceImage->getUuid()));
     self::assertTrue($this->bookmarks()->isBookmarkedByUser($aliceImage->getUuid(), $userId->toString()));
   }
 
@@ -359,7 +376,7 @@ final class SeedDemoCommandTest extends HttpTestCase {
 
     $actual = [];
     foreach (\array_unique(\array_column(self::COMMENTS, 0)) as $fileName) {
-      foreach ($this->commentRepository()->findByImageId($this->imageOf($fileName, $userId)->getUuid(), 1, 100) as $comment) {
+      foreach ($this->commentRepository()->findByResourceId($this->imageOf($fileName, $userId)->getUuid(), 1, 100) as $comment) {
         $actual[] = $this->describeComment($fileName, $comment);
         $parent = $comment->getReferencedComment();
 
@@ -457,8 +474,8 @@ final class SeedDemoCommandTest extends HttpTestCase {
     $configurationProvider = $container->get(ConfigurationProviderInterface::class);
     /** @var DemoTagSeeder $tagSeeder */
     $tagSeeder = $container->get(DemoTagSeeder::class);
-    /** @var DemoImageSeeder $imageSeeder */
-    $imageSeeder = $container->get(DemoImageSeeder::class);
+    /** @var DemoMediaSeeder $imageSeeder */
+    $imageSeeder = $container->get(DemoMediaSeeder::class);
     /** @var DemoCollectionSeeder $collectionSeeder */
     $collectionSeeder = $container->get(DemoCollectionSeeder::class);
     /** @var DemoShareSeeder $shareSeeder */
@@ -498,7 +515,7 @@ final class SeedDemoCommandTest extends HttpTestCase {
     $path = $this->picturesPath . '/' . $fileName;
     \file_put_contents($path, $this->pictures[$fileName]);
 
-    $command = new UploadImageCommand(new File($path), true);
+    $command = new UploadMediaCommand(new File($path), true);
     $this->commandBus()->handle($command->withContext(['userId' => $userId->toString()]));
 
     return $command->getId()->toString();
@@ -514,7 +531,7 @@ final class SeedDemoCommandTest extends HttpTestCase {
     $this->tokenStorage()->setToken(new UsernamePasswordToken($user, 'api', $user->getRoles()));
 
     try {
-      $command = new TagImageCommand($this->imageOf($fileName, $userId)->getUuid(), $tag->getUuid());
+      $command = new TagMediaCommand($this->imageOf($fileName, $userId)->getUuid(), $tag->getUuid());
       $this->commandBus()->handle($command->withContext(['userId' => $userId->toString()]));
     } finally {
       $this->tokenStorage()->setToken(null);
@@ -523,7 +540,7 @@ final class SeedDemoCommandTest extends HttpTestCase {
     $this->entityManager()->clear();
   }
 
-  private function imageOf(string $fileName, ID $userId): ImageView {
+  private function imageOf(string $fileName, ID $userId): MediaView {
     $image = $this->images()->findBySha1Hash(\sha1($this->pictures[$fileName]), $userId);
     self::assertNotNull($image, $fileName);
 
@@ -538,7 +555,7 @@ final class SeedDemoCommandTest extends HttpTestCase {
 
     return \array_map(
       static fn(TagView $tag): string => $tag->getPath(),
-      \array_values($this->tags()->findByImageId($imageId)),
+      \array_values($this->tags()->findByMediaId($imageId)),
     );
   }
 
@@ -552,8 +569,12 @@ final class SeedDemoCommandTest extends HttpTestCase {
     }
 
     $fileNames = [];
-    foreach ($this->collectionItems()->getByCollectionIdSorted($this->collectionIdOf($name, $userId)) as $item) {
-      $fileNames[] = $fileNamesById[$item->getItemId()];
+    $itemIds = $this->entityManager()->getConnection()->fetchFirstColumn(
+      'SELECT resource_id FROM "item" WHERE root_id = ? AND resource_id IS NOT NULL ORDER BY position ASC',
+      [$this->collectionIdOf($name, $userId)],
+    );
+    foreach ($itemIds as $itemId) {
+      $fileNames[] = $fileNamesById[$itemId];
     }
 
     return $fileNames;
@@ -570,7 +591,7 @@ final class SeedDemoCommandTest extends HttpTestCase {
   }
 
   private function imageShareOf(string $fileName, ID $userId): ShareView {
-    $shares = $this->shares()->findAllByShareable($this->imageOf($fileName, $userId)->getUuid(), ShareableType::Image);
+    $shares = $this->shares()->findAllByShareable($this->imageOf($fileName, $userId)->getUuid());
     self::assertCount(1, $shares, $fileName);
 
     return $shares[0];
@@ -584,7 +605,7 @@ final class SeedDemoCommandTest extends HttpTestCase {
   }
 
   private function collectionShareOrNull(string $name, ID $userId): ?ShareView {
-    return $this->shares()->findByShareable($this->collectionIdOf($name, $userId), ShareableType::Collection);
+    return $this->shares()->findByShareable($this->collectionIdOf($name, $userId));
   }
 
   /**
@@ -594,11 +615,18 @@ final class SeedDemoCommandTest extends HttpTestCase {
     $connection = $this->entityManager()->getConnection();
     $counts = [];
 
-    foreach (['image', 'tag', 'image_to_tag', 'collection', 'collection_item', 'share', 'short_url', 'oauth_provider', 'user', 'bookmark', 'comment', 'notification'] as $table) {
+    foreach (['media', 'tag', 'resource_tag', 'collection', 'item', 'share', 'short_url', 'oauth_provider', 'user', 'bookmark', 'comment', 'notification'] as $table) {
       $counts[$table] = (int) $connection->fetchOne(\sprintf('SELECT COUNT(*) FROM "%s"', $table));
     }
 
     return $counts;
+  }
+
+  private function jpegWithMetadata(): string {
+    $jpeg = (string) \file_get_contents(\dirname(__DIR__, 3) . '/fixtures/test.jpg');
+    $exif = "Exif\0\0II*\0" . \pack('VvvvVVV', 8, 1, 0x010E, 2, 8, 26, 0) . "harbour\0";
+
+    return \substr($jpeg, 0, 2) . "\xFF\xE1" . \pack('n', \strlen($exif) + 2) . $exif . \substr($jpeg, 2);
   }
 
   private function randomPng(): string {
@@ -636,9 +664,16 @@ final class SeedDemoCommandTest extends HttpTestCase {
     return $entityManager;
   }
 
-  private function images(): ImageRepositoryInterface {
-    /** @var ImageRepositoryInterface $repository */
-    $repository = static::getContainer()->get(ImageRepositoryInterface::class);
+  private function media(): MediaRepositoryInterface {
+    /** @var MediaRepositoryInterface $repository */
+    $repository = static::getContainer()->get(MediaRepositoryInterface::class);
+
+    return $repository;
+  }
+
+  private function images(): MediaRepositoryInterface {
+    /** @var MediaRepositoryInterface $repository */
+    $repository = static::getContainer()->get(MediaRepositoryInterface::class);
 
     return $repository;
   }
@@ -653,13 +688,6 @@ final class SeedDemoCommandTest extends HttpTestCase {
   private function collections(): CollectionRepositoryInterface {
     /** @var CollectionRepositoryInterface $repository */
     $repository = static::getContainer()->get(CollectionRepositoryInterface::class);
-
-    return $repository;
-  }
-
-  private function collectionItems(): CollectionItemRepositoryInterface {
-    /** @var CollectionItemRepositoryInterface $repository */
-    $repository = static::getContainer()->get(CollectionItemRepositoryInterface::class);
 
     return $repository;
   }

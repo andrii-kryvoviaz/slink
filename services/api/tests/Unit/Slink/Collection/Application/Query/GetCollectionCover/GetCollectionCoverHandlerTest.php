@@ -4,28 +4,28 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Slink\Collection\Application\Query\GetCollectionCover;
 
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Slink\Collection\Application\Query\GetCollectionCover\GetCollectionCoverHandler;
 use Slink\Collection\Application\Query\GetCollectionCover\GetCollectionCoverQuery;
-use Slink\Collection\Domain\Repository\CollectionItemRepositoryInterface;
+use Slink\Feed\Domain\Repository\ContentRepositoryInterface;
 use Slink\Collection\Domain\Repository\CollectionRepositoryInterface;
 use Slink\Collection\Domain\Service\CollectionCoverGeneratorInterface;
 use Slink\Collection\Infrastructure\ReadModel\View\CollectionView;
-use Slink\Shared\Domain\Exception\ForbiddenException;
-use Slink\Shared\Infrastructure\Exception\NotFoundException;
+use Slink\Shared\Domain\Exception\NotFoundException;
 use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 
 final class GetCollectionCoverHandlerTest extends TestCase {
   private CollectionRepositoryInterface $collectionRepository;
-  private CollectionItemRepositoryInterface $collectionItemRepository;
+  private ContentRepositoryInterface $collectionItemRepository;
   private CollectionCoverGeneratorInterface $coverGenerator;
   private AuthorizationCheckerInterface $access;
   private GetCollectionCoverHandler $handler;
 
   protected function setUp(): void {
     $this->collectionRepository = $this->createStub(CollectionRepositoryInterface::class);
-    $this->collectionItemRepository = $this->createStub(CollectionItemRepositoryInterface::class);
+    $this->collectionItemRepository = $this->createStub(ContentRepositoryInterface::class);
     $this->coverGenerator = $this->createStub(CollectionCoverGeneratorInterface::class);
     $this->access = $this->createStub(AuthorizationCheckerInterface::class);
     $this->access->method('isGranted')->willReturn(true);
@@ -57,7 +57,8 @@ final class GetCollectionCoverHandlerTest extends TestCase {
   }
 
   #[Test]
-  public function itThrowsForbiddenExceptionWhenUserIsNotOwner(): void {
+  #[Group('sc-1723')]
+  public function itThrowsNotFoundExceptionWhenTheCollectionMayNotBeViewed(): void {
     $collectionId = 'collection-id';
     $ownerId = 'owner-id';
     $userId = 'other-user-id';
@@ -83,7 +84,7 @@ final class GetCollectionCoverHandlerTest extends TestCase {
 
     $query = new GetCollectionCoverQuery($collectionId);
 
-    $this->expectException(ForbiddenException::class);
+    $this->expectException(NotFoundException::class);
 
     ($handler)($query, $userId);
   }
@@ -132,7 +133,7 @@ final class GetCollectionCoverHandlerTest extends TestCase {
         [$collectionId, $collection],
       ]);
 
-    $collectionItemRepository = $this->createStub(CollectionItemRepositoryInterface::class);
+    $collectionItemRepository = $this->createStub(ContentRepositoryInterface::class);
     $collectionItemRepository
       ->method('getFirstImageIdsByCollectionIds')
       ->willReturnMap([

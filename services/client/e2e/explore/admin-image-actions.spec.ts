@@ -1,6 +1,29 @@
-import { expect, test } from '../fixtures/auth.fixture';
+import type { Page } from '@playwright/test';
 
-test.describe('Explore admin image actions', () => {
+import { expect, test } from '../fixtures/auth.fixture';
+import { changes, items, topic } from '../helpers/explore';
+
+const watchMenu = (page: Page) =>
+  page.evaluate(() => {
+    const seen = new Set<string>();
+    const record = () => {
+      for (const item of document.querySelectorAll('[role="menuitem"]')) {
+        seen.add(item.textContent?.trim() ?? '');
+      }
+      document.body.dataset.offered = JSON.stringify([...seen]);
+    };
+    record();
+    new MutationObserver(record).observe(document.body, {
+      childList: true,
+      subtree: true,
+      characterData: true,
+    });
+  });
+
+const offered = async (page: Page): Promise<string[]> =>
+  JSON.parse((await page.locator('body').getAttribute('data-offered')) ?? '[]');
+
+test.describe('Explore admin image actions', { tag: '@sc-1720' }, () => {
   test('a failed admin visibility change cannot notify a page after its image action detaches', async ({
     hold,
     page,
@@ -15,14 +38,14 @@ test.describe('Explore admin image actions', () => {
     );
     await expect(explorePage.cardFor(image)).toBeVisible();
     await explorePage.switchViewMode('List');
-    const endpoint = `**/api/admin/image/${image}`;
-    await page.route(endpoint, (route) =>
-      route.fulfill({
+    await page.route(`**${items}`, (route) => {
+      if (route.request().method() !== 'DELETE') return route.fallback();
+      return route.fulfill({
         status: 503,
         json: { message: 'Temporary visibility failure' },
-      }),
-    );
-    const update = await hold(endpoint, 'PATCH');
+      });
+    });
+    const update = await hold(`**${items}`, 'DELETE');
     const errors = page.locator(
       '[data-sonner-toast]:not([data-removed="true"])',
     );
@@ -41,8 +64,7 @@ test.describe('Explore admin image actions', () => {
     await expect(page).toHaveURL(/\/history$/);
     const failed = page.waitForResponse(
       (response) =>
-        new URL(response.url()).pathname === `/api/admin/image/${image}` &&
-        response.status() === 503,
+        changes(response.request(), 'DELETE') && response.status() === 503,
     );
     update.release();
     await (await failed).finished();
@@ -81,7 +103,7 @@ test.describe('Explore admin image actions', () => {
       exact: true,
     });
 
-    const endpoint = `**/api/admin/image/${image}`;
+    const endpoint = `**/api/admin/media/${image}`;
     await page.route(
       endpoint,
       (route) =>
@@ -120,10 +142,7 @@ test.describe('Explore admin image actions', () => {
     const { displayName } = (await owner.users.getMe()).data;
     const stream = page.waitForResponse((response) => {
       const url = new URL(response.url());
-      return (
-        url.pathname === '/sse' &&
-        url.searchParams.get('topic') === 'public-feed'
-      );
+      return url.pathname === '/sse' && url.searchParams.get('topic') === topic;
     });
     await page.goto(
       `/explore?search=${encodeURIComponent(displayName)}&searchBy=user`,
@@ -155,11 +174,43 @@ test.describe('Explore admin image actions', () => {
     const deleted = page.waitForRequest(
       (request) =>
         request.method() === 'DELETE' &&
-        new URL(request.url()).pathname === `/api/admin/image/${image}`,
+        new URL(request.url()).pathname === `/api/admin/media/${image}`,
     );
     await confirm.click();
     expect((await deleted).postDataJSON()).toEqual({ preserveOnDisk: true });
     await expect(row).toBeHidden();
+  });
+
+  test('an admin makes an image private that its owner made private already', async ({
+    page,
+    explorePage,
+    actor,
+  }) => {
+    const owner = await actor('owner');
+    const imageId = await owner.content.uploadImage({ isPublic: true });
+    const { displayName } = (await owner.users.getMe()).data;
+    await page.route(
+      (url) => url.pathname === '/sse',
+      (route) => route.abort(),
+    );
+    await page.goto(
+      `/explore?search=${encodeURIComponent(displayName)}&searchBy=user`,
+    );
+    await expect(explorePage.cardFor(imageId)).toBeVisible();
+    await explorePage.switchViewMode('List');
+    const row = explorePage.rowFor(imageId);
+    const makePrivate = page.getByRole('menuitem', { name: 'Make Private' });
+    await explorePage.clickUntil(row.getByLabel('Image actions'), makePrivate);
+
+    await owner.content.setMediaVisibility([imageId], false);
+    const answered = page.waitForResponse((response) =>
+      changes(response.request(), 'DELETE'),
+    );
+    await makePrivate.click();
+    expect((await answered).status()).toBe(200);
+
+    await expect(row).toHaveCount(0);
+    await expect(page.getByText(/^Failed to update visibility/)).toHaveCount(0);
   });
 
   test('an admin makes another user image private', async ({
@@ -180,17 +231,21 @@ test.describe('Explore admin image actions', () => {
     const makePrivate = page.getByRole('menuitem', { name: 'Make Private' });
     await explorePage.clickUntil(row.getByLabel('Image actions'), makePrivate);
 
-    const patchResponse = page.waitForResponse(
-      (response) =>
-        response.url().includes(`/api/admin/image/${imageId}`) &&
-        response.request().method() === 'PATCH',
+    const removed = page.waitForResponse((response) =>
+      changes(response.request(), 'DELETE'),
     );
+    await watchMenu(page);
     await makePrivate.click();
 
-    const response = await patchResponse;
+    const response = await removed;
     expect(response.ok()).toBe(true);
+    expect(response.request().postDataJSON()).toEqual({
+      resourceIds: [imageId],
+    });
+    await expect(row).toHaveCount(0);
+    expect(await offered(page)).toEqual(['Make Private', 'Delete']);
 
     const { data } = await owner.content.getImage(imageId);
-    expect(data).toMatchObject({ data: { isPublic: false } });
+    expect(data).toMatchObject({ isPublic: false });
   });
 });

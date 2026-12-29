@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Slink\Shared\Infrastructure\MessageBus\Middleware;
 
+use Doctrine\DBAL\Exception\ForeignKeyConstraintViolationException;
 use Doctrine\DBAL\Exception\LockWaitTimeoutException;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\Persistence\ManagerRegistry;
@@ -14,6 +15,11 @@ use Symfony\Component\Messenger\Middleware\StackInterface;
 
 final readonly class Retry implements MiddlewareInterface {
   private const int ATTEMPTS = 2;
+  private const array CONFLICTS = [
+    UniqueConstraintViolationException::class,
+    ForeignKeyConstraintViolationException::class,
+    LockWaitTimeoutException::class,
+  ];
 
   public function __construct(private ManagerRegistry $registry) {
   }
@@ -39,12 +45,12 @@ final readonly class Retry implements MiddlewareInterface {
   }
 
   private function conflicts(\Throwable $failure): bool {
-    if ($failure instanceof HandlerFailedException) {
-      return $failure->getWrappedExceptions(UniqueConstraintViolationException::class, true) !== []
-        || $failure->getWrappedExceptions(LockWaitTimeoutException::class, true) !== [];
-    }
+    return array_any(self::CONFLICTS, static function (string $conflict) use ($failure): bool {
+      if ($failure instanceof HandlerFailedException) {
+        return $failure->getWrappedExceptions($conflict, true) !== [];
+      }
 
-    return $failure instanceof UniqueConstraintViolationException
-      || $failure instanceof LockWaitTimeoutException;
+      return $failure instanceof $conflict;
+    });
   }
 }

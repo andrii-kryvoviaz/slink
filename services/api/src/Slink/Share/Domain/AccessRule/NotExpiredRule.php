@@ -6,7 +6,9 @@ namespace Slink\Share\Domain\AccessRule;
 
 use Slink\Share\Domain\Exception\ShareExpiredException;
 use Slink\Shared\Domain\ValueObject\Date\DateTime;
+use Symfony\Component\DependencyInjection\Attribute\AsTaggedItem;
 
+#[AsTaggedItem(priority: 20)]
 final readonly class NotExpiredRule implements ShareAccessRule {
   public function supports(object $subject): bool {
     return $subject instanceof ExpirationAware;

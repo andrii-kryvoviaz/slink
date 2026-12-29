@@ -27,12 +27,13 @@
   let { data }: PageProps = $props();
 
   const { feed, filter } = listings.explore.open(data);
+  const items = $derived(feed.items.flatMap(({ resource }) => resource ?? []));
   const clear = () => filter.set({});
 </script>
 
 <Title name="Explore Gallery" />
 
-<Feed.Viewer {feed} media={(image) => image}>
+<Feed.Viewer {feed}>
   <main in:fade={{ duration: 500 }} class="min-h-full">
     <div class="container mx-auto px-4 sm:px-6 lg:px-8 py-8">
       <div class="mb-8 flex items-center gap-3">
@@ -59,14 +60,14 @@
       <Feed.Layout mode={data.settings.explore.viewMode}>
         <Feed.Mode is="grid">
           <ExploreGridView
-            items={feed.items}
+            {items}
             licensingEnabled={features.licensing}
             userIsAdmin={account.admin}
           />
         </Feed.Mode>
         <Feed.Mode is="list">
           <ExploreListView
-            items={feed.items}
+            {items}
             licensingEnabled={features.licensing}
             userIsAdmin={account.admin}
           />

@@ -27,7 +27,7 @@ test('History downloads work while other image actions wait for hydration', asyn
   ];
 
   const { fileName } = await api.content.getImageDetail(imageId);
-  const path = `/image/${fileName}`;
+  const path = `/media/${fileName}`;
   await beforeMount(page, '/history', async () => {
     await card.hover();
     for (const action of actions) await expect(action).toBeVisible();
@@ -62,7 +62,7 @@ test.describe('History copy image content', () => {
     page.on('response', (response) => {
       if (
         response.status() === 404 &&
-        response.url().includes('/api/image/public/')
+        response.url().includes('/api/media/public/')
       ) {
         publicEndpointFailures.push(response.url());
       }

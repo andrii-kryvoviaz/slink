@@ -8,21 +8,19 @@ use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Slink\Collection\Domain\Collection;
-use Slink\Collection\Domain\Enum\ItemType;
-use Slink\Collection\Domain\Event\CollectionItemsWereReordered;
 use Slink\Collection\Domain\Event\CollectionWasCreated;
 use Slink\Collection\Domain\Event\CollectionWasDeleted;
 use Slink\Collection\Domain\Event\CollectionWasUpdated;
-use Slink\Collection\Domain\Event\ItemWasAddedToCollection;
-use Slink\Collection\Domain\Event\ItemWasRemovedFromCollection;
 use Slink\Collection\Domain\ValueObject\CollectionDescription;
-use Slink\Collection\Domain\ValueObject\CollectionItem;
 use Slink\Collection\Domain\ValueObject\CollectionName;
 use Slink\Collection\Infrastructure\ReadModel\View\CollectionView;
+use Slink\Resource\Domain\Enum\ResourceType;
+use Slink\Resource\Infrastructure\ReadModel\View\ResourceView;
 use Slink\Shared\Domain\ValueObject\Date\DateTime;
 use Slink\Shared\Domain\ValueObject\ID;
 use Slink\User\Infrastructure\ReadModel\View\UserView;
 
+#[Group('sc-1215')]
 final class CollectionTest extends TestCase {
   #[Test]
   public function itCreatesCollection(): void {
@@ -78,101 +76,6 @@ final class CollectionTest extends TestCase {
   }
 
   #[Test]
-  public function itAddsItemToCollection(): void {
-    $collection = $this->createCollection();
-    $itemId = ID::generate();
-    
-    $collection->addItem($itemId, ItemType::Image);
-    
-    $events = $collection->releaseEvents();
-    $this->assertCount(2, $events);
-    $this->assertInstanceOf(ItemWasAddedToCollection::class, $events[1]);
-    
-    $event = $events[1];
-    $this->assertTrue($event->item->getItemId()->equals($itemId));
-    $this->assertEquals(ItemType::Image, $event->item->getItemType());
-    $this->assertSame((float) $event->item->getAddedAt()->format('U.u'), $event->item->getPosition());
-  }
-
-  #[Test]
-  public function itDoesNotAddDuplicateItem(): void {
-    $collection = $this->createCollection();
-    $itemId = ID::generate();
-    
-    $collection->addItem($itemId, ItemType::Image);
-    $collection->addItem($itemId, ItemType::Image);
-    
-    $events = $collection->releaseEvents();
-    $this->assertCount(2, $events);
-  }
-
-  #[Test]
-  public function itAssignsSequentialPositionsToItems(): void {
-    $collection = $this->createCollection();
-    $item1Id = ID::generate();
-    $item2Id = ID::generate();
-    $item3Id = ID::generate();
-    
-    $collection->addItem($item1Id, ItemType::Image);
-    $collection->addItem($item2Id, ItemType::Image);
-    $collection->addItem($item3Id, ItemType::Image);
-    
-    $events = $collection->releaseEvents();
-    $this->assertInstanceOf(ItemWasAddedToCollection::class, $events[1]);
-    $this->assertInstanceOf(ItemWasAddedToCollection::class, $events[2]);
-    $this->assertInstanceOf(ItemWasAddedToCollection::class, $events[3]);
-  }
-
-  #[Test]
-  public function itRemovesItemFromCollection(): void {
-    $collection = $this->createCollection();
-    $itemId = ID::generate();
-    
-    $collection->addItem($itemId, ItemType::Image);
-    $collection->removeItem($itemId);
-    
-    $events = $collection->releaseEvents();
-    $this->assertCount(3, $events);
-    $this->assertInstanceOf(ItemWasRemovedFromCollection::class, $events[2]);
-    
-    $event = $events[2];
-    $this->assertTrue($event->itemId->equals($itemId));
-  }
-
-  #[Test]
-  public function itDoesNotRemoveNonExistentItem(): void {
-    $collection = $this->createCollection();
-    $itemId = ID::generate();
-    
-    $collection->removeItem($itemId);
-    
-    $events = $collection->releaseEvents();
-    $this->assertCount(1, $events);
-  }
-
-  #[Test]
-  public function itReordersItems(): void {
-    $collection = $this->createCollection();
-    $item1Id = ID::generate();
-    $item2Id = ID::generate();
-    $item3Id = ID::generate();
-    
-    $collection->addItem($item1Id, ItemType::Image);
-    $collection->addItem($item2Id, ItemType::Image);
-    $collection->addItem($item3Id, ItemType::Image);
-    
-    $newOrder = [$item3Id->toString(), $item1Id->toString(), $item2Id->toString()];
-    $collection->reorderItems($newOrder);
-    
-    $events = $collection->releaseEvents();
-    $this->assertCount(5, $events);
-    $this->assertInstanceOf(CollectionItemsWereReordered::class, $events[4]);
-    
-    $event = $events[4];
-    $this->assertEquals($newOrder, $event->orderedItemIds);
-  }
-
-  #[Test]
   public function itChecksOwnership(): void {
     $userId = ID::generate();
     $collection = Collection::create(
@@ -211,10 +114,8 @@ final class CollectionTest extends TestCase {
     $createdAt = DateTime::fromString('2021-02-03 04:05:06');
     $updatedAt = DateTime::fromString('2022-03-04 05:06:07');
     $view = $this->collectionView($id, $ownerId, 'Stored name', 'Stored description', $createdAt, $updatedAt);
-    $imageId = ID::generate();
-    $addedAt = DateTime::fromString('2023-04-05 06:07:08');
 
-    $collection = Collection::fromView($view, [$this->item($imageId, 7.5, $addedAt)]);
+    $collection = Collection::fromView($view);
 
     $this->assertTrue($id->equals($collection->aggregateRootId()));
     $this->assertSame($ownerId->toString(), $collection->getUserId()->toString());
@@ -222,24 +123,17 @@ final class CollectionTest extends TestCase {
     $this->assertSame('Stored description', $collection->getDescription()->toString());
     $this->assertTrue($createdAt->equals($collection->getCreatedAt()));
     $this->assertTrue($updatedAt->equals($collection->getUpdatedAt()));
-    $this->assertSame(1, $collection->getItems()->count());
-    $item = $collection->getItems()->get($imageId);
-    $this->assertInstanceOf(CollectionItem::class, $item);
-    $this->assertSame(ItemType::Image, $item->getItemType());
-    $this->assertSame(7.5, $item->getPosition());
-    $this->assertTrue($addedAt->equals($item->getAddedAt()));
   }
 
   #[Test]
   #[Group('sc-1178')]
-  public function itHydratesACollectionWithoutDescriptionItemsOrUpdates(): void {
+  public function itHydratesACollectionWithoutDescriptionOrUpdates(): void {
     $view = $this->collectionView(description: '');
 
-    $collection = Collection::fromView($view, []);
+    $collection = Collection::fromView($view);
 
     $this->assertSame('', $collection->getDescription()->toString());
     $this->assertNull($collection->getUpdatedAt());
-    $this->assertSame(0, $collection->getItems()->count());
   }
 
   #[Test]
@@ -247,87 +141,16 @@ final class CollectionTest extends TestCase {
   public function itRecordsNoEventsWhenHydrated(): void {
     $view = $this->collectionView();
 
-    $collection = Collection::fromView($view, [$this->item(ID::generate(), 1.0)]);
+    $collection = Collection::fromView($view);
 
     $this->assertSame([], $collection->releaseEvents());
-  }
-
-  #[Test]
-  #[Group('sc-1178')]
-  public function itPositionsAnAddedItemAfterEveryRenumberedItemFromItsAddedAtTime(): void {
-    $view = $this->collectionView();
-    $collection = Collection::fromView($view, [
-      $this->item(ID::generate(), 1.0),
-      $this->item(ID::generate(), 4.0),
-    ]);
-
-    $collection->addItem(ID::generate(), ItemType::Image);
-
-    $events = $collection->releaseEvents();
-    $this->assertCount(1, $events);
-    $this->assertInstanceOf(ItemWasAddedToCollection::class, $events[0]);
-    $position = $events[0]->item->getPosition();
-    $this->assertSame((float) $events[0]->item->getAddedAt()->format('U.u'), $position);
-    $this->assertGreaterThan(4.0, $position);
-  }
-
-  #[Test]
-  #[Group('sc-1178')]
-  public function itDoesNotAddAnItemAlreadyHydrated(): void {
-    $view = $this->collectionView();
-    $imageId = ID::generate();
-    $collection = Collection::fromView($view, [$this->item($imageId, 1.0)]);
-
-    $collection->addItem($imageId, ItemType::Image);
-
-    $this->assertSame([], $collection->releaseEvents());
-  }
-
-  #[Test]
-  #[Group('sc-1178')]
-  public function itRemovesAHydratedItem(): void {
-    $view = $this->collectionView();
-    $imageId = ID::generate();
-    $remainingId = ID::generate();
-    $collection = Collection::fromView($view, [
-      $this->item($imageId, 1.0),
-      $this->item($remainingId, 2.0),
-    ]);
-
-    $collection->removeItem($imageId);
-
-    $this->assertFalse($collection->getItems()->contains($imageId));
-    $this->assertTrue($collection->getItems()->contains($remainingId));
-    $events = $collection->releaseEvents();
-    $this->assertCount(1, $events);
-    $this->assertInstanceOf(ItemWasRemovedFromCollection::class, $events[0]);
-  }
-
-  #[Test]
-  #[Group('sc-1178')]
-  public function itReordersHydratedItems(): void {
-    $view = $this->collectionView();
-    $firstId = ID::generate();
-    $secondId = ID::generate();
-    $collection = Collection::fromView($view, [
-      $this->item($firstId, 1.0),
-      $this->item($secondId, 2.0),
-    ]);
-    $newOrder = [$secondId->toString(), $firstId->toString()];
-
-    $collection->reorderItems($newOrder);
-
-    $events = $collection->releaseEvents();
-    $this->assertCount(1, $events);
-    $this->assertInstanceOf(CollectionItemsWereReordered::class, $events[0]);
-    $this->assertSame($newOrder, $events[0]->orderedItemIds);
   }
 
   #[Test]
   #[Group('sc-1178')]
   public function itDeletesAHydratedCollection(): void {
     $id = ID::generate();
-    $collection = Collection::fromView($this->collectionView($id), []);
+    $collection = Collection::fromView($this->collectionView($id));
 
     $collection->delete();
 
@@ -341,7 +164,7 @@ final class CollectionTest extends TestCase {
   #[Group('sc-1178')]
   public function itChecksOwnershipOfAHydratedCollection(): void {
     $ownerId = ID::generate();
-    $collection = Collection::fromView($this->collectionView(ownerId: $ownerId), []);
+    $collection = Collection::fromView($this->collectionView(ownerId: $ownerId));
 
     $this->assertTrue($collection->isOwnedBy($ownerId));
     $this->assertFalse($collection->isOwnedBy(ID::generate()));
@@ -358,23 +181,16 @@ final class CollectionTest extends TestCase {
     $owner = $this->createStub(UserView::class);
     $owner->method('getUuid')->willReturn(($ownerId ?? ID::generate())->toString());
 
-    return new CollectionView(
-      ($id ?? ID::generate())->toString(),
+    $uuid = ($id ?? ID::generate())->toString();
+    $resource = new ResourceView(
+      $uuid,
+      ResourceType::Collection,
       $owner,
-      $name,
-      $description,
+      0,
       $createdAt ?? DateTime::fromString('2021-02-03 04:05:06'),
-      $updatedAt,
     );
-  }
 
-  private function item(ID $itemId, float $position, ?DateTime $addedAt = null): CollectionItem {
-    return CollectionItem::create(
-      $itemId,
-      ItemType::Image,
-      $position,
-      $addedAt ?? DateTime::fromString('2023-04-05 06:07:08'),
-    );
+    return new CollectionView($uuid, $resource, $name, $description, $updatedAt);
   }
 
   private function createCollection(): Collection {

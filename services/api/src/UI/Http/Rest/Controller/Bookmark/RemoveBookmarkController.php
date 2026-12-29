@@ -6,18 +6,21 @@ namespace UI\Http\Rest\Controller\Bookmark;
 
 use Slink\Bookmark\Application\Command\RemoveBookmark\RemoveBookmarkCommand;
 use Slink\Bookmark\Application\Query\GetBookmarkStatus\GetBookmarkStatusQuery;
+use Slink\Resource\Domain\Bookmarkable;
+use Slink\Resource\Domain\Enum\Segment;
 use Slink\Shared\Application\Command\CommandTrait;
 use Slink\Shared\Application\Query\QueryTrait;
-use Slink\Shared\Infrastructure\Exception\NotFoundException;
+use Slink\Shared\Domain\Exception\NotFoundException;
 use Slink\User\Infrastructure\Auth\JwtUser;
 use Symfony\Component\HttpKernel\Attribute\AsController;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Routing\Requirement\EnumRequirement;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 use UI\Http\Rest\Response\ApiResponse;
 
 #[AsController]
-#[Route(path: '/image/{imageId}/bookmark', name: 'remove_bookmark', methods: ['DELETE'])]
+#[Route(path: '/{type}/{id}/bookmark', name: 'remove_resource_bookmark', methods: ['DELETE'], requirements: ['type' => new EnumRequirement(Segment::class)])]
 #[IsGranted('IS_AUTHENTICATED_FULLY')]
 final readonly class RemoveBookmarkController {
   use CommandTrait;
@@ -25,12 +28,14 @@ final readonly class RemoveBookmarkController {
 
   public function __invoke(
     #[CurrentUser] JwtUser $user,
-    string $imageId,
+    Bookmarkable $subject,
   ): ApiResponse {
-    $command = new RemoveBookmarkCommand($imageId);
+    $resourceId = $subject->resource()->id()->toString();
+
+    $command = new RemoveBookmarkCommand($resourceId);
     $this->handleSync($command->withContext(['userId' => $user->getIdentifier()]));
 
-    $query = new GetBookmarkStatusQuery($imageId);
+    $query = new GetBookmarkStatusQuery($resourceId);
 
     try {
       $status = $this->ask($query->withContext(['userId' => $user->getIdentifier()]));

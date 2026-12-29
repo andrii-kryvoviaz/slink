@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Slink\User\Application\Service;
 
-use Doctrine\ORM\EntityManagerInterface;
+use Slink\Shared\Application\Persistence\TransactionInterface;
 use Slink\User\Domain\Contracts\AuthProviderInterface;
 use Slink\User\Domain\Exception\InvalidCredentialsException;
 use Slink\User\Domain\Exception\UserPendingApprovalException;
@@ -17,7 +17,7 @@ final readonly class Session {
   public function __construct(
     private UserStoreRepositoryInterface $userStore,
     private AuthProviderInterface $authProvider,
-    private EntityManagerInterface $entityManager,
+    private TransactionInterface $transaction,
   ) {}
 
   public function open(User $user): TokenPair {
@@ -32,13 +32,12 @@ final readonly class Session {
     $tokenPair = $this->authProvider->generateTokenPair($user);
     $user->refreshToken->issue(HashedRefreshToken::encode($tokenPair->getRefreshToken()));
 
-    $this->entityManager->getConnection()->transactional(function () use ($user): void {
-      $this->userStore->store($user);
-      $this->entityManager->flush();
-
+    $this->transaction->run(function () use ($user): void {
       if ($this->userStore->isRevoked($user)) {
         throw new InvalidCredentialsException();
       }
+
+      $this->userStore->store($user);
     });
 
     return $tokenPair;

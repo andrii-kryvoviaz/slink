@@ -1,5 +1,5 @@
 import { themeIcons } from '@slink/theme.icons';
-import { error, redirect } from '@sveltejs/kit';
+import { redirect } from '@sveltejs/kit';
 
 import { browser } from '$app/env';
 import { goto } from '$app/navigation';
@@ -50,10 +50,6 @@ export class Application {
     gatewayUrl: string,
   ): void {
     api.on('unauthorized', () => this.redirectToLogin(gatewayUrl));
-
-    api.on('forbidden', () => {
-      error(403, 'You do not have permission to access this page.');
-    });
   }
 
   private static redirectToLogin(gatewayUrl: string): Promise<void> {

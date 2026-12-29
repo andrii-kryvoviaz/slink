@@ -9,8 +9,9 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\MockObject\Exception;
 use PHPUnit\Framework\TestCase;
 use Slink\Image\Application\Service\ImageConversionResolver;
-use Slink\Image\Domain\Enum\ImageFormat;
-use Slink\Image\Domain\Service\ImageAnalyzerInterface;
+use Slink\Image\Domain\Service\ImageInspectorInterface;
+use Slink\Image\Domain\ValueObject\AnimatedImageInfo;
+use Slink\Media\Domain\Format\ImageFormat;
 use Symfony\Component\HttpFoundation\File\File;
 use Tests\Support\MemoryProvider;
 use Tests\Traits\FixturePathTrait;
@@ -18,29 +19,37 @@ use Tests\Traits\FixturePathTrait;
 class ImageConversionResolverTest extends TestCase {
   use FixturePathTrait;
 
+  private function resolve(ImageConversionResolver $resolver, File $file): ?ImageFormat {
+    $format = ImageFormat::ofMime($file->getMimeType());
+    self::assertNotNull($format);
+
+    if (!$resolver->converts($file, $format)) {
+      return null;
+    }
+
+    return $resolver->target();
+  }
+
   /**
    * @throws Exception
    */
   #[Test]
   public function itSkipsAnimatedImagesWhenConvertAnimatedImagesDisabled(): void {
-    $imageAnalyzer = $this->createStub(ImageAnalyzerInterface::class);
+    $inspector = $this->createStub(ImageInspectorInterface::class);
     $configProvider = new MemoryProvider([
       'image.forceFormatConversion' => true,
       'image.convertAnimatedImages' => false,
     ]);
 
-    $resolver = new ImageConversionResolver($imageAnalyzer, $configProvider);
+    $resolver = new ImageConversionResolver($inspector, $configProvider);
 
     $file = $this->createStub(File::class);
     $file->method('getMimeType')->willReturn('image/gif');
     $file->method('getPathname')->willReturn($this->getFixturePath('test.jpg'));
 
-    $imageAnalyzer->method('isConversionRequired')->willReturn(false);
-    $imageAnalyzer->method('supportsFormatConversion')->willReturn(true);
-    $imageAnalyzer->method('supportsAnimation')->willReturn(true);
-    $imageAnalyzer->method('isAnimated')->willReturn(true);
+    $inspector->method('getAnimatedImageInfo')->willReturn(AnimatedImageInfo::animated(10));
 
-    $result = $resolver->resolve($file);
+    $result = $this->resolve($resolver, $file);
 
     $this->assertNull($result);
   }
@@ -50,27 +59,24 @@ class ImageConversionResolverTest extends TestCase {
    */
   #[Test]
   public function itConvertsAnimatedImagesWhenConvertAnimatedImagesEnabled(): void {
-    $imageAnalyzer = $this->createStub(ImageAnalyzerInterface::class);
+    $inspector = $this->createStub(ImageInspectorInterface::class);
     $configProvider = new MemoryProvider([
       'image.forceFormatConversion' => true,
       'image.targetFormat' => 'webp',
       'image.convertAnimatedImages' => true,
     ]);
 
-    $resolver = new ImageConversionResolver($imageAnalyzer, $configProvider);
+    $resolver = new ImageConversionResolver($inspector, $configProvider);
 
     $file = $this->createStub(File::class);
     $file->method('getMimeType')->willReturn('image/gif');
     $file->method('getPathname')->willReturn($this->getFixturePath('test.jpg'));
 
-    $imageAnalyzer->method('isConversionRequired')->willReturn(false);
-    $imageAnalyzer->method('supportsFormatConversion')->willReturn(true);
-    $imageAnalyzer->method('supportsAnimation')->willReturn(true);
-    $imageAnalyzer->method('isAnimated')->willReturn(true);
+    $inspector->method('getAnimatedImageInfo')->willReturn(AnimatedImageInfo::animated(10));
 
-    $result = $resolver->resolve($file);
+    $result = $this->resolve($resolver, $file);
 
-    $this->assertEquals(ImageFormat::WEBP, $result);
+    $this->assertEquals(ImageFormat::WebP, $result);
   }
 
   /**
@@ -78,23 +84,19 @@ class ImageConversionResolverTest extends TestCase {
    */
   #[Test]
   public function itDefaultsToJpegWhenNoTargetFormatConfigured(): void {
-    $imageAnalyzer = $this->createStub(ImageAnalyzerInterface::class);
+    $inspector = $this->createStub(ImageInspectorInterface::class);
     $configProvider = new MemoryProvider([
       'image.forceFormatConversion' => true,
       'image.targetFormat' => null,
     ]);
 
-    $resolver = new ImageConversionResolver($imageAnalyzer, $configProvider);
+    $resolver = new ImageConversionResolver($inspector, $configProvider);
 
     $file = $this->createStub(File::class);
     $file->method('getMimeType')->willReturn('image/png');
     $file->method('getPathname')->willReturn('/tmp/test.png');
 
-    $imageAnalyzer->method('isConversionRequired')->willReturn(false);
-    $imageAnalyzer->method('supportsFormatConversion')->willReturn(true);
-    $imageAnalyzer->method('supportsAnimation')->willReturn(false);
-
-    $result = $resolver->resolve($file);
+    $result = $this->resolve($resolver, $file);
 
     $this->assertEquals(ImageFormat::JPEG, $result);
   }
@@ -105,18 +107,16 @@ class ImageConversionResolverTest extends TestCase {
   #[Test]
   #[DataProvider('enforcedConversionProvider')]
   public function itForcesEnforcedFormatsToJpeg(string $mimeType): void {
-    $imageAnalyzer = $this->createStub(ImageAnalyzerInterface::class);
+    $inspector = $this->createStub(ImageInspectorInterface::class);
     $configProvider = new MemoryProvider(['image.forceFormatConversion' => false]);
 
-    $resolver = new ImageConversionResolver($imageAnalyzer, $configProvider);
+    $resolver = new ImageConversionResolver($inspector, $configProvider);
 
     $file = $this->createStub(File::class);
     $file->method('getMimeType')->willReturn($mimeType);
     $file->method('getPathname')->willReturn('/tmp/test');
 
-    $imageAnalyzer->method('isConversionRequired')->willReturn(true);
-
-    $result = $resolver->resolve($file);
+    $result = $this->resolve($resolver, $file);
 
     $this->assertEquals(ImageFormat::JPEG, $result);
   }
@@ -127,19 +127,16 @@ class ImageConversionResolverTest extends TestCase {
   #[Test]
   #[DataProvider('noConversionProvider')]
   public function itLeavesFormatsUntouchedWhenForceConversionDisabled(string $mimeType): void {
-    $imageAnalyzer = $this->createStub(ImageAnalyzerInterface::class);
+    $inspector = $this->createStub(ImageInspectorInterface::class);
     $configProvider = new MemoryProvider(['image.forceFormatConversion' => false]);
 
-    $resolver = new ImageConversionResolver($imageAnalyzer, $configProvider);
+    $resolver = new ImageConversionResolver($inspector, $configProvider);
 
     $file = $this->createStub(File::class);
     $file->method('getMimeType')->willReturn($mimeType);
     $file->method('getPathname')->willReturn('/tmp/test');
 
-    $imageAnalyzer->method('isConversionRequired')->willReturn(false);
-    $imageAnalyzer->method('supportsFormatConversion')->willReturn(true);
-
-    $result = $resolver->resolve($file);
+    $result = $this->resolve($resolver, $file);
 
     $this->assertNull($result);
   }
@@ -150,26 +147,22 @@ class ImageConversionResolverTest extends TestCase {
   #[Test]
   #[DataProvider('forcedTargetProvider')]
   public function itConvertsResizableFormatsToTargetWhenForceConversionEnabled(string $mimeType): void {
-    $imageAnalyzer = $this->createStub(ImageAnalyzerInterface::class);
+    $inspector = $this->createStub(ImageInspectorInterface::class);
     $configProvider = new MemoryProvider([
       'image.forceFormatConversion' => true,
       'image.targetFormat' => 'webp',
       'image.convertAnimatedImages' => false,
     ]);
 
-    $resolver = new ImageConversionResolver($imageAnalyzer, $configProvider);
+    $resolver = new ImageConversionResolver($inspector, $configProvider);
 
     $file = $this->createStub(File::class);
     $file->method('getMimeType')->willReturn($mimeType);
     $file->method('getPathname')->willReturn('/tmp/test');
 
-    $imageAnalyzer->method('isConversionRequired')->willReturn(false);
-    $imageAnalyzer->method('supportsFormatConversion')->willReturn(true);
-    $imageAnalyzer->method('supportsAnimation')->willReturn(false);
+    $result = $this->resolve($resolver, $file);
 
-    $result = $resolver->resolve($file);
-
-    $this->assertEquals(ImageFormat::WEBP, $result);
+    $this->assertEquals(ImageFormat::WebP, $result);
   }
 
   /**
@@ -178,22 +171,19 @@ class ImageConversionResolverTest extends TestCase {
   #[Test]
   #[DataProvider('skippedWhenForcedProvider')]
   public function itSkipsNonConvertibleFormatsWhenForceConversionEnabled(string $mimeType): void {
-    $imageAnalyzer = $this->createStub(ImageAnalyzerInterface::class);
+    $inspector = $this->createStub(ImageInspectorInterface::class);
     $configProvider = new MemoryProvider([
       'image.forceFormatConversion' => true,
       'image.targetFormat' => 'webp',
     ]);
 
-    $resolver = new ImageConversionResolver($imageAnalyzer, $configProvider);
+    $resolver = new ImageConversionResolver($inspector, $configProvider);
 
     $file = $this->createStub(File::class);
     $file->method('getMimeType')->willReturn($mimeType);
     $file->method('getPathname')->willReturn('/tmp/test');
 
-    $imageAnalyzer->method('isConversionRequired')->willReturn(false);
-    $imageAnalyzer->method('supportsFormatConversion')->willReturn(false);
-
-    $result = $resolver->resolve($file);
+    $result = $this->resolve($resolver, $file);
 
     $this->assertNull($result);
   }

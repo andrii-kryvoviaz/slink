@@ -12,12 +12,9 @@
     imageId: string;
     license?: string | null;
     licenses: License[];
-    on?: {
-      licenseSaved?: (license: string) => void;
-    };
   }
 
-  let { imageId, license = null, licenses, on }: Props = $props();
+  let { imageId, license = null, licenses }: Props = $props();
 
   const image = use(Images).item(() => imageId);
   const options = $derived(
@@ -26,11 +23,11 @@
       label: getLicenseLabels(id).title,
     })),
   );
-  const selected = $derived(image.licenseId ?? license ?? '');
+  const selected = $derived(license ?? '');
   const save = async (id: string) => {
     if (id === selected) return;
     const value = licenses.find((license) => license.id === id);
-    if (value && (await image.license(value))) on?.licenseSaved?.(id);
+    if (value) await image.license(value);
   };
 </script>
 

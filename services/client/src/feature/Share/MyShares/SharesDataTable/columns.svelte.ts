@@ -14,9 +14,6 @@ import AttributesCell from './cells/AttributesCell.svelte';
 import ExpiresCell from './cells/ExpiresCell.svelte';
 import ShareableCell from './cells/ShareableCell.svelte';
 
-const toTimestamp = (iso: string): number =>
-  Math.floor(new Date(iso).getTime() / 1000);
-
 export function columns(
   actions: Snippet<[ShareListItemResponse]>,
 ): ColumnDef<DataTableFeatures, ShareListItemResponse>[] {
@@ -50,7 +47,7 @@ export function columns(
       meta: { className: 'w-[140px] whitespace-nowrap @max-2xl:hidden' },
       cell: ({ row }) =>
         renderComponent(FormattedDate, {
-          date: toTimestamp(row.original.createdAt),
+          date: row.original.createdAt.timestamp,
         }),
     },
     {

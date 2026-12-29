@@ -4,29 +4,25 @@ declare(strict_types=1);
 
 namespace UI\Http\Rest\Controller\Collection;
 
-use Slink\Collection\Application\Query\GetAccessibleCollection\GetAccessibleCollectionQuery;
+use Slink\Collection\Application\Query\GetCollection\GetCollectionQuery;
+use Slink\Feed\Domain\ValueObject\Audience;
 use Slink\Shared\Application\Query\QueryTrait;
-use Slink\Shared\Infrastructure\Security\Voter\GuestAccessVoter;
-use Slink\User\Infrastructure\Auth\JwtUser;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Attribute\AsController;
 use Symfony\Component\Routing\Attribute\Route;
-use Symfony\Component\Security\Http\Attribute\CurrentUser;
-use Symfony\Component\Security\Http\Attribute\IsGranted;
 use UI\Http\Rest\Response\ApiResponse;
 
 #[AsController]
-#[Route(path: '/collection/{id}', name: 'get_shared_collection', methods: ['GET'], priority: -1)]
-#[IsGranted(GuestAccessVoter::GUEST_COLLECTION_SHARE_ALLOWED)]
+#[Route(path: '/collections/{id}', name: 'get_shared_collection', methods: ['GET'], priority: -1)]
 final readonly class GetPublicCollectionController {
   use QueryTrait;
 
   public function __invoke(
     string $id,
-    #[CurrentUser] ?JwtUser $user = null,
+    Audience $audience,
   ): ApiResponse {
-    $query = new GetAccessibleCollectionQuery($id);
-    $collection = $this->ask($query->withContext(['userId' => $user?->getIdentifier()]));
+    $query = new GetCollectionQuery($id);
+    $collection = $this->ask($query->withContext(['audience' => $audience]));
 
     if ($collection === null) {
       return ApiResponse::empty(Response::HTTP_NOT_FOUND);

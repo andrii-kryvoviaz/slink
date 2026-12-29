@@ -1,10 +1,10 @@
 import type { Locator } from '@playwright/test';
 
 import { expect, test } from '../fixtures/auth.fixture';
-import { SseRecorder } from '../helpers/SseRecorder';
+import { SseRecorder, isAdded } from '../helpers/SseRecorder';
+import { topic as FEED_TOPIC } from '../helpers/explore';
 import { CommentSection } from '../pages/CommentSection';
 
-const FEED_TOPIC = 'public-feed';
 const FEED_DELIVERY_TIMEOUT = 30_000;
 
 test.describe('Comment CRUD', () => {
@@ -194,11 +194,7 @@ test.describe('Comment CRUD', () => {
     await comments.editInput.fill(draft);
 
     const addedId = await uploader.content.uploadImage({ isPublic: true });
-    await sse.waitForEvent(
-      FEED_TOPIC,
-      (event) => event.event === 'image_added' && event.image?.id === addedId,
-      FEED_DELIVERY_TIMEOUT,
-    );
+    await sse.waitForEvent(FEED_TOPIC, isAdded(addedId), FEED_DELIVERY_TIMEOUT);
     await expect(explorePage.cardFor(addedId)).toBeAttached();
 
     await expect(comments.editInput).toHaveValue(draft);
@@ -222,7 +218,7 @@ test.describe('Comment CRUD', () => {
     await comments.waitForLoaded();
     await expect(comments.row(content)).toBeVisible();
 
-    const endpoint = `**/api/comment/${id}`;
+    const endpoint = `**/api/media/${imageId}/comments/${id}`;
     await explorePage.page.route(
       endpoint,
       (route) =>

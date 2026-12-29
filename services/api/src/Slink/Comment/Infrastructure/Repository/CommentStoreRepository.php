@@ -6,13 +6,12 @@ namespace Slink\Comment\Infrastructure\Repository;
 
 use EventSauce\EventSourcing\MessageDispatcher;
 use Slink\Comment\Domain\Comment;
-use Slink\Comment\Domain\Exception\CommentNotFoundException;
 use Slink\Comment\Domain\Exception\InvalidReferenceException;
 use Slink\Comment\Domain\Repository\CommentRepositoryInterface;
 use Slink\Comment\Domain\Repository\CommentStoreRepositoryInterface;
 use Slink\Comment\Infrastructure\ReadModel\View\CommentView;
+use Slink\Shared\Domain\Exception\NotFoundException;
 use Slink\Shared\Domain\ValueObject\ID;
-use Slink\Shared\Infrastructure\Exception\NotFoundException;
 use Slink\Shared\Infrastructure\Persistence\ReadModel\AbstractViewBackedStore;
 
 /**
@@ -26,16 +25,8 @@ final class CommentStoreRepository extends AbstractViewBackedStore implements Co
     parent::__construct($messageDispatcher);
   }
 
-  protected static function getAggregateRootClass(): string {
-    return Comment::class;
-  }
-
   protected function findRootView(ID $id): object {
-    try {
-      return $this->commentRepository->oneById($id->toString());
-    } catch (CommentNotFoundException $exception) {
-      throw new NotFoundException($exception->getMessage());
-    }
+    return $this->commentRepository->oneById($id->toString());
   }
 
   protected function hydrate(object $view): object {

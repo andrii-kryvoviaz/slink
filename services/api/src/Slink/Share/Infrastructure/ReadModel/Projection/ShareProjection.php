@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Slink\Share\Infrastructure\ReadModel\Projection;
 
+use Slink\Resource\Domain\Repository\ResourceRepositoryInterface;
 use Slink\Share\Domain\Event\SharePasswordWasSet;
 use Slink\Share\Domain\Event\ShareExpirationWasSet;
 use Slink\Share\Domain\Event\ShareWasCreated;
@@ -18,19 +19,27 @@ use Slink\Share\Domain\Repository\ShortUrlRepositoryInterface;
 use Slink\Share\Domain\ValueObject\AccessControl;
 use Slink\Share\Infrastructure\ReadModel\View\ShareView;
 use Slink\Share\Infrastructure\ReadModel\View\ShortUrlView;
+use Slink\Shared\Domain\Exception\NotFoundException;
 use Slink\Shared\Infrastructure\Persistence\ReadModel\AbstractProjection;
 
 final class ShareProjection extends AbstractProjection {
   public function __construct(
     private readonly ShareRepositoryInterface $shareRepository,
     private readonly ShortUrlRepositoryInterface $shortUrlRepository,
+    private readonly ResourceRepositoryInterface $resourceRepository,
   ) {
   }
 
   public function handleShareWasCreated(ShareWasCreated $event): void {
+    $resource = $this->resourceRepository->findById($event->resourceId->toString());
+
+    if ($resource === null) {
+      throw new NotFoundException();
+    }
+
     $share = new ShareView(
       $event->id->toString(),
-      $event->shareable,
+      $resource,
       $event->targetPath->toString(),
       $event->createdAt,
       AccessControl::initial($event->isPublished),

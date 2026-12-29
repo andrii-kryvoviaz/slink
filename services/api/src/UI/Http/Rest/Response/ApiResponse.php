@@ -9,6 +9,7 @@ use Slink\Shared\Application\Http\Item;
 use Symfony\Component\HttpFoundation\Cookie;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\RedirectResponse;
+use Symfony\Component\HttpFoundation\Request;
 
 class ApiResponse extends JsonResponse {
 
@@ -117,10 +118,11 @@ class ApiResponse extends JsonResponse {
 
   /**
    * @param Collection $collection
+   * @param Request $request
    * @param int $status
    * @return self
    */
-  public static function collection(Collection $collection, int $status = self::HTTP_OK): self {
+  public static function collection(Collection $collection, Request $request, int $status = self::HTTP_OK): self {
     $meta = [
       'size' => $collection->limit,
       'total' => $collection->total,
@@ -136,6 +138,12 @@ class ApiResponse extends JsonResponse {
 
     if ($collection->prevCursor) {
       $meta['prevCursor'] = $collection->prevCursor;
+    }
+
+    $next = NextLink::of($request, $collection);
+
+    if ($next !== null) {
+      $meta['next'] = $next;
     }
 
     return new self(

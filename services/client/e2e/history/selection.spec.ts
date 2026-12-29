@@ -2,6 +2,7 @@ import type { Download } from '@playwright/test';
 
 import { expect, test } from '../fixtures/auth.fixture';
 import { unique } from '../helpers/accounts';
+import { answer } from '../helpers/batch';
 import { provisionUser } from '../helpers/provisioning';
 import { HistoryPage } from '../pages/HistoryPage';
 
@@ -44,7 +45,7 @@ test('batch download saves the selected images and keeps them selected', async (
   for (const download of downloads) {
     expect(await download.failure()).toBeNull();
     expect(new URL(download.url()).pathname).toBe(
-      `/image/${download.suggestedFilename()}`,
+      `/media/${download.suggestedFilename()}`,
     );
   }
   await expect(
@@ -96,11 +97,7 @@ test('a selection survives paging and batch visibility applies to all of it', as
   await expect(selected).toBeVisible();
 
   const shown = await historyPage.visibleTableImageIds();
-  const updated = page.waitForResponse(
-    (response) =>
-      new URL(response.url()).pathname === '/api/images/batch' &&
-      response.request().method() === 'PATCH',
-  );
+  const updated = answer(page, 'visibility');
   await historyPage.setVisibility('public');
   expect((await updated).ok()).toBe(true);
 

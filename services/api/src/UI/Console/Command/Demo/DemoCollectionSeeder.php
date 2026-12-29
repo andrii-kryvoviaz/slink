@@ -4,12 +4,11 @@ declare(strict_types=1);
 
 namespace UI\Console\Command\Demo;
 
-use Slink\Collection\Application\Command\AddItemToCollection\AddItemToCollectionCommand;
 use Slink\Collection\Application\Command\CreateCollection\CreateCollectionCommand;
-use Slink\Collection\Domain\Enum\ItemType;
-use Slink\Collection\Domain\Repository\CollectionItemRepositoryInterface;
 use Slink\Collection\Domain\Repository\CollectionRepositoryInterface;
-use Slink\Image\Infrastructure\ReadModel\View\ImageView;
+use Slink\Feed\Application\Command\AddItems\AddItemsCommand;
+use Slink\Feed\Domain\Repository\ItemRepositoryInterface;
+use Slink\Media\Infrastructure\ReadModel\View\MediaView;
 use Slink\Shared\Application\Command\CommandTrait;
 use Slink\Shared\Domain\ValueObject\ID;
 
@@ -68,12 +67,12 @@ final class DemoCollectionSeeder {
 
   public function __construct(
     private readonly CollectionRepositoryInterface $collectionRepository,
-    private readonly CollectionItemRepositoryInterface $collectionItemRepository,
+    private readonly ItemRepositoryInterface $items,
   ) {
   }
 
   /**
-   * @param array<string, ImageView> $images
+   * @param array<string, MediaView> $images
    * @return array<string, string>
    */
   public function seed(ID $userId, array $images, DemoSeedReport $report): array {
@@ -91,7 +90,7 @@ final class DemoCollectionSeeder {
       }
 
       $collectionIds[$name] = $collectionId;
-      $this->addMissingItems($userId, $collectionId, $name, $fileNames, $images, $report);
+      $this->addMissingItems($collectionId, $name, $fileNames, $images, $report);
     }
 
     return $collectionIds;
@@ -127,9 +126,9 @@ final class DemoCollectionSeeder {
 
   /**
    * @param list<string> $fileNames
-   * @param array<string, ImageView> $images
+   * @param array<string, MediaView> $images
    */
-  private function addMissingItems(ID $userId, string $collectionId, string $name, array $fileNames, array $images, DemoSeedReport $report): void {
+  private function addMissingItems(string $collectionId, string $name, array $fileNames, array $images, DemoSeedReport $report): void {
     foreach ($fileNames as $fileName) {
       $image = $images[$fileName] ?? null;
 
@@ -138,19 +137,18 @@ final class DemoCollectionSeeder {
       }
 
       $label = sprintf('%s %s', $name, $fileName);
-      $report->attempt($label, fn() => $this->addItem($userId, $collectionId, $image->getUuid(), $label, $report));
+      $report->attempt($label, fn() => $this->addItem($collectionId, $image->getUuid(), $label, $report));
     }
   }
 
-  private function addItem(ID $userId, string $collectionId, string $imageId, string $label, DemoSeedReport $report): void {
-    if ($this->collectionItemRepository->findByCollectionAndItemId($collectionId, $imageId) !== null) {
+  private function addItem(string $collectionId, string $imageId, string $label, DemoSeedReport $report): void {
+    if ($this->items->findByResource($collectionId, $imageId) !== null) {
       $report->skipped($label);
 
       return;
     }
 
-    $command = new AddItemToCollectionCommand($collectionId, $imageId, ItemType::Image);
-    $this->handle($command->withContext(['userId' => $userId->toString()]));
+    $this->handle(new AddItemsCommand($collectionId, [$imageId]));
     $report->created($label);
   }
 }

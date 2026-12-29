@@ -10,7 +10,7 @@ function subscription(page: Page, imageId: string) {
     const url = new URL(response.url());
     return (
       url.pathname === '/sse' &&
-      url.searchParams.get('topic') === `comments/image/${imageId}`
+      url.searchParams.get('topic') === `comments/resource/${imageId}`
     );
   });
 }
@@ -25,7 +25,7 @@ test.describe('Live comment UI', () => {
     const first = await api.content.uploadImage({ isPublic: true });
     const second = await api.content.uploadImage({ isPublic: true });
     const { displayName } = (await api.users.getMe()).data;
-    const path = `/api/image/${first}/comments`;
+    const path = `/api/media/${first}/comments`;
     const submission = await hold((url) => url.pathname === path, 'POST');
     await page.goto(
       `/explore?search=${encodeURIComponent(displayName)}&searchBy=user&post=${first}`,
@@ -88,7 +88,7 @@ test.describe('Live comment UI', () => {
       page.locator('[data-sonner-toast]:not([data-removed="true"])'),
     ).toHaveCount(0);
     await page.route(
-      (url) => url.pathname === `/api/image/${second}/comments`,
+      (url) => url.pathname === `/api/media/${second}/comments`,
       (route) => {
         if (route.request().method() !== 'POST') return route.continue();
         return route.fulfill({
@@ -114,7 +114,7 @@ test.describe('Live comment UI', () => {
     const content = 'Existing comment';
     await owner.content.createComment(imageId, content);
     await page.route(
-      (url) => url.pathname === `/api/image/${imageId}/comments`,
+      (url) => url.pathname === `/api/media/${imageId}/comments`,
       (route) => route.fulfill({ json: { data: [], meta: null } }),
       { times: 1 },
     );
@@ -139,7 +139,7 @@ test.describe('Live comment UI', () => {
     const imageId = await owner.content.uploadImage({ isPublic: true });
     await owner.content.createComment(imageId, 'First comment');
     await owner.content.createComment(imageId, 'Second comment');
-    const path = `/api/image/${imageId}/comments`;
+    const path = `/api/media/${imageId}/comments`;
     const response = await page.request.get(path);
     expect(response.ok()).toBe(true);
     const { data, meta } = await response.json();
@@ -185,7 +185,7 @@ test.describe('Live comment UI', () => {
     const original = 'Original comment';
     const marker = 'Next comment';
     await owner.content.createComment(imageId, original);
-    const response = await page.request.get(`/api/image/${imageId}/comments`);
+    const response = await page.request.get(`/api/media/${imageId}/comments`);
     expect(response.ok()).toBe(true);
     const [comment] = (await response.json()).data;
     const events = [
@@ -205,7 +205,7 @@ test.describe('Live comment UI', () => {
     await page.route(
       (url) =>
         url.pathname === '/sse' &&
-        url.searchParams.get('topic') === `comments/image/${imageId}`,
+        url.searchParams.get('topic') === `comments/resource/${imageId}`,
       (route) =>
         route.fulfill({
           contentType: 'text/event-stream',
@@ -233,7 +233,7 @@ test.describe('Live comment UI', () => {
     const imageId = await owner.content.uploadImage({ isPublic: true });
     const { displayName } = (await owner.users.getMe()).data;
     await owner.content.createComment(imageId, 'Original comment');
-    const path = `/api/image/${imageId}/comments`;
+    const path = `/api/media/${imageId}/comments`;
     const comments = new CommentSection(page, imageId);
     const listing = await hold((url) => url.pathname === path, 'GET');
 
@@ -264,7 +264,7 @@ test.describe('Live comment UI', () => {
       const commenter = await actor('commenter');
       const imageId = await owner.content.uploadImage({ isPublic: true });
       const page = explorePage.page;
-      const commentsPath = `/api/image/${imageId}/comments`;
+      const commentsPath = `/api/media/${imageId}/comments`;
 
       const subscribed = subscription(page, imageId);
 

@@ -49,10 +49,6 @@ final class SvgSanitizer implements ImageSanitizerInterface {
         return $file;
     }
     
-    public function requiresSanitization(?string $mimeType): bool {
-        return $mimeType === 'image/svg+xml' || $mimeType === 'image/svg';
-    }
-    
     private function configureSanitizer(): void {
         $this->baseSanitizer->removeRemoteReferences(true);
         $this->baseSanitizer->minify(true);

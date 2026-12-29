@@ -3,13 +3,12 @@ import type {
   BookmarkItem,
   BookmarkerItem,
   CollectionItem,
-  CollectionResponse,
-  ImageListingItem,
+  MediaItem,
   NotificationItem,
-  PublicImage,
   ShareListItemResponse,
   UserListingItem,
 } from '@slink/api/Response';
+import { key } from '@slink/api/Response/Feed/FeedResponse';
 import type { Tag } from '@slink/api/Response/Tag/TagResponse';
 
 import { use } from '@slink/lib/state';
@@ -35,31 +34,34 @@ const limits = { links: 100, bookmarkers: 12 } as const;
 const timing = { inbox: 30 } as const;
 
 export const history = listing({
-  key: (image: ImageListingItem) => image.id,
-  paging: paging.cursor,
+  key: (image: MediaItem) => image.id,
+  paging: paging.link,
   table: 'history',
   url: tagFilter,
-  shared: { store: () => use(stores.Images).store },
-  load: ({ limit, cursor }, filter, api) =>
-    api.image.getHistory({ limit, cursor, ...filter }),
+  shared: {
+    store: () => use(stores.Images).store,
+    ...adapters.history,
+  },
+  load: ({ limit, next }, filter, api) =>
+    api.image.getHistory({ limit, next, ...filter }),
 });
 
 export const explore = listing({
-  key: (image: PublicImage) => image.id,
-  paging: paging.cursor,
+  key,
+  paging: paging.link,
   url: searchFilter,
   shared: {
     store: () => use(stores.Images).store,
     ...adapters.explore,
     extensions: [stream],
   },
-  load: ({ limit, cursor }, filter, api) =>
-    api.image.getPublicImages({ limit, cursor, ...filter }),
+  load: ({ limit, next }, filter, api) =>
+    api.feed.getItems('explore', { limit, next, ...filter }),
 });
 
 export const bookmarks = listing({
-  key: (bookmark: BookmarkItem) => bookmark.image.id,
-  paging: paging.cursor,
+  key: (bookmark: BookmarkItem) => bookmark.resource.id,
+  paging: paging.link,
   shared: {
     store: () => use(stores.Images).store,
     ...adapters.bookmarks,
@@ -68,60 +70,55 @@ export const bookmarks = listing({
     const bookmarks = use(Bookmarks);
     return [(feed) => bookmarks.watch(feed.refresh)];
   },
-  load: ({ limit, cursor }, _filter, api) =>
-    api.bookmark.getUserBookmarks(limit, cursor),
+  load: ({ limit, next }, _filter, api) =>
+    api.bookmark.getUserBookmarks({ limit, next }),
 });
 
 export const bookmarkers = listing({
   key: (bookmarker: BookmarkerItem) => bookmarker.id,
-  paging: paging.cursor,
+  paging: paging.link,
   size: () => limits.bookmarkers,
-  load: ({ limit, cursor }, image: string, api) =>
-    api.bookmark.getImageBookmarkers(image, limit, cursor),
+  load: ({ limit, next }, image: string, api) =>
+    api.bookmark.getImageBookmarkers(image, { limit, next }),
 });
 
 export const collections = listing({
-  key: (collection: CollectionResponse) => collection.id,
-  paging: paging.cursor,
+  key: (collection: CollectionItem) => collection.id,
+  paging: paging.link,
   table: 'collections',
   shared: { store: () => use(stores.Collections) },
-  load: ({ limit, cursor }, search: string, api) =>
-    api.collection.getList(limit, cursor, search),
+  load: ({ limit, next }, searchTerm: string, api) =>
+    api.collection.getList({ limit, next, searchTerm }),
 });
 
 export const collection = listing({
-  key: (row: CollectionItem) => row.itemId,
-  paging: paging.cursor,
+  key,
+  paging: paging.link,
   size: (settings) => settings.collections.pageSize,
   shared: {
     store: () => use(stores.Images).store,
     ...adapters.collection,
   },
-  load: ({ cursor, limit }, id: string, api) =>
-    api.collection.getItems(id, cursor, limit),
+  load: ({ limit, next }, id: string, api) =>
+    api.feed.getItems(id, { limit, next }),
 });
 
 export const shares = listing({
   key: (share: ShareListItemResponse) => share.shareId,
-  paging: paging.cursor,
+  paging: paging.link,
   table: 'shares',
   shared: { store: () => use(Shares).store, ...adapter },
-  load: ({ limit, cursor }, scope: Scope, api) =>
-    api.share.list({ limit, cursor, ...scope }),
+  load: ({ limit, next }, scope: Scope, api) =>
+    api.share.list({ limit, next, ...scope }),
 });
 
 export const links = listing({
   key: (share: ShareListItemResponse) => share.shareId,
-  paging: paging.cursor,
+  paging: paging.link,
   size: () => limits.links,
   shared: { store: () => use(Shares).store, ...adapter },
-  load: ({ limit, cursor }, image: string, api) =>
-    api.share.list({
-      limit,
-      cursor,
-      shareableId: image,
-      shareableType: 'image',
-    }),
+  load: ({ limit, next }, id: string, api) =>
+    api.share.listOf({ type: 'media', id }, { limit, next }),
 });
 
 export const tags = listing({

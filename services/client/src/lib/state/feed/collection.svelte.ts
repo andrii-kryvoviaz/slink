@@ -1,4 +1,4 @@
-import type { CollectionItem, CollectionResponse } from '@slink/api/Response';
+import type { CollectionItem, FeedItem } from '@slink/api/Response';
 
 import { signal, use } from '@slink/lib/state';
 import { unavailable } from '@slink/lib/state/core/access';
@@ -16,16 +16,16 @@ import { Query } from '@slink/lib/state/entity/query';
 import { printErrorsAsToastMessage } from '@slink/utils/ui/printErrorsAsToastMessage';
 
 export type Input = Initial<
-  CollectionItem,
-  { collectionId: string; collection: CollectionResponse | null }
+  FeedItem,
+  { collectionId: string; collection: CollectionItem | null }
 >;
 
 type Field = 'name' | 'description';
 
 export class Collection {
   private readonly id: string;
-  private readonly feed: Feed<CollectionItem, string>;
-  private readonly details: Read<CollectionResponse>;
+  private readonly feed: Feed<FeedItem, string>;
+  private readonly details: Read<CollectionItem>;
 
   private readonly shared = use(Collections);
   private readonly images = use(Images);
@@ -34,14 +34,11 @@ export class Collection {
     name: 0,
     description: 0,
   });
-  private readonly query: Query<CollectionResponse>;
-  private readonly drop = mutation(async ({ id: itemId }: { id: string }) => {
-    const row = this.feed.get(itemId);
-    const collection = this.current;
-    if (row?.itemType === 'image' && collection)
-      await this.images.collection(itemId, collection, false);
-    else await this.shared.detach(this.id, itemId);
-  }).pipe(
+  private readonly query: Query<CollectionItem>;
+  private readonly drop = mutation(
+    ({ id, collection }: { id: string; collection: CollectionItem }) =>
+      this.images.collection(id, collection, false),
+  ).pipe(
     key(({ id }) => id),
     success((_, { id }) => this.feed.remove([id])),
   );
@@ -59,7 +56,7 @@ export class Collection {
 
   readonly status = $derived.by(() => all([this.details, ...this.feed.shown]));
 
-  constructor(data: Input, feed: Feed<CollectionItem, string>) {
+  constructor(data: Input, feed: Feed<FeedItem, string>) {
     this.id = data.collectionId;
     this.feed = feed;
     this.query = new Query(this.shared, () => this.id);
@@ -88,10 +85,11 @@ export class Collection {
     );
   }
 
-  async remove(itemId: string) {
-    if (this.drop.has(itemId)) return;
+  async remove(resourceId: string) {
+    const collection = this.current;
+    if (!collection || this.drop.has(resourceId)) return;
     try {
-      await this.drop({ id: itemId });
+      await this.drop({ id: resourceId, collection });
     } catch (error) {
       if (!this.signal.aborted)
         printErrorsAsToastMessage(

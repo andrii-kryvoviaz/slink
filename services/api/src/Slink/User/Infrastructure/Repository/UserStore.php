@@ -55,10 +55,6 @@ final class UserStore extends AbstractViewBackedStore implements UserStoreReposi
     $this->getUserByRefreshToken = $getUserByRefreshToken;
   }
   
-  protected static function getAggregateRootClass(): string {
-    return User::class;
-  }
-
   protected function findRootView(ID $id): object {
     return $this->userRepository->one($id);
   }

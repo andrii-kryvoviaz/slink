@@ -11,7 +11,7 @@ use Slink\Shared\Domain\ValueObject\ID;
 final readonly class BookmarkWasCreated implements SerializablePayload {
   public function __construct(
     public ID $id,
-    public ID $imageId,
+    public ID $resourceId,
     public ID $userId,
     public DateTime $createdAt,
   ) {
@@ -23,7 +23,7 @@ final readonly class BookmarkWasCreated implements SerializablePayload {
   public function toPayload(): array {
     return [
       'uuid' => $this->id->toString(),
-      'imageId' => $this->imageId->toString(),
+      'imageId' => $this->resourceId->toString(),
       'userId' => $this->userId->toString(),
       'createdAt' => $this->createdAt->toString(),
     ];

@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace Slink\Share\Infrastructure\ReadModel\Repository;
 
+use Doctrine\ORM\Query\Expr\Join;
 use Doctrine\ORM\QueryBuilder;
 use Doctrine\ORM\Tools\Pagination\Paginator;
 use Override;
 use Slink\Collection\Infrastructure\ReadModel\View\CollectionView;
-use Slink\Image\Infrastructure\ReadModel\View\ImageView;
+use Slink\Media\Infrastructure\ReadModel\View\MediaView;
 use Slink\Share\Domain\Enum\ShareExpiryFilter;
 use Slink\Share\Domain\Enum\ShareProtectionFilter;
-use Slink\Share\Domain\Enum\ShareableType;
 use Slink\Share\Domain\Filter\ShareListFilter;
 use Slink\Share\Domain\Repository\ShareRepositoryInterface;
 use Slink\Share\Domain\ValueObject\TargetPath;
@@ -50,31 +50,44 @@ final class ShareRepository extends AbstractRepository implements ShareRepositor
   #[Override]
   public function findByTargetPath(TargetPath $targetPath): ?ShareView {
     return $this->createQueryBuilder('s')
-      ->where('s.targetUrl = :targetUrl')
-      ->setParameter('targetUrl', $targetPath->toString())
+      ->where('s.targetUrl IN (:targetUrls)')
+      ->setParameter('targetUrls', $this->targetForms($targetPath->toString()))
       ->getQuery()
       ->getOneOrNullResult();
   }
 
+  /**
+   * @return list<string>
+   */
+  private function targetForms(string $path): array {
+    if (str_starts_with($path, '/media/')) {
+      return [$path, '/image/' . substr($path, strlen('/media/'))];
+    }
+
+    if (str_starts_with($path, '/image/')) {
+      return [$path, '/media/' . substr($path, strlen('/image/'))];
+    }
+
+    return [$path];
+  }
+
   #[Override]
-  public function findByShareable(string $shareableId, ShareableType $shareableType): ?ShareView {
+  public function findByShareable(string $resourceId): ?ShareView {
     return $this->createQueryBuilder('s')
-      ->where('s.shareable.shareableId = :shareableId')
-      ->andWhere('s.shareable.shareableType = :shareableType')
-      ->setParameter('shareableId', $shareableId)
-      ->setParameter('shareableType', $shareableType)
+      ->where('IDENTITY(s.resource) = :resourceId')
+      ->setParameter('resourceId', $resourceId)
       ->setMaxResults(1)
       ->getQuery()
       ->getOneOrNullResult();
   }
 
   #[Override]
-  public function findAllByShareable(string $shareableId, ShareableType $shareableType): array {
+  public function findAllByShareable(string $resourceId): array {
     return $this->createQueryBuilder('s')
-      ->where('s.shareable.shareableId = :shareableId')
-      ->andWhere('s.shareable.shareableType = :shareableType')
-      ->setParameter('shareableId', $shareableId)
-      ->setParameter('shareableType', $shareableType)
+      ->addSelect('shortUrl')
+      ->leftJoin('s.shortUrl', 'shortUrl')
+      ->where('IDENTITY(s.resource) = :resourceId')
+      ->setParameter('resourceId', $resourceId)
       ->orderBy('s.createdAt', 'DESC')
       ->getQuery()
       ->getResult();
@@ -95,7 +108,10 @@ final class ShareRepository extends AbstractRepository implements ShareRepositor
    */
   #[Override]
   public function getShareList(ShareListFilter $filter): Paginator {
-    $qb = $this->buildShareListQuery($filter);
+    $qb = $this->buildShareListQuery($filter)
+      ->addSelect('res', 'user', 'shortUrl')
+      ->leftJoin('res.user', 'user')
+      ->leftJoin('s.shortUrl', 'shortUrl');
 
     if ($limit = $filter->getLimit()) {
       $qb->setMaxResults($limit + 1);
@@ -126,36 +142,23 @@ final class ShareRepository extends AbstractRepository implements ShareRepositor
     return (int) $qb->getQuery()->getSingleScalarResult();
   }
 
-  #[Override]
-  public function existsByFilter(ShareListFilter $filter): bool {
-    $qb = $this->buildShareListQuery($filter)
-      ->select('1')
-      ->setMaxResults(1);
-
-    return (bool) $qb->getQuery()->getOneOrNullResult();
-  }
-
   private function buildShareListQuery(ShareListFilter $filter): QueryBuilder {
     $qb = $this->getEntityManager()
       ->createQueryBuilder()
       ->from(ShareView::class, 's')
       ->select('s')
+      ->join('s.resource', 'res')
       ->where('s.accessControl.isPublished = :isPublished')
       ->setParameter('isPublished', true);
 
     if ($type = $filter->getType()) {
-      $qb->andWhere('s.shareable.shareableType = :type')
+      $qb->andWhere('res.type = :type')
         ->setParameter('type', $type);
     }
 
     if ($shareableId = $filter->getShareableId()) {
-      $qb->andWhere('s.shareable.shareableId = :shareableId')
+      $qb->andWhere('IDENTITY(s.resource) = :shareableId')
         ->setParameter('shareableId', $shareableId);
-
-      if ($shareableType = $filter->getShareableType()) {
-        $qb->andWhere('s.shareable.shareableType = :shareableType')
-          ->setParameter('shareableType', $shareableType);
-      }
     }
 
     if ($userId = $filter->getUserId()) {
@@ -173,39 +176,18 @@ final class ShareRepository extends AbstractRepository implements ShareRepositor
   }
 
   private function applyUserScope(QueryBuilder $qb, string $userId): void {
-    $qb->andWhere(
-      $qb->expr()->orX(
-        $qb->expr()->andX(
-          's.shareable.shareableType = :userScopeImageType',
-          $qb->expr()->in('s.shareable.shareableId', $this->userImageIdsDql()),
-        ),
-        $qb->expr()->andX(
-          's.shareable.shareableType = :userScopeCollectionType',
-          $qb->expr()->in('s.shareable.shareableId', $this->userCollectionIdsDql()),
-        ),
-      )
-    )
-      ->setParameter('userId', $userId)
-      ->setParameter('userScopeImageType', ShareableType::Image)
-      ->setParameter('userScopeCollectionType', ShareableType::Collection);
+    $qb->andWhere('res.user = :userId')
+      ->setParameter('userId', $userId);
   }
 
   private function applySearchFilter(QueryBuilder $qb, string $searchTerm): void {
-    $qb->andWhere(
-      $qb->expr()->orX(
-        $qb->expr()->andX(
-          's.shareable.shareableType = :searchImageType',
-          $qb->expr()->in('s.shareable.shareableId', $this->imageIdsBySearchDql()),
-        ),
-        $qb->expr()->andX(
-          's.shareable.shareableType = :searchCollectionType',
-          $qb->expr()->in('s.shareable.shareableId', $this->collectionIdsBySearchDql()),
-        ),
-      )
-    )
-      ->setParameter('searchTerm', '%' . $searchTerm . '%')
-      ->setParameter('searchImageType', ShareableType::Image)
-      ->setParameter('searchCollectionType', ShareableType::Collection);
+    $qb->leftJoin(MediaView::class, 'searchImg', Join::WITH, 'searchImg.uuid = res.uuid')
+      ->leftJoin(CollectionView::class, 'searchCol', Join::WITH, 'searchCol.uuid = res.uuid')
+      ->andWhere($qb->expr()->orX(
+        'LOWER(searchImg.attributes.fileName) LIKE LOWER(:searchTerm)',
+        'LOWER(searchCol.name) LIKE LOWER(:searchTerm)',
+      ))
+      ->setParameter('searchTerm', '%' . $searchTerm . '%');
   }
 
   private function applyExpiryFilter(QueryBuilder $qb, ?ShareExpiryFilter $expiry): void {
@@ -232,37 +214,5 @@ final class ShareRepository extends AbstractRepository implements ShareRepositor
       ShareProtectionFilter::NoPassword => $qb
         ->andWhere('s.accessControl.passwordHash IS NULL'),
     };
-  }
-
-  private function userImageIdsDql(): string {
-    return $this->getEntityManager()->createQueryBuilder()
-      ->select('img.uuid')
-      ->from(ImageView::class, 'img')
-      ->where('img.user = :userId')
-      ->getDQL();
-  }
-
-  private function userCollectionIdsDql(): string {
-    return $this->getEntityManager()->createQueryBuilder()
-      ->select('col.uuid')
-      ->from(CollectionView::class, 'col')
-      ->where('col.user = :userId')
-      ->getDQL();
-  }
-
-  private function imageIdsBySearchDql(): string {
-    return $this->getEntityManager()->createQueryBuilder()
-      ->select('searchImg.uuid')
-      ->from(ImageView::class, 'searchImg')
-      ->where('LOWER(searchImg.attributes.fileName) LIKE LOWER(:searchTerm)')
-      ->getDQL();
-  }
-
-  private function collectionIdsBySearchDql(): string {
-    return $this->getEntityManager()->createQueryBuilder()
-      ->select('searchCol.uuid')
-      ->from(CollectionView::class, 'searchCol')
-      ->where('LOWER(searchCol.name) LIKE LOWER(:searchTerm)')
-      ->getDQL();
   }
 }

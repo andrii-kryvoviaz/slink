@@ -38,10 +38,7 @@ export class Providers extends Scoped<Provider> {
   list(initial: () => Provider[]) {
     const query = new Query(this);
     const seed = initial();
-    const read = query.read(true);
-    query.retain(seed.map(({ id }) => id));
-    for (const row of seed) this.accept(row.id, row, read.at);
-    read.close();
+    query.seed(seed);
     const source = resource(
       initial,
       (_signal, data) => query.run(async () => ({ data })),

@@ -41,6 +41,63 @@ test.describe('Password protected share', { tag: '@anonymous' }, () => {
       })
       .toBe(200);
   });
+
+  test('unlocks a protected variant link and refuses an edited one', async ({
+    page,
+    sharePage,
+    api,
+  }) => {
+    const imageId = await api.content.uploadImage({ isPublic: false });
+    const share = await api.shares.createImageShare(imageId, {
+      width: '1',
+      format: 'webp',
+    });
+    await api.shares.setSharePassword(share.shareId, password);
+    await api.shares.publishShare(share.shareId);
+
+    await page.goto(share.shareUrl);
+    await expect(sharePage.protectedHeading).toBeVisible();
+
+    const variant = new URL(page.url());
+    expect(variant.pathname).toBe(`/media/${imageId}.webp`);
+    expect(variant.searchParams.get('width')).toBe('1');
+    const signature = variant.searchParams.get('s');
+    expect(signature).toBeTruthy();
+
+    const links = ['media', 'image'].map(
+      (prefix) =>
+        `/${prefix}/${imageId}.webp?${new URLSearchParams({ s: signature!, width: '1' })}`,
+    );
+    const edited = ['media', 'image'].flatMap((prefix) => [
+      `/${prefix}/${imageId}.webp?width=1`,
+      `/${prefix}/${imageId}.webp?width=2&s=${signature}`,
+      `/${prefix}/${imageId}.png?width=1&s=${signature}`,
+      `/${prefix}/${imageId}.webp`,
+    ]);
+
+    for (const link of links) {
+      expect((await page.request.get(`/api${link}`)).status()).toBe(423);
+    }
+
+    await sharePage.unlock(password);
+    await expect(sharePage.protectedHeading).toBeHidden();
+
+    for (const link of links) {
+      await expect
+        .poll(async () => (await page.request.get(link)).status())
+        .toBe(200);
+      const response = await page.request.get(link);
+      expect(response.headers()['content-type']).toContain('image/webp');
+    }
+
+    for (const link of edited) {
+      expect((await page.request.get(`/api${link}`)).status()).toBe(404);
+    }
+
+    await page.goto(edited[0]);
+    await sharePage.expectUnavailable();
+  });
+
   for (const valid of [true, false]) {
     const result = valid ? 'successful' : 'failed';
     test(`ignores a late ${result} unlock after leaving the locked share`, async ({

@@ -13,7 +13,7 @@ use Symfony\Component\DependencyInjection\Attribute\AutowireLocator;
 
 final readonly class StorageUsageProviderLocator implements \Slink\Storage\Domain\Service\StorageUsageProviderLocatorInterface {
   public function __construct(
-    #[AutowireLocator(StorageUsageProviderInterface::class, defaultIndexMethod: 'getAlias')]
+    #[AutowireLocator(StorageUsageProviderInterface::class)]
     private ContainerInterface $locator
   ) {
   }

@@ -9,16 +9,21 @@ use PHPUnit\Framework\TestCase;
 use Slink\Comment\Application\Command\CreateComment\CreateCommentCommand;
 use Slink\Comment\Domain\Repository\CommentRepositoryInterface;
 use Slink\Comment\Infrastructure\ReadModel\View\CommentView;
+use Slink\Resource\Domain\Commentable;
 use Slink\Shared\Application\Command\CommandBusInterface;
 use Slink\Shared\Domain\ValueObject\Date\DateTime;
 use Slink\Shared\Domain\ValueObject\ID;
 use Slink\User\Infrastructure\Auth\JwtUser;
 use Slink\User\Infrastructure\ReadModel\View\UserView;
 use Symfony\Component\Messenger\Envelope;
+use Tests\Unit\UI\Http\Rest\Controller\Subjects;
 use UI\Http\Rest\Controller\Comment\CreateCommentController;
 use UI\Http\Rest\Response\ApiResponse;
 
 final class CreateCommentControllerTest extends TestCase {
+  use Subjects;
+
+  private const string IMAGE = '7b1f4a52-9c3e-4d6a-8f10-2e5b7c9d1a34';
 
   private function createController(
     CommandBusInterface $commandBus,
@@ -55,7 +60,7 @@ final class CreateCommentControllerTest extends TestCase {
     $commandBus = $this->createMock(CommandBusInterface::class);
     $commentRepository = $this->createMock(CommentRepositoryInterface::class);
     $user = $this->createMock(JwtUser::class);
-    $imageId = 'image-123';
+    $imageId = self::IMAGE;
     $commentId = ID::generate();
     $commentView = $this->createMockCommentView();
 
@@ -79,7 +84,7 @@ final class CreateCommentControllerTest extends TestCase {
     $controller = $this->createController($commandBus, $commentRepository);
     $command = new CreateCommentCommand('This is a test comment');
 
-    $response = $controller($command, $user, $imageId);
+    $response = $controller($command, $user, $this->subject(Commentable::class, $imageId));
 
     $this->assertInstanceOf(ApiResponse::class, $response);
     $this->assertEquals(201, $response->getStatusCode());

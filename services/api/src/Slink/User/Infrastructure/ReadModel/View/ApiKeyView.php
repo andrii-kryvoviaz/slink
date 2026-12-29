@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Slink\User\Infrastructure\ReadModel\View;
 
 use Doctrine\ORM\Mapping as ORM;
-use Slink\Shared\Domain\Contract\OwnerAwareInterface;
 use Slink\Shared\Domain\ValueObject\Date\DateTime;
 use Slink\Shared\Domain\ValueObject\ID;
 use Slink\Shared\Infrastructure\Persistence\ReadModel\AbstractView;
@@ -18,7 +17,7 @@ use Symfony\Component\Serializer\Attribute\SerializedName;
 #[ORM\Index(columns: ['key_hash'], name: 'idx_api_key_hash')]
 #[ORM\Index(columns: ['user_id'], name: 'idx_api_key_user')]
 #[ORM\Index(columns: ['created_at'], name: 'idx_api_key_created_at')]
-class ApiKeyView extends AbstractView implements OwnerAwareInterface {
+class ApiKeyView extends AbstractView {
   public function __construct(
     #[ORM\Id]
     #[ORM\Column(type: 'string', length: 36)]
@@ -124,9 +123,9 @@ class ApiKeyView extends AbstractView implements OwnerAwareInterface {
     return [
       'id' => $this->keyId,
       'name' => $this->name,
-      'createdAt' => $this->createdAt->toString(),
-      'expiresAt' => $this->expiresAt?->toString(),
-      'lastUsedAt' => $this->lastUsedAt?->toString(),
+      'createdAt' => $this->createdAt,
+      'expiresAt' => $this->expiresAt,
+      'lastUsedAt' => $this->lastUsedAt,
       'isExpired' => $this->isExpired()
     ];
   }

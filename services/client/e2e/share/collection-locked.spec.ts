@@ -24,7 +24,7 @@ test.describe(
         .poll(
           async () => {
             const response = await page.request.get(
-              `/api/collection/${collectionId}`,
+              `/api/collections/${collectionId}`,
             );
             return response.status();
           },

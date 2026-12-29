@@ -9,32 +9,37 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Slink\Collection\Domain\Repository\CollectionRepositoryInterface;
+use Slink\Collection\Domain\Repository\CollectionStoreRepositoryInterface;
 use Slink\Collection\Domain\Service\CollectionCoverGeneratorInterface;
 use Slink\Collection\Infrastructure\ReadModel\View\CollectionView;
-use Slink\Collection\Infrastructure\Service\CollectionShareableMetaProvider;
-use Slink\Image\Domain\Repository\ImageRepositoryInterface;
-use Slink\Image\Infrastructure\Service\ImageShareableMetaProvider;
-use Slink\Image\Infrastructure\ReadModel\View\ImageView;
+use Slink\Collection\Infrastructure\Service\CollectionResourceAdapter;
+use Slink\Media\Domain\Media;
+use Slink\Media\Domain\Repository\MediaStoreRepositoryInterface;
+use Slink\Media\Domain\ValueObject\Image;
+use Slink\Media\Domain\ValueObject\MediaAttributes;
+use Slink\Media\Domain\ValueObject\MediaMetadata;
+use Slink\Media\Infrastructure\Service\MediaResourceAdapter;
+use Slink\Resource\Domain\Enum\ResourceType;
+use Slink\Resource\Infrastructure\ReadModel\View\ResourceView;
+use Slink\Resource\Infrastructure\Service\ResourceAdapterLocator;
 use Slink\Share\Application\Query\ListShares\ListSharesHandler;
 use Slink\Share\Application\Query\ListShares\ListSharesQuery;
-use Slink\Share\Domain\Filter\ShareListFilter;
 use Slink\Share\Domain\Enum\ShareExpiryFilter;
 use Slink\Share\Domain\Enum\ShareProtectionFilter;
-use Slink\Share\Domain\Enum\ShareTypeFilter;
-use Slink\Share\Domain\Enum\ShareableType;
+use Slink\Share\Domain\Filter\ShareListFilter;
 use Slink\Share\Domain\Repository\ShareRepositoryInterface;
 use Slink\Share\Domain\Service\ShareServiceInterface;
 use Slink\Share\Domain\ValueObject\AccessControl;
-use Slink\Share\Domain\ValueObject\ShareableReference;
 use Slink\Share\Infrastructure\ReadModel\View\ShareView;
-use Slink\Share\Infrastructure\Resource\ShareableMetaResolver;
+use Slink\Shared\Domain\DataStructures\HashMap;
 use Slink\Shared\Domain\ValueObject\Date\DateTime;
 use Slink\Shared\Domain\ValueObject\ID;
 use Slink\Shared\Infrastructure\Pagination\CursorPaginator;
+use Symfony\Component\DependencyInjection\ServiceLocator;
 
 final class ListSharesHandlerTest extends TestCase {
   private ShareRepositoryInterface $shareRepository;
-  private ImageRepositoryInterface $imageRepository;
+  private MediaStoreRepositoryInterface $mediaStore;
   private CollectionRepositoryInterface $collectionRepository;
   private CollectionCoverGeneratorInterface $collectionCoverGenerator;
   private ShareServiceInterface $shareService;
@@ -44,7 +49,7 @@ final class ListSharesHandlerTest extends TestCase {
     parent::setUp();
 
     $this->shareRepository = $this->createStub(ShareRepositoryInterface::class);
-    $this->imageRepository = $this->createStub(ImageRepositoryInterface::class);
+    $this->mediaStore = $this->createStub(MediaStoreRepositoryInterface::class);
     $this->collectionRepository = $this->createStub(CollectionRepositoryInterface::class);
     $this->collectionCoverGenerator = $this->createStub(CollectionCoverGeneratorInterface::class);
     $this->shareService = $this->createStub(ShareServiceInterface::class);
@@ -56,12 +61,20 @@ final class ListSharesHandlerTest extends TestCase {
     return new ListSharesHandler(
       $this->shareRepository,
       $this->shareService,
-      new ShareableMetaResolver([
-        new ImageShareableMetaProvider($this->imageRepository),
-        new CollectionShareableMetaProvider($this->collectionRepository, $this->collectionCoverGenerator),
-      ]),
+      $this->resourceAdapters(),
       new CursorPaginator(),
     );
+  }
+
+  private function resourceAdapters(): ResourceAdapterLocator {
+    return new ResourceAdapterLocator(new ServiceLocator([
+      ResourceType::Image->value => fn(): MediaResourceAdapter => new MediaResourceAdapter($this->mediaStore),
+      ResourceType::Collection->value => fn(): CollectionResourceAdapter => new CollectionResourceAdapter(
+        $this->collectionRepository,
+        $this->createStub(CollectionStoreRepositoryInterface::class),
+        $this->collectionCoverGenerator,
+      ),
+    ]));
   }
 
   #[Test]
@@ -128,7 +141,7 @@ final class ListSharesHandlerTest extends TestCase {
     $query = new ListSharesQuery(
       expiry: ShareExpiryFilter::HasExpiry,
       protection: ShareProtectionFilter::PasswordProtected,
-      type: ShareTypeFilter::Image,
+      type: 'image',
     );
 
     ($handler)($query, $userId);
@@ -136,7 +149,7 @@ final class ListSharesHandlerTest extends TestCase {
     $this->assertInstanceOf(ShareListFilter::class, $capturedFilter);
     $this->assertSame(ShareExpiryFilter::HasExpiry, $capturedFilter->getExpiry());
     $this->assertSame(ShareProtectionFilter::PasswordProtected, $capturedFilter->getProtection());
-    $this->assertSame(ShareableType::Image, $capturedFilter->getType());
+    $this->assertSame(ResourceType::Image, $capturedFilter->getType());
   }
 
   #[Test]
@@ -158,13 +171,12 @@ final class ListSharesHandlerTest extends TestCase {
     $this->shareRepository = $shareRepository;
     $handler = $this->createHandler();
 
-    $query = new ListSharesQuery(shareableId: $shareableId, shareableType: ShareableType::Collection);
+    $query = new ListSharesQuery();
 
-    ($handler)($query, $userId);
+    ($handler)($query, $userId, $shareableId);
 
     $this->assertInstanceOf(ShareListFilter::class, $capturedFilter);
     $this->assertSame($shareableId, $capturedFilter->getShareableId());
-    $this->assertSame(ShareableType::Collection, $capturedFilter->getShareableType());
   }
 
   #[Test]
@@ -215,7 +227,7 @@ final class ListSharesHandlerTest extends TestCase {
     $query = new ListSharesQuery(
       searchTerm: 'holiday',
       expiry: ShareExpiryFilter::Expired,
-      type: ShareTypeFilter::Collection,
+      type: 'collection',
     );
 
     ($handler)($query, $userId);
@@ -224,7 +236,7 @@ final class ListSharesHandlerTest extends TestCase {
     $this->assertSame('holiday', $capturedFilter->getSearchTerm());
     $this->assertSame(ShareExpiryFilter::Expired, $capturedFilter->getExpiry());
     $this->assertNull($capturedFilter->getProtection());
-    $this->assertSame(ShareableType::Collection, $capturedFilter->getType());
+    $this->assertSame(ResourceType::Collection, $capturedFilter->getType());
     $this->assertSame($userId, $capturedFilter->getUserId());
   }
 
@@ -262,7 +274,7 @@ final class ListSharesHandlerTest extends TestCase {
 
     $imageShare = new ShareView(
       $imageShareId->toString(),
-      new ShareableReference($imageId, ShareableType::Image),
+      $this->resourceOf($imageId, ResourceType::Image),
       '/image/file.jpg',
       DateTime::fromString('2026-04-20T10:00:00+00:00'),
       AccessControl::initial(true),
@@ -270,23 +282,19 @@ final class ListSharesHandlerTest extends TestCase {
 
     $collectionShare = new ShareView(
       $collectionShareId->toString(),
-      new ShareableReference($collectionId, ShareableType::Collection),
+      $this->resourceOf($collectionId, ResourceType::Collection),
       '/collection/' . $collectionId,
       DateTime::fromString('2026-04-21T10:00:00+00:00'),
       AccessControl::initial(true),
     );
 
-    $image = $this->createStub(ImageView::class);
-    $image->method('getUuid')->willReturn($imageId);
-    $image->method('getFileName')->willReturn('file.jpg');
-
     $collection = $this->createStub(CollectionView::class);
     $collection->method('getId')->willReturn($collectionId);
     $collection->method('getName')->willReturn('My Collection');
 
-    $this->imageRepository
-      ->method('findByIds')
-      ->willReturn([$image]);
+    $this->mediaStore
+      ->method('getByIds')
+      ->willReturn(new HashMap([$imageId => $this->image()]));
 
     $this->collectionRepository
       ->method('findByIds')
@@ -313,14 +321,14 @@ final class ListSharesHandlerTest extends TestCase {
     $firstResource = $items[0]->resource;
     /** @var array<string, mixed> $secondResource */
     $secondResource = $items[1]->resource;
-    /** @var array<string, mixed> $firstShareable */
-    $firstShareable = $firstResource['shareable'];
-    /** @var array<string, mixed> $secondShareable */
-    $secondShareable = $secondResource['shareable'];
-
-    $this->assertSame('file.jpg', $firstShareable['name']);
+    $this->assertSame(
+      ['id' => $imageId, 'name' => 'file.jpg', 'previewUrl' => '/media/file.jpg', 'format' => 'jpg', 'width' => 8, 'height' => 6],
+      $firstResource['shareable'],
+    );
+    $this->assertSame(['width' => 8, 'height' => 6, 'filter' => null, 'format' => 'jpg'], $firstResource['variant']);
     $this->assertSame('image', $firstResource['type']);
-    $this->assertSame('My Collection', $secondShareable['name']);
+    $this->assertSame(['id' => $collectionId, 'name' => 'My Collection', 'previewUrl' => null], $secondResource['shareable']);
+    $this->assertSame(['width' => null, 'height' => null, 'filter' => null, 'format' => null], $secondResource['variant']);
     $this->assertSame('collection', $secondResource['type']);
     $this->assertSame(2, $result->total);
   }
@@ -333,17 +341,14 @@ final class ListSharesHandlerTest extends TestCase {
     for ($i = 0; $i < 3; $i++) {
       $shares[] = new ShareView(
         ID::generate()->toString(),
-        new ShareableReference(ID::generate()->toString(), ShareableType::Image),
+        $this->resourceOf(ID::generate()->toString(), ResourceType::Image),
         '/image/file.jpg',
         DateTime::fromString(\sprintf('2026-04-%02dT10:00:00+00:00', 10 + $i)),
         AccessControl::initial(true),
       );
     }
 
-    $image = $this->createStub(ImageView::class);
-    $image->method('getFileName')->willReturn('file.jpg');
-
-    $this->imageRepository->method('findByIds')->willReturn([$image]);
+    $this->mediaStore->method('getByIds')->willReturn(new HashMap());
     $this->shareService->method('resolveUrl')->willReturn('https://example.test/share');
 
     $this->shareRepository
@@ -362,6 +367,23 @@ final class ListSharesHandlerTest extends TestCase {
     $this->assertSame(5, $result->total);
     $this->assertCount(2, iterator_to_array($result->data));
     $this->assertNotNull($result->nextCursor);
+  }
+
+  private function image(): Media {
+    return Media::create(
+      ID::generate(),
+      ID::generate(),
+      MediaAttributes::create('file.jpg', ''),
+      new MediaMetadata(1024, 'image/jpeg', new Image(8, 6)),
+    );
+  }
+
+  private function resourceOf(string $id, ResourceType $type): ResourceView {
+    $resource = $this->createStub(ResourceView::class);
+    $resource->method('getUuid')->willReturn($id);
+    $resource->method('getType')->willReturn($type);
+
+    return $resource;
   }
 
   /**

@@ -258,7 +258,7 @@ final class SignInHandlerTest extends TestCase {
     $userRepository = $this->createStub(UserRepositoryInterface::class);
     $userRepository->method('findPassword')->willReturn($password === null ? null : HashedPassword::encode($password));
 
-    return new SignInHandler($userRepository, $userStore, new Session($userStore, $authProvider, $this->entityManager()));
+    return new SignInHandler($userRepository, $userStore, new Session($userStore, $authProvider, $this->transaction()));
   }
 
   private function createMockTokenPair(): TokenPair {

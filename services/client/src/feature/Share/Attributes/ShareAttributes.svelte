@@ -4,11 +4,13 @@
 
   import Icon from '@iconify/svelte';
 
+  import type { Moment } from '@slink/api/Response/Common/Fields';
+
   import { expiryDecision } from './expiryDecision';
 
   interface Props {
     requiresPassword: boolean;
-    expiresAt: string | null;
+    expiresAt: Moment | null;
     isExpired: boolean;
   }
 

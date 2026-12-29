@@ -7,7 +7,7 @@ namespace Slink\Tag\Infrastructure\ReadModel\View;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
-use Slink\Image\Infrastructure\ReadModel\View\ImageView;
+use Slink\Resource\Infrastructure\ReadModel\View\ResourceView;
 use Slink\Shared\Domain\ValueObject\Date\DateTime;
 use Slink\Shared\Infrastructure\Persistence\ReadModel\AbstractView;
 use Slink\Shared\Infrastructure\Persistence\ReadModel\VersionedView;
@@ -35,8 +35,8 @@ class TagView extends AbstractView {
   #[ORM\OneToMany(mappedBy: 'parent', targetEntity: TagView::class, fetch: 'EXTRA_LAZY')]
   private Collection $children;
 
-  #[ORM\ManyToMany(targetEntity: ImageView::class, mappedBy: 'tags')]
-  private Collection $images;
+  #[ORM\ManyToMany(targetEntity: ResourceView::class, mappedBy: 'tags', fetch: 'EXTRA_LAZY')]
+  private Collection $resources;
 
   public function __construct(
     #[ORM\Id]
@@ -70,7 +70,7 @@ class TagView extends AbstractView {
     private ?DateTime       $updatedAt = null,
   ) {
     $this->children = new ArrayCollection();
-    $this->images = new ArrayCollection();
+    $this->resources = new ArrayCollection();
   }
 
   public function getUuid(): string {
@@ -161,22 +161,6 @@ class TagView extends AbstractView {
     }
   }
 
-  public function getImages(): Collection {
-    return $this->images;
-  }
-
-  public function addImage(ImageView $image): void {
-    if (!$this->images->contains($image)) {
-      $this->images->add($image);
-    }
-  }
-
-  public function removeImage(ImageView $image): void {
-    if ($this->images->contains($image)) {
-      $this->images->removeElement($image);
-    }
-  }
-
   #[Groups(['public', 'private'])]
   #[SerializedName('isRoot')]
   public function isRoot(): bool {
@@ -194,9 +178,9 @@ class TagView extends AbstractView {
   }
 
   #[Groups(['public', 'private'])]
-  #[SerializedName('imageCount')]
-  public function getImageCount(): int {
-    return $this->images->count();
+  #[SerializedName('resourceCount')]
+  public function getResourceCount(): int {
+    return $this->resources->count();
   }
 
   #[Groups(['public', 'private'])]
@@ -216,7 +200,7 @@ class TagView extends AbstractView {
       'parentId' => $this->parentId,
       'isRoot' => $this->isRoot(),
       'depth' => $this->getDepth(),
-      'imageCount' => $this->getImageCount(),
+      'resourceCount' => $this->getResourceCount(),
       'childCount' => $this->getChildCount(),
       'createdAt' => $this->createdAt?->toString(),
       'updatedAt' => $this->updatedAt?->toString(),

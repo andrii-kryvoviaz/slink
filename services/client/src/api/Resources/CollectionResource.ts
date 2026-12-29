@@ -1,10 +1,10 @@
-import { AbstractResource } from '@slink/api/AbstractResource';
-import {
-  collection,
-  collections,
-  items,
-} from '@slink/api/Response/Collection/CollectionResponse';
+import { AbstractResource, type Page } from '@slink/api/AbstractResource';
+import { feed } from '@slink/api/Response/Common/ListingMetadata';
+import { album } from '@slink/api/Response/Resource/ResourceResponse';
 import { share } from '@slink/api/Response/Share/ShareResponse';
+
+const collection = album.extend({ sharing: share.optional() });
+const collections = feed(album);
 
 export interface CreateCollectionRequest {
   name: string;
@@ -18,61 +18,30 @@ export interface UpdateCollectionRequest {
 
 export class CollectionResource extends AbstractResource {
   public create(request: CreateCollectionRequest) {
-    return this.post('/collection', { response: collection, json: request });
+    return this.post('/collections', { response: collection, json: request });
   }
 
-  public getList(limit: number = 12, cursor?: string, searchTerm?: string) {
-    const query: Record<string, unknown> = { limit };
-    if (cursor) query.cursor = cursor;
-    if (searchTerm) query.searchTerm = searchTerm;
-    return this.get('/collections', { response: collections, query });
+  public getList(query: Page & { searchTerm?: string }) {
+    return this.page('/collections', query, collections);
   }
 
   public getById(collectionId: string) {
-    return this.get(`/collection/${collectionId}`, { response: collection });
+    return this.get(`/collections/${collectionId}`, { response: collection });
   }
 
   public update(collectionId: string, request: UpdateCollectionRequest) {
-    return this.patch('/collection', {
+    return this.patch(`/collections/${collectionId}`, {
       response: collection,
-      json: { id: collectionId, ...request },
+      json: request,
     });
   }
 
   public async remove(
     collectionId: string,
-    deleteImages: boolean = false,
+    deleteMedia: boolean = false,
   ): Promise<void> {
-    await this.delete('/collection', {
-      json: { id: collectionId, deleteImages },
+    await this.delete(`/collections/${collectionId}`, {
+      json: { deleteMedia },
     });
-  }
-
-  public getItems(collectionId: string, cursor?: string, limit?: number) {
-    return this.get(`/collection/${collectionId}/items`, {
-      response: items,
-      query: { cursor, limit },
-    });
-  }
-
-  public async addItem(collectionId: string, itemId: string): Promise<void> {
-    await this.post(`/collection/${collectionId}/items/${itemId}`);
-  }
-
-  public async removeItem(collectionId: string, itemId: string): Promise<void> {
-    await this.delete(`/collection/${collectionId}/items/${itemId}`);
-  }
-
-  public async reorderItems(
-    collectionId: string,
-    orderedItemIds: string[],
-  ): Promise<void> {
-    await this.patch('/collection/items/order', {
-      json: { collectionId, orderedItemIds },
-    });
-  }
-
-  public share(collectionId: string) {
-    return this.post(`/collection/${collectionId}/share`, { response: share });
   }
 }

@@ -103,8 +103,8 @@ final class ShareXConfigTest extends HttpTestCase {
 
     self::assertSame([
       'Version' => '14.1.0',
-      'Name' => 'Slink Image Upload',
-      'DestinationType' => 'ImageUploader',
+      'Name' => 'Slink Upload',
+      'DestinationType' => 'ImageUploader, FileUploader',
       'RequestMethod' => 'POST',
       'RequestURL' => self::BASE_URL . '/api/external/upload',
       'Headers' => [
@@ -112,7 +112,7 @@ final class ShareXConfigTest extends HttpTestCase {
         'Origin' => self::BASE_URL,
       ],
       'Body' => 'MultipartFormData',
-      'FileFormName' => 'image',
+      'FileFormName' => 'file',
       'URL' => self::BASE_URL . '/{json:url}',
       'ThumbnailURL' => self::BASE_URL . '/{json:thumbnailUrl}',
     ], $config);

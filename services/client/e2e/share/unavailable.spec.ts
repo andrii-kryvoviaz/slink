@@ -33,5 +33,14 @@ test.describe('Unavailable share', { tag: '@anonymous' }, () => {
 
     await page.goto(`/image/${imageId}.png`);
     await sharePage.expectUnavailable();
+
+    for (const prefix of ['image', 'media']) {
+      const response = await page.request.get(`/${prefix}/${imageId}.png`, {
+        headers: { accept: 'text/html' },
+      });
+
+      expect(response.headers()['content-type']).toContain('text/html');
+      expect(response.headers()['cache-control']).toBe('private, no-store');
+    }
   });
 });

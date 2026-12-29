@@ -28,7 +28,7 @@ final class CollectionCrudTest extends HttpTestCase {
    * @return array<int, array<string, mixed>>
    */
   private function listCollectionItems(string $collectionId): array {
-    $status = $this->apiRequest('GET', \sprintf('/api/collection/%s/items', $collectionId), $this->ownerToken);
+    $status = $this->apiRequest('GET', \sprintf('/api/feeds/%s/items', $collectionId), $this->ownerToken);
     self::assertSame(200, $status, 'List collection items failed: ' . (string) $this->client->getResponse()->getContent());
 
     /** @var array{data?: array<int, array<string, mixed>>} $payload */
@@ -55,7 +55,7 @@ final class CollectionCrudTest extends HttpTestCase {
    */
   private function containsItem(array $items, string $imageId): bool {
     foreach ($items as $item) {
-      if (($item['itemId'] ?? null) === $imageId) {
+      if (($item['resource']['id'] ?? null) === $imageId) {
         return true;
       }
     }
@@ -63,27 +63,18 @@ final class CollectionCrudTest extends HttpTestCase {
     return false;
   }
 
-  private function hasItems(string $collectionId): mixed {
-    $status = $this->apiRequest('GET', \sprintf('/api/collection/%s/items/exists', $collectionId), $this->ownerToken);
-    self::assertSame(200, $status, 'Check collection items failed: ' . (string) $this->client->getResponse()->getContent());
-
-    return $this->responsePayload()['exists'] ?? null;
-  }
-
   private function deleteCollection(string $collectionId): int {
     return $this->apiRequest(
       'DELETE',
-      '/api/collection',
+      \sprintf('/api/collections/%s', $collectionId),
       $this->ownerToken,
-      ['CONTENT_TYPE' => 'application/json'],
-      \json_encode(['id' => $collectionId], JSON_THROW_ON_ERROR),
     );
   }
 
   private function createWithBody(string $body): int {
     return $this->apiRequest(
       'POST',
-      '/api/collection',
+      '/api/collections',
       $this->ownerToken,
       ['CONTENT_TYPE' => 'application/json'],
       $body,
@@ -92,16 +83,6 @@ final class CollectionCrudTest extends HttpTestCase {
 
   private function createNamed(string $name): int {
     return $this->createWithBody(\json_encode(['name' => $name], JSON_THROW_ON_ERROR));
-  }
-
-  /**
-   * @return array<string, int|float>
-   */
-  private function positions(string $collectionId): array {
-    /** @var array<int, array{itemId: string, position: int|float}> $items */
-    $items = $this->listCollectionItems($collectionId);
-
-    return \array_column($items, 'position', 'itemId');
   }
 
   #[Test]
@@ -141,29 +122,18 @@ final class CollectionCrudTest extends HttpTestCase {
       'Added image is missing from the collection items list.',
     );
 
-    $removeStatus = $this->apiRequest(
+    $removeStatus = $this->sendJson(
       'DELETE',
-      \sprintf('/api/collection/%s/items/%s', $collectionId, $imageId),
+      \sprintf('/api/feeds/%s/items', $collectionId),
       $this->ownerToken,
+      ['resourceIds' => [$imageId]],
     );
-    self::assertSame(204, $removeStatus, 'Remove item failed: ' . (string) $this->client->getResponse()->getContent());
+    self::assertSame(200, $removeStatus, 'Remove item failed: ' . (string) $this->client->getResponse()->getContent());
 
     self::assertFalse(
       $this->containsItem($this->listCollectionItems($collectionId), $imageId),
       'Removed image is still present in the collection items list.',
     );
-  }
-
-  #[Test]
-  public function itemsExistOnlyOnceTheCollectionHoldsAnItem(): void {
-    $this->ownerToken = $this->actor('owner');
-    $collectionId = $this->createCollection($this->ownerToken);
-
-    self::assertFalse($this->hasItems($collectionId));
-
-    $this->seedCollectionItem($collectionId, $this->uploadImage($this->ownerToken, false));
-
-    self::assertTrue($this->hasItems($collectionId));
   }
 
   #[Test]
@@ -189,7 +159,7 @@ final class CollectionCrudTest extends HttpTestCase {
     $this->ownerToken = $this->actor('owner');
 
     self::assertContains($this->createNamed('0'), [200, 201], (string) $this->client->getResponse()->getContent());
-    self::assertSame(['0'], \array_column($this->listCollections(), 'name'));
+    self::assertSame(['0'], \array_column(\array_column($this->listCollections(), 'collection'), 'name'));
   }
 
   #[Test]
@@ -205,7 +175,7 @@ final class CollectionCrudTest extends HttpTestCase {
 
     self::assertEqualsCanonicalizing(
       [$name, \str_repeat('ї', 96) . ' (1)', \str_repeat('ї', 96) . ' (2)'],
-      \array_column($this->listCollections(), 'name'),
+      \array_column(\array_column($this->listCollections(), 'collection'), 'name'),
     );
   }
 
@@ -219,36 +189,7 @@ final class CollectionCrudTest extends HttpTestCase {
 
     self::assertEqualsCanonicalizing(
       ['trip', 'trip (1)', 'trip (9223372036854775807)'],
-      \array_column($this->listCollections(), 'name'),
+      \array_column(\array_column($this->listCollections(), 'collection'), 'name'),
     );
-  }
-
-  #[Test]
-  public function partialReorderKeepsUnlistedItemsAfterTheListedOnes(): void {
-    $this->ownerToken = $this->actor('owner');
-    $collectionId = $this->createCollection($this->ownerToken);
-    $first = $this->uploadImage($this->ownerToken, false);
-    $second = $this->uploadImage($this->ownerToken, false);
-    $third = $this->uploadImage($this->ownerToken, false);
-
-    foreach ([$first, $second, $third] as $imageId) {
-      $this->addImageToCollection($this->ownerToken, $collectionId, $imageId);
-    }
-
-    self::assertSame(204, $this->apiRequest(
-      'PATCH',
-      '/api/collection/items/order',
-      $this->ownerToken,
-      ['CONTENT_TYPE' => 'application/json'],
-      \json_encode(['collectionId' => $collectionId, 'orderedItemIds' => [$third]], JSON_THROW_ON_ERROR),
-    ));
-    self::assertEquals([$third => 1, $first => 2, $second => 3], $this->positions($collectionId));
-
-    self::assertSame(204, $this->apiRequest(
-      'DELETE',
-      \sprintf('/api/collection/%s/items/%s', $collectionId, $first),
-      $this->ownerToken,
-    ));
-    self::assertEquals([$third => 1, $second => 3], $this->positions($collectionId));
   }
 }

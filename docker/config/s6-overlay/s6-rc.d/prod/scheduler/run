@@ -1,2 +1,2 @@
 #!/command/with-contenv sh
-exec delegate www-data slink messenger:consume scheduler_default --time-limit=3600 --quiet
+exec delegate www-data slink messenger:consume scheduler_default files --time-limit=3600 --memory-limit=128M --keepalive=15 --quiet

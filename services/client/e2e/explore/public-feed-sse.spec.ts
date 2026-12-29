@@ -7,6 +7,7 @@ import {
 } from '@e2e/helpers/SseRecorder';
 import { unique } from '@e2e/helpers/accounts';
 import type { ApiClient } from '@e2e/helpers/api';
+import { topic as TOPIC, items } from '@e2e/helpers/explore';
 import { type Gate, gate } from '@e2e/helpers/gate';
 import { captureListingRequests, refresh } from '@e2e/helpers/listingRequests';
 import { provisionUser } from '@e2e/helpers/provisioning';
@@ -14,8 +15,8 @@ import { beforeMount, initial } from '@e2e/helpers/ssr';
 import { ExplorePage } from '@e2e/pages/ExplorePage';
 import type { LayoutControls } from '@e2e/pages/LayoutControls';
 import { openers } from '@e2e/pages/MediaFeedPage';
+import type { Route } from '@playwright/test';
 
-const TOPIC = 'public-feed';
 const limits = { page: 12, retries: 2, burst: 3, reads: 2 } as const;
 const timing = { feed: 15000, settle: 1000, retry: 200 } as const;
 const feed = (url: URL) =>
@@ -31,10 +32,13 @@ async function thumbnail(explore: ExplorePage, imageId: string) {
 }
 
 async function connected(explore: ExplorePage) {
-  const refreshed = explore.page.waitForResponse((response) => {
-    const url = new URL(response.url());
-    return url.pathname === '/api/images' && !url.searchParams.has('cursor');
-  });
+  const refreshed = explore.page.waitForResponse(
+    (response) => {
+      const url = new URL(response.url());
+      return url.pathname === items && !url.searchParams.has('cursor');
+    },
+    { timeout: timing.feed },
+  );
   await explore.open();
   const response = await refreshed;
   expect(response.ok()).toBe(true);
@@ -79,7 +83,7 @@ async function whilePaging(explore: ExplorePage, update: () => Promise<void>) {
   const next = await gate(
     page,
     (url) =>
-      url.pathname === '/api/images' &&
+      url.pathname === items &&
       url.searchParams.has('cursor') &&
       url.searchParams.get('limit') === String(limits.page),
     'GET',
@@ -125,7 +129,7 @@ test.describe('Public feed SSE', () => {
         .locator('button[aria-pressed]');
       await expect(bookmark).toHaveAttribute('aria-pressed', 'false');
       const previous = await bookmark.textContent();
-      const save = await hold(`**/api/image/${marker}/bookmark`, 'POST');
+      const save = await hold(`**/api/media/${marker}/bookmark`, 'POST');
 
       await bookmark.click();
       await save.started;
@@ -251,8 +255,7 @@ test.describe('Public feed SSE', () => {
       const observer = new SseRecorder(page);
       await observer.subscribe(TOPIC);
       await page.route(
-        (url) =>
-          url.pathname === '/api/images' && !url.searchParams.has('cursor'),
+        (url) => url.pathname === items && !url.searchParams.has('cursor'),
         (route) => route.abort(),
         { times: 2 },
       );
@@ -283,14 +286,13 @@ test.describe('Public feed SSE', () => {
       await expect(explorePage.emptyState('no-results')).toBeVisible();
       const retry = page.getByRole('button', { name: 'Retry', exact: true });
       await page.route(
-        (url) =>
-          url.pathname === '/api/images' && !url.searchParams.has('searchTerm'),
+        (url) => url.pathname === items && !url.searchParams.has('searchTerm'),
         (route) =>
           route.fulfill({ status: 503, json: { message: 'Unavailable' } }),
         { times: 1 },
       );
       const failed = page.waitForResponse(
-        (response) => new URL(response.url()).pathname === '/api/images',
+        (response) => new URL(response.url()).pathname === items,
       );
       await explorePage.clearSearchButton.click();
       expect((await failed).status()).toBe(503);
@@ -339,7 +341,7 @@ test.describe('Public feed SSE', () => {
   );
 
   test(
-    'editing or publishing an unloaded image leaves the loaded page and cursor intact',
+    'editing an unloaded image keeps the loaded page and cursor, and publishing one shows it first',
     { tag: '@serial' },
     async ({ page, actor, explorePage, layoutControls }) => {
       const owner = await actor('owner');
@@ -348,13 +350,11 @@ test.describe('Public feed SSE', () => {
       await published.subscribe(TOPIC);
       const unpublished = await owner.content.uploadImage({ isPublic: false });
       const { older, marker, ordered, owned } = await seed(owner);
-      const events = await Promise.all(
+      await Promise.all(
         ordered
           .filter(owned)
           .map((id) => published.waitForEvent(TOPIC, isAdded(id))),
       );
-      const positions = events.map(({ image }) => image.position);
-      expect(positions).toEqual([...new Set(positions)].sort().reverse());
       await page.clock.install();
       const observer = await list(explorePage, layoutControls);
       const ids = await explorePage.rowIds();
@@ -364,29 +364,34 @@ test.describe('Public feed SSE', () => {
       await owner.content.updateImage(older, { description });
       const updated = await observer.waitForEvent(
         TOPIC,
-        (event) => event.event === 'image_updated' && event.image?.id === older,
+        (event) =>
+          event.event === 'resource_updated' && event.resource?.id === older,
       );
-      await owner.content.setMediaVisibility([unpublished], true);
-      const added = await observer.waitForEvent(TOPIC, isAdded(unpublished));
       await mark(owner, explorePage, marker);
       await page.clock.runFor(timing.settle);
       expect(await explorePage.rowIds()).toEqual(ids);
       expect(requests).toEqual([]);
 
+      await owner.content.setMediaVisibility([unpublished], true);
+      await observer.waitForEvent(TOPIC, isAdded(unpublished));
+      await expect
+        .poll(() => explorePage.rowIds(), { timeout: timing.feed })
+        .toEqual([unpublished, ...ids]);
+
       const listing = page.waitForResponse((response) => {
         const url = new URL(response.url());
-        return url.pathname === '/api/images' && url.searchParams.has('cursor');
+        return url.pathname === items && url.searchParams.has('cursor');
       });
       await page.getByRole('button', { name: 'Load More' }).click();
       const { data } = await (await listing).json();
-      for (const { image } of [updated, added]) {
-        expect(image.position).toMatch(/\S/);
-        expect(data).toContainEqual(
-          expect.objectContaining({ id: image.id, position: image.position }),
-        );
-      }
+      expect(data).toContainEqual(
+        expect.objectContaining({
+          resource: expect.objectContaining({ id: updated.resource.id }),
+        }),
+      );
       await expect(explorePage.rowFor(older)).toContainText(description);
       await expect(explorePage.rowFor(unpublished)).toBeVisible();
+      await contiguous(explorePage, owner, limits.page);
     },
   );
 
@@ -415,7 +420,7 @@ test.describe('Public feed SSE', () => {
         `/explore?search=${encodeURIComponent(displayName)}&searchBy=user`,
       );
       await expect(explorePage.listRows).toHaveCount(limits.page);
-      const release = await refresh(page, '/api/images');
+      const release = await refresh(page, items);
       await page.getByRole('button', { name: 'Load More' }).click();
       await expect(explorePage.listRows).toHaveCount(limits.page + 1);
       const ids = await explorePage.rowIds();
@@ -492,6 +497,109 @@ test.describe('Public feed SSE', () => {
   }
 
   test(
+    'renders a live update of an image resource and ignores other resource types',
+    { tag: ['@anonymous', '@serial', '@sc-1222'] },
+    async ({ page, actor, explorePage, layoutControls }) => {
+      const owner = await actor('owner');
+      const imageId = await owner.content.uploadImage({ isPublic: true });
+      const reply = await page.request.get('/api/feeds/explore/items', {
+        params: { limit: limits.page },
+      });
+      expect(reply.ok()).toBe(true);
+      const {
+        data,
+      }: { data: { id: string; resource: Record<string, any> }[] } =
+        await reply.json();
+      const image = data.find(({ resource }) => resource.id === imageId);
+      expect(image).toBeDefined();
+      const resource = image!.resource;
+      const name = 'Ignored video';
+      const description = 'Rendered from the live event';
+      const events = [
+        {
+          event: 'resource_added',
+          item: { ...image!, id: crypto.randomUUID(), resource: undefined },
+          resource: {
+            ...resource,
+            type: 'video',
+            id: crypto.randomUUID(),
+            description: name,
+          },
+        },
+        {
+          event: 'resource_updated',
+          resource: { ...resource, description },
+        },
+      ];
+      const held = Promise.withResolvers<Route>();
+      await page.route(
+        (url) =>
+          url.pathname === '/sse' && url.searchParams.get('topic') === TOPIC,
+        (route) => held.resolve(route),
+        { times: 1 },
+      );
+      const release = Promise.withResolvers<void>();
+      await page.route(
+        (url) => url.pathname === items,
+        async (route) => {
+          await release.promise;
+          await route.continue();
+        },
+      );
+      await layoutControls.setSettingCookie(
+        'explore',
+        JSON.stringify({ viewMode: 'list' }),
+      );
+
+      try {
+        await explorePage.goto();
+        await expect(explorePage.rowFor(imageId)).toBeVisible();
+        const rows = await explorePage.rowIds();
+        const route = await held.promise;
+        await route.fulfill({
+          contentType: 'text/event-stream',
+          body: events
+            .map((event) => `data: ${JSON.stringify(event)}\n\n`)
+            .join(''),
+        });
+
+        await expect(explorePage.rowFor(imageId)).toContainText(description);
+        expect(await explorePage.rowIds()).toEqual(rows);
+        await expect(page.getByText(name)).toHaveCount(0);
+      } finally {
+        release.resolve();
+      }
+    },
+  );
+
+  test(
+    'lists a published collection beside the images of the feed',
+    { tag: ['@serial', '@sc-1223', '@sc-1723'] },
+    async ({ page, actor, explorePage }) => {
+      const owner = await actor('owner');
+      const imageId = await owner.content.uploadImage({ isPublic: true });
+      const name = `Published collection ${Date.now()}`;
+      const collectionId = await owner.content.createCollection({ name });
+      await owner.content.setMediaVisibility([collectionId], true);
+
+      try {
+        const listing = page.waitForRequest(
+          (request) => new URL(request.url()).pathname === items,
+          { timeout: timing.feed },
+        );
+        await explorePage.open();
+        const { searchParams } = new URL((await listing).url());
+        expect(searchParams.getAll('type[]')).toEqual([]);
+        await expect(explorePage.cardFor(imageId)).toBeVisible();
+        await expect(explorePage.collectionLink(collectionId)).toBeVisible();
+        await expect(page.getByText(name).first()).toBeVisible();
+      } finally {
+        await owner.content.setMediaVisibility([collectionId], false);
+      }
+    },
+  );
+
+  test(
     'anonymous subscriber receives public uploads and never non-public changes',
     { tag: ['@anonymous', '@sc-894'] },
     async ({ page, actor, explorePage }) => {
@@ -510,37 +618,42 @@ test.describe('Public feed SSE', () => {
 
       const markerId = await owner.content.uploadImage({ isPublic: true });
       const added = await sse.waitForEvent(TOPIC, isAdded(markerId));
-      expect(added.image.id).toBe(markerId);
+      expect(added.resource.id).toBe(markerId);
+      expect(added.resource.type).toBe('image');
 
       const leaked = (await sse.events(TOPIC)).filter(
         mentions(hiddenId, deletedId),
       );
       expect(leaked).toEqual([]);
+      const retired = (await sse.events(TOPIC)).filter(({ event }) =>
+        event.startsWith('image_'),
+      );
+      expect(retired).toEqual([]);
     },
   );
 
-  test('an image that turns private on Explore stays listed in History', async ({
-    api,
-    page,
-    explorePage,
-  }) => {
-    const imageId = await api.content.uploadImage({ isPublic: true });
-    await explorePage.open();
-    await expect(explorePage.mediaFor(imageId)).toBeVisible();
+  test(
+    'an image that turns private on Explore stays listed in History',
+    { tag: '@serial' },
+    async ({ api, page, explorePage }) => {
+      const imageId = await api.content.uploadImage({ isPublic: true });
+      await explorePage.open();
+      await expect(explorePage.mediaFor(imageId)).toBeVisible();
 
-    await api.content.setMediaVisibility([imageId], false);
-    await expect(explorePage.mediaFor(imageId)).toHaveCount(0);
+      await api.content.setMediaVisibility([imageId], false);
+      await expect(explorePage.mediaFor(imageId)).toHaveCount(0);
 
-    await page.getByRole('link', { name: 'History', exact: true }).click();
-    await page.waitForURL('**/history');
-    await expect(
-      page.locator(`main img[src*="${imageId}"]`).first(),
-    ).toBeVisible();
-  });
+      await page.getByRole('link', { name: 'History', exact: true }).click();
+      await page.waitForURL('**/history');
+      await expect(
+        page.locator(`main img[src*="${imageId}"]`).first(),
+      ).toBeVisible();
+    },
+  );
 
   test(
     'going private removes the image without publishing private changes',
-    { tag: ['@anonymous', '@sc-894'] },
+    { tag: ['@anonymous', '@sc-894', '@serial'] },
     async ({ page, actor, explorePage }) => {
       const owner = await actor('owner');
       await explorePage.open();
@@ -554,7 +667,11 @@ test.describe('Public feed SSE', () => {
 
       await owner.content.setMediaVisibility([imageId], false);
       const removed = await sse.waitForEvent(TOPIC, isRemoved(imageId));
-      expect(removed).toEqual({ event: 'image_removed', imageId });
+      const removal = {
+        event: 'resource_removed',
+        resource: { id: imageId, type: 'image' },
+      };
+      expect(removed).toEqual(removal);
       await expect(explorePage.mediaFor(imageId)).toHaveCount(0);
 
       await owner.content.updateImage(imageId, {
@@ -567,7 +684,7 @@ test.describe('Public feed SSE', () => {
       const removedIndex = events.findIndex(isRemoved(imageId));
       const after = events.slice(removedIndex + 1).filter(mentions(imageId));
       for (const event of after) {
-        expect(event).toEqual({ event: 'image_removed', imageId });
+        expect(event).toEqual(removal);
       }
       await expect(explorePage.mediaFor(imageId)).toHaveCount(0);
     },
@@ -590,14 +707,13 @@ test.describe('Public feed SSE', () => {
       await expect(row).toHaveCount(0);
 
       const lookups: string[] = [];
-      await page.route(`/api/image/${live}/bookmark/status`, (route) => {
+      await page.route(`/api/media/${live}/bookmark/status`, (route) => {
         lookups.push(route.request().url());
         return route.abort();
       });
       let failed = false;
       await page.route(
-        (url) =>
-          url.pathname === '/api/images' && !url.searchParams.has('cursor'),
+        (url) => url.pathname === items && !url.searchParams.has('cursor'),
         (route) => {
           failed = true;
           return route.abort();
@@ -628,18 +744,18 @@ test.describe('Public feed SSE', () => {
         await owner.content.uploadImage({ isPublic: true }),
       ];
       const searchTerm = (await owner.users.getMe()).data.displayName;
-      const listing = '/api/images';
       const filter = { searchTerm, searchBy: 'user' };
       const publicIds = async () => {
-        const reply = await page.request.get(listing, {
-          params: { ...filter, orderBy: 'attributes.createdAt' },
+        const reply = await page.request.get(items, {
+          params: { ...filter, 'type[]': 'image' },
         });
         expect(reply.ok()).toBe(true);
-        const result: { data: { id: string }[] } = await reply.json();
-        return result.data.map(({ id }) => id);
+        const result: { data: { resource: { id: string } }[] } =
+          await reply.json();
+        return result.data.map(({ resource }) => resource.id);
       };
       await page.route(
-        (url) => url.pathname === listing,
+        (url) => url.pathname === items,
         (route) => {
           const url = new URL(route.request().url());
           for (const [parameter, value] of Object.entries(filter)) {
@@ -664,7 +780,7 @@ test.describe('Public feed SSE', () => {
       await observer.subscribe(TOPIC);
       await owner.content.setMediaVisibility([older], true);
       await observer.waitForEvent(TOPIC, isAdded(older));
-      const expected = [...before, older];
+      const expected = [older, ...before];
       expect(await publicIds()).toEqual(expected);
       await expect.poll(() => explorePage.rowIds()).toEqual(expected);
       await expect(
@@ -679,7 +795,7 @@ test.describe('Public feed SSE', () => {
     { placement: 'page boundary', offset: limits.page - 1 },
   ]) {
     test(
-      `keeps the loaded tail when the server has two new rows at the ${placement}`,
+      `keeps the loaded tail when two images from the ${placement} are published again`,
       { tag: ['@anonymous', '@serial'] },
       async ({ hold, page, actor, explorePage, layoutControls }) => {
         const owner = await actor('owner');
@@ -707,9 +823,14 @@ test.describe('Public feed SSE', () => {
             body: `data: ${JSON.stringify(first)}\n\n`,
           }),
         );
+        const fresh = await owner.content.publicIds(limits.page + pair.length);
+        expect(fresh.slice(0, pair.length).toSorted()).toEqual(pair.toSorted());
+        expect(fresh.slice(pair.length)).toEqual(
+          ordered.filter((id) => !pair.includes(id)).slice(0, limits.page),
+        );
         await expect
           .poll(() => explorePage.rowIds(), { timeout: timing.feed })
-          .toEqual(ordered.slice(0, limits.page + pair.length));
+          .toEqual(fresh);
         if (placement === 'head') {
           expect(reads.length).toBeLessThanOrEqual(limits.reads);
         }
@@ -729,7 +850,7 @@ test.describe('Public feed SSE', () => {
         const { ordered, owned } = await seed(owner);
         const removed = ordered.filter(owned).slice(0, limits.burst);
         const pause = () =>
-          hold((url) => url.pathname === '/api/images', 'GET', {
+          hold((url) => url.pathname === items, 'GET', {
             fetched: true,
           });
         let listing: Gate;
@@ -788,7 +909,7 @@ test.describe('Public feed SSE', () => {
         await owner.content.uploadImage({ isPublic: true });
       }
       const next = (url: URL) =>
-        url.pathname === '/api/images' && url.searchParams.has('cursor');
+        url.pathname === items && url.searchParams.has('cursor');
       const listing = await hold(next, 'GET');
       await layoutControls.setSettingCookie(
         'explore',
@@ -859,7 +980,10 @@ test.describe('Public feed SSE', () => {
         await sse.waitForEvent(TOPIC, isRemoved(hidden));
         await mark(owner, explorePage, marker);
       });
-      const expected = ordered.filter((id) => id !== hidden);
+      const expected = [
+        older,
+        ...ordered.filter((id) => id !== hidden && id !== older),
+      ];
       await expect
         .poll(
           async () => (await explorePage.rowIds()).slice(0, expected.length),
@@ -905,7 +1029,7 @@ test.describe('Public feed SSE', () => {
         await explorePage.open();
         const sse = new SseRecorder(page);
 
-        for (const topic of ['*', 'unknown']) {
+        for (const topic of ['*', 'unknown', 'public-feed']) {
           expect(await sse.status(topic)).toBeGreaterThanOrEqual(400);
         }
       },

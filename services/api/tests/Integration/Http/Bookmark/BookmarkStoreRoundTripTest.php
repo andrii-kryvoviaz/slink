@@ -8,8 +8,8 @@ use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Slink\Bookmark\Domain\Bookmark;
 use Slink\Bookmark\Domain\Repository\BookmarkStoreRepositoryInterface;
+use Slink\Shared\Domain\Exception\NotFoundException;
 use Slink\Shared\Domain\ValueObject\ID;
-use Slink\Shared\Infrastructure\Exception\NotFoundException;
 use Tests\Integration\Http\Store\ViewBackedStoreRoundTripTestCase;
 
 /**
@@ -45,7 +45,7 @@ final class BookmarkStoreRoundTripTest extends ViewBackedStoreRoundTripTestCase 
   #[\Override]
   protected function aggregateState(object $aggregate): array {
     return [
-      'imageId' => $aggregate->getImageId()->toString(),
+      'resourceId' => $aggregate->getResourceId()->toString(),
       'userId' => $aggregate->getUserId()->toString(),
       'createdAt' => $aggregate->getCreatedAt()->format(self::TIMESTAMP_FORMAT),
     ];
@@ -57,7 +57,7 @@ final class BookmarkStoreRoundTripTest extends ViewBackedStoreRoundTripTestCase 
     self::assertIsArray($row);
 
     return [
-      'imageId' => $row['image_id'],
+      'resourceId' => $row['resource_id'],
       'userId' => $row['user_id'],
       'createdAt' => $this->secondsOf($row['created_at']),
     ];
@@ -73,10 +73,10 @@ final class BookmarkStoreRoundTripTest extends ViewBackedStoreRoundTripTestCase 
     $this->bootParties();
 
     $this->bookmark();
-    self::assertSame(1, $this->countRowsByColumn('bookmark', 'image_id', $this->imageId));
+    self::assertSame(1, $this->countRowsByColumn('bookmark', 'resource_id', $this->imageId));
 
     $this->assertRemoved($this->removeBookmark());
-    self::assertSame(0, $this->countRowsByColumn('bookmark', 'image_id', $this->imageId));
+    self::assertSame(0, $this->countRowsByColumn('bookmark', 'resource_id', $this->imageId));
   }
 
   #[Test]
@@ -90,7 +90,7 @@ final class BookmarkStoreRoundTripTest extends ViewBackedStoreRoundTripTestCase 
     $bookmark = $this->reload($id);
 
     self::assertSame(self::STORED_TIMESTAMP, $bookmark->getCreatedAt()->format(self::TIMESTAMP_FORMAT));
-    self::assertSame($this->imageId, $bookmark->getImageId()->toString());
+    self::assertSame($this->imageId, $bookmark->getResourceId()->toString());
     self::assertSame($this->readerId, $bookmark->getUserId()->toString());
   }
 
@@ -108,7 +108,7 @@ final class BookmarkStoreRoundTripTest extends ViewBackedStoreRoundTripTestCase 
   public function aBookmarkPurgedWithItsImageIsNotFound(): void {
     $id = $this->createAggregate();
     self::assertContains(
-      $this->apiRequest('DELETE', \sprintf('/api/image/%s', $this->imageId), $this->ownerToken),
+      $this->apiRequest('DELETE', \sprintf('/api/media/%s', $this->imageId), $this->ownerToken),
       [200, 204],
     );
     self::assertSame(0, $this->countRowsByColumn('bookmark', 'uuid', $id->toString()));
@@ -136,7 +136,7 @@ final class BookmarkStoreRoundTripTest extends ViewBackedStoreRoundTripTestCase 
     $this->assertRemoved($this->removeBookmark());
     $this->assertRemoved($this->removeBookmark());
 
-    self::assertSame(0, $this->countRowsByColumn('bookmark', 'image_id', $this->imageId));
+    self::assertSame(0, $this->countRowsByColumn('bookmark', 'resource_id', $this->imageId));
   }
 
   #[Test]
@@ -162,13 +162,13 @@ final class BookmarkStoreRoundTripTest extends ViewBackedStoreRoundTripTestCase 
 
   private function bookmark(): void {
     self::assertContains(
-      $this->apiRequest('POST', \sprintf('/api/image/%s/bookmark', $this->imageId), $this->readerToken),
+      $this->apiRequest('POST', \sprintf('/api/media/%s/bookmark', $this->imageId), $this->readerToken),
       [200, 201],
     );
   }
 
   private function removeBookmark(): int {
-    return $this->apiRequest('DELETE', \sprintf('/api/image/%s/bookmark', $this->imageId), $this->readerToken);
+    return $this->apiRequest('DELETE', \sprintf('/api/media/%s/bookmark', $this->imageId), $this->readerToken);
   }
 
   private function assertRemoved(int $status): void {
@@ -177,7 +177,7 @@ final class BookmarkStoreRoundTripTest extends ViewBackedStoreRoundTripTestCase 
 
   private function bookmarkId(): string {
     $id = $this->readModel()->fetchOne(
-      'SELECT uuid FROM "bookmark" WHERE image_id = ? AND user_id = ?',
+      'SELECT uuid FROM "bookmark" WHERE resource_id = ? AND user_id = ?',
       [$this->imageId, $this->readerId],
     );
     self::assertIsString($id);

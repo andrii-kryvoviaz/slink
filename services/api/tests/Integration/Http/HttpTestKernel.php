@@ -4,14 +4,16 @@ declare(strict_types=1);
 
 namespace Tests\Integration\Http;
 
+use Slink\Resource\Infrastructure\Service\ResourceAdapterLocator;
 use Slink\Shared\Infrastructure\Kernel;
 use Symfony\Component\DependencyInjection\Compiler\CompilerPassInterface;
 use Symfony\Component\DependencyInjection\Compiler\PassConfig;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Tests\Integration\Http\Double\NullServerSentEventPublisher;
 use Tests\Integration\Http\Double\StubOAuthAdapter;
+use Tests\Integration\Http\Double\WriteInterleaver;
 
-final class HttpTestKernel extends Kernel implements CompilerPassInterface {
+class HttpTestKernel extends Kernel implements CompilerPassInterface {
   #[\Override]
   public function getProjectDir(): string {
     return \dirname(__DIR__, 3);
@@ -26,11 +28,19 @@ final class HttpTestKernel extends Kernel implements CompilerPassInterface {
     $container->prependExtensionConfig('framework', [
       'cache' => ['directory' => '%kernel.cache_dir%/pools/%env(TEST_TOKEN)%'],
     ]);
+    $container->prependExtensionConfig('doctrine', [
+      'dbal' => ['connections' => ['read_model' => ['profiling' => true]]],
+    ]);
+    $container->register(WriteInterleaver::class)->addTag('doctrine.middleware');
     $container->addCompilerPass($this, PassConfig::TYPE_BEFORE_REMOVING, -1000);
   }
 
   #[\Override]
   public function process(ContainerBuilder $container): void {
+    if ($container->hasDefinition(ResourceAdapterLocator::class)) {
+      $container->getDefinition(ResourceAdapterLocator::class)->setPublic(true);
+    }
+
     $publisherId = \Slink\Shared\Infrastructure\Service\MercureServerSentEventPublisher::class;
 
     if ($container->hasDefinition($publisherId)) {

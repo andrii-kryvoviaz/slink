@@ -7,16 +7,23 @@ namespace Unit\Slink\Storage\Infrastructure\Provider;
 use Icewind\SMB\Exception\AuthenticationException;
 use Icewind\SMB\Exception\ConnectException;
 use Icewind\SMB\Exception\ConnectionRefusedException;
+use Icewind\SMB\Exception\NotFoundException;
 use Icewind\SMB\IShare;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
+use Slink\Shared\Infrastructure\Encryption\EncryptionRegistry;
+use Slink\Shared\Infrastructure\Encryption\EncryptionService;
 use Slink\Storage\Domain\Exception\SmbConfigurationIncompleteException;
 use Slink\Storage\Infrastructure\Provider\SmbShareFactoryInterface;
 use Slink\Storage\Infrastructure\Provider\SmbStorageUsageProvider;
 use Tests\Support\MemoryProvider;
 
 final class SmbStorageUsageProviderTest extends TestCase {
+    protected function setUp(): void {
+        EncryptionRegistry::setService(new EncryptionService('test-secret-key'));
+    }
+
     /**
      * @param array<string, string>|null $config
      */
@@ -42,6 +49,21 @@ final class SmbStorageUsageProviderTest extends TestCase {
         $this->expectException(SmbConfigurationIncompleteException::class);
 
         $provider->getUsage();
+    }
+
+    #[Test]
+    public function itAllowsAnEmptyUsername(): void {
+        $share = $this->createStub(IShare::class);
+        $share->method('stat')->willThrowException(new NotFoundException());
+
+        $shareFactory = $this->createStub(SmbShareFactoryInterface::class);
+        $shareFactory->method('create')->willReturn($share);
+
+        $provider = new SmbStorageUsageProvider(new MemoryProvider([
+            'storage.adapter.smb' => ['host' => 'example.com', 'share' => 'myshare', 'username' => ''],
+        ]), $shareFactory);
+
+        $this->assertSame(0, $provider->getUsage()->getUsedBytes());
     }
 
     private function providerForFailingShare(ConnectException $failure): SmbStorageUsageProvider {

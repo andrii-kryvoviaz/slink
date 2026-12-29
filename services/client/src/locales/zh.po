@@ -810,11 +810,6 @@ msgstr "删除合集"
 msgid "Also delete images"
 msgstr "同时删除图片"
 
-#. 0: collection.itemCount
-#: src/feature/Collection/CollectionDeletePopover/CollectionDeletePopover.svelte
-msgid "Delete all {0} images in this collection"
-msgstr "删除此合集中的全部 {0} 张图片"
-
 #: src/feature/Collection/CollectionItemDropdown/CollectionItemDropdown.svelte
 #: src/feature/Collection/RemoveFromCollectionPopover/RemoveFromCollectionPopover.svelte
 msgid "Remove from Collection"
@@ -892,12 +887,16 @@ msgstr "已复制！"
 #: src/feature/Image/Actions/ImageVisibilityAction/ImageVisibilityAction.svelte
 #: src/feature/Image/Actions/ImageVisibilityAction/ImageVisibilityAction.svelte
 #: src/feature/Image/History/HistoryActionsMenu.svelte
+#: src/routes/collection/[id]/Collection.svelte
+#: src/routes/collection/[id]/Collection.svelte
 msgid "Make private"
 msgstr "设为私密"
 
 #: src/feature/Image/Actions/ImageVisibilityAction/ImageVisibilityAction.svelte
 #: src/feature/Image/Actions/ImageVisibilityAction/ImageVisibilityAction.svelte
 #: src/feature/Image/History/HistoryActionsMenu.svelte
+#: src/routes/collection/[id]/Collection.svelte
+#: src/routes/collection/[id]/Collection.svelte
 msgid "Make public"
 msgstr "设为公开"
 
@@ -1049,6 +1048,7 @@ msgid "Licensed under <0/>"
 msgstr "基于 <0/> 许可"
 
 #: src/feature/Image/Placeholder/ImagePlaceholder.svelte
+#: src/feature/Image/PostViewer/PostViewer.svelte
 msgid "Image unavailable"
 msgstr "图片不可用"
 
@@ -1071,11 +1071,6 @@ msgstr "上一条"
 #: src/feature/Image/PostViewer/PostViewerNavigation.svelte
 msgid "Next post"
 msgstr "下一条"
-
-#. 0: image.attributes.views
-#: src/feature/Image/PostViewer/PostViewerSidebar.svelte
-msgid "<0/> {0} views"
-msgstr "<0/> {0} 次查看"
 
 #: src/feature/Image/ShareFormat/shareFormats.language.ts
 msgid "Direct Link"
@@ -1331,15 +1326,11 @@ msgstr "WEBP（推荐）"
 msgid "Image Settings"
 msgstr "图像设置"
 
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
-msgid "Configure image upload limits and processing options"
-msgstr "配置图片上传限制和处理选项"
-
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "Maximum Image Size"
 msgstr "图片最大尺寸"
 
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "Set the maximum size limit for image uploads"
 msgstr "设置图片上传的最大值"
 
@@ -1351,23 +1342,19 @@ msgstr "移除 EXIF 元数据"
 msgid "Automatically remove metadata from uploaded images for privacy"
 msgstr "为保护隐私，自动移除上传图片中的元数据"
 
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "Allow Only Public Images"
 msgstr "仅允许公开图片"
 
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
-msgid "When enabled, all images are automatically set to public and visibility cannot be changed"
-msgstr "启用后，所有图片将自动设为公开，且不可更改可见性"
-
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "Enable Image Deduplication"
 msgstr "启用图片去重"
 
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "Detect and reject duplicate images during upload"
 msgstr "上传时检测并拒绝重复图片"
 
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "Only applies to new uploads. Existing images are not affected."
 msgstr "仅对新上传生效，已有图片不受影响。"
 
@@ -1416,11 +1403,11 @@ msgstr "处理动态图片会占用较多 CPU，可能导致上传变慢。"
 msgid "Converting to {0} will result in loss of animation."
 msgstr "转换为 {0} 会导致动画丢失。"
 
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "Enable Licensing"
 msgstr "启用授权许可"
 
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "Allow users to set licenses on their images (Creative Commons, etc.)"
 msgstr "允许用户为图片设置许可（如 Creative Commons）"
 
@@ -1922,10 +1909,6 @@ msgstr "清除"
 msgid "DEMO"
 msgstr "演示"
 
-#: src/feature/Tag/ImageTagList/ImageTagList.svelte
-msgid "No tags assigned to this image."
-msgstr "这张图片还没有分配任何标签。"
-
 #: src/routes/collections/+page.svelte
 msgid "No collections yet"
 msgstr "暂无合集"
@@ -2253,11 +2236,6 @@ msgstr "合集名称..."
 msgid "Add a name..."
 msgstr "添加名称..."
 
-#. 0: feed.pages.total
-#: src/routes/collection/[id]/Collection.svelte
-msgid "{0} items"
-msgstr "{0} 项"
-
 #: src/routes/collection/[id]/Collection.svelte
 #: src/routes/collection/[id]/Collection.svelte
 msgid "<0/> Add images"
@@ -2522,7 +2500,7 @@ msgstr "配置存储提供方与缓存管理"
 msgid "Visibility Options"
 msgstr "可见性选项"
 
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
 #: src/lib/settings/themes.svelte.ts
 #: src/routes/help/faq/+page.svelte
 msgid "Default"
@@ -4143,11 +4121,11 @@ msgstr "上传失败：上传会话已过期"
 msgid "Provider actions"
 msgstr "提供商操作"
 
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "Upload Chunk Size"
 msgstr "上传分块大小"
 
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "Size of each upload chunk. Smaller chunks improve resumability on slow connections"
 msgstr "每个上传分块的大小。较小的分块可在慢速连接下提升断点续传能力。"
 
@@ -4424,15 +4402,15 @@ msgstr "创建合集失败"
 msgid "Copy link options"
 msgstr "复制链接选项"
 
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "Allowed Upload Formats"
 msgstr "允许的上传格式"
 
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "Choose which media formats users may upload. At least one format is required."
 msgstr "选择用户可上传的媒体格式。至少需要一种格式。"
 
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "Allowed upload formats"
 msgstr "允许的上传格式"
 
@@ -5071,11 +5049,11 @@ msgstr "编辑 SSO 提供方"
 msgid "FAQ"
 msgstr "常见问题"
 
-#: src/lib/auth/sso.language.ts
 #: src/lib/utils/i18n/messages/api.language.ts
 msgid "This was changed by someone else. Reload and try again."
 msgstr "此内容已被他人更改，请刷新页面后重试。"
 
+#: src/lib/auth/sso.language.ts
 #: src/lib/utils/i18n/messages/api.language.ts
 #: src/routes/profile/(auth)/sso/callback/+page.server.ts
 msgid "Sign-in could not be completed. Please start again."
@@ -5092,6 +5070,17 @@ msgstr "请先登录身份提供方，然后重试。"
 #: src/lib/auth/sso.language.ts
 msgid "Access wasn't granted. Please try again and allow access."
 msgstr "未授予访问权限，请重试并允许访问。"
+
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
+msgid "New uploads are added to Explore automatically, and their owners cannot remove them. Images that are already private stay private until their owner publishes them."
+msgstr "新上传的内容会自动添加到“发现”，所有者无法将其移除。已经设为私密的图片保持私密，直到所有者将其发布。"
+
+#: src/feature/Image/Explore/ExploreGridView/ExploreGridView.svelte
+#: src/feature/Image/Explore/ExploreListView/ExploreListView.svelte
+#: src/routes/collection/[id]/Collection.svelte
+msgid "# item"
+msgid_plural "# items"
+msgstr[0] "# 项"
 
 #: src/routes/profile/(auth)/sso/link/[id]/+page.svelte
 #: src/routes/profile/(auth)/sso/link/[id]/+page.svelte
@@ -5118,3 +5107,25 @@ msgstr "邮箱为 {0} 的账号已存在"
 #: src/routes/profile/(auth)/sso/link/[id]/+page.svelte
 msgid "If you don't know it, ask an administrator to reset it."
 msgstr "如果你不知道密码，请联系管理员重置。"
+
+#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+msgid "Configure image processing options"
+msgstr "配置图片处理选项"
+
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
+msgid "Media Settings"
+msgstr "媒体设置"
+
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
+msgid "Configure upload limits, allowed formats and licensing for media"
+msgstr "配置媒体的上传限制、允许的格式和许可"
+
+#: src/feature/Collection/CollectionDeletePopover/CollectionDeletePopover.svelte
+msgid "Delete # image in this collection"
+msgid_plural "Delete all # images in this collection"
+msgstr[0] "删除此合集中的全部 # 张图片"
+
+#: src/feature/Image/PostViewer/PostViewerSidebar.svelte
+msgid "# view"
+msgid_plural "# views"
+msgstr[0] "# 次查看"

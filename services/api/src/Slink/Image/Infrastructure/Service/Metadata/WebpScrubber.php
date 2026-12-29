@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Slink\Image\Infrastructure\Service\Metadata;
 
 use RuntimeException;
-use Slink\Image\Domain\Enum\ImageFormat;
+use Slink\Media\Domain\Format\ImageFormat;
 use Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag;
 
 #[AutoconfigureTag('image.metadata_scrubber')]
@@ -18,7 +18,7 @@ final class WebpScrubber implements MetadataScrubber {
   private const array RENDERING_CHUNKS = ['VP8 ', 'VP8L', 'ALPH', 'ANIM', 'ANMF', 'ICCP'];
 
   public function format(): ImageFormat {
-    return ImageFormat::WEBP;
+    return ImageFormat::WebP;
   }
 
   public function scrub(BinaryFile $source, BinaryFile $target, ?int $orientation): void {

@@ -16,7 +16,7 @@ use Symfony\Component\DependencyInjection\Attribute\AutowireLocator;
 final readonly class ConfigurationProviderLocator {
   
   public function __construct(
-    #[AutowireLocator(ConfigurationProviderInterface::class, defaultIndexMethod: 'getIndexName')]
+    #[AutowireLocator(ConfigurationProviderInterface::class)]
     private ContainerInterface $container,
   ) {}
   

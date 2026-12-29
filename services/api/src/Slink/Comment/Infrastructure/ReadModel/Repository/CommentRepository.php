@@ -37,11 +37,11 @@ final class CommentRepository extends AbstractRepository implements CommentRepos
   }
 
   #[Override]
-  public function findByImageId(string $imageId, int $page = 1, int $limit = 20): Paginator {
+  public function findByResourceId(string $resourceId, int $page = 1, int $limit = 20): Paginator {
     $qb = $this->createQueryBuilder('c')
-      ->join('c.image', 'i')
-      ->where('i.uuid = :imageId')
-      ->setParameter('imageId', $imageId)
+      ->join('c.resource', 'r')
+      ->where('r.uuid = :resourceId')
+      ->setParameter('resourceId', $resourceId)
       ->orderBy('c.createdAt', 'DESC')
       ->addOrderBy('c.uuid', 'DESC');
 
@@ -49,12 +49,12 @@ final class CommentRepository extends AbstractRepository implements CommentRepos
   }
 
   #[Override]
-  public function countByImageId(string $imageId): int {
+  public function countByResourceId(string $resourceId): int {
     return (int) $this->createQueryBuilder('c')
       ->select('COUNT(c.uuid)')
-      ->join('c.image', 'i')
-      ->where('i.uuid = :imageId')
-      ->setParameter('imageId', $imageId)
+      ->join('c.resource', 'r')
+      ->where('r.uuid = :resourceId')
+      ->setParameter('resourceId', $resourceId)
       ->getQuery()
       ->getSingleScalarResult();
   }

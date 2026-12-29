@@ -7,9 +7,9 @@ namespace Slink\Tag\Domain\Repository;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepositoryInterface;
 use Doctrine\ORM\NonUniqueResultException;
 use Doctrine\ORM\Tools\Pagination\Paginator;
+use Slink\Shared\Domain\Exception\NotFoundException;
 use Slink\Shared\Domain\ValueObject\Date\DateTime;
 use Slink\Shared\Domain\ValueObject\ID;
-use Slink\Shared\Infrastructure\Exception\NotFoundException;
 use Slink\Tag\Domain\Filter\TagListFilter;
 use Slink\Tag\Domain\ValueObject\TagParent;
 use Slink\Tag\Infrastructure\ReadModel\View\TagView;
@@ -65,8 +65,6 @@ interface TagRepositoryInterface extends ServiceEntityRepositoryInterface {
    */
   public function getAllByFilter(TagListFilter $filter): array;
 
-  public function existsByFilter(TagListFilter $filter): bool;
-
   /**
    * @param ID $userId
    * @return TagView[]
@@ -96,10 +94,16 @@ interface TagRepositoryInterface extends ServiceEntityRepositoryInterface {
   public function findRootTags(ID $userId): array;
 
   /**
-   * @param ID $imageId
+   * @param ID $mediaId
    * @return TagView[]
    */
-  public function findByImageId(ID $imageId): array;
+  public function findByMediaId(ID $mediaId): array;
+
+  /**
+   * @param list<string> $ids
+   * @return list<TagView>
+   */
+  public function findByIds(array $ids): array;
 
   /**
    * @param array<string> $tagIds

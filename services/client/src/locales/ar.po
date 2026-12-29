@@ -810,11 +810,6 @@ msgstr "حذف المجموعة"
 msgid "Also delete images"
 msgstr "حذف الصور أيضًا"
 
-#. 0: collection.itemCount
-#: src/feature/Collection/CollectionDeletePopover/CollectionDeletePopover.svelte
-msgid "Delete all {0} images in this collection"
-msgstr "حذف كل الصور في هذه المجموعة ({0})"
-
 #: src/feature/Collection/CollectionItemDropdown/CollectionItemDropdown.svelte
 #: src/feature/Collection/RemoveFromCollectionPopover/RemoveFromCollectionPopover.svelte
 msgid "Remove from Collection"
@@ -892,12 +887,16 @@ msgstr "تم النسخ!"
 #: src/feature/Image/Actions/ImageVisibilityAction/ImageVisibilityAction.svelte
 #: src/feature/Image/Actions/ImageVisibilityAction/ImageVisibilityAction.svelte
 #: src/feature/Image/History/HistoryActionsMenu.svelte
+#: src/routes/collection/[id]/Collection.svelte
+#: src/routes/collection/[id]/Collection.svelte
 msgid "Make private"
 msgstr "جعلها خاصة"
 
 #: src/feature/Image/Actions/ImageVisibilityAction/ImageVisibilityAction.svelte
 #: src/feature/Image/Actions/ImageVisibilityAction/ImageVisibilityAction.svelte
 #: src/feature/Image/History/HistoryActionsMenu.svelte
+#: src/routes/collection/[id]/Collection.svelte
+#: src/routes/collection/[id]/Collection.svelte
 msgid "Make public"
 msgstr "جعلها عامة"
 
@@ -1049,6 +1048,7 @@ msgid "Licensed under <0/>"
 msgstr "مرخّصة بموجب <0/>"
 
 #: src/feature/Image/Placeholder/ImagePlaceholder.svelte
+#: src/feature/Image/PostViewer/PostViewer.svelte
 msgid "Image unavailable"
 msgstr "الصورة غير متاحة"
 
@@ -1071,11 +1071,6 @@ msgstr "المنشور السابق"
 #: src/feature/Image/PostViewer/PostViewerNavigation.svelte
 msgid "Next post"
 msgstr "المنشور التالي"
-
-#. 0: image.attributes.views
-#: src/feature/Image/PostViewer/PostViewerSidebar.svelte
-msgid "<0/> {0} views"
-msgstr "<0/> {0} مشاهدة"
 
 #: src/feature/Image/ShareFormat/shareFormats.language.ts
 msgid "Direct Link"
@@ -1331,15 +1326,11 @@ msgstr "WEBP (موصى به)"
 msgid "Image Settings"
 msgstr "إعدادات الصور"
 
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
-msgid "Configure image upload limits and processing options"
-msgstr "اضبط حدود رفع الصور وخيارات المعالجة"
-
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "Maximum Image Size"
 msgstr "الحد الأقصى لحجم الصورة"
 
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "Set the maximum size limit for image uploads"
 msgstr "حدّد الحد الأقصى لحجم الصور المرفوعة"
 
@@ -1351,23 +1342,19 @@ msgstr "إزالة بيانات EXIF الوصفية"
 msgid "Automatically remove metadata from uploaded images for privacy"
 msgstr "إزالة البيانات الوصفية تلقائيًا من الصور المرفوعة حفاظًا على الخصوصية"
 
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "Allow Only Public Images"
 msgstr "السماح بالصور العامة فقط"
 
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
-msgid "When enabled, all images are automatically set to public and visibility cannot be changed"
-msgstr "عند التفعيل، تُضبط كل الصور تلقائيًا على عامة ولا يمكن تغيير ظهورها"
-
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "Enable Image Deduplication"
 msgstr "تفعيل منع تكرار الصور"
 
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "Detect and reject duplicate images during upload"
 msgstr "اكتشاف الصور المكررة ورفضها أثناء الرفع"
 
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "Only applies to new uploads. Existing images are not affected."
 msgstr "ينطبق على الصور المرفوعة الجديدة فقط. لا تتأثر الصور الحالية."
 
@@ -1416,11 +1403,11 @@ msgstr "معالجة الصور المتحركة تستهلك المعالج ب�
 msgid "Converting to {0} will result in loss of animation."
 msgstr "التحويل إلى {0} سيؤدي إلى فقدان الحركة."
 
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "Enable Licensing"
 msgstr "تفعيل الترخيص"
 
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "Allow users to set licenses on their images (Creative Commons, etc.)"
 msgstr "السماح للمستخدمين بتعيين تراخيص لصورهم (Creative Commons وغيرها)"
 
@@ -1922,10 +1909,6 @@ msgstr "مسح"
 msgid "DEMO"
 msgstr "تجريبي"
 
-#: src/feature/Tag/ImageTagList/ImageTagList.svelte
-msgid "No tags assigned to this image."
-msgstr "لا توجد وسوم مُعيّنة لهذه الصورة."
-
 #: src/routes/collections/+page.svelte
 msgid "No collections yet"
 msgstr "لا توجد مجموعات بعد"
@@ -2253,11 +2236,6 @@ msgstr "اسم المجموعة..."
 msgid "Add a name..."
 msgstr "أضف اسمًا..."
 
-#. 0: feed.pages.total
-#: src/routes/collection/[id]/Collection.svelte
-msgid "{0} items"
-msgstr "العناصر: {0}"
-
 #: src/routes/collection/[id]/Collection.svelte
 #: src/routes/collection/[id]/Collection.svelte
 msgid "<0/> Add images"
@@ -2522,7 +2500,7 @@ msgstr "اضبط مزوّدي التخزين وإدارة ذاكرة التخز�
 msgid "Visibility Options"
 msgstr "خيارات الظهور"
 
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
 #: src/lib/settings/themes.svelte.ts
 #: src/routes/help/faq/+page.svelte
 msgid "Default"
@@ -4213,11 +4191,11 @@ msgstr "فشل الرفع: انتهت صلاحية جلسة الرفع"
 msgid "Provider actions"
 msgstr "إجراءات المزوّد"
 
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "Upload Chunk Size"
 msgstr "حجم جزء الرفع"
 
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "Size of each upload chunk. Smaller chunks improve resumability on slow connections"
 msgstr "حجم كل جزء من أجزاء الرفع. الأجزاء الأصغر تحسّن إمكانية استئناف الرفع على الاتصالات البطيئة"
 
@@ -4499,15 +4477,15 @@ msgstr "فشل إنشاء المجموعة"
 msgid "Copy link options"
 msgstr "خيارات نسخ الرابط"
 
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "Allowed Upload Formats"
 msgstr "صيغ الرفع المسموح بها"
 
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "Choose which media formats users may upload. At least one format is required."
 msgstr "اختر صيغ الوسائط التي يمكن للمستخدمين رفعها. يلزم اختيار صيغة واحدة على الأقل."
 
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "Allowed upload formats"
 msgstr "صيغ الرفع المسموح بها"
 
@@ -5216,11 +5194,11 @@ msgstr "تعديل مزوّد SSO"
 msgid "FAQ"
 msgstr "الأسئلة الشائعة"
 
-#: src/lib/auth/sso.language.ts
 #: src/lib/utils/i18n/messages/api.language.ts
 msgid "This was changed by someone else. Reload and try again."
 msgstr "قام شخص آخر بتغيير هذا. يُرجى إعادة تحميل الصفحة والمحاولة مرة أخرى."
 
+#: src/lib/auth/sso.language.ts
 #: src/lib/utils/i18n/messages/api.language.ts
 #: src/routes/profile/(auth)/sso/callback/+page.server.ts
 msgid "Sign-in could not be completed. Please start again."
@@ -5237,6 +5215,22 @@ msgstr "سجّل الدخول لدى المزوّد، ثم حاول مرة أخ�
 #: src/lib/auth/sso.language.ts
 msgid "Access wasn't granted. Please try again and allow access."
 msgstr "لم يُمنح الإذن بالوصول. يُرجى المحاولة مرة أخرى والسماح بالوصول."
+
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
+msgid "New uploads are added to Explore automatically, and their owners cannot remove them. Images that are already private stay private until their owner publishes them."
+msgstr "تُضاف الملفات المرفوعة الجديدة إلى «استكشاف» تلقائيًا، ولا يمكن لأصحابها إزالتها. تبقى الصور الخاصة حاليًا خاصة إلى أن ينشرها أصحابها."
+
+#: src/feature/Image/Explore/ExploreGridView/ExploreGridView.svelte
+#: src/feature/Image/Explore/ExploreListView/ExploreListView.svelte
+#: src/routes/collection/[id]/Collection.svelte
+msgid "# item"
+msgid_plural "# items"
+msgstr[0] "# عنصر"
+msgstr[1] "عنصر واحد"
+msgstr[2] "عنصران"
+msgstr[3] "# عناصر"
+msgstr[4] "# عنصرًا"
+msgstr[5] "# عنصر"
 
 #: src/routes/profile/(auth)/sso/link/[id]/+page.svelte
 #: src/routes/profile/(auth)/sso/link/[id]/+page.svelte
@@ -5263,3 +5257,35 @@ msgstr "يوجد بالفعل حساب بالبريد الإلكتروني {0}"
 #: src/routes/profile/(auth)/sso/link/[id]/+page.svelte
 msgid "If you don't know it, ask an administrator to reset it."
 msgstr "إذا كنت لا تعرفها، فاطلب من أحد المشرفين إعادة تعيينها."
+
+#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+msgid "Configure image processing options"
+msgstr "اضبط خيارات معالجة الصور"
+
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
+msgid "Media Settings"
+msgstr "إعدادات الوسائط"
+
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
+msgid "Configure upload limits, allowed formats and licensing for media"
+msgstr "اضبط حدود رفع الوسائط والصيغ المسموح بها والترخيص"
+
+#: src/feature/Collection/CollectionDeletePopover/CollectionDeletePopover.svelte
+msgid "Delete # image in this collection"
+msgid_plural "Delete all # images in this collection"
+msgstr[0] "حذف كل الصور في هذه المجموعة (#)"
+msgstr[1] "حذف صورة واحدة في هذه المجموعة"
+msgstr[2] "حذف صورتين في هذه المجموعة"
+msgstr[3] "حذف كل الصور في هذه المجموعة (#)"
+msgstr[4] "حذف كل الصور في هذه المجموعة (#)"
+msgstr[5] "حذف كل الصور في هذه المجموعة (#)"
+
+#: src/feature/Image/PostViewer/PostViewerSidebar.svelte
+msgid "# view"
+msgid_plural "# views"
+msgstr[0] "لا مشاهدات"
+msgstr[1] "مشاهدة واحدة"
+msgstr[2] "مشاهدتان"
+msgstr[3] "# مشاهدات"
+msgstr[4] "# مشاهدة"
+msgstr[5] "# مشاهدة"

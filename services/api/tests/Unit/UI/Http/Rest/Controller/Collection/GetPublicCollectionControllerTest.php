@@ -6,6 +6,7 @@ namespace Tests\Unit\UI\Http\Rest\Controller\Collection;
 
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+use Slink\Feed\Domain\ValueObject\Audience;
 use Slink\Shared\Application\Http\Item;
 use Slink\Shared\Application\Query\QueryBusInterface;
 use Symfony\Component\HttpFoundation\Response;
@@ -22,7 +23,7 @@ final class GetPublicCollectionControllerTest extends TestCase {
     $controller = new GetPublicCollectionController();
     $controller->setQueryBus($queryBus);
 
-    $response = $controller('collection-id');
+    $response = $controller('collection-id', Audience::guest(opensPublic: true));
 
     $this->assertSame(Response::HTTP_OK, $response->getStatusCode());
   }
@@ -35,7 +36,7 @@ final class GetPublicCollectionControllerTest extends TestCase {
     $controller = new GetPublicCollectionController();
     $controller->setQueryBus($queryBus);
 
-    $response = $controller('collection-id');
+    $response = $controller('collection-id', Audience::guest(opensPublic: true));
 
     $this->assertSame(Response::HTTP_NOT_FOUND, $response->getStatusCode());
   }

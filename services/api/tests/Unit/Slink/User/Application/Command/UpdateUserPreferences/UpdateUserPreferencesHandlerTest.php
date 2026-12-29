@@ -4,9 +4,10 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Slink\User\Application\Command\UpdateUserPreferences;
 
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
-use Slink\Image\Domain\Enum\License;
+use Slink\Media\Domain\Enum\License;
 use Slink\Shared\Application\Lock\ResourceLock;
 use Slink\Shared\Domain\ValueObject\Date\DateTime;
 use Slink\Shared\Domain\ValueObject\ID;
@@ -35,6 +36,7 @@ use Symfony\Component\Serializer\Normalizer\ObjectNormalizer;
 use Symfony\Component\Serializer\Serializer;
 use Tests\Support\MemoryProvider;
 
+#[Group('sc-1227')]
 final class UpdateUserPreferencesHandlerTest extends TestCase {
 
     #[Test]
@@ -66,7 +68,7 @@ final class UpdateUserPreferencesHandlerTest extends TestCase {
         $user->expects($this->never())
             ->method('syncLicense');
 
-        $handler = new UpdateUserPreferencesHandler($userStore, new MemoryProvider(['image.enableLicensing' => true]), $this->normalizer(), $this->lock());
+        $handler = new UpdateUserPreferencesHandler($userStore, new MemoryProvider(['media.enableLicensing' => true]), $this->normalizer(), $this->lock());
         $handler($command, $userId);
     }
 
@@ -97,13 +99,13 @@ final class UpdateUserPreferencesHandlerTest extends TestCase {
             ->method('store')
             ->with($user);
 
-        $handler = new UpdateUserPreferencesHandler($userStore, new MemoryProvider(['image.enableLicensing' => true]), $this->normalizer(), $this->lock());
+        $handler = new UpdateUserPreferencesHandler($userStore, new MemoryProvider(['media.enableLicensing' => true]), $this->normalizer(), $this->lock());
         $handler($command, $userId);
     }
 
     #[Test]
     public function itSyncsLicenseToImagesWhenRequested(): void {
-        $command = new UpdateUserPreferencesCommand(defaultLicense: 'cc0', syncLicenseToImages: true);
+        $command = new UpdateUserPreferencesCommand(defaultLicense: 'cc0', syncLicenseToMedia: true);
 
         $this->assertSame(
             [UserPreferencesWasUpdated::class => License::CC0, UserLicenseWasSynced::class => License::CC0],
@@ -119,7 +121,7 @@ final class UpdateUserPreferencesHandlerTest extends TestCase {
             'display.theme' => 'nord',
         ]);
 
-        $command = new UpdateUserPreferencesCommand(displayTheme: null, syncLicenseToImages: true);
+        $command = new UpdateUserPreferencesCommand(displayTheme: null, syncLicenseToMedia: true);
 
         $user = $this->createMock(User::class);
         $user->method('getPreferences')->willReturn($existingPrefs);
@@ -146,13 +148,13 @@ final class UpdateUserPreferencesHandlerTest extends TestCase {
         $user->expects($this->once())
             ->method('syncLicense');
 
-        $handler = new UpdateUserPreferencesHandler($userStore, new MemoryProvider(['image.enableLicensing' => true]), $this->normalizer(), $this->lock());
+        $handler = new UpdateUserPreferencesHandler($userStore, new MemoryProvider(['media.enableLicensing' => true]), $this->normalizer(), $this->lock());
         $handler($command, $userId);
     }
 
     #[Test]
     public function itSyncsTheStoredLicenseWhenOnlyTheTriggerIsSent(): void {
-        $command = new UpdateUserPreferencesCommand(syncLicenseToImages: true);
+        $command = new UpdateUserPreferencesCommand(syncLicenseToMedia: true);
 
         $this->assertSame(
             [UserPreferencesWasUpdated::class => License::CC_BY, UserLicenseWasSynced::class => License::CC_BY],
@@ -162,7 +164,7 @@ final class UpdateUserPreferencesHandlerTest extends TestCase {
 
     #[Test]
     public function itDoesNotSyncWhenLicensingIsDisabled(): void {
-        $command = new UpdateUserPreferencesCommand(defaultLicense: 'cc0', syncLicenseToImages: true);
+        $command = new UpdateUserPreferencesCommand(defaultLicense: 'cc0', syncLicenseToMedia: true);
 
         $this->assertSame(
             [UserPreferencesWasUpdated::class => License::CC0],
@@ -185,7 +187,7 @@ final class UpdateUserPreferencesHandlerTest extends TestCase {
         $userId = ID::generate()->toString();
         $command = new UpdateUserPreferencesCommand(
             defaultLicense: 'cc-by',
-            syncLicenseToImages: true,
+            syncLicenseToMedia: true,
             defaultLandingPage: 'upload',
             defaultVisibility: 'public',
             displayLanguage: 'de',
@@ -203,10 +205,10 @@ final class UpdateUserPreferencesHandlerTest extends TestCase {
                 $this->assertEqualsCanonicalizing([
                     'license.default',
                     'navigation.landingPage',
-                    'image.defaultVisibility',
+                    'media.defaultVisibility',
                     'display.language',
                     'display.theme',
-                    'image.externalUploadAutoPublish',
+                    'media.externalUploadAutoPublish',
                     'image.stripExifMetadataOverride',
                 ], array_keys($prefs->toPayload()));
 
@@ -222,7 +224,7 @@ final class UpdateUserPreferencesHandlerTest extends TestCase {
         $userStore->expects($this->once())
             ->method('store');
 
-        $handler = new UpdateUserPreferencesHandler($userStore, new MemoryProvider(['image.enableLicensing' => true]), $this->normalizer(), $this->lock());
+        $handler = new UpdateUserPreferencesHandler($userStore, new MemoryProvider(['media.enableLicensing' => true]), $this->normalizer(), $this->lock());
         $handler($command, $userId);
     }
 
@@ -230,7 +232,7 @@ final class UpdateUserPreferencesHandlerTest extends TestCase {
     public function itHoldsThePreferencesLockFromLoadThroughStore(): void {
         $userId = ID::generate()->toString();
         $lockFactory = new LockFactory(new InMemoryStore());
-        $command = new UpdateUserPreferencesCommand(defaultLicense: 'cc0', syncLicenseToImages: true);
+        $command = new UpdateUserPreferencesCommand(defaultLicense: 'cc0', syncLicenseToMedia: true);
 
         $isLockedByAnotherRequest = function () use ($lockFactory, $userId): bool {
             $competing = $lockFactory->createLock('user-preferences-' . $userId);
@@ -263,7 +265,7 @@ final class UpdateUserPreferencesHandlerTest extends TestCase {
             },
         );
 
-        $handler = new UpdateUserPreferencesHandler($userStore, new MemoryProvider(['image.enableLicensing' => true]), $this->normalizer(), new ResourceLock($lockFactory));
+        $handler = new UpdateUserPreferencesHandler($userStore, new MemoryProvider(['media.enableLicensing' => true]), $this->normalizer(), new ResourceLock($lockFactory));
         $handler($command, $userId);
 
         $this->assertSame(['load' => true, 'store' => true], $lockedWhile);
@@ -304,7 +306,7 @@ final class UpdateUserPreferencesHandlerTest extends TestCase {
 
         $handler = new UpdateUserPreferencesHandler(
             $userStore,
-            new MemoryProvider(['image.enableLicensing' => $licensing]),
+            new MemoryProvider(['media.enableLicensing' => $licensing]),
             $this->normalizer(),
             $this->lock(),
         );

@@ -4,11 +4,16 @@ declare(strict_types=1);
 
 namespace Tests\Integration\Http\Image;
 
+use Pdo\Sqlite;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
-use Slink\Image\Domain\ValueObject\ImageAttributes;
-use Slink\Image\Infrastructure\ReadModel\View\ImageView;
+use Slink\Feed\Application\Service\Explore;
+use Slink\Media\Domain\ValueObject\MediaAttributes;
+use Slink\Media\Infrastructure\ReadModel\View\MediaView;
+use Slink\Feed\Infrastructure\Service\Visibility;
+use Slink\Resource\Domain\Service\VisibilityInterface;
+use Slink\Shared\Domain\ValueObject\ID;
 use Slink\Shared\Infrastructure\Service\MercureServerSentEventPublisher;
 use Symfony\Component\Messenger\Envelope;
 use Symfony\Component\Messenger\Transport\Serialization\SerializerInterface;
@@ -18,8 +23,12 @@ use Tests\Integration\Http\Double\RecordingFeedPublisher;
 use Tests\Integration\Http\HttpTestCase;
 
 #[Group('feed-delivery')]
+#[Group('sc-1222')]
+#[Group('sc-1713')]
 final class ImageFeedDeliveryTest extends HttpTestCase {
   use DrivesFeedDelivery;
+
+  private const int SQLITE_UPDATE = 23;
 
   private string $token;
   private string $ownerId;
@@ -38,16 +47,9 @@ final class ImageFeedDeliveryTest extends HttpTestCase {
     $connection = $entityManager->getConnection();
 
     $connection->beginTransaction();
-    $status = $this->apiRequest(
-      'PATCH',
-      '/api/image/' . $imageId,
-      $this->token,
-      ['CONTENT_TYPE' => 'application/json'],
-      json_encode(['isPublic' => true, 'description' => 'private pending caption'], JSON_THROW_ON_ERROR),
-    );
+    $this->change($imageId, true, 'private pending caption');
     $connection->rollBack();
 
-    self::assertContains($status, [200, 204]);
     self::assertSame([], $this->publisher->messages);
   }
 
@@ -59,33 +61,31 @@ final class ImageFeedDeliveryTest extends HttpTestCase {
     self::assertStringNotContainsString('sample.png', (string) $this->connection()->fetchOne('SELECT body FROM message_queue'));
 
     $this->consumeOne();
-    $this->assertPublished('image_added', $imageId);
+    $this->assertPublished('resource_added', $imageId);
     self::assertSame(0, $this->pending());
 
     $this->change($imageId, true, 'current caption');
     self::assertStringNotContainsString('current caption', (string) $this->connection()->fetchOne('SELECT body FROM message_queue'));
     $this->consumeOne();
-    $this->assertPublished('image_updated', $imageId);
-    $published = json_encode($this->publisher->messages, JSON_THROW_ON_ERROR);
-    self::assertStringContainsString('current caption', $published);
-    self::assertStringNotContainsString('description', $published);
+    $this->assertPublished('resource_updated', $imageId);
+    self::assertStringContainsString('current caption', json_encode($this->publisher->messages, JSON_THROW_ON_ERROR));
 
     $this->change($imageId, false);
     $this->consumeOne();
-    $this->assertPublished('image_removed', $imageId);
+    $this->assertPublished('resource_removed', $imageId);
     $this->change($imageId, true);
     $this->consumeOne();
-    $this->assertPublished('image_added', $imageId);
-    self::assertContains($this->apiRequest('DELETE', '/api/image/' . $imageId, $this->token), [200, 204]);
+    $this->assertPublished('resource_added', $imageId);
+    self::assertContains($this->apiRequest('DELETE', '/api/media/' . $imageId, $this->token), [200, 204]);
     $this->consumeOne();
-    $this->assertPublished('image_removed', $imageId);
+    $this->assertPublished('resource_removed', $imageId);
   }
 
   #[Test]
   public function privateWritesDoNotQueuePublicNotifications(): void {
     $imageId = $this->uploadImage($this->token, false);
     $this->change($imageId, false, 'private caption');
-    self::assertContains($this->apiRequest('DELETE', '/api/image/' . $imageId, $this->token), [200, 204]);
+    self::assertContains($this->apiRequest('DELETE', '/api/media/' . $imageId, $this->token), [200, 204]);
     self::assertSame(0, $this->pending());
     self::assertSame([], $this->publisher->messages);
   }
@@ -94,27 +94,27 @@ final class ImageFeedDeliveryTest extends HttpTestCase {
   public function addedImagesUseThePublicListingShapeAndAWorkingContentUrl(): void {
     $this->setAccessSettings(['allowUnauthenticatedAccess' => true]);
     $imageId = $this->uploadImage($this->token, true);
-    self::assertSame(200, $this->apiRequest('GET', '/api/images'));
+    self::assertSame(200, $this->apiRequest('GET', '/api/feeds/explore/items'));
     $listing = json_decode((string) $this->client->getResponse()->getContent(), true, 512, JSON_THROW_ON_ERROR);
-    $listedImage = $listing['data'][0];
-    self::assertSame($imageId, $listedImage['id']);
+    $listed = $listing['data'][0]['resource'];
+    self::assertSame($imageId, $listed['id']);
 
     $this->consumeOne();
-    $this->assertPublished('image_added', $imageId);
+    $this->assertPublished('resource_added', $imageId);
     $message = array_last($this->publisher->messages);
     self::assertNotNull($message);
-    $image = $message['data']['image'];
-    self::assertArrayHasKey('url', $image);
-    self::assertSame('/api/image/public/' . $imageId . '.png', $image['url']);
-    self::assertArrayHasKey('createdAt', $image['attributes']);
-    self::assertSame('image/png', $image['metadata']['mimeType']);
-    self::assertArrayHasKey('bookmarkCount', $image);
-    self::assertArrayNotHasKey('isBookmarked', $image);
-    self::assertEquals(
-      array_intersect_key($listedImage, array_flip(['id', 'position', 'owner', 'url', 'attributes', 'metadata', 'bookmarkCount'])),
-      $image,
-    );
-    self::assertSame(200, $this->apiRequest('GET', $image['url']));
+    $resource = $message['data']['resource'];
+    self::assertArrayHasKey('url', $resource['media']);
+    self::assertSame('/api/media/public/' . $imageId . '.png', $resource['media']['url']);
+    self::assertArrayHasKey('createdAt', $resource);
+    self::assertSame('image/png', $resource['media']['mimeType']);
+    self::assertArrayHasKey('bookmarkCount', $resource);
+    self::assertArrayNotHasKey('isBookmarked', $resource);
+    self::assertArrayNotHasKey('tags', $resource);
+    self::assertArrayNotHasKey('collections', $resource);
+    $shared = array_flip(['type', 'id', 'owner', 'isPublic', 'views', 'createdAt', 'bookmarkCount', 'media']);
+    self::assertEquals(array_intersect_key($listed, $shared), array_intersect_key($resource, $shared));
+    self::assertSame(200, $this->apiRequest('GET', $resource['media']['url']));
     self::assertSame('image/png', $this->client->getResponse()->headers->get('Content-Type'));
   }
 
@@ -135,7 +135,7 @@ final class ImageFeedDeliveryTest extends HttpTestCase {
 
     $this->consumeOne();
 
-    $this->assertPublished('image_added', $imageId);
+    $this->assertPublished('resource_added', $imageId);
     self::assertCount(1, $this->publisher->messages);
     self::assertStringNotContainsString('unrelated secret payload', json_encode($this->publisher->messages, JSON_THROW_ON_ERROR));
     self::assertSame($before, $this->connection()->fetchAssociative("SELECT * FROM message_queue WHERE queue_name = 'private_tasks'"));
@@ -167,7 +167,7 @@ final class ImageFeedDeliveryTest extends HttpTestCase {
     $connection->commit();
     self::assertSame(1, $this->visiblePending());
     $this->consumeOne();
-    $this->assertPublished('image_added', $imageId);
+    $this->assertPublished('resource_added', $imageId);
   }
 
   #[Test]
@@ -182,14 +182,12 @@ final class ImageFeedDeliveryTest extends HttpTestCase {
     self::assertSame(0, $this->pending());
     $this->entityManager()->clear();
 
-    $image = $this->entityManager()->find(ImageView::class, $imageId);
-    self::assertNotNull($image);
-    $image->updateAttributes(ImageAttributes::create($image->getFileName(), 'retry committed', true));
+    $this->stage($imageId);
     $this->entityManager()->flush();
     self::assertSame(1, $this->pending());
     self::assertSame([], $this->publisher->messages);
     $this->consumeOne();
-    $this->assertPublished('image_added', $imageId);
+    $this->assertPublished('resource_added', $imageId);
   }
 
   #[Test]
@@ -199,7 +197,7 @@ final class ImageFeedDeliveryTest extends HttpTestCase {
     $connection->beginTransaction();
     $this->change($imageId, true);
     try {
-      $connection->executeStatement('INSERT INTO image (uuid) VALUES (?)', [$imageId]);
+      $connection->executeStatement('INSERT INTO media (uuid) VALUES (?)', [$imageId]);
       self::fail('Expected duplicate image write to fail.');
     } catch (\Doctrine\DBAL\Exception $exception) {
       self::assertNotSame('', $exception->getMessage());
@@ -209,7 +207,7 @@ final class ImageFeedDeliveryTest extends HttpTestCase {
     self::assertSame(0, $this->visiblePending());
     self::assertSame([], $this->publisher->messages);
     $this->entityManager()->clear();
-    self::assertFalse($this->image($imageId)->getAttributes()->isPublic());
+    self::assertFalse($this->isListed($imageId));
   }
 
   #[Test]
@@ -241,11 +239,13 @@ final class ImageFeedDeliveryTest extends HttpTestCase {
     $secondId = $this->uploadImage($this->token, false);
     $entityManager = $this->entityManager();
     $connection = $this->connection();
-    $connection->executeStatement('CREATE TRIGGER fail_second_feed_update BEFORE UPDATE ON image WHEN NEW.uuid = ' . $connection->quote($secondId) . " BEGIN SELECT RAISE(ABORT, 'injected second update failure'); END");
+    $connection->executeStatement('CREATE TRIGGER fail_second_feed_update BEFORE UPDATE ON media WHEN NEW.uuid = ' . $connection->quote($secondId) . " BEGIN SELECT RAISE(ABORT, 'injected second update failure'); END");
     $first = $this->image($firstId);
     $second = $this->image($secondId);
-    $first->updateAttributes(ImageAttributes::create($first->getFileName(), 'first update', true));
-    $second->updateAttributes(ImageAttributes::create($second->getFileName(), 'second update', true));
+    $first->updateAttributes(MediaAttributes::create($first->getFileName(), 'first update'));
+    $second->updateAttributes(MediaAttributes::create($second->getFileName(), 'second update'));
+    $this->stage($firstId);
+    $this->stage($secondId);
     try {
       $entityManager->flush();
       self::fail('Expected second image update to fail.');
@@ -259,8 +259,8 @@ final class ImageFeedDeliveryTest extends HttpTestCase {
   }
 
   #[Test]
-  #[DataProvider('nestedDeletionTransactions')]
-  public function nestedDeletionNotificationsFollowTheirActualTransaction(bool $outerTransaction): void {
+  #[DataProvider('failedDeletionTransactions')]
+  public function aFailedCollectionDeletionKeepsEveryImageAndQueuesNothing(bool $outerTransaction): void {
     $firstId = $this->uploadImage($this->token, true);
     $secondId = $this->uploadImage($this->token, true);
     $collectionId = $this->createCollection($this->token);
@@ -270,14 +270,14 @@ final class ImageFeedDeliveryTest extends HttpTestCase {
     $this->consumeOne();
     $this->publisher->messages = [];
     $connection = $this->connection();
-    $connection->executeStatement('CREATE TRIGGER fail_second_feed_delete BEFORE DELETE ON image WHEN (SELECT COUNT(*) FROM image WHERE uuid IN (' . $connection->quote($firstId) . ', ' . $connection->quote($secondId) . ")) = 1 BEGIN SELECT RAISE(ABORT, 'injected nested delete failure'); END");
+    $connection->executeStatement('CREATE TRIGGER fail_second_feed_delete BEFORE DELETE ON media WHEN (SELECT COUNT(*) FROM media WHERE uuid IN (' . $connection->quote($firstId) . ', ' . $connection->quote($secondId) . ")) = 1 BEGIN SELECT RAISE(ABORT, 'injected nested delete failure'); END");
     if ($outerTransaction) {
       $connection->beginTransaction();
     }
     try {
-      $status = $this->apiRequest('DELETE', '/api/collection', $this->token,
+      $status = $this->apiRequest('DELETE', \sprintf('/api/collections/%s', $collectionId), $this->token,
         ['CONTENT_TYPE' => 'application/json'],
-        json_encode(['id' => $collectionId, 'deleteImages' => true], JSON_THROW_ON_ERROR),
+        json_encode(['deleteMedia' => true], JSON_THROW_ON_ERROR),
       );
       self::assertSame(500, $status);
       $visibleBeforeRollback = $this->visiblePending();
@@ -288,24 +288,14 @@ final class ImageFeedDeliveryTest extends HttpTestCase {
       $connection->executeStatement('DROP TRIGGER fail_second_feed_delete');
     }
     self::assertSame([], $this->publisher->messages);
-    if ($outerTransaction) {
-      self::assertSame(0, $visibleBeforeRollback);
-      self::assertSame(2, (int) $connection->fetchOne('SELECT COUNT(*) FROM image WHERE uuid IN (?, ?)', [$firstId, $secondId]));
-      self::assertSame(0, $this->visiblePending());
-      return;
-    }
-    $remaining = $connection->fetchFirstColumn('SELECT uuid FROM image WHERE uuid IN (?, ?)', [$firstId, $secondId]);
-    $removed = array_values(array_diff([$firstId, $secondId], $remaining));
-    self::assertCount(1, $removed);
-    self::assertSame(1, $this->visiblePending());
-    $this->restartKernel();
-    $this->consumeOne();
-    $this->assertPublished('image_removed', $removed[0]);
+    self::assertSame(0, $visibleBeforeRollback);
+    self::assertSame(2, (int) $connection->fetchOne('SELECT COUNT(*) FROM media WHERE uuid IN (?, ?)', [$firstId, $secondId]));
+    self::assertSame(0, $this->visiblePending());
   }
 
   /** @return array<string, array{bool}> */
-  public static function nestedDeletionTransactions(): array {
-    return ['independent nested commits' => [false], 'explicit outer rollback' => [true]];
+  public static function failedDeletionTransactions(): array {
+    return ['all or nothing in one transaction' => [false], 'explicit outer rollback' => [true]];
   }
 
   #[Test]
@@ -333,7 +323,7 @@ final class ImageFeedDeliveryTest extends HttpTestCase {
     self::assertStringContainsString('committed', $result['output']);
     self::assertSame(1, (int) $this->connection()->fetchOne('SELECT COUNT(*) FROM "user" WHERE email = ?', ['concurrent@local.test']));
     $this->consumeOne();
-    $this->assertPublished('image_added', $imageId);
+    $this->assertPublished('resource_added', $imageId);
   }
 
   #[Test]
@@ -341,20 +331,36 @@ final class ImageFeedDeliveryTest extends HttpTestCase {
     $imageId = $this->uploadImage($this->token, true);
     $this->change($imageId, false, 'now private caption');
     $this->consumeOne();
-    $this->assertPublished('image_removed', $imageId);
+    $this->assertPublished('resource_removed', $imageId);
     $this->consumeOne();
-    $this->assertPublished('image_removed', $imageId);
+    $this->assertPublished('resource_removed', $imageId);
+    self::assertStringNotContainsString('caption', json_encode($this->publisher->messages, JSON_THROW_ON_ERROR));
+  }
+
+  #[Test]
+  #[Group('sc-1711')]
+  public function aStalePublicAnswerCannotPublishAnImageThatIsNowPrivate(): void {
+    $imageId = $this->uploadImage($this->token, true);
+    $this->change($imageId, false, 'now private caption');
+    $this->restartKernel();
+    $visibility = $this->createStub(VisibilityInterface::class);
+    $visibility->method('isPublic')->willReturn(true);
+    static::getContainer()->set(Visibility::class, $visibility);
+
+    $this->consumeOne();
+
+    $this->assertPublished('resource_removed', $imageId);
     self::assertStringNotContainsString('caption', json_encode($this->publisher->messages, JSON_THROW_ON_ERROR));
   }
 
   #[Test]
   public function aBackloggedPublicationCannotExposeAnImageThatWasDeleted(): void {
     $imageId = $this->uploadImage($this->token, true);
-    self::assertContains($this->apiRequest('DELETE', '/api/image/' . $imageId, $this->token), [200, 204]);
+    self::assertContains($this->apiRequest('DELETE', '/api/media/' . $imageId, $this->token), [200, 204]);
     $this->consumeOne();
-    $this->assertPublished('image_removed', $imageId);
+    $this->assertPublished('resource_removed', $imageId);
     $this->consumeOne();
-    $this->assertPublished('image_removed', $imageId);
+    $this->assertPublished('resource_removed', $imageId);
   }
 
   #[Test]
@@ -362,7 +368,7 @@ final class ImageFeedDeliveryTest extends HttpTestCase {
     $imageId = $this->uploadImage($this->token, true);
     $this->softDelete($this->bootAdmin(), $this->ownerId);
     $this->consumeOne();
-    $this->assertPublished('image_removed', $imageId);
+    $this->assertPublished('resource_removed', $imageId);
   }
 
   #[Test]
@@ -372,10 +378,36 @@ final class ImageFeedDeliveryTest extends HttpTestCase {
     $this->change($imageId, false);
     $this->change($imageId, true, 'public again');
     $this->consumeOne();
-    $this->assertPublished('image_updated', $imageId);
+    $this->assertPublished('resource_updated', $imageId);
     self::assertStringContainsString('public again', json_encode($this->publisher->messages, JSON_THROW_ON_ERROR));
     $this->consumeOne();
-    $this->assertPublished('image_added', $imageId);
+    $this->assertPublished('resource_added', $imageId);
+  }
+
+  #[Test]
+  public function theWorkerDeliversWhileOtherWritersKeepTheDatabaseBusy(): void {
+    $imageId = $this->uploadImage($this->token, true);
+    $writer = $this->independentConnection();
+    $writer->setAttribute(\PDO::ATTR_TIMEOUT, 0);
+    $attempts = 0;
+    $this->nativeConnection()->setAuthorizer(static function (int $action, ?string $table) use ($writer, &$attempts): int {
+      if ($action === self::SQLITE_UPDATE && $table === 'message_queue') {
+        $attempts++;
+
+        try {
+          $writer->exec('UPDATE resource SET views = views + 1');
+        } catch (\PDOException) {
+        }
+      }
+
+      return Sqlite::OK;
+    });
+
+    $this->consumeOne();
+
+    self::assertGreaterThan(0, $attempts);
+    $this->assertPublished('resource_added', $imageId);
+    self::assertSame(0, $this->pending());
   }
 
   #[Test]
@@ -389,7 +421,7 @@ final class ImageFeedDeliveryTest extends HttpTestCase {
     $this->publisher->fail = false;
     $this->makeDeliveryDue();
     $this->consumeOne();
-    $this->assertPublished('image_added', $imageId);
+    $this->assertPublished('resource_added', $imageId);
     self::assertSame(0, $this->pending());
   }
 
@@ -413,7 +445,7 @@ final class ImageFeedDeliveryTest extends HttpTestCase {
       '--force' => true,
       '--no-interaction' => true,
     ]);
-    $this->assertPublished('image_added', $imageId);
+    $this->assertPublished('resource_added', $imageId);
     self::assertSame(0, (int) $this->connection()->fetchOne("SELECT COUNT(*) FROM message_queue WHERE queue_name = 'feed_failed'"));
   }
 
@@ -427,23 +459,24 @@ final class ImageFeedDeliveryTest extends HttpTestCase {
     $this->makeDeliveryDue();
     $this->consumeOne();
     $this->consumeOne();
-    $this->assertPublished('image_removed', $imageId);
+    $this->assertPublished('resource_removed', $imageId);
     self::assertStringNotContainsString('private after first failure', json_encode($this->publisher->messages, JSON_THROW_ON_ERROR));
   }
 
   #[Test]
   public function aWorkerRefreshesManagedImagesBeforePublishingANewerDelivery(): void {
     $imageId = $this->uploadImage($this->token, true);
-    $image = $this->entityManager()->find(ImageView::class, $imageId);
+    $image = $this->entityManager()->find(MediaView::class, $imageId);
     self::assertNotNull($image);
-    self::assertTrue($image->getAttributes()->isPublic());
+    self::assertTrue($this->isListed($imageId));
     $otherWriter = $this->independentConnection();
-    $statement = $otherWriter->prepare('UPDATE image SET is_public = 0, description = ? WHERE uuid = ?');
+    $statement = $otherWriter->prepare('UPDATE media SET description = ? WHERE uuid = ?');
     $statement->execute(['private in another process', $imageId]);
-    self::assertTrue($image->getAttributes()->isPublic());
+    $otherWriter->prepare('DELETE FROM item WHERE resource_id = ?')->execute([$imageId]);
+    self::assertNotSame('private in another process', $image->getDescription());
 
     $this->consumeOne();
-    $this->assertPublished('image_removed', $imageId);
+    $this->assertPublished('resource_removed', $imageId);
   }
 
   #[Test]
@@ -459,12 +492,12 @@ final class ImageFeedDeliveryTest extends HttpTestCase {
         $this->consumeOne();
       });
       $accepted = json_decode((string) file_get_contents($journal), true, 512, JSON_THROW_ON_ERROR);
-      self::assertSame($imageId, $accepted['data']['image']['id']);
+      self::assertSame($imageId, $accepted['data']['resource']['id']);
       self::assertSame(1, $this->pending());
       self::assertSame($queuedBody, $this->connection()->fetchOne("SELECT body FROM message_queue WHERE queue_name = 'feed'"));
       $this->connection()->executeStatement("UPDATE message_queue SET delivered_at = '2000-01-01 00:00:00' WHERE queue_name = 'feed'");
       $this->consumeOne();
-      $this->assertPublished('image_added', $imageId);
+      $this->assertPublished('resource_added', $imageId);
       self::assertSame($accepted['data'], $this->publisher->messages[0]['data']);
       self::assertSame(0, $this->pending());
     } finally {
@@ -483,7 +516,7 @@ final class ImageFeedDeliveryTest extends HttpTestCase {
     $this->setupQueue();
     self::assertSame(1, $this->pending());
     $this->consumeOne();
-    $this->assertPublished('image_added', $imageId);
+    $this->assertPublished('resource_added', $imageId);
   }
 
   private function removeQueue(): void {
@@ -524,18 +557,46 @@ final class ImageFeedDeliveryTest extends HttpTestCase {
   }
 
   private function change(string $imageId, bool $public, string $description = 'feed caption'): void {
-    $status = $this->apiRequest('PATCH', '/api/image/' . $imageId, $this->token,
+    if ($public) {
+      $this->describe($imageId, $description);
+      $this->addToExplore($this->token, $imageId);
+
+      return;
+    }
+
+    if ($this->connection()->fetchOne('SELECT uuid FROM item WHERE resource_id = ?', [$imageId]) !== false) {
+      $this->removeFromExplore($this->token, $imageId);
+    }
+
+    $this->describe($imageId, $description);
+  }
+
+  private function describe(string $imageId, string $description): void {
+    $status = $this->apiRequest('PATCH', '/api/media/' . $imageId, $this->token,
       ['CONTENT_TYPE' => 'application/json'],
-      json_encode(['isPublic' => $public, 'description' => $description], JSON_THROW_ON_ERROR),
+      json_encode(['description' => $description], JSON_THROW_ON_ERROR),
     );
     self::assertContains($status, [200, 204], (string) $this->client->getResponse()->getContent());
   }
 
-  private function image(string $imageId): ImageView {
-    $image = $this->entityManager()->find(ImageView::class, $imageId);
+  private function stage(string $imageId): void {
+    $explore = static::getContainer()->get(Explore::class);
+    self::assertInstanceOf(Explore::class, $explore);
+    $explore->add(ID::fromString($imageId));
+  }
+
+  private function image(string $imageId): MediaView {
+    $image = $this->entityManager()->find(MediaView::class, $imageId);
     self::assertNotNull($image);
 
     return $image;
+  }
+
+  private function nativeConnection(): Sqlite {
+    $native = $this->connection()->getNativeConnection();
+    self::assertInstanceOf(Sqlite::class, $native);
+
+    return $native;
   }
 
   private function independentConnection(): \PDO {

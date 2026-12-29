@@ -43,7 +43,7 @@ export class PreferencesPage extends BasePage {
     '[data-slot="select-trigger"]',
   );
   readonly autoPublishSwitch = this.page.locator(
-    'xpath=//input[@name="image.externalUploadAutoPublish"]/preceding-sibling::*[@role="switch"][1]',
+    'xpath=//input[contains(@name, ".externalUploadAutoPublish")]/preceding-sibling::*[@role="switch"][1]',
   );
   readonly saveButton = this.page.locator('button[type="submit"]:visible');
 

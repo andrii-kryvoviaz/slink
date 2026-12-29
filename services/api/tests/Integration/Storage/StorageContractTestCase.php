@@ -4,16 +4,25 @@ declare(strict_types=1);
 
 namespace Tests\Integration\Storage;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+use Psr\Log\NullLogger;
+use Slink\Collection\Application\Service\CollectionArchiveWriter;
+use Slink\Collection\Domain\ValueObject\CollectionArchive;
 use Slink\Settings\Domain\Provider\ConfigurationProviderInterface;
+use Slink\Shared\Domain\Exception\NotFoundException;
 use Slink\Shared\Domain\FileSystem\Storage\Area;
 use Slink\Shared\Domain\FileSystem\Storage\Key;
+use Slink\Shared\Domain\FileSystem\Storage\StorageInterface;
 use Slink\Shared\Domain\FileSystem\Storage\StoreInterface;
+use Slink\Shared\Infrastructure\Archive\ZipStream\ZipStreamPacker;
 use Slink\Shared\Infrastructure\FileSystem\Storage\AbstractStorage;
 use Symfony\Component\HttpFoundation\File\File;
 
 abstract class StorageContractTestCase extends TestCase {
+  private const int LARGE_SIZE = 3 * 1024 * 1024;
+
   private static ?AbstractStorage $storage = null;
   private static string $runPrefix = '';
 
@@ -55,7 +64,7 @@ abstract class StorageContractTestCase extends TestCase {
 
     foreach (self::$uploadedKeys as $key) {
       try {
-        self::$storage->store(Area::Images)->delete($key);
+        self::$storage->store(Area::Files)->delete($key);
       } catch (\Throwable $failure) {
         $failures[] = $failure;
       }
@@ -82,7 +91,7 @@ abstract class StorageContractTestCase extends TestCase {
 
     self::assertSame(
       self::fixtureBytes(),
-      $this->images()->read($key),
+      $this->files()->read($key),
       $this->describe('read must return the exact bytes put as ' . $key->toString()),
     );
   }
@@ -110,12 +119,12 @@ abstract class StorageContractTestCase extends TestCase {
     $key = $this->uniqueKey('raw', 'txt');
     $content = 'storage contract content for run ' . self::$runPrefix;
 
-    $this->images()->write($key, $content);
+    $this->files()->write($key, $content);
     self::$uploadedKeys[] = $key;
 
     self::assertSame(
       $content,
-      $this->images()->read($key),
+      $this->files()->read($key),
       $this->describe('read must return the exact content written to ' . $key->toString()),
     );
   }
@@ -125,12 +134,12 @@ abstract class StorageContractTestCase extends TestCase {
     $key = $this->uniqueKey('large', 'bin');
     $content = $this->deterministicBytes(3 * 1024 * 1024);
 
-    $this->images()->write($key, $content);
+    $this->files()->write($key, $content);
     self::$uploadedKeys[] = $key;
 
     self::assertSame(
       $content,
-      static::createStorage()->store(Area::Images)->read($key),
+      static::createStorage()->store(Area::Files)->read($key),
       $this->describe('a second storage instance must read back the exact ' . \strlen($content) . ' bytes written to ' . $key->toString()),
     );
   }
@@ -139,15 +148,15 @@ abstract class StorageContractTestCase extends TestCase {
   public function itReportsPresenceOnlyForStoredFiles(): void {
     $key = $this->uniqueKey('exists', 'txt');
 
-    $this->images()->write($key, 'present');
+    $this->files()->write($key, 'present');
     self::$uploadedKeys[] = $key;
 
     self::assertTrue(
-      $this->images()->has($key),
+      $this->files()->has($key),
       $this->describe('has must report true for stored key ' . $key->toString()),
     );
     self::assertFalse(
-      $this->images()->has($this->uniqueKey('never-stored', 'txt')),
+      $this->files()->has($this->uniqueKey('never-stored', 'txt')),
       $this->describe('has must report false for a key that was never stored'),
     );
   }
@@ -159,14 +168,14 @@ abstract class StorageContractTestCase extends TestCase {
     $this->putFixture($key);
 
     self::assertTrue(
-      $this->images()->has($key),
+      $this->files()->has($key),
       $this->describe($key->toString() . ' must exist before deletion'),
     );
 
-    $this->images()->delete($key);
+    $this->files()->delete($key);
 
     self::assertFalse(
-      $this->images()->has($key),
+      $this->files()->has($key),
       $this->describe('deleted file ' . $key->toString() . ' must no longer exist'),
     );
   }
@@ -175,14 +184,14 @@ abstract class StorageContractTestCase extends TestCase {
   public function itOverwritesExistingKeyWithNewContent(): void {
     $key = $this->uniqueKey('overwrite', 'txt');
 
-    $this->images()->write($key, 'first content version, intentionally longer');
+    $this->files()->write($key, 'first content version, intentionally longer');
     self::$uploadedKeys[] = $key;
 
-    $this->images()->write($key, 'second');
+    $this->files()->write($key, 'second');
 
     self::assertSame(
       'second',
-      $this->images()->read($key),
+      $this->files()->read($key),
       $this->describe('overwriting ' . $key->toString() . ' must fully replace the previous content'),
     );
   }
@@ -193,13 +202,84 @@ abstract class StorageContractTestCase extends TestCase {
 
     $this->putFixture($key);
 
-    $stream = $this->images()->stream($key);
+    $stream = $this->files()->stream($key);
 
     self::assertSame(
       self::fixtureBytes(),
       stream_get_contents($stream->resource()),
       $this->describe('stream must yield the exact bytes put as ' . $key->toString()),
     );
+  }
+
+  #[Test]
+  public function itStreamsWithTheStoredSize(): void {
+    $key = $this->uniqueKey('sized', 'jpg');
+
+    $this->putFixture($key);
+
+    self::assertSame(
+      \strlen(self::fixtureBytes()),
+      $this->files()->stream($key)->size(),
+      $this->describe('stream must know the size of ' . $key->toString()),
+    );
+  }
+
+  /**
+   * @return iterable<string, array{int, int}>
+   */
+  public static function slices(): iterable {
+    yield 'first bytes' => [0, 100];
+    yield 'bytes from the middle' => [1_500_000, 200_000];
+    yield 'last bytes' => [self::LARGE_SIZE - 100, 100];
+    yield 'whole file' => [0, self::LARGE_SIZE];
+  }
+
+  #[Test]
+  #[DataProvider('slices')]
+  public function itCopiesASliceOfAStoredFile(int $offset, int $length): void {
+    $key = $this->uniqueKey('sliced', 'bin');
+    $content = $this->deterministicBytes(self::LARGE_SIZE);
+    $this->files()->write($key, $content);
+    self::$uploadedKeys[] = $key;
+
+    $stream = $this->files()->stream($key);
+    $output = fopen('php://memory', 'w+b');
+    self::assertIsResource($output);
+
+    $copied = $stream->copyTo($output, $offset, $length);
+    $stream->close();
+
+    self::assertSame($length, $copied);
+    self::assertTrue(
+      substr($content, $offset, $length) === stream_get_contents($output, offset: 0),
+      $this->describe(sprintf('bytes %d+%d of %s must match', $offset, $length, $key->toString())),
+    );
+  }
+
+  #[Test]
+  public function itCannotStreamAFileThatWasNeverStored(): void {
+    $this->expectException(NotFoundException::class);
+
+    $this->files()->stream($this->uniqueKey('never-streamed', 'jpg'));
+  }
+
+  #[Test]
+  public function itFeedsACollectionArchive(): void {
+    $key = $this->uniqueKey('archived', 'jpg');
+    $this->putFixture($key);
+
+    $storage = $this->createStub(StorageInterface::class);
+    $storage->method('files')->willReturn($this->files());
+    $archive = new CollectionArchive('Contract', [['fileName' => $key->toString(), 'size' => \strlen(self::fixtureBytes())]]);
+    $output = fopen('php://memory', 'w+b');
+    self::assertIsResource($output);
+
+    $prepared = new CollectionArchiveWriter($storage, new ZipStreamPacker(), new NullLogger())->prepare($archive);
+    $prepared->writeTo($output);
+    $zip = (string) stream_get_contents($output, offset: 0);
+
+    self::assertSame($prepared->getSize(), \strlen($zip), $this->describe('the archive must be complete'));
+    self::assertTrue(str_contains($zip, self::fixtureBytes()), $this->describe('the archive must hold the stored bytes'));
   }
 
   #[Test]
@@ -257,7 +337,7 @@ abstract class StorageContractTestCase extends TestCase {
     $this->cache()->purge($key);
 
     self::assertTrue(
-      $this->images()->has($key),
+      $this->files()->has($key),
       $this->describe('purge must not remove the original ' . $key->toString()),
     );
     self::assertSame(
@@ -300,8 +380,8 @@ abstract class StorageContractTestCase extends TestCase {
     return self::$storage;
   }
 
-  protected function images(): StoreInterface {
-    return $this->storage()->store(Area::Images);
+  protected function files(): StoreInterface {
+    return $this->storage()->store(Area::Files);
   }
 
   protected function cache(): StoreInterface {
@@ -321,8 +401,15 @@ abstract class StorageContractTestCase extends TestCase {
   }
 
   protected function putFixture(Key $key): void {
-    $this->images()->put($key, new File(self::fixturePath()));
+    $path = (string) tempnam(sys_get_temp_dir(), 'slink_contract_');
+    copy(self::fixturePath(), $path);
+
+    $this->files()->put($key, new File($path));
     self::$uploadedKeys[] = $key;
+
+    if (is_file($path)) {
+      unlink($path);
+    }
   }
 
   /**

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Slink\Image\Infrastructure\Service\Filter;
 
 use Jcupitt\Vips\Image as VipsImage;
-use Slink\Image\Domain\Enum\ImageFilter;
+use Slink\Media\Domain\Enum\ImageFilter;
 use Symfony\Component\DependencyInjection\Attribute\Exclude;
 
 #[Exclude]

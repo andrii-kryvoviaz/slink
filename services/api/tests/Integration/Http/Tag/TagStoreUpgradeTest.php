@@ -35,12 +35,6 @@ final class TagStoreUpgradeTest extends HttpTestCase {
     $this->bootApplicationOnPreviousReleaseDatabase();
   }
 
-  protected function tearDown(): void {
-    $this->restorePreviousReleaseBackup();
-
-    parent::tearDown();
-  }
-
   #[Test]
   public function aTagFromThePreviousReleaseMovesAndItsDescendantReloadsTheNewPath(): void {
     self::assertSame(204, $this->moveTag($this->parentId, $this->bucketId));
@@ -66,10 +60,10 @@ final class TagStoreUpgradeTest extends HttpTestCase {
   #[Test]
   public function aTagFromThePreviousReleaseKeepsLabellingImages(): void {
     $imageId = $this->uploadImage($this->ownerToken, true);
-    $tagPath = \sprintf('/api/images/%s/tags/%s', $imageId, $this->childId);
+    $tagPath = \sprintf('/api/media/%s/tags/%s', $imageId, $this->childId);
 
     self::assertContains($this->apiRequest('POST', $tagPath, $this->ownerToken), [200, 201, 204]);
-    self::assertSame(200, $this->apiRequest('GET', \sprintf('/api/images/%s/tags', $imageId), $this->ownerToken));
+    self::assertSame(200, $this->apiRequest('GET', \sprintf('/api/media/%s/tags', $imageId), $this->ownerToken));
     self::assertStringContainsString($this->childId, (string) $this->client->getResponse()->getContent());
     self::assertContains($this->apiRequest('DELETE', $tagPath, $this->ownerToken), [200, 204]);
   }

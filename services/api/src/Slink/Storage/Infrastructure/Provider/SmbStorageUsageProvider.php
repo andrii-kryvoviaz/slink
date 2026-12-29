@@ -8,12 +8,17 @@ use Icewind\SMB\Exception\ConnectException;
 use Icewind\SMB\Exception\DependencyException;
 use Icewind\SMB\Exception\NotFoundException;
 use Icewind\SMB\IShare;
+use Slink\Settings\Domain\Exception\SmbHostNotConfiguredException;
+use Slink\Settings\Domain\Exception\SmbShareNotConfiguredException;
 use Slink\Settings\Domain\Provider\ConfigurationProviderInterface;
+use Slink\Settings\Domain\ValueObject\Storage\SmbStorageSettings;
 use Slink\Shared\Domain\Enum\StorageProvider;
 use Slink\Storage\Domain\Exception\SmbConfigurationIncompleteException;
 use Slink\Storage\Domain\Service\StorageUsageProviderInterface;
 use Slink\Storage\Domain\ValueObject\StorageUsage;
+use Symfony\Component\DependencyInjection\Attribute\AsTaggedItem;
 
+#[AsTaggedItem(StorageProvider::SmbShare->value)]
 final readonly class SmbStorageUsageProvider implements StorageUsageProviderInterface {
   public function __construct(
     private ConfigurationProviderInterface $configurationProvider,
@@ -22,14 +27,12 @@ final readonly class SmbStorageUsageProvider implements StorageUsageProviderInte
   }
   
   public function getUsage(): StorageUsage {
-    $config = $this->configurationProvider->get('storage.adapter.smb');
-    
-    if (!$config || !isset($config['host'], $config['share'], $config['username'])) {
+    if (!$this->configurationProvider->has('storage.adapter.smb.username')) {
       throw new SmbConfigurationIncompleteException();
     }
     
     try {
-      $share = $this->shareFactory->create($config);
+      $share = $this->shareFactory->create(SmbStorageSettings::fromConfig($this->configurationProvider));
       $slinkPath = $this->configurationProvider->get('storage.adapter.path') ?? 'slink';
       
       if (!$this->directoryExists($share, $slinkPath)) {
@@ -58,14 +61,13 @@ final readonly class SmbStorageUsageProvider implements StorageUsageProviderInte
         cacheBytes: $cacheBytes,
         cacheFileCount: $cacheFileCount
       );
+    } catch (SmbHostNotConfiguredException|SmbShareNotConfiguredException) {
+      throw new SmbConfigurationIncompleteException();
     } catch (DependencyException $e) {
       throw new SmbConfigurationIncompleteException('SMB client dependency error: ' . $e->getMessage());
     } catch (ConnectException $e) {
       throw new SmbConfigurationIncompleteException('SMB connection failed: ' . $e->getMessage());
     }
-  }
-  public static function getAlias(): string {
-    return StorageProvider::SmbShare->value;
   }
   
   private function directoryExists(IShare $share, string $path): bool {

@@ -37,9 +37,9 @@
     alt = '',
     metadata,
     class: className = '',
-    showMetadata = true,
-    showOpenInNewTab = true,
-    rounded = true,
+    showMetadata = false,
+    showOpenInNewTab = false,
+    rounded = false,
     keepAspectRatio = true,
     objectFit,
   }: Props = $props();

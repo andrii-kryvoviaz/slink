@@ -4,38 +4,32 @@ declare(strict_types=1);
 
 namespace Slink\Collection\Infrastructure\Service;
 
-use Slink\Collection\Domain\Repository\CollectionRepositoryInterface;
-use Slink\Collection\Domain\Service\CollectionCoverGeneratorInterface;
-use Slink\Share\Domain\Enum\ShareableType;
+use Slink\Resource\Domain\Enum\ResourceAccess;
+use Slink\Resource\Domain\Enum\ResourceType;
 use Slink\Share\Domain\Service\ShareableMetaProviderInterface;
+use Slink\Share\Domain\ValueObject\TargetPath;
+use Slink\Shared\Infrastructure\Security\Voter\GuestAccessVoter;
+use Symfony\Component\DependencyInjection\Attribute\AsTaggedItem;
 
+#[AsTaggedItem(ResourceType::Collection->value)]
 final readonly class CollectionShareableMetaProvider implements ShareableMetaProviderInterface {
-  public function __construct(
-    private CollectionRepositoryInterface $collectionRepository,
-    private CollectionCoverGeneratorInterface $coverGenerator,
-  ) {}
-
-  public function supports(): ShareableType {
-    return ShareableType::Collection;
+  public function prefix(): string {
+    return 'c';
   }
 
-  public function resolve(array $ids): array {
-    if ($ids === []) {
-      return [];
-    }
+  public function targetPath(string $id): TargetPath {
+    return TargetPath::fromString('/collection/' . $id);
+  }
 
-    $coverUrls = $this->coverGenerator->getCoverUrlsByIds($ids);
+  public function autoPublish(): bool {
+    return true;
+  }
 
-    $meta = [];
-    foreach ($this->collectionRepository->findByIds($ids) as $collection) {
-      $id = $collection->getId();
-      $meta[$id] = [
-        'id' => $id,
-        'name' => $collection->getName(),
-        'previewUrl' => $coverUrls[$id] ?? null,
-      ];
-    }
+  public function guestGate(): string {
+    return GuestAccessVoter::GUEST_COLLECTION_SHARE_ALLOWED;
+  }
 
-    return $meta;
+  public function grants(): ResourceAccess {
+    return ResourceAccess::View;
   }
 }

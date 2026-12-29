@@ -6,6 +6,7 @@
 
   import Icon from '@iconify/svelte';
 
+  import { features } from '@slink/lib/settings';
   import { use } from '@slink/lib/state';
 
   const batch = use(Batch);
@@ -49,17 +50,19 @@
           <Icon icon="lucide:eye" class="w-4 h-4" />
           Make Public
         </Button>
-        <Button
-          variant="glass"
-          rounded="full"
-          size="sm"
-          onclick={() => batch.visibility(false)}
-          class="flex-1 gap-1.5"
-          disabled={batch.pending}
-        >
-          <Icon icon="lucide:eye-off" class="w-4 h-4" />
-          Make Private
-        </Button>
+        {#if !features.publicOnly}
+          <Button
+            variant="glass"
+            rounded="full"
+            size="sm"
+            onclick={() => batch.visibility(false)}
+            class="flex-1 gap-1.5"
+            disabled={batch.pending}
+          >
+            <Icon icon="lucide:eye-off" class="w-4 h-4" />
+            Make Private
+          </Button>
+        {/if}
       {/snippet}
     </BatchActionConfirmation>
   {/snippet}

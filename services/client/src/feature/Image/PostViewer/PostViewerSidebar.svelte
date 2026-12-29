@@ -9,15 +9,15 @@
   import * as Collapsible from '@slink/ui/components/collapsible';
   import * as Toolbar from '@slink/ui/components/toolbar';
 
+  import { plural } from '#lib/utils/i18n/index.js';
   import Icon from '@iconify/svelte';
+
+  import type { MediaItem } from '@slink/api/Response';
 
   import { account } from '@slink/lib/auth/account.svelte';
   import { features } from '@slink/lib/settings';
   import { use } from '@slink/lib/state';
-  import {
-    type MediaItem,
-    Viewer,
-  } from '@slink/lib/state/PostViewerState.svelte';
+  import { Viewer } from '@slink/lib/state/PostViewerState.svelte';
 
   import CommentsSkeleton from './CommentsSkeleton.svelte';
   import PostViewerDescription from './PostViewerDescription.svelte';
@@ -30,7 +30,7 @@
   let { image, isActive = false }: Props = $props();
 
   const viewer = use(Viewer);
-  const hasDescription = $derived(Boolean(image.attributes.caption?.trim()));
+  const hasDescription = $derived(Boolean(image.description?.trim()));
 
   function describe(open: boolean) {
     if (open) viewer.collapsed.delete(image.id);
@@ -52,17 +52,17 @@
           {image.owner.displayName}
         </span>
         <div class="text-xs text-on-surface-inverse/50">
-          <FormattedDate date={image.attributes.createdAt.timestamp} />
+          <FormattedDate date={image.createdAt.timestamp} />
         </div>
       </div>
       <div class="flex items-center gap-2 lg:hidden">
         <Badge variant="glass" size="xs">
           <Icon icon="heroicons:eye" class="w-3 h-3 mr-1" />
-          {image.attributes.views}
+          {image.views}
         </Badge>
         <Badge variant="glass" size="xs">
           <Icon icon="heroicons:photo" class="w-3 h-3 mr-1" />
-          {image.metadata.width}×{image.metadata.height}
+          {image.media.width}×{image.media.height}
         </Badge>
       </div>
     </div>
@@ -71,36 +71,29 @@
       <div class="flex items-center gap-2">
         <Badge variant="glass" size="sm" class="whitespace-nowrap">
           <Icon icon="heroicons:eye" class="w-3.5 h-3.5 mr-1.5" />
-          {image.attributes.views} views
+          {plural(image.views, ['# view', '# views'])}
         </Badge>
         <Badge variant="glass" size="sm" class="whitespace-nowrap">
           <Icon icon="heroicons:photo" class="w-3.5 h-3.5 mr-1.5" />
-          {image.metadata.width}×{image.metadata.height}
+          {image.media.width}×{image.media.height}
         </Badge>
       </div>
       <div class="flex items-center gap-2 shrink-0">
         <Toolbar.Root>
           <DownloadButton
-            imageUrl={image.url}
-            fileName={image.attributes.fileName}
+            imageUrl={image.media.url}
+            fileName={image.media.fileName}
             size="md"
             variant="toolbar"
             tooltipVariant="dark"
           />
           {#if account.is(image.owner.id)}
             <Toolbar.Separator />
-            <CopyLinkButton
-              image={{ id: image.id, fileName: image.attributes.fileName }}
-              variant="toolbar"
-              tooltipVariant="dark"
-            />
-          {:else if image.attributes.isPublic}
+            <CopyLinkButton {image} variant="toolbar" tooltipVariant="dark" />
+          {:else if image.isPublic}
             <Toolbar.Separator />
             <BookmarkButton
-              imageId={image.id}
-              imageOwnerId={image.owner.id}
-              isBookmarked={image.isBookmarked}
-              bookmarkCount={image.bookmarkCount}
+              {image}
               size="md"
               variant="toolbar"
               tooltipVariant="dark"
@@ -110,9 +103,9 @@
       </div>
     </div>
 
-    {#if features.licensing && image.license}
+    {#if features.licensing && image.media.license}
       <div class="mt-4 text-right">
-        <LicenseInfo license={image.license} size="sm" variant="text" />
+        <LicenseInfo license={image.media.license} size="sm" variant="text" />
       </div>
     {/if}
 
@@ -135,7 +128,7 @@
         >
           <div class="pt-2 pb-1">
             <PostViewerDescription
-              text={image.attributes.caption}
+              text={image.description ?? ''}
               onClose={viewer.dismiss}
             />
           </div>

@@ -10,7 +10,7 @@ test(
   'a failed live visibility update restores the saved upload default',
   { tag: '@serial' },
   async ({ page, settingsApi }) => {
-    await settingsApi.set('image', { allowOnlyPublicImages: false });
+    await settingsApi.set('media', { allowOnlyPublicMedia: false });
     await page.goto('/upload');
     const badge = page
       .locator('button')
@@ -51,7 +51,11 @@ test('a new account uses defaults and rejects a malformed preference switch', as
   const form = page.locator('form[action="?/updatePreferences"]');
   await form.evaluate((element: HTMLFormElement) => {
     element.addEventListener('formdata', (event) => {
-      event.formData.set('image.externalUploadAutoPublish', 'TRUE');
+      for (const name of [...event.formData.keys()]) {
+        if (name.endsWith('.externalUploadAutoPublish')) {
+          event.formData.set(name, 'TRUE');
+        }
+      }
     });
   });
   await page.getByRole('button', { name: 'Save Changes' }).click();
@@ -76,7 +80,7 @@ test.describe('Auto-publish preference', { tag: '@serial' }, () => {
     const api = await provisionUser(account);
 
     await api.preferences.updatePreferences({
-      'image.externalUploadAutoPublish': true,
+      'media.externalUploadAutoPublish': true,
     });
 
     page = await signIn(account);
@@ -87,7 +91,7 @@ test.describe('Auto-publish preference', { tag: '@serial' }, () => {
   test('stays visible and enabled when only public images are allowed', async ({
     settingsApi,
   }) => {
-    await settingsApi.set('image', { allowOnlyPublicImages: true });
+    await settingsApi.set('media', { allowOnlyPublicMedia: true });
 
     await preferencesPage.goto();
     await expect(preferencesPage.heading).toBeVisible();
@@ -122,7 +126,7 @@ test.describe('Preferences form forwarding', { tag: '@serial' }, () => {
     const api = await provisionUser(account);
 
     await api.preferences.updatePreferences({
-      'image.externalUploadAutoPublish': true,
+      'media.externalUploadAutoPublish': true,
     });
 
     page = await signIn(account);
@@ -130,9 +134,9 @@ test.describe('Preferences form forwarding', { tag: '@serial' }, () => {
   });
 
   test('turning auto-publish off persists as off', async ({ settingsApi }) => {
-    await settingsApi.set('image', {
+    await settingsApi.set('media', {
       enableLicensing: true,
-      allowOnlyPublicImages: false,
+      allowOnlyPublicMedia: false,
     });
 
     await preferencesPage.goto();
@@ -150,7 +154,7 @@ test.describe('Preferences form forwarding', { tag: '@serial' }, () => {
       'false',
     );
     await expect(
-      page.locator('input[name="image.externalUploadAutoPublish"]'),
+      page.locator('input[name$=".externalUploadAutoPublish"]'),
     ).toHaveValue('false');
 
     await preferencesPage.saveAndReload();
@@ -168,7 +172,7 @@ test.describe('Preferences form forwarding', { tag: '@serial' }, () => {
   test('only-public mode leaves the stored default visibility unchanged', async ({
     settingsApi,
   }) => {
-    await settingsApi.set('image', { allowOnlyPublicImages: false });
+    await settingsApi.set('media', { allowOnlyPublicMedia: false });
 
     await preferencesPage.goto();
     await expect(preferencesPage.heading).toBeVisible();
@@ -180,14 +184,14 @@ test.describe('Preferences form forwarding', { tag: '@serial' }, () => {
     await preferencesPage.saveAndReload();
     await expect(preferencesPage.visibilityTrigger).toHaveText('Public');
 
-    await settingsApi.set('image', { allowOnlyPublicImages: true });
+    await settingsApi.set('media', { allowOnlyPublicMedia: true });
     await preferencesPage.goto();
     await expect(preferencesPage.heading).toBeVisible();
 
     await expect(preferencesPage.visibilityTrigger).toHaveCount(0);
-    await expect(
-      page.locator('input[name="image.defaultVisibility"]'),
-    ).toHaveCount(0);
+    await expect(page.locator('input[name$=".defaultVisibility"]')).toHaveCount(
+      0,
+    );
     await expect(preferencesPage.autoPublishSwitch).toBeAttached();
 
     await preferencesPage.selectOption(
@@ -196,7 +200,7 @@ test.describe('Preferences form forwarding', { tag: '@serial' }, () => {
     );
     await preferencesPage.saveAndReload();
 
-    await settingsApi.set('image', { allowOnlyPublicImages: false });
+    await settingsApi.set('media', { allowOnlyPublicMedia: false });
     await page.reload();
     await expect(preferencesPage.heading).toBeVisible();
 
@@ -207,7 +211,7 @@ test.describe('Preferences form forwarding', { tag: '@serial' }, () => {
   test('licensing disabled leaves the stored default license unchanged', async ({
     settingsApi,
   }) => {
-    await settingsApi.set('image', { enableLicensing: true });
+    await settingsApi.set('media', { enableLicensing: true });
 
     await preferencesPage.goto();
     await expect(preferencesPage.heading).toBeVisible();
@@ -216,7 +220,7 @@ test.describe('Preferences form forwarding', { tag: '@serial' }, () => {
     await preferencesPage.saveAndReload();
     await expect(preferencesPage.licenseTrigger).toHaveText(licenseTitle);
 
-    await settingsApi.set('image', { enableLicensing: false });
+    await settingsApi.set('media', { enableLicensing: false });
     await page.reload();
     await expect(preferencesPage.heading).toBeVisible();
 
@@ -225,7 +229,7 @@ test.describe('Preferences form forwarding', { tag: '@serial' }, () => {
     await preferencesPage.selectTheme('nord');
     await preferencesPage.saveAndReload();
 
-    await settingsApi.set('image', { enableLicensing: true });
+    await settingsApi.set('media', { enableLicensing: true });
     await page.reload();
     await expect(preferencesPage.heading).toBeVisible();
 

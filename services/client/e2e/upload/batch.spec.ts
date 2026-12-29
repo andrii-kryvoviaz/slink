@@ -115,7 +115,7 @@ test('an expired account cancels its background upload without replacing the app
   });
   expect(logout.status()).toBe(302);
   await page.route(
-    `**/api/image/${image}/bookmark`,
+    `**/api/media/${image}/bookmark`,
     async (route) => {
       const response = await route.fetch();
       await route.fulfill({

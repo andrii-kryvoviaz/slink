@@ -9,6 +9,7 @@ use Aws\Result;
 use Aws\S3\S3Client;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+use Slink\Settings\Domain\Provider\ConfigurationProviderInterface;
 use Slink\Settings\Domain\ValueObject\Storage\AmazonS3StorageSettings;
 use Slink\Shared\Domain\FileSystem\Storage\Area;
 use Slink\Shared\Domain\FileSystem\Storage\Key;
@@ -26,7 +27,7 @@ final class AmazonS3StorageTest extends TestCase {
     $history = [];
     $storage = $this->createStorage($history);
 
-    $storage->store(Area::Images)->write(Key::parse('abc.jpg'), 'image');
+    $storage->store(Area::Files)->write(Key::parse('abc.jpg'), 'image');
 
     $this->assertSame('abc.jpg', $history[0]['Key']);
   }
@@ -39,6 +40,33 @@ final class AmazonS3StorageTest extends TestCase {
     $storage->store(Area::Cache)->write(Key::parse('abc-w350.jpg'), 'cached');
 
     $this->assertSame('cache/abc-w350.jpg', $history[0]['Key']);
+  }
+
+  #[Test]
+  public function itUsesAChangedBucketAfterAReset(): void {
+    $settings = [
+      'storage.adapter.s3.region' => 'us-east-1',
+      'storage.adapter.s3.bucket' => 'first',
+      'storage.adapter.s3.key' => 'access-key',
+      'storage.adapter.s3.secret' => 'secret-key',
+    ];
+    $configuration = $this->createStub(ConfigurationProviderInterface::class);
+    $configuration->method('get')->willReturnCallback(static function (string $key) use (&$settings): mixed {
+      return $settings[$key] ?? null;
+    });
+    $storage = new AmazonS3Storage($configuration);
+    $this->assertSame('first', $this->bucket($storage));
+
+    $storage->reset();
+    $settings['storage.adapter.s3.bucket'] = 'second';
+
+    $this->assertSame('second', $this->bucket($storage));
+  }
+
+  private function bucket(AmazonS3Storage $storage): string {
+    $store = $storage->store(Area::Files);
+
+    return new \ReflectionProperty($store, 'bucket')->getValue($store);
   }
 
   /**

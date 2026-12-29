@@ -8,14 +8,15 @@
 
   import Icon from '@iconify/svelte';
 
-  import type { ImageListingItem } from '@slink/api/Response';
+  import type { MediaItem } from '@slink/api/Response';
 
+  import { account } from '@slink/lib/auth/account.svelte';
   import { use } from '@slink/lib/state';
   import { Confirm } from '@slink/lib/state/core/confirm.svelte';
   import { Images } from '@slink/lib/state/entity';
 
   interface Props {
-    image: ImageListingItem;
+    image: MediaItem;
   }
 
   let { image = $bindable() }: Props = $props();
@@ -29,28 +30,29 @@
   });
 
   const isGuestImage = $derived(image.owner.id === 'guest');
+  const publicity = $derived(image.isPublic || account.is(image.owner.id));
 </script>
 
 <div class="relative -mr-1.5">
   <ActionsMenu tone="ghost" label="Image actions">
     <DropdownSimpleGroup>
-      {#if !removal.open}
+      {#if !removal.open && publicity}
         <DropdownSimpleItem
           on={{
-            click: () => item.admin.setPublic(!image.attributes.isPublic),
+            click: () => item.setPublic(!image.isPublic),
           }}
           closeOnSelect={false}
-          loading={item.admin.setPublic.pending}
+          loading={item.setPublic.pending}
           disabled={isGuestImage}
         >
           {#snippet icon()}
             <Icon
-              icon={image.attributes.isPublic ? 'ph:eye-slash' : 'ph:eye'}
+              icon={image.isPublic ? 'ph:eye-slash' : 'ph:eye'}
               class="h-4 w-4 {isGuestImage ? 'text-foreground-muted' : ''}"
             />
           {/snippet}
           <span class={isGuestImage ? 'text-foreground-muted' : ''}>
-            {image.attributes.isPublic ? 'Make Private' : 'Make Public'}
+            {image.isPublic ? 'Make Private' : 'Make Public'}
           </span>
         </DropdownSimpleItem>
       {/if}

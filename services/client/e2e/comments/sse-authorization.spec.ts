@@ -16,7 +16,7 @@ interface CommentEvent {
   };
 }
 
-const topicFor = (imageId: string) => `comments/image/${imageId}`;
+const topicFor = (imageId: string) => `comments/resource/${imageId}`;
 
 async function subscribe(page: Page, imageId: string): Promise<SseRecorder> {
   await page.goto('/explore');
@@ -38,7 +38,7 @@ test.describe('Comment SSE authorization', () => {
       await page.goto('/explore');
 
       const commentsResponse = await page.request.get(
-        `/api/image/${imageId}/comments`,
+        `/api/media/${imageId}/comments`,
       );
       expect(commentsResponse.status()).toBe(404);
 
@@ -72,6 +72,21 @@ test.describe('Comment SSE authorization', () => {
   );
 
   test(
+    'owner is refused the retired image comment topic',
+    { tag: '@sc-1222' },
+    async ({ page, api }) => {
+      const imageId = await api.content.uploadImage({ isPublic: false });
+      await page.goto('/explore');
+
+      const sse = new SseRecorder(page);
+
+      expect(
+        await sse.status(`comments/image/${imageId}`),
+      ).toBeGreaterThanOrEqual(400);
+    },
+  );
+
+  test(
     'anonymous collection share viewer receives comment events',
     { tag: ['@anonymous', '@sc-893'] },
     async ({ page, actor }) => {
@@ -89,7 +104,7 @@ test.describe('Comment SSE authorization', () => {
         .poll(
           async () => {
             const response = await page.request.get(
-              `/api/image/${imageId}/comments`,
+              `/api/media/${imageId}/comments`,
             );
             return response.status();
           },
@@ -124,7 +139,7 @@ test.describe('Comment SSE authorization', () => {
       const sse = await subscribe(page, imageId);
 
       const edited = `After edit ${Date.now()}`;
-      await api.content.editComment(commentId, edited);
+      await api.content.editComment(imageId, commentId, edited);
 
       const event = await sse.waitForEvent<CommentEvent>(
         topicFor(imageId),
@@ -147,7 +162,7 @@ test.describe('Comment SSE authorization', () => {
       );
       const sse = await subscribe(page, imageId);
 
-      await api.content.deleteComment(commentId);
+      await api.content.deleteComment(imageId, commentId);
 
       const event = await sse.waitForEvent<CommentEvent>(
         topicFor(imageId),
@@ -171,7 +186,7 @@ test.describe('Comment SSE authorization', () => {
       await nonOwnerPage.goto('/explore');
 
       const denied = await nonOwnerPage.request.get(
-        `/api/image/${imageId}/comments`,
+        `/api/media/${imageId}/comments`,
       );
       expect(denied.status()).toBe(404);
 

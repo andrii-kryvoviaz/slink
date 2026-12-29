@@ -9,7 +9,7 @@ use Slink\Bookmark\Domain\Event\BookmarkWasCreated;
 use Slink\Bookmark\Domain\Event\BookmarkWasRemoved;
 use Slink\Bookmark\Domain\Repository\BookmarkRepositoryInterface;
 use Slink\Bookmark\Infrastructure\ReadModel\View\BookmarkView;
-use Slink\Image\Infrastructure\ReadModel\View\ImageView;
+use Slink\Resource\Infrastructure\ReadModel\View\ResourceView;
 use Slink\Shared\Infrastructure\Persistence\ReadModel\AbstractProjection;
 use Slink\User\Infrastructure\ReadModel\View\UserView;
 
@@ -23,13 +23,13 @@ final class BookmarkProjection extends AbstractProjection {
   public function handleBookmarkWasCreated(BookmarkWasCreated $event): void {
     /** @var UserView $user */
     $user = $this->em->getReference(UserView::class, $event->userId->toString());
-    /** @var ImageView $image */
-    $image = $this->em->getReference(ImageView::class, $event->imageId->toString());
+    /** @var ResourceView $resource */
+    $resource = $this->em->getReference(ResourceView::class, $event->resourceId->toString());
 
     $bookmark = new BookmarkView(
       $event->id->toString(),
       $user,
-      $image,
+      $resource,
       $event->createdAt,
     );
 

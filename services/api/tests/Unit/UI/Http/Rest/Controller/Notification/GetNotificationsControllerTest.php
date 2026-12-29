@@ -12,6 +12,7 @@ use Slink\Notification\Domain\Enum\NotificationType;
 use Slink\Shared\Application\Http\Collection;
 use Slink\Shared\Application\Query\QueryBusInterface;
 use Slink\User\Infrastructure\Auth\JwtUser;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Messenger\Envelope;
 use Symfony\Component\Messenger\Stamp\HandlerArgumentsStamp;
 use UI\Http\Rest\Controller\Notification\GetNotificationsController;
@@ -47,7 +48,7 @@ final class GetNotificationsControllerTest extends TestCase {
     $controller = new GetNotificationsController();
     $controller->setQueryBus($queryBus);
 
-    $controller($user);
+    $controller($user, new Request());
   }
 
   #[Test]
@@ -74,7 +75,7 @@ final class GetNotificationsControllerTest extends TestCase {
     $controller = new GetNotificationsController();
     $controller->setQueryBus($queryBus);
 
-    $controller($user, page: $page, limit: $limit);
+    $controller($user, new Request(), page: $page, limit: $limit);
   }
 
   /**
@@ -109,7 +110,7 @@ final class GetNotificationsControllerTest extends TestCase {
     $controller = new GetNotificationsController();
     $controller->setQueryBus($queryBus);
 
-    $controller($user, page: $page, limit: $limit);
+    $controller($user, new Request(), page: $page, limit: $limit);
   }
 
   #[Test]
@@ -137,7 +138,7 @@ final class GetNotificationsControllerTest extends TestCase {
     $controller = new GetNotificationsController();
     $controller->setQueryBus($queryBus);
 
-    $controller($user);
+    $controller($user, new Request());
   }
 
   #[Test]
@@ -161,6 +162,6 @@ final class GetNotificationsControllerTest extends TestCase {
     $controller = new GetNotificationsController();
     $controller->setQueryBus($queryBus);
 
-    $controller($user, type: NotificationType::COMMENT->value, unread: true);
+    $controller($user, new Request(), type: NotificationType::COMMENT->value, unread: true);
   }
 }

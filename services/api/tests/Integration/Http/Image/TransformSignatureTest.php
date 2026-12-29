@@ -6,6 +6,7 @@ namespace Tests\Integration\Http\Image;
 
 use Jcupitt\Vips\Image as VipsImage;
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\TestWith;
 use Slink\Shared\Domain\Service\UrlSignatureInterface;
 use Tests\Integration\Http\HttpTestCase;
 use Tests\Support\ImageFormatFixtures;
@@ -38,9 +39,7 @@ final class TransformSignatureTest extends HttpTestCase {
     $response = $this->client->getResponse();
     self::assertSame(200, $response->getStatusCode(), 'Image content request failed: ' . (string) $response->getContent());
 
-    $content = $response->getContent();
-
-    return $content === false ? '' : $content;
+    return $this->client->getInternalResponse()->getContent();
   }
 
   private function uploadSizedPng(string $token): string {
@@ -49,7 +48,7 @@ final class TransformSignatureTest extends HttpTestCase {
 
     $this->client->request(
       'POST',
-      '/api/upload',
+      '/api/media',
       [],
       ['image' => $file],
       ['HTTP_AUTHORIZATION' => 'Bearer ' . $token],
@@ -66,7 +65,7 @@ final class TransformSignatureTest extends HttpTestCase {
   }
 
   private function publishImageShareWithWidth(string $imageId, int $width): void {
-    $this->apiRequest('POST', \sprintf('/api/image/%s/share?width=%d', $imageId, $width), $this->token);
+    $this->apiRequest('POST', \sprintf('/api/media/%s/shares?width=%d', $imageId, $width), $this->token);
 
     $response = $this->client->getResponse();
     self::assertContains(
@@ -76,6 +75,17 @@ final class TransformSignatureTest extends HttpTestCase {
     );
 
     $this->publishShare($this->token, $this->extractId((string) $response->getContent()));
+  }
+
+  private function assertRefused(string $imageId, string $query, ?string $token): void {
+    foreach (['media', 'image'] as $prefix) {
+      foreach (['GET', 'HEAD'] as $method) {
+        $path = \sprintf('/api/%s/%s.png?%s', $prefix, $imageId, $query);
+
+        self::assertSame(404, $this->apiRequest($method, $path, $token), $method . ' ' . $path);
+        self::assertStringStartsNotWith('image/', (string) $this->client->getResponse()->headers->get('Content-Type'));
+      }
+    }
   }
 
   private function decodedWidth(string $bytes): int {
@@ -101,9 +111,7 @@ final class TransformSignatureTest extends HttpTestCase {
     $image = $this->uploadSizedPng($this->token);
     $this->publishImageShareWithWidth($image, self::TARGET_WIDTH);
 
-    $status = $this->apiRequest('GET', \sprintf('/api/image/%s.png?width=%d', $image, self::TARGET_WIDTH), $this->nonOwnerToken);
-
-    self::assertSame(404, $status, 'Non-owner unsigned transform was served.');
+    $this->assertRefused($image, \sprintf('width=%d', self::TARGET_WIDTH), $this->nonOwnerToken);
   }
 
   #[Test]
@@ -114,13 +122,12 @@ final class TransformSignatureTest extends HttpTestCase {
     $this->publishImageShareWithWidth($image, self::TARGET_WIDTH);
 
     $foreign = $this->signature()->sign($image, ['width' => self::SOURCE_SIZE]);
-    $status = $this->apiRequest(
-      'GET',
-      \sprintf('/api/image/%s.png?width=%d&s=%s', $image, self::TARGET_WIDTH, $foreign),
-      $this->nonOwnerToken,
-    );
+    $valid = $this->signature()->sign($image, ['width' => self::TARGET_WIDTH]);
 
-    self::assertSame(404, $status, 'Non-owner tampered transform was served.');
+    $this->assertRefused($image, \sprintf('width=%d&s=%s', self::TARGET_WIDTH, $foreign), $this->nonOwnerToken);
+    $this->assertRefused($image, \sprintf('width=%d&s=%s', self::SOURCE_SIZE, $valid), $this->nonOwnerToken);
+    $this->assertRefused($image, \sprintf('width=%d&filter=noir&s=%s', self::TARGET_WIDTH, $valid), $this->nonOwnerToken);
+    $this->assertRefused($image, \sprintf('width=%d&s=', self::TARGET_WIDTH), $this->nonOwnerToken);
   }
 
   #[Test]
@@ -130,14 +137,31 @@ final class TransformSignatureTest extends HttpTestCase {
     $image = $this->uploadSizedPng($this->token);
     $this->publishImageShareWithWidth($image, self::TARGET_WIDTH);
 
-    $path = \sprintf('/api/image/%s.png', $image);
+    $path = \sprintf('/api/media/%s.png', $image);
     $unsigned = \sprintf('%s?width=%d', $path, self::TARGET_WIDTH);
     $valid = $this->signature()->sign($image, ['width' => self::TARGET_WIDTH]);
     $served = $this->fetchContentWithToken(\sprintf('%s&s=%s', $unsigned, $valid), null);
 
     self::assertSame(self::TARGET_WIDTH, $this->decodedWidth($served), 'Guest signed share transform did not resize.');
     self::assertSame(404, $this->apiRequest('GET', $path), 'Guest request without parameters was served.');
-    self::assertSame(404, $this->apiRequest('GET', $unsigned), 'Guest unsigned transform was served.');
+    $this->assertRefused($image, \sprintf('width=%d', self::TARGET_WIDTH), null);
+  }
+
+  #[Test]
+  #[TestWith(['width=32'])]
+  #[TestWith(['height=32'])]
+  #[TestWith(['crop=true'])]
+  #[TestWith(['filter=noir'])]
+  #[TestWith(['width=0'])]
+  public function anUnsignedTransformNeverFallsBackToTheSharedOriginal(string $query): void {
+    $this->setAccessSettings(['requireAuthForMediaShares' => false]);
+    $this->bootActors();
+    $image = $this->uploadSizedPng($this->token);
+    $this->publishShare($this->token, $this->createImageShare($this->token, $image));
+
+    self::assertSame(200, $this->apiRequest('GET', \sprintf('/api/media/%s.png', $image), $this->nonOwnerToken));
+    $this->assertRefused($image, $query, $this->nonOwnerToken);
+    $this->assertRefused($image, $query, null);
   }
 
   #[Test]

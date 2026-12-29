@@ -21,7 +21,7 @@
   import Icon from '@iconify/svelte';
   import { fade } from 'svelte/transition';
 
-  import type { BookmarkItem, ImageListingItem } from '@slink/api/Response';
+  import type { MediaItem, ResourceItem } from '@slink/api/Response';
 
   import { features, supportedViewModes } from '@slink/lib/settings';
   import { use } from '@slink/lib/state';
@@ -34,10 +34,7 @@
 
   const { feed } = listings.bookmarks.open(data);
   const commands = use(Bookmarks);
-  const items = $derived(feed.items.map(({ image }) => image));
-  function media({ image }: BookmarkItem) {
-    if ('url' in image) return image;
-  }
+  const items = $derived(feed.items.map(({ resource }) => resource));
 
   function remove(id: string) {
     if (feed.has(id)) void commands.remove(id);
@@ -46,14 +43,14 @@
 
 <Title name="Bookmarks" />
 
-{#snippet savedBadge(image: ImageListingItem)}
+{#snippet savedBadge(image: MediaItem)}
   {@const savedAt = feed.get(image.id)?.createdAt.timestamp}
   {#if savedAt}
     <SavedDateBadge date={savedAt} variant="overlay" />
   {/if}
 {/snippet}
 
-{#snippet unavailableCard(image: Pick<ImageListingItem, 'id'>)}
+{#snippet unavailableCard(image: Pick<ResourceItem, 'id'>)}
   <Card class="break-inside-avoid p-8 text-center">
     <Icon icon="ph:image-broken" class="w-12 h-12 mx-auto text-ring mb-3" />
     <p class="text-foreground-muted text-sm">Image no longer available</p>
@@ -69,7 +66,7 @@
   </Card>
 {/snippet}
 
-<Feed.Viewer {feed} {media}>
+<Feed.Viewer {feed}>
   <main in:fade={{ duration: 500 }} class="min-h-full">
     <div class="flex flex-col px-4 py-6 sm:px-6 w-full">
       <PageHeader>

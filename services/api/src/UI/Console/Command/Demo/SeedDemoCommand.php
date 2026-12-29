@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace UI\Console\Command\Demo;
 
 use Slink\Settings\Domain\Provider\ConfigurationProviderInterface;
-use Slink\Image\Infrastructure\ReadModel\View\ImageView;
+use Slink\Media\Infrastructure\ReadModel\View\MediaView;
 use Slink\Shared\Domain\ValueObject\ID;
 use Slink\User\Infrastructure\ReadModel\View\UserView;
 use Symfony\Component\Console\Attribute\AsCommand;
@@ -24,7 +24,7 @@ final class SeedDemoCommand extends Command {
     private readonly ConfigurationProviderInterface $configurationProvider,
     private readonly DemoSession $session,
     private readonly DemoTagSeeder $tagSeeder,
-    private readonly DemoImageSeeder $imageSeeder,
+    private readonly DemoMediaSeeder $imageSeeder,
     private readonly DemoCollectionSeeder $collectionSeeder,
     private readonly DemoShareSeeder $shareSeeder,
     private readonly DemoSsoSeeder $ssoSeeder,
@@ -96,7 +96,7 @@ final class SeedDemoCommand extends Command {
   }
 
   /**
-   * @param array<string, ImageView> $images
+   * @param array<string, MediaView> $images
    * @return list<DemoSeedReport>
    */
   private function seedCommunity(UserView $demoUser, array $images): array {

@@ -23,10 +23,6 @@ final class NotificationStoreRepository extends AbstractViewBackedStore implemen
     parent::__construct($messageDispatcher);
   }
 
-  protected static function getAggregateRootClass(): string {
-    return Notification::class;
-  }
-
   protected function findRootView(ID $id): object {
     return $this->notificationRepository->oneById($id->toString());
   }

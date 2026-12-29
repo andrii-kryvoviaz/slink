@@ -4,22 +4,16 @@
   import CopyLinkButton from '@slink/feature/Image/CopyLinkButton/CopyLinkButton.svelte';
   import DownloadButton from '@slink/feature/Image/DownloadButton/DownloadButton.svelte';
 
+  import type { MediaItem } from '@slink/api/Response';
+
   import { account } from '@slink/lib/auth/account.svelte';
 
   interface Props {
-    image: {
-      id: string;
-      fileName: string;
-      url: string;
-      ownerId: string;
-    };
-    bookmark?: {
-      isBookmarked?: boolean;
-      count: number;
-    };
+    image: MediaItem;
+    showBookmark?: boolean;
   }
 
-  let { image, bookmark }: Props = $props();
+  let { image, showBookmark = true }: Props = $props();
 </script>
 
 <div
@@ -27,29 +21,19 @@
 >
   <StopPropagation>
     <DownloadButton
-      imageUrl={image.url}
-      fileName={image.fileName}
+      imageUrl={image.media.url}
+      fileName={image.media.fileName}
       size="sm"
       variant="overlay"
     />
   </StopPropagation>
-  {#if account.is(image.ownerId)}
+  {#if account.is(image.owner.id)}
     <StopPropagation>
-      <CopyLinkButton
-        image={{ id: image.id, fileName: image.fileName }}
-        variant="overlay"
-      />
+      <CopyLinkButton {image} variant="overlay" />
     </StopPropagation>
-  {:else if bookmark}
+  {:else if showBookmark}
     <StopPropagation>
-      <BookmarkButton
-        imageId={image.id}
-        imageOwnerId={image.ownerId}
-        isBookmarked={bookmark.isBookmarked}
-        bookmarkCount={bookmark.count}
-        size="sm"
-        variant="overlay"
-      />
+      <BookmarkButton {image} size="sm" variant="overlay" />
     </StopPropagation>
   {/if}
 </div>

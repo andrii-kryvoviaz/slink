@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Integration\Http\External;
 
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\TestWith;
 use Ramsey\Uuid\Uuid;
 use Tests\Integration\Http\HttpTestCase;
 
@@ -16,12 +17,12 @@ final class ExternalUploadResponseTest extends HttpTestCase {
   /**
    * @return array<string, mixed>
    */
-  private function externalUpload(string $apiKey): array {
+  private function externalUpload(string $apiKey, string $field = 'image', string $method = 'POST'): array {
     $this->client->request(
-      'POST',
+      $method,
       '/api/external/upload',
       [],
-      ['image' => $this->sampleImage()],
+      [$field => $this->sampleImage()],
       ['HTTP_AUTHORIZATION' => 'Bearer ' . $apiKey],
     );
 
@@ -46,6 +47,31 @@ final class ExternalUploadResponseTest extends HttpTestCase {
   }
 
   #[Test]
+  #[TestWith(['file', 'POST'])]
+  #[TestWith(['file', 'PUT'])]
+  #[TestWith(['image', 'POST'])]
+  #[TestWith(['image', 'PUT'])]
+  public function theResponseIsTheSameForEitherField(string $field, string $method): void {
+    $payload = $this->externalUpload($this->bootOwnerApiKey(), $field, $method);
+
+    self::assertSame(['url', 'thumbnailUrl', 'id'], \array_keys($payload));
+  }
+
+  #[Test]
+  public function anUploadWithoutAFileNamesTheFileField(): void {
+    $this->client->request(
+      'POST',
+      '/api/external/upload',
+      [],
+      [],
+      ['HTTP_AUTHORIZATION' => 'Bearer ' . $this->bootOwnerApiKey()],
+    );
+
+    self::assertSame(422, $this->client->getResponse()->getStatusCode());
+    self::assertSame(['file'], $this->violatedProperties());
+  }
+
+  #[Test]
   public function urlsResolveToShortCodesWhenShorteningIsEnabled(): void {
     $apiKey = $this->bootOwnerApiKey();
 
@@ -67,9 +93,9 @@ final class ExternalUploadResponseTest extends HttpTestCase {
 
     self::assertIsString($payload['url']);
     self::assertIsString($payload['thumbnailUrl']);
-    self::assertMatchesRegularExpression('#^image/[^/?]+\.png$#', $payload['url']);
+    self::assertMatchesRegularExpression('#^media/[^/?]+\.png$#', $payload['url']);
     self::assertMatchesRegularExpression(
-      '#^image/[^/?]+\.png\?width=300&height=300&crop=1&s=[0-9a-f]{64}$#',
+      '#^media/[^/?]+\.png\?width=300&height=300&crop=1&s=[0-9a-f]{64}$#',
       $payload['thumbnailUrl'],
     );
     self::assertStringStartsWith($payload['url'] . '?', $payload['thumbnailUrl']);

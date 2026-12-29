@@ -9,32 +9,40 @@ type ShareRerouteRule = {
   probe: (url: URL, match: RegExpMatchArray) => string;
 };
 
+const file: ShareRerouteRule = {
+  match: /^\/(?:image|media)\/[0-9a-fA-F-]+\.[a-z0-9]+$/,
+  probe: (url) => `${url.origin}/api${url.pathname}${url.search}`,
+};
+
 export class ShareReroute {
   private static readonly rules: Map<string, ShareRerouteRule> = new Map([
-    [
-      'image',
-      {
-        match: /^\/image\/[0-9a-fA-F-]+\.[a-z0-9]+$/,
-        probe: (url: URL) => `${url.origin}/api${url.pathname}${url.search}`,
-      },
-    ],
+    ['image', file],
+    ['media', file],
     [
       'collection',
       {
         match: /^\/collection\/([^/]+)$/,
         probe: (url: URL, m: RegExpMatchArray) =>
-          `${url.origin}/api/collection/${m[1]}`,
+          `${url.origin}/api/collections/${m[1]}`,
       },
     ],
   ]);
 
-  public static handle: Reroute = async ({ url, fetch }) => {
-    const segment = url.pathname.split('/', 2)[1];
-    if (!segment) {
+  public static covers(pathname: string): boolean {
+    return ShareReroute.rule(pathname) !== undefined;
+  }
+
+  private static rule(pathname: string): ShareRerouteRule | undefined {
+    const [, segment, rest] = pathname.split('/', 3);
+    if (rest === undefined) {
       return;
     }
 
-    const rule = ShareReroute.rules.get(segment);
+    return ShareReroute.rules.get(segment);
+  }
+
+  public static handle: Reroute = async ({ url, fetch }) => {
+    const rule = ShareReroute.rule(url.pathname);
     if (!rule) {
       return;
     }
@@ -45,10 +53,12 @@ export class ShareReroute {
     }
 
     try {
-      const probe = await fetch(rule.probe(url, match));
+      const target = rule.probe(url, match);
+      const probe = await fetch(target, { method: 'HEAD' });
 
       if (probe.status === 423) {
-        const { shareId } = locked.parse(await probe.json());
+        const refusal = await fetch(target);
+        const { shareId } = locked.parse(await refusal.json());
         if (!shareId) {
           return shareRoutes.unavailable;
         }

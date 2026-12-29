@@ -8,7 +8,13 @@ type Options<S extends z.ZodType = z.ZodType> = RequestOptions & {
   invalid?: string;
 };
 
+export type Page = {
+  limit: number;
+  next?: string;
+};
+
 const raw = z.unknown();
+const origin = '/api';
 
 function request(client: Client, method: string) {
   function send<S extends z.ZodType>(
@@ -46,5 +52,17 @@ export abstract class AbstractResource {
     this.put = request(client, 'PUT');
     this.delete = request(client, 'DELETE');
     this.patch = request(client, 'PATCH');
+  }
+
+  protected page<S extends z.ZodType>(
+    path: string,
+    { next, ...query }: Page & Record<string, unknown>,
+    response: S,
+  ) {
+    if (!next) return this.get(path, { response, query });
+    const [following, search] = next.slice(origin.length).split('?');
+    const params = new URLSearchParams(search);
+    params.set('limit', String(query.limit));
+    return this.get(`${following}?${params}`, { response });
   }
 }

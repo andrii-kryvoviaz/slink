@@ -3,6 +3,7 @@ import type { Page, Response } from '@playwright/test';
 import { expect, test } from '../fixtures/auth.fixture';
 import { type Account, unique } from '../helpers/accounts';
 import type { ApiClient } from '../helpers/api';
+import { topic } from '../helpers/explore';
 import { provisionUser } from '../helpers/provisioning';
 import { ExplorePage } from '../pages/ExplorePage';
 import { NotificationsPage } from '../pages/NotificationsPage';
@@ -39,15 +40,13 @@ async function seedOwnedNonPublicImage(
 
 async function pauseUpdates(page: Page) {
   await page.route(
-    (url) =>
-      url.pathname === '/sse' &&
-      url.searchParams.get('topic') === 'public-feed',
+    (url) => url.pathname === '/sse' && url.searchParams.get('topic') === topic,
     (route) => route.fulfill({ status: 204 }),
   );
 }
 
-function isPublicImageRequest(response: Response, imageId: string): boolean {
-  return new URL(response.url()).pathname.endsWith(`/image/${imageId}/public`);
+function isMediaRequest(response: Response, imageId: string): boolean {
+  return new URL(response.url()).pathname === `/api/media/${imageId}`;
 }
 
 function collectPageErrors(page: Page): string[] {
@@ -126,7 +125,7 @@ test.describe('Notifications open post', () => {
     await provisionUser(visitor);
   });
 
-  test("falls back to explore when the owner's non-public image is opened from a notification", async ({
+  test("opens the owner's non-public image from a notification", async ({
     signIn,
   }) => {
     const { owner, imageId } = nonPublic;
@@ -134,13 +133,14 @@ test.describe('Notifications open post', () => {
     const page = await signIn(owner);
     const errors = collectPageErrors(page);
     const fetched = page.waitForResponse((response) =>
-      isPublicImageRequest(response, imageId),
+      isMediaRequest(response, imageId),
     );
 
     await openFromBookmarkNotification(page);
 
-    expect((await fetched).status()).toBe(404);
-    await expectCleanExploreFallback(page, errors);
+    expect((await fetched).status()).toBe(200);
+    await expectViewerShows(page, imageId);
+    expect(errors).toEqual([]);
   });
 
   test('opens a public image outside the first explore page', async ({
@@ -192,7 +192,7 @@ test.describe('Notifications open post', () => {
       const page = await signIn(visitor);
       const errors = collectPageErrors(page);
       const fetched = page.waitForResponse((response) =>
-        isPublicImageRequest(response, imageId),
+        isMediaRequest(response, imageId),
       );
 
       await page.goto(`/explore?post=${imageId}&comment=abc`);
@@ -202,12 +202,44 @@ test.describe('Notifications open post', () => {
     });
   }
 
+  test('says that an image shared only through a collection is unavailable', async ({
+    signIn,
+  }) => {
+    const owner = await provisionUser(unique('notif-sharer'));
+    const reader = unique('notif-commenter');
+    const readerApi = await provisionUser(reader);
+    const imageId = await owner.content.uploadImage({ isPublic: false });
+    const collectionId = await owner.content.createCollection({
+      name: `Shared ${Date.now()}`,
+    });
+    await owner.content.addImageToCollection(collectionId, imageId);
+    await owner.shares.publishCollectionShare(collectionId);
+    const commentId = await readerApi.content.createComment(imageId, 'Nice');
+    await owner.content.createReply(imageId, commentId, 'Thank you');
+
+    const page = await signIn(reader);
+    const errors = collectPageErrors(page);
+    const notificationsPage = new NotificationsPage(page);
+    await notificationsPage.goto();
+    await notificationsPage
+      .openPostButton(notificationsPage.entryByText('replied to your comment'))
+      .click();
+
+    const notice = page.getByRole('alert');
+    await expect(notice).toHaveText('Image unavailable');
+    await expectCleanExploreFallback(page, errors);
+    await expect(notice).toBeVisible();
+
+    await page.getByRole('button', { name: 'Dismiss' }).click();
+    await expect(notice).toBeHidden();
+  });
+
   async function failedPost(page: Page) {
     const { imageId } = offFirstPage;
     await pauseUpdates(page);
     const url = `/explore?post=${imageId}&comment=abc`;
     await page.route(
-      `/api/image/${imageId}/public`,
+      `/api/media/${imageId}`,
       (route) => route.fulfill({ status: 503, json: {} }),
       { times: 1 },
     );

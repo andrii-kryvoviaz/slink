@@ -68,13 +68,13 @@ final class UserStoreUpgradeTest extends HttpTestCase {
     $this->assertRoleRowMigrationPending();
     [$status, $output] = $this->bootResult();
     self::assertSame(0, $status, $output);
+    $this->keepSessions();
     $this->assertRoleRowMigrationExecuted();
     $this->userEntityManager()->clear();
   }
 
   protected function tearDown(): void {
     StubOAuthAdapter::reset();
-    $this->restorePreviousReleaseBackup();
     $this->removeLegacyStore();
 
     parent::tearDown();
@@ -192,10 +192,10 @@ final class UserStoreUpgradeTest extends HttpTestCase {
     self::assertContains(
       $this->apiRequest(
         'PATCH',
-        '/api/collection',
+        \sprintf('/api/collections/%s', $collectionId),
         $memberToken,
         ['CONTENT_TYPE' => 'application/json'],
-        \json_encode(['id' => $collectionId, 'name' => 'renamed after upgrade', 'description' => ''], JSON_THROW_ON_ERROR),
+        \json_encode(['name' => 'renamed after upgrade', 'description' => ''], JSON_THROW_ON_ERROR),
       ),
       [200, 204],
     );

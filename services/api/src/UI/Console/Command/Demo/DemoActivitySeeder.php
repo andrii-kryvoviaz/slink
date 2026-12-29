@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace UI\Console\Command\Demo;
 
-use Slink\Image\Infrastructure\ReadModel\View\ImageView;
+use Slink\Media\Infrastructure\ReadModel\View\MediaView;
 use Slink\User\Infrastructure\ReadModel\View\UserView;
 use Symfony\Component\Clock\Clock;
 
@@ -23,8 +23,8 @@ final class DemoActivitySeeder {
 
   /**
    * @param array<string, UserView> $accounts
-   * @param array<string, ImageView> $images
-   * @param array<string, ImageView> $accountImages
+   * @param array<string, MediaView> $images
+   * @param array<string, MediaView> $accountImages
    * @return list<DemoSeedReport>
    */
   public function seed(UserView $demoUser, array $accounts, array $images, array $accountImages): array {

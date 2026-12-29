@@ -2,10 +2,12 @@
   import { expiryDecision } from '@slink/feature/Share/Attributes/expiryDecision';
   import * as HoverCard from '@slink/ui/components/hover-card';
 
+  import type { Moment } from '@slink/api/Response/Common/Fields';
+
   import { expiresCell } from '../SharesDataTable.theme';
 
   interface Props {
-    expiresAt: string | null;
+    expiresAt: Moment | null;
     isExpired: boolean;
   }
 

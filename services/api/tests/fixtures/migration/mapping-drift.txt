@@ -1,0 +1,59 @@
+CREATE TABLE message_queue (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, body CLOB NOT NULL, headers CLOB NOT NULL, queue_name VARCHAR(190) NOT NULL, created_at DATETIME NOT NULL, available_at DATETIME NOT NULL, delivered_at DATETIME DEFAULT NULL)
+CREATE INDEX IDX_805B8088FB7336F0E3BD61CE16BA31DBBF396750 ON message_queue (queue_name, available_at, delivered_at, id)
+CREATE TEMPORARY TABLE __temp__user AS SELECT uuid, email, username, password, created_at, updated_at, display_name, status, version, token_version FROM user
+DROP TABLE user
+CREATE TABLE user (uuid CHAR(36) NOT NULL, email VARCHAR DEFAULT NULL, username VARCHAR DEFAULT NULL, password VARCHAR NOT NULL, created_at DATETIME NOT NULL, updated_at DATETIME DEFAULT NULL, display_name VARCHAR DEFAULT NULL, status VARCHAR(255) DEFAULT 'active' NOT NULL, version INTEGER DEFAULT 1 NOT NULL, token_version INTEGER DEFAULT 0 NOT NULL, PRIMARY KEY (uuid))
+INSERT INTO user (uuid, email, username, password, created_at, updated_at, display_name, status, version, token_version) SELECT uuid, email, username, password, created_at, updated_at, display_name, status, version, token_version FROM __temp__user
+DROP TABLE __temp__user
+CREATE INDEX idx_user_created_at ON user (created_at)
+CREATE INDEX idx_user_status ON user (status)
+CREATE INDEX idx_user_display_name ON user (display_name)
+CREATE INDEX idx_user_username ON user (username)
+CREATE INDEX idx_user_email ON user (email)
+CREATE UNIQUE INDEX UNIQ_8D93D649F85E0677 ON user (username)
+CREATE UNIQUE INDEX UNIQ_8D93D649E7927C74 ON user (email)
+CREATE TEMPORARY TABLE __temp__user_to_role AS SELECT user_id, role FROM user_to_role
+DROP TABLE user_to_role
+CREATE TABLE user_to_role (user_id CHAR(36) NOT NULL, role VARCHAR NOT NULL, PRIMARY KEY (user_id, role), CONSTRAINT FK_E88A85AFA76ED395 FOREIGN KEY (user_id) REFERENCES user (uuid) ON UPDATE NO ACTION ON DELETE NO ACTION NOT DEFERRABLE INITIALLY IMMEDIATE, CONSTRAINT FK_E88A85AF57698A6A FOREIGN KEY (role) REFERENCES user_role (role) ON UPDATE NO ACTION ON DELETE NO ACTION NOT DEFERRABLE INITIALLY IMMEDIATE)
+INSERT INTO user_to_role (user_id, role) SELECT user_id, role FROM __temp__user_to_role
+DROP TABLE __temp__user_to_role
+CREATE INDEX IDX_E88A85AF57698A6A ON user_to_role (role)
+CREATE INDEX IDX_E88A85AFA76ED395 ON user_to_role (user_id)
+CREATE TEMPORARY TABLE __temp__oauth_provider AS SELECT id, name, slug, type, client_id, client_secret, discovery_url, scopes, enabled, sort_order, registration_policy, approval_policy, version FROM oauth_provider
+DROP TABLE oauth_provider
+CREATE TABLE oauth_provider (id VARCHAR(36) NOT NULL, name VARCHAR(100) NOT NULL, slug VARCHAR(50) NOT NULL, type VARCHAR(50) NOT NULL, client_id CLOB NOT NULL, client_secret CLOB NOT NULL, discovery_url VARCHAR(500) NOT NULL, scopes VARCHAR(255) NOT NULL, enabled BOOLEAN NOT NULL, sort_order DOUBLE PRECISION NOT NULL, registration_policy VARCHAR(20) DEFAULT 'inherit' NOT NULL, approval_policy VARCHAR(20) DEFAULT 'inherit' NOT NULL, version INTEGER DEFAULT 1 NOT NULL, PRIMARY KEY (id))
+INSERT INTO oauth_provider (id, name, slug, type, client_id, client_secret, discovery_url, scopes, enabled, sort_order, registration_policy, approval_policy, version) SELECT id, name, slug, type, client_id, client_secret, discovery_url, scopes, enabled, sort_order, registration_policy, approval_policy, version FROM __temp__oauth_provider
+DROP TABLE __temp__oauth_provider
+CREATE UNIQUE INDEX uniq_oauth_provider_slug ON oauth_provider (slug)
+CREATE TEMPORARY TABLE __temp__api_key AS SELECT key_id, user_id, key_hash, name, created_at, expires_at, last_used_at FROM api_key
+DROP TABLE api_key
+CREATE TABLE api_key (key_id VARCHAR(36) NOT NULL, user_id CHAR(36) NOT NULL, key_hash VARCHAR(255) NOT NULL, name VARCHAR(100) NOT NULL, created_at DATETIME NOT NULL, expires_at DATETIME DEFAULT NULL, last_used_at DATETIME DEFAULT NULL, PRIMARY KEY (key_id))
+INSERT INTO api_key (key_id, user_id, key_hash, name, created_at, expires_at, last_used_at) SELECT key_id, user_id, key_hash, name, created_at, expires_at, last_used_at FROM __temp__api_key
+DROP TABLE __temp__api_key
+CREATE INDEX idx_api_key_created_at ON api_key (created_at)
+CREATE INDEX idx_api_key_user ON api_key (user_id)
+CREATE INDEX idx_api_key_hash ON api_key (key_hash)
+CREATE TEMPORARY TABLE __temp__refresh_token AS SELECT token, user_uuid, expires_at FROM refresh_token
+DROP TABLE refresh_token
+CREATE TABLE refresh_token (token VARCHAR(255) NOT NULL, user_uuid CHAR(36) NOT NULL, expires_at DATETIME NOT NULL, PRIMARY KEY (token))
+INSERT INTO refresh_token (token, user_uuid, expires_at) SELECT token, user_uuid, expires_at FROM __temp__refresh_token
+DROP TABLE __temp__refresh_token
+CREATE TEMPORARY TABLE __temp__short_url AS SELECT uuid, share_id, short_code FROM short_url
+DROP TABLE short_url
+CREATE TABLE short_url (uuid CHAR(36) NOT NULL, share_id CHAR(36) NOT NULL, short_code VARCHAR(32) NOT NULL, PRIMARY KEY (uuid), CONSTRAINT FK_833605312AE63FDB FOREIGN KEY (share_id) REFERENCES share (uuid) ON UPDATE NO ACTION ON DELETE CASCADE NOT DEFERRABLE INITIALLY IMMEDIATE)
+INSERT INTO short_url (uuid, share_id, short_code) SELECT uuid, share_id, short_code FROM __temp__short_url
+DROP TABLE __temp__short_url
+CREATE UNIQUE INDEX UNIQ_833605312AE63FDB ON short_url (share_id)
+CREATE UNIQUE INDEX unique_short_code ON short_url (short_code)
+CREATE TEMPORARY TABLE __temp__messenger_messages AS SELECT id, body, headers, queue_name, created_at, available_at, delivered_at FROM messenger_messages
+DROP TABLE messenger_messages
+CREATE TABLE messenger_messages (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, body CLOB NOT NULL, headers CLOB NOT NULL, queue_name VARCHAR(190) NOT NULL, created_at DATETIME NOT NULL, available_at DATETIME NOT NULL, delivered_at DATETIME DEFAULT NULL)
+INSERT INTO messenger_messages (id, body, headers, queue_name, created_at, available_at, delivered_at) SELECT id, body, headers, queue_name, created_at, available_at, delivered_at FROM __temp__messenger_messages
+DROP TABLE __temp__messenger_messages
+CREATE INDEX IDX_75EA56E0FB7336F0E3BD61CE16BA31DBBF396750 ON messenger_messages (queue_name, available_at, delivered_at, id)
+CREATE TEMPORARY TABLE __temp__feed AS SELECT uuid, type, name, root_id FROM feed
+DROP TABLE feed
+CREATE TABLE feed (uuid CHAR(36) NOT NULL, type VARCHAR(16) NOT NULL, name VARCHAR(105) DEFAULT NULL, root_id CHAR(36) DEFAULT NULL, PRIMARY KEY (uuid), CONSTRAINT FK_FEED_ROOT FOREIGN KEY (root_id) REFERENCES feed (uuid) ON UPDATE NO ACTION ON DELETE CASCADE NOT DEFERRABLE INITIALLY IMMEDIATE)
+INSERT INTO feed (uuid, type, name, root_id) SELECT uuid, type, name, root_id FROM __temp__feed
+DROP TABLE __temp__feed
+CREATE INDEX IDX_234044AB79066886 ON feed (root_id)

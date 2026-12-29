@@ -11,8 +11,18 @@ use Slink\Comment\Application\Command\CreateComment\CreateCommentHandler;
 use Slink\Comment\Domain\Comment;
 use Slink\Comment\Domain\Repository\CommentStoreRepositoryInterface;
 use Slink\Comment\Domain\ValueObject\CommentContent;
+use Slink\Media\Domain\Media;
+use Slink\Resource\Application\Guard\Capability;
+use Slink\Resource\Domain\Enum\ResourceType;
+use Slink\Resource\Domain\Repository\ResourceRepositoryInterface;
+use Slink\Resource\Domain\Resource;
+use Slink\Resource\Domain\Service\ResourceAdapterInterface;
+use Slink\Resource\Infrastructure\ReadModel\View\ResourceView;
+use Slink\Resource\Infrastructure\Service\ResourceAdapterLocator;
+use Slink\Shared\Domain\Exception\NotFoundException;
 use Slink\Shared\Domain\ValueObject\ID;
-use Slink\Shared\Infrastructure\Exception\NotFoundException;
+use Slink\Shared\Domain\ValueObject\Date\DateTime;
+use Symfony\Component\DependencyInjection\ServiceLocator;
 use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 
 final class CreateCommentHandlerTest extends TestCase {
@@ -37,7 +47,26 @@ final class CreateCommentHandlerTest extends TestCase {
     return new CreateCommentHandler(
       $commentStore,
       $this->createAccess($granted),
+      $this->capability(),
     );
+  }
+
+  private function capability(): Capability {
+    $resource = $this->createStub(ResourceView::class);
+    $resource->method('getType')->willReturn(ResourceType::Image);
+    $resource->method('toResource')->willReturn(Resource::create(ID::generate(), ResourceType::Image, null, DateTime::now()));
+
+    $resources = $this->createStub(ResourceRepositoryInterface::class);
+    $resources->method('findById')->willReturn($resource);
+
+    $adapter = $this->createStub(ResourceAdapterInterface::class);
+    $adapter->method('resourceClass')->willReturn(Media::class);
+
+    $locator = new ResourceAdapterLocator(new ServiceLocator([
+      ResourceType::Image->value => static fn (): ResourceAdapterInterface => $adapter,
+    ]));
+
+    return new Capability($resources, $locator);
   }
 
   #[Test]
@@ -86,7 +115,7 @@ final class CreateCommentHandlerTest extends TestCase {
     $commentStore->expects($this->once())
       ->method('store')
       ->with($this->callback(function (Comment $comment) use ($imageId) {
-        return $comment->getImageId()->toString() === $imageId;
+        return $comment->getResourceId()->toString() === $imageId;
       }));
 
     $handler = $this->createHandler($commentStore);

@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace Tests\Integration\Http\Bookmark;
 
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\Integration\Http\HttpTestCase;
 
+#[Group('sc-1222')]
 final class BookmarkCountTest extends HttpTestCase {
   private string $adminToken = '';
   private string $ownerToken = '';
@@ -41,11 +43,11 @@ final class BookmarkCountTest extends HttpTestCase {
   }
 
   private function bookmark(string $token, string $imageId): void {
-    self::assertSame(201, $this->apiRequest('POST', \sprintf('/api/image/%s/bookmark', $imageId), $token));
+    self::assertSame(201, $this->apiRequest('POST', \sprintf('/api/media/%s/bookmark', $imageId), $token));
   }
 
   private function unbookmark(string $token, string $imageId): void {
-    self::assertContains($this->apiRequest('DELETE', \sprintf('/api/image/%s/bookmark', $imageId), $token), [200, 204]);
+    self::assertContains($this->apiRequest('DELETE', \sprintf('/api/media/%s/bookmark', $imageId), $token), [200, 204]);
   }
 
   /**
@@ -67,7 +69,7 @@ final class BookmarkCountTest extends HttpTestCase {
 
     foreach ($rows as $row) {
       self::assertIsArray($row);
-      $image = $row['item'] ?? $row['image'] ?? $row;
+      $image = $row['item'] ?? $row['resource'] ?? $row;
       self::assertIsArray($image);
       self::assertArrayHasKey('bookmarkCount', $image);
       $counts[(string) $image['id']] = $image['bookmarkCount'];
@@ -117,7 +119,7 @@ final class BookmarkCountTest extends HttpTestCase {
 
   #[Test]
   public function theImageListCarriesEachImagesOwnCount(): void {
-    $rows = $this->read('/api/images', $this->thirdReaderToken)['data'];
+    $rows = $this->read('/api/feeds/explore/items', $this->thirdReaderToken)['data'];
 
     self::assertEquals($this->expectedCounts(2, 1, 0), $this->countsById($rows, ...$this->ids()));
   }
@@ -126,18 +128,18 @@ final class BookmarkCountTest extends HttpTestCase {
   public function theImageListCarriesTheCountsForAnUnauthenticatedViewer(): void {
     $this->setAccessSettings(['allowUnauthenticatedAccess' => true]);
 
-    $rows = $this->read('/api/images', null)['data'];
+    $rows = $this->read('/api/feeds/explore/items', null)['data'];
 
     self::assertEquals($this->expectedCounts(2, 1, 0), $this->countsById($rows, ...$this->ids()));
   }
 
   #[Test]
   public function theImageListMarksOnlyTheViewersOwnBookmarks(): void {
-    $rows = $this->read('/api/images', $this->secondReaderToken)['data'];
+    $rows = $this->read('/api/feeds/explore/items', $this->secondReaderToken)['data'];
     $marked = [];
 
     foreach ($rows as $row) {
-      $marked[$row['id']] = $row['isBookmarked'];
+      $marked[$row['resource']['id']] = $row['resource']['isBookmarked'];
     }
 
     self::assertTrue($marked[$this->popularImageId]);
@@ -147,23 +149,14 @@ final class BookmarkCountTest extends HttpTestCase {
 
   #[Test]
   public function thePublicDetailCarriesTheCount(): void {
-    self::assertSame(2, $this->detailCount(\sprintf('/api/image/%s/public', $this->popularImageId), $this->ownerToken));
-    self::assertSame(0, $this->detailCount(\sprintf('/api/image/%s/public', $this->lonelyImageId), $this->ownerToken));
+    self::assertSame(2, $this->detailCount(\sprintf('/api/media/%s', $this->popularImageId), $this->thirdReaderToken));
+    self::assertSame(0, $this->detailCount(\sprintf('/api/media/%s', $this->lonelyImageId), $this->thirdReaderToken));
   }
 
   #[Test]
   public function theOwnerDetailCarriesTheCount(): void {
-    self::assertSame(2, $this->detailCount(\sprintf('/api/image/%s/detail', $this->popularImageId), $this->ownerToken));
-    self::assertSame(0, $this->detailCount(\sprintf('/api/image/%s/detail', $this->lonelyImageId), $this->ownerToken));
-  }
-
-  #[Test]
-  public function theListByIdCarriesEachImagesOwnCount(): void {
-    $query = \http_build_query(['uuid' => $this->ids()]);
-
-    $rows = $this->read('/api/images/by-id?' . $query, $this->ownerToken)['data'];
-
-    self::assertEquals($this->expectedCounts(2, 1, 0), $this->countsById($rows, ...$this->ids()));
+    self::assertSame(2, $this->detailCount(\sprintf('/api/media/%s', $this->popularImageId), $this->ownerToken));
+    self::assertSame(0, $this->detailCount(\sprintf('/api/media/%s', $this->lonelyImageId), $this->ownerToken));
   }
 
   #[Test]
@@ -179,7 +172,7 @@ final class BookmarkCountTest extends HttpTestCase {
   #[Test]
   public function theCollectionItemsCarryEachImagesOwnCountForTheOwnerAndAnUnauthenticatedViewer(): void {
     $this->setAccessSettings(['allowUnauthenticatedAccess' => true]);
-    $path = \sprintf('/api/collection/%s/items', $this->publishedCollectionHolding());
+    $path = \sprintf('/api/feeds/%s/items', $this->publishedCollectionHolding());
 
     $ownerRows = $this->read($path, $this->ownerToken)['data'];
     $anonymousRows = $this->read($path, null)['data'];
@@ -192,7 +185,7 @@ final class BookmarkCountTest extends HttpTestCase {
   public function aRemovedBookmarkNoLongerCounts(): void {
     $this->unbookmark($this->firstReaderToken, $this->popularImageId);
 
-    $rows = $this->read('/api/images', $this->thirdReaderToken)['data'];
+    $rows = $this->read('/api/feeds/explore/items', $this->thirdReaderToken)['data'];
 
     self::assertEquals($this->expectedCounts(1, 1, 0), $this->countsById($rows, ...$this->ids()));
   }
@@ -201,9 +194,9 @@ final class BookmarkCountTest extends HttpTestCase {
   public function aPurgedUsersBookmarksNoLongerCount(): void {
     self::assertSame(204, $this->apiRequest('DELETE', '/api/user/' . $this->firstReaderId, $this->adminToken));
 
-    $rows = $this->read('/api/images', $this->thirdReaderToken)['data'];
+    $rows = $this->read('/api/feeds/explore/items', $this->thirdReaderToken)['data'];
 
     self::assertEquals($this->expectedCounts(1, 0, 0), $this->countsById($rows, ...$this->ids()));
-    self::assertSame(1, $this->detailCount(\sprintf('/api/image/%s/public', $this->popularImageId), $this->ownerToken));
+    self::assertSame(1, $this->detailCount(\sprintf('/api/media/%s', $this->popularImageId), $this->ownerToken));
   }
 }

@@ -3,6 +3,7 @@ export { default as AutoRedirectSettings } from './AutoRedirectSettings/AutoRedi
 export { default as CacheSettings } from './CacheSettings/CacheSettings.svelte';
 export { default as CustomizationSettings } from './CustomizationSettings/CustomizationSettings.svelte';
 export { default as ImageSettings } from './ImageSettings/ImageSettings.svelte';
+export { default as MediaSettings } from './MediaSettings/MediaSettings.svelte';
 export { default as OAuthProviderDeleteConfirmation } from './OAuthSettings/OAuthProviderDeleteConfirmation.svelte';
 export { default as OAuthProviderForm } from './OAuthSettings/OAuthProviderForm.svelte';
 export * from './OAuthSettings/OAuthProviderFormState.svelte';

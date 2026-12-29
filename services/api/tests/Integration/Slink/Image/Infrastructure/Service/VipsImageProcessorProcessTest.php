@@ -7,10 +7,10 @@ namespace Tests\Integration\Slink\Image\Infrastructure\Service;
 use Jcupitt\Vips\Image as VipsImage;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
-use Slink\Image\Domain\Enum\ImageFormat;
 use Slink\Image\Domain\ValueObject\Operation\Cover;
 use Slink\Image\Domain\ValueObject\Operation\Fit;
 use Slink\Image\Infrastructure\Service\VipsImageProcessor;
+use Slink\Media\Domain\Format\ImageFormat;
 use Slink\Shared\Domain\FileSystem\FileSource;
 use Slink\Shared\Domain\FileSystem\FileStream;
 use Tests\Support\WiresVipsProcessor;
@@ -47,7 +47,7 @@ final class VipsImageProcessorProcessTest extends TestCase {
     $resource = \fopen($path, 'rb');
     self::assertIsResource($resource);
 
-    return FileSource::fromStream(new FileStream($resource));
+    return FileSource::fromStream(new FileStream($resource, (int) \filesize($path)));
   }
 
   private function pathSource(string $path): FileSource {
@@ -181,7 +181,7 @@ final class VipsImageProcessorProcessTest extends TestCase {
     $cases = [
       ['format' => ImageFormat::JPEG, 'loader' => 'jpegload_buffer'],
       ['format' => ImageFormat::PNG, 'loader' => 'pngload_buffer'],
-      ['format' => ImageFormat::WEBP, 'loader' => 'webpload_buffer'],
+      ['format' => ImageFormat::WebP, 'loader' => 'webpload_buffer'],
       ['format' => ImageFormat::AVIF, 'loader' => 'heifload_buffer'],
       ['format' => ImageFormat::GIF, 'loader' => 'gifload_buffer'],
     ];

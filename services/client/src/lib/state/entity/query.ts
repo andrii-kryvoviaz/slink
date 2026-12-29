@@ -78,6 +78,13 @@ export class Query<T extends object> {
     }
   }
 
+  seed(rows: readonly (T & { id: string })[]) {
+    const read = this.read(true);
+    this.track(rows.map(({ id }) => id));
+    for (const row of rows) this.store.accept(row.id, row, read.at);
+    read.close();
+  }
+
   private track(ids: readonly string[]) {
     const next = new Set(ids);
     this.store.retain([...next].filter((id) => !this.ids.has(id)));

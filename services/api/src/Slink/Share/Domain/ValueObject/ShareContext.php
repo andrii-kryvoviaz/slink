@@ -9,22 +9,13 @@ use Slink\Shared\Domain\ValueObject\ID;
 
 final readonly class ShareContext extends AbstractValueObject {
   public function __construct(
-    private ShareableReference $shareable,
     private ?string $shortCode = null,
     private ?ID $shortUrlId = null,
   ) {
   }
 
-  public static function for(ShareableReference $shareable): self {
-    return new self($shareable);
-  }
-
   public function withShortUrl(ID $shortUrlId, string $shortCode): self {
-    return new self($this->shareable, $shortCode, $shortUrlId);
-  }
-
-  public function getShareable(): ShareableReference {
-    return $this->shareable;
+    return new self($shortCode, $shortUrlId);
   }
 
   public function hasShortUrl(): bool {
@@ -52,9 +43,8 @@ final readonly class ShareContext extends AbstractValueObject {
   /**
    * @param array<string, mixed> $payload
    */
-  public static function fromPayload(array $payload, ?ShareableReference $shareable = null): self {
+  public static function fromPayload(array $payload): self {
     return new self(
-      $shareable ?? ShareableReference::fromPayload($payload['shareable'] ?? []),
       $payload['shortCode'] ?? null,
       isset($payload['shortUrlId']) ? ID::fromString($payload['shortUrlId']) : null,
     );

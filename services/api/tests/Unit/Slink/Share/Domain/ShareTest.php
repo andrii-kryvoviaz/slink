@@ -7,8 +7,9 @@ namespace Tests\Unit\Slink\Share\Domain;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+use Slink\Resource\Domain\Enum\ResourceType;
+use Slink\Resource\Infrastructure\ReadModel\View\ResourceView;
 use Slink\Share\Domain\Event\SharePasswordWasSet;
-use Slink\Share\Domain\Enum\ShareableType;
 use Slink\Share\Domain\Event\ShareExpirationWasSet;
 use Slink\Share\Domain\Event\ShareWasPublished;
 use Slink\Share\Domain\Event\ShareWasRevoked;
@@ -19,7 +20,6 @@ use Slink\Share\Domain\Exception\InvalidShareExpirationException;
 use Slink\Share\Domain\Share;
 use Slink\Share\Domain\ValueObject\AccessControl;
 use Slink\Share\Domain\ValueObject\HashedSharePassword;
-use Slink\Share\Domain\ValueObject\ShareableReference;
 use Slink\Share\Domain\ValueObject\ShareContext;
 use Slink\Share\Domain\ValueObject\TargetPath;
 use Slink\Share\Infrastructure\ReadModel\View\ShareView;
@@ -330,7 +330,7 @@ final class ShareTest extends TestCase {
       ->withPassword(HashedSharePassword::fromHash('stored-hash'));
     $view = new ShareView(
       $shareId->toString(),
-      ShareableReference::forCollection($shareableId),
+      $this->resourceOf($shareableId, ResourceType::Collection),
       '/collection/shared',
       $createdAt,
       $accessControl,
@@ -339,8 +339,8 @@ final class ShareTest extends TestCase {
     $share = Share::fromView($view, new ShortUrlView($shortUrlId->toString(), $view, 'ABCD1234'));
 
     $this->assertTrue($shareId->equals($share->aggregateRootId()));
-    $this->assertSame($shareableId->toString(), $share->getShareableId());
-    $this->assertSame(ShareableType::Collection, $share->getShareable()->getShareableType());
+    $this->assertTrue($shareableId->equals($share->getResourceId()));
+    $this->assertSame(ResourceType::Collection, $share->getResourceType());
     $this->assertSame('/collection/shared', $share->getTargetPath()->toString());
     $this->assertTrue($createdAt->equals($share->getCreatedAt()));
     $this->assertSame($accessControl->toPayload(), $share->getAccessControl()->toPayload());
@@ -359,7 +359,6 @@ final class ShareTest extends TestCase {
     $this->assertFalse($share->getContext()->hasShortUrl());
     $this->assertNull($share->getContext()->getShortCode());
     $this->assertNull($share->getContext()->getShortUrlId());
-    $this->assertSame($view->getShareableId(), $share->getContext()->getShareable()->getShareableId());
   }
 
   #[Test]
@@ -492,14 +491,14 @@ final class ShareTest extends TestCase {
   }
 
   private function createShare(): Share {
-    $shareable = ShareableReference::forImage(ID::generate());
-
     return Share::create(
       ID::generate(),
-      $shareable,
+      ID::generate(),
+      ResourceType::Image,
       TargetPath::fromString('/image/test.jpg'),
       DateTime::now(),
-      ShareContext::for($shareable),
+      new ShareContext(),
+      false,
     );
   }
 
@@ -513,11 +512,19 @@ final class ShareTest extends TestCase {
   private function createShareView(?AccessControl $accessControl = null): ShareView {
     return new ShareView(
       ID::generate()->toString(),
-      ShareableReference::forImage(ID::generate()),
+      $this->resourceOf(ID::generate(), ResourceType::Image),
       '/image/test.jpg',
       DateTime::fromString('2021-02-03T04:05:06+00:00'),
       $accessControl,
     );
+  }
+
+  private function resourceOf(ID $id, ResourceType $type): ResourceView {
+    $resource = $this->createStub(ResourceView::class);
+    $resource->method('getUuid')->willReturn($id->toString());
+    $resource->method('getType')->willReturn($type);
+
+    return $resource;
   }
 
   private function hydrateShare(?AccessControl $accessControl = null, ?string $shortCode = null): Share {

@@ -4,35 +4,55 @@ declare(strict_types=1);
 
 namespace Slink\Collection\Application\Query\GetCollection;
 
-use Slink\Collection\Domain\Enum\CollectionAccess;
-use Slink\Collection\Domain\Exception\CollectionAccessDeniedException;
-use Slink\Collection\Domain\Repository\CollectionItemRepositoryInterface;
 use Slink\Collection\Domain\Repository\CollectionRepositoryInterface;
+use Slink\Feed\Domain\ValueObject\Audience;
+use Slink\Representation\Shape\Processor;
+use Slink\Resource\Domain\Enum\ResourceAccess;
+use Slink\Share\Domain\Service\OwnerShareInfoResolverInterface;
 use Slink\Shared\Application\Http\Item;
 use Slink\Shared\Application\Query\QueryHandlerInterface;
+use Slink\Shared\Domain\ValueObject\ID;
 use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
+use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
 
 final readonly class GetCollectionHandler implements QueryHandlerInterface {
   public function __construct(
     private CollectionRepositoryInterface $collectionRepository,
-    private CollectionItemRepositoryInterface $collectionItemRepository,
+    private Processor $processor,
+    private OwnerShareInfoResolverInterface $ownerShareInfoResolver,
     private AuthorizationCheckerInterface $access,
+    private NormalizerInterface $normalizer,
   ) {
   }
 
-  public function __invoke(GetCollectionQuery $query, string $userId): ?Item {
+  public function __invoke(GetCollectionQuery $query, Audience $audience): ?Item {
     $collection = $this->collectionRepository->findById($query->getId());
 
     if ($collection === null) {
       return null;
     }
 
-    if (!$this->access->isGranted(CollectionAccess::Edit, $collection)) {
-      throw new CollectionAccessDeniedException();
+    if (!$this->access->isGranted(ResourceAccess::View, $collection->resource())) {
+      return null;
     }
 
-    $itemCount = $this->collectionItemRepository->countByCollectionId($query->getId());
+    $id = $collection->getUuid();
+    $shape = $this->processor->resources([$id], $audience)[$id] ?? null;
 
-    return Item::fromEntity($collection, ['itemCount' => $itemCount]);
+    if ($shape === null) {
+      return null;
+    }
+
+    $sharing = $this->ownerShareInfoResolver->resolve(
+      $id,
+      ID::fromUnknown($collection->getUserId()),
+      $audience->viewerId,
+    );
+
+    if ($sharing !== null) {
+      $shape['sharing'] = $this->normalizer->normalize($sharing->toPayload());
+    }
+
+    return Item::fromPayload('Collection', $shape);
   }
 }

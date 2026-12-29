@@ -31,7 +31,7 @@ final class SmbStorageTest extends TestCase {
       ->with('slink/images/abc.jpg')
       ->willThrowException(new \Icewind\SMB\Exception\NotFoundException());
 
-    $this->assertNull($this->storage->store(Area::Images)->read(Key::parse('abc.jpg')));
+    $this->assertNull($this->storage->store(Area::Files)->read(Key::parse('abc.jpg')));
   }
 
   #[Test]

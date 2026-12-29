@@ -14,10 +14,10 @@ use Slink\Shared\Domain\Archive\ArchiveFile;
 use Slink\Shared\Domain\Archive\ArchiveFormat;
 use Slink\Shared\Domain\Archive\ArchivePackageInterface;
 use Slink\Shared\Domain\Archive\ArchivePackerInterface;
+use Slink\Shared\Domain\Exception\NotFoundException;
 use Slink\Shared\Domain\FileSystem\FileStream;
 use Slink\Shared\Domain\FileSystem\Storage\StorageInterface;
 use Slink\Shared\Domain\FileSystem\Storage\StoreInterface;
-use Slink\Shared\Infrastructure\Exception\NotFoundException;
 
 final class CollectionArchiveWriterTest extends TestCase {
   #[Test]
@@ -43,11 +43,7 @@ final class CollectionArchiveWriterTest extends TestCase {
   #[Test]
   public function itFeedsEachPreparedFileToThePackageAndFinishesIt(): void {
     $images = $this->createStub(StoreInterface::class);
-    $images->method('stream')->willReturnCallback(static function (): FileStream {
-      $stream = fopen('php://memory', 'wb+');
-      self::assertIsResource($stream);
-      return new FileStream($stream);
-    });
+    $images->method('stream')->willReturnCallback(static fn (): FileStream => FileStream::fromString(''));
 
     $file = new ArchiveFile('1-image.jpg', 14);
     $package = $this->createMock(ArchivePackageInterface::class);
@@ -93,7 +89,7 @@ final class CollectionArchiveWriterTest extends TestCase {
 
   private function storage(StoreInterface $images): StorageInterface {
     $storage = $this->createStub(StorageInterface::class);
-    $storage->method('images')->willReturn($images);
+    $storage->method('files')->willReturn($images);
 
     return $storage;
   }

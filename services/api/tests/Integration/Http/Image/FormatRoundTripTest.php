@@ -7,7 +7,8 @@ namespace Tests\Integration\Http\Image;
 use Jcupitt\Vips\Image as VipsImage;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
-use Slink\Image\Domain\Repository\ImageRepositoryInterface;
+use PHPUnit\Framework\Attributes\TestWith;
+use Slink\Media\Domain\Repository\MediaRepositoryInterface;
 use Slink\Image\Domain\Service\ImageFileTransformerInterface;
 use Slink\Shared\Domain\Service\UrlSignatureInterface;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
@@ -97,7 +98,7 @@ final class FormatRoundTripTest extends HttpTestCase {
 
     $this->client->request(
       'POST',
-      '/api/upload',
+      '/api/media',
       $parameters,
       ['image' => $file],
       ['HTTP_AUTHORIZATION' => 'Bearer ' . $token],
@@ -122,7 +123,7 @@ final class FormatRoundTripTest extends HttpTestCase {
    * @return array<string, mixed>
    */
   private function imageDetail(string $token, string $imageId): array {
-    $status = $this->apiRequest('GET', \sprintf('/api/image/%s/detail', $imageId), $token);
+    $status = $this->apiRequest('GET', \sprintf('/api/media/%s', $imageId), $token);
     self::assertSame(
       200,
       $status,
@@ -132,7 +133,7 @@ final class FormatRoundTripTest extends HttpTestCase {
     /** @var array{data?: array<string, mixed>} $payload */
     $payload = \json_decode((string) $this->client->getResponse()->getContent(), true, 512, JSON_THROW_ON_ERROR);
 
-    return $payload['data'] ?? [];
+    return $payload['data'] ?? $payload;
   }
 
   private function publishedResizeShare(string $imageId, int $width): string {
@@ -144,7 +145,7 @@ final class FormatRoundTripTest extends HttpTestCase {
   }
 
   private function createImageShareWithWidth(string $token, string $imageId, int $width): string {
-    $this->apiRequest('POST', \sprintf('/api/image/%s/share?width=%d', $imageId, $width), $token);
+    $this->apiRequest('POST', \sprintf('/api/media/%s/shares?width=%d', $imageId, $width), $token);
 
     $response = $this->client->getResponse();
     self::assertContains(
@@ -157,7 +158,7 @@ final class FormatRoundTripTest extends HttpTestCase {
   }
 
   private function createImageShareWithWidthAndFormat(string $token, string $imageId, int $width, string $format): string {
-    $this->apiRequest('POST', \sprintf('/api/image/%s/share?width=%d&format=%s', $imageId, $width, $format), $token);
+    $this->apiRequest('POST', \sprintf('/api/media/%s/shares?width=%d&format=%s', $imageId, $width, $format), $token);
 
     $response = $this->client->getResponse();
     self::assertContains(
@@ -178,12 +179,11 @@ final class FormatRoundTripTest extends HttpTestCase {
     $this->client->request('GET', $path, [], [], ['HTTP_AUTHORIZATION' => 'Bearer ' . $this->nonOwnerToken]);
 
     $response = $this->client->getResponse();
-    $content = $response->getContent();
 
     return [
       $response->getStatusCode(),
       (string) $response->headers->get('Content-Type'),
-      $content === false ? '' : $content,
+      $this->client->getInternalResponse()->getContent(),
     ];
   }
 
@@ -194,12 +194,11 @@ final class FormatRoundTripTest extends HttpTestCase {
     $this->client->request('GET', $path, [], [], ['HTTP_AUTHORIZATION' => 'Bearer ' . $this->ownerToken]);
 
     $response = $this->client->getResponse();
-    $content = $response->getContent();
 
     return [
       $response->getStatusCode(),
       (string) $response->headers->get('Content-Type'),
-      $content === false ? '' : $content,
+      $this->client->getInternalResponse()->getContent(),
     ];
   }
 
@@ -234,15 +233,15 @@ final class FormatRoundTripTest extends HttpTestCase {
     $imageId = $this->uploadOrSkip($this->ownerToken, $format, false);
     $detail = $this->imageDetail($this->ownerToken, $imageId);
 
-    self::assertSame('image/jpeg', $detail['mimeType'] ?? null, \sprintf('%s was not converted to jpeg.', $format));
-    self::assertIsString($detail['fileName'] ?? null);
-    self::assertStringEndsWith('.jpg', (string) $detail['fileName']);
+    self::assertSame('image/jpeg', $detail['media']['mimeType'] ?? null, \sprintf('%s was not converted to jpeg.', $format));
+    self::assertIsString($detail['media']['fileName'] ?? null);
+    self::assertStringEndsWith('.jpg', (string) $detail['media']['fileName']);
 
     $this->client->request('GET', \sprintf('/api/image/%s.jpg', $imageId), [], [], ['HTTP_AUTHORIZATION' => 'Bearer ' . $this->ownerToken]);
     $response = $this->client->getResponse();
     self::assertSame(200, $response->getStatusCode(), (string) $response->getContent());
 
-    $served = $this->decode((string) $response->getContent());
+    $served = $this->decode($this->client->getInternalResponse()->getContent());
     self::assertSame('jpegload_buffer', $served->get('vips-loader'), \sprintf('Served %s bytes are not jpeg.', $format));
   }
 
@@ -256,7 +255,7 @@ final class FormatRoundTripTest extends HttpTestCase {
 
     self::assertSame(
       self::formatMimeType($format),
-      $detail['mimeType'] ?? null,
+      $detail['media']['mimeType'] ?? null,
       \sprintf('%s was stored with an unexpected mime type.', $format),
     );
   }
@@ -342,7 +341,7 @@ final class FormatRoundTripTest extends HttpTestCase {
     $imageId = $this->extractId((string) $this->client->getResponse()->getContent());
     $extension = self::formatExtension($format);
 
-    $this->client->request('GET', \sprintf('/api/image/public/%s.%s', $imageId, $extension));
+    $this->client->request('GET', \sprintf('/api/media/public/%s.%s', $imageId, $extension));
     $response = $this->client->getResponse();
 
     self::assertSame(200, $response->getStatusCode(), \sprintf('Pass-through serve of %s failed: %s', $format, (string) $response->getContent()));
@@ -351,7 +350,7 @@ final class FormatRoundTripTest extends HttpTestCase {
     $acceptable = $format === 'ico' ? ['image/x-icon', 'image/vnd.microsoft.icon'] : [self::formatMimeType($format)];
     self::assertContains($contentType, $acceptable, \sprintf('Unexpected content type for %s.', $format));
 
-    $body = (string) $response->getContent();
+    $body = $this->client->getInternalResponse()->getContent();
 
     if ($format === 'svg') {
       self::assertStringContainsString('<svg', $body, 'Served SVG is no longer valid markup.');
@@ -688,7 +687,7 @@ final class FormatRoundTripTest extends HttpTestCase {
     [$status] = $this->tryUpload($this->ownerToken, 'webp', false, $bytes);
 
     self::assertSame(Response::HTTP_BAD_REQUEST, $status);
-    self::assertSame(200, $this->apiRequest('GET', '/api/images/history', $this->ownerToken));
+    self::assertSame(200, $this->apiRequest('GET', '/api/media', $this->ownerToken));
     self::assertSame([], $this->responsePayload()['data']);
   }
 
@@ -703,8 +702,8 @@ final class FormatRoundTripTest extends HttpTestCase {
   }
 
   private function storedHash(string $imageId): ?string {
-    /** @var ImageRepositoryInterface $images */
-    $images = static::getContainer()->get(ImageRepositoryInterface::class);
+    /** @var MediaRepositoryInterface $images */
+    $images = static::getContainer()->get(MediaRepositoryInterface::class);
 
     return $images->oneById($imageId)->getMetadata()?->getSha1Hash();
   }
@@ -725,7 +724,7 @@ final class FormatRoundTripTest extends HttpTestCase {
 
     self::assertSame(Response::HTTP_BAD_REQUEST, $status, $body);
     self::assertStringContainsString($imageId, $body);
-    self::assertSame(200, $this->apiRequest('GET', '/api/images/history', $this->ownerToken));
+    self::assertSame(200, $this->apiRequest('GET', '/api/media', $this->ownerToken));
     self::assertCount(1, (array) $this->responsePayload()['data']);
   }
 
@@ -774,14 +773,17 @@ final class FormatRoundTripTest extends HttpTestCase {
   }
 
   #[Test]
-  public function itRemovesMetadataFromAFormatThatIsAlwaysConverted(): void {
+  #[TestWith(['tiff'])]
+  #[TestWith(['heic'])]
+  public function itRemovesMetadataFromAFormatThatIsAlwaysConverted(string $format): void {
     $this->ownerToken = $this->actor('owner');
     $this->saveStripping(true);
 
-    $bytes = $this->taggedImageBytes('tiff');
+    $bytes = $this->taggedImageBytes($format);
     self::assertContains('xmp', $this->metadataTraces($bytes));
+    self::assertContains('copyright', $this->metadataTraces($bytes));
 
-    $imageId = $this->uploadOrSkip($this->ownerToken, 'tiff', false, $bytes);
+    $imageId = $this->uploadOrSkip($this->ownerToken, $format, false, $bytes);
     [$status, , $body] = $this->fetchAsOwner(\sprintf('/api/image/%s.jpg', $imageId));
 
     self::assertSame(200, $status, $body);

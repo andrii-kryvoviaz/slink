@@ -8,5 +8,5 @@ runs:
 
     - shell: bash
       run: |
-        docker run --rm slink-test:${{ github.sha }} \
+        docker run --rm -e APP_DEBUG=0 slink-test:${{ github.sha }} \
           php /services/api/vendor/bin/phpunit --configuration /services/api/phpunit.xml --no-coverage

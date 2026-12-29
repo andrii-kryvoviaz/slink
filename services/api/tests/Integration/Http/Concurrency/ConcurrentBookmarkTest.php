@@ -27,7 +27,7 @@ final class ConcurrentBookmarkTest extends ConcurrentRequestTestCase {
   }
 
   private function bookmarkPath(string $imageId): string {
-    return \sprintf('/api/image/%s/bookmark', $imageId);
+    return \sprintf('/api/media/%s/bookmark', $imageId);
   }
 
   private function bookmarkFromAnotherKernel(string $imageId, string $token): int {
@@ -35,14 +35,14 @@ final class ConcurrentBookmarkTest extends ConcurrentRequestTestCase {
   }
 
   private function editFromAnotherKernel(string $imageId): int {
-    return $this->requestFromAnotherKernel('PATCH', '/api/image/' . $imageId, $this->ownerToken, [
+    return $this->requestFromAnotherKernel('PATCH', '/api/media/' . $imageId, $this->ownerToken, [
       'isPublic' => true,
       'description' => 'winner caption',
     ])['status'];
   }
 
   private function bookmarkCountOf(string $imageId): int {
-    self::assertSame(200, $this->apiRequest('GET', '/api/image/' . $imageId . '/public', $this->ownerToken));
+    self::assertSame(200, $this->apiRequest('GET', '/api/media/' . $imageId, $this->ownerToken));
 
     /** @var array{data?: array{bookmarkCount?: int}, bookmarkCount?: int} $payload */
     $payload = $this->responsePayload();
@@ -64,7 +64,7 @@ final class ConcurrentBookmarkTest extends ConcurrentRequestTestCase {
     self::assertSame(201, $this->apiRequest('POST', $this->bookmarkPath($imageId), $this->readerTokens[0]));
 
     self::assertSame(\array_fill(0, self::READERS - 1, 201), $overlapping);
-    self::assertSame(self::READERS, $this->countRowsByColumn('bookmark', 'image_id', $imageId));
+    self::assertSame(self::READERS, $this->countRowsByColumn('bookmark', 'resource_id', $imageId));
     self::assertSame(self::READERS, $this->bookmarkCountOf($imageId));
   }
 
@@ -81,7 +81,7 @@ final class ConcurrentBookmarkTest extends ConcurrentRequestTestCase {
 
     self::assertContains($edit, [200, 204]);
     self::assertSame('winner caption', $this->imageColumn($imageId, 'description'));
-    self::assertSame(1, $this->countRowsByColumn('bookmark', 'image_id', $imageId));
+    self::assertSame(1, $this->countRowsByColumn('bookmark', 'resource_id', $imageId));
   }
 
   #[Test]
@@ -93,13 +93,13 @@ final class ConcurrentBookmarkTest extends ConcurrentRequestTestCase {
       $bookmark = $this->bookmarkFromAnotherKernel($imageId, $this->readerTokens[0]);
     });
 
-    self::assertContains($this->sendJson('PATCH', '/api/image/' . $imageId, $this->ownerToken, [
+    self::assertContains($this->sendJson('PATCH', '/api/media/' . $imageId, $this->ownerToken, [
       'isPublic' => true,
       'description' => 'owner caption',
     ]), [200, 204]);
 
     self::assertSame(201, $bookmark);
     self::assertSame('owner caption', $this->imageColumn($imageId, 'description'));
-    self::assertSame(1, $this->countRowsByColumn('bookmark', 'image_id', $imageId));
+    self::assertSame(1, $this->countRowsByColumn('bookmark', 'resource_id', $imageId));
   }
 }

@@ -90,7 +90,7 @@ test('deleting from the first page of two refills one image with one request', a
     timeout: 15000,
   });
 
-  const reads = captureListingRequests(page, '/api/images/history');
+  const reads = captureListingRequests(page, '/api/media');
   const [deleted] = order;
   await historyPage.deleteSingle(deleted);
 

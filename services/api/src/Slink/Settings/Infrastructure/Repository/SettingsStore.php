@@ -22,10 +22,6 @@ final class SettingsStore extends AbstractViewBackedStore implements SettingStor
     parent::__construct($messageDispatcher);
   }
 
-  protected static function getAggregateRootClass(): string {
-    return Settings::class;
-  }
-
   protected function findRootView(ID $id): object {
     return (object) $this->databaseProvider->all();
   }
@@ -37,6 +33,7 @@ final class SettingsStore extends AbstractViewBackedStore implements SettingStor
       $this->category($rows, 'storage'),
       $this->category($rows, 'user'),
       $this->category($rows, 'image'),
+      $this->category($rows, 'media'),
       $this->category($rows, 'access'),
       $this->category($rows, 'share'),
       $this->category($rows, 'customization'),

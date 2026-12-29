@@ -6,6 +6,7 @@ export const metadata = z.object({
   total: z.number(),
   nextCursor: z.string().optional(),
   prevCursor: z.string().optional(),
+  next: z.string().optional(),
 });
 
 const cursor = metadata.partial({ page: true });

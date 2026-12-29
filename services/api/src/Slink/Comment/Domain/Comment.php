@@ -17,7 +17,7 @@ use Slink\Shared\Domain\ValueObject\Date\DateTime;
 use Slink\Shared\Domain\ValueObject\ID;
 
 final class Comment extends AbstractAggregateRoot {
-  private ID $imageId;
+  private ID $resourceId;
   private ID $userId;
   private ?ID $referencedCommentId = null;
   private CommentContent $content;
@@ -27,12 +27,12 @@ final class Comment extends AbstractAggregateRoot {
 
   public static function create(
     ID $id,
-    ID $imageId,
+    ID $resourceId,
     ID $userId,
     ?Comment $referenced,
     CommentContent $content,
   ): self {
-    if ($referenced !== null && !$referenced->belongsTo($imageId)) {
+    if ($referenced !== null && !$referenced->belongsTo($resourceId)) {
       throw new InvalidReferenceException();
     }
 
@@ -41,7 +41,7 @@ final class Comment extends AbstractAggregateRoot {
 
     $comment->recordThat(new CommentWasCreated(
       $id,
-      $imageId,
+      $resourceId,
       $userId,
       $referenced?->aggregateRootId(),
       $content,
@@ -53,7 +53,7 @@ final class Comment extends AbstractAggregateRoot {
 
   public static function fromView(CommentView $view): self {
     $comment = new self(ID::fromString($view->getId()));
-    $comment->imageId = ID::fromString($view->getImageId());
+    $comment->resourceId = ID::fromString($view->getResourceId());
     $comment->userId = ID::fromString($view->getAuthorId());
     $comment->referencedCommentId = ID::fromUnknown($view->getReferencedComment()?->getId());
     $comment->content = CommentContent::fromStored($view->getContent());
@@ -92,7 +92,7 @@ final class Comment extends AbstractAggregateRoot {
   }
 
   public function applyCommentWasCreated(CommentWasCreated $event): void {
-    $this->imageId = $event->imageId;
+    $this->resourceId = $event->resourceId;
     $this->userId = $event->userId;
     $this->referencedCommentId = $event->referencedCommentId;
     $this->content = $event->content;
@@ -108,8 +108,8 @@ final class Comment extends AbstractAggregateRoot {
     $this->deletedAt = $event->deletedAt;
   }
 
-  public function getImageId(): ID {
-    return $this->imageId;
+  public function getResourceId(): ID {
+    return $this->resourceId;
   }
 
   public function getUserId(): ID {
@@ -144,7 +144,7 @@ final class Comment extends AbstractAggregateRoot {
     return $this->userId->equals($userId);
   }
 
-  public function belongsTo(ID $imageId): bool {
-    return $this->imageId->equals($imageId);
+  public function belongsTo(ID $resourceId): bool {
+    return $this->resourceId->equals($resourceId);
   }
 }

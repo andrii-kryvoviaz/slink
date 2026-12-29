@@ -7,7 +7,7 @@ import { MediaFeedPage, openers } from '@e2e/pages/MediaFeedPage';
 import type { Page, Route } from '@playwright/test';
 
 const limits = { page: 2, images: 5, size: 24 } as const;
-const timing = { settle: 1000 } as const;
+const timing = { settle: 1000, next: 10000 } as const;
 
 async function seed(api: ApiClient, label: string, count: number) {
   const name = `${label} ${Date.now()}`;
@@ -23,7 +23,7 @@ async function seed(api: ApiClient, label: string, count: number) {
 
 async function hold(page: Page, id: string) {
   const held = Promise.withResolvers<Route>();
-  const path = `/api/collection/${id}/items`;
+  const path = `/api/feeds/${id}/items`;
   await page.route(
     (url) => url.pathname === path && url.searchParams.has('cursor'),
     held.resolve,
@@ -77,7 +77,7 @@ async function orphan(page: Page, id: string) {
   await page.goto('/collections');
   await expect(page.locator('html')).toHaveAttribute('data-ready', '');
   await page.route((url) => url.pathname === `${path}/__data.json`, strip);
-  const details = (url: URL) => url.pathname === `/api${path}`;
+  const details = (url: URL) => url.pathname === `/api/collections/${id}`;
   const fail = (route: Route) =>
     route.fulfill({ status: 500, json: { message: 'Unavailable' } });
   await page.route(details, fail);
@@ -99,13 +99,15 @@ test.describe('Collection paginated loading', () => {
     const renamed = `${name} renamed`;
     const description = `Description ${Date.now()}`;
     const pending = Promise.withResolvers<Route>();
+    let held = false;
     await page.route(
-      (url) => url.pathname === '/api/collection',
+      (url) => url.pathname === `/api/collections/${id}`,
       (route) => {
-        if (route.request().method() === 'PATCH') pending.resolve(route);
-        else void route.continue();
+        if (route.request().method() !== 'PATCH' || held)
+          return route.fallback();
+        held = true;
+        pending.resolve(route);
       },
-      { times: 1 },
     );
     await page.goto(`/collection/${id}`);
     await page.getByRole('button', { name, exact: true }).click();
@@ -219,7 +221,7 @@ test.describe('Collection paginated loading', () => {
       await page.route(
         (url) =>
           url.pathname === `${path}/__data.json` ||
-          url.pathname === `/api${path}`,
+          url.pathname === `/api/collections/${id}`,
         pending.resolve,
         { times: 1 },
       );
@@ -262,10 +264,11 @@ test.describe('Collection paginated loading', () => {
     page,
   }) => {
     const { id, name } = await seed(api, 'Removed', limits.page + 1);
-    await page.route('**/api/collection', async (route) => {
+    await page.route(`**/api/collections/${id}`, async (route) => {
+      if (route.request().method() !== 'PATCH') return route.fallback();
       const response = await route.fetch();
       expect(response.ok()).toBe(true);
-      await api.content.deleteCollection(id, { deleteImages: false });
+      await api.content.deleteCollection(id, { deleteMedia: false });
       await route.fulfill({
         response,
         headers: { ...response.headers(), 'x-auth-refreshed': '1' },
@@ -301,11 +304,18 @@ test.describe('Collection paginated loading', () => {
       const total = (n: number) =>
         page.getByText(`${n} items`, { exact: true });
       await expect(total(images.length)).toBeVisible();
-      const path = `/api/collection/${id}/items`;
+      const path = `/api/feeds/${id}/items`;
       const pending = Promise.withResolvers<Route>();
-      await page.route((url) => url.pathname === path, pending.resolve, {
-        times: 1,
-      });
+      let held = false;
+      await page.route(
+        (url) => url.pathname === path,
+        (route) => {
+          if (route.request().method() !== 'GET' || held)
+            return route.fallback();
+          held = true;
+          pending.resolve(route);
+        },
+      );
       let expected = images.length;
       if (change === 'page size') {
         await page.getByLabel('View preferences', { exact: true }).click();
@@ -352,7 +362,7 @@ test.describe('Collection paginated loading', () => {
       );
       await page.setViewportSize({ width: 1280, height: 1200 });
       await page.clock.install();
-      const path = `/api/collection/${id}/items`;
+      const path = `/api/feeds/${id}/items`;
       const requests = captureListingRequests(page, path);
       await page.route(
         (url) => url.pathname === path && url.searchParams.has('cursor'),
@@ -409,7 +419,7 @@ test.describe('Collection paginated loading', () => {
       const media = new MediaFeedPage(page);
       await page.route(
         (url) =>
-          url.pathname === `/api/collection/${id}/items` &&
+          url.pathname === `/api/feeds/${id}/items` &&
           url.searchParams.has('cursor'),
         pending.resolve,
         { times: 1 },
@@ -471,7 +481,7 @@ test.describe('Collection paginated loading', () => {
     const { id } = await seed(api, 'Masked', 1);
     const { open } = await orphan(page, id);
     await page.route(
-      (url) => url.pathname === `/api/collection/${id}/items`,
+      (url) => url.pathname === `/api/feeds/${id}/items`,
       (route) =>
         route.fulfill({
           status: 404,
@@ -491,7 +501,7 @@ test.describe('Collection paginated loading', () => {
     page,
   }) => {
     const { id, images } = await seed(api, 'Viewer', limits.page + 1);
-    const path = `/api/collection/${id}/items`;
+    const path = `/api/feeds/${id}/items`;
     const requests = captureListingRequests(page, path);
     await page.route(
       (url) => url.pathname === path && url.searchParams.has('cursor'),
@@ -539,6 +549,59 @@ test.describe('Collection paginated loading', () => {
     }
   });
 
+  test(
+    'lists the newest added first and follows the next link of the last page',
+    { tag: '@sc-1223' },
+    async ({ api, page }) => {
+      const id = await api.content.createCollection({
+        name: `Ordered ${Date.now()}`,
+      });
+      const uploaded: string[] = [];
+      for (let index = 0; index < limits.images; index++) {
+        uploaded.push(await api.content.uploadImage({ isPublic: false }));
+      }
+      const added = [2, 0, 4, 1, 3].map((index) => uploaded[index]);
+      for (const image of added) {
+        await api.content.addImageToCollection(id, image);
+      }
+      const newest = added.toReversed();
+      const shows = async (count: number) => {
+        await expect(openers(page)).toHaveCount(count);
+        for (const image of newest.slice(0, count)) {
+          await expect(page.locator(`main img[src*="${image}"]`)).toHaveCount(
+            1,
+          );
+        }
+      };
+      const path = `/api/feeds/${id}/items`;
+      await page.route(
+        (url) => url.pathname === path && url.searchParams.has('cursor'),
+        async (route) => {
+          const response = await route.fetch();
+          const body: { meta: { next: string } } = await response.json();
+          body.meta.next = `${body.meta.next}&trace=followed`;
+          await route.fulfill({ response, json: body });
+        },
+        { times: 1 },
+      );
+
+      await page.goto(`/collection/${id}`);
+      await shows(limits.page);
+      const more = page.getByRole('button', { name: 'Load More', exact: true });
+      await more.click();
+      await shows(limits.page * 2);
+
+      const following = page.waitForRequest(
+        (request) => new URL(request.url()).pathname === path,
+        { timeout: timing.next },
+      );
+      await more.click();
+      const { searchParams } = new URL((await following).url());
+      expect(searchParams.get('trace')).toBe('followed');
+      await shows(limits.images);
+    },
+  );
+
   test('appends more items via the Load More button', async ({ api, page }) => {
     const { id: collectionId, images } = await seed(
       api,
@@ -549,7 +612,7 @@ test.describe('Collection paginated loading', () => {
     const main = await initial(
       page,
       `/collection/${collectionId}`,
-      `/api/collection/${collectionId}/items`,
+      `/api/feeds/${collectionId}/items`,
     );
     const total = `${images.length} items`;
     expect(main).toContain(total);

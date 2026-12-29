@@ -40,7 +40,7 @@ export class Comments {
   );
   private readonly update = mutation(
     ({ id, content }: { id: string; content: string }) =>
-      ApiClient.comment.updateComment(id, content),
+      ApiClient.comment.updateComment(this.imageId, id, content),
   ).pipe(
     key(({ id }) => id),
     success((_value, { id, content }) => {
@@ -49,7 +49,7 @@ export class Comments {
     failure(report),
   );
   private readonly deletion = mutation((id: string) =>
-    ApiClient.comment.deleteComment(id),
+    ApiClient.comment.deleteComment(this.imageId, id),
   ).pipe(
     key((id) => id),
     ignore(),
@@ -215,7 +215,7 @@ export class Comments {
   }
 
   private listen() {
-    return subscribe(`comments/image/${this.imageId}`, change, (data) =>
+    return subscribe(`comments/resource/${this.imageId}`, change, (data) =>
       this.receive(data),
     );
   }

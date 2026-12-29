@@ -1,9 +1,6 @@
 <script lang="ts">
-  import {
-    ImagePlaceholder,
-    ViewCountBadge,
-    VisibilityBadge,
-  } from '@slink/feature/Image';
+  import { ViewCountBadge, VisibilityBadge } from '@slink/feature/Image';
+  import { Tile } from '@slink/feature/Resource';
   import { SelectableCard } from '@slink/ui/components/card';
   import { SelectionCheckbox } from '@slink/ui/components/checkbox';
   import { Link } from '@slink/ui/components/link';
@@ -50,30 +47,23 @@
             class="pointer-events-auto"
           />
           <div class="aspect-4/3 @xl:aspect-square w-full h-full">
-            <ImagePlaceholder
-              src={PreviewUrl.image(item.attributes.fileName, {
+            <Tile
+              {item}
+              src={PreviewUrl.image(item.media.fileName, {
                 width: 300,
                 height: 300,
                 crop: true,
                 format: 'webp',
               })}
-              alt={item.attributes.alt}
-              metadata={item.metadata}
-              showOpenInNewTab={false}
-              showMetadata={false}
               keepAspectRatio={false}
               objectFit="cover"
-              rounded={false}
               class="h-full w-full transition-transform duration-300 group-hover:scale-105 motion-reduce:transform-none motion-reduce:transition-none"
             />
           </div>
 
           <div class="absolute bottom-2 left-2 flex items-center gap-1.5">
-            <VisibilityBadge
-              isPublic={item.attributes.isPublic}
-              variant="overlay"
-            />
-            <ViewCountBadge count={item.attributes.views} variant="overlay" />
+            <VisibilityBadge isPublic={item.isPublic} variant="overlay" />
+            <ViewCountBadge count={item.views} variant="overlay" />
           </div>
         </div>
 
@@ -82,9 +72,9 @@
             <Link
               href={`/info/${item.id}`}
               class="font-mono text-sm font-medium text-foreground hover:text-accent transition-colors truncate"
-              title={item.attributes.fileName}
+              title={item.media.fileName}
             >
-              {item.attributes.fileName}
+              {item.media.fileName}
             </Link>
 
             <HistoryItemActions

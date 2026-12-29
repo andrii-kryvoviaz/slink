@@ -8,7 +8,7 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Slink\Collection\Application\Query\GetCollectionArchive\GetCollectionArchiveHandler;
 use Slink\Collection\Application\Query\GetCollectionArchive\GetCollectionArchiveQuery;
-use Slink\Collection\Domain\Repository\CollectionItemRepositoryInterface;
+use Slink\Feed\Domain\Repository\ContentRepositoryInterface;
 use Slink\Collection\Domain\Repository\CollectionRepositoryInterface;
 use Slink\Collection\Domain\Service\CollectionArchiveWriterInterface;
 use Slink\Collection\Domain\ValueObject\CollectionArchive;
@@ -21,8 +21,8 @@ final class GetCollectionArchiveHandlerTest extends TestCase {
   #[Test]
   public function itReturnsNullForMissingOrInaccessibleCollections(): void {
     $collections = $this->createStub(CollectionRepositoryInterface::class);
-    $items = $this->createMock(CollectionItemRepositoryInterface::class);
-    $items->expects(self::never())->method('getOwnedImageFiles');
+    $items = $this->createMock(ContentRepositoryInterface::class);
+    $items->expects(self::never())->method('getOwnedFiles');
     $access = $this->createStub(AuthorizationCheckerInterface::class);
     $writer = $this->createMock(CollectionArchiveWriterInterface::class);
     $writer->expects(self::never())->method('prepare');
@@ -41,12 +41,12 @@ final class GetCollectionArchiveHandlerTest extends TestCase {
     $collection->method('getName')->willReturn('Summer trip');
     $collections = $this->createStub(CollectionRepositoryInterface::class);
     $collections->method('findById')->willReturn($collection);
-    $items = $this->createMock(CollectionItemRepositoryInterface::class);
+    $items = $this->createMock(ContentRepositoryInterface::class);
     $files = [
       ['fileName' => 'second.png', 'size' => 28],
       ['fileName' => 'first.jpg', 'size' => 14],
     ];
-    $items->expects(self::once())->method('getOwnedImageFiles')->with('collection-id')->willReturn($files);
+    $items->expects(self::once())->method('getOwnedFiles')->with('collection-id')->willReturn($files);
     $access = $this->createStub(AuthorizationCheckerInterface::class);
     $access->method('isGranted')->willReturn(true);
 
@@ -64,8 +64,8 @@ final class GetCollectionArchiveHandlerTest extends TestCase {
   public function itReturnsNullForAnEmptyCollection(): void {
     $collections = $this->createStub(CollectionRepositoryInterface::class);
     $collections->method('findById')->willReturn($this->createStub(CollectionView::class));
-    $items = $this->createStub(CollectionItemRepositoryInterface::class);
-    $items->method('getOwnedImageFiles')->willReturn([]);
+    $items = $this->createStub(ContentRepositoryInterface::class);
+    $items->method('getOwnedFiles')->willReturn([]);
     $access = $this->createStub(AuthorizationCheckerInterface::class);
     $access->method('isGranted')->willReturn(true);
     $writer = $this->createMock(CollectionArchiveWriterInterface::class);

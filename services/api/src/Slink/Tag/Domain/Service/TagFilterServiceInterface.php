@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Slink\Tag\Domain\Service;
 
-use Slink\Image\Domain\Filter\TagFilterData;
+use Slink\Tag\Domain\Filter\TagFilterData;
 
 interface TagFilterServiceInterface {
   /**

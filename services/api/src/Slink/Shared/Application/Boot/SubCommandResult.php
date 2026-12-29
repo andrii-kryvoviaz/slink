@@ -17,4 +17,8 @@ final readonly class SubCommandResult {
   public function contains(string $needle): bool {
     return str_contains($this->output, $needle);
   }
+
+  public function line(string $needle): ?string {
+    return array_find(explode("\n", $this->output), static fn (string $line): bool => str_contains($line, $needle));
+  }
 }

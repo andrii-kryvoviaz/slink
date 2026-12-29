@@ -2,29 +2,30 @@
   import { Button } from '@slink/ui/components/button';
   import { Switch } from '@slink/ui/components/switch';
 
+  import { plural } from '#lib/utils/i18n/index.js';
   import Icon from '@iconify/svelte';
 
-  import type { CollectionResponse } from '@slink/api/Response';
+  import type { CollectionItem } from '@slink/api/Response';
 
   interface Props {
-    collection: CollectionResponse;
+    collection: CollectionItem['collection'];
     loading: boolean;
-    deleteImages: boolean;
+    deleteMedia: boolean;
     onConfirm: () => void;
     onCancel: () => void;
-    onDeleteImagesChange: (checked: boolean) => void;
+    onDeleteMediaChange: (checked: boolean) => void;
   }
 
   let {
     collection,
     loading,
-    deleteImages,
+    deleteMedia,
     onConfirm,
     onCancel,
-    onDeleteImagesChange,
+    onDeleteMediaChange,
   }: Props = $props();
 
-  const hasImages = $derived((collection.itemCount ?? 0) > 0);
+  const hasImages = $derived(collection.itemCount > 0);
 </script>
 
 <div class="w-full max-w-sm p-2 space-y-4">
@@ -51,13 +52,16 @@
               Also delete images
             </span>
             <p class="text-xs text-foreground-muted">
-              Delete all {collection.itemCount} images in this collection
+              {plural(collection.itemCount, [
+                'Delete # image in this collection',
+                'Delete all # images in this collection',
+              ])}
             </p>
           </div>
         </div>
         <Switch
-          checked={deleteImages}
-          onCheckedChange={onDeleteImagesChange}
+          checked={deleteMedia}
+          onCheckedChange={onDeleteMediaChange}
           disabled={loading}
         />
       </label>

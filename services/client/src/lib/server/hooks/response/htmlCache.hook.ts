@@ -1,3 +1,4 @@
+import { ShareReroute } from '@slink/feature/Share/Reroute';
 import type { Handle } from '@sveltejs/kit/hooks';
 
 import { defineHook } from '../define';
@@ -5,7 +6,7 @@ import { defineHook } from '../define';
 const preventReroutedHtmlCaching: Handle = async ({ event, resolve }) => {
   const response = await resolve(event);
 
-  if (!/^\/(image|collection)\//.test(event.url.pathname)) {
+  if (!ShareReroute.covers(event.url.pathname)) {
     return response;
   }
 

@@ -9,7 +9,7 @@ export class CommentResource extends AbstractResource {
     page: number = 1,
     limit: number = limits.comments,
   ) {
-    return this.get(`/image/${imageId}/comments`, {
+    return this.get(`/media/${imageId}/comments`, {
       query: { page, limit },
       response: listing,
       invalid: 'Invalid comment listing',
@@ -21,7 +21,7 @@ export class CommentResource extends AbstractResource {
     content: string,
     referencedCommentId?: string,
   ) {
-    return this.post(`/image/${imageId}/comments`, {
+    return this.post(`/media/${imageId}/comments`, {
       json: {
         content,
         ...(referencedCommentId && { referencedCommentId }),
@@ -32,15 +32,19 @@ export class CommentResource extends AbstractResource {
   }
 
   public async updateComment(
+    imageId: string,
     commentId: string,
     content: string,
   ): Promise<void> {
-    await this.patch(`/comment/${commentId}`, {
+    await this.patch(`/media/${imageId}/comments/${commentId}`, {
       json: { content },
     });
   }
 
-  public async deleteComment(commentId: string): Promise<void> {
-    await this.delete(`/comment/${commentId}`);
+  public async deleteComment(
+    imageId: string,
+    commentId: string,
+  ): Promise<void> {
+    await this.delete(`/media/${imageId}/comments/${commentId}`);
   }
 }

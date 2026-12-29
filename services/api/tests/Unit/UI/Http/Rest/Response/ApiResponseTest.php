@@ -8,7 +8,8 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Slink\Shared\Application\Http\Collection;
 use Slink\Shared\Application\Http\Item;
-use Slink\Shared\Infrastructure\Exception\NotFoundException;
+use Slink\Shared\Domain\Exception\NotFoundException;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use UI\Http\Rest\Response\ApiResponse;
 
@@ -96,7 +97,7 @@ final class ApiResponseTest extends TestCase {
     $item = Item::fromPayload('type', $payload);
     
     $collection = new Collection(page: 1, limit: 1, total: 1, data: [$item]);
-    $response = ApiResponse::collection($collection, $status);
+    $response = ApiResponse::collection($collection, new Request(), $status);
     
     $expectedResponseData = $this->createExpectedResponseData($collection);
     

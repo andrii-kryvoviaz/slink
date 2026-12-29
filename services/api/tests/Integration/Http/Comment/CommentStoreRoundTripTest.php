@@ -12,8 +12,8 @@ use PHPUnit\Framework\Attributes\Test;
 use Slink\Comment\Domain\Comment;
 use Slink\Comment\Domain\Repository\CommentStoreRepositoryInterface;
 use Slink\Comment\Domain\ValueObject\CommentContent;
+use Slink\Shared\Domain\Exception\NotFoundException;
 use Slink\Shared\Domain\ValueObject\ID;
-use Slink\Shared\Infrastructure\Exception\NotFoundException;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 use Tests\Integration\Http\Store\ViewBackedStoreRoundTripTestCase;
 
@@ -52,6 +52,13 @@ final class CommentStoreRoundTripTest extends ViewBackedStoreRoundTripTestCase {
   }
 
   #[\Override]
+  protected function childless(): ID {
+    $this->bootParties();
+
+    return ID::fromString($this->postComment($this->adminToken, $this->imageId, 'alone'));
+  }
+
+  #[\Override]
   protected function fetch(ID $id): Comment {
     return $this->storeOf(static::getContainer())->get($id);
   }
@@ -59,7 +66,7 @@ final class CommentStoreRoundTripTest extends ViewBackedStoreRoundTripTestCase {
   #[\Override]
   protected function aggregateState(object $aggregate): array {
     return [
-      'imageId' => $aggregate->getImageId()->toString(),
+      'resourceId' => $aggregate->getResourceId()->toString(),
       'authorId' => $aggregate->getUserId()->toString(),
       'referencedCommentId' => $aggregate->getReferencedCommentId()?->toString(),
       'content' => $aggregate->getContent()->toString(),
@@ -75,7 +82,7 @@ final class CommentStoreRoundTripTest extends ViewBackedStoreRoundTripTestCase {
     self::assertIsArray($row);
 
     return [
-      'imageId' => $row['image_id'],
+      'resourceId' => $row['resource_id'],
       'authorId' => $row['user_id'],
       'referencedCommentId' => $row['referenced_comment_id'],
       'content' => $row['content'],
@@ -291,7 +298,7 @@ final class CommentStoreRoundTripTest extends ViewBackedStoreRoundTripTestCase {
 
     $status = $this->apiRequest(
       'POST',
-      \sprintf('/api/image/%s/comments', $this->imageId),
+      \sprintf('/api/media/%s/comments', $this->imageId),
       $this->authorToken,
       ['CONTENT_TYPE' => 'application/json'],
       \json_encode(['content' => 'reply', 'referencedCommentId' => self::UNKNOWN_COMMENT_ID], JSON_THROW_ON_ERROR),
@@ -333,7 +340,7 @@ final class CommentStoreRoundTripTest extends ViewBackedStoreRoundTripTestCase {
   private function edit(string $commentId, string $content): int {
     return $this->apiRequest(
       'PATCH',
-      \sprintf('/api/comment/%s', $commentId),
+      \sprintf('/api/media/%s/comments/%s', $this->imageId, $commentId),
       $this->authorToken,
       ['CONTENT_TYPE' => 'application/json'],
       \json_encode(['content' => $content], JSON_THROW_ON_ERROR),
@@ -341,7 +348,7 @@ final class CommentStoreRoundTripTest extends ViewBackedStoreRoundTripTestCase {
   }
 
   private function delete(string $commentId, string $token): int {
-    return $this->apiRequest('DELETE', \sprintf('/api/comment/%s', $commentId), $token);
+    return $this->apiRequest('DELETE', \sprintf('/api/media/%s/comments/%s', $this->imageId, $commentId), $token);
   }
 
   private function assertEdited(int $status): void {

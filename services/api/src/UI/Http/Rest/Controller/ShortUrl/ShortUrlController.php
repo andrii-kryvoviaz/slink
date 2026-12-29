@@ -6,7 +6,7 @@ namespace UI\Http\Rest\Controller\ShortUrl;
 
 use Slink\Share\Application\Query\FindShortUrlByCode\FindShortUrlByCodeQuery;
 use Slink\Shared\Application\Query\QueryTrait;
-use Slink\Shared\Infrastructure\Exception\NotFoundException;
+use Slink\Shared\Domain\Exception\NotFoundException;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpKernel\Attribute\AsController;

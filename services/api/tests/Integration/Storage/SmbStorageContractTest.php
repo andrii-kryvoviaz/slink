@@ -16,6 +16,8 @@ use PHPUnit\Framework\Attributes\Test;
 use Slink\Settings\Domain\Provider\ConfigurationProviderInterface;
 use Slink\Shared\Domain\FileSystem\Storage\Area;
 use Slink\Shared\Domain\FileSystem\Storage\Key;
+use Slink\Shared\Infrastructure\Encryption\EncryptionRegistry;
+use Slink\Shared\Infrastructure\Encryption\EncryptionService;
 use Slink\Shared\Infrastructure\FileSystem\Storage\AbstractStorage;
 use Slink\Shared\Infrastructure\FileSystem\Storage\SmbStorage;
 use Symfony\Component\HttpFoundation\File\File;
@@ -74,8 +76,8 @@ final class SmbStorageContractTest extends StorageContractTestCase {
   #[Test]
   public function itPutsIntoAFreshUnpreparedNestedPrefix(): void {
     $freshImageDir = 'images-fresh-' . bin2hex(random_bytes(6));
-    $storage = self::createStorageWithImageDir($freshImageDir);
-    $images = $storage->store(Area::Images);
+    $storage = self::createStorageWithFileDir($freshImageDir);
+    $images = $storage->store(Area::Files);
 
     self::assertFalse(
       self::present('slink/' . $freshImageDir),
@@ -116,22 +118,22 @@ final class SmbStorageContractTest extends StorageContractTestCase {
   }
 
   private static function smbConfigurationProvider(): ConfigurationProviderInterface {
+    EncryptionRegistry::setService(new EncryptionService('storage-integration-test-secret'));
+
     return self::createConfigurationProvider([
-      'storage.adapter.smb' => [
-        'host' => StorageTestEnvironment::smbHost(),
-        'share' => StorageTestEnvironment::smbShare(),
-        'username' => StorageTestEnvironment::smbUsername(),
-        'password' => StorageTestEnvironment::smbPassword(),
-        'workgroup' => StorageTestEnvironment::smbWorkgroup(),
-      ],
+      'storage.adapter.smb.host' => StorageTestEnvironment::smbHost(),
+      'storage.adapter.smb.share' => StorageTestEnvironment::smbShare(),
+      'storage.adapter.smb.username' => StorageTestEnvironment::smbUsername(),
+      'storage.adapter.smb.password' => StorageTestEnvironment::smbPassword(),
+      'storage.adapter.smb.workgroup' => StorageTestEnvironment::smbWorkgroup(),
     ]);
   }
 
-  private static function createStorageWithImageDir(string $imageDir): SmbStorage {
+  private static function createStorageWithFileDir(string $fileDir): SmbStorage {
     $storage = new SmbStorage(self::smbConfigurationProvider());
 
-    $imageDirProperty = new \ReflectionProperty(AbstractStorage::class, 'imageDir');
-    $imageDirProperty->setValue($storage, $imageDir);
+    $fileDirProperty = new \ReflectionProperty(AbstractStorage::class, 'fileDir');
+    $fileDirProperty->setValue($storage, $fileDir);
 
     return $storage;
   }

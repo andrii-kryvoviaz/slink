@@ -3,6 +3,8 @@
   import * as DropdownMenu from '@slink/ui/components/dropdown-menu/index.js';
   import * as Toolbar from '@slink/ui/components/toolbar';
 
+  import type { MediaItem } from '@slink/api/Response';
+
   import CopyZoneAction from '../CopyZoneAction/CopyZoneAction.svelte';
   import DownloadZoneAction from '../DownloadZoneAction/DownloadZoneAction.svelte';
   import ImageActions from '../ImageActions/ImageActions.svelte';
@@ -12,10 +14,9 @@
   import ImageTagAction from '../ImageTagAction/ImageTagAction.svelte';
   import ImageVisibilityAction from '../ImageVisibilityAction/ImageVisibilityAction.svelte';
   import ShareCapsule from '../ShareCapsule/ShareCapsule.svelte';
-  import type { ImageActionTarget } from '../context';
 
   interface Props {
-    image: ImageActionTarget;
+    image: MediaItem;
     responsive?: boolean;
   }
 

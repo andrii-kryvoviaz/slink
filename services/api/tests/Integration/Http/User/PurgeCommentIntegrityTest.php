@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Integration\Http\User;
 
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\Integration\Http\HttpTestCase;
 
@@ -47,7 +48,8 @@ final class PurgeCommentIntegrityTest extends HttpTestCase {
   }
 
   #[Test]
-  public function commentOnAPurgedUsersImageIsOrphanedButUnreachableRatherThanErroring(): void {
+  #[Group('sc-2140')]
+  public function commentOnAPurgedUsersImageIsRemovedWithTheImage(): void {
     $this->setAccessSettings([]);
     $this->adminToken = $this->bootAdmin();
     $memberId = $this->createUser('member@local.test', 'memberuser', self::PASSWORD);
@@ -58,16 +60,12 @@ final class PurgeCommentIntegrityTest extends HttpTestCase {
     $memberImage = $this->uploadImage($memberToken, true);
     $this->postComment($nonOwnerToken, $memberImage, 'nonOwner comment on member image');
 
-    self::assertSame(1, $this->countRowsByColumn('comment', 'image_id', $memberImage));
+    self::assertSame(1, $this->countRowsByColumn('comment', 'resource_id', $memberImage));
 
     self::assertSame(204, $this->purge($memberId), 'Purge failed: ' . (string) $this->client->getResponse()->getContent());
 
-    self::assertSame(
-      1,
-      $this->countRowsByColumn('comment', 'image_id', $memberImage),
-      'Expected the orphaned comment row to survive; nothing sweeps comments when the image is force-deleted by a purge.',
-    );
+    self::assertSame(0, $this->countRowsByColumn('comment', 'resource_id', $memberImage));
 
-    self::assertSame(404, $this->apiRequest('GET', \sprintf('/api/image/%s/comments', $memberImage), $nonOwnerToken));
+    self::assertSame(404, $this->apiRequest('GET', \sprintf('/api/media/%s/comments', $memberImage), $nonOwnerToken));
   }
 }

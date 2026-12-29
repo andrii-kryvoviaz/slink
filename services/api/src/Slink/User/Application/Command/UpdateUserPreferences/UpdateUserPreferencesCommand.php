@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Slink\User\Application\Command\UpdateUserPreferences;
 
-use Slink\Image\Domain\Enum\License;
+use Slink\Media\Domain\Enum\License;
 use Slink\Shared\Application\Command\CommandInterface;
 use Slink\Shared\Infrastructure\MessageBus\EnvelopedMessage;
 use Slink\User\Domain\Enum\DefaultVisibility;
@@ -22,12 +22,12 @@ final readonly class UpdateUserPreferencesCommand implements CommandInterface {
     #[SerializedName('license.default')]
     #[Assert\Choice(callback: [License::class, 'values'], message: 'Invalid license type.')]
     private ?string $defaultLicense = null,
-    #[SerializedName('license.syncToImages')]
-    private bool $syncLicenseToImages = false,
+    #[SerializedName('license.syncToMedia')]
+    private bool $syncLicenseToMedia = false,
     #[SerializedName('navigation.landingPage')]
     #[Assert\Choice(callback: [LandingPage::class, 'values'], message: 'Invalid landing page.')]
     private ?string $defaultLandingPage = null,
-    #[SerializedName('image.defaultVisibility')]
+    #[SerializedName('media.defaultVisibility')]
     #[Assert\Choice(callback: [DefaultVisibility::class, 'values'], message: 'Invalid default visibility.')]
     private ?string $defaultVisibility = null,
     #[SerializedName('display.language')]
@@ -36,7 +36,7 @@ final readonly class UpdateUserPreferencesCommand implements CommandInterface {
     #[SerializedName('display.theme')]
     #[Assert\Choice(callback: [DisplayTheme::class, 'values'], message: 'Invalid display theme.')]
     private ?string $displayTheme = null,
-    #[SerializedName('image.externalUploadAutoPublish')]
+    #[SerializedName('media.externalUploadAutoPublish')]
     private ?bool $externalUploadAutoPublish = null,
     #[SerializedName('image.stripExifMetadataOverride')]
     #[Assert\Choice(callback: [ExifMetadataPreference::class, 'values'], message: 'Invalid EXIF metadata preference.')]
@@ -72,7 +72,7 @@ final readonly class UpdateUserPreferencesCommand implements CommandInterface {
     return $this->exifMetadataPreference;
   }
 
-  public function shouldSyncLicenseToImages(): bool {
-    return $this->syncLicenseToImages;
+  public function shouldSyncLicenseToMedia(): bool {
+    return $this->syncLicenseToMedia;
   }
 }

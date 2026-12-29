@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Integration\Http\Double;
 
-use Slink\Image\Application\Command\AddImageViewCount\AddImageViewCountCommand;
+use Slink\Media\Application\Command\AddMediaViewCount\AddMediaViewCountCommand;
 use Slink\Shared\Application\Command\CommandBusInterface;
 use Slink\Shared\Application\Command\CommandInterface;
 use Symfony\Component\Messenger\Envelope;
@@ -37,7 +37,7 @@ final class ViewCountInterleavingCommandBus implements CommandBusInterface {
   private function interleave(CommandInterface|Envelope $command): void {
     $message = $command instanceof Envelope ? $command->getMessage() : $command;
 
-    if (!$message instanceof AddImageViewCountCommand || $this->beforeViewCount === null) {
+    if (!$message instanceof AddMediaViewCountCommand || $this->beforeViewCount === null) {
       return;
     }
 

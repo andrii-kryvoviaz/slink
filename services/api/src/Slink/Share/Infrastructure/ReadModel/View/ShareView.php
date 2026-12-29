@@ -6,12 +6,13 @@ namespace Slink\Share\Infrastructure\ReadModel\View;
 
 use DateTimeInterface;
 use Doctrine\ORM\Mapping as ORM;
+use Slink\Resource\Domain\Enum\ResourceType;
+use Slink\Resource\Infrastructure\ReadModel\View\ResourceView;
 use Slink\Share\Domain\AccessRule\ExpirationAware;
 use Slink\Share\Domain\AccessRule\PasswordProtected;
 use Slink\Share\Domain\AccessRule\PublicationAware;
 use Slink\Share\Domain\ValueObject\AccessControl;
 use Slink\Share\Domain\ValueObject\HashedSharePassword;
-use Slink\Share\Domain\ValueObject\ShareableReference;
 use Slink\Share\Infrastructure\ReadModel\Repository\ShareRepository;
 use Slink\Shared\Domain\Contract\CursorAwareInterface;
 use Slink\Shared\Domain\ValueObject\Date\DateTime;
@@ -20,7 +21,7 @@ use Slink\Shared\Infrastructure\Persistence\ReadModel\VersionedView;
 
 #[ORM\Table(name: '`share`')]
 #[ORM\Entity(repositoryClass: ShareRepository::class)]
-#[ORM\Index(columns: ['shareable_id', 'shareable_type'], name: 'idx_share_shareable')]
+#[ORM\Index(columns: ['resource_id'], name: 'idx_share_resource')]
 #[ORM\Index(columns: ['target_url'], name: 'idx_share_target_url')]
 #[ORM\Index(columns: ['is_published', 'created_at', 'uuid'], name: 'idx_share_listing')]
 #[ORM\Index(columns: ['expires_at'], name: 'idx_share_expires_at')]
@@ -31,8 +32,9 @@ class ShareView extends AbstractView implements PublicationAware, ExpirationAwar
   #[ORM\Column(type: 'uuid')]
   private string $uuid;
 
-  #[ORM\Embedded(class: ShareableReference::class, columnPrefix: false)]
-  private ShareableReference $shareable;
+  #[ORM\ManyToOne(targetEntity: ResourceView::class, fetch: 'EAGER')]
+  #[ORM\JoinColumn(name: 'resource_id', referencedColumnName: 'uuid', nullable: false, onDelete: 'CASCADE')]
+  private ResourceView $resource;
 
   #[ORM\Column(type: 'string', length: 2048)]
   private string $targetUrl;
@@ -48,13 +50,13 @@ class ShareView extends AbstractView implements PublicationAware, ExpirationAwar
 
   public function __construct(
     string $uuid,
-    ShareableReference $shareable,
+    ResourceView $resource,
     string $targetUrl,
     DateTime $createdAt,
     ?AccessControl $accessControl = null,
   ) {
     $this->uuid = $uuid;
-    $this->shareable = $shareable;
+    $this->resource = $resource;
     $this->targetUrl = $targetUrl;
     $this->createdAt = $createdAt;
     $this->accessControl = $accessControl ?? AccessControl::initial(false);
@@ -64,12 +66,16 @@ class ShareView extends AbstractView implements PublicationAware, ExpirationAwar
     return $this->uuid;
   }
 
-  public function getShareable(): ShareableReference {
-    return $this->shareable;
+  public function getResource(): ResourceView {
+    return $this->resource;
   }
 
-  public function getShareableId(): string {
-    return $this->shareable->getShareableId();
+  public function getResourceId(): string {
+    return $this->resource->getUuid();
+  }
+
+  public function getResourceType(): ResourceType {
+    return $this->resource->getType();
   }
 
   public function getTargetPath(): string {

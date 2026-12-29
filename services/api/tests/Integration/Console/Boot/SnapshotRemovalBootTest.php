@@ -8,7 +8,7 @@ use Doctrine\Persistence\ConnectionRegistry;
 use Doctrine\Persistence\ManagerRegistry;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
-use Slink\Image\Domain\Image;
+use Slink\Media\Domain\Media;
 use Slink\Shared\Domain\ValueObject\ID;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Controller\ArgumentResolverInterface;
@@ -33,7 +33,7 @@ final class SnapshotRemovalBootTest extends HttpTestCase {
     $resolver = static::getContainer()->get('argument_resolver');
     self::assertInstanceOf(ArgumentResolverInterface::class, $resolver);
     $request = new Request(attributes: ['id' => ID::generate()->toString()]);
-    $controller = static fn (Image $image): Image => $image;
+    $controller = static fn (Media $image): Media => $image;
 
     $this->expectException(\RuntimeException::class);
     $this->expectExceptionMessage('requires the "$image" argument that could not be resolved');

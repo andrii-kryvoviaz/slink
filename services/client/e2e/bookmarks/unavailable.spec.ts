@@ -56,7 +56,7 @@ test.describe('Bookmarks saved date', () => {
         const body = await response.json();
         const [item] = body.data;
         item.createdAt = SAVED_AT;
-        item.image.attributes.createdAt = UPLOADED_AT;
+        item.resource.createdAt = UPLOADED_AT;
         await route.fulfill({ response, json: body });
       },
     );
@@ -137,7 +137,7 @@ test.describe('Bookmarks unavailable placeholder', () => {
       (response) =>
         response.request().method() === 'DELETE' &&
         new URL(response.url()).pathname ===
-          `/api/image/${unavailableId}/bookmark`,
+          `/api/media/${unavailableId}/bookmark`,
     );
     await bookmarksPage.removeUnavailableButton().click();
 
@@ -186,7 +186,7 @@ test.describe('Bookmarks unavailable placeholder', () => {
       (response) =>
         response.request().method() === 'DELETE' &&
         new URL(response.url()).pathname ===
-          `/api/image/${unavailableId}/bookmark`,
+          `/api/media/${unavailableId}/bookmark`,
     );
     await bookmarksPage.removeUnavailableButton().click();
 

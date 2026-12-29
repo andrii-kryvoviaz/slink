@@ -10,7 +10,7 @@ use Override;
 use Slink\Bookmark\Domain\Repository\BookmarkRepositoryInterface;
 use Slink\Bookmark\Domain\ValueObject\BookmarkStatus;
 use Slink\Bookmark\Infrastructure\ReadModel\View\BookmarkView;
-use Slink\Shared\Infrastructure\Exception\NotFoundException;
+use Slink\Shared\Domain\Exception\NotFoundException;
 use Slink\Shared\Infrastructure\Pagination\CursorPaginationTrait;
 use Slink\Shared\Infrastructure\Persistence\ReadModel\AbstractRepository;
 
@@ -43,17 +43,6 @@ final class BookmarkRepository extends AbstractRepository implements BookmarkRep
       ->execute();
   }
 
-  #[Override]
-  public function deleteByImageId(string $imageId): void {
-    $this->getEntityManager()
-      ->createQueryBuilder()
-      ->delete(BookmarkView::class, 'b')
-      ->where('b.image = :imageId')
-      ->setParameter('imageId', $imageId)
-      ->getQuery()
-      ->execute();
-  }
-
   /**
    * @throws NotFoundException
    * @throws NonUniqueResultException
@@ -79,14 +68,14 @@ final class BookmarkRepository extends AbstractRepository implements BookmarkRep
   }
 
   #[Override]
-  public function findByUserIdAndImageId(string $userId, string $imageId): ?BookmarkView {
+  public function findByUserIdAndResourceId(string $userId, string $resourceId): ?BookmarkView {
     return $this->createQueryBuilder('b')
       ->join('b.user', 'u')
-      ->join('b.image', 'i')
+      ->join('b.resource', 'r')
       ->where('u.uuid = :userId')
-      ->andWhere('i.uuid = :imageId')
+      ->andWhere('r.uuid = :resourceId')
       ->setParameter('userId', $userId)
-      ->setParameter('imageId', $imageId)
+      ->setParameter('resourceId', $resourceId)
       ->getQuery()
       ->getOneOrNullResult();
   }
@@ -98,7 +87,9 @@ final class BookmarkRepository extends AbstractRepository implements BookmarkRep
   public function findByUserId(string $userId, int $limit, ?string $cursor = null): Paginator {
     $qb = $this->createQueryBuilder('b')
       ->join('b.user', 'u')
-      ->leftJoin('b.image', 'i')
+      ->leftJoin('b.resource', 'r')
+      ->leftJoin('r.user', 'o')
+      ->addSelect('r', 'o')
       ->where('u.uuid = :userId')
       ->setParameter('userId', $userId)
       ->setMaxResults($limit + 1);
@@ -124,39 +115,25 @@ final class BookmarkRepository extends AbstractRepository implements BookmarkRep
   }
 
   #[Override]
-  public function existsByUserId(string $userId): bool {
-    $result = $this->createQueryBuilder('b')
-      ->select('1')
-      ->join('b.user', 'u')
-      ->where('u.uuid = :userId')
-      ->setParameter('userId', $userId)
-      ->setMaxResults(1)
-      ->getQuery()
-      ->getOneOrNullResult();
-
-    return $result !== null;
-  }
-
-  #[Override]
-  public function countByImageId(string $imageId): int {
+  public function countByResourceId(string $resourceId): int {
     return (int) $this->createQueryBuilder('b')
       ->select('COUNT(b.uuid)')
-      ->join('b.image', 'i')
-      ->where('i.uuid = :imageId')
-      ->setParameter('imageId', $imageId)
+      ->join('b.resource', 'r')
+      ->where('r.uuid = :resourceId')
+      ->setParameter('resourceId', $resourceId)
       ->getQuery()
       ->getSingleScalarResult();
   }
 
   #[Override]
-  public function isBookmarkedByUser(string $imageId, string $userId): bool {
+  public function isBookmarkedByUser(string $resourceId, string $userId): bool {
     $result = $this->createQueryBuilder('b')
       ->select('COUNT(b.uuid)')
       ->join('b.user', 'u')
-      ->join('b.image', 'i')
-      ->where('i.uuid = :imageId')
+      ->join('b.resource', 'r')
+      ->where('r.uuid = :resourceId')
       ->andWhere('u.uuid = :userId')
-      ->setParameter('imageId', $imageId)
+      ->setParameter('resourceId', $resourceId)
       ->setParameter('userId', $userId)
       ->getQuery()
       ->getSingleScalarResult();
@@ -165,23 +142,23 @@ final class BookmarkRepository extends AbstractRepository implements BookmarkRep
   }
 
   /**
-   * @param array<string> $imageIds
+   * @param array<string> $resourceIds
    * @return array<string>
    */
   #[Override]
-  public function getBookmarkedImageIds(string $userId, array $imageIds): array {
-    if (empty($imageIds)) {
+  public function getBookmarkedResourceIds(string $userId, array $resourceIds): array {
+    if (empty($resourceIds)) {
       return [];
     }
 
     $results = $this->createQueryBuilder('b')
-      ->select('i.uuid')
+      ->select('r.uuid')
       ->join('b.user', 'u')
-      ->join('b.image', 'i')
+      ->join('b.resource', 'r')
       ->where('u.uuid = :userId')
-      ->andWhere('i.uuid IN (:imageIds)')
+      ->andWhere('r.uuid IN (:resourceIds)')
       ->setParameter('userId', $userId)
-      ->setParameter('imageIds', $imageIds)
+      ->setParameter('resourceIds', $resourceIds)
       ->getQuery()
       ->getScalarResult();
 
@@ -189,37 +166,37 @@ final class BookmarkRepository extends AbstractRepository implements BookmarkRep
   }
 
   /**
-   * @param array<string> $imageIds
+   * @param array<string> $resourceIds
    * @return array<string, int>
    */
   #[Override]
-  public function countByImageIds(array $imageIds): array {
-    if (empty($imageIds)) {
+  public function countByResourceIds(array $resourceIds): array {
+    if (empty($resourceIds)) {
       return [];
     }
 
     $results = $this->createQueryBuilder('b')
-      ->select('i.uuid AS imageId', 'COUNT(b.uuid) AS total')
-      ->join('b.image', 'i')
-      ->where('i.uuid IN (:imageIds)')
-      ->groupBy('i.uuid')
-      ->setParameter('imageIds', $imageIds)
+      ->select('r.uuid AS resourceId', 'COUNT(b.uuid) AS total')
+      ->join('b.resource', 'r')
+      ->where('r.uuid IN (:resourceIds)')
+      ->groupBy('r.uuid')
+      ->setParameter('resourceIds', $resourceIds)
       ->getQuery()
       ->getScalarResult();
 
-    return array_map('intval', array_column($results, 'total', 'imageId'));
+    return array_map('intval', array_column($results, 'total', 'resourceId'));
   }
 
   /**
    * @return Paginator<BookmarkView>
    */
   #[Override]
-  public function findByImageId(string $imageId, int $limit, ?string $cursor = null): Paginator {
+  public function findByResourceId(string $resourceId, int $limit, ?string $cursor = null): Paginator {
     $qb = $this->createQueryBuilder('b')
-      ->join('b.image', 'i')
+      ->join('b.resource', 'r')
       ->leftJoin('b.user', 'u')
-      ->where('i.uuid = :imageId')
-      ->setParameter('imageId', $imageId)
+      ->where('r.uuid = :resourceId')
+      ->setParameter('resourceId', $resourceId)
       ->setMaxResults($limit + 1);
 
     $this->applyCursorOrder($qb, 'createdAt', 'desc', 'uuid', 'b');
@@ -232,16 +209,16 @@ final class BookmarkRepository extends AbstractRepository implements BookmarkRep
   }
 
   #[Override]
-  public function getBookmarkStatus(string $imageId, string $userId): BookmarkStatus {
+  public function getBookmarkStatus(string $resourceId, string $userId): BookmarkStatus {
     $result = $this->createQueryBuilder('b')
       ->select(
         'COUNT(b.uuid) as totalCount',
         'SUM(CASE WHEN u.uuid = :userId THEN 1 ELSE 0 END) as userBookmarked'
       )
-      ->join('b.image', 'i')
+      ->join('b.resource', 'r')
       ->leftJoin('b.user', 'u')
-      ->where('i.uuid = :imageId')
-      ->setParameter('imageId', $imageId)
+      ->where('r.uuid = :resourceId')
+      ->setParameter('resourceId', $resourceId)
       ->setParameter('userId', $userId)
       ->getQuery()
       ->getSingleResult();

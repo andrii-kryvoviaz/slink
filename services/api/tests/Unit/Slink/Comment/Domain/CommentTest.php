@@ -15,7 +15,7 @@ use Slink\Comment\Domain\Event\CommentWasCreated;
 use Slink\Comment\Domain\Exception\InvalidReferenceException;
 use Slink\Comment\Domain\ValueObject\CommentContent;
 use Slink\Comment\Infrastructure\ReadModel\View\CommentView;
-use Slink\Image\Infrastructure\ReadModel\View\ImageView;
+use Slink\Resource\Infrastructure\ReadModel\View\ResourceView;
 use Slink\Shared\Domain\ValueObject\Date\DateTime;
 use Slink\Shared\Domain\ValueObject\ID;
 use Slink\User\Domain\Enum\UserStatus;
@@ -35,7 +35,7 @@ final class CommentTest extends TestCase {
 
     $comment = Comment::create($id, $imageId, $userId, null, $content);
 
-    $this->assertEquals($imageId, $comment->getImageId());
+    $this->assertEquals($imageId, $comment->getResourceId());
     $this->assertEquals($userId, $comment->getUserId());
     $this->assertEquals($content, $comment->getContent());
     $this->assertNull($comment->getReferencedCommentId());
@@ -70,7 +70,7 @@ final class CommentTest extends TestCase {
   public function itAcceptsReplyToAHydratedCommentOnTheSameImage(): void {
     $referenced = Comment::fromView($this->createView('stored words'));
 
-    $comment = Comment::create(ID::generate(), $referenced->getImageId(), ID::generate(), $referenced, CommentContent::fromString('Reply'));
+    $comment = Comment::create(ID::generate(), $referenced->getResourceId(), ID::generate(), $referenced, CommentContent::fromString('Reply'));
 
     $this->assertTrue($referenced->aggregateRootId()->equals($comment->getReferencedCommentId()));
   }
@@ -181,7 +181,7 @@ final class CommentTest extends TestCase {
     $updatedAt = DateTime::fromString('2022-03-04 05:06:07');
     $view = new CommentView(
       $id->toString(),
-      $this->createImage($imageId),
+      $this->createResource($imageId),
       $author,
       'stored words',
       $createdAt,
@@ -193,7 +193,7 @@ final class CommentTest extends TestCase {
     $comment = Comment::fromView($view);
 
     $this->assertTrue($id->equals($comment->aggregateRootId()));
-    $this->assertSame($imageId->toString(), $comment->getImageId()->toString());
+    $this->assertSame($imageId->toString(), $comment->getResourceId()->toString());
     $this->assertSame($author->getUuid(), $comment->getUserId()->toString());
     $this->assertSame($parent->getId(), $comment->getReferencedCommentId()?->toString());
     $this->assertSame('stored words', $comment->getContent()->toString());
@@ -290,7 +290,7 @@ final class CommentTest extends TestCase {
   private function createView(string $content, ?UserView $author = null, ?DateTime $deletedAt = null): CommentView {
     return new CommentView(
       ID::generate()->toString(),
-      $this->createImage(ID::generate()),
+      $this->createResource(ID::generate()),
       $author ?? $this->createAuthor(UserStatus::Active),
       $content,
       DateTime::now(),
@@ -299,11 +299,11 @@ final class CommentTest extends TestCase {
     );
   }
 
-  private function createImage(ID $imageId): ImageView {
-    $image = $this->createStub(ImageView::class);
-    $image->method('getUuid')->willReturn($imageId->toString());
+  private function createResource(ID $imageId): ResourceView {
+    $resource = $this->createStub(ResourceView::class);
+    $resource->method('getUuid')->willReturn($imageId->toString());
 
-    return $image;
+    return $resource;
   }
 
   private function createAuthor(UserStatus $status): UserView {

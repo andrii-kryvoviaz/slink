@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Slink\Share\Domain;
 
+use Slink\Resource\Domain\Enum\ResourceType;
 use Slink\Share\Domain\AccessRule\ExpirationAware;
 use Slink\Share\Domain\AccessRule\PasswordProtected;
 use Slink\Share\Domain\AccessRule\PublicationAware;
@@ -18,7 +19,6 @@ use Slink\Share\Domain\Event\ShortUrlWasRegenerated;
 use Slink\Share\Domain\Exception\InvalidShareExpirationException;
 use Slink\Share\Domain\ValueObject\AccessControl;
 use Slink\Share\Domain\ValueObject\HashedSharePassword;
-use Slink\Share\Domain\ValueObject\ShareableReference;
 use Slink\Share\Domain\ValueObject\ShareContext;
 use Slink\Share\Domain\ValueObject\TargetPath;
 use Slink\Shared\Domain\AbstractAggregateRoot;
@@ -28,7 +28,8 @@ use Slink\Share\Infrastructure\ReadModel\View\ShareView;
 use Slink\Share\Infrastructure\ReadModel\View\ShortUrlView;
 
 final class Share extends AbstractAggregateRoot implements PublicationAware, ExpirationAware, PasswordProtected {
-  private ShareableReference $shareable;
+  private ID $resourceId;
+  private ResourceType $resourceType;
   private TargetPath $targetPath;
   private DateTime $createdAt;
   private ShareContext $context;
@@ -41,19 +42,22 @@ final class Share extends AbstractAggregateRoot implements PublicationAware, Exp
 
   public static function create(
     ID $id,
-    ShareableReference $shareable,
+    ID $resourceId,
+    ResourceType $resourceType,
     TargetPath $targetPath,
     DateTime $createdAt,
     ShareContext $context,
+    bool $autoPublish,
   ): self {
     $share = new self($id);
     $share->recordThat(new ShareWasCreated(
       $id,
-      $shareable,
+      $resourceId,
+      $resourceType,
       $targetPath,
       $createdAt,
       $context,
-      $shareable->getShareableType()->autoPublishOnCreate(),
+      $autoPublish,
     ));
 
     return $share;
@@ -61,17 +65,18 @@ final class Share extends AbstractAggregateRoot implements PublicationAware, Exp
 
   public static function fromView(ShareView $view, ?ShortUrlView $shortUrl): self {
     $share = new self(ID::fromString($view->getId()));
-    $share->shareable = $view->getShareable();
+    $share->resourceId = ID::fromString($view->getResourceId());
+    $share->resourceType = $view->getResourceType();
     $share->targetPath = TargetPath::fromString($view->getTargetPath());
     $share->createdAt = $view->getCreatedAt();
-    $share->context = self::contextFrom($view->getShareable(), $shortUrl);
+    $share->context = self::contextFrom($shortUrl);
     $share->accessControl = $view->getAccessControl();
 
     return $share;
   }
 
-  private static function contextFrom(ShareableReference $shareable, ?ShortUrlView $shortUrl): ShareContext {
-    $context = ShareContext::for($shareable);
+  private static function contextFrom(?ShortUrlView $shortUrl): ShareContext {
+    $context = new ShareContext();
 
     if ($shortUrl === null) {
       return $context;
@@ -93,7 +98,8 @@ final class Share extends AbstractAggregateRoot implements PublicationAware, Exp
   }
 
   protected function applyShareWasCreated(ShareWasCreated $event): void {
-    $this->shareable = $event->shareable;
+    $this->resourceId = $event->resourceId;
+    $this->resourceType = $event->resourceType;
     $this->targetPath = $event->targetPath;
     $this->createdAt = $event->createdAt;
     $this->context = $event->context;
@@ -219,12 +225,12 @@ final class Share extends AbstractAggregateRoot implements PublicationAware, Exp
     return $this->aggregateRootId()->toString();
   }
 
-  public function getShareable(): ShareableReference {
-    return $this->shareable;
+  public function getResourceId(): ID {
+    return $this->resourceId;
   }
 
-  public function getShareableId(): string {
-    return $this->shareable->getShareableId();
+  public function getResourceType(): ResourceType {
+    return $this->resourceType;
   }
 
   public function getTargetPath(): TargetPath {

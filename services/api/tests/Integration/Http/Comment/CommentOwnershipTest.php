@@ -23,7 +23,7 @@ final class CommentOwnershipTest extends HttpTestCase {
   private function editComment(string $token, string $commentId, string $content = 'edited content'): int {
     return $this->apiRequest(
       'PATCH',
-      \sprintf('/api/comment/%s', $commentId),
+      $this->commentPath($commentId),
       $token,
       ['CONTENT_TYPE' => 'application/json'],
       \json_encode(['content' => $content], JSON_THROW_ON_ERROR),
@@ -31,7 +31,7 @@ final class CommentOwnershipTest extends HttpTestCase {
   }
 
   private function deleteComment(string $token, string $commentId): int {
-    return $this->apiRequest('DELETE', \sprintf('/api/comment/%s', $commentId), $token);
+    return $this->apiRequest('DELETE', $this->commentPath($commentId), $token);
   }
 
   #[Test]

@@ -4,13 +4,17 @@ declare(strict_types=1);
 
 namespace Tests\Integration\Http\Upload;
 
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
-use Slink\Image\Infrastructure\ChunkedUpload\UploadToken;
-use Slink\Image\Infrastructure\ChunkedUpload\UploadTokenCodec;
+use Slink\Media\Infrastructure\ChunkedUpload\UploadToken;
+use Slink\Media\Infrastructure\ChunkedUpload\UploadTokenCodec;
 use Slink\Settings\Domain\Provider\ConfigurationProviderInterface;
+use Slink\Shared\Domain\ValueObject\Size;
+use Symfony\Bridge\Doctrine\Middleware\Debug\DebugDataHolder;
 use Tests\Integration\Http\HttpTestCase;
 
+#[Group('sc-1227')]
 final class ChunkedUploadTest extends HttpTestCase {
   private string $authToken = '';
 
@@ -18,7 +22,7 @@ final class ChunkedUploadTest extends HttpTestCase {
     /** @var ConfigurationProviderInterface<object> $provider */
     $provider = static::getContainer()->get(ConfigurationProviderInterface::class);
 
-    return \max(1, convertSizeToBytes((string) $provider->get('image.chunkSize')));
+    return \max(1, Size::parse((string) $provider->get('media.chunkSize'))->bytes);
   }
 
   /**
@@ -198,6 +202,30 @@ final class ChunkedUploadTest extends HttpTestCase {
   }
 
   #[Test]
+  public function itStartsWithoutReadingTheWholeSettingsTable(): void {
+    $this->authToken = $this->actor('owner');
+
+    /** @var DebugDataHolder $holder */
+    $holder = static::getContainer()->get('doctrine.debug_data_holder');
+    $holder->reset();
+
+    [$status] = $this->init([
+      'fileName' => 'sample.png',
+      'totalSize' => 4096,
+      'mimeType' => 'image/png',
+    ]);
+
+    /** @var array<int, array{sql: string}> $queries */
+    $queries = $holder->getData()['read_model'] ?? [];
+    $reads = \array_filter(\array_column($queries, 'sql'), static fn (string $sql): bool => \str_contains($sql, 'FROM "settings"'));
+    $whole = \array_filter($reads, static fn (string $sql): bool => !\str_contains($sql, 'WHERE'));
+
+    self::assertSame(201, $status);
+    self::assertNotSame([], $reads);
+    self::assertSame([], $whole);
+  }
+
+  #[Test]
   public function itUploadsImageInChunksAndCompletesOnLastChunk(): void {
     $this->authToken = $this->actor('owner');
 
@@ -232,13 +260,47 @@ final class ChunkedUploadTest extends HttpTestCase {
     $imageId = (string) $completionData['id'];
     self::assertNotSame('', $imageId);
 
-    self::assertSame(200, $this->apiRequest('GET', \sprintf('/api/image/%s/detail', $imageId), $this->authToken));
+    self::assertSame(200, $this->apiRequest('GET', \sprintf('/api/media/%s', $imageId), $this->authToken));
+  }
+
+  #[Test]
+  public function itStoresAFileThatTheStartOfTheUploadAccepted(): void {
+    $this->authToken = $this->actor('owner');
+    $this->saveSettings('media', ['maxSize' => '3M']);
+
+    $bytes = $this->pngBytes(3_050_000);
+    self::assertGreaterThan(3 * 1000 * 1000, \strlen($bytes));
+    self::assertLessThan(3 * 1024 * 1024, \strlen($bytes));
+
+    $chunks = $this->splitIntoChunks($bytes, $this->chunkSize());
+    self::assertGreaterThanOrEqual(2, \count($chunks));
+
+    [$status, $data] = $this->init([
+      'fileName' => 'sample.png',
+      'totalSize' => \strlen($bytes),
+      'mimeType' => 'image/png',
+    ]);
+    self::assertSame(201, $status);
+
+    $statuses = [];
+    foreach ($chunks as $index => $chunk) {
+      $statuses[] = $this->putChunk(
+        (string) $data['uploadId'],
+        $index,
+        $chunk,
+        (string) $data['token'],
+        complete: $index === \count($chunks) - 1,
+      );
+    }
+
+    self::assertSame([...\array_fill(0, \count($chunks) - 1, 200), 201], $statuses);
   }
 
   #[Test]
   public function itStripsMetadataFromAnImageUploadedInChunks(): void {
     $this->authToken = $this->actor('owner');
-    $this->saveSettings('image', ['maxSize' => '15M', 'stripExifMetadata' => true]);
+    $this->saveSettings('media', ['maxSize' => '15M']);
+    $this->saveSettings('image', ['stripExifMetadata' => true]);
 
     $chunkSize = $this->chunkSize();
     $bytes = $this->multiChunkPng($chunkSize);
@@ -264,7 +326,7 @@ final class ChunkedUploadTest extends HttpTestCase {
 
     self::assertSame(200, $this->apiRequest('GET', \sprintf('/api/image/%s.png', $completionData['id']), $this->authToken));
 
-    $body = (string) $this->client->getResponse()->getContent();
+    $body = (string) $this->client->getInternalResponse()->getContent();
     self::assertStringStartsWith("\x89PNG", $body);
     self::assertStringNotContainsString('Comment', $body);
     self::assertLessThan($chunkSize, \strlen($body));
@@ -302,7 +364,7 @@ final class ChunkedUploadTest extends HttpTestCase {
     self::assertSame(200, $replayStatus);
     self::assertSame($imageId, $replayData['id']);
 
-    self::assertSame(200, $this->apiRequest('GET', \sprintf('/api/image/%s/detail', $imageId), $this->authToken));
+    self::assertSame(200, $this->apiRequest('GET', \sprintf('/api/media/%s', $imageId), $this->authToken));
   }
 
   #[Test]
@@ -328,15 +390,15 @@ final class ChunkedUploadTest extends HttpTestCase {
 
     $decoded = $this->codec()->decode($token, \time());
 
-    /** @var \Slink\Image\Infrastructure\ChunkedUpload\ChunkedUploadCompleter $completer */
-    $completer = static::getContainer()->get(\Slink\Image\Infrastructure\ChunkedUpload\ChunkedUploadCompleter::class);
+    /** @var \Slink\Media\Infrastructure\ChunkedUpload\ChunkedUploadCompleter $completer */
+    $completer = static::getContainer()->get(\Slink\Media\Infrastructure\ChunkedUpload\ChunkedUploadCompleter::class);
 
     $first = $completer->complete($decoded);
     $second = $completer->complete($decoded);
 
     self::assertTrue($first->created);
     self::assertFalse($second->created);
-    self::assertSame($first->imageId, $second->imageId);
+    self::assertSame($first->mediaId, $second->mediaId);
   }
 
   #[Test]
@@ -524,6 +586,40 @@ final class ChunkedUploadTest extends HttpTestCase {
     self::assertSame(422, $this->putChunk($uploadId, 0, $chunks[0], $token, complete: true));
   }
 
+  /**
+   * @return iterable<string, array{string, string}>
+   */
+  public static function disallowedBytes(): iterable {
+    yield 'unknown format' => ['this is definitely not an image payload', 'text/plain'];
+    yield 'format outside the allowed ones' => [
+      (string) \base64_decode('R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7', true),
+      'image/gif',
+    ];
+  }
+
+  #[Test]
+  #[DataProvider('disallowedBytes')]
+  public function itRejectsADisallowedFormatOnCompletion(string $bytes, string $mimeType): void {
+    $this->authToken = $this->actor('owner');
+    $this->saveSettings('media', ['maxSize' => '5M', 'allowedFormats' => 'png']);
+
+    [, $data] = $this->init([
+      'fileName' => 'sample.png',
+      'totalSize' => \strlen($bytes),
+      'mimeType' => 'image/png',
+    ]);
+
+    self::assertSame(422, $this->putChunk((string) $data['uploadId'], 0, $bytes, (string) $data['token'], complete: true));
+
+    /** @var array{error: array{violations: list<array{property: string, message: string}>}} $payload */
+    $payload = $this->responsePayload();
+    self::assertSame(['file'], $this->violatedProperties());
+    self::assertStringContainsString(
+      \sprintf('The mime type "%s" is not supported.', $mimeType),
+      $payload['error']['violations'][0]['message'],
+    );
+  }
+
   #[Test]
   public function itRejectsOversizedDeclaredTotalSize(): void {
     $this->authToken = $this->actor('owner');
@@ -705,7 +801,7 @@ final class ChunkedUploadTest extends HttpTestCase {
     $this->putChunk($uploadId, $lastIndex, $chunks[$lastIndex], $token, complete: true);
 
     $chunkStorage = $this->chunkStorage();
-    self::assertNotNull($chunkStorage->findCompletedImageId($uploadId));
+    self::assertNotNull($chunkStorage->findCompletedMediaId($uploadId));
 
     $directory = $this->chunkDir() . '/slink/chunks/' . $uploadId;
     self::assertDirectoryExists($directory);
@@ -714,7 +810,7 @@ final class ChunkedUploadTest extends HttpTestCase {
     $exitCode = $this->runGarbageCollect();
     self::assertSame(0, $exitCode);
 
-    self::assertNull($chunkStorage->findCompletedImageId($uploadId));
+    self::assertNull($chunkStorage->findCompletedMediaId($uploadId));
   }
 
   #[Test]
@@ -773,8 +869,8 @@ final class ChunkedUploadTest extends HttpTestCase {
     $imageId = (string) $completionData['id'];
     self::assertNotSame('', $imageId);
 
-    self::assertNotNull($this->chunkStorage()->findCompletedImageId($freshUploadId));
-    self::assertSame(200, $this->apiRequest('GET', \sprintf('/api/image/%s/detail', $imageId), $this->authToken));
+    self::assertNotNull($this->chunkStorage()->findCompletedMediaId($freshUploadId));
+    self::assertSame(200, $this->apiRequest('GET', \sprintf('/api/media/%s', $imageId), $this->authToken));
   }
 
   private function chunkDir(): string {
@@ -784,9 +880,9 @@ final class ChunkedUploadTest extends HttpTestCase {
     return (string) $provider->get('storage.adapter.local.dir');
   }
 
-  private function chunkStorage(): \Slink\Image\Infrastructure\ChunkedUpload\Storage\ChunkStorageInterface {
-    /** @var \Slink\Image\Infrastructure\ChunkedUpload\Storage\ChunkStorageInterface $storage */
-    $storage = static::getContainer()->get(\Slink\Image\Infrastructure\ChunkedUpload\Storage\ChunkStorageInterface::class);
+  private function chunkStorage(): \Slink\Media\Infrastructure\ChunkedUpload\Storage\ChunkStorageInterface {
+    /** @var \Slink\Media\Infrastructure\ChunkedUpload\Storage\ChunkStorageInterface $storage */
+    $storage = static::getContainer()->get(\Slink\Media\Infrastructure\ChunkedUpload\Storage\ChunkStorageInterface::class);
 
     return $storage;
   }

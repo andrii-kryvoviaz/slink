@@ -7,16 +7,17 @@ import {
 import type { ColumnDef } from '@tanstack/table-core';
 import type { Snippet } from 'svelte';
 
-import type { CollectionResponse } from '@slink/api/Response';
+import type { CollectionItem } from '@slink/api/Response';
 
 import CollectionNameCell from './cells/CollectionNameCell.svelte';
 
 export function columns(
-  actions: Snippet<[CollectionResponse]>,
-): ColumnDef<DataTableFeatures, CollectionResponse>[] {
+  actions: Snippet<[CollectionItem]>,
+): ColumnDef<DataTableFeatures, CollectionItem>[] {
   return [
     {
-      accessorKey: 'name',
+      id: 'name',
+      accessorFn: (row) => row.collection.name,
       header: 'Name',
       meta: {
         className: 'sm:w-[300px]',
@@ -28,13 +29,14 @@ export function columns(
       },
     },
     {
-      accessorKey: 'itemCount',
+      id: 'itemCount',
+      accessorFn: (row) => row.collection.itemCount,
       header: 'Items',
       meta: {
         className: 'text-center',
       },
       cell: ({ row }) => {
-        return row.original.itemCount ?? 0;
+        return row.original.collection.itemCount;
       },
     },
     {

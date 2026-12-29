@@ -36,7 +36,7 @@ test.describe('Explore bookmark', () => {
       await openers(explorePage.cardFor(imageId)).click();
       const post = explorePage.viewer.locator(`[data-post-id="${imageId}"]`);
       const bookmark = post.locator('button[aria-pressed]');
-      const save = await hold(`**/api/image/${imageId}/bookmark`, 'POST');
+      const save = await hold(`**/api/media/${imageId}/bookmark`, 'POST');
 
       await bookmark.click();
       await save.started;
@@ -82,7 +82,7 @@ test.describe('Explore bookmark', () => {
     const viewer = explorePage.viewer
       .locator(`[data-post-id="${imageId}"]`)
       .locator('button[aria-pressed]');
-    const save = await hold(`**/api/image/${imageId}/bookmark`, 'POST');
+    const save = await hold(`**/api/media/${imageId}/bookmark`, 'POST');
 
     await viewer.click();
     await save.started;
@@ -113,7 +113,7 @@ test.describe('Explore bookmark', () => {
     const first = explorePage.currentPost();
     if (!first) throw new Error('Expected an open post');
     const save = page.locator(`[data-post-id="${first}"] button[aria-pressed]`);
-    const pending = await hold(`**/api/image/${first}/bookmark`, 'POST');
+    const pending = await hold(`**/api/media/${first}/bookmark`, 'POST');
 
     await save.click();
     await pending.started;

@@ -23,10 +23,6 @@ final class BookmarkStoreRepository extends AbstractViewBackedStore implements B
     parent::__construct($messageDispatcher);
   }
 
-  protected static function getAggregateRootClass(): string {
-    return Bookmark::class;
-  }
-
   protected function findRootView(ID $id): object {
     return $this->bookmarkRepository->oneById($id->toString());
   }

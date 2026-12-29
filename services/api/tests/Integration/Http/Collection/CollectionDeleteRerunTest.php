@@ -9,9 +9,12 @@ use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\Test;
 use Slink\Shared\Domain\FileSystem\Storage\Key;
 use Slink\Shared\Domain\FileSystem\Storage\StorageInterface;
+use Tests\Integration\Http\DrivesQueues;
 use Tests\Integration\Http\HttpTestCase;
 
 final class CollectionDeleteRerunTest extends HttpTestCase {
+  use DrivesQueues;
+
   private function connection(): Connection {
     /** @var EntityManagerInterface $entityManager */
     $entityManager = static::getContainer()->get(EntityManagerInterface::class);
@@ -29,10 +32,10 @@ final class CollectionDeleteRerunTest extends HttpTestCase {
   private function deleteCollectionWithImages(string $token, string $collectionId): int {
     return $this->apiRequest(
       'DELETE',
-      '/api/collection',
+      \sprintf('/api/collections/%s', $collectionId),
       $token,
       ['CONTENT_TYPE' => 'application/json'],
-      \json_encode(['id' => $collectionId, 'deleteImages' => true], JSON_THROW_ON_ERROR),
+      \json_encode(['deleteMedia' => true], JSON_THROW_ON_ERROR),
     );
   }
 
@@ -60,12 +63,12 @@ final class CollectionDeleteRerunTest extends HttpTestCase {
     $connection = $this->connection();
     $fileNames = [];
     foreach ($imageIds as $imageId) {
-      $fileNames[$imageId] = (string) $connection->fetchOne('SELECT file_name FROM image WHERE uuid = ?', [$imageId]);
-      self::assertNotNull($this->storage()->images()->read(Key::parse($fileNames[$imageId])), 'Precondition: the image file exists.');
+      $fileNames[$imageId] = (string) $connection->fetchOne('SELECT file_name FROM media WHERE uuid = ?', [$imageId]);
+      self::assertNotNull($this->storage()->files()->read(Key::parse($fileNames[$imageId])), 'Precondition: the image file exists.');
     }
 
     $connection->executeStatement(
-      'CREATE TRIGGER fail_stuck_image_delete BEFORE DELETE ON image WHEN OLD.uuid = '
+      'CREATE TRIGGER fail_stuck_image_delete BEFORE DELETE ON media WHEN OLD.uuid = '
       . $connection->quote($stuckId)
       . " BEGIN SELECT RAISE(ABORT, 'injected image delete failure'); END",
     );
@@ -74,9 +77,10 @@ final class CollectionDeleteRerunTest extends HttpTestCase {
       self::assertSame(500, $this->deleteCollectionWithImages($token, $collectionId));
       self::assertSame(
         1,
-        $this->countWhere('collection_item', 'item_id', $stuckId),
+        $this->countWhere('item', 'resource_id', $stuckId),
         'The item of the image that failed to delete must stay in its collection.',
       );
+      self::assertSame(0, $this->queued('files'), 'A rolled back delete must not queue a file.');
     } finally {
       $connection->executeStatement('DROP TRIGGER fail_stuck_image_delete');
     }
@@ -87,12 +91,15 @@ final class CollectionDeleteRerunTest extends HttpTestCase {
       'Rerun failed: ' . (string) $this->client->getResponse()->getContent(),
     );
 
+    self::assertSame(3, $this->queued('files'));
+    $this->consume('files');
+
     self::assertSame(0, $this->countWhere('collection', 'uuid', $collectionId));
-    self::assertSame(0, $this->countWhere('collection_item', 'collection_id', $collectionId));
+    self::assertSame(0, $this->countWhere('item', 'root_id', $collectionId));
 
     foreach ($imageIds as $imageId) {
-      self::assertSame(0, $this->countWhere('image', 'uuid', $imageId), 'Image row must be gone.');
-      self::assertNull($this->storage()->images()->read(Key::parse($fileNames[$imageId])), 'Image file must be gone.');
+      self::assertSame(0, $this->countWhere('media', 'uuid', $imageId), 'Image row must be gone.');
+      self::assertNull($this->storage()->files()->read(Key::parse($fileNames[$imageId])), 'Image file must be gone.');
     }
   }
 }

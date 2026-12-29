@@ -8,7 +8,7 @@ export const tag = reference.extend({
   path: z.string(),
   isRoot: z.boolean(),
   depth: z.number(),
-  imageCount: z.number(),
+  resourceCount: z.number(),
   childCount: z.number(),
   createdAt: timestamp,
   updatedAt: timestamp,

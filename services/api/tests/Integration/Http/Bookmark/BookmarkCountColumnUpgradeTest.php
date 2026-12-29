@@ -5,15 +5,27 @@ declare(strict_types=1);
 namespace Tests\Integration\Http\Bookmark;
 
 use Doctrine\ORM\EntityManagerInterface;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Slink\Shared\Infrastructure\Persistence\Doctrine\Migrations\Version20261031202314;
 use Tests\Integration\Console\Boot\RollsBackToPreviousRelease;
 use Tests\Integration\Http\HttpTestCase;
+use Tests\Integration\Migration\Baseline;
+use Tests\Integration\Migration\SeedsRows;
 
+#[Group('sc-1215')]
 final class BookmarkCountColumnUpgradeTest extends HttpTestCase {
   use RollsBackToPreviousRelease;
+  use SeedsRows;
 
   private const int DRIFTED_COUNT = 9;
+  private const string OWNER = '10000000-0000-4000-8000-000000000001';
+  private const string FIRST_READER = '10000000-0000-4000-8000-000000000002';
+  private const string SECOND_READER = '10000000-0000-4000-8000-000000000003';
+  private const string POPULAR = '20000000-0000-4000-8000-000000000001';
+  private const string LONELY = '20000000-0000-4000-8000-000000000002';
+  private const string FIRST_BOOKMARK = '30000000-0000-4000-8000-000000000001';
+  private const string SECOND_BOOKMARK = '30000000-0000-4000-8000-000000000002';
 
   private string $ownerToken = '';
   private string $firstReaderToken = '';
@@ -39,14 +51,8 @@ final class BookmarkCountColumnUpgradeTest extends HttpTestCase {
     $this->bootApplicationOnPreviousReleaseDatabase();
   }
 
-  protected function tearDown(): void {
-    $this->restorePreviousReleaseBackup();
-
-    parent::tearDown();
-  }
-
   private function bookmark(string $token, string $imageId): void {
-    self::assertSame(201, $this->apiRequest('POST', \sprintf('/api/image/%s/bookmark', $imageId), $token));
+    self::assertSame(201, $this->apiRequest('POST', \sprintf('/api/media/%s/bookmark', $imageId), $token));
   }
 
   private function forgetLoadedRows(): void {
@@ -60,7 +66,7 @@ final class BookmarkCountColumnUpgradeTest extends HttpTestCase {
    */
   private function imageColumns(): array {
     /** @var list<string> $columns */
-    $columns = $this->connection()->fetchFirstColumn("SELECT name FROM pragma_table_info('image')");
+    $columns = $this->connection()->fetchFirstColumn("SELECT name FROM pragma_table_info('media')");
 
     return $columns;
   }
@@ -70,12 +76,12 @@ final class BookmarkCountColumnUpgradeTest extends HttpTestCase {
    */
   private function listedCounts(): array {
     $this->forgetLoadedRows();
-    self::assertSame(200, $this->apiRequest('GET', '/api/images', $this->firstReaderToken));
+    self::assertSame(200, $this->apiRequest('GET', '/api/feeds/explore/items', $this->firstReaderToken));
 
     /** @var array{data: list<array{id: string, bookmarkCount: int}>} $payload */
     $payload = $this->responsePayload();
 
-    return \array_column($payload['data'], 'bookmarkCount', 'id');
+    return \array_column(\array_column($payload['data'], 'resource'), 'bookmarkCount', 'id');
   }
 
   #[Test]
@@ -83,8 +89,9 @@ final class BookmarkCountColumnUpgradeTest extends HttpTestCase {
     $columns = $this->imageColumns();
 
     self::assertNotContains('bookmark_count', $columns);
-    self::assertContains('views', $columns);
+    self::assertContains('alt', $columns);
     self::assertContains('version', $columns);
+    self::assertContains('views', $this->connection()->fetchFirstColumn("SELECT name FROM pragma_table_info('resource')"));
   }
 
   #[Test]
@@ -99,7 +106,7 @@ final class BookmarkCountColumnUpgradeTest extends HttpTestCase {
     self::assertEquals([$this->popularImageId => 2, $this->lonelyImageId => 1], $this->listedCounts());
 
     self::assertContains(
-      $this->apiRequest('DELETE', \sprintf('/api/image/%s/bookmark', $this->popularImageId), $this->firstReaderToken),
+      $this->apiRequest('DELETE', \sprintf('/api/media/%s/bookmark', $this->popularImageId), $this->firstReaderToken),
       [200, 204],
     );
 
@@ -108,6 +115,18 @@ final class BookmarkCountColumnUpgradeTest extends HttpTestCase {
 
   #[Test]
   public function theMigrationReverts(): void {
+    $connection = $this->start(Baseline::version(Version20261031202314::class));
+    $this->seedUser($connection, self::OWNER, 'revertowner');
+    $this->seedUser($connection, self::FIRST_READER, 'revertfirst');
+    $this->seedUser($connection, self::SECOND_READER, 'revertsecond');
+    $this->seedImage($connection, self::POPULAR, self::OWNER);
+    $this->seedImage($connection, self::LONELY, self::OWNER);
+    $this->seedBookmark($connection, self::FIRST_BOOKMARK, self::FIRST_READER, self::POPULAR);
+    $this->seedBookmark($connection, self::SECOND_BOOKMARK, self::SECOND_READER, self::POPULAR);
+
+    self::ensureKernelShutdown();
+    static::bootKernel(['environment' => 'test']);
+
     [$status, $output] = $this->consoleResult([
       'command' => 'doctrine:migrations:execute',
       'versions' => [Version20261031202314::class],
@@ -115,9 +134,9 @@ final class BookmarkCountColumnUpgradeTest extends HttpTestCase {
     ]);
 
     self::assertSame(0, $status, $output);
-    self::assertContains('bookmark_count', $this->imageColumns());
+    self::assertContains('bookmark_count', $this->connection()->fetchFirstColumn("SELECT name FROM pragma_table_info('image')"));
     self::assertEquals(
-      [$this->popularImageId => 2, $this->lonelyImageId => 0],
+      [self::POPULAR => 2, self::LONELY => 0],
       $this->connection()->fetchAllKeyValue('SELECT uuid, bookmark_count FROM "image"'),
     );
   }

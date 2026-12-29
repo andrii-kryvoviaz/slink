@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace Tests\Integration\Http\Concurrency;
 
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 
+#[Group('sc-1220')]
 final class ConcurrentImageTagTest extends ConcurrentRequestTestCase {
   private string $ownerToken = '';
   private string $attachedTagId = '';
@@ -29,19 +31,21 @@ final class ConcurrentImageTagTest extends ConcurrentRequestTestCase {
   public static function losingTagWrites(): iterable {
     yield 'tag' => ['tag'];
     yield 'untag' => ['untag'];
-    yield 'batch reassign' => ['reassign'];
+    yield 'batch change' => ['batch'];
   }
 
   private function tagPath(string $imageId, string $tagId): string {
-    return \sprintf('/api/images/%s/tags/%s', $imageId, $tagId);
+    return \sprintf('/api/media/%s/tags/%s', $imageId, $tagId);
   }
 
   private function performLosingWrite(string $write, string $imageId): int {
     return match ($write) {
       'tag' => $this->apiRequest('POST', $this->tagPath($imageId, $this->freeTagId), $this->ownerToken),
       'untag' => $this->apiRequest('DELETE', $this->tagPath($imageId, $this->attachedTagId), $this->ownerToken),
-      'reassign' => $this->sendJson('PUT', '/api/images/batch', $this->ownerToken, [
-        'assignments' => [$imageId => ['tagIds' => [$this->freeTagId]]],
+      'batch' => $this->sendJson('POST', '/api/media/batch/tags', $this->ownerToken, [
+        'ids' => [$imageId],
+        'remove' => [$this->attachedTagId],
+        'add' => [$this->freeTagId],
       ]),
       default => self::fail('Unknown write ' . $write),
     };
@@ -53,7 +57,7 @@ final class ConcurrentImageTagTest extends ConcurrentRequestTestCase {
   private function tagNamesOf(string $imageId): array {
     /** @var list<string> $names */
     $names = $this->connection()->fetchFirstColumn(
-      'SELECT t.name FROM image_to_tag it JOIN tag t ON t.uuid = it.tag_id WHERE it.image_id = ? ORDER BY t.name',
+      'SELECT t.name FROM resource_tag rt JOIN tag t ON t.uuid = rt.tag_id WHERE rt.resource_id = ? ORDER BY t.name',
       [$imageId],
     );
 

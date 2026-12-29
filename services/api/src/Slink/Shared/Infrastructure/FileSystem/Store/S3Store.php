@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace Slink\Shared\Infrastructure\FileSystem\Store;
 
+use Aws\Result;
 use Aws\S3\BatchDelete;
 use Aws\S3\S3Client;
 use GuzzleHttp\Psr7\StreamWrapper;
+use Slink\Shared\Domain\Exception\NotFoundException;
+use Slink\Shared\Domain\FileSystem\FileSource;
 use Slink\Shared\Domain\FileSystem\FileStream;
 use Slink\Shared\Domain\FileSystem\Storage\Key;
-use Slink\Shared\Infrastructure\Exception\NotFoundException;
 use Slink\Shared\Infrastructure\Exception\Storage\AmazonS3Exception;
 use Symfony\Component\HttpFoundation\File\File;
 
@@ -47,19 +49,12 @@ final class S3Store extends AbstractStore {
   }
 
   public function stream(Key $key): FileStream {
-    try {
-      $result = $this->client->getObject(['Bucket' => $this->bucket, 'Key' => $this->resolve($key)]);
-    } catch (\Exception) {
-      throw new NotFoundException();
-    }
+    return $this->open($key, live: true);
+  }
 
-    $resource = StreamWrapper::getResource($result['Body']);
-
-    if (!\is_resource($resource)) {
-      throw new NotFoundException();
-    }
-
-    return new FileStream($resource);
+  #[\Override]
+  public function source(Key $key): FileSource {
+    return FileSource::fromStream($this->open($key, live: false));
   }
 
   public function has(Key $key): bool {
@@ -86,6 +81,63 @@ final class S3Store extends AbstractStore {
     }
 
     return $this->sweep($this->root . '/');
+  }
+
+  private function open(Key $key, bool $live): FileStream {
+    $result = $this->get($key, $live);
+    $size = $result['ContentLength'] ?? $result['Body']->getSize();
+
+    if ($size === null && $live) {
+      return $this->open($key, live: false);
+    }
+
+    if ($size === null) {
+      throw new AmazonS3Exception('The size of the file is unknown');
+    }
+
+    $reopen = null;
+
+    if ($live) {
+      $reopen = fn (int $offset): mixed => $this->resource($this->get($key, live: true, offset: $offset));
+    }
+
+    return new FileStream($this->resource($result), (int) $size, $reopen);
+  }
+
+  /**
+   * @return Result<int|string, mixed>
+   */
+  private function get(Key $key, bool $live, int $offset = 0): Result {
+    $range = [];
+
+    if ($offset > 0) {
+      $range = ['Range' => \sprintf('bytes=%d-', $offset)];
+    }
+
+    try {
+      return $this->client->getObject([
+        'Bucket' => $this->bucket,
+        'Key' => $this->resolve($key),
+        '@http' => ['stream' => $live],
+        ...$range,
+      ]);
+    } catch (\Exception) {
+      throw new NotFoundException();
+    }
+  }
+
+  /**
+   * @param Result<int|string, mixed> $result
+   * @return resource
+   */
+  private function resource(Result $result): mixed {
+    $resource = StreamWrapper::getResource($result['Body']);
+
+    if (!\is_resource($resource)) {
+      throw new NotFoundException();
+    }
+
+    return $resource;
   }
 
   /**

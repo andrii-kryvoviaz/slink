@@ -12,7 +12,7 @@ use Symfony\Component\DependencyInjection\Attribute\AutowireLocator;
 
 final readonly class StorageProviderLocator {
   public function __construct(
-    #[AutowireLocator(ProviderInterface::class, defaultIndexMethod: 'getAlias')]
+    #[AutowireLocator(ProviderInterface::class)]
     private ContainerInterface $locator
   ) {
   }

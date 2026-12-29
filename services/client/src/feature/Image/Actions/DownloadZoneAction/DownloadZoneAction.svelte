@@ -19,8 +19,8 @@
 
 <ButtonGroupItem
   variant="primary"
-  href={routes.image.view(context.image.fileName)}
-  download={context.image.fileName}
+  href={routes.image.view(context.image.media.fileName)}
+  download={context.image.media.fileName}
   class={capsule.download()}
   onclick={context.actions.download}
   aria-label="Download image"

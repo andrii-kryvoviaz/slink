@@ -3,22 +3,32 @@ import { type RequestEvent, error } from '@sveltejs/kit';
 import { MediaType } from '@slink/lib/enum/MediaType';
 
 export class MediaProxy {
-  private static readonly _upstreamPrefix = '/api/image';
+  private static readonly _upstreamPrefix = '/api/media';
   private static readonly _dotSegments = ['', '.', '..'];
+  private static readonly _requestHeaders = ['Range', 'If-Range'];
+  private static readonly _rangeHeaders = ['Accept-Ranges', 'Content-Range'];
 
   public static async forward({
     params,
     url,
+    request,
     fetch,
   }: RequestEvent<{ path: string }>): Promise<Response> {
     const path = MediaProxy._resolvePath(params.path);
     const upstream = await fetch(
       `${MediaProxy._upstreamPrefix}/${path}${url.search}`,
-      { redirect: 'manual' },
+      {
+        method: request.method,
+        headers: MediaProxy._pick(request.headers, MediaProxy._requestHeaders),
+        redirect: 'manual',
+      },
     );
 
     if (!upstream.ok) {
-      return new Response(null, { status: upstream.status });
+      return new Response(null, {
+        status: upstream.status,
+        headers: MediaProxy._pick(upstream.headers, MediaProxy._rangeHeaders),
+      });
     }
 
     if (!MediaProxy._isMedia(upstream)) {
@@ -36,6 +46,20 @@ export class MediaProxy {
     }
 
     return segments.map(encodeURIComponent).join('/');
+  }
+
+  private static _pick(source: Headers, names: readonly string[]): Headers {
+    const headers = new Headers();
+
+    for (const name of names) {
+      const value = source.get(name);
+
+      if (value !== null) {
+        headers.set(name, value);
+      }
+    }
+
+    return headers;
   }
 
   private static _isMedia(response: Response): boolean {

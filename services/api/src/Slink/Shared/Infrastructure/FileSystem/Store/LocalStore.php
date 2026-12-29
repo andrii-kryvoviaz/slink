@@ -4,11 +4,12 @@ declare(strict_types=1);
 
 namespace Slink\Shared\Infrastructure\FileSystem\Store;
 
+use Slink\Shared\Domain\Exception\NotFoundException;
 use Slink\Shared\Domain\FileSystem\FileSource;
 use Slink\Shared\Domain\FileSystem\FileStream;
 use Slink\Shared\Domain\FileSystem\Storage\Key;
-use Slink\Shared\Infrastructure\Exception\NotFoundException;
 use Slink\Shared\Infrastructure\Exception\Storage\LocalStorageException;
+use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\HttpFoundation\File\File;
 
 final class LocalStore extends AbstractStore {
@@ -57,7 +58,9 @@ final class LocalStore extends AbstractStore {
       throw new NotFoundException();
     }
 
-    return new FileStream($resource);
+    $size = fstat($resource)['size'] ?? throw new NotFoundException();
+
+    return new FileStream($resource, $size);
   }
 
   #[\Override]
@@ -76,11 +79,7 @@ final class LocalStore extends AbstractStore {
   }
 
   public function delete(Key $key): void {
-    $path = $this->resolve($key);
-
-    if (file_exists($path)) {
-      unlink($path);
-    }
+    new Filesystem()->remove($this->resolve($key));
   }
 
   public function purge(Key $key): void {
@@ -90,11 +89,7 @@ final class LocalStore extends AbstractStore {
       return;
     }
 
-    foreach ($files as $file) {
-      if (is_file($file)) {
-        unlink($file);
-      }
-    }
+    new Filesystem()->remove(array_filter($files, is_file(...)));
   }
 
   public function clear(): int {

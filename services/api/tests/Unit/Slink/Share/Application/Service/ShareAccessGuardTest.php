@@ -16,6 +16,7 @@ use Slink\Share\Domain\AccessRule\PublicationAware;
 use Slink\Share\Domain\AccessRule\PublishedRule;
 use Slink\Share\Domain\AccessRule\ShareAccessRule;
 use Slink\Share\Domain\Exception\ShareExpiredException;
+use Slink\Share\Domain\Exception\SharePasswordRequiredException;
 use Slink\Share\Domain\ValueObject\HashedSharePassword;
 use Slink\Shared\Domain\ValueObject\Date\DateTime;
 use Slink\Shared\Domain\ValueObject\ID;
@@ -69,6 +70,85 @@ final class ShareAccessGuardTest extends TestCase {
     $this->expectException(ShareExpiredException::class);
 
     $guard->allows($subject);
+  }
+
+  #[Test]
+  public function anOpenDoorAfterALockedOneWinsAndLaterDoorsAreNotAsked(): void {
+    $asked = 0;
+
+    $opened = new ShareAccessGuard([])->any([
+      $this->lockedDoor('share-1'),
+      static fn (): bool => true,
+      static function () use (&$asked): bool {
+        $asked++;
+
+        return true;
+      },
+    ]);
+
+    $this->assertTrue($opened);
+    $this->assertSame(0, $asked);
+  }
+
+  #[Test]
+  public function theFirstLockedDoorIsReportedBeforeAnExpiredOneWhateverTheOrder(): void {
+    $orders = [
+      [$this->expiredDoor(), $this->lockedDoor('share-1'), $this->lockedDoor('share-2')],
+      [$this->lockedDoor('share-1'), $this->lockedDoor('share-2'), $this->expiredDoor()],
+    ];
+
+    foreach ($orders as $doors) {
+      $this->assertSame('share-1', $this->lockedShareOf($doors));
+    }
+  }
+
+  #[Test]
+  public function anExpiredDoorIsReportedWhenNoneIsOpenOrLocked(): void {
+    $this->expectException(ShareExpiredException::class);
+
+    new ShareAccessGuard([])->any([$this->closedDoor(), $this->expiredDoor(), $this->closedDoor()]);
+  }
+
+  #[Test]
+  public function noOpenDoorIsRefused(): void {
+    $guard = new ShareAccessGuard([]);
+
+    $this->assertFalse($guard->any([]));
+    $this->assertFalse($guard->any([$this->closedDoor(), $this->closedDoor()]));
+  }
+
+  /**
+   * @param list<\Closure(): bool> $doors
+   */
+  private function lockedShareOf(array $doors): string {
+    try {
+      new ShareAccessGuard([])->any($doors);
+    } catch (SharePasswordRequiredException $exception) {
+      return $exception->getShareId();
+    }
+
+    $this->fail('No door asked for its password.');
+  }
+
+  /**
+   * @return \Closure(): bool
+   */
+  private function closedDoor(): \Closure {
+    return static fn (): bool => false;
+  }
+
+  /**
+   * @return \Closure(): bool
+   */
+  private function lockedDoor(string $shareId): \Closure {
+    return static fn (): bool => throw new SharePasswordRequiredException($shareId);
+  }
+
+  /**
+   * @return \Closure(): bool
+   */
+  private function expiredDoor(): \Closure {
+    return static fn (): bool => throw new ShareExpiredException();
   }
 
   /**

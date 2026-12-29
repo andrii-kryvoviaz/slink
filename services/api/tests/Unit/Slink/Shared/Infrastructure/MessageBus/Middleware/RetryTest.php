@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Slink\Shared\Infrastructure\MessageBus\Middleware;
 
 use Doctrine\DBAL\Driver\AbstractException;
+use Doctrine\DBAL\Exception\ForeignKeyConstraintViolationException;
 use Doctrine\DBAL\Exception\LockWaitTimeoutException;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\Persistence\ManagerRegistry;
@@ -37,6 +38,10 @@ final class RetryTest extends TestCase {
 
   private static function conflict(): UniqueConstraintViolationException {
     return new UniqueConstraintViolationException(new class('duplicate key') extends AbstractException {}, null);
+  }
+
+  private static function dangling(): ForeignKeyConstraintViolationException {
+    return new ForeignKeyConstraintViolationException(new class('foreign key') extends AbstractException {}, null);
   }
 
   private static function locked(): LockWaitTimeoutException {
@@ -116,6 +121,17 @@ final class RetryTest extends TestCase {
   #[DataProvider('buses')]
   public function itRerunsTheCommandOnceWhenTheHandlerHitsAUniqueConflict(bool $traced): void {
     $bus = $this->bus($this->registry(1), $traced, handlerFailures: [self::conflict()]);
+
+    $envelope = $bus->dispatch(new \stdClass());
+
+    $this->assertSame(2, $this->calls);
+    $this->assertSame('handled', $this->outcome($envelope));
+  }
+
+  #[Test]
+  #[DataProvider('buses')]
+  public function itRerunsTheCommandOnceWhenTheFlushPointsAtADeletedRow(bool $traced): void {
+    $bus = $this->bus($this->registry(1), $traced, flushFailures: [self::dangling()]);
 
     $envelope = $bus->dispatch(new \stdClass());
 

@@ -7,7 +7,7 @@ import type { PageServerLoad } from './$types';
 
 export const _access = policies.open;
 
-export const load: PageServerLoad = async ({ parent, locals, params }) => {
+export const load: PageServerLoad = async ({ parent, locals, params, url }) => {
   let denied = false;
   function recover(cause: unknown) {
     if (unavailable(cause)) denied = true;
@@ -19,6 +19,11 @@ export const load: PageServerLoad = async ({ parent, locals, params }) => {
     locals.api.collection.getById(params.id).catch(recover),
     read(listings.collection, params.id).catch(recover),
   ]);
+
+  if (denied && locals.gateway.gated) {
+    await locals.gateway.redirect(url.pathname + url.search);
+  }
+
   return {
     user,
     collectionId: params.id,

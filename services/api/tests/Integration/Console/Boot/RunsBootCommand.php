@@ -23,19 +23,18 @@ trait RunsBootCommand {
 
   /** @return array{int, string} */
   private function bootResult(): array {
-    $metadata = $this->createStub(ProjectMetadataExtractor::class);
-    $metadata->method('version')->willReturn('test');
-    static::getContainer()->set(ProjectMetadataExtractor::class, $metadata);
+    if (!static::getContainer()->initialized(ProjectMetadataExtractor::class)) {
+      $metadata = $this->createStub(ProjectMetadataExtractor::class);
+      $metadata->method('version')->willReturn('test');
+      static::getContainer()->set(ProjectMetadataExtractor::class, $metadata);
+    }
 
     $environment = getenv('APP_ENV');
-    $debug = getenv('APP_DEBUG');
     putenv('APP_ENV=test');
-    putenv('APP_DEBUG=1');
     try {
       return $this->consoleResult(['command' => 'slink:boot']);
     } finally {
       putenv($environment === false ? 'APP_ENV' : 'APP_ENV=' . $environment);
-      putenv($debug === false ? 'APP_DEBUG' : 'APP_DEBUG=' . $debug);
     }
   }
 

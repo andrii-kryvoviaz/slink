@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace Slink\Tag\Domain\Filter;
 
 final readonly class TagListFilter {
+  public const int DEFAULT_LIMIT = 50;
+
   /**
    * @param array<string>|null $ids
    */
   public function __construct(
-    private ?int $limit = 50,
+    private ?int $limit = self::DEFAULT_LIMIT,
     private ?string $orderBy = 'name',
     private ?string $order = 'asc',
     private ?string $userId = null,

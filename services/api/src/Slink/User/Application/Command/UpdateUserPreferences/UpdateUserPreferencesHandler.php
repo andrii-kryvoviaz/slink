@@ -35,7 +35,7 @@ final readonly class UpdateUserPreferencesHandler implements CommandHandlerInter
     $preferences = $user->getPreferences()->applyChanges($changes);
     $user->updatePreferences($preferences);
 
-    if ($command->shouldSyncLicenseToImages() && $this->configurationProvider->get('image.enableLicensing')) {
+    if ($command->shouldSyncLicenseToMedia() && $this->configurationProvider->get('media.enableLicensing')) {
       $user->syncLicense();
     }
 

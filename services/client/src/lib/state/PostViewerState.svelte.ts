@@ -1,8 +1,7 @@
-import { ApiClient } from '@slink/api';
-
 import { SvelteSet } from 'svelte/reactivity';
 
-import type { ImageListingItem } from '@slink/api/Response';
+import type { MediaItem, ResourceItem } from '@slink/api/Response';
+import { hasMedia } from '@slink/api/Response/Resource/ResourceResponse';
 
 import { unavailable } from '@slink/lib/state/core/access';
 import type { Feed } from '@slink/lib/state/core/feed/Feed.svelte';
@@ -11,8 +10,6 @@ import type { Link } from '@slink/lib/state/viewer/Link';
 
 import type { Direction } from '@slink/utils/ui/keyboard';
 
-export type MediaItem = ImageListingItem;
-
 export interface MediaFeed {
   readonly media: MediaItem[];
   readonly feed: Pick<
@@ -20,6 +17,7 @@ export interface MediaFeed {
     'ready' | 'more' | 'next' | 'retry' | 'status' | 'pages'
   >;
   readonly link: Link;
+  readonly read: (id: string) => Promise<ResourceItem>;
 }
 
 type Source = Pick<MediaFeed, 'media'> & Partial<Pick<MediaFeed, 'feed'>>;
@@ -35,6 +33,7 @@ export class Viewer {
   private opened = $state(false);
   private request = $state.raw<{ id: string; phase: 'loading' | 'failed' }>();
   readonly failed = $derived(this.request?.phase === 'failed');
+  missing = $state(false);
 
   private readonly rows = $derived(this.selection?.source.media ?? []);
   private readonly index = $derived(
@@ -103,9 +102,9 @@ export class Viewer {
     const { feed } = selection.source;
     const visited = new Set<string>();
     while (feed && appendable(feed)) {
-      const cursor = feed.pages.nextCursor;
-      if (!cursor || visited.has(cursor)) return;
-      visited.add(cursor);
+      const { next } = feed.pages;
+      if (!next || visited.has(next)) return;
+      visited.add(next);
       await feed.next();
       if (!this.opened || this.selection !== selection || this.index < 0)
         return;
@@ -118,6 +117,7 @@ export class Viewer {
     if (!item) return false;
 
     this.request = undefined;
+    this.missing = false;
     this.selection = { source, id: item.id };
     this.opened = true;
     void this.input.link.write(item.id);
@@ -131,6 +131,7 @@ export class Viewer {
 
   dismiss = () => {
     this.request = undefined;
+    this.missing = false;
     this.opened = false;
     return this.input.link.write();
   };
@@ -158,16 +159,22 @@ export class Viewer {
     if (!id || !ready || this.input.link.post !== id) return;
     if (this.open(id)) return;
 
+    this.missing = false;
     const request = { id, phase: 'loading' } as const;
     this.request = request;
     const current = () =>
       this.request === request && this.input.link.post === id;
     try {
-      const image = await ApiClient.image.getPublicImageById(id);
-      if (current()) this.select({ media: [image] }, 0);
+      const media = await this.input.read(id);
+      if (!current()) return;
+      if (hasMedia(media) && this.select({ media: [media] }, 0)) return;
+      return this.input.link.write();
     } catch (cause) {
       if (!current()) return;
-      if (unavailable(cause)) return this.input.link.write();
+      if (unavailable(cause)) {
+        this.missing = true;
+        return this.input.link.write();
+      }
       this.request = { id, phase: 'failed' };
     } finally {
       if (this.request === request) this.request = undefined;

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace UI\Console\Command\Demo;
 
-use Slink\Image\Infrastructure\ReadModel\View\ImageView;
+use Slink\Media\Infrastructure\ReadModel\View\MediaView;
 use Slink\Share\Application\Command\CreateShare\CreateShareCommand;
 use Slink\Share\Application\Command\CreateShare\CreateShareResult;
 use Slink\Share\Application\Command\PublishShare\PublishShareCommand;
@@ -12,8 +12,8 @@ use Slink\Share\Application\Command\SetShareExpiration\SetShareExpirationCommand
 use Slink\Share\Application\Command\SetSharePassword\SetSharePasswordCommand;
 use Slink\Share\Domain\Service\ShareUrlBuilderInterface;
 use Slink\Share\Domain\Share;
-use Slink\Share\Domain\ValueObject\ShareableReference;
 use Slink\Share\Domain\ValueObject\ShareParams;
+use Slink\Share\Domain\ValueObject\Variant;
 use Slink\Shared\Application\Command\CommandTrait;
 use Slink\Shared\Domain\ValueObject\ID;
 use Symfony\Component\Clock\Clock;
@@ -42,7 +42,7 @@ final class DemoShareSeeder {
   }
 
   /**
-   * @param array<string, ImageView> $images
+   * @param array<string, MediaView> $images
    * @param array<string, string> $collectionIds
    */
   public function seed(array $images, array $collectionIds, DemoSeedReport $report): void {
@@ -51,15 +51,13 @@ final class DemoShareSeeder {
     }
 
     foreach (array_intersect_key($collectionIds, array_flip(self::SHARED_COLLECTIONS)) as $name => $collectionId) {
-      $shareable = ShareableReference::forCollection(ID::fromString($collectionId));
-      $report->attempt($name, fn() => $this->ensureShare(ShareParams::fromShareable($shareable), $name, $report));
+      $report->attempt($name, fn() => $this->ensureShare(ShareParams::fromShareable(ID::fromString($collectionId)), $name, $report));
     }
   }
 
-  private function seedImageShare(string $fileName, ImageView $image, DemoSeedReport $report): void {
-    $targetPath = $this->shareUrlBuilder->buildTargetPath($image->getUuid(), $image->getFileName(), null, null, false);
-    $shareable = ShareableReference::forImage(ID::fromString($image->getUuid()));
-    $share = $this->ensureShare(ShareParams::withTargetPath($shareable, $targetPath), $fileName, $report);
+  private function seedImageShare(string $fileName, MediaView $image, DemoSeedReport $report): void {
+    $targetPath = $this->shareUrlBuilder->buildTargetPath($image->getUuid(), $image->getFileName(), new Variant());
+    $share = $this->ensureShare(ShareParams::withTargetPath(ID::fromString($image->getUuid()), $targetPath), $fileName, $report);
 
     $this->ensurePublished($share, $fileName, $report);
 

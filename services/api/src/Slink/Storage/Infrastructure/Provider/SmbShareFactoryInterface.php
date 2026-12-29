@@ -5,10 +5,8 @@ declare(strict_types=1);
 namespace Slink\Storage\Infrastructure\Provider;
 
 use Icewind\SMB\IShare;
+use Slink\Settings\Domain\ValueObject\Storage\SmbStorageSettings;
 
 interface SmbShareFactoryInterface {
-  /**
-   * @param array<string, mixed> $config
-   */
-  public function create(array $config): IShare;
+  public function create(SmbStorageSettings $settings): IShare;
 }

@@ -8,48 +8,42 @@ use Icewind\SMB\BasicAuth;
 use Icewind\SMB\Exception\DependencyException;
 use Icewind\SMB\IShare;
 use Icewind\SMB\ServerFactory;
-use Slink\Settings\Domain\Provider\ConfigurationProviderInterface;
+use Slink\Settings\Domain\ValueObject\Storage\SmbStorageSettings;
 use Slink\Shared\Domain\Enum\StorageProvider;
 use Slink\Shared\Domain\FileSystem\Storage\Area;
 use Slink\Shared\Domain\FileSystem\Storage\StoreInterface;
 use Slink\Shared\Infrastructure\FileSystem\Store\SmbStore;
+use Symfony\Component\DependencyInjection\Attribute\AsTaggedItem;
 
+#[AsTaggedItem(StorageProvider::SmbShare->value)]
 final class SmbStorage extends AbstractStorage {
-  private IShare $share;
-  
+  private ?IShare $share = null;
+
+  public function reset(): void {
+    $this->share = null;
+  }
+
   /**
-   * @param ConfigurationProviderInterface $configurationProvider
-   * @return void
    * @throws DependencyException
    */
-  #[\Override]
-  function init(ConfigurationProviderInterface $configurationProvider): void {
-    $config = $configurationProvider->get('storage.adapter.smb');
-    
-    [
-      'host' => $host,
-      'share' => $share,
-      'username' => $username,
-      'password' => $password
-    ] = $config;
-    
-    $workgroup = $config['workgroup'] ?? 'workgroup';
-    
-    $basicAuth = new BasicAuth(
-      username: $username,
-      workgroup: $workgroup,
-      password: $password,
-    );
-    
-    $smbClientServer = new ServerFactory()->createServer($host, $basicAuth);
-    $this->share = $smbClientServer->getShare($share);
-  }
-  
   public function store(Area $area): StoreInterface {
+    $this->share ??= $this->connect();
+
     return new SmbStore($this->share, $this->directory($area));
   }
 
-  public static function getAlias(): string {
-    return StorageProvider::SmbShare->value;
+  /**
+   * @throws DependencyException
+   */
+  private function connect(): IShare {
+    $settings = SmbStorageSettings::fromConfig($this->configurationProvider);
+
+    $basicAuth = new BasicAuth(
+      username: $settings->getUsername(),
+      workgroup: $settings->getWorkgroup(),
+      password: $settings->getPassword(),
+    );
+
+    return new ServerFactory()->createServer($settings->getHost(), $basicAuth)->getShare($settings->getShare());
   }
 }

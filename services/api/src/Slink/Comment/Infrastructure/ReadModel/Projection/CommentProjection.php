@@ -10,7 +10,7 @@ use Slink\Comment\Domain\Event\CommentWasDeleted;
 use Slink\Comment\Domain\Event\CommentWasEdited;
 use Slink\Comment\Domain\Repository\CommentRepositoryInterface;
 use Slink\Comment\Infrastructure\ReadModel\View\CommentView;
-use Slink\Image\Infrastructure\ReadModel\View\ImageView;
+use Slink\Resource\Infrastructure\ReadModel\View\ResourceView;
 use Slink\Shared\Infrastructure\Persistence\ReadModel\AbstractProjection;
 use Slink\User\Infrastructure\ReadModel\View\UserView;
 
@@ -22,14 +22,14 @@ final class CommentProjection extends AbstractProjection {
   }
 
   public function handleCommentWasCreated(CommentWasCreated $event): void {
-    /** @var ImageView $image */
-    $image = $this->em->getReference(ImageView::class, $event->imageId->toString());
+    /** @var ResourceView $resource */
+    $resource = $this->em->getReference(ResourceView::class, $event->resourceId->toString());
     /** @var UserView $user */
     $user = $this->em->getReference(UserView::class, $event->userId->toString());
 
     $comment = new CommentView(
       $event->id->toString(),
-      $image,
+      $resource,
       $user,
       $event->content->toString(),
       $event->createdAt,

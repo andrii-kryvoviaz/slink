@@ -18,12 +18,13 @@ final class UpdateCommentHandlerTest extends TestCase {
   #[Test]
   public function itUpdatesCommentSuccessfully(): void {
     $commentId = ID::generate();
+    $imageId = ID::generate();
     $userId = ID::generate();
     $commentStore = $this->createMock(CommentStoreRepositoryInterface::class);
 
     $comment = Comment::create(
       $commentId,
-      ID::generate(),
+      $imageId,
       $userId,
       null,
       CommentContent::fromString('Original content'),
@@ -44,7 +45,9 @@ final class UpdateCommentHandlerTest extends TestCase {
 
     $command = new UpdateCommentCommand('Updated content');
 
-    $handler($command, $commentId->toString(), $userId->toString());
+    $handler($command, $commentId->toString(), $imageId->toString(), $userId->toString());
+
+    $this->assertEquals('Updated content', $comment->getContent()->toString());
   }
 
   #[Test]
@@ -53,13 +56,14 @@ final class UpdateCommentHandlerTest extends TestCase {
     $this->expectExceptionMessage('You can only edit your own comments');
 
     $commentId = ID::generate();
+    $imageId = ID::generate();
     $ownerId = ID::generate();
     $differentUserId = ID::generate();
     $commentStore = $this->createMock(CommentStoreRepositoryInterface::class);
 
     $comment = Comment::create(
       $commentId,
-      ID::generate(),
+      $imageId,
       $ownerId,
       null,
       CommentContent::fromString('Original content'),
@@ -73,6 +77,6 @@ final class UpdateCommentHandlerTest extends TestCase {
 
     $command = new UpdateCommentCommand('Attempted update');
 
-    $handler($command, $commentId->toString(), $differentUserId->toString());
+    $handler($command, $commentId->toString(), $imageId->toString(), $differentUserId->toString());
   }
 }

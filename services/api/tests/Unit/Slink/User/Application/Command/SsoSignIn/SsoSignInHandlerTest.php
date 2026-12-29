@@ -179,7 +179,7 @@ final class SsoSignInHandlerTest extends TestCase {
       $userResolver,
       $this->createStub(UserRepositoryInterface::class),
       $userStore,
-      new Session($userStore, $authProvider, $this->entityManager()),
+      new Session($userStore, $authProvider, $this->transaction()),
       $this->createStub(LoggerInterface::class),
     );
   }

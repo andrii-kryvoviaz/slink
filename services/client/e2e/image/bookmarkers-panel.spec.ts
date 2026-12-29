@@ -17,7 +17,7 @@ test.describe('Image bookmarkers panel', () => {
       await person.content.bookmarkImage(imageId);
       names.push((await person.users.getMe()).data.displayName);
     }
-    const path = `/api/image/${imageId}/bookmarkers`;
+    const path = `/api/media/${imageId}/bookmarkers`;
     const listing = await hold(
       (url) => url.pathname === path && url.searchParams.has('cursor'),
       'GET',

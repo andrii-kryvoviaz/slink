@@ -8,7 +8,6 @@
     ImageCollectionAction,
     ImageDeleteAction,
     ImageDescription,
-    ImagePlaceholder,
     ImageSizePicker,
     ImageTagAction,
     ImageVisibilityAction,
@@ -19,6 +18,7 @@
   import { getCssFilter } from '@slink/feature/Image';
   import { LicenseCard } from '@slink/feature/Image';
   import { Title } from '@slink/feature/Layout';
+  import { Tile } from '@slink/feature/Resource';
   import { ImageTagList } from '@slink/feature/Tag';
 
   import { goto } from '$app/navigation';
@@ -65,12 +65,12 @@
         class="relative transition-[filter] duration-300"
         style:filter={getCssFilter(state.selectedFilter)}
       >
-        <ImagePlaceholder
+        <Tile
+          item={state.image}
           src={state.displayPreview}
-          alt={state.image.alt}
           fetchpriority="high"
-          metadata={state.image}
-          showOpenInNewTab={false}
+          showMetadata
+          rounded
         />
         <div
           class="absolute top-4 left-4 flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity duration-200"
@@ -80,7 +80,7 @@
         </div>
       </div>
       <div class="mt-4">
-        <ImageActions image={state.actionBarImage} layout="hero">
+        <ImageActions image={state.image} layout="hero">
           <div
             class="flex items-center gap-3"
             role="toolbar"
@@ -99,22 +99,21 @@
           </div>
         </ImageActions>
       </div>
-      {#if state.imageTags.length > 0 || state.imageCollections.length > 0}
+      {#if state.image.tags?.length || state.image.collections?.length}
         <div class="mt-4 flex flex-col gap-2">
-          {#if state.imageTags.length > 0}
+          {#if state.image.tags?.length}
             <ImageTagList
-              imageId={state.image.id}
               variant="neon"
               showImageCount={false}
               removable={false}
-              initialTags={state.imageTags}
+              tags={state.image.tags}
               maxVisible={4}
               disableHover={true}
             />
           {/if}
-          {#if state.imageCollections.length > 0}
+          {#if state.image.collections?.length}
             <ImageCollectionList
-              collections={state.imageCollections}
+              collections={state.image.collections}
               maxVisible={4}
             />
           {/if}
@@ -133,22 +132,21 @@
       {/if}
 
       <ImageDescription
-        description={state.image.caption ?? ''}
+        description={state.image.description ?? ''}
         isLoading={state.descriptionIsLoading}
         on={{ change: state.handleSaveDescription }}
       />
 
       <ImageAltText
-        alt={state.image.alt ?? ''}
+        alt={state.image.media.alt}
         isLoading={state.altIsLoading}
         on={{ change: state.handleSaveAlt }}
       />
 
       <LicenseCard
         imageId={state.image.id}
-        license={state.image.license}
+        license={state.image.media.license?.id}
         licenses={data.licenses ?? []}
-        on={{ licenseSaved: state.handleLicenseSaved }}
       />
 
       {#if state.image.supportsResize}
@@ -160,8 +158,8 @@
             Adjust dimensions for the shared link
           </p>
           <ImageSizePicker
-            width={state.image.width}
-            height={state.image.height}
+            width={state.image.media.width}
+            height={state.image.media.height}
             on={{ change: state.handleImageSizeChange }}
           />
         </div>

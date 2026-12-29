@@ -1,26 +1,37 @@
 import type { HttpClient } from '../HttpClient';
 
+export interface Moment {
+  formattedDate: string;
+  timestamp: number;
+}
+
 export interface ShareInfo {
   shareId: string;
   shareUrl: string;
   type: 'image' | 'collection';
   created: boolean;
-  expiresAt: string | null;
+  expiresAt: Moment | null;
   requiresPassword: boolean;
 }
 
 export class SharesApi {
   constructor(private http: HttpClient) {}
 
-  async createImageShare(imageId: string): Promise<ShareInfo> {
-    const data = await this.http.request('POST', `/api/image/${imageId}/share`);
+  async createImageShare(
+    imageId: string,
+    variant: Record<string, string> = {},
+  ): Promise<ShareInfo> {
+    const data = await this.http.request(
+      'POST',
+      `/api/media/${imageId}/shares?${new URLSearchParams(variant)}`,
+    );
     return this.toShareInfo(data);
   }
 
   async createCollectionShare(collectionId: string): Promise<ShareInfo> {
     const data = await this.http.request(
       'POST',
-      `/api/collection/${collectionId}/share`,
+      `/api/collections/${collectionId}/shares`,
     );
     return this.toShareInfo(data);
   }
@@ -72,7 +83,7 @@ export class SharesApi {
       shareUrl: String(data.shareUrl),
       type: data.type as 'image' | 'collection',
       created: Boolean(data.created),
-      expiresAt: (data.expiresAt as string | null) ?? null,
+      expiresAt: (data.expiresAt as Moment | null) ?? null,
       requiresPassword: Boolean(data.requiresPassword),
     };
   }

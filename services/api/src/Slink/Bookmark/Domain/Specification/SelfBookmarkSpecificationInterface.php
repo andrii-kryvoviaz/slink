@@ -7,5 +7,5 @@ namespace Slink\Bookmark\Domain\Specification;
 use Slink\Shared\Domain\ValueObject\ID;
 
 interface SelfBookmarkSpecificationInterface {
-  public function ensureNotSelfBookmark(ID $imageId, ID $userId): void;
+  public function ensureNotSelfBookmark(ID $resourceId, ID $userId): void;
 }

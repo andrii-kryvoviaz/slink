@@ -2,7 +2,7 @@
   import { CreateCollectionForm } from '@slink/feature/Collection';
   import { Dialog } from '@slink/ui/components/dialog';
 
-  import type { CollectionResponse } from '@slink/api/Response';
+  import type { CollectionItem } from '@slink/api/Response';
 
   import { use } from '@slink/lib/state';
   import { Collections } from '@slink/lib/state/entity';
@@ -10,7 +10,7 @@
   interface Props {
     open: boolean;
     initialName?: string;
-    onCreated: (item: CollectionResponse) => void;
+    onCreated: (item: CollectionItem) => void;
     onClose?: () => void;
   }
 
@@ -23,7 +23,7 @@
 
   const collection = use(Collections);
 
-  function close(item?: CollectionResponse) {
+  function close(item?: CollectionItem) {
     if (!open) return;
     open = false;
     if (item) onCreated(item);

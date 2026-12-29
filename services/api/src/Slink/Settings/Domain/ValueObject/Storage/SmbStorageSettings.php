@@ -6,6 +6,7 @@ namespace Slink\Settings\Domain\ValueObject\Storage;
 
 use Slink\Settings\Domain\Exception\SmbHostNotConfiguredException;
 use Slink\Settings\Domain\Exception\SmbShareNotConfiguredException;
+use Slink\Settings\Domain\Provider\ConfigurationProviderInterface;
 use Slink\Shared\Domain\ValueObject\AbstractCompoundValueObject;
 use Slink\Shared\Infrastructure\Encryption\EncryptionRegistry;
 
@@ -100,5 +101,15 @@ final readonly class SmbStorageSettings extends AbstractCompoundValueObject {
       $share,
       $workgroup,
     );
+  }
+  
+  public static function fromConfig(ConfigurationProviderInterface $configurationProvider): static {
+    return self::fromPayload([
+      'host' => $configurationProvider->get('storage.adapter.smb.host'),
+      'share' => $configurationProvider->get('storage.adapter.smb.share'),
+      'username' => $configurationProvider->get('storage.adapter.smb.username'),
+      'password' => $configurationProvider->get('storage.adapter.smb.password'),
+      'workgroup' => $configurationProvider->get('storage.adapter.smb.workgroup') ?? 'workgroup',
+    ]);
   }
 }

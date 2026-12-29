@@ -10,6 +10,8 @@ use Tests\Integration\Http\HttpTestCase;
 use Tests\Integration\Http\Image\DrivesFeedDelivery;
 
 #[Group('feed-delivery')]
+#[Group('sc-1222')]
+#[Group('sc-1713')]
 final class BookmarkFeedTest extends HttpTestCase {
   use DrivesFeedDelivery;
 
@@ -33,18 +35,18 @@ final class BookmarkFeedTest extends HttpTestCase {
   }
 
   private function bookmark(string $token): void {
-    self::assertSame(201, $this->apiRequest('POST', \sprintf('/api/image/%s/bookmark', $this->imageId), $token));
+    self::assertSame(201, $this->apiRequest('POST', \sprintf('/api/media/%s/bookmark', $this->imageId), $token));
   }
 
   private function unbookmark(string $token): void {
-    self::assertContains($this->apiRequest('DELETE', \sprintf('/api/image/%s/bookmark', $this->imageId), $token), [200, 204]);
+    self::assertContains($this->apiRequest('DELETE', \sprintf('/api/media/%s/bookmark', $this->imageId), $token), [200, 204]);
   }
 
   private function publishedBookmarkCount(): mixed {
     $message = \array_last($this->publisher->messages);
     self::assertNotNull($message);
 
-    return $message['data']['image']['bookmarkCount'] ?? null;
+    return $message['data']['resource']['bookmarkCount'] ?? null;
   }
 
   #[Test]
@@ -53,7 +55,7 @@ final class BookmarkFeedTest extends HttpTestCase {
 
     self::assertSame(1, $this->pending());
     $this->consumeOne();
-    $this->assertPublished('image_updated', $this->imageId);
+    $this->assertPublished('resource_updated', $this->imageId);
     self::assertSame(1, $this->publishedBookmarkCount());
     self::assertSame(0, $this->pending());
 
@@ -61,7 +63,7 @@ final class BookmarkFeedTest extends HttpTestCase {
 
     self::assertSame(1, $this->pending());
     $this->consumeOne();
-    $this->assertPublished('image_updated', $this->imageId);
+    $this->assertPublished('resource_updated', $this->imageId);
     self::assertSame(2, $this->publishedBookmarkCount());
   }
 
@@ -75,7 +77,7 @@ final class BookmarkFeedTest extends HttpTestCase {
 
     self::assertSame(1, $this->pending());
     $this->consumeOne();
-    $this->assertPublished('image_updated', $this->imageId);
+    $this->assertPublished('resource_updated', $this->imageId);
     self::assertSame(1, $this->publishedBookmarkCount());
     self::assertSame(0, $this->pending());
   }
@@ -83,7 +85,7 @@ final class BookmarkFeedTest extends HttpTestCase {
   #[Test]
   public function aBookmarkRemovedFromAnImageThatWentPrivateQueuesNothing(): void {
     $this->bookmark($this->readerToken);
-    $this->hide();
+    $this->removeFromExplore($this->ownerToken, $this->imageId);
     $this->discardQueuedMessages();
 
     $this->unbookmark($this->readerToken);
@@ -97,11 +99,11 @@ final class BookmarkFeedTest extends HttpTestCase {
     $this->bookmark($this->otherReaderToken);
     $this->discardQueuedMessages();
 
-    self::assertContains($this->apiRequest('DELETE', '/api/image/' . $this->imageId, $this->ownerToken), [200, 204]);
+    self::assertContains($this->apiRequest('DELETE', '/api/media/' . $this->imageId, $this->ownerToken), [200, 204]);
 
     self::assertSame(1, $this->pending());
     $this->consumeOne();
-    $this->assertPublished('image_removed', $this->imageId);
+    $this->assertPublished('resource_removed', $this->imageId);
     self::assertSame(0, $this->pending());
   }
 
@@ -119,18 +121,6 @@ final class BookmarkFeedTest extends HttpTestCase {
 
   private function discardQueuedMessages(): void {
     $this->connection()->executeStatement("DELETE FROM message_queue WHERE queue_name = 'feed'");
-  }
-
-  private function hide(): void {
-    $status = $this->apiRequest(
-      'PATCH',
-      '/api/image/' . $this->imageId,
-      $this->ownerToken,
-      ['CONTENT_TYPE' => 'application/json'],
-      \json_encode(['isPublic' => false, 'description' => null], JSON_THROW_ON_ERROR),
-    );
-
-    self::assertContains($status, [200, 204]);
   }
 
   private function userIdOf(string $username): string {

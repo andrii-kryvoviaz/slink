@@ -11,7 +11,7 @@ import type { ColumnDef } from '@tanstack/table-core';
 
 import { bytesToSize } from '#lib/utils/bytesConverter.js';
 
-import type { ImageListingItem } from '@slink/api/Response';
+import type { MediaItem } from '@slink/api/Response';
 
 import type { Selection } from '@slink/lib/state/core/selection.svelte';
 
@@ -23,9 +23,9 @@ import HistoryThumbnailCell from './cells/HistoryThumbnailCell.svelte';
 import TagsCollectionsCell from './cells/TagsCollectionsCell.svelte';
 
 export function createHistoryColumns(
-  selection: Selection<ImageListingItem>,
-  getItems: () => ImageListingItem[],
-): ColumnDef<DataTableFeatures, ImageListingItem>[] {
+  selection: Selection<MediaItem>,
+  getItems: () => MediaItem[],
+): ColumnDef<DataTableFeatures, MediaItem>[] {
   return [
     {
       id: 'select',
@@ -64,7 +64,7 @@ export function createHistoryColumns(
     {
       accessorKey: 'fileName',
       header: 'File Name',
-      accessorFn: (row) => row.attributes.fileName,
+      accessorFn: (row) => row.media.fileName,
       meta: {
         className: 'min-w-[150px]',
       },
@@ -77,12 +77,12 @@ export function createHistoryColumns(
     {
       accessorKey: 'mimeType',
       header: 'Type',
-      accessorFn: (row) => row.metadata.mimeType,
+      accessorFn: (row) => row.media.mimeType,
       meta: {
         className: 'w-[80px] @max-6xl:hidden',
       },
       cell: ({ row }) => {
-        return formatMimeType(row.original.metadata.mimeType);
+        return formatMimeType(row.original.media.mimeType);
       },
     },
     {
@@ -92,30 +92,30 @@ export function createHistoryColumns(
         className: 'w-[120px] @max-5xl:hidden',
       },
       cell: ({ row }) => {
-        return `${row.original.metadata.width}\u00D7${row.original.metadata.height}`;
+        return `${row.original.media.width}\u00D7${row.original.media.height}`;
       },
     },
     {
       accessorKey: 'size',
       header: 'Size',
-      accessorFn: (row) => row.metadata.size,
+      accessorFn: (row) => row.media.size,
       meta: {
         className: 'w-[90px] @max-lg:hidden',
       },
       cell: ({ row }) => {
-        return bytesToSize(row.original.metadata.size);
+        return bytesToSize(row.original.media.size);
       },
     },
     {
       accessorKey: 'isPublic',
       header: 'Visibility',
-      accessorFn: (row) => row.attributes.isPublic,
+      accessorFn: (row) => row.isPublic,
       meta: {
         className: 'w-[100px] @max-md:hidden',
       },
       cell: ({ row }) => {
         return renderComponent(VisibilityBadge, {
-          isPublic: row.original.attributes.isPublic,
+          isPublic: row.original.isPublic,
           variant: 'compact',
         });
       },
@@ -123,13 +123,13 @@ export function createHistoryColumns(
     {
       accessorKey: 'views',
       header: 'Views',
-      accessorFn: (row) => row.attributes.views,
+      accessorFn: (row) => row.views,
       meta: {
         className: 'w-[70px] text-center @max-6xl:hidden',
       },
       cell: ({ row }) => {
         return renderComponent(ViewCountBadge, {
-          count: row.original.attributes.views,
+          count: row.original.views,
           variant: 'compact',
         });
       },
@@ -137,13 +137,13 @@ export function createHistoryColumns(
     {
       accessorKey: 'createdAt',
       header: 'Created',
-      accessorFn: (row) => row.attributes.createdAt.timestamp,
+      accessorFn: (row) => row.createdAt.timestamp,
       meta: {
         className: 'w-[140px] @max-2xl:hidden',
       },
       cell: ({ row }) => {
         return renderComponent(FormattedDate, {
-          date: row.original.attributes.createdAt.timestamp,
+          date: row.original.createdAt.timestamp,
         });
       },
     },
@@ -160,11 +160,10 @@ export function createHistoryColumns(
 
         if (hasTags && !hasCollections) {
           return renderComponent(ImageTagList, {
-            imageId: item.id,
             variant: 'neon',
             showImageCount: false,
             removable: false,
-            initialTags: item.tags,
+            tags: item.tags!,
             maxVisible: 3,
             disableHover: true,
           });

@@ -20,9 +20,4 @@ interface ImageSanitizerInterface {
      * @return T
      */
     public function sanitizeFile(File $file): File;
-    
-    /**
-     * Checks if the given MIME type requires sanitization
-     */
-    public function requiresSanitization(?string $mimeType): bool;
 }

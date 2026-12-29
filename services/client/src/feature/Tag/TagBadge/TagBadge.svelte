@@ -91,11 +91,11 @@
         <span class="font-medium">{tag.name}</span>
       {/if}
 
-      {#if showCount && tag.imageCount > 0}
+      {#if showCount && tag.resourceCount > 0}
         <span
           class="min-w-5 px-1.5 py-0.5 rounded-md text-[10px] font-bold text-center bg-info-solid text-on-info-solid"
         >
-          {tag.imageCount}
+          {tag.resourceCount}
         </span>
       {/if}
 

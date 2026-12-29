@@ -7,8 +7,8 @@ namespace Slink\User\Application\Query\User\FindUserById;
 use Doctrine\ORM\NonUniqueResultException;
 use Slink\Shared\Application\Http\Item;
 use Slink\Shared\Application\Query\QueryHandlerInterface;
+use Slink\Shared\Domain\Exception\NotFoundException;
 use Slink\Shared\Domain\ValueObject\ID;
-use Slink\Shared\Infrastructure\Exception\NotFoundException;
 use Slink\User\Domain\Repository\UserRepositoryInterface;
 
 final readonly class FindUserByIdHandler implements QueryHandlerInterface {

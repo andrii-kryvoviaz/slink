@@ -1,11 +1,11 @@
 <script lang="ts">
-  import type { ImageListingItem } from '@slink/api/Response';
+  import type { MediaItem } from '@slink/api/Response';
 
   import { use } from '@slink/lib/state';
   import { Viewer } from '@slink/lib/state/PostViewerState.svelte';
 
   interface Props {
-    image: ImageListingItem;
+    image: MediaItem;
   }
 
   let { image }: Props = $props();
@@ -13,9 +13,9 @@
   const viewer = use(Viewer);
 
   const label = $derived(
-    image.attributes.alt?.trim() ||
-      image.attributes.caption?.trim() ||
-      image.attributes.fileName,
+    image.media.alt?.trim() ||
+      image.description?.trim() ||
+      image.media.fileName,
   );
 </script>
 

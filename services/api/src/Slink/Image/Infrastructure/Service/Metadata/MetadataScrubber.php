@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Slink\Image\Infrastructure\Service\Metadata;
 
-use Slink\Image\Domain\Enum\ImageFormat;
+use Slink\Media\Domain\Format\ImageFormat;
 
 interface MetadataScrubber {
   public function format(): ImageFormat;

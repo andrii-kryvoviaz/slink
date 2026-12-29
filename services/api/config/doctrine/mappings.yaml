@@ -3,12 +3,12 @@ parameters:
     User:
       dir: '%kernel.project_dir%/src/Slink/User/Infrastructure/ReadModel/View'
       prefix: 'Slink\User\Infrastructure\ReadModel\View'
-    Image:
-      dir: '%kernel.project_dir%/src/Slink/Image/Infrastructure/ReadModel/View'
-      prefix: 'Slink\Image\Infrastructure\ReadModel\View'
-    ImageEmbedded:
-      dir: '%kernel.project_dir%/src/Slink/Image/Domain/ValueObject'
-      prefix: 'Slink\Image\Domain\ValueObject'
+    Media:
+      dir: '%kernel.project_dir%/src/Slink/Media/Infrastructure/ReadModel/View'
+      prefix: 'Slink\Media\Infrastructure\ReadModel\View'
+    MediaEmbedded:
+      dir: '%kernel.project_dir%/src/Slink/Media/Domain/ValueObject'
+      prefix: 'Slink\Media\Domain\ValueObject'
     Tag:
       dir: '%kernel.project_dir%/src/Slink/Tag/Infrastructure/ReadModel/View'
       prefix: 'Slink\Tag\Infrastructure\ReadModel\View'
@@ -33,3 +33,9 @@ parameters:
     Collection:
       dir: '%kernel.project_dir%/src/Slink/Collection/Infrastructure/ReadModel/View'
       prefix: 'Slink\Collection\Infrastructure\ReadModel\View'
+    Resource:
+      dir: '%kernel.project_dir%/src/Slink/Resource/Infrastructure/ReadModel/View'
+      prefix: 'Slink\Resource\Infrastructure\ReadModel\View'
+    Feed:
+      dir: '%kernel.project_dir%/src/Slink/Feed/Domain'
+      prefix: 'Slink\Feed\Domain'

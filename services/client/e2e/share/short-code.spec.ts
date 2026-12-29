@@ -11,7 +11,7 @@ test.describe('Short code resolution', { tag: '@anonymous' }, () => {
     expect(code).not.toBeNull();
 
     const response = await page.goto(`/i/${code}`);
-    await expect(page).toHaveURL(/\/image\/[0-9a-fA-F-]+\.[a-z0-9]+/);
+    await expect(page).toHaveURL(/\/media\/[0-9a-fA-F-]+\.[a-z0-9]+/);
     await expect(page).not.toHaveURL(/\/image\/unavailable/);
     expect(response?.headers()['content-type']).toContain('image');
   });

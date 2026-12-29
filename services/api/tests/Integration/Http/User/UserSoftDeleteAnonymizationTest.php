@@ -6,6 +6,7 @@ namespace Tests\Integration\Http\User;
 
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Slink\User\Application\Command\CreateOAuthProvider\CreateOAuthProviderCommand;
 use Slink\User\Application\Command\CreateUser\CreateUserCommand;
@@ -17,6 +18,7 @@ use Slink\User\Domain\ValueObject\OAuth\OAuthSubject;
 use Tests\Integration\Http\Double\StubOAuthAdapter;
 use Tests\Integration\Http\HttpTestCase;
 
+#[Group('sc-1215')]
 final class UserSoftDeleteAnonymizationTest extends HttpTestCase {
   protected function setUp(): void {
     parent::setUp();
@@ -68,13 +70,13 @@ final class UserSoftDeleteAnonymizationTest extends HttpTestCase {
    * @return array<int, string>
    */
   private function listExploreImageIds(): array {
-    $status = $this->apiRequest('GET', '/api/images?limit=50');
+    $status = $this->apiRequest('GET', '/api/feeds/explore/items?limit=50');
     self::assertSame(200, $status, 'Image list failed: ' . (string) $this->client->getResponse()->getContent());
 
-    /** @var array{data: array<int, array{id: string}>} $payload */
+    /** @var array{data: array<int, array{resource: array{id: string}}>} $payload */
     $payload = \json_decode((string) $this->client->getResponse()->getContent(), true, 512, JSON_THROW_ON_ERROR);
 
-    return \array_map(static fn(array $row): string => $row['id'], $payload['data']);
+    return \array_map(static fn(array $row): string => $row['resource']['id'], $payload['data']);
   }
 
   private function assertDisplayNameAlreadyExistsResponse(): void {
@@ -297,8 +299,8 @@ final class UserSoftDeleteAnonymizationTest extends HttpTestCase {
     $this->softDelete($adminToken, $memberId);
 
     self::assertSame(200, $this->apiRequest('GET', \sprintf('/api/image/%s.png', $memberImage)));
-    self::assertSame(1, $this->countRowsByColumn('image', 'user_id', $memberId));
-    self::assertSame(1, $this->countRowsByColumn('collection', 'user_id', $memberId));
+    self::assertSame(1, $this->countOwnedRows('media', $memberId));
+    self::assertSame(1, $this->countOwnedRows('collection', $memberId));
     self::assertSame(1, $this->countRowsByColumn('tag', 'user_id', $memberId));
   }
 
@@ -319,13 +321,13 @@ final class UserSoftDeleteAnonymizationTest extends HttpTestCase {
     $this->publishShare($memberToken, $collectionShare);
 
     self::assertSame(200, $this->apiRequest('GET', \sprintf('/api/image/%s.png', $memberImage)));
-    self::assertSame(200, $this->apiRequest('GET', \sprintf('/api/collection/%s', $memberCollection)));
+    self::assertSame(200, $this->apiRequest('GET', \sprintf('/api/collections/%s', $memberCollection)));
     self::assertContains($memberImage, $this->listExploreImageIds());
 
     $this->softDelete($adminToken, $memberId);
 
     self::assertSame(200, $this->apiRequest('GET', \sprintf('/api/image/%s.png', $memberImage)));
-    self::assertSame(200, $this->apiRequest('GET', \sprintf('/api/collection/%s', $memberCollection)));
+    self::assertSame(200, $this->apiRequest('GET', \sprintf('/api/collections/%s', $memberCollection)));
     self::assertNotContains($memberImage, $this->listExploreImageIds());
   }
 

@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace Slink\Settings\Application\Command\UploadBrandingLogo;
 
-use Slink\Image\Domain\Enum\ImageFormat;
 use Slink\Image\Domain\Service\ImageFileTransformerInterface;
 use Slink\Image\Domain\Service\ImageSanitizerInterface;
 use Slink\Image\Domain\ValueObject\ImageConversionOptions;
+use Slink\Media\Domain\Format\ImageFormat;
 use Slink\Settings\Domain\Enum\BrandingLogoFormat;
 use Slink\Shared\Application\Command\CommandHandlerInterface;
 use Slink\Shared\Domain\FileSystem\Storage\StorageInterface;
@@ -46,10 +46,10 @@ final readonly class UploadBrandingLogoHandler implements CommandHandlerInterfac
     }
 
     foreach (BrandingLogoFormat::cases() as $existing) {
-      $this->storage->images()->delete($existing->key());
+      $this->storage->files()->delete($existing->key());
     }
 
-    $this->storage->images()->put($format->key(), $file);
+    $this->storage->files()->put($format->key(), $file);
 
     return ['url' => sprintf('/api/branding/logo?v=%s', substr($digest, 0, 8))];
   }

@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Tests\Integration\Http\Access;
 
 use Doctrine\ORM\EntityManagerInterface;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
-use Slink\Share\Domain\Enum\ShareableType;
 use Slink\Share\Domain\Repository\ShareRepositoryInterface;
 use Tests\Integration\Http\HttpTestCase;
 
@@ -30,7 +30,7 @@ final class CollectionShareAccessTest extends HttpTestCase {
   }
 
   private function url(string $collectionId): string {
-    return \sprintf('/api/collection/%s', $collectionId);
+    return \sprintf('/api/collections/%s', $collectionId);
   }
 
   #[Test]
@@ -67,13 +67,14 @@ final class CollectionShareAccessTest extends HttpTestCase {
   }
 
   #[Test]
-  public function anonymousIsUnauthorizedForSharedCollectionWhenFlagOn(): void {
+  #[Group('sc-1723')]
+  public function sharedCollectionIsHiddenFromAnonymousWhenFlagOn(): void {
     $this->setAccessSettings(['requireAuthForCollectionShares' => true]);
     $this->bootActors();
     $collection = $this->sharedCollection();
 
-    self::assertSame(401, $this->apiRequest('GET', $this->url($collection)));
-    self::assertSame(401, $this->apiRequest('GET', $this->url($collection) . '/download'));
+    self::assertSame(404, $this->apiRequest('GET', $this->url($collection)));
+    self::assertSame(404, $this->apiRequest('GET', $this->url($collection) . '/download'));
   }
 
   #[Test]
@@ -150,6 +151,52 @@ final class CollectionShareAccessTest extends HttpTestCase {
   }
 
   #[Test]
+  public function anonymousCannotTellThatAnUnpublishedCollectionHasAPassword(): void {
+    $this->setAccessSettings(['requireAuthForCollectionShares' => false]);
+    $this->bootActors();
+    $collection = $this->sharedCollection();
+    $share = $this->createCollectionShare($this->ownerToken, $collection);
+    $this->setSharePassword($this->ownerToken, $share, self::SHARE_PASSWORD);
+    $this->unpublishShare($this->ownerToken, $share);
+
+    self::assertSame(404, $this->apiRequest('GET', $this->url($collection)));
+    self::assertStringNotContainsString($share, (string) $this->client->getResponse()->getContent());
+    self::assertSame(404, $this->apiRequest('GET', $this->url($collection) . '/download'));
+  }
+
+  #[Test]
+  public function anonymousCannotTellThatAnUnpublishedCollectionHasExpired(): void {
+    $clock = self::mockTime();
+    $this->setAccessSettings(['requireAuthForCollectionShares' => false]);
+    $this->bootActors();
+    $collection = $this->sharedCollection();
+    $share = $this->createCollectionShare($this->ownerToken, $collection);
+    $this->setShareExpiration($this->ownerToken, $share, $this->futureIso(1));
+    $this->unpublishShare($this->ownerToken, $share);
+
+    $clock->sleep(2);
+
+    self::assertSame(404, $this->apiRequest('GET', $this->url($collection)));
+    self::assertSame(404, $this->apiRequest('GET', $this->url($collection) . '/download'));
+  }
+
+  #[Test]
+  public function anonymousGetsGoneForExpiredCollectionWithPassword(): void {
+    $clock = self::mockTime();
+    $this->setAccessSettings(['requireAuthForCollectionShares' => false]);
+    $this->bootActors();
+    $collection = $this->sharedCollection();
+    $share = $this->createCollectionShare($this->ownerToken, $collection);
+    $this->setSharePassword($this->ownerToken, $share, self::SHARE_PASSWORD);
+    $this->setShareExpiration($this->ownerToken, $share, $this->futureIso(1));
+
+    $clock->sleep(2);
+
+    self::assertSame(410, $this->apiRequest('GET', $this->url($collection)));
+    self::assertSame(410, $this->apiRequest('GET', $this->url($collection) . '/download'));
+  }
+
+  #[Test]
   public function nonOwnerCannotDownloadPrivateCollection(): void {
     $this->setAccessSettings(['requireAuthForCollectionShares' => false]);
     $this->bootActors();
@@ -181,18 +228,18 @@ final class CollectionShareAccessTest extends HttpTestCase {
 
     /** @var ShareRepositoryInterface $shareRepository */
     $shareRepository = static::getContainer()->get(ShareRepositoryInterface::class);
-    self::assertNotNull($shareRepository->findByShareable($collection, ShareableType::Collection));
-    self::assertNotNull($shareRepository->findByShareable($imageA, ShareableType::Image));
-    self::assertNotNull($shareRepository->findByShareable($imageB, ShareableType::Image));
+    self::assertNotNull($shareRepository->findByShareable($collection));
+    self::assertNotNull($shareRepository->findByShareable($imageA));
+    self::assertNotNull($shareRepository->findByShareable($imageB));
 
     self::assertSame(
       204,
       $this->apiRequest(
         'DELETE',
-        '/api/collection',
+        \sprintf('/api/collections/%s', $collection),
         $this->ownerToken,
         ['CONTENT_TYPE' => 'application/json'],
-        \json_encode(['id' => $collection, 'deleteImages' => true], JSON_THROW_ON_ERROR),
+        \json_encode(['deleteMedia' => true], JSON_THROW_ON_ERROR),
       ),
       'Delete failed: ' . (string) $this->client->getResponse()->getContent(),
     );
@@ -202,15 +249,15 @@ final class CollectionShareAccessTest extends HttpTestCase {
     $entityManager->clear();
 
     self::assertNull(
-      $shareRepository->findByShareable($collection, ShareableType::Collection),
+      $shareRepository->findByShareable($collection),
       'Collection share must be revoked when the collection is deleted.',
     );
     self::assertNull(
-      $shareRepository->findByShareable($imageA, ShareableType::Image),
+      $shareRepository->findByShareable($imageA),
       'Share for the first member image must be revoked when the collection is deleted with its images.',
     );
     self::assertNull(
-      $shareRepository->findByShareable($imageB, ShareableType::Image),
+      $shareRepository->findByShareable($imageB),
       'Share for the second member image must be revoked when the collection is deleted with its images.',
     );
   }
@@ -232,17 +279,17 @@ final class CollectionShareAccessTest extends HttpTestCase {
 
     /** @var ShareRepositoryInterface $shareRepository */
     $shareRepository = static::getContainer()->get(ShareRepositoryInterface::class);
-    self::assertNotNull($shareRepository->findByShareable($collection, ShareableType::Collection));
-    self::assertNotNull($shareRepository->findByShareable($image, ShareableType::Image));
+    self::assertNotNull($shareRepository->findByShareable($collection));
+    self::assertNotNull($shareRepository->findByShareable($image));
 
     self::assertSame(
       204,
       $this->apiRequest(
         'DELETE',
-        '/api/collection',
+        \sprintf('/api/collections/%s', $collection),
         $this->ownerToken,
         ['CONTENT_TYPE' => 'application/json'],
-        \json_encode(['id' => $collection], JSON_THROW_ON_ERROR),
+        \json_encode([], JSON_THROW_ON_ERROR),
       ),
       'Delete failed: ' . (string) $this->client->getResponse()->getContent(),
     );
@@ -252,12 +299,12 @@ final class CollectionShareAccessTest extends HttpTestCase {
     $entityManager->clear();
 
     self::assertNull(
-      $shareRepository->findByShareable($collection, ShareableType::Collection),
+      $shareRepository->findByShareable($collection),
       'Collection share must be revoked when the collection is deleted.',
     );
     self::assertNotNull(
-      $shareRepository->findByShareable($image, ShareableType::Image),
-      'An independent image share must survive deletion of a collection that merely contained the image (deleteImages=false).',
+      $shareRepository->findByShareable($image),
+      'An independent image share must survive deletion of a collection that merely contained the image (deleteMedia=false).',
     );
   }
 

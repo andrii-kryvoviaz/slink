@@ -5,23 +5,24 @@ declare(strict_types=1);
 namespace Tests\Integration\Slink\Shared\Infrastructure\Persistence;
 
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
-use Doctrine\DBAL\Schema\Schema;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\TestWith;
 use Psr\Log\AbstractLogger;
-use Psr\Log\NullLogger;
 use Slink\Collection\Domain\Repository\CollectionStoreRepositoryInterface;
 use Slink\Shared\Application\Boot\BootStatus;
 use Slink\Shared\Domain\ValueObject\ID;
 use Slink\Shared\Infrastructure\DataMigration\DataMigrationRunner;
+use Slink\Shared\Infrastructure\Persistence\Doctrine\DataMigrations\Migration20260416032039;
+use Slink\Shared\Infrastructure\Persistence\Doctrine\DataMigrations\Migration20260416155324;
 use Slink\Shared\Infrastructure\Persistence\Doctrine\DataMigrations\Migration20261223231045;
-use Slink\Shared\Infrastructure\Persistence\Doctrine\Migrations\Version20261223195847;
+use Slink\Shared\Infrastructure\Persistence\Doctrine\DataMigrations\Migration20261224191829;
 use Slink\User\Application\Command\CreateUser\CreateUserCommand;
 use Slink\User\Domain\Enum\UserStatus;
 use Tests\Integration\Console\Boot\RollsBackToPreviousRelease;
 use Tests\Integration\Console\Boot\SeedsLegacyEventStore;
 use Tests\Integration\Http\HttpTestCase;
+use Tests\Integration\Migration\Baseline;
 
 final class TypedTextMigrationTest extends HttpTestCase {
   use RollsBackToPreviousRelease;
@@ -34,6 +35,14 @@ final class TypedTextMigrationTest extends HttpTestCase {
   private const string COLLECTION_CREATED = 'slink.collection.domain.event.collection_was_created';
   private const string COLLECTION_UPDATED = 'slink.collection.domain.event.collection_was_updated';
 
+  /** @var list<class-string> */
+  private const array RELEASED = [
+    Migration20260416032039::class,
+    Migration20260416155324::class,
+    Migration20261223231045::class,
+    Migration20261224191829::class,
+  ];
+
   /** @var array<string, int> */
   private array $versions = [];
 
@@ -44,7 +53,6 @@ final class TypedTextMigrationTest extends HttpTestCase {
   }
 
   protected function tearDown(): void {
-    $this->restorePreviousReleaseBackup();
     $this->removeLegacyStore();
 
     parent::tearDown();
@@ -117,9 +125,9 @@ final class TypedTextMigrationTest extends HttpTestCase {
     $raw = $this->createCollection($token);
     $this->editCollection($token, $escaped, 'Don\'t &lt;');
     $this->editCollection($token, $raw, 'Don\'t &lt;');
-    $dates = ['created_at' => $date, 'updated_at' => $date];
-    $this->connection()->update('collection', ['name' => 'Don&apos;t &lt;', 'description' => 'Don&apos;t &lt;', ...$dates], ['uuid' => $escaped]);
-    $this->connection()->update('collection', $dates, ['uuid' => $raw]);
+    $this->connection()->update('collection', ['name' => 'Don&apos;t &lt;', 'description' => 'Don&apos;t &lt;'], ['uuid' => $escaped]);
+    $this->connection()->executeStatement('UPDATE collection SET updated_at = ?', [$date]);
+    $this->connection()->executeStatement('UPDATE resource SET created_at = ?', [$date]);
 
     $this->migration()->up();
 
@@ -184,10 +192,10 @@ final class TypedTextMigrationTest extends HttpTestCase {
 
     $this->migration()->up();
 
-    self::assertLessThan(300, $this->requestJson('PATCH', '/api/collection', $token, ['id' => $id, 'description' => 'c & d']));
+    self::assertLessThan(300, $this->requestJson('PATCH', '/api/collections/' . $id, $token, ['description' => 'c & d']));
     self::assertSame(['Don\'t', 'c & d'], $this->row($id));
 
-    self::assertLessThan(300, $this->requestJson('PATCH', '/api/collection', $token, ['id' => $id, 'name' => 'Trip']));
+    self::assertLessThan(300, $this->requestJson('PATCH', '/api/collections/' . $id, $token, ['name' => 'Trip']));
     self::assertSame(['Trip', 'c & d'], $this->row($id));
   }
 
@@ -198,7 +206,7 @@ final class TypedTextMigrationTest extends HttpTestCase {
 
     $this->migration()->up();
 
-    self::assertLessThan(300, $this->requestJson('PATCH', '/api/collection', $token, ['id' => $id, 'name' => 'Trip']));
+    self::assertLessThan(300, $this->requestJson('PATCH', '/api/collections/' . $id, $token, ['name' => 'Trip']));
     self::assertSame(['Trip', 'a & b'], $this->row($id));
   }
 
@@ -206,7 +214,7 @@ final class TypedTextMigrationTest extends HttpTestCase {
   public function collectionEditedAfterTheStoreWasRetiredKeepsItsText(): void {
     $token = $this->actor('owner');
     $id = $this->createEdited($token, [['Don\'t', 'a & b'], ['Don&apos;t', 'a &amp; b']]);
-    self::assertLessThan(300, $this->requestJson('PATCH', '/api/collection', $token, ['id' => $id, 'name' => 'Trip']));
+    self::assertLessThan(300, $this->requestJson('PATCH', '/api/collections/' . $id, $token, ['name' => 'Trip']));
 
     $this->migration()->up();
 
@@ -248,7 +256,7 @@ final class TypedTextMigrationTest extends HttpTestCase {
     $echoed = [['Don\'t', 'a & b'], ['Don&apos;t', 'a &amp; b']];
     $token = $this->actor('owner');
     $deleted = $this->createEdited($token, $echoed);
-    self::assertLessThan(300, $this->requestJson('DELETE', '/api/collection', $token, ['id' => $deleted]));
+    self::assertLessThan(300, $this->requestJson('DELETE', '/api/collections/' . $deleted, $token, []));
     $orphan = $this->createEdited($token, $echoed);
     $rowOnly = $this->createEdited($token, $echoed);
     $this->legacyStore()->prepare('DELETE FROM event_store WHERE aggregate_root_id = ?')->execute([$rowOnly]);
@@ -264,24 +272,6 @@ final class TypedTextMigrationTest extends HttpTestCase {
   }
 
   #[Test]
-  public function rowsOfTheLastReleaseEndAsTypedAfterBothMigrations(): void {
-    $token = $this->write('Don\'t &lt;');
-    $this->editCollection($token, $this->id('collection'), 'Don&apos;t &lt;');
-    $this->store('Don&apos;t &lt;');
-
-    $schemaMigration = new Version20261223195847($this->connection(), new NullLogger());
-    $schemaMigration->up(new Schema());
-    foreach ($schemaMigration->getSql() as $query) {
-      $this->connection()->executeStatement($query->getStatement());
-    }
-    $runner = $this->runner();
-    $runner->ensureTable();
-    $runner->execute($this->migration());
-
-    self::assertSame(\array_fill(0, 6, 'Don\'t &lt;'), $this->texts());
-  }
-
-  #[Test]
   public function installThatNeverRanTheTextMigrationsEndsAsTypedAfterOneBoot(): void {
     $this->useEnv([
       'ES_DATABASE_URL' => $this->legacyStoreUrl(),
@@ -290,11 +280,10 @@ final class TypedTextMigrationTest extends HttpTestCase {
     ]);
     $token = $this->write('Don\'t &lt;');
     $this->editCollection($token, $this->id('collection'), 'Don&apos;t &lt;');
-    $commentId = $this->postComment($token, $this->id('image'), 'Don\'t &lt;');
+    $commentId = $this->postComment($token, $this->id('media'), 'Don\'t &lt;');
     $this->store('Don&apos;t &lt;');
     $this->connection()->update('comment', ['content' => 'Don&apos;t &amp;lt;'], ['uuid' => $commentId]);
     $this->rollBackToPreviousRelease();
-    $this->rollBackTheTextRelease();
     self::assertContains(Migration20261223231045::class, $this->pending());
 
     $report = $this->bootReport();
@@ -308,6 +297,42 @@ final class TypedTextMigrationTest extends HttpTestCase {
       (int) $this->connection()->fetchOne('SELECT COUNT(*) FROM user_to_role WHERE role = \'ROLE_ADMIN\''),
     );
     self::assertNotSame('', $this->login('Don\'t &lt;', self::PASSWORD));
+  }
+
+  #[Test]
+  public function aDatabaseThatRanTheTextMigrationsKeepsItsTextThroughTheUpgrade(): void {
+    $this->useEnv(['ES_DATABASE_URL' => $this->legacyStoreUrl()]);
+    $token = $this->write('&copy; &lt;');
+    $this->store('© <');
+    $commentId = $this->postComment($token, $this->id('media'), '&lt;');
+    $this->connection()->executeStatement('UPDATE "user" SET token_version = 3');
+    $this->rollBackToPreviousRelease('v1.14.9');
+    $runner = $this->runner();
+    $runner->ensureTable();
+
+    foreach (self::RELEASED as $migration) {
+      $this->connection()->insert('data_migration_versions', ['version' => $migration, 'executed_at' => '2026-12-25 10:00:00']);
+    }
+
+    $report = $this->bootReport();
+
+    self::assertSame([], $report->details(BootStatus::Fail));
+    self::assertSame([], $this->pending());
+    self::assertSame(\array_fill(0, 6, '© <'), $this->texts());
+    self::assertSame('&lt;', $this->connection()->fetchOne('SELECT content FROM comment WHERE uuid = ?', [$commentId]));
+    self::assertSame([3], \array_unique(\array_map(\intval(...), $this->connection()->fetchFirstColumn('SELECT token_version FROM "user"'))));
+  }
+
+  #[Test]
+  public function anEmptyDatabaseRunsEveryMigrationInOneBoot(): void {
+    $this->start(Baseline::empty());
+    $this->useEnv([]);
+
+    $report = $this->bootReport();
+
+    self::assertSame([], $report->details(BootStatus::Fail));
+    self::assertSame([], $this->pending());
+    self::assertSame([], $this->texts());
   }
 
   #[Test]
@@ -397,15 +422,15 @@ final class TypedTextMigrationTest extends HttpTestCase {
   }
 
   private function edit(string $token, string $text): void {
-    self::assertSame(204, $this->requestJson('PATCH', '/api/image/' . $this->id('image'), $token, ['description' => $text, 'alt' => $text]));
-    $this->record(self::IMAGE_UPDATED, $this->id('image'), ['attributes' => ['description' => $text, 'alt' => $text]]);
+    self::assertSame(204, $this->requestJson('PATCH', '/api/media/' . $this->id('media'), $token, ['description' => $text, 'alt' => $text]));
+    $this->record(self::IMAGE_UPDATED, $this->id('media'), ['attributes' => ['description' => $text, 'alt' => $text]]);
 
     $this->editCollection($token, $this->id('collection'), $text);
   }
 
   private function editCollection(string $token, string $id, string $text): void {
     self::assertContains(
-      $this->requestJson('PATCH', '/api/collection', $token, ['id' => $id, 'name' => $text, 'description' => $text]),
+      $this->requestJson('PATCH', '/api/collections/' . $id, $token, ['name' => $text, 'description' => $text]),
       [200, 204],
     );
     $this->recordCollection(self::COLLECTION_UPDATED, $id, $text, $text);
@@ -416,14 +441,14 @@ final class TypedTextMigrationTest extends HttpTestCase {
    */
   private function createEdited(string $token, array $edits): string {
     [$name, $description] = \array_shift($edits);
-    self::assertSame(201, $this->requestJson('POST', '/api/collection', $token, ['name' => $name, 'description' => $description]));
+    self::assertSame(201, $this->requestJson('POST', '/api/collections', $token, ['name' => $name, 'description' => $description]));
     $id = $this->extractId((string) $this->client->getResponse()->getContent());
     $this->recordCollection(self::COLLECTION_CREATED, $id, $name, $description);
 
     foreach ($edits as [$name, $description]) {
       self::assertLessThan(
         300,
-        $this->requestJson('PATCH', '/api/collection', $token, ['id' => $id, 'name' => $name, 'description' => $description]),
+        $this->requestJson('PATCH', '/api/collections/' . $id, $token, ['name' => $name, 'description' => $description]),
       );
       $this->recordCollection(self::COLLECTION_UPDATED, $id, $name, $description);
     }
@@ -455,13 +480,6 @@ final class TypedTextMigrationTest extends HttpTestCase {
     ]);
   }
 
-  private function rollBackTheTextRelease(): void {
-    $this->connection()->executeStatement('ALTER TABLE "user" DROP COLUMN token_version');
-    $this->connection()->executeStatement(
-      'DELETE FROM doctrine_migration_versions WHERE version LIKE \'%Version20261223163639\' OR version LIKE \'%Version20261223195847\' OR version LIKE \'%Version20261224165229\'',
-    );
-  }
-
   /**
    * @param array<string, string> $body
    */
@@ -478,7 +496,7 @@ final class TypedTextMigrationTest extends HttpTestCase {
 
   private function store(string $text): void {
     $this->connection()->executeStatement('UPDATE "user" SET username = :text, display_name = :text', ['text' => $text]);
-    $this->connection()->executeStatement('UPDATE image SET description = :text, alt = :text', ['text' => $text]);
+    $this->connection()->executeStatement('UPDATE media SET description = :text, alt = :text', ['text' => $text]);
     $this->connection()->executeStatement('UPDATE collection SET name = :text, description = :text', ['text' => $text]);
   }
 
@@ -487,7 +505,7 @@ final class TypedTextMigrationTest extends HttpTestCase {
    */
   private function texts(): array {
     return $this->connection()->fetchNumeric(
-      'SELECT u.username, u.display_name, i.description, i.alt, c.name, c.description FROM "user" u, image i, collection c',
+      'SELECT u.username, u.display_name, m.description, m.alt, c.name, c.description FROM "user" u, media m, collection c',
     ) ?: [];
   }
 

@@ -6,10 +6,9 @@ namespace Slink\Shared\Application\Http;
 
 use DateTimeInterface;
 use Random\RandomException;
-use Slink\Shared\Application\Resource\ResourceContextInterface;
-use Slink\Shared\Application\Resource\ResourceInterface;
 use Slink\Shared\Domain\Contract\CursorAwareInterface;
 use Slink\Shared\Domain\Exception\Date\DateTimeException;
+use Slink\Shared\Domain\FileSystem\FileStream;
 use Slink\Shared\Domain\ValueObject\Date\DateTime;
 use Slink\Shared\Infrastructure\Serializer\SerializerFactory;
 
@@ -58,6 +57,14 @@ final readonly class Item implements CursorAwareInterface {
     );
   }
 
+  public static function fromStream(FileStream $stream, string $mimeType, ?CachePolicy $cachePolicy = null): self {
+    return new self(
+      $mimeType,
+      $stream,
+      cachePolicy: $cachePolicy,
+    );
+  }
+
   /**
    * @param object $entity
    * @param array<string, mixed> $extra
@@ -74,20 +81,6 @@ final readonly class Item implements CursorAwareInterface {
     }
 
     return new self(self::type($entity), [...$payload, ...$extra], $relations, source: self::source($entity));
-  }
-
-  /**
-   * @param array<string, mixed> $relations
-   */
-  public static function fromResource(ResourceInterface $resource, ResourceContextInterface $context, array $relations = []): self {
-    try {
-      /** @var array<string, mixed> $payload */
-      $payload = SerializerFactory::create()->normalize($resource, context: ['groups' => $context->getGroups()]);
-    } catch (\Throwable $e) {
-      throw new \RuntimeException($e->getMessage());
-    }
-
-    return new self(self::type($resource), $payload, $relations, source: self::source($resource));
   }
 
   private static function source(object $model): ?CursorAwareInterface {

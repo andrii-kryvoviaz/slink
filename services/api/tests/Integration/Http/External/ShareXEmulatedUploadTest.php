@@ -39,6 +39,24 @@ final class ShareXEmulatedUploadTest extends HttpTestCase {
   }
 
   #[Test]
+  public function shareXClientWithAConfigSavedBeforeTheFileFieldStillUploads(): void {
+    $this->setAccessSettings(['requireAuthForMediaShares' => false]);
+
+    $token = $this->actor('owner');
+    $apiKey = $this->createApiKey($token);
+    $this->enableAutoPublish($token);
+
+    $result = $this->uploadThroughShareX($token, $apiKey['key'], [
+      'Name' => 'Slink Image Upload',
+      'DestinationType' => 'ImageUploader',
+      'FileFormName' => 'image',
+    ]);
+
+    $this->assertServesImageBytes($result['url']);
+    $this->assertServesImageBytes($result['thumbnailUrl']);
+  }
+
+  #[Test]
   public function shareXUploadWithoutAutoPublishStaysHiddenFromGuests(): void {
     $this->setAccessSettings(['requireAuthForMediaShares' => false]);
 
@@ -51,23 +69,12 @@ final class ShareXEmulatedUploadTest extends HttpTestCase {
     self::assertSame(404, $this->fetchAsGuest($result['thumbnailUrl'])->getStatusCode());
   }
 
-  private function enableAutoPublish(string $token): void {
-    $status = $this->apiRequest(
-      'PATCH',
-      '/api/user/preferences',
-      $token,
-      ['CONTENT_TYPE' => 'application/json'],
-      \json_encode(['image.externalUploadAutoPublish' => true], JSON_THROW_ON_ERROR),
-    );
-
-    self::assertContains($status, [200, 204], 'Enabling auto-publish failed.');
-  }
-
   /**
+   * @param array<string, string> $saved
    * @return array{url: string, thumbnailUrl: string}
    */
-  private function uploadThroughShareX(string $token, string $apiKey): array {
-    $config = $this->fetchShareXConfig($token, $apiKey);
+  private function uploadThroughShareX(string $token, string $apiKey, array $saved = []): array {
+    $config = [...$this->fetchShareXConfig($token, $apiKey), ...$saved];
 
     $response = $this->sendShareXUpload($config, 'sharex-screenshot.png');
     self::assertSame(201, $response->getStatusCode(), 'ShareX upload failed: ' . (string) $response->getContent());
@@ -273,7 +280,7 @@ final class ShareXEmulatedUploadTest extends HttpTestCase {
 
     self::assertSame(200, $response->getStatusCode(), 'Resolved URL did not serve content: ' . $resolvedUrl);
     self::assertStringStartsWith('image/', (string) $response->headers->get('Content-Type'));
-    self::assertNotSame('', (string) $response->getContent());
+    self::assertNotSame('', $this->client->getInternalResponse()->getContent());
   }
 
   private function fetchAsGuest(string $url): Response {

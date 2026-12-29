@@ -8,9 +8,11 @@ use Aws\CommandInterface;
 use Aws\MockHandler;
 use Aws\Result;
 use Aws\S3\S3Client;
+use GuzzleHttp\Psr7\PumpStream;
 use GuzzleHttp\Psr7\Utils;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+use Slink\Shared\Domain\FileSystem\FileStream;
 use Slink\Shared\Domain\FileSystem\Storage\Key;
 use Slink\Shared\Infrastructure\Exception\Storage\AmazonS3Exception;
 use Slink\Shared\Infrastructure\FileSystem\Store\S3Store;
@@ -40,6 +42,51 @@ final class S3StoreTest extends TestCase {
     $resource = $stream->resource();
     $this->assertSame($bytes, stream_get_contents($resource));
     $this->assertSame($temporaryBefore, $this->countTemporaryCopies());
+  }
+
+  #[Test]
+  public function itStreamsTheObjectWithoutDownloadingItFirst(): void {
+    $store = $this->createStoreWithObjectBytes('remote s3 content');
+
+    $store->stream(Key::parse('object-image.jpg'));
+
+    $this->assertTrue($this->commands[0]['@http']['stream'] ?? false);
+  }
+
+  #[Test]
+  public function itSizesTheStreamByTheObjectLength(): void {
+    $store = $this->createStoreWithObjectBytes('remote s3 content');
+
+    $this->assertSame(17, $store->stream(Key::parse('object-image.jpg'))->size());
+  }
+
+  #[Test]
+  public function itAsksForALateSliceInsteadOfReadingEverythingBeforeIt(): void {
+    $bytes = str_repeat('0123456789', 100);
+    $stream = $this->createStoreWithObjectBytes($bytes)->stream(Key::parse('object-image.jpg'));
+
+    $this->assertSame('56789', $this->slice($stream, 905, 5));
+    $this->assertSame('01234', $this->slice($stream, 910, 5));
+    $this->assertSame([null, 'bytes=905-'], array_map(static fn (CommandInterface $command): ?string => $command['Range'], $this->commands));
+  }
+
+  #[Test]
+  public function itSizesAnObjectThatIsSentWithoutALength(): void {
+    $store = $this->createStoreWithObjectBytes('remote s3 content', announced: false);
+
+    $stream = $store->stream(Key::parse('object-image.jpg'));
+
+    $this->assertSame(17, $stream->size());
+    $this->assertSame('remote s3 content', $this->slice($stream, 0, 17));
+  }
+
+  #[Test]
+  public function itDownloadsASourceBeforeItIsRead(): void {
+    $store = $this->createStoreWithObjectBytes('remote s3 content');
+
+    $store->source(Key::parse('object-image.jpg'));
+
+    $this->assertFalse($this->commands[0]['@http']['stream'] ?? false);
   }
 
   #[Test]
@@ -253,8 +300,33 @@ final class S3StoreTest extends TestCase {
     ]);
   }
 
-  private function createStoreWithObjectBytes(string $bytes): S3Store {
-    return new S3Store($this->client(new MockHandler([new Result(['Body' => Utils::streamFor($bytes)])])), self::BUCKET, '');
+  private function createStoreWithObjectBytes(string $bytes, bool $announced = true): S3Store {
+    $respond = function (CommandInterface $command) use ($bytes, $announced): Result {
+      $this->commands[] = $command;
+      $body = substr($bytes, (int) trim((string) $command['Range'], 'bytes=-'));
+      $length = ['ContentLength' => strlen($body)];
+      $stream = Utils::streamFor($body);
+
+      if (!$announced) {
+        $length = [];
+      }
+
+      if (!$announced && $command['@http']['stream']) {
+        $stream = new PumpStream(static fn (int $size): string|false => $stream->eof() ? false : $stream->read($size));
+      }
+
+      return new Result(['Body' => $stream, ...$length]);
+    };
+
+    return new S3Store($this->client(new MockHandler(array_fill(0, self::MOCK_HANDLER_CAPACITY, $respond))), self::BUCKET, '');
+  }
+
+  private function slice(FileStream $stream, int $offset, int $length): string {
+    $output = fopen('php://memory', 'w+b');
+    $this->assertIsResource($output);
+    $stream->copyTo($output, $offset, $length);
+
+    return (string) stream_get_contents($output, offset: 0);
   }
 
   private function countTemporaryCopies(): int {

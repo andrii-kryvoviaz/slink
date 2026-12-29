@@ -34,7 +34,7 @@ final class ImageRetrievalServiceTest extends TestCase {
     $this->images = $this->createMock(StoreInterface::class);
     $this->cache = $this->createMock(StoreInterface::class);
     $this->storage = $this->createMock(StorageInterface::class);
-    $this->storage->method('images')->willReturn($this->images);
+    $this->storage->method('files')->willReturn($this->images);
     $this->storage->method('cache')->willReturn($this->cache);
     $this->transformer = $this->createMock(ImageTransformerInterface::class);
 
@@ -100,10 +100,7 @@ final class ImageRetrievalServiceTest extends TestCase {
     ]);
     $key = Key::parse('test-w400.jpg');
 
-    $resource = fopen('php://temp', 'r+b');
-    $this->assertIsResource($resource);
-    $stream = new FileStream($resource);
-    $source = FileSource::fromStream($stream);
+    $source = FileSource::fromStream(FileStream::fromString(''));
 
     $this->cache
       ->expects($this->once())

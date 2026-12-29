@@ -1,6 +1,8 @@
 import { ApiClient } from '@slink/api';
 
+import type { Target } from '@slink/api/Resources/ShareResource';
 import type { ShareResponse } from '@slink/api/Response';
+import type { Moment } from '@slink/api/Response/Common/Fields';
 import type { ShareListItemResponse } from '@slink/api/Response/Share/ShareListItemResponse';
 
 import { signal } from '@slink/lib/state';
@@ -10,14 +12,9 @@ import type { Projection } from '@slink/lib/state/entity/binding';
 import { type Field, field } from '@slink/lib/state/entity/field.svelte';
 import { Scoped } from '@slink/lib/state/entity/scoped';
 
+import { instant, stamp } from '@slink/utils/date.svelte';
+import type { PreviewParams } from '@slink/utils/url';
 import { routes } from '@slink/utils/url/routes';
-
-type Issue =
-  | {
-      imageId: string;
-      params?: Parameters<typeof ApiClient.image.shareImage>[1];
-    }
-  | { collectionId: string };
 
 type Protection = {
   expiration?: Date | null;
@@ -33,7 +30,7 @@ type Publication = {
 };
 
 export type Fact = Pick<ShareResponse, 'expiresAt' | 'requiresPassword'>;
-export type Expiration = Field<string | null, Date | null>;
+export type Expiration = Field<Date | null, Date | null>;
 export type Password = Field<boolean, string | null>;
 
 function fact(value: Fact): Fact {
@@ -43,15 +40,15 @@ function fact(value: Fact): Fact {
   };
 }
 
-function expired(value: string | null) {
-  return value !== null && new Date(value).getTime() < Date.now();
+function expired(value: Moment | null) {
+  return value !== null && value.timestamp * 1000 < Date.now();
 }
 
 export const adapter: Projection<ShareListItemResponse, Fact> = {
   read: (row) => ({ kind: 'full', value: row }),
   write: (value, row) => {
     const { expiresAt, requiresPassword } = value;
-    if (expiresAt !== row.expiresAt)
+    if (expiresAt?.timestamp !== row.expiresAt?.timestamp)
       return {
         ...row,
         expiresAt,
@@ -79,8 +76,11 @@ export class Shares {
   ).pipe(key(({ id }) => id));
 
   readonly expiration = field(this.store, {
-    read: (value) => value.expiresAt ?? null,
-    write: (date: Date | null) => ({ expiresAt: date?.toISOString() ?? null }),
+    read: ({ expiresAt }) => {
+      if (!expiresAt) return null;
+      return instant(expiresAt);
+    },
+    write: (date: Date | null) => ({ expiresAt: date && stamp(date) }),
     send: (id, date) =>
       this.write({ id, action: () => ApiClient.share.setExpiration(id, date) }),
   });
@@ -96,15 +96,12 @@ export class Shares {
     return !this.signal.aborted;
   }
 
-  readonly issue = async (input: Issue): Promise<ShareResponse> => {
+  readonly issue = async (
+    target: Target,
+    params?: PreviewParams,
+  ): Promise<ShareResponse> => {
     this.signal.throwIfAborted();
-    let value;
-    if ('imageId' in input)
-      value = await ApiClient.image.shareImage(
-        input.imageId,
-        input.params ?? {},
-      );
-    else value = await ApiClient.collection.share(input.collectionId);
+    const value = await ApiClient.share.create(target, params);
     this.signal.throwIfAborted();
     return value;
   };
@@ -116,7 +113,7 @@ export class Shares {
     };
     let value;
     if ('imageId' in input)
-      value = await this.issue({ imageId: input.imageId });
+      value = await this.issue({ type: 'media', id: input.imageId });
     else value = input.share;
     await this.complete(value.shareId, protection);
     return routes.share.fromResponse(value);
@@ -162,7 +159,7 @@ export class Shares {
           if (applied) applied.password = password !== null;
         }
         this.signal.throwIfAborted();
-        await ApiClient.image.publishShare(id);
+        await ApiClient.share.publish(id);
       },
     });
   }

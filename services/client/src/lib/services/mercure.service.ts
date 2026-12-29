@@ -1,6 +1,7 @@
 import type { ZodType } from 'zod';
 
 export const ready = 'ready';
+export const topics = { explore: 'feeds/explore' } as const;
 
 const connections = new Map<string, ReturnType<typeof connect>>();
 

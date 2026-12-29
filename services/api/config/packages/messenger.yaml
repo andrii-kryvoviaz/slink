@@ -7,6 +7,7 @@ framework:
                 default_middleware: false
                 middleware:
                     - Slink\Shared\Infrastructure\MessageBus\Middleware\Retry
+                    - Slink\Shared\Infrastructure\MessageBus\Middleware\Transact
                     - handle_message
                     - doctrine_transaction
 
@@ -49,9 +50,29 @@ framework:
                      table_name: message_queue
                      queue_name: feed_failed
                      auto_setup: false
+             files:
+                 dsn: 'doctrine://read_model'
+                 options:
+                     table_name: message_queue
+                     queue_name: files
+                     auto_setup: false
+                     redeliver_timeout: 60
+                 failure_transport: files_failed
+                 retry_strategy:
+                     max_retries: 10
+                     delay: 1000
+                     multiplier: 4
+                     max_delay: 3600000
+             files_failed:
+                 dsn: 'doctrine://read_model'
+                 options:
+                     table_name: message_queue
+                     queue_name: files_failed
+                     auto_setup: false
 
         routing:
-            Slink\Image\Infrastructure\Message\ImageFeedChanged: feed
+            Slink\Feed\Infrastructure\Message\ResourceFeedChanged: feed
+            Slink\Media\Infrastructure\Message\FileOrphaned: files
 
 when@test:
     framework:

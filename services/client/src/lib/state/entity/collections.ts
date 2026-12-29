@@ -1,8 +1,10 @@
 import { ApiClient } from '@slink/api';
 
-import type { CollectionResponse } from '@slink/api/Response';
+import { NotFoundException } from '@slink/api/Exceptions';
+import type { CollectionItem } from '@slink/api/Response';
 
 import { signal, use } from '@slink/lib/state';
+import { report } from '@slink/lib/state/core/operation';
 import { type Options, search } from '@slink/lib/state/core/search.svelte';
 import { action } from '@slink/lib/state/entity/action';
 import { Scoped } from '@slink/lib/state/entity/scoped';
@@ -14,7 +16,7 @@ import { toast } from '@slink/utils/ui/toast-sonner.svelte';
 const timing = { minimum: 300 } as const;
 const limits = { search: 50 } as const;
 
-export class Collections extends Scoped<CollectionResponse> {
+export class Collections extends Scoped<CollectionItem> {
   query(term: () => string | null, options?: Options) {
     return search(term, this.search, options);
   }
@@ -28,6 +30,11 @@ export class Collections extends Scoped<CollectionResponse> {
       get pending() {
         return pending();
       },
+      setPublic: bind(
+        this.publicity,
+        (isPublic: boolean) => ({ isPublic }),
+        report,
+      ),
       remove: bind(this.erase, (images: boolean) => ({ images })),
       rename: (fields: Parameters<typeof ApiClient.collection.update>[1]) =>
         this.update(id(), fields),
@@ -37,34 +44,29 @@ export class Collections extends Scoped<CollectionResponse> {
   private readonly shares = use(Shares);
   readonly create = async (
     input: Parameters<typeof ApiClient.collection.create>[0],
-  ): Promise<CollectionResponse> => {
+  ): Promise<CollectionItem> => {
     this.signal.throwIfAborted();
     const value = await ApiClient.collection.create(input);
     this.signal.throwIfAborted();
     return value;
   };
-  readonly search = async (term: string): Promise<CollectionResponse[]> => {
+  readonly search = async (term: string): Promise<CollectionItem[]> => {
     this.signal.throwIfAborted();
-    const { data } = await ApiClient.collection.getList(
-      limits.search,
-      undefined,
-      term,
-    );
+    const { data } = await ApiClient.collection.getList({
+      limit: limits.search,
+      searchTerm: term,
+    });
     this.signal.throwIfAborted();
     return data;
   };
-  readonly details = async (id: string): Promise<CollectionResponse> => {
+  readonly details = async (id: string): Promise<CollectionItem> => {
     this.signal.throwIfAborted();
     const value = await ApiClient.collection.getById(id);
     this.signal.throwIfAborted();
     return value;
   };
-  readonly share = (id: string) => this.shares.issue({ collectionId: id });
-  readonly detach = async (id: string, item: string): Promise<void> => {
-    this.signal.throwIfAborted();
-    await ApiClient.collection.removeItem(id, item);
-    this.signal.throwIfAborted();
-  };
+  readonly share = (id: string) =>
+    this.shares.issue({ type: 'collections', id });
   private readonly revision = this.commands.command(
     async ({
       id,
@@ -82,6 +84,16 @@ export class Collections extends Scoped<CollectionResponse> {
         },
       ],
     }),
+  );
+  readonly publicity = this.commands.command(
+    async ({ id, isPublic }: { id: string; isPublic: boolean }) => {
+      const { failed } = await ApiClient.feed.expose([id], isPublic);
+      if (failed.length > 0) throw new NotFoundException();
+      return {
+        value: undefined,
+        changes: [{ kind: 'patch' as const, id, value: { isPublic } }],
+      };
+    },
   );
   readonly erase = this.commands.command(
     async ({ id, images }: { id: string; images: boolean }) => {

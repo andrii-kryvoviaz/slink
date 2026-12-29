@@ -3,6 +3,7 @@ import type { Locator, Page } from '@playwright/test';
 import { type SignIn, expect, test } from '../fixtures/auth.fixture';
 import { type Account, unique } from '../helpers/accounts';
 import type { ApiClient } from '../helpers/api';
+import { answer, endpoint } from '../helpers/batch';
 import { FILLER_PATTERN, seedCollectionsAhead } from '../helpers/collections';
 import { provisionUser } from '../helpers/provisioning';
 import { beforeMount, inert, live } from '../helpers/ssr';
@@ -16,13 +17,6 @@ type Scene = {
   historyPage: HistoryPage;
   imageId: string;
 };
-
-const waitForReassign = (page: Page) =>
-  page.waitForResponse(
-    (response) =>
-      response.url().includes('/api/images/batch') &&
-      response.request().method() === 'PUT',
-  );
 
 const collectionItemIds = async (api: ApiClient, collectionId: string) =>
   (await api.content.getCollectionItems(collectionId)).map(
@@ -106,7 +100,7 @@ test.describe('History collection picker search', { tag: '@sc-1000' }, () => {
     const row = historyPage.collectionPickerItem(name);
     await expect(row).toHaveAttribute('aria-pressed', 'false');
     await row.click();
-    const reassign = waitForReassign(page);
+    const reassign = answer(page, 'collections');
     await historyPage.applyCollectionPicker();
     expect((await reassign).ok()).toBe(true);
     expect(await collectionItemIds(api, id)).toContain(imageId);
@@ -146,7 +140,7 @@ test.describe('History collection picker search', { tag: '@sc-1000' }, () => {
     await historyPage.searchCollectionPicker(TARGET_COLLECTION);
     await expect(target).toHaveAttribute('aria-pressed', 'true');
     await expect(historyPage.collectionPickerApplyButton).toBeEnabled();
-    const reassign = waitForReassign(page);
+    const reassign = answer(page, 'collections');
     await historyPage.applyCollectionPicker();
     expect((await reassign).ok()).toBe(true);
     expect(await collectionItemIds(api, targetId)).toContain(imageId);
@@ -161,8 +155,8 @@ test.describe('History collection picker search', { tag: '@sc-1000' }, () => {
     const row = historyPage.collectionPickerItem(TARGET_COLLECTION);
     await row.click();
     let failed = false;
-    await page.route('**/api/images/batch', async (route) => {
-      if (route.request().method() !== 'PUT' || failed) {
+    await page.route(`**${endpoint('collections')}`, async (route) => {
+      if (route.request().method() !== 'POST' || failed) {
         await route.continue();
         return;
       }
@@ -170,12 +164,12 @@ test.describe('History collection picker search', { tag: '@sc-1000' }, () => {
       await route.fulfill({
         json: {
           processed: [],
-          failed: [{ id: imageId, reason: 'Retry this image' }],
+          failed: [{ id: imageId, reason: 'failed' }],
         },
       });
     });
 
-    const response = waitForReassign(page);
+    const response = answer(page, 'collections');
     await historyPage.collectionPickerApplyButton.click();
     const rejected = await response;
     expect(rejected.ok()).toBe(true);
@@ -186,7 +180,7 @@ test.describe('History collection picker search', { tag: '@sc-1000' }, () => {
     await expect(historyPage.actionBar).toBeVisible();
     expect(await collectionItemIds(api, targetId)).not.toContain(imageId);
 
-    const retry = waitForReassign(page);
+    const retry = answer(page, 'collections');
     await historyPage.collectionPickerApplyButton.click();
     expect((await retry).ok()).toBe(true);
     await expect(historyPage.collectionPicker).toBeHidden();
@@ -245,8 +239,8 @@ test.describe('History collection picker search', { tag: '@sc-1000' }, () => {
     const row = historyPage.collectionPickerItem(TARGET_COLLECTION);
     await row.click();
     let failed = false;
-    await page.route('**/api/images/batch', async (route) => {
-      if (route.request().method() !== 'PUT' || failed) {
+    await page.route(`**${endpoint('collections')}`, async (route) => {
+      if (route.request().method() !== 'POST' || failed) {
         await route.continue();
         return;
       }
@@ -255,12 +249,12 @@ test.describe('History collection picker search', { tag: '@sc-1000' }, () => {
       await route.fulfill({
         json: {
           processed: [imageId],
-          failed: [{ id: other, reason: 'Retry this image' }],
+          failed: [{ id: other, reason: 'failed' }],
         },
       });
     });
 
-    const response = waitForReassign(page);
+    const response = answer(page, 'collections');
     await historyPage.collectionPickerApplyButton.click();
     await (await response).finished();
     await expect(historyPage.collectionPicker).toBeVisible();
@@ -270,12 +264,15 @@ test.describe('History collection picker search', { tag: '@sc-1000' }, () => {
     expect(saved).toContain(imageId);
     expect(saved).not.toContain(other);
 
-    const retry = waitForReassign(page);
+    const retry = answer(page, 'collections');
     await historyPage.collectionPickerApplyButton.click();
     const retried = await retry;
     expect(retried.ok()).toBe(true);
-    expect(retried.request().postData()).toContain(other);
-    expect(retried.request().postData()).not.toContain(imageId);
+    expect(retried.request().postDataJSON()).toEqual({
+      ids: [other],
+      add: [targetId],
+      remove: [],
+    });
     await expect(historyPage.collectionPicker).toBeHidden();
     const items = await collectionItemIds(api, targetId);
     expect(items).toContain(imageId);

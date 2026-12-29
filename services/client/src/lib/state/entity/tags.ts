@@ -55,12 +55,7 @@ export class Tags extends Scoped<Tag> {
       )
         return value;
     };
-    if (initial !== undefined) {
-      const read = query.read(true);
-      query.retain(initial.map(({ id }) => id));
-      for (const tag of initial) this.accept(tag.id, tag, read.at);
-      read.close();
-    }
+    if (initial !== undefined) query.seed(initial);
     const source = resource(
       () => [...ids()],
       async (signal, keys) => {

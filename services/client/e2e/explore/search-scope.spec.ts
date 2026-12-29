@@ -1,11 +1,12 @@
 import { expect, test } from '../fixtures/auth.fixture';
+import { items } from '../helpers/explore';
 
 const SEARCH_TERM = 'zzznonexistentqueryzzz';
 const HASHTAG_TERM = '#zzznonexistenttagzzz';
 
 function matchesListingRequest(url: URL, searchTerm: string, searchBy: string) {
   return (
-    url.pathname === '/api/images' &&
+    url.pathname === items &&
     url.searchParams.get('searchTerm') === searchTerm &&
     url.searchParams.get('searchBy') === searchBy
   );

@@ -810,11 +810,6 @@ msgstr "コレクションを削除"
 msgid "Also delete images"
 msgstr "画像も削除する"
 
-#. 0: collection.itemCount
-#: src/feature/Collection/CollectionDeletePopover/CollectionDeletePopover.svelte
-msgid "Delete all {0} images in this collection"
-msgstr "このコレクション内の{0}枚の画像をすべて削除"
-
 #: src/feature/Collection/CollectionItemDropdown/CollectionItemDropdown.svelte
 #: src/feature/Collection/RemoveFromCollectionPopover/RemoveFromCollectionPopover.svelte
 msgid "Remove from Collection"
@@ -892,12 +887,16 @@ msgstr "コピーしました！"
 #: src/feature/Image/Actions/ImageVisibilityAction/ImageVisibilityAction.svelte
 #: src/feature/Image/Actions/ImageVisibilityAction/ImageVisibilityAction.svelte
 #: src/feature/Image/History/HistoryActionsMenu.svelte
+#: src/routes/collection/[id]/Collection.svelte
+#: src/routes/collection/[id]/Collection.svelte
 msgid "Make private"
 msgstr "非公開にする"
 
 #: src/feature/Image/Actions/ImageVisibilityAction/ImageVisibilityAction.svelte
 #: src/feature/Image/Actions/ImageVisibilityAction/ImageVisibilityAction.svelte
 #: src/feature/Image/History/HistoryActionsMenu.svelte
+#: src/routes/collection/[id]/Collection.svelte
+#: src/routes/collection/[id]/Collection.svelte
 msgid "Make public"
 msgstr "公開にする"
 
@@ -1049,6 +1048,7 @@ msgid "Licensed under <0/>"
 msgstr "<0/>の下でライセンス"
 
 #: src/feature/Image/Placeholder/ImagePlaceholder.svelte
+#: src/feature/Image/PostViewer/PostViewer.svelte
 msgid "Image unavailable"
 msgstr "画像を利用できません"
 
@@ -1071,11 +1071,6 @@ msgstr "前の投稿"
 #: src/feature/Image/PostViewer/PostViewerNavigation.svelte
 msgid "Next post"
 msgstr "次の投稿"
-
-#. 0: image.attributes.views
-#: src/feature/Image/PostViewer/PostViewerSidebar.svelte
-msgid "<0/> {0} views"
-msgstr "<0/> {0}回表示"
 
 #: src/feature/Image/ShareFormat/shareFormats.language.ts
 msgid "Direct Link"
@@ -1331,15 +1326,11 @@ msgstr "WEBP（推奨）"
 msgid "Image Settings"
 msgstr "画像設定"
 
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
-msgid "Configure image upload limits and processing options"
-msgstr "画像のアップロード制限と処理オプションを設定"
-
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "Maximum Image Size"
 msgstr "画像の最大サイズ"
 
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "Set the maximum size limit for image uploads"
 msgstr "画像アップロードの最大サイズ制限を設定"
 
@@ -1351,23 +1342,19 @@ msgstr "EXIFメタデータを除去"
 msgid "Automatically remove metadata from uploaded images for privacy"
 msgstr "プライバシー保護のため、アップロードされた画像からメタデータを自動的に除去します"
 
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "Allow Only Public Images"
 msgstr "公開画像のみ許可"
 
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
-msgid "When enabled, all images are automatically set to public and visibility cannot be changed"
-msgstr "有効にすると、すべての画像が自動的に公開に設定され、公開設定を変更できなくなります"
-
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "Enable Image Deduplication"
 msgstr "画像の重複排除を有効化"
 
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "Detect and reject duplicate images during upload"
 msgstr "アップロード時に重複画像を検出して拒否します"
 
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "Only applies to new uploads. Existing images are not affected."
 msgstr "新規アップロードにのみ適用されます。既存の画像には影響しません。"
 
@@ -1416,11 +1403,11 @@ msgstr "アニメーション画像の処理はCPU負荷が高く、アップロ
 msgid "Converting to {0} will result in loss of animation."
 msgstr "{0}に変換すると、アニメーションが失われます。"
 
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "Enable Licensing"
 msgstr "ライセンス機能を有効化"
 
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "Allow users to set licenses on their images (Creative Commons, etc.)"
 msgstr "ユーザーが画像にライセンス（Creative Commonsなど）を設定できるようにする"
 
@@ -1922,10 +1909,6 @@ msgstr "クリア"
 msgid "DEMO"
 msgstr "DEMO"
 
-#: src/feature/Tag/ImageTagList/ImageTagList.svelte
-msgid "No tags assigned to this image."
-msgstr "この画像にタグは割り当てられていません。"
-
 #: src/routes/collections/+page.svelte
 msgid "No collections yet"
 msgstr "コレクションはまだありません"
@@ -2253,11 +2236,6 @@ msgstr "コレクション名..."
 msgid "Add a name..."
 msgstr "名前を追加..."
 
-#. 0: feed.pages.total
-#: src/routes/collection/[id]/Collection.svelte
-msgid "{0} items"
-msgstr "{0} 件"
-
 #: src/routes/collection/[id]/Collection.svelte
 #: src/routes/collection/[id]/Collection.svelte
 msgid "<0/> Add images"
@@ -2522,7 +2500,7 @@ msgstr "ストレージプロバイダーとキャッシュ管理を設定"
 msgid "Visibility Options"
 msgstr "公開設定オプション"
 
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
 #: src/lib/settings/themes.svelte.ts
 #: src/routes/help/faq/+page.svelte
 msgid "Default"
@@ -4143,11 +4121,11 @@ msgstr "アップロードに失敗しました: アップロードセッショ�
 msgid "Provider actions"
 msgstr "プロバイダーの操作"
 
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "Upload Chunk Size"
 msgstr "アップロードチャンクサイズ"
 
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "Size of each upload chunk. Smaller chunks improve resumability on slow connections"
 msgstr "アップロードチャンク1つあたりのサイズ。チャンクを小さくすると、低速回線での再開性が向上します"
 
@@ -4424,15 +4402,15 @@ msgstr "コレクションの作成に失敗しました"
 msgid "Copy link options"
 msgstr "リンクコピーのオプション"
 
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "Allowed Upload Formats"
 msgstr "許可するアップロードフォーマット"
 
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "Choose which media formats users may upload. At least one format is required."
 msgstr "ユーザーがアップロードできるメディアフォーマットを選択してください。少なくとも1つのフォーマットが必要です。"
 
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "Allowed upload formats"
 msgstr "許可されたアップロード形式"
 
@@ -5071,11 +5049,11 @@ msgstr "SSOプロバイダーの編集"
 msgid "FAQ"
 msgstr "よくある質問"
 
-#: src/lib/auth/sso.language.ts
 #: src/lib/utils/i18n/messages/api.language.ts
 msgid "This was changed by someone else. Reload and try again."
 msgstr "他のユーザーによって変更されました。ページを再読み込みして、もう一度お試しください。"
 
+#: src/lib/auth/sso.language.ts
 #: src/lib/utils/i18n/messages/api.language.ts
 #: src/routes/profile/(auth)/sso/callback/+page.server.ts
 msgid "Sign-in could not be completed. Please start again."
@@ -5092,6 +5070,17 @@ msgstr "プロバイダーにサインインしてから、もう一度お試し
 #: src/lib/auth/sso.language.ts
 msgid "Access wasn't granted. Please try again and allow access."
 msgstr "アクセスが許可されませんでした。もう一度お試しのうえ、アクセスを許可してください。"
+
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
+msgid "New uploads are added to Explore automatically, and their owners cannot remove them. Images that are already private stay private until their owner publishes them."
+msgstr "新しいアップロードは自動的に「探索」に追加され、所有者は削除できません。すでに非公開の画像は、所有者が公開するまで非公開のままです。"
+
+#: src/feature/Image/Explore/ExploreGridView/ExploreGridView.svelte
+#: src/feature/Image/Explore/ExploreListView/ExploreListView.svelte
+#: src/routes/collection/[id]/Collection.svelte
+msgid "# item"
+msgid_plural "# items"
+msgstr[0] "# 件"
 
 #: src/routes/profile/(auth)/sso/link/[id]/+page.svelte
 #: src/routes/profile/(auth)/sso/link/[id]/+page.svelte
@@ -5118,3 +5107,25 @@ msgstr "メールアドレス {0} のアカウントは既に存在します"
 #: src/routes/profile/(auth)/sso/link/[id]/+page.svelte
 msgid "If you don't know it, ask an administrator to reset it."
 msgstr "パスワードがわからない場合は、管理者にリセットを依頼してください。"
+
+#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+msgid "Configure image processing options"
+msgstr "画像の処理オプションを設定"
+
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
+msgid "Media Settings"
+msgstr "メディア設定"
+
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
+msgid "Configure upload limits, allowed formats and licensing for media"
+msgstr "メディアのアップロード制限、許可する形式、ライセンスを設定"
+
+#: src/feature/Collection/CollectionDeletePopover/CollectionDeletePopover.svelte
+msgid "Delete # image in this collection"
+msgid_plural "Delete all # images in this collection"
+msgstr[0] "このコレクション内の#枚の画像をすべて削除"
+
+#: src/feature/Image/PostViewer/PostViewerSidebar.svelte
+msgid "# view"
+msgid_plural "# views"
+msgstr[0] "#回表示"

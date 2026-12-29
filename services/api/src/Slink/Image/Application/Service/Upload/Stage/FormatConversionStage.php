@@ -4,9 +4,10 @@ declare(strict_types=1);
 
 namespace Slink\Image\Application\Service\Upload\Stage;
 
-use Slink\Image\Application\Service\Upload\UploadContext;
-use Slink\Image\Application\Service\Upload\UploadPhase;
-use Slink\Image\Application\Service\Upload\UploadStageInterface;
+use Slink\Media\Application\Service\Upload\UploadContext;
+use Slink\Media\Application\Service\Upload\UploadPhase;
+use Slink\Media\Application\Service\Upload\UploadStageInterface;
+use Slink\Resource\Domain\Enum\ResourceType;
 use Slink\Image\Domain\Service\ImageConversionResolverInterface;
 use Slink\Image\Domain\Service\ImageFileTransformerInterface;
 use Slink\Image\Domain\ValueObject\ImageConversionOptions;
@@ -20,16 +21,15 @@ final readonly class FormatConversionStage implements UploadStageInterface {
   ) {
   }
 
+  public function appliesTo(UploadContext $context): bool {
+    return $context->type() === ResourceType::Image
+      && $this->conversionResolver->converts($context->file(), $context->format());
+  }
+
   public function process(UploadContext $context): UploadContext {
-    $file = $context->file();
-    $targetFormat = $this->conversionResolver->resolve($file);
+    $target = $this->conversionResolver->target();
+    $options = new ImageConversionOptions($target, stripMetadata: $context->stripExifMetadata());
 
-    if ($targetFormat === null) {
-      return $context;
-    }
-
-    $options = new ImageConversionOptions($targetFormat, stripMetadata: $context->stripExifMetadata());
-
-    return $context->withFile($this->imageTransformer->convertToFormat($file, $options));
+    return $context->withFile($this->imageTransformer->convertToFormat($context->file(), $options), $target);
   }
 }

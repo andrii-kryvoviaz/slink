@@ -24,11 +24,18 @@ trait DrivesImageWrites {
     yield 'untag' => ['untag'];
     yield 'delete' => ['delete'];
     yield 'admin delete' => ['adminDelete'];
+  }
+
+  /**
+   * @return iterable<string, array{string}>
+   */
+  public static function imageWrites(): iterable {
+    yield from self::singleImageWrites();
     yield 'add to collection' => ['addToCollection'];
   }
 
   private function bootActors(): void {
-    $this->saveSettings('image', ['maxSize' => '5M', 'enableLicensing' => true]);
+    $this->saveSettings('media', ['maxSize' => '5M', 'enableLicensing' => true]);
     $this->adminToken = $this->bootAdmin();
     $this->ownerId = $this->createUser('image-owner@local.test', 'imageowner', self::PASSWORD);
     $this->ownerToken = $this->login('imageowner', self::PASSWORD);
@@ -39,13 +46,13 @@ trait DrivesImageWrites {
 
   private function performWrite(string $write, string $imageId): int {
     return match ($write) {
-      'update' => $this->updateImage($imageId, ['description' => 'changed', 'isPublic' => true]),
-      'adminUpdate' => $this->send('PATCH', \sprintf('/api/admin/image/%s', $imageId), $this->adminToken, ['description' => 'changed', 'isPublic' => true]),
+      'update' => $this->updateImage($imageId, ['description' => 'changed']),
+      'adminUpdate' => $this->send('PATCH', \sprintf('/api/admin/media/%s', $imageId), $this->adminToken, ['description' => 'changed']),
       'tag' => $this->tagImage($imageId, $this->freeTagId),
       'untag' => $this->send('DELETE', $this->imageTagPath($imageId, $this->attachedTagId), $this->ownerToken),
       'delete' => $this->deleteImage($imageId),
-      'adminDelete' => $this->send('DELETE', \sprintf('/api/admin/image/%s', $imageId), $this->adminToken, []),
-      'addToCollection' => $this->send('POST', \sprintf('/api/collection/%s/items/%s', $this->collectionId, $imageId), $this->ownerToken),
+      'adminDelete' => $this->send('DELETE', \sprintf('/api/admin/media/%s', $imageId), $this->adminToken, []),
+      'addToCollection' => $this->sendJson('POST', \sprintf('/api/feeds/%s/items', $this->collectionId), $this->ownerToken, ['resourceIds' => [$imageId]]),
       default => self::fail('Unknown write ' . $write),
     };
   }
@@ -64,8 +71,8 @@ trait DrivesImageWrites {
     $imageId = $this->uploadDescribedImage($description);
 
     self::assertWriteSucceeded($this->tagImage($imageId, $this->attachedTagId));
-    self::assertWriteSucceeded($this->updateImage($imageId, ['description' => null, 'isPublic' => false, 'license' => 'cc-by']));
-    self::assertWriteSucceeded($this->updateImage($imageId, ['description' => null, 'isPublic' => true]));
+    self::assertWriteSucceeded($this->updateImage($imageId, ['description' => null, 'license' => 'cc-by']));
+    $this->addToExplore($this->ownerToken, $imageId);
 
     return $imageId;
   }
@@ -74,7 +81,7 @@ trait DrivesImageWrites {
    * @param array<string, mixed> $fields
    */
   private function updateImage(string $imageId, array $fields): int {
-    return $this->send('PATCH', \sprintf('/api/image/%s', $imageId), $this->ownerToken, $fields);
+    return $this->send('PATCH', \sprintf('/api/media/%s', $imageId), $this->ownerToken, $fields);
   }
 
   private function tagImage(string $imageId, string $tagId): int {
@@ -82,19 +89,19 @@ trait DrivesImageWrites {
   }
 
   private function deleteImage(string $imageId): int {
-    return $this->send('DELETE', \sprintf('/api/image/%s', $imageId), $this->ownerToken);
+    return $this->send('DELETE', \sprintf('/api/media/%s', $imageId), $this->ownerToken);
   }
 
   private function viewImage(string $imageId): int {
-    return $this->send('GET', \sprintf('/api/image/public/%s.png', $imageId), $this->adminToken);
+    return $this->send('GET', \sprintf('/api/media/public/%s.png', $imageId), $this->adminToken);
   }
 
   private function imageTagPath(string $imageId, string $tagId): string {
-    return \sprintf('/api/images/%s/tags/%s', $imageId, $tagId);
+    return \sprintf('/api/media/%s/tags/%s', $imageId, $tagId);
   }
 
   private function detailDescription(string $imageId): mixed {
-    self::assertSame(200, $this->send('GET', \sprintf('/api/image/%s/detail', $imageId), $this->ownerToken));
+    self::assertSame(200, $this->send('GET', \sprintf('/api/media/%s', $imageId), $this->ownerToken));
 
     /** @var array{data?: array<string, mixed>} $payload */
     $payload = $this->responsePayload();
@@ -123,7 +130,7 @@ trait DrivesImageWrites {
 
   private function imageColumn(string $imageId, string $column): mixed {
     return $this->doctrine()->getConnection()->fetchOne(
-      \sprintf('SELECT %s FROM "image" WHERE uuid = ?', $column),
+      \sprintf('SELECT %s FROM media WHERE uuid = ?', $column),
       [$imageId],
     );
   }

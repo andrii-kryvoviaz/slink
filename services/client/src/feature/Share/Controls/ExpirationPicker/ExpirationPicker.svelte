@@ -21,13 +21,9 @@
 
   let customRevealed: boolean = $state(false);
 
-  const active = $derived(preset(expiration.value));
+  const date = $derived(expiration.value);
+  const active = $derived(preset(date));
   const saving = $derived(expiration.status === 'saving');
-
-  const date = $derived.by<Date | null>(() => {
-    if (expiration.value === null) return null;
-    return new Date(expiration.value);
-  });
 
   const isCustomActive = $derived(
     customRevealed || (date !== null && active === null),

@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Slink\User\Infrastructure\Repository;
 
 use EventSauce\EventSourcing\MessageDispatcher;
+use Slink\Shared\Domain\Exception\NotFoundException;
 use Slink\Shared\Domain\ValueObject\ID;
-use Slink\Shared\Infrastructure\Exception\NotFoundException;
 use Slink\Shared\Infrastructure\Persistence\ReadModel\AbstractViewBackedStore;
 use Slink\User\Domain\OAuthProvider;
 use Slink\User\Domain\Repository\OAuthProviderRepositoryInterface;
@@ -22,10 +22,6 @@ final class OAuthProviderStore extends AbstractViewBackedStore implements OAuthP
     private readonly OAuthProviderRepositoryInterface $providerRepository,
   ) {
     parent::__construct($messageDispatcher);
-  }
-
-  protected static function getAggregateRootClass(): string {
-    return OAuthProvider::class;
   }
 
   protected function findRootView(ID $id): object {

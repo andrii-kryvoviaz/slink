@@ -12,7 +12,7 @@ use Slink\Shared\Domain\ValueObject\ID;
 final readonly class CommentWasCreated implements SerializablePayload {
   public function __construct(
     public ID $id,
-    public ID $imageId,
+    public ID $resourceId,
     public ID $userId,
     public ?ID $referencedCommentId,
     public CommentContent $content,
@@ -26,7 +26,7 @@ final readonly class CommentWasCreated implements SerializablePayload {
   public function toPayload(): array {
     return [
       'uuid' => $this->id->toString(),
-      'image' => $this->imageId->toString(),
+      'image' => $this->resourceId->toString(),
       'user' => $this->userId->toString(),
       'referencedCommentId' => $this->referencedCommentId?->toString(),
       'text' => $this->content->toString(),

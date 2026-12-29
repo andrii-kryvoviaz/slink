@@ -6,6 +6,7 @@ import {
   mentions,
 } from '../helpers/SseRecorder';
 import { unique } from '../helpers/accounts';
+import { topic as TOPIC } from '../helpers/explore';
 import { provisionUser } from '../helpers/provisioning';
 import { beforeMount, inert, live } from '../helpers/ssr';
 import { CommentSection } from '../pages/CommentSection';
@@ -13,7 +14,6 @@ import { openers } from '../pages/MediaFeedPage';
 
 const limits = { posts: 4, slides: 3, churn: 5 } as const;
 const timing = { wheel: 600 } as const;
-const TOPIC = 'public-feed';
 
 test.describe('Explore viewer modal', () => {
   let ownerFeedUrl: string;
@@ -278,7 +278,7 @@ test.describe('Explore viewer modal', () => {
     await beforeMount(page, ownerFeedUrl, async () => {
       const second = explorePage.feedItems.nth(1);
       const src = await second
-        .locator('img[src*="/image/"]')
+        .locator('img[src*="/media/"]')
         .getAttribute('src');
       const id = imageIds.find((image) => src?.includes(image));
       if (!id) throw new Error('Expected the second server-rendered image');

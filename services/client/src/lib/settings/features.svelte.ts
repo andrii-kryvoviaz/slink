@@ -7,10 +7,10 @@ const settings = (): PublicSettings | null | undefined =>
 
 export const features = {
   get licensing() {
-    return Boolean(settings()?.image?.enableLicensing);
+    return Boolean(settings()?.media?.enableLicensing);
   },
   get publicOnly() {
-    return Boolean(settings()?.image?.allowOnlyPublicImages);
+    return Boolean(settings()?.media?.allowOnlyPublicMedia);
   },
   get guestUploads() {
     return Boolean(settings()?.access?.allowGuestUploads);

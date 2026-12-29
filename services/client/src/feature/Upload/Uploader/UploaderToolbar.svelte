@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { Tag } from '@slink/api/Resources/TagResource';
-  import type { CollectionResponse } from '@slink/api/Response';
+  import type { CollectionItem } from '@slink/api/Response';
 
   import { account } from '@slink/lib/auth/account.svelte';
   import { features } from '@slink/lib/settings';
@@ -11,7 +11,7 @@
     disabled?: boolean;
     processing?: boolean;
     tags?: Tag[];
-    collections?: CollectionResponse[];
+    collections?: CollectionItem[];
   }
 
   let {

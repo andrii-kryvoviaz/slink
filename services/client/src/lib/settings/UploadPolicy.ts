@@ -4,11 +4,11 @@ import type { PublicSettings } from '@slink/lib/settings/Type/GlobalSettings';
 
 export interface UploadPolicy {
   stripExif: boolean;
-  allowOnlyPublicImages: boolean;
+  allowOnlyPublicMedia: boolean;
   allowedMimeTypes: string[];
   allowedFormatLabels: string[];
   maxSize: string | null;
-  defaultVisibility: UserPreferencesResponse['image.defaultVisibility'];
+  defaultVisibility: UserPreferencesResponse['media.defaultVisibility'];
 }
 
 const resolveStripExif = (
@@ -30,9 +30,9 @@ export const resolveUploadPolicy = (
   userPreferences: UserPreferencesResponse | null,
 ): UploadPolicy => ({
   stripExif: resolveStripExif(globalSettings, userPreferences),
-  allowOnlyPublicImages: globalSettings?.image?.allowOnlyPublicImages ?? false,
-  allowedMimeTypes: globalSettings?.image?.allowedMimeTypes ?? [],
-  allowedFormatLabels: globalSettings?.image?.allowedFormatLabels ?? [],
-  maxSize: globalSettings?.image?.maxSize ?? null,
-  defaultVisibility: userPreferences?.['image.defaultVisibility'] ?? null,
+  allowOnlyPublicMedia: globalSettings?.media?.allowOnlyPublicMedia ?? false,
+  allowedMimeTypes: globalSettings?.media?.allowedMimeTypes ?? [],
+  allowedFormatLabels: globalSettings?.media?.allowedFormatLabels ?? [],
+  maxSize: globalSettings?.media?.maxSize ?? null,
+  defaultVisibility: userPreferences?.['media.defaultVisibility'] ?? null,
 });

@@ -9,13 +9,13 @@ use PHPUnit\Framework\TestCase;
 use Slink\Comment\Application\Command\DeleteComment\DeleteCommentCommand;
 use Slink\Comment\Application\Command\DeleteComment\DeleteCommentHandler;
 use Slink\Comment\Domain\Comment;
-use Slink\Comment\Domain\Repository\CommentRepositoryInterface;
 use Slink\Comment\Domain\Repository\CommentStoreRepositoryInterface;
 use Slink\Comment\Domain\ValueObject\CommentContent;
-use Slink\Comment\Infrastructure\ReadModel\View\CommentView;
-use Slink\Image\Domain\Repository\ImageRepositoryInterface;
-use Slink\Image\Infrastructure\ReadModel\View\ImageView;
+use Slink\Resource\Domain\Enum\ResourceType;
+use Slink\Resource\Domain\Repository\ResourceRepositoryInterface;
+use Slink\Resource\Infrastructure\ReadModel\View\ResourceView;
 use Slink\Shared\Domain\Exception\ForbiddenException;
+use Slink\Shared\Domain\ValueObject\Date\DateTime;
 use Slink\Shared\Domain\ValueObject\ID;
 use Slink\User\Infrastructure\ReadModel\View\UserView;
 
@@ -27,8 +27,7 @@ final class DeleteCommentHandlerTest extends TestCase {
     $imageId = ID::generate();
 
     $commentStore = $this->createMock(CommentStoreRepositoryInterface::class);
-    $commentRepository = $this->createMock(CommentRepositoryInterface::class);
-    $imageRepository = $this->createMock(ImageRepositoryInterface::class);
+    $imageRepository = $this->createMock(ResourceRepositoryInterface::class);
 
     $comment = Comment::create(
       $commentId,
@@ -38,36 +37,28 @@ final class DeleteCommentHandlerTest extends TestCase {
       CommentContent::fromString('Test comment'),
     );
 
-    $commentView = $this->createStub(CommentView::class);
-    $commentView->method('getImageId')->willReturn($imageId->toString());
-
     $differentUser = $this->createStub(UserView::class);
     $differentUser->method('getUuid')->willReturn(ID::generate()->toString());
 
-    $imageView = $this->createStub(ImageView::class);
-    $imageView->method('getUser')->willReturn($differentUser);
+    $imageView = new ResourceView($imageId->toString(), ResourceType::Image, $differentUser, 0, DateTime::now());
 
     $commentStore->expects($this->once())
       ->method('get')
       ->willReturn($comment);
 
-    $commentRepository->expects($this->once())
-      ->method('oneById')
-      ->willReturn($commentView);
-
     $imageRepository->expects($this->once())
-      ->method('oneById')
+      ->method('findById')
       ->willReturn($imageView);
 
     $commentStore->expects($this->once())
       ->method('store')
       ->with($comment);
 
-    $handler = new DeleteCommentHandler($commentStore, $commentRepository, $imageRepository);
+    $handler = new DeleteCommentHandler($commentStore, $imageRepository);
 
     $command = new DeleteCommentCommand();
 
-    $handler($command, $commentId->toString(), $userId->toString());
+    $handler($command, $commentId->toString(), $imageId->toString(), $userId->toString());
 
     $this->assertTrue($comment->isDeleted());
   }
@@ -80,8 +71,7 @@ final class DeleteCommentHandlerTest extends TestCase {
     $imageId = ID::generate();
 
     $commentStore = $this->createMock(CommentStoreRepositoryInterface::class);
-    $commentRepository = $this->createStub(CommentRepositoryInterface::class);
-    $imageRepository = $this->createStub(ImageRepositoryInterface::class);
+    $imageRepository = $this->createStub(ResourceRepositoryInterface::class);
 
     $comment = Comment::create(
       $commentId,
@@ -91,28 +81,23 @@ final class DeleteCommentHandlerTest extends TestCase {
       CommentContent::fromString('Test comment'),
     );
 
-    $commentView = $this->createStub(CommentView::class);
-    $commentView->method('getImageId')->willReturn($imageId->toString());
-
     $imageOwner = $this->createStub(UserView::class);
     $imageOwner->method('getUuid')->willReturn($imageOwnerId->toString());
 
-    $imageView = $this->createStub(ImageView::class);
-    $imageView->method('getUser')->willReturn($imageOwner);
+    $imageView = new ResourceView($imageId->toString(), ResourceType::Image, $imageOwner, 0, DateTime::now());
 
     $commentStore->method('get')->willReturn($comment);
-    $commentRepository->method('oneById')->willReturn($commentView);
-    $imageRepository->method('oneById')->willReturn($imageView);
+    $imageRepository->method('findById')->willReturn($imageView);
 
     $commentStore->expects($this->once())
       ->method('store')
       ->with($comment);
 
-    $handler = new DeleteCommentHandler($commentStore, $commentRepository, $imageRepository);
+    $handler = new DeleteCommentHandler($commentStore, $imageRepository);
 
     $command = new DeleteCommentCommand();
 
-    $handler($command, $commentId->toString(), $imageOwnerId->toString());
+    $handler($command, $commentId->toString(), $imageId->toString(), $imageOwnerId->toString());
 
     $this->assertTrue($comment->isDeleted());
   }
@@ -129,8 +114,7 @@ final class DeleteCommentHandlerTest extends TestCase {
     $imageId = ID::generate();
 
     $commentStore = $this->createStub(CommentStoreRepositoryInterface::class);
-    $commentRepository = $this->createStub(CommentRepositoryInterface::class);
-    $imageRepository = $this->createStub(ImageRepositoryInterface::class);
+    $imageRepository = $this->createStub(ResourceRepositoryInterface::class);
 
     $comment = Comment::create(
       $commentId,
@@ -140,24 +124,19 @@ final class DeleteCommentHandlerTest extends TestCase {
       CommentContent::fromString('Test comment'),
     );
 
-    $commentView = $this->createStub(CommentView::class);
-    $commentView->method('getImageId')->willReturn($imageId->toString());
-
     $imageOwner = $this->createStub(UserView::class);
     $imageOwner->method('getUuid')->willReturn($imageOwnerId->toString());
 
-    $imageView = $this->createStub(ImageView::class);
-    $imageView->method('getUser')->willReturn($imageOwner);
+    $imageView = new ResourceView($imageId->toString(), ResourceType::Image, $imageOwner, 0, DateTime::now());
 
     $commentStore->method('get')->willReturn($comment);
-    $commentRepository->method('oneById')->willReturn($commentView);
-    $imageRepository->method('oneById')->willReturn($imageView);
+    $imageRepository->method('findById')->willReturn($imageView);
 
-    $handler = new DeleteCommentHandler($commentStore, $commentRepository, $imageRepository);
+    $handler = new DeleteCommentHandler($commentStore, $imageRepository);
 
     $command = new DeleteCommentCommand();
 
-    $handler($command, $commentId->toString(), $randomUserId->toString());
+    $handler($command, $commentId->toString(), $imageId->toString(), $randomUserId->toString());
   }
 
   #[Test]
@@ -167,8 +146,7 @@ final class DeleteCommentHandlerTest extends TestCase {
     $imageId = ID::generate();
 
     $commentStore = $this->createMock(CommentStoreRepositoryInterface::class);
-    $commentRepository = $this->createStub(CommentRepositoryInterface::class);
-    $imageRepository = $this->createStub(ImageRepositoryInterface::class);
+    $imageRepository = $this->createStub(ResourceRepositoryInterface::class);
 
     $comment = Comment::create(
       $commentId,
@@ -179,26 +157,21 @@ final class DeleteCommentHandlerTest extends TestCase {
     );
     $comment->delete();
 
-    $commentView = $this->createStub(CommentView::class);
-    $commentView->method('getImageId')->willReturn($imageId->toString());
-
     $imageOwner = $this->createStub(UserView::class);
     $imageOwner->method('getUuid')->willReturn(ID::generate()->toString());
 
-    $imageView = $this->createStub(ImageView::class);
-    $imageView->method('getUser')->willReturn($imageOwner);
+    $imageView = new ResourceView($imageId->toString(), ResourceType::Image, $imageOwner, 0, DateTime::now());
 
     $commentStore->method('get')->willReturn($comment);
-    $commentRepository->method('oneById')->willReturn($commentView);
-    $imageRepository->method('oneById')->willReturn($imageView);
+    $imageRepository->method('findById')->willReturn($imageView);
 
     $commentStore->expects($this->once())->method('store');
 
-    $handler = new DeleteCommentHandler($commentStore, $commentRepository, $imageRepository);
+    $handler = new DeleteCommentHandler($commentStore, $imageRepository);
 
     $command = new DeleteCommentCommand();
 
-    $handler($command, $commentId->toString(), $userId->toString());
+    $handler($command, $commentId->toString(), $imageId->toString(), $userId->toString());
   }
 
   #[Test]
@@ -208,8 +181,7 @@ final class DeleteCommentHandlerTest extends TestCase {
     $imageId = ID::generate();
 
     $commentStore = $this->createMock(CommentStoreRepositoryInterface::class);
-    $commentRepository = $this->createStub(CommentRepositoryInterface::class);
-    $imageRepository = $this->createStub(ImageRepositoryInterface::class);
+    $imageRepository = $this->createStub(ResourceRepositoryInterface::class);
 
     $comment = Comment::create(
       $commentId,
@@ -219,23 +191,18 @@ final class DeleteCommentHandlerTest extends TestCase {
       CommentContent::fromString('Test comment'),
     );
 
-    $commentView = $this->createStub(CommentView::class);
-    $commentView->method('getImageId')->willReturn($imageId->toString());
-
-    $imageView = $this->createStub(ImageView::class);
-    $imageView->method('getUser')->willReturn(null);
+    $imageView = new ResourceView($imageId->toString(), ResourceType::Image, null, 0, DateTime::now());
 
     $commentStore->method('get')->willReturn($comment);
-    $commentRepository->method('oneById')->willReturn($commentView);
-    $imageRepository->method('oneById')->willReturn($imageView);
+    $imageRepository->method('findById')->willReturn($imageView);
 
     $commentStore->expects($this->once())->method('store');
 
-    $handler = new DeleteCommentHandler($commentStore, $commentRepository, $imageRepository);
+    $handler = new DeleteCommentHandler($commentStore, $imageRepository);
 
     $command = new DeleteCommentCommand();
 
-    $handler($command, $commentId->toString(), $userId->toString());
+    $handler($command, $commentId->toString(), $imageId->toString(), $userId->toString());
 
     $this->assertTrue($comment->isDeleted());
   }

@@ -6,27 +6,32 @@ const API_URL = process.env.E2E_API_URL ?? 'http://localhost:8180';
 const ITEM_COUNT = 6;
 const ROUNDS = 12;
 
-type CollectionItem = { itemId: string; position: number };
+type CollectionItem = { id: string; position: number };
+type Move = { item: string; before: string };
 
-function rotate(ids: string[], by: number): string[] {
-  const offset = by % ids.length;
+function place(order: string[], { item, before }: Move): string[] {
+  const rest = order.filter((id) => id !== item);
+  const index = rest.indexOf(before);
 
-  return [...ids.slice(offset), ...ids.slice(0, offset)];
+  return [...rest.slice(0, index), item, ...rest.slice(index)];
 }
 
 async function reorder(
   token: string,
   collectionId: string,
-  orderedItemIds: string[],
+  { item, before }: Move,
 ): Promise<number> {
-  const response = await fetch(`${API_URL}/api/collection/items/order`, {
-    method: 'PATCH',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${token}`,
+  const response = await fetch(
+    `${API_URL}/api/feeds/${collectionId}/items/${item}`,
+    {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({ before }),
     },
-    body: JSON.stringify({ collectionId, orderedItemIds }),
-  });
+  );
 
   return response.status;
 }
@@ -35,32 +40,31 @@ async function listItems(
   token: string,
   collectionId: string,
 ): Promise<CollectionItem[]> {
-  const response = await fetch(
-    `${API_URL}/api/collection/${collectionId}/items`,
-    { headers: { Authorization: `Bearer ${token}` } },
-  );
-  const body = await response.json();
+  const response = await fetch(`${API_URL}/api/feeds/${collectionId}/items`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  const body: { data: CollectionItem[] } = await response.json();
 
-  return (body.data ?? body) as CollectionItem[];
+  return body.data.sort((left, right) => right.position - left.position);
 }
 
 test.describe('Concurrent collection reorder', () => {
-  test('parallel reorders answer 204 or 409 and leave distinct positions that match a successful order', async () => {
+  test('parallel reorders answer 204 or 409 and leave distinct positions that match the successful moves', async () => {
     const api = await provisionUser(unique('reorder'));
     const collectionId = await api.content.createCollection({
       name: 'concurrent-reorder',
     });
 
-    const itemIds: string[] = [];
     for (let index = 0; index < ITEM_COUNT; index++) {
       const imageId = await api.content.uploadImage();
       await api.content.addImageToCollection(collectionId, imageId);
-      itemIds.push(imageId);
     }
+    let order = (await listItems(api.token, collectionId)).map(({ id }) => id);
 
     for (let round = 0; round < ROUNDS; round++) {
-      const first = rotate(itemIds, round + 1);
-      const second = rotate([...itemIds].reverse(), round + 3);
+      const target = round % (ITEM_COUNT - 2);
+      const first = { item: order[ITEM_COUNT - 1], before: order[target] };
+      const second = { item: order[ITEM_COUNT - 2], before: order[target] };
 
       const statuses = await Promise.all([
         reorder(api.token, collectionId, first),
@@ -75,16 +79,16 @@ test.describe('Concurrent collection reorder', () => {
       const succeeded = [first, second].filter(
         (_, index) => statuses[index] === 204,
       );
-
-      const items = (await listItems(api.token, collectionId)).sort(
-        (left, right) => left.position - right.position,
+      const serial = [succeeded, succeeded.toReversed()].map((moves) =>
+        moves.reduce(place, order),
       );
+
+      const items = await listItems(api.token, collectionId);
       const positions = items.map((item) => item.position);
 
       expect(new Set(positions).size, `round ${round}`).toBe(ITEM_COUNT);
-      expect(succeeded, `round ${round}`).toContainEqual(
-        items.map((item) => item.itemId),
-      );
+      order = items.map((item) => item.id);
+      expect(serial, `round ${round}`).toContainEqual(order);
     }
   });
 });

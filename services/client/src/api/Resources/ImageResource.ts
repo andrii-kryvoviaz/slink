@@ -1,25 +1,20 @@
 import { z } from 'zod';
 
-import { AbstractResource } from '@slink/api/AbstractResource';
-import { id } from '@slink/api/Response/Common/Fields';
+import { AbstractResource, type Page } from '@slink/api/AbstractResource';
+import { type BatchResult, batch } from '@slink/api/Response/Common/Batch';
 import { details } from '@slink/api/Response/Image/ImageDetailsResponse';
-import {
-  gallery,
-  history,
-  image,
-  plain,
-} from '@slink/api/Response/Image/ImageListingResponse';
 import * as upload from '@slink/api/Response/Image/UploadResponse';
-import { share } from '@slink/api/Response/Share/ShareResponse';
+import {
+  mediaListing,
+  resource,
+} from '@slink/api/Response/Resource/ResourceResponse';
 
 import { license } from '@slink/lib/enum/License';
 
-import type { SearchFilter } from '@slink/utils/url';
-
-const failed = z.array(z.object({ id, reason: z.string() }));
-const deleted = z.object({ deleted: z.array(id), failed });
-const processed = z.object({ processed: z.array(id), failed });
 const licenses = z.object({ licenses: z.array(license) });
+const limits = { batch: 1000 } as const;
+
+type Changes = { add: string[]; remove: string[] };
 
 export class ImageResource extends AbstractResource {
   public initUpload(
@@ -91,44 +86,58 @@ export class ImageResource extends AbstractResource {
     id: string,
     preserveOnDisk: boolean = false,
   ): Promise<void> {
-    await this.delete(`/image/${id}`, {
+    await this.delete(`/media/${id}`, {
       json: { preserveOnDisk },
     });
   }
 
-  public batchRemove(imageIds: string[], preserveOnDisk: boolean = false) {
-    return this.delete('/images/batch-delete', {
-      response: deleted,
-      json: { imageIds, preserveOnDisk },
-    });
+  public batchTags(ids: string[], changes: Changes) {
+    return this.batch('tags', ids, changes);
   }
 
-  public batchReassign(
-    assignments: Record<
-      string,
-      { tagIds?: string[]; collectionIds?: string[] }
-    >,
-  ) {
-    return this.put('/images/batch', {
-      response: processed,
-      json: { assignments },
-    });
+  public batchCollections(ids: string[], changes: Changes) {
+    return this.batch('collections', ids, changes);
   }
 
-  public batch(
-    imageIds: string[],
-    data: {
-      isPublic?: boolean;
-    },
-  ) {
-    return this.patch('/images/batch', {
-      response: processed,
-      json: { imageIds, ...data },
-    });
+  public batchVisibility(ids: string[], isPublic: boolean) {
+    return this.batch('visibility', ids, { isPublic });
+  }
+
+  public batchDelete(ids: string[], preserveOnDisk: boolean = false) {
+    return this.batch('delete', ids, { preserveOnDisk });
+  }
+
+  private async batch(
+    operation: 'tags' | 'collections' | 'visibility' | 'delete',
+    ids: string[],
+    body: object,
+  ): Promise<BatchResult> {
+    const result: BatchResult = { processed: [], failed: [] };
+    for (let start = 0; start < ids.length; start += limits.batch) {
+      try {
+        const { processed, failed } = await this.post(
+          `/media/batch/${operation}`,
+          {
+            response: batch,
+            json: { ids: ids.slice(start, start + limits.batch), ...body },
+          },
+        );
+        result.processed.push(...processed);
+        result.failed.push(...failed);
+      } catch (cause) {
+        if (start === 0) throw cause;
+        const rest = ids.slice(start);
+        result.failed.push(
+          ...rest.map((id) => ({ id, reason: 'failed' as const })),
+        );
+        break;
+      }
+    }
+    return result;
   }
 
   public getDetails(id: string) {
-    return this.get(`/image/${id}/detail`, { response: details });
+    return this.get(`/media/${id}`, { response: details });
   }
 
   public async updateDetails(
@@ -136,101 +145,42 @@ export class ImageResource extends AbstractResource {
     details: {
       description?: string;
       alt?: string;
-      isPublic?: boolean;
       license?: string;
     },
   ): Promise<void> {
-    await this.patch(`/image/${id}`, {
+    await this.patch(`/media/${id}`, {
       json: details,
     });
   }
 
-  public getPublicImageById(id: string) {
-    return this.get(`/image/${id}/public`, { response: image });
-  }
-
-  public getPublicImages(
-    options: SearchFilter & { limit: number; cursor?: string },
-  ) {
-    return this.get('/images', {
-      response: gallery,
-      query: { ...options, orderBy: 'attributes.createdAt' },
-    });
+  public getMedia(id: string) {
+    return this.get(`/media/${id}`, { response: resource });
   }
 
   public getHistory({
-    limit,
-    cursor,
     tagIds,
     requireAllTags,
-  }: {
-    limit: number;
-    cursor?: string;
-    tagIds: string[];
-    requireAllTags: boolean;
-  }) {
-    return this.get('/images/history', {
-      response: history,
-      query: {
-        limit,
-        cursor,
+    ...page
+  }: Page & { tagIds: string[]; requireAllTags: boolean }) {
+    return this.page(
+      '/media',
+      {
+        ...page,
         includeTags: true,
         tagIds,
         requireAllTags: requireAllTags || undefined,
       },
-    });
-  }
-
-  public getImagesByIds(uuids: string[], includeTags: boolean = false) {
-    return this.get('/images/by-id', {
-      response: plain,
-      query: {
-        uuid: uuids,
-        includeTags: includeTags || undefined,
-      },
-    });
-  }
-
-  public async adminUpdateDetails(
-    id: string,
-    details: {
-      description?: string;
-      isPublic?: boolean;
-      license?: string;
-    },
-  ): Promise<void> {
-    await this.patch(`/admin/image/${id}`, {
-      json: details,
-    });
+      mediaListing,
+    );
   }
 
   public async adminRemove(
     id: string,
     preserveOnDisk: boolean = false,
   ): Promise<void> {
-    await this.delete(`/admin/image/${id}`, {
+    await this.delete(`/admin/media/${id}`, {
       json: { preserveOnDisk },
     });
-  }
-
-  public shareImage(
-    id: string,
-    params: {
-      width?: number;
-      height?: number;
-      crop?: boolean;
-      format?: string;
-      filter?: string;
-    },
-  ) {
-    return this.post(`/image/${id}/share`, {
-      response: share,
-      query: params as Record<string, unknown>,
-    });
-  }
-
-  public async publishShare(shareId: string): Promise<void> {
-    await this.put(`/share/${shareId}/publish`);
   }
 
   public getLicenses() {

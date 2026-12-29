@@ -4,19 +4,20 @@ declare(strict_types=1);
 
 namespace Slink\Share\Domain\ValueObject;
 
-use Slink\Share\Domain\Enum\ShareableType;
+use Slink\Resource\Domain\Enum\ResourceType;
 use Slink\Share\Domain\Share;
 use Slink\Share\Infrastructure\ReadModel\View\ShareView;
 use Slink\Shared\Domain\ValueObject\AbstractValueObject;
+use Slink\Shared\Domain\ValueObject\Date\DateTime;
 
 final readonly class ShareResponse extends AbstractValueObject {
   private function __construct(
     private string $shareId,
     private string $shareUrl,
-    private ShareableType $type,
+    private ResourceType $type,
     private bool $created,
     private bool $requiresPassword,
-    private ?string $expiresAt = null,
+    private ?DateTime $expiresAt = null,
   ) {}
 
   public static function fromShare(Share|ShareView $share, string $shareUrl, bool $created = false): self {
@@ -29,10 +30,10 @@ final readonly class ShareResponse extends AbstractValueObject {
     return new self(
       $shareId,
       $shareUrl,
-      $share->getShareable()->getShareableType(),
+      $share->getResourceType(),
       $created,
       $share->getPassword() !== null,
-      $share->getExpiresAt()?->toString(),
+      $share->getExpiresAt(),
     );
   }
 
@@ -44,7 +45,7 @@ final readonly class ShareResponse extends AbstractValueObject {
     return $this->shareUrl;
   }
 
-  public function getType(): ShareableType {
+  public function getType(): ResourceType {
     return $this->type;
   }
 
@@ -52,7 +53,7 @@ final readonly class ShareResponse extends AbstractValueObject {
     return $this->created;
   }
 
-  public function getExpiresAt(): ?string {
+  public function getExpiresAt(): ?DateTime {
     return $this->expiresAt;
   }
 

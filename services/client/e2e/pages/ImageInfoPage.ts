@@ -1,5 +1,6 @@
 import { type Page, expect } from '@playwright/test';
 
+import { changes } from '../helpers/explore';
 import { BasePage } from './BasePage';
 
 export class ImageInfoPage extends BasePage {
@@ -64,16 +65,17 @@ export class ImageInfoPage extends BasePage {
   async toggleVisibility(imageId: string) {
     await this.visibilityButton.waitFor({ state: 'visible' });
     const before = await this.visibilityButton.getAttribute('aria-pressed');
+    const method = before === 'true' ? 'DELETE' : 'POST';
 
     await expect(async () => {
-      const patched = this.page.waitForRequest(
-        (request) =>
-          request.method() === 'PATCH' &&
-          new URL(request.url()).pathname === `/api/image/${imageId}`,
+      const changed = this.page.waitForRequest(
+        (request) => changes(request, method),
         { timeout: 1000 },
       );
       await this.visibilityButton.click();
-      await patched;
+      expect((await changed).postDataJSON()).toEqual({
+        resourceIds: [imageId],
+      });
     }).toPass({ timeout: 15000 });
 
     await expect(this.visibilityButton).not.toHaveAttribute(

@@ -2,10 +2,10 @@
   import { CollectionPicker } from '@slink/feature/Collection';
   import { SelectionPill } from '@slink/ui/components/pill';
 
-  import type { CollectionResponse } from '@slink/api/Response';
+  import type { CollectionItem } from '@slink/api/Response';
 
   interface Props {
-    value?: CollectionResponse[];
+    value?: CollectionItem[];
     disabled?: boolean;
   }
 
@@ -25,7 +25,7 @@
 
 {#each value as item (item.id)}
   <SelectionPill
-    label={item.name}
+    label={item.collection.name}
     icon="ph:folder-simple-fill"
     variant="indigo"
     {disabled}

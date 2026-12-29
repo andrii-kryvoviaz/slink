@@ -15,7 +15,8 @@
 
   import '@slink/app.css';
 
-  import { afterNavigate } from '$app/navigation';
+  import { afterNavigate, beforeNavigate } from '$app/navigation';
+  import { updated } from '$app/state';
 
   import { mode } from '@slink/lib/actions/mode';
   import { theme } from '@slink/lib/actions/theme';
@@ -35,6 +36,12 @@
 
   const moved = (from: URL, to: URL) =>
     from.pathname !== to.pathname || from.search !== to.search;
+
+  beforeNavigate(({ willUnload, to }) => {
+    if (updated.current && !willUnload && to?.url) {
+      location.href = to.url.href;
+    }
+  });
 
   afterNavigate(({ shallow, from, to }) => {
     if (shallow) return;

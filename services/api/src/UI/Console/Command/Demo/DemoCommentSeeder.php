@@ -7,7 +7,7 @@ namespace UI\Console\Command\Demo;
 use Slink\Comment\Application\Command\CreateComment\CreateCommentCommand;
 use Slink\Comment\Domain\Repository\CommentRepositoryInterface;
 use Slink\Comment\Infrastructure\ReadModel\View\CommentView;
-use Slink\Image\Infrastructure\ReadModel\View\ImageView;
+use Slink\Media\Infrastructure\ReadModel\View\MediaView;
 use Slink\Shared\Application\Command\CommandTrait;
 use Slink\User\Infrastructure\ReadModel\View\UserView;
 
@@ -95,7 +95,7 @@ final class DemoCommentSeeder {
 
   /**
    * @param array<string, UserView> $accounts
-   * @param array<string, ImageView> $images
+   * @param array<string, MediaView> $images
    * @return list<list<array{UserView, \Closure(): mixed}>>
    */
   public function threads(UserView $demoUser, array $accounts, array $images, DemoSeedReport $report): array {
@@ -114,7 +114,7 @@ final class DemoCommentSeeder {
    * @param list<array{string, string, ?int}> $messages
    * @return list<array{UserView, \Closure(): mixed}>
    */
-  private function thread(array $actors, string $fileName, ImageView $image, array $messages, DemoSeedReport $report): array {
+  private function thread(array $actors, string $fileName, MediaView $image, array $messages, DemoSeedReport $report): array {
     $activities = [];
 
     foreach ($messages as [$author, $content, $parent]) {
@@ -144,7 +144,7 @@ final class DemoCommentSeeder {
     return $this->messageKey($actors[$author], $content);
   }
 
-  private function ensureComment(UserView $actor, ImageView $image, string $content, ?string $parentKey, string $label, DemoSeedReport $report): void {
+  private function ensureComment(UserView $actor, MediaView $image, string $content, ?string $parentKey, string $label, DemoSeedReport $report): void {
     $existing = $this->existingComments($image->getUuid());
 
     if (isset($existing[$this->messageKey($actor, $content)])) {
@@ -160,7 +160,7 @@ final class DemoCommentSeeder {
     }
 
     $command = new CreateCommentCommand($content, $referencedCommentId);
-    $this->handle($command->withContext(['imageId' => $image->getUuid(), 'userId' => $actor->getUuid()]));
+    $this->handle($command->withContext(['resourceId' => $image->getUuid(), 'userId' => $actor->getUuid()]));
     $report->created($label);
   }
 
@@ -168,11 +168,11 @@ final class DemoCommentSeeder {
    * @return array<string, string>
    */
   private function existingComments(string $imageId): array {
-    $limit = max(1, $this->commentRepository->countByImageId($imageId));
+    $limit = max(1, $this->commentRepository->countByResourceId($imageId));
     $comments = [];
 
     /** @var CommentView $comment */
-    foreach ($this->commentRepository->findByImageId($imageId, 1, $limit) as $comment) {
+    foreach ($this->commentRepository->findByResourceId($imageId, 1, $limit) as $comment) {
       $comments[$this->key((string) $comment->getUserId(), $comment->getContent())] = $comment->getId();
     }
 

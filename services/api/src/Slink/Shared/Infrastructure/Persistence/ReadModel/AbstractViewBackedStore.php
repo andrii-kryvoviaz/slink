@@ -13,8 +13,8 @@ use EventSauce\EventSourcing\Header;
 use EventSauce\EventSourcing\Message;
 use EventSauce\EventSourcing\MessageDecorator;
 use EventSauce\EventSourcing\MessageDispatcher;
+use Slink\Shared\Domain\Exception\NotFoundException;
 use Slink\Shared\Domain\ValueObject\ID;
-use Slink\Shared\Infrastructure\Exception\NotFoundException;
 
 /**
  * @template TAggregate of AggregateRoot
@@ -23,11 +23,6 @@ use Slink\Shared\Infrastructure\Exception\NotFoundException;
 abstract class AbstractViewBackedStore {
   private readonly MessageDecorator $decorator;
   private readonly ClassNameInflector $classNameInflector;
-
-  /**
-   * @return class-string<TAggregate>
-   */
-  abstract protected static function getAggregateRootClass(): string;
 
   /**
    * @return TView
@@ -69,7 +64,7 @@ abstract class AbstractViewBackedStore {
     $version = $aggregateRoot->aggregateRootVersion() - count($events);
     $metadata = [
       Header::AGGREGATE_ROOT_ID => $aggregateRoot->aggregateRootId(),
-      Header::AGGREGATE_ROOT_TYPE => $this->classNameInflector->classNameToType(static::getAggregateRootClass()),
+      Header::AGGREGATE_ROOT_TYPE => $this->classNameInflector->classNameToType($aggregateRoot::class),
     ];
 
     $this->messageDispatcher->dispatch(...array_map(

@@ -10,12 +10,12 @@ use Slink\Shared\Domain\ValueObject\ID;
 
 final readonly class CommentTopic implements TopicInterface {
   private function __construct(
-    private ID $imageId,
+    private ID $resourceId,
   ) {
   }
 
-  public static function fromImageId(ID $imageId): self {
-    return new self($imageId);
+  public static function fromResourceId(ID $resourceId): self {
+    return new self($resourceId);
   }
 
   public static function tryFrom(string $value): ?self {
@@ -25,13 +25,13 @@ final readonly class CommentTopic implements TopicInterface {
       return null;
     }
 
-    $imageId = \substr($value, $separator + 1);
+    $resourceId = \substr($value, $separator + 1);
 
-    if (!Uuid::isValid($imageId)) {
+    if (!Uuid::isValid($resourceId)) {
       return null;
     }
 
-    $topic = new self(ID::fromString($imageId));
+    $topic = new self(ID::fromString($resourceId));
 
     if ((string) $topic !== $value) {
       return null;
@@ -40,11 +40,11 @@ final readonly class CommentTopic implements TopicInterface {
     return $topic;
   }
 
-  public function getImageId(): ID {
-    return $this->imageId;
+  public function getResourceId(): ID {
+    return $this->resourceId;
   }
 
   public function __toString(): string {
-    return \sprintf('comments/image/%s', $this->imageId);
+    return \sprintf('comments/resource/%s', $this->resourceId);
   }
 }

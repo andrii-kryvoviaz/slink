@@ -5,57 +5,41 @@ declare(strict_types=1);
 namespace Slink\Collection\Infrastructure\ReadModel\View;
 
 use DateTimeInterface;
-use Doctrine\Common\Collections\ArrayCollection;
-use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
 use Slink\Collection\Infrastructure\ReadModel\Repository\CollectionRepository;
+use Slink\Resource\Domain\HasResource;
+use Slink\Resource\Domain\Resource;
+use Slink\Resource\Infrastructure\ReadModel\View\ResourceView;
 use Slink\Shared\Domain\Contract\CursorAwareInterface;
-use Slink\Shared\Domain\Contract\OwnerAwareInterface;
 use Slink\Shared\Domain\ValueObject\Date\DateTime;
 use Slink\Shared\Domain\ValueObject\ID;
 use Slink\Shared\Infrastructure\Persistence\ReadModel\AbstractView;
 use Slink\Shared\Infrastructure\Persistence\ReadModel\VersionedView;
 use Slink\User\Infrastructure\ReadModel\View\UserView;
-use Symfony\Component\Serializer\Attribute\Groups;
-use Symfony\Component\Serializer\Attribute\SerializedName;
 
 #[ORM\Table(name: '`collection`')]
 #[ORM\Entity(repositoryClass: CollectionRepository::class)]
-#[ORM\Index(columns: ['user_id', 'created_at'], name: 'idx_collection_user_created_at')]
-class CollectionView extends AbstractView implements OwnerAwareInterface, CursorAwareInterface {
+class CollectionView extends AbstractView implements CursorAwareInterface, HasResource {
   use VersionedView;
-
-  #[ORM\OneToMany(targetEntity: CollectionItemView::class, mappedBy: 'collection', cascade: ['remove'], orphanRemoval: true)]
-  private Collection $items;
 
   public function __construct(
     #[ORM\Id]
     #[ORM\Column(type: 'uuid')]
-    #[Groups(['public', 'reference'])]
-    #[SerializedName('id')]
     private string $uuid,
 
-    #[ORM\ManyToOne(targetEntity: UserView::class, fetch: 'EAGER')]
-    #[ORM\JoinColumn(name: 'user_id', referencedColumnName: 'uuid', nullable: false)]
-    private UserView $user,
+    #[ORM\OneToOne(targetEntity: ResourceView::class, fetch: 'EAGER')]
+    #[ORM\JoinColumn(name: 'uuid', referencedColumnName: 'uuid', nullable: false, onDelete: 'CASCADE')]
+    private ResourceView $resource,
 
     #[ORM\Column(type: 'string', length: 105)]
-    #[Groups(['public', 'reference'])]
     private string $name,
 
     #[ORM\Column(type: 'string', length: 500)]
-    #[Groups(['public'])]
     private string $description,
 
-    #[ORM\Column(type: 'datetime_immutable')]
-    #[Groups(['public'])]
-    private DateTime $createdAt,
-
     #[ORM\Column(type: 'datetime_immutable', nullable: true)]
-    #[Groups(['public'])]
     private ?DateTime $updatedAt = null,
   ) {
-    $this->items = new ArrayCollection();
   }
 
   public function getId(): string {
@@ -66,22 +50,30 @@ class CollectionView extends AbstractView implements OwnerAwareInterface, Cursor
     return $this->uuid;
   }
 
-  public function getUser(): UserView {
-    return $this->user;
+  public function getResource(): ResourceView {
+    return $this->resource;
   }
 
-  #[Groups(['public'])]
-  #[SerializedName('userId')]
+  public function resource(): Resource {
+    return $this->resource->toResource();
+  }
+
+  public function getUser(): UserView {
+    $user = $this->resource->getUser();
+
+    if ($user === null) {
+      throw new \LogicException('A collection has no owner.');
+    }
+
+    return $user;
+  }
+
   public function getUserId(): string {
-    return $this->user->getUuid();
+    return $this->getUser()->getUuid();
   }
 
   public function isOwnedBy(?ID $userId): bool {
-    return ID::fromString($this->getUserId())->equals($userId);
-  }
-
-  public function getItems(): Collection {
-    return $this->items;
+    return $this->resource->isOwnedBy($userId);
   }
 
   public function getName(): string {
@@ -93,7 +85,7 @@ class CollectionView extends AbstractView implements OwnerAwareInterface, Cursor
   }
 
   public function getCreatedAt(): DateTime {
-    return $this->createdAt;
+    return $this->resource->getCreatedAt();
   }
 
   public function getUpdatedAt(): ?DateTime {
@@ -115,6 +107,6 @@ class CollectionView extends AbstractView implements OwnerAwareInterface, Cursor
   }
 
   public function getCursorTimestamp(): DateTimeInterface {
-    return $this->createdAt;
+    return $this->resource->getCreatedAt();
   }
 }

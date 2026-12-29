@@ -7,14 +7,18 @@ namespace Tests\Unit\UI\Http\Rest\Controller\Comment;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Slink\Comment\Application\Command\DeleteComment\DeleteCommentCommand;
+use Slink\Resource\Domain\Commentable;
 use Slink\Shared\Application\Command\CommandBusInterface;
 use Slink\User\Infrastructure\Auth\JwtUser;
 use Symfony\Component\Messenger\Envelope;
 use Symfony\Component\Messenger\Stamp\HandlerArgumentsStamp;
+use Tests\Unit\UI\Http\Rest\Controller\Subjects;
 use UI\Http\Rest\Controller\Comment\DeleteCommentController;
 use UI\Http\Rest\Response\ApiResponse;
 
 final class DeleteCommentControllerTest extends TestCase {
+  use Subjects;
+
   #[Test]
   public function itDeletesCommentSuccessfully(): void {
     $commandBus = $this->createMock(CommandBusInterface::class);
@@ -35,7 +39,7 @@ final class DeleteCommentControllerTest extends TestCase {
     $controller = new DeleteCommentController();
     $controller->setCommandBus($commandBus);
 
-    $response = $controller($user, $commentId);
+    $response = $controller($user, $this->subject(Commentable::class, 'image-123'), $commentId);
 
     $this->assertInstanceOf(ApiResponse::class, $response);
     $this->assertEquals(204, $response->getStatusCode());
@@ -61,13 +65,14 @@ final class DeleteCommentControllerTest extends TestCase {
           return false;
         }
         $context = $stamp->getAdditionalArguments();
-        return ($context['commentId'] ?? null) === $commentId;
+        return ($context['commentId'] ?? null) === $commentId
+          && ($context['resourceId'] ?? null) === 'image-123';
       }));
 
     $controller = new DeleteCommentController();
     $controller->setCommandBus($commandBus);
 
-    $controller($user, $commentId);
+    $controller($user, $this->subject(Commentable::class, 'image-123'), $commentId);
   }
 
   #[Test]
@@ -99,6 +104,6 @@ final class DeleteCommentControllerTest extends TestCase {
     $controller = new DeleteCommentController();
     $controller->setCommandBus($commandBus);
 
-    $controller($user, $commentId);
+    $controller($user, $this->subject(Commentable::class, 'image-123'), $commentId);
   }
 }

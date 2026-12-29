@@ -22,9 +22,9 @@ export type Change<Value> =
   | { kind: 'patch'; id: string; value: DeepPartial<Value> }
   | { kind: 'remove'; id: string };
 
-export type Status = 'saving' | 'error' | 'saved' | null;
+type Outcome = 'saved' | 'error';
 
-type Outcome = { kind: 'saved' } | { kind: 'error'; cause: unknown };
+export type Status = 'saving' | Outcome | null;
 
 type Written<Value, Result> = {
   value: Result;
@@ -86,9 +86,9 @@ export function writer<Value extends object>(store: Store<Value>) {
     duration(({ span }) => span),
     success((changes, { ids }) => {
       apply(changes);
-      settle(ids, { kind: 'saved' });
+      settle(ids, 'saved');
     }),
-    failure((cause, { ids }) => settle(ids, { kind: 'error', cause })),
+    failure((_, { ids }) => settle(ids, 'error')),
   );
 
   function run<Result>(
@@ -122,9 +122,9 @@ export function writer<Value extends object>(store: Store<Value>) {
       duration(span),
       success(({ changes }, { id }) => {
         apply(changes);
-        settle([id], { kind: 'saved' });
+        settle([id], 'saved');
       }),
-      failure((cause, { id }) => settle([id], { kind: 'error', cause })),
+      failure((_, { id }) => settle([id], 'error')),
     );
     return bind(
       (input: Input): Promise<Result> =>
@@ -133,18 +133,13 @@ export function writer<Value extends object>(store: Store<Value>) {
     );
   }
 
-  function error(id: string) {
-    const outcome = outcomes.get(id);
-    if (outcome?.kind === 'error') return outcome.cause;
-  }
-
   function pending(id: string) {
     return flights.has(id);
   }
 
   function status(id: string): Status {
     if (pending(id)) return 'saving';
-    return outcomes.get(id)?.kind ?? null;
+    return outcomes.get(id) ?? null;
   }
 
   return {
@@ -152,7 +147,6 @@ export function writer<Value extends object>(store: Store<Value>) {
       return batch.active;
     },
     pending,
-    error,
     status,
     run,
     command,

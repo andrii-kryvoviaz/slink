@@ -3,6 +3,7 @@ import type { Page, Request } from '@playwright/test';
 import { type SignIn, expect, test } from '../fixtures/auth.fixture';
 import { type Account, unique } from '../helpers/accounts';
 import type { ApiClient } from '../helpers/api';
+import { answer } from '../helpers/batch';
 import { provisionUser } from '../helpers/provisioning';
 import { fillerTagName, seedTags } from '../helpers/tags';
 import { HistoryPage } from '../pages/HistoryPage';
@@ -69,13 +70,6 @@ const flushRendering = (page: Page) =>
           requestAnimationFrame(() => setTimeout(resolve, 0)),
         ),
       ),
-  );
-
-const waitForReassign = (page: Page) =>
-  page.waitForResponse(
-    (response) =>
-      response.url().includes('/api/images/batch') &&
-      response.request().method() === 'PUT',
   );
 
 test.describe('History batch tag picker search', { tag: '@sc-997' }, () => {
@@ -157,7 +151,7 @@ test.describe('History batch tag picker search', { tag: '@sc-997' }, () => {
     await historyPage.searchTagPicker('');
     await expect(historyPage.tagPickerItem(fillerTagName(1))).toBeVisible();
 
-    const reassign = waitForReassign(page);
+    const reassign = answer(page, 'tags');
     await historyPage.applyTagPicker();
     expect((await reassign).ok()).toBe(true);
 
@@ -180,7 +174,7 @@ test.describe('History batch tag picker search', { tag: '@sc-997' }, () => {
     await row.click();
     await expect(row).toHaveAttribute('aria-pressed', 'false');
 
-    const reassign = waitForReassign(page);
+    const reassign = answer(page, 'tags');
     await historyPage.applyTagPicker();
     expect((await reassign).ok()).toBe(true);
 

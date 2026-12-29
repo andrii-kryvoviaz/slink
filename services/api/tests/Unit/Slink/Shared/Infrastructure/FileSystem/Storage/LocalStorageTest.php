@@ -36,7 +36,7 @@ final class LocalStorageTest extends TestCase {
   public function itStoresImagesUnderTheImagesDirectory(): void {
     $storage = new LocalStorage($this->configuration(fn (): string => $this->testDir));
 
-    $storage->store(Area::Images)->write(Key::parse('abc.jpg'), 'image');
+    $storage->store(Area::Files)->write(Key::parse('abc.jpg'), 'image');
 
     $this->assertFileExists($this->testDir . '/slink/images/abc.jpg');
   }
@@ -60,8 +60,9 @@ final class LocalStorageTest extends TestCase {
       return $dir;
     }));
 
-    $dir = $updatedDir;
+    $storage->store(Area::Cache);
     $storage->reset();
+    $dir = $updatedDir;
 
     $storage->store(Area::Cache)->write(Key::parse('file.jpg'), 'cached');
 

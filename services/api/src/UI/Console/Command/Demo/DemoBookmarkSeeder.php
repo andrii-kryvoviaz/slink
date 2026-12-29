@@ -6,7 +6,7 @@ namespace UI\Console\Command\Demo;
 
 use Slink\Bookmark\Application\Command\AddBookmark\AddBookmarkCommand;
 use Slink\Bookmark\Domain\Repository\BookmarkRepositoryInterface;
-use Slink\Image\Infrastructure\ReadModel\View\ImageView;
+use Slink\Media\Infrastructure\ReadModel\View\MediaView;
 use Slink\Shared\Application\Command\CommandTrait;
 use Slink\User\Infrastructure\ReadModel\View\UserView;
 
@@ -51,8 +51,8 @@ final class DemoBookmarkSeeder {
 
   /**
    * @param array<string, UserView> $accounts
-   * @param array<string, ImageView> $images
-   * @param array<string, ImageView> $accountImages
+   * @param array<string, MediaView> $images
+   * @param array<string, MediaView> $accountImages
    * @return list<array{UserView, \Closure(): mixed}>
    */
   public function activities(UserView $demoUser, array $accounts, array $images, array $accountImages, DemoSeedReport $report): array {
@@ -74,13 +74,13 @@ final class DemoBookmarkSeeder {
   /**
    * @return array{UserView, \Closure(): mixed}
    */
-  private function activity(UserView $actor, ImageView $image, string $imageLabel, DemoSeedReport $report): array {
+  private function activity(UserView $actor, MediaView $image, string $imageLabel, DemoSeedReport $report): array {
     $label = sprintf('%s by %s', $imageLabel, $actor->getUsername());
 
     return [$actor, fn() => $report->attempt($label, fn() => $this->ensureBookmark($actor, $image, $label, $report))];
   }
 
-  private function ensureBookmark(UserView $actor, ImageView $image, string $label, DemoSeedReport $report): void {
+  private function ensureBookmark(UserView $actor, MediaView $image, string $label, DemoSeedReport $report): void {
     if ($this->bookmarkRepository->isBookmarkedByUser($image->getUuid(), $actor->getUuid())) {
       $report->skipped($label);
 

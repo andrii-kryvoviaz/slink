@@ -32,6 +32,7 @@ final class RepairTagPathsMigrationTest extends HttpTestCase {
     $loop = $this->createTag($ownerToken, 'loop');
     $first = $this->createTag($ownerToken, 'first');
     $second = $this->createTag($ownerToken, 'second', $first);
+    $this->connection()->executeStatement('PRAGMA foreign_keys = OFF');
     $this->reparent($orphan, '00000000-0000-4000-8000-000000000000');
     $this->reparent($loop, $loop);
     $this->reparent($first, $second);

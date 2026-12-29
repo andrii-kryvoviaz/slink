@@ -4,8 +4,8 @@ import { toast } from '#lib/utils/ui/toast-sonner.svelte.js';
 import { routes } from '#lib/utils/url/routes/index.js';
 
 import type { Tag } from '@slink/api/Resources/TagResource';
-import type { ImageListingItem } from '@slink/api/Response';
-import type { CollectionResponse } from '@slink/api/Response';
+import type { CollectionItem, MediaItem } from '@slink/api/Response';
+import type { BatchResult } from '@slink/api/Response/Common/Batch';
 
 import { use } from '@slink/lib/state';
 import { mutation } from '@slink/lib/state/core/mutation.svelte';
@@ -15,14 +15,7 @@ import { Images } from '@slink/lib/state/entity';
 import { Draft } from '@slink/lib/state/selection';
 import { messages } from '@slink/lib/utils/i18n/messages/toast.language';
 
-import { assignment } from './assignment';
-
 const timing = { minimum: 300 } as const;
-
-export type BatchResult = {
-  processed: string[];
-  failed: Array<{ id: string; reason: string }>;
-};
 
 function countAssignments<T>(
   items: T[],
@@ -81,7 +74,7 @@ export class Batch {
 
   readonly changes;
 
-  constructor(private readonly _selection: Selection<ImageListingItem>) {
+  constructor(private readonly _selection: Selection<MediaItem>) {
     this.changes = {
       tags: new Draft<Tag>(
         () => ({
@@ -90,22 +83,25 @@ export class Batch {
         }),
         (edits) =>
           this.reassign(
-            (item) => ({ tags: assignment(item.tags, edits) }),
+            (rows) => this.images.tags(rows, edits),
             'Failed to reassign tags. Please try again later.',
           ),
       ),
-      collections: new Draft<CollectionResponse>(
+      collections: new Draft<CollectionItem>(
         () => ({
           counts: this.collectionAssignmentCounts,
           total: this.selectedItemCount,
         }),
         ({ added, removed }) => {
           const edits = {
-            added: added.map(({ id, name }) => ({ id, name })),
+            added: added.map(({ id, collection }) => ({
+              id,
+              name: collection.name,
+            })),
             removed,
           };
           return this.reassign(
-            (item) => ({ collections: assignment(item.collections, edits) }),
+            (rows) => this.images.collections(rows, edits),
             'Failed to reassign collections. Please try again later.',
           );
         },
@@ -135,15 +131,16 @@ export class Batch {
     result: BatchResult;
     version: number;
   }) {
-    if (version !== this._selection.version || result.processed.length === 0)
-      return;
-    if (result.failed.length === 0) {
+    if (version !== this._selection.version) return;
+
+    const failed = new Set(result.failed.map(({ id }) => id));
+    const kept = this.selectedIds.filter((id) => failed.has(id));
+    if (kept.length === 0) {
       this._selection.exit();
       return;
     }
 
-    const failed = new Set(result.failed.map(({ id }) => id));
-    this._selection.all(this.selectedIds.filter((id) => failed.has(id)));
+    if (result.processed.length > 0) this._selection.all(kept);
   }
 
   private notify(result: BatchResult) {
@@ -167,19 +164,13 @@ export class Batch {
   }
 
   private async reassign(
-    patch: Parameters<Images['reassign']>[1],
+    request: (rows: MediaItem[]) => Promise<BatchResult>,
     failure: string,
   ) {
-    const rows = this.selectedItems.map(({ id, tags, collections }) => ({
-      id,
-      tags,
-      collections,
-    }));
-    const completion = await this.run(
-      () => this.images.reassign(rows, patch),
-      failure,
-      { rethrow: true },
-    );
+    const rows = this.selectedItems;
+    const completion = await this.run(() => request(rows), failure, {
+      rethrow: true,
+    });
     if (!completion) return;
     const { result } = completion;
     this.notify(result);
@@ -200,7 +191,7 @@ export class Batch {
 
   download = () => {
     for (const {
-      attributes: { fileName },
+      media: { fileName },
     } of this.selectedItems) {
       downloadByLink(routes.image.view(fileName, { absolute: true }), fileName);
     }
@@ -208,10 +199,10 @@ export class Batch {
 
   remove = async (preserve: boolean) => {
     const ids = [...this.selectedIds];
-    const completion = await this.run(async () => {
-      const { deleted, failed } = await this.images.deletion(ids, preserve);
-      return { processed: deleted, failed };
-    }, messages.image.failedToDeleteBatch);
+    const completion = await this.run(
+      () => this.images.deletion(ids, preserve),
+      messages.image.failedToDeleteBatch,
+    );
     if (!completion) return;
     const { processed, failed } = completion.result;
     if (processed.length > 0) {

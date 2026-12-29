@@ -23,7 +23,7 @@ final class BookmarkersCursorPaginationTest extends HttpTestCase {
       $bookmarkerToken = $this->login(\sprintf('bookmarker%02d', $i), self::PASSWORD);
 
       self::assertContains(
-        $this->apiRequest('POST', \sprintf('/api/image/%s/bookmark', $imageId), $bookmarkerToken),
+        $this->apiRequest('POST', \sprintf('/api/media/%s/bookmark', $imageId), $bookmarkerToken),
         [200, 201],
         \sprintf('Bookmarker %d failed to bookmark.', $i),
       );
@@ -61,7 +61,7 @@ final class BookmarkersCursorPaginationTest extends HttpTestCase {
    * @return array{ids: array<int, string>, nextCursor: string|null}
    */
   private function fetchBookmarkersPage(string $token, string $imageId, ?string $cursor = null): array {
-    $path = \sprintf('/api/image/%s/bookmarkers?limit=%d', $imageId, self::PAGE_LIMIT);
+    $path = \sprintf('/api/media/%s/bookmarkers?limit=%d', $imageId, self::PAGE_LIMIT);
 
     if ($cursor !== null) {
       $path .= '&cursor=' . \urlencode($cursor);

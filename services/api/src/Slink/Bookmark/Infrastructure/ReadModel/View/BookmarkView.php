@@ -7,7 +7,7 @@ namespace Slink\Bookmark\Infrastructure\ReadModel\View;
 use DateTimeInterface;
 use Doctrine\ORM\Mapping as ORM;
 use Slink\Bookmark\Infrastructure\ReadModel\Repository\BookmarkRepository;
-use Slink\Image\Infrastructure\ReadModel\View\ImageView;
+use Slink\Resource\Infrastructure\ReadModel\View\ResourceView;
 use Slink\Shared\Domain\Contract\CursorAwareInterface;
 use Slink\Shared\Domain\ValueObject\Date\DateTime;
 use Slink\Shared\Infrastructure\Persistence\ReadModel\AbstractView;
@@ -18,9 +18,9 @@ use Symfony\Component\Serializer\Attribute\SerializedName;
 
 #[ORM\Table(name: '`bookmark`')]
 #[ORM\Entity(repositoryClass: BookmarkRepository::class)]
-#[ORM\UniqueConstraint(name: 'unique_user_image_bookmark', columns: ['user_id', 'image_id'])]
+#[ORM\UniqueConstraint(name: 'unique_user_resource_bookmark', columns: ['user_id', 'resource_id'])]
 #[ORM\Index(columns: ['user_id', 'created_at'], name: 'idx_bookmark_user_created')]
-#[ORM\Index(columns: ['image_id'], name: 'idx_bookmark_image')]
+#[ORM\Index(columns: ['resource_id'], name: 'idx_bookmark_resource')]
 class BookmarkView extends AbstractView implements CursorAwareInterface {
   use VersionedView;
 
@@ -33,9 +33,9 @@ class BookmarkView extends AbstractView implements CursorAwareInterface {
     #[ORM\JoinColumn(name: 'user_id', referencedColumnName: 'uuid', nullable: false)]
     private readonly UserView $user,
 
-    #[ORM\ManyToOne(targetEntity: ImageView::class)]
-    #[ORM\JoinColumn(name: 'image_id', referencedColumnName: 'uuid', nullable: false)]
-    private readonly ImageView $image,
+    #[ORM\ManyToOne(targetEntity: ResourceView::class)]
+    #[ORM\JoinColumn(name: 'resource_id', referencedColumnName: 'uuid', nullable: false, onDelete: 'CASCADE')]
+    private readonly ResourceView $resource,
 
     #[ORM\Column(type: 'datetime_immutable')]
     #[Groups(['public'])]
@@ -57,12 +57,12 @@ class BookmarkView extends AbstractView implements CursorAwareInterface {
     return $this->user->getUuid();
   }
 
-  public function getImage(): ImageView {
-    return $this->image;
+  public function getResource(): ResourceView {
+    return $this->resource;
   }
 
-  public function getImageId(): string {
-    return $this->image->getUuid();
+  public function getResourceId(): string {
+    return $this->resource->getUuid();
   }
 
   public function getCreatedAt(): DateTime {

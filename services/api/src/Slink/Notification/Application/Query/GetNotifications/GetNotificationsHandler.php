@@ -4,22 +4,29 @@ declare(strict_types=1);
 
 namespace Slink\Notification\Application\Query\GetNotifications;
 
-use Slink\Image\Domain\Service\PublicImageUrlBuilderInterface;
+use Slink\Media\Domain\Service\PublicUrlBuilderInterface;
 use Slink\Notification\Domain\Repository\NotificationRepositoryInterface;
 use Slink\Notification\Infrastructure\ReadModel\View\NotificationView;
+use Slink\Resource\Domain\Service\VisibilityInterface;
+use Slink\Resource\Domain\ValueObject\Card;
+use Slink\Resource\Infrastructure\ReadModel\View\ResourceView;
+use Slink\Resource\Infrastructure\Service\ResourceAdapterLocator;
 use Slink\Share\Domain\Service\ShareUrlBuilderInterface;
+use Slink\Share\Domain\ValueObject\Variant;
 use Slink\Shared\Application\Http\Collection;
 use Slink\Shared\Application\Http\Item;
 use Slink\Shared\Application\Query\QueryHandlerInterface;
-use Slink\Shared\Application\Security\Viewer;
+use Slink\Shared\Domain\ValueObject\ID;
 
 final readonly class GetNotificationsHandler implements QueryHandlerInterface {
   private const int PREVIEW_SIZE = 80;
 
   public function __construct(
     private NotificationRepositoryInterface $notificationRepository,
+    private ResourceAdapterLocator $adapters,
+    private VisibilityInterface $visibility,
     private ShareUrlBuilderInterface $shareUrlBuilder,
-    private PublicImageUrlBuilderInterface $publicUrlBuilder,
+    private PublicUrlBuilderInterface $publicUrlBuilder,
   ) {
   }
 
@@ -31,12 +38,23 @@ final readonly class GetNotificationsHandler implements QueryHandlerInterface {
       $query->getLimit(),
     );
 
-    $notifications = iterator_to_array($paginator);
+    /** @var list<NotificationView> $notifications */
+    $notifications = iterator_to_array($paginator, false);
     $total = $paginator->count();
 
-    $items = array_map(fn(NotificationView $notification) => Item::fromEntity($notification, [
-      'reference' => [...$notification->getReferenceSummary(), 'previewUrl' => $this->previewUrl($notification)],
-    ]), $notifications);
+    $resources = array_map(
+      static fn(NotificationView $notification): ResourceView => $notification->getReference(),
+      $notifications,
+    );
+    $cards = $this->adapters->resolve($resources);
+    $publicIds = $this->visibility->among(array_keys($cards));
+
+    $items = array_map(
+      fn(NotificationView $notification): Item => Item::fromEntity($notification, [
+        'reference' => $this->reference($notification, $cards, $publicIds),
+      ]),
+      $notifications,
+    );
 
     return new Collection(
       $query->getPage(),
@@ -46,17 +64,39 @@ final readonly class GetNotificationsHandler implements QueryHandlerInterface {
     );
   }
 
-  private function previewUrl(NotificationView $notification): ?string {
-    $image = $notification->getReference();
+  /**
+   * @param array<string, Card> $cards
+   * @param list<string> $publicIds
+   * @return array{id: string, type: string, fileName: ?string, title: ?string, link: ?string, previewUrl: ?string}
+   */
+  private function reference(NotificationView $notification, array $cards, array $publicIds): array {
+    $resource = $notification->getReference();
+    $id = $resource->getUuid();
+    $card = $cards[$id] ?? null;
 
-    if (Viewer::fromIdentifier($notification->getUserId())->owns($image)) {
+    return [
+      'id' => $id,
+      'type' => $resource->getType()->value,
+      'fileName' => $card?->title,
+      'title' => $card?->title,
+      'link' => $card?->link,
+      'previewUrl' => $this->previewUrl($resource, $notification->getUserId(), $card?->preview, in_array($id, $publicIds, true)),
+    ];
+  }
+
+  private function previewUrl(ResourceView $resource, string $userId, ?string $preview, bool $isPublic): ?string {
+    if ($preview === null) {
+      return null;
+    }
+
+    if ($resource->isOwnedBy(ID::fromUnknown($userId))) {
       return $this->shareUrlBuilder
-        ->buildTargetPath($image->getUuid(), $image->getFileName(), self::PREVIEW_SIZE, self::PREVIEW_SIZE, true, 'webp')
+        ->buildTargetPath($resource->getUuid(), $preview, new Variant(self::PREVIEW_SIZE, self::PREVIEW_SIZE, true, extension: 'webp'))
         ->toString();
     }
 
-    if ($image->getAttributes()->isPublic()) {
-      return $this->publicUrlBuilder->thumbnail($image->getUuid());
+    if ($isPublic) {
+      return $this->publicUrlBuilder->thumbnail($resource->getUuid());
     }
 
     return null;

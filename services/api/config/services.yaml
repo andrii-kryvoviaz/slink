@@ -7,9 +7,7 @@ parameters:
   env(DATABASE_WAL_ENABLED): 'true'
   secret_file: '%env(trim:file:APP_SECRET_FILE)%'
   slink.runtime_dir: '/app/etc/runtime'
-  slink.message_queue_transport: feed
-  image.public_max_width: 1920
-  image.thumbnail_size: 80
+  slink.message_queues: [feed, files]
 
   exception_to_status:
     Slink\Share\Domain\Exception\SharePasswordRequiredException: 423
@@ -18,13 +16,15 @@ parameters:
     Slink\User\Domain\Exception\ForbiddenException: 403
     Slink\Shared\Domain\Exception\ForbiddenException: 403
     Slink\User\Domain\Exception\ApiKeyNotFoundException: 404
-    Slink\Shared\Infrastructure\Exception\NotFoundException: 404
+    Slink\Shared\Domain\Exception\NotFoundException: 404
     Slink\Shared\Domain\Exception\DemoForbiddenException: 403
+    Slink\Media\Domain\Exception\UnsupportedMediaTypeException: 422
+    Slink\Media\Domain\Exception\FileTooLargeException: 413
     Slink\User\Domain\Exception\OidcDiscoveryException: 502
-    Slink\Image\Infrastructure\ChunkedUpload\Exception\InvalidUploadTokenException: 401
-    Slink\Image\Infrastructure\ChunkedUpload\Exception\ExpiredUploadTokenException: 410
-    Slink\Image\Infrastructure\ChunkedUpload\Exception\ChunkIndexOutOfRangeException: 422
-    Slink\Image\Infrastructure\ChunkedUpload\Exception\ChunkTooLargeException: 413
+    Slink\Media\Infrastructure\ChunkedUpload\Exception\InvalidUploadTokenException: 401
+    Slink\Media\Infrastructure\ChunkedUpload\Exception\ExpiredUploadTokenException: 410
+    Slink\Media\Infrastructure\ChunkedUpload\Exception\ChunkIndexOutOfRangeException: 422
+    Slink\Media\Infrastructure\ChunkedUpload\Exception\ChunkTooLargeException: 413
     Doctrine\ORM\OptimisticLockException: 409
     Slink\Shared\Application\Lock\ResourceBusyException: 409
     LogicException: 400

@@ -28,7 +28,7 @@ final class GetNotificationsFilterTest extends HttpTestCase {
 
     foreach ([$this->firstReaderToken, $secondReaderToken] as $readerToken) {
       self::assertContains(
-        $this->apiRequest('POST', \sprintf('/api/image/%s/bookmark', $imageId), $readerToken),
+        $this->apiRequest('POST', \sprintf('/api/media/%s/bookmark', $imageId), $readerToken),
         [200, 201, 204],
         'Reader failed to bookmark.',
       );

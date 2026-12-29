@@ -167,6 +167,10 @@ final readonly class ExceptionSubscriber implements EventSubscriberInterface {
   private function determineStatusCode(Throwable $exception): int {
     $exceptionClass = $exception::class;
 
+    if ($exceptionClass === \LogicException::class) {
+      return Response::HTTP_INTERNAL_SERVER_ERROR;
+    }
+
     foreach ($this->exceptionToStatus as $class => $status) {
       if (\is_a($exceptionClass, $class, true)) {
         return $status;

@@ -4,13 +4,14 @@ declare(strict_types=1);
 
 namespace Tests\Integration\Http\Image;
 
-use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\Integration\Http\HttpTestCase;
 
 #[Group('sc-1203')]
+#[Group('sc-1215')]
+#[Group('sc-1230')]
 final class ImageViewCountingTest extends HttpTestCase {
   private const string UNKNOWN_ID = '11111111-2222-4333-8444-555555555555';
 
@@ -39,9 +40,9 @@ final class ImageViewCountingTest extends HttpTestCase {
   private function contentPath(string $route, string $imageId): string {
     return match ($route) {
       'image' => $this->publishedShareOf($imageId),
-      'public' => \sprintf('/api/image/public/%s.png', $imageId),
+      'public' => \sprintf('/api/media/public/%s.png', $imageId),
       'collection' => \sprintf(
-        '/api/image/collection/%s/items/%s.png',
+        '/api/media/collection/%s/items/%s.png',
         $this->sharedCollectionHolding($imageId),
         $imageId,
       ),
@@ -64,14 +65,11 @@ final class ImageViewCountingTest extends HttpTestCase {
   }
 
   private function views(string $imageId): int {
-    /** @var EntityManagerInterface $entityManager */
-    $entityManager = static::getContainer()->get(EntityManagerInterface::class);
-
-    return (int) $entityManager->getConnection()->fetchOne('SELECT views FROM "image" WHERE uuid = ?', [$imageId]);
+    return (int) $this->resourceColumn($imageId, 'views');
   }
 
   private function guestImage(): string {
-    $this->client->request('POST', '/api/upload', ['isPublic' => 'true'], ['image' => $this->sampleImage()]);
+    $this->client->request('POST', '/api/media', ['isPublic' => 'true'], ['image' => $this->sampleImage()]);
     self::assertContains($this->client->getResponse()->getStatusCode(), [200, 201]);
 
     return $this->extractId((string) $this->client->getResponse()->getContent());
@@ -107,10 +105,50 @@ final class ImageViewCountingTest extends HttpTestCase {
     self::assertSame(1, $this->views($imageId));
   }
 
+  /**
+   * @return iterable<string, array{string, array<string, string>, int, int}>
+   */
+  public static function partialRequests(): iterable {
+    foreach (self::contentRoutes() as $name => [$route]) {
+      yield $name . ', first bytes' => [$route, ['HTTP_RANGE' => 'bytes=0-9'], 206, 1];
+      yield $name . ', whole file as a range' => [$route, ['HTTP_RANGE' => 'bytes=0-'], 206, 1];
+      yield $name . ', ignored range' => [$route, ['HTTP_RANGE' => 'bytes=0-9,20-29'], 200, 1];
+      yield $name . ', range ignored for If-Range' => [$route, ['HTTP_RANGE' => 'bytes=10-19', 'HTTP_IF_RANGE' => '"validator"'], 200, 1];
+      yield $name . ', later bytes' => [$route, ['HTTP_RANGE' => 'bytes=10-19'], 206, 0];
+      yield $name . ', last bytes' => [$route, ['HTTP_RANGE' => 'bytes=-10'], 206, 0];
+      yield $name . ', beyond the end' => [$route, ['HTTP_RANGE' => 'bytes=999999999-'], 416, 0];
+    }
+  }
+
+  /**
+   * @param array<string, string> $headers
+   */
+  #[Test]
+  #[DataProvider('partialRequests')]
+  public function aPartialViewCountsOnlyFromTheFirstByte(string $route, array $headers, int $status, int $views): void {
+    $imageId = $this->uploadImage($this->ownerToken, true);
+
+    self::assertSame($status, $this->apiRequest('GET', $this->contentPath($route, $imageId), null, $headers));
+
+    self::assertSame($views, $this->views($imageId));
+  }
+
+  #[Test]
+  #[DataProvider('contentRoutes')]
+  public function aHeadRequestCountsNothing(string $route): void {
+    $imageId = $this->uploadImage($this->ownerToken, true);
+    $path = $this->contentPath($route, $imageId);
+
+    self::assertSame(200, $this->apiRequest('HEAD', $path));
+    self::assertSame(200, $this->apiRequest('HEAD', $path, null, ['HTTP_RANGE' => 'bytes=0-9']));
+
+    self::assertSame(0, $this->views($imageId));
+  }
+
   #[Test]
   public function anyViewerOfAGuestOwnedImageCounts(): void {
     $imageId = $this->guestImage();
-    $path = '/api/image/public/' . $imageId . '.png';
+    $path = '/api/media/public/' . $imageId . '.png';
 
     self::assertSame(200, $this->apiRequest('GET', $path, $this->ownerToken));
     self::assertSame(200, $this->apiRequest('GET', $path));
@@ -122,15 +160,26 @@ final class ImageViewCountingTest extends HttpTestCase {
   public function aDeniedContentRequestCountsNothing(): void {
     $imageId = $this->uploadImage($this->ownerToken, false);
 
-    self::assertNotSame(200, $this->apiRequest('GET', '/api/image/public/' . $imageId . '.png', $this->nonOwnerToken));
+    self::assertNotSame(200, $this->apiRequest('GET', '/api/media/public/' . $imageId . '.png', $this->nonOwnerToken));
 
     self::assertSame(0, $this->views($imageId));
   }
 
   #[Test]
-  public function aMissingImageAnswersNotFoundAndCountsNothing(): void {
-    self::assertSame(404, $this->apiRequest('GET', '/api/image/public/' . self::UNKNOWN_ID . '.png'));
+  public function readingASharedCollectionCountsNoViewOnTheCollection(): void {
+    $imageId = $this->uploadImage($this->ownerToken, true);
+    $collectionId = $this->sharedCollectionHolding($imageId);
 
-    self::assertSame(0, $this->countRowsByColumn('image', 'uuid', self::UNKNOWN_ID));
+    self::assertSame(200, $this->apiRequest('GET', '/api/collections/' . $collectionId, $this->nonOwnerToken));
+    self::assertSame(200, $this->apiRequest('GET', \sprintf('/api/feeds/%s/items', $collectionId), $this->nonOwnerToken));
+
+    self::assertSame(0, $this->views($collectionId));
+  }
+
+  #[Test]
+  public function aMissingImageAnswersNotFoundAndCountsNothing(): void {
+    self::assertSame(404, $this->apiRequest('GET', '/api/media/public/' . self::UNKNOWN_ID . '.png'));
+
+    self::assertSame(0, $this->countRowsByColumn('media', 'uuid', self::UNKNOWN_ID));
   }
 }

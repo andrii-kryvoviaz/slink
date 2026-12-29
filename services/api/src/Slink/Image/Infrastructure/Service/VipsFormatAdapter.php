@@ -6,7 +6,7 @@ namespace Slink\Image\Infrastructure\Service;
 
 use Jcupitt\Vips\Exception;
 use Jcupitt\Vips\Image as VipsImage;
-use Slink\Image\Domain\Enum\ImageFormat;
+use Slink\Media\Domain\Format\ImageFormat;
 
 final class VipsFormatAdapter {
   private const string QUALITY_PARAM = 'Q';
@@ -21,8 +21,8 @@ final class VipsFormatAdapter {
     'pngload_buffer' => ImageFormat::PNG,
     'gifload' => ImageFormat::GIF,
     'gifload_buffer' => ImageFormat::GIF,
-    'webpload' => ImageFormat::WEBP,
-    'webpload_buffer' => ImageFormat::WEBP,
+    'webpload' => ImageFormat::WebP,
+    'webpload_buffer' => ImageFormat::WebP,
     'heifload' => ImageFormat::AVIF,
     'heifload_buffer' => ImageFormat::AVIF,
     'tiffload' => ImageFormat::TIFF,
@@ -40,7 +40,7 @@ final class VipsFormatAdapter {
     }
 
     return match ($format) {
-      ImageFormat::JPEG, ImageFormat::WEBP, ImageFormat::AVIF, ImageFormat::TIFF => [self::QUALITY_PARAM => $quality],
+      ImageFormat::JPEG, ImageFormat::WebP, ImageFormat::AVIF, ImageFormat::TIFF => [self::QUALITY_PARAM => $quality],
       default => [],
     };
   }
@@ -50,7 +50,7 @@ final class VipsFormatAdapter {
   }
 
   public function getBufferFormat(ImageFormat $format): string {
-    return '.' . $format->getExtension();
+    return '.' . $format->value;
   }
 
   /**
@@ -65,17 +65,14 @@ final class VipsFormatAdapter {
   }
 
   /**
-   * @throws Exception
+   * @return array<string, mixed>|null
    */
-  public function writeAnimatedToBuffer(VipsImage $image, ImageFormat $format, ?int $quality = null): string {
-    if (!$this->hasSpecializedAnimatedWriter($format)) {
-      return $this->writeToBuffer($image, $format, $this->buildFormatOptions($format, $quality));
-    }
-
-    $method = $this->getAnimatedWriteMethod($format);
-    $options = $this->getAnimatedOptions($format, $quality);
-
-    return $image->$method($options);
+  public function animation(ImageFormat $format, ?int $quality): ?array {
+    return match ($format) {
+      ImageFormat::GIF => ['dither' => 1.0, 'effort' => 5],
+      ImageFormat::WebP => [self::QUALITY_PARAM => $quality ?? 75, 'lossless' => false, 'effort' => 4],
+      default => null,
+    };
   }
 
   /**
@@ -92,31 +89,5 @@ final class VipsFormatAdapter {
    */
   public function writeToFile(VipsImage $image, string $targetPath, array $options = []): void {
     $image->writeToFile($targetPath, $options);
-  }
-
-  /**
-   * @return array<string, mixed>
-   */
-  private function getAnimatedOptions(ImageFormat $format, ?int $quality): array {
-    return match ($format) {
-      ImageFormat::GIF => ['dither' => 1.0, 'effort' => 5],
-      ImageFormat::WEBP => ['Q' => $quality ?? 75, 'lossless' => false, 'effort' => 4],
-      default => []
-    };
-  }
-
-  private function getAnimatedWriteMethod(ImageFormat $format): string {
-    return match ($format) {
-      ImageFormat::GIF => 'gifsave_buffer',
-      ImageFormat::WEBP => 'webpsave_buffer',
-      default => 'writeToBuffer'
-    };
-  }
-
-  private function hasSpecializedAnimatedWriter(ImageFormat $format): bool {
-    return match ($format) {
-      ImageFormat::GIF, ImageFormat::WEBP => true,
-      default => false
-    };
   }
 }

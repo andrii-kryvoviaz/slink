@@ -41,7 +41,7 @@ final class CommentChangeListener {
   }
 
   private function publish(CommentView $comment, CommentEventType $eventType): void {
-    $topic = CommentTopic::fromImageId(ID::fromString($comment->getImageId()));
+    $topic = CommentTopic::fromResourceId(ID::fromString($comment->getResourceId()));
 
     if ($eventType === CommentEventType::Deleted) {
       $this->publisher->publish($topic, [

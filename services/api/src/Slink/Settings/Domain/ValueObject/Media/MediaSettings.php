@@ -1,0 +1,159 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Slink\Settings\Domain\ValueObject\Media;
+
+use Slink\Media\Domain\Format\AllowedFormats;
+use Slink\Media\Domain\Format\ImageFormat;
+use Slink\Settings\Domain\Enum\SettingCategory;
+use Slink\Settings\Domain\Exception\InvalidAllowedFormatsException;
+use Slink\Settings\Domain\Exception\InvalidChunkSizeException;
+use Slink\Settings\Domain\Exception\InvalidMaxSizeException;
+use Slink\Settings\Domain\ValueObject\AbstractSettingsValueObject;
+use Slink\Shared\Domain\ValueObject\Size;
+
+final readonly class MediaSettings extends AbstractSettingsValueObject {
+  private const int MAX_SIZE_BYTES = 1000 * 1024 * 1024;
+  private const int MIN_CHUNK_SIZE_BYTES = 1 * 1024 * 1024;
+  private const int MAX_CHUNK_SIZE_BYTES = 25 * 1024 * 1024;
+
+  /**
+   * @param string $maxSize
+   * @param string $chunkSize
+   * @param AllowedFormats $allowedFormats
+   * @param bool $allowOnlyPublicMedia
+   * @param bool $enableDeduplication
+   * @param bool $enableLicensing
+   */
+  private function __construct(
+    private string $maxSize,
+    private string $chunkSize,
+    private AllowedFormats $allowedFormats,
+    private bool $allowOnlyPublicMedia,
+    private bool $enableDeduplication,
+    private bool $enableLicensing,
+  ) {
+    if (!preg_match('/^(\d+)([kM])$/', $maxSize)) {
+      throw new InvalidMaxSizeException();
+    }
+
+    if ((int) $maxSize < 0) {
+      throw new InvalidMaxSizeException('Max size cannot be less than 0');
+    }
+
+    if (Size::parse($maxSize)->bytes > self::MAX_SIZE_BYTES) {
+      throw new InvalidMaxSizeException('Max size cannot be greater than 1000');
+    }
+
+    if (!preg_match('/^(\d+)([kM])$/', $chunkSize)) {
+      throw new InvalidChunkSizeException();
+    }
+
+    $chunkSizeBytes = Size::parse($chunkSize)->bytes;
+
+    if ($chunkSizeBytes < self::MIN_CHUNK_SIZE_BYTES) {
+      throw new InvalidChunkSizeException('Chunk size cannot be smaller than 1M');
+    }
+
+    if ($chunkSizeBytes > self::MAX_CHUNK_SIZE_BYTES) {
+      throw new InvalidChunkSizeException('Chunk size cannot be greater than 25M');
+    }
+  }
+
+  /**
+   * @inheritDoc
+   */
+  public function toPayload(): array {
+    return [
+      'maxSize' => $this->maxSize,
+      'chunkSize' => $this->chunkSize,
+      'allowedFormats' => $this->allowedFormats->toString(),
+      'allowOnlyPublicMedia' => $this->allowOnlyPublicMedia,
+      'enableDeduplication' => $this->enableDeduplication,
+      'enableLicensing' => $this->enableLicensing,
+    ];
+  }
+
+  /**
+   * @inheritDoc
+   */
+  public static function fromPayload(array $payload): static {
+    return new self(
+      $payload['maxSize'],
+      $payload['chunkSize'] ?? '2M',
+      self::formats((string) ($payload['allowedFormats'] ?? 'all')),
+      $payload['allowOnlyPublicMedia'] ?? false,
+      $payload['enableDeduplication'] ?? true,
+      $payload['enableLicensing'] ?? false,
+    );
+  }
+
+  /**
+   * @throws InvalidAllowedFormatsException
+   */
+  public static function formats(string $value): AllowedFormats {
+    $names = array_filter(
+      array_map(trim(...), explode(',', strtolower($value))),
+      static fn (string $name): bool => $name !== '',
+    );
+    $text = implode(',', array_map(
+      static fn (string $name): string => ImageFormat::named($name)->value ?? $name,
+      $names,
+    ));
+    $formats = AllowedFormats::of($text);
+
+    if ($formats->toString() === 'all') {
+      return $formats;
+    }
+
+    $unknown = array_filter($names, static fn (string $name): bool => ImageFormat::named($name) === null);
+
+    if ($unknown !== [] && !is_numeric($text)) {
+      throw new InvalidAllowedFormatsException(sprintf('Unknown format "%s"', implode('", "', $unknown)));
+    }
+
+    $allowed = ImageFormat::allowedBy($formats);
+
+    if ($allowed === []) {
+      throw new InvalidAllowedFormatsException('At least one allowed format is required');
+    }
+
+    return AllowedFormats::of(implode(',', array_column($allowed, 'value')));
+  }
+
+  /**
+   * @inheritDoc
+   */
+  function getSettingsCategory(): SettingCategory {
+    return SettingCategory::Media;
+  }
+
+  /**
+   * @return string
+   */
+  public function getMaxSize(): string {
+    return $this->maxSize;
+  }
+
+  /**
+   * @return string
+   */
+  public function getChunkSize(): string {
+    return $this->chunkSize;
+  }
+
+  /**
+   * @return bool
+   */
+  public function isEnableDeduplication(): bool {
+    return $this->enableDeduplication;
+  }
+
+  /**
+   * @return bool
+   */
+  public function isEnableLicensing(): bool {
+    return $this->enableLicensing;
+  }
+}

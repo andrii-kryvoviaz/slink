@@ -13,25 +13,25 @@ use Slink\Shared\Domain\ValueObject\Date\DateTime;
 use Slink\Shared\Domain\ValueObject\ID;
 
 final class Bookmark extends AbstractAggregateRoot {
-  private ID $imageId;
+  private ID $resourceId;
   private ID $userId;
   private DateTime $createdAt;
 
   public static function create(
     ID $id,
-    ID $imageId,
+    ID $resourceId,
     ID $userId,
     BookmarkCreationContext $context,
   ): self {
-    $context->selfBookmarkSpecification->ensureNotSelfBookmark($imageId, $userId);
-    $context->publicImageBookmarkSpecification->ensureImageIsPublic($imageId);
+    $context->selfBookmarkSpecification->ensureNotSelfBookmark($resourceId, $userId);
+    $context->publicBookmarkSpecification->ensureResourceIsPublic($resourceId);
 
     $bookmark = new self($id);
     $now = DateTime::now();
 
     $bookmark->recordThat(new BookmarkWasCreated(
       $id,
-      $imageId,
+      $resourceId,
       $userId,
       $now,
     ));
@@ -41,7 +41,7 @@ final class Bookmark extends AbstractAggregateRoot {
 
   public static function fromView(BookmarkView $view): self {
     $bookmark = new self(ID::fromString($view->getId()));
-    $bookmark->imageId = ID::fromString($view->getImageId());
+    $bookmark->resourceId = ID::fromString($view->getResourceId());
     $bookmark->userId = ID::fromString($view->getUserId());
     $bookmark->createdAt = $view->getCreatedAt();
 
@@ -56,13 +56,13 @@ final class Bookmark extends AbstractAggregateRoot {
   }
 
   public function applyBookmarkWasCreated(BookmarkWasCreated $event): void {
-    $this->imageId = $event->imageId;
+    $this->resourceId = $event->resourceId;
     $this->userId = $event->userId;
     $this->createdAt = $event->createdAt;
   }
 
-  public function getImageId(): ID {
-    return $this->imageId;
+  public function getResourceId(): ID {
+    return $this->resourceId;
   }
 
   public function getUserId(): ID {

@@ -1,9 +1,9 @@
 <script lang="ts">
-  import { ImagePlaceholder } from '@slink/feature/Image';
+  import { Tile } from '@slink/feature/Resource';
 
   import type { Attachment } from 'svelte/attachments';
 
-  import type { MediaItem } from '@slink/lib/state/PostViewerState.svelte';
+  import type { MediaItem } from '@slink/api/Response';
 
   import PostViewerSidebar from './PostViewerSidebar.svelte';
 
@@ -30,13 +30,10 @@
       <div
         class="shrink-0 lg:flex-1 lg:h-full flex items-center justify-center min-w-0 overflow-hidden h-[35%] lg:max-h-none lg:min-h-0 lg:@container-[size]"
       >
-        <ImagePlaceholder
-          src={image.url}
-          alt={image.attributes.alt}
-          metadata={image.metadata}
-          showMetadata={false}
-          showOpenInNewTab={true}
-          rounded={true}
+        <Tile
+          item={image}
+          showOpenInNewTab
+          rounded
           keepAspectRatio={false}
           objectFit="contain"
           class="shadow-2xl max-h-full max-w-full"

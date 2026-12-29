@@ -810,11 +810,6 @@ msgstr "Sammlung löschen"
 msgid "Also delete images"
 msgstr "Bilder ebenfalls löschen"
 
-#. 0: collection.itemCount
-#: src/feature/Collection/CollectionDeletePopover/CollectionDeletePopover.svelte
-msgid "Delete all {0} images in this collection"
-msgstr "Alle {0} Bilder in dieser Sammlung löschen"
-
 #: src/feature/Collection/CollectionItemDropdown/CollectionItemDropdown.svelte
 #: src/feature/Collection/RemoveFromCollectionPopover/RemoveFromCollectionPopover.svelte
 msgid "Remove from Collection"
@@ -892,12 +887,16 @@ msgstr "Kopiert!"
 #: src/feature/Image/Actions/ImageVisibilityAction/ImageVisibilityAction.svelte
 #: src/feature/Image/Actions/ImageVisibilityAction/ImageVisibilityAction.svelte
 #: src/feature/Image/History/HistoryActionsMenu.svelte
+#: src/routes/collection/[id]/Collection.svelte
+#: src/routes/collection/[id]/Collection.svelte
 msgid "Make private"
 msgstr "Privat machen"
 
 #: src/feature/Image/Actions/ImageVisibilityAction/ImageVisibilityAction.svelte
 #: src/feature/Image/Actions/ImageVisibilityAction/ImageVisibilityAction.svelte
 #: src/feature/Image/History/HistoryActionsMenu.svelte
+#: src/routes/collection/[id]/Collection.svelte
+#: src/routes/collection/[id]/Collection.svelte
 msgid "Make public"
 msgstr "Öffentlich machen"
 
@@ -1049,6 +1048,7 @@ msgid "Licensed under <0/>"
 msgstr "Lizenziert unter <0/>"
 
 #: src/feature/Image/Placeholder/ImagePlaceholder.svelte
+#: src/feature/Image/PostViewer/PostViewer.svelte
 msgid "Image unavailable"
 msgstr "Bild nicht verfügbar"
 
@@ -1071,11 +1071,6 @@ msgstr "Vorheriger Beitrag"
 #: src/feature/Image/PostViewer/PostViewerNavigation.svelte
 msgid "Next post"
 msgstr "Nächster Beitrag"
-
-#. 0: image.attributes.views
-#: src/feature/Image/PostViewer/PostViewerSidebar.svelte
-msgid "<0/> {0} views"
-msgstr "<0/> {0} Aufrufe"
 
 #: src/feature/Image/ShareFormat/shareFormats.language.ts
 msgid "Direct Link"
@@ -1331,15 +1326,11 @@ msgstr "WEBP (Empfohlen)"
 msgid "Image Settings"
 msgstr "Bildeinstellungen"
 
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
-msgid "Configure image upload limits and processing options"
-msgstr "Upload-Limits und Verarbeitungsoptionen für Bilder konfigurieren"
-
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "Maximum Image Size"
 msgstr "Maximale Bildgröße"
 
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "Set the maximum size limit for image uploads"
 msgstr "Maximale Größe für Bild-Uploads festlegen"
 
@@ -1351,23 +1342,19 @@ msgstr "EXIF-Metadaten entfernen"
 msgid "Automatically remove metadata from uploaded images for privacy"
 msgstr "Metadaten aus hochgeladenen Bildern automatisch zum Schutz der Privatsphäre entfernen"
 
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "Allow Only Public Images"
 msgstr "Nur öffentliche Bilder erlauben"
 
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
-msgid "When enabled, all images are automatically set to public and visibility cannot be changed"
-msgstr "Wenn aktiviert, werden alle Bilder automatisch als öffentlich festgelegt und die Sichtbarkeit kann nicht geändert werden"
-
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "Enable Image Deduplication"
 msgstr "Bild-Deduplizierung aktivieren"
 
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "Detect and reject duplicate images during upload"
 msgstr "Doppelte Bilder beim Upload erkennen und ablehnen"
 
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "Only applies to new uploads. Existing images are not affected."
 msgstr "Gilt nur für neue Uploads. Vorhandene Bilder sind nicht betroffen."
 
@@ -1416,11 +1403,11 @@ msgstr "Die Verarbeitung animierter Bilder ist CPU-intensiv und kann Uploads ver
 msgid "Converting to {0} will result in loss of animation."
 msgstr "Die Konvertierung zu {0} führt zum Verlust der Animation."
 
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "Enable Licensing"
 msgstr "Lizenzierung aktivieren"
 
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "Allow users to set licenses on their images (Creative Commons, etc.)"
 msgstr "Benutzern erlauben, Lizenzen für ihre Bilder festzulegen (Creative Commons usw.)"
 
@@ -1922,10 +1909,6 @@ msgstr "Löschen"
 msgid "DEMO"
 msgstr "DEMO"
 
-#: src/feature/Tag/ImageTagList/ImageTagList.svelte
-msgid "No tags assigned to this image."
-msgstr "Diesem Bild sind keine Tags zugewiesen."
-
 #: src/routes/collections/+page.svelte
 msgid "No collections yet"
 msgstr "Noch keine Sammlungen"
@@ -2253,11 +2236,6 @@ msgstr "Sammlungsname..."
 msgid "Add a name..."
 msgstr "Namen hinzufügen..."
 
-#. 0: feed.pages.total
-#: src/routes/collection/[id]/Collection.svelte
-msgid "{0} items"
-msgstr "{0} Elemente"
-
 #: src/routes/collection/[id]/Collection.svelte
 #: src/routes/collection/[id]/Collection.svelte
 msgid "<0/> Add images"
@@ -2522,7 +2500,7 @@ msgstr "Speicheranbieter und Cache-Verwaltung konfigurieren"
 msgid "Visibility Options"
 msgstr "Sichtbarkeitsoptionen"
 
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
 #: src/lib/settings/themes.svelte.ts
 #: src/routes/help/faq/+page.svelte
 msgid "Default"
@@ -4157,11 +4135,11 @@ msgstr "Upload fehlgeschlagen: Upload-Sitzung abgelaufen"
 msgid "Provider actions"
 msgstr "Anbieteraktionen"
 
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "Upload Chunk Size"
 msgstr "Upload-Blockgröße"
 
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "Size of each upload chunk. Smaller chunks improve resumability on slow connections"
 msgstr "Größe jedes Upload-Blocks. Kleinere Blöcke verbessern die Fortsetzbarkeit bei langsamen Verbindungen."
 
@@ -4439,15 +4417,15 @@ msgstr "Sammlung konnte nicht erstellt werden"
 msgid "Copy link options"
 msgstr "Link-Kopieroptionen"
 
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "Allowed Upload Formats"
 msgstr "Erlaubte Upload-Formate"
 
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "Choose which media formats users may upload. At least one format is required."
 msgstr "Wählen Sie aus, welche Medienformate Benutzer hochladen dürfen. Mindestens ein Format ist erforderlich."
 
-#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "Allowed upload formats"
 msgstr "Erlaubte Upload-Formate"
 
@@ -5100,11 +5078,11 @@ msgstr "SSO-Anbieter bearbeiten"
 msgid "FAQ"
 msgstr "FAQ"
 
-#: src/lib/auth/sso.language.ts
 #: src/lib/utils/i18n/messages/api.language.ts
 msgid "This was changed by someone else. Reload and try again."
 msgstr "Dies wurde von jemand anderem geändert. Bitte laden Sie die Seite neu und versuchen Sie es erneut."
 
+#: src/lib/auth/sso.language.ts
 #: src/lib/utils/i18n/messages/api.language.ts
 #: src/routes/profile/(auth)/sso/callback/+page.server.ts
 msgid "Sign-in could not be completed. Please start again."
@@ -5121,6 +5099,18 @@ msgstr "Melden Sie sich beim Anbieter an und versuchen Sie es dann erneut."
 #: src/lib/auth/sso.language.ts
 msgid "Access wasn't granted. Please try again and allow access."
 msgstr "Der Zugriff wurde nicht gewährt. Bitte versuchen Sie es erneut und erlauben Sie den Zugriff."
+
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
+msgid "New uploads are added to Explore automatically, and their owners cannot remove them. Images that are already private stay private until their owner publishes them."
+msgstr "Neue Uploads werden automatisch zu „Entdecken“ hinzugefügt, und ihre Besitzer können sie nicht entfernen. Bereits private Bilder bleiben privat, bis ihr Besitzer sie veröffentlicht."
+
+#: src/feature/Image/Explore/ExploreGridView/ExploreGridView.svelte
+#: src/feature/Image/Explore/ExploreListView/ExploreListView.svelte
+#: src/routes/collection/[id]/Collection.svelte
+msgid "# item"
+msgid_plural "# items"
+msgstr[0] "# Element"
+msgstr[1] "# Elemente"
 
 #: src/routes/profile/(auth)/sso/link/[id]/+page.svelte
 #: src/routes/profile/(auth)/sso/link/[id]/+page.svelte
@@ -5147,3 +5137,27 @@ msgstr "Ein Konto mit der E-Mail-Adresse {0} existiert bereits"
 #: src/routes/profile/(auth)/sso/link/[id]/+page.svelte
 msgid "If you don't know it, ask an administrator to reset it."
 msgstr "Wenn Sie es nicht kennen, bitten Sie einen Administrator, es zurückzusetzen."
+
+#: src/feature/Settings/ImageSettings/ImageSettings.svelte
+msgid "Configure image processing options"
+msgstr "Verarbeitungsoptionen für Bilder konfigurieren"
+
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
+msgid "Media Settings"
+msgstr "Medieneinstellungen"
+
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
+msgid "Configure upload limits, allowed formats and licensing for media"
+msgstr "Upload-Limits, erlaubte Formate und Lizenzierung für Medien konfigurieren"
+
+#: src/feature/Collection/CollectionDeletePopover/CollectionDeletePopover.svelte
+msgid "Delete # image in this collection"
+msgid_plural "Delete all # images in this collection"
+msgstr[0] "# Bild in dieser Sammlung löschen"
+msgstr[1] "Alle # Bilder in dieser Sammlung löschen"
+
+#: src/feature/Image/PostViewer/PostViewerSidebar.svelte
+msgid "# view"
+msgid_plural "# views"
+msgstr[0] "# Aufruf"
+msgstr[1] "# Aufrufe"

@@ -4,6 +4,7 @@ export * from './AuthResource';
 export * from './BookmarkResource';
 export * from './CollectionResource';
 export * from './CommentResource';
+export * from './FeedResource';
 export * from './ImageResource';
 export * from './NotificationResource';
 export * from './OAuthResource';

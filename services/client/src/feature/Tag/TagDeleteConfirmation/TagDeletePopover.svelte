@@ -15,7 +15,7 @@
 
   let { tag, loading, onConfirm, onCancel }: Props = $props();
 
-  const hasImages = $derived(tag.imageCount > 0);
+  const hasImages = $derived(tag.resourceCount > 0);
   const hasChildren = $derived(tag.children && tag.children.length > 0);
   const hasCascade = $derived(hasImages || hasChildren);
   const childrenCount = $derived(tag.children?.length || 0);
@@ -23,7 +23,7 @@
     plural(childrenCount, ['Delete # child tag', 'Delete # child tags']),
   );
   const imagesText = $derived(
-    plural(tag.imageCount, [
+    plural(tag.resourceCount, [
       'Remove tag from # image',
       'Remove tag from # images',
     ]),

@@ -266,7 +266,7 @@ export class ChunkedUpload {
 
     if (
       error instanceof HttpException &&
-      (error.status === 401 || error.status === 403 || error.status === 410)
+      (error.status === 401 || error.status === 410)
     ) {
       return messages.upload.sessionExpired;
     }

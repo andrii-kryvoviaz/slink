@@ -20,7 +20,7 @@
 
   const shares = use(Shares);
   const share = use(Share, {
-    fetchShare: () => shares.issue({ collectionId: created.id }),
+    fetchShare: () => shares.issue({ type: 'collections', id: created.id }),
   });
 </script>
 

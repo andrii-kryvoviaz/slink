@@ -19,8 +19,8 @@ final readonly class StorageProxy implements StorageInterface {
   ) {
   }
 
-  public function images(): StoreInterface {
-    return $this->provider()->store(Area::Images);
+  public function files(): StoreInterface {
+    return $this->provider()->store(Area::Files);
   }
 
   public function cache(): StoreInterface {

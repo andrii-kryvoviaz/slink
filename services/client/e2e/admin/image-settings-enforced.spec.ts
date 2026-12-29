@@ -2,7 +2,6 @@ import { expect, test } from '@e2e/fixtures/auth.fixture';
 import { createUniquePng } from '@e2e/helpers/uniqueImage';
 import { ImageSettingsPage } from '@e2e/pages/ImageSettingsPage';
 
-const JPEG_ONLY_MASK = 1 << 1;
 const OVERSIZED_PADDING_BYTES = 3 * 1024 * 1024;
 const timing = { frame: 100, flush: 1_000 } as const;
 const INIT_UPLOAD_URL = /\/api\/upload\/chunked$/;
@@ -18,12 +17,69 @@ const oversizedPng = () => {
 };
 
 test.describe('Image settings enforcement', { tag: '@serial' }, () => {
+  test(
+    'saves the upload rules as media settings and reloads them',
+    { tag: '@sc-1227' },
+    async ({ page, api, settingsApi }) => {
+      await settingsApi.set('media', { allowOnlyPublicMedia: false });
+      const settings = new ImageSettingsPage(page);
+      await settings.goto();
+      await settings.allowOnlyPublic(true);
+      await settings.save();
+
+      await expect
+        .poll(
+          async () =>
+            (await api.settings.getSettings()).media?.allowOnlyPublicMedia,
+        )
+        .toBe(true);
+      const published = await api.settings.getPublicSettings();
+      expect(published.media.allowOnlyPublicMedia).toBe(true);
+      expect(published.image).not.toHaveProperty('maxSize');
+
+      await page.reload();
+      await expect(settings.onlyPublicSwitch).toHaveAttribute(
+        'aria-checked',
+        'true',
+      );
+    },
+  );
+
+  test('saves the chosen upload formats by name and reloads them', async ({
+    page,
+    api,
+    settingsApi,
+  }) => {
+    await settingsApi.set('media', { allowedFormats: 'png,jpeg,webp' });
+    const settings = new ImageSettingsPage(page);
+    await settings.goto();
+    await settings.formatPill('JPEG').click();
+    await settings.formatPill('GIF').click();
+    await settings.save();
+
+    await expect
+      .poll(async () => (await api.settings.getSettings()).media.allowedFormats)
+      .toBe('png,gif,webp');
+
+    await page.reload();
+    for (const name of ['PNG', 'GIF', 'WebP']) {
+      await expect(settings.formatPill(name)).toHaveAttribute(
+        'aria-pressed',
+        'true',
+      );
+    }
+    await expect(settings.formatPill('JPEG')).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    );
+  });
+
   test('persists Save when leaving the settings layout immediately', async ({
     page,
     api,
     settingsApi,
   }) => {
-    const previous = (await api.settings.getSettings()).image.maxSize;
+    const previous = (await api.settings.getSettings()).media.maxSize;
     const amount = String(parseInt(previous, 10) + 1);
     const unit = previous.replace(/[\d\s]/g, '');
     const settings = new ImageSettingsPage(page);
@@ -47,10 +103,10 @@ test.describe('Image settings enforcement', { tag: '@serial' }, () => {
       await expect(settings.maxSizeInput).toHaveCount(0);
       await page.clock.runFor(timing.flush);
       await expect
-        .poll(async () => (await api.settings.getSettings()).image.maxSize)
+        .poll(async () => (await api.settings.getSettings()).media.maxSize)
         .toBe(amount + unit);
     } finally {
-      await settingsApi.set('image', { maxSize: previous });
+      await settingsApi.set('media', { maxSize: previous });
     }
   });
 
@@ -60,7 +116,7 @@ test.describe('Image settings enforcement', { tag: '@serial' }, () => {
     hold,
     settingsApi,
   }) => {
-    const previous = (await api.settings.getSettings()).image.maxSize;
+    const previous = (await api.settings.getSettings()).media.maxSize;
     const settings = new ImageSettingsPage(page);
     try {
       await settings.goto();
@@ -74,7 +130,7 @@ test.describe('Image settings enforcement', { tag: '@serial' }, () => {
       reload.release();
       await expect(settings.saveButton).toBeEnabled();
     } finally {
-      await settingsApi.set('image', { maxSize: previous });
+      await settingsApi.set('media', { maxSize: previous });
     }
   });
 
@@ -85,14 +141,14 @@ test.describe('Image settings enforcement', { tag: '@serial' }, () => {
     uploadPage,
   }) => {
     const defaultSettings = await api.settings.getDefaultSettings();
-    const defaultMaxSize: string = defaultSettings?.image?.maxSize;
+    const defaultMaxSize: string = defaultSettings?.media?.maxSize;
 
     expect(typeof defaultMaxSize).toBe('string');
 
     const unit = defaultMaxSize.replace(/[\d\s]/g, '');
     const amount = parseInt(defaultMaxSize, 10) === 1 ? '2' : '1';
 
-    await settingsApi.set('image', { maxSize: defaultMaxSize });
+    await settingsApi.set('media', { maxSize: defaultMaxSize });
 
     const imageSettingsPage = new ImageSettingsPage(page);
     await imageSettingsPage.goto();
@@ -102,7 +158,7 @@ test.describe('Image settings enforcement', { tag: '@serial' }, () => {
     await expect
       .poll(async () => {
         const current = await api.settings.getSettings();
-        return current.image?.maxSize;
+        return current.media?.maxSize;
       })
       .toBe(`${amount}${unit}`);
 
@@ -132,7 +188,7 @@ test.describe('Image settings enforcement', { tag: '@serial' }, () => {
     settingsApi,
     uploadPage,
   }) => {
-    await settingsApi.set('image', { allowedFormats: JPEG_ONLY_MASK });
+    await settingsApi.set('media', { allowedFormats: 'jpeg' });
 
     let uploadRequested = false;
     page.on('request', (request) => {

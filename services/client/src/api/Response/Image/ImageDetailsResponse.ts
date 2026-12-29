@@ -1,24 +1,12 @@
 import { z } from 'zod';
 
-import { reference } from '@slink/api/Response/Common/Fields';
-import {
-  attributes,
-  dimensions,
-  embedded,
-} from '@slink/api/Response/Image/ImageListingResponse';
+import { media } from '@slink/api/Response/Resource/ResourceResponse';
 
-export const details = z.object({
-  ...embedded.pick({ id: true, bookmarkCount: true }).shape,
-  ...attributes.shape,
-  ...dimensions.shape,
-  createdAt: z.string(),
-  updatedAt: z.string().nullable(),
+export const details = media.extend({
   src: z.string(),
   supportsResize: z.boolean(),
   supportsFormatConversion: z.boolean(),
   isAnimated: z.boolean(),
-  license: z.string().nullable(),
-  collections: z.array(reference).optional(),
 });
 
 export type ImageDetailsResponse = z.infer<typeof details>;

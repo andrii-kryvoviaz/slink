@@ -5,6 +5,8 @@
 
   import Icon from '@iconify/svelte';
 
+  import type { MediaItem } from '@slink/api/Response';
+
   import type { ShareFormat } from '@slink/lib/settings';
   import { use } from '@slink/lib/state';
   import { Copy } from '@slink/lib/state/core/copy.svelte';
@@ -21,7 +23,7 @@
   } from './CopyLinkButton.theme';
 
   interface Props {
-    image: { id: string; fileName: string };
+    image: MediaItem;
     variant?: CopyLinkButtonVariant;
     tooltipVariant?: TooltipVariant;
   }

@@ -12,8 +12,7 @@ use PHPUnit\Framework\Attributes\Test;
 use Slink\Bookmark\Infrastructure\ReadModel\View\BookmarkView;
 use Slink\Collection\Infrastructure\ReadModel\View\CollectionView;
 use Slink\Comment\Infrastructure\ReadModel\View\CommentView;
-use Slink\Image\Domain\ValueObject\ImageAttributes;
-use Slink\Image\Infrastructure\ReadModel\View\ImageView;
+use Slink\Media\Infrastructure\ReadModel\View\MediaView;
 use Slink\Notification\Domain\Enum\NotificationType;
 use Slink\Notification\Infrastructure\ReadModel\View\NotificationView;
 use Slink\Share\Infrastructure\ReadModel\View\ShareView;
@@ -25,6 +24,7 @@ use Tests\Integration\Console\Boot\RollsBackToPreviousRelease;
 use Tests\Integration\Http\HttpTestCase;
 
 #[Group('sc-1174')]
+#[Group('sc-1225')]
 final class RootViewVersionTest extends HttpTestCase {
   use RollsBackToPreviousRelease;
 
@@ -33,7 +33,7 @@ final class RootViewVersionTest extends HttpTestCase {
     'bookmark',
     'collection',
     'comment',
-    'image',
+    'media',
     'notification',
     'oauth_provider',
     'share',
@@ -51,18 +51,12 @@ final class RootViewVersionTest extends HttpTestCase {
   private string $shareId = '';
   private string $providerId = '';
 
-  protected function tearDown(): void {
-    $this->restorePreviousReleaseBackup();
-
-    parent::tearDown();
-  }
-
   /**
    * @return iterable<string, array{class-string}>
    */
   public static function rootViews(): iterable {
     yield 'user' => [UserView::class];
-    yield 'image' => [ImageView::class];
+    yield 'media' => [MediaView::class];
     yield 'share' => [ShareView::class];
     yield 'collection' => [CollectionView::class];
     yield 'comment' => [CommentView::class];
@@ -117,7 +111,7 @@ final class RootViewVersionTest extends HttpTestCase {
     $readerToken = $this->login('versionreader', self::PASSWORD);
 
     $imageId = $this->uploadImage($ownerToken, true);
-    self::assertSame(1, $this->versionOf(ImageView::class, $imageId));
+    self::assertSame(1, $this->mediaVersion($imageId));
 
     $commentId = $this->postComment($readerToken, $imageId, 'first look');
     self::assertSame(1, $this->versionOf(CommentView::class, $commentId));
@@ -147,17 +141,17 @@ final class RootViewVersionTest extends HttpTestCase {
   }
 
   #[Test]
-  public function everyOrmUpdateOfAnImageViewIncrementsItsVersionByOne(): void {
+  public function everyOrmUpdateOfAMediaViewIncrementsItsVersionByOne(): void {
     $this->createUser('version-owner@local.test', 'versionowner', self::PASSWORD);
     $imageId = $this->uploadImage($this->login('versionowner', self::PASSWORD), true);
 
-    $this->describeImage($this->loadImage($imageId), 'first caption');
+    $this->markDescriptionDirty($this->loadMedia($imageId));
     $this->entityManager()->flush();
-    self::assertSame(2, $this->versionOf(ImageView::class, $imageId));
+    self::assertSame(2, $this->mediaVersion($imageId));
 
-    $this->describeImage($this->loadImage($imageId), 'second caption');
+    $this->markDescriptionDirty($this->loadMedia($imageId));
     $this->entityManager()->flush();
-    self::assertSame(3, $this->versionOf(ImageView::class, $imageId));
+    self::assertSame(3, $this->mediaVersion($imageId));
   }
 
   #[Test]
@@ -167,10 +161,10 @@ final class RootViewVersionTest extends HttpTestCase {
     $imageId = $this->uploadImage($token, true);
 
     $this->captionImage($token, $imageId, 'first caption');
-    self::assertSame(2, $this->versionOf(ImageView::class, $imageId));
+    self::assertSame(2, $this->mediaVersion($imageId));
 
     $this->captionImage($token, $imageId, 'second caption');
-    self::assertSame(3, $this->versionOf(ImageView::class, $imageId));
+    self::assertSame(3, $this->mediaVersion($imageId));
   }
 
   #[Test]
@@ -193,21 +187,21 @@ final class RootViewVersionTest extends HttpTestCase {
   }
 
   #[Test]
-  public function flushingAStaleImageViewFailsAndKeepsTheOtherWritersValues(): void {
+  public function flushingAStaleMediaViewFailsAndKeepsTheOtherWritersValues(): void {
     $this->createUser('version-owner@local.test', 'versionowner', self::PASSWORD);
     $imageId = $this->uploadImage($this->login('versionowner', self::PASSWORD), true);
-    $staleImage = $this->loadImage($imageId);
+    $staleMedia = $this->loadMedia($imageId);
 
     $this->connection()->executeStatement(
-      'UPDATE "image" SET description = ?, version = version + 1 WHERE uuid = ?',
+      'UPDATE media SET description = ?, version = version + 1 WHERE uuid = ?',
       ['other writer caption', $imageId],
     );
-    $this->describeImage($staleImage, 'stale writer caption');
+    $this->markDescriptionDirty($staleMedia);
 
     self::assertInstanceOf(OptimisticLockException::class, $this->flushFailure());
     self::assertSame(
       ['description' => 'other writer caption', 'version' => 2],
-      $this->connection()->fetchAssociative('SELECT description, version FROM "image" WHERE uuid = ?', [$imageId]),
+      $this->connection()->fetchAssociative('SELECT description, version FROM media WHERE uuid = ?', [$imageId]),
     );
   }
 
@@ -279,7 +273,7 @@ final class RootViewVersionTest extends HttpTestCase {
     $this->upgradeFromPreviousRelease();
 
     $this->captionImage($this->ownerToken, $this->imageId, 'caption after upgrade');
-    self::assertSame(2, $this->versionOf(ImageView::class, $this->imageId));
+    self::assertSame(2, $this->mediaVersion($this->imageId));
 
     self::assertContains($this->updateComment($this->nonOwnerToken, $this->commentId), [200, 204]);
     self::assertSame(2, $this->versionOf(CommentView::class, $this->commentId));
@@ -313,15 +307,15 @@ final class RootViewVersionTest extends HttpTestCase {
     $this->seedOneRowPerRootTable();
     $this->upgradeFromPreviousRelease();
 
-    self::assertSame(200, $this->apiRequest('GET', \sprintf('/api/image/%s/detail', $this->imageId), $this->ownerToken));
-    self::assertSame(200, $this->apiRequest('GET', \sprintf('/api/image/%s/comments', $this->imageId), $this->ownerToken));
+    self::assertSame(200, $this->apiRequest('GET', \sprintf('/api/media/%s', $this->imageId), $this->ownerToken));
+    self::assertSame(200, $this->apiRequest('GET', \sprintf('/api/media/%s/comments', $this->imageId), $this->ownerToken));
     self::assertSame(200, $this->apiRequest('GET', '/api/bookmarks', $this->nonOwnerToken));
     self::assertSame(200, $this->apiRequest('GET', '/api/collections', $this->ownerToken));
     self::assertSame(200, $this->apiRequest('GET', '/api/notifications', $this->ownerToken));
     self::assertSame(200, $this->apiRequest('GET', '/api/tags', $this->ownerToken));
-    self::assertContains($this->apiRequest('DELETE', \sprintf('/api/image/%s/bookmark', $this->imageId), $this->nonOwnerToken), [200, 204]);
+    self::assertContains($this->apiRequest('DELETE', \sprintf('/api/media/%s/bookmark', $this->imageId), $this->nonOwnerToken), [200, 204]);
     self::assertContains(
-      $this->apiRequest('DELETE', \sprintf('/api/comment/%s', $this->commentId), $this->nonOwnerToken),
+      $this->apiRequest('DELETE', $this->commentPath($this->commentId), $this->nonOwnerToken),
       [200, 202, 204],
     );
   }
@@ -334,14 +328,19 @@ final class RootViewVersionTest extends HttpTestCase {
   }
 
   /**
-   * @param class-string<UserView|ImageView|ShareView|CollectionView|CommentView|TagView|OAuthProviderView> $viewClass
+   * @param class-string $viewClass
    */
   private function versionOf(string $viewClass, string $id): int {
     $this->entityManager()->clear();
     $view = $this->entityManager()->find($viewClass, $id);
     self::assertInstanceOf($viewClass, $view);
+    self::assertTrue(\method_exists($view, 'getVersion'));
 
     return $view->getVersion();
+  }
+
+  private function mediaVersion(string $id): int {
+    return $this->versionOf(MediaView::class, $id);
   }
 
   /**
@@ -371,16 +370,17 @@ final class RootViewVersionTest extends HttpTestCase {
     return $tag;
   }
 
-  private function loadImage(string $imageId): ImageView {
+  private function loadMedia(string $mediaId): MediaView {
     $this->entityManager()->clear();
-    $image = $this->entityManager()->find(ImageView::class, $imageId);
-    self::assertInstanceOf(ImageView::class, $image);
+    $media = $this->entityManager()->find(MediaView::class, $mediaId);
+    self::assertNotNull($media);
 
-    return $image;
+    return $media;
   }
 
-  private function describeImage(ImageView $image, string $description): void {
-    $image->updateAttributes(ImageAttributes::create($image->getFileName(), $description, true));
+  private function markDescriptionDirty(MediaView $media): void {
+    $field = $this->entityManager()->getClassMetadata($media::class)->getFieldName('description');
+    $this->entityManager()->getUnitOfWork()->setOriginalEntityProperty(\spl_object_id($media), $field, 'loaded before');
   }
 
   private function flushFailure(): ?\Throwable {
@@ -407,7 +407,7 @@ final class RootViewVersionTest extends HttpTestCase {
 
   private function bookmark(string $token, string $imageId): void {
     self::assertContains(
-      $this->apiRequest('POST', \sprintf('/api/image/%s/bookmark', $imageId), $token),
+      $this->apiRequest('POST', \sprintf('/api/media/%s/bookmark', $imageId), $token),
       [200, 201, 204],
     );
   }
@@ -415,7 +415,7 @@ final class RootViewVersionTest extends HttpTestCase {
   private function captionImage(string $token, string $imageId, string $description): void {
     $status = $this->apiRequest(
       'PATCH',
-      \sprintf('/api/image/%s', $imageId),
+      \sprintf('/api/media/%s', $imageId),
       $token,
       ['CONTENT_TYPE' => 'application/json'],
       \json_encode(['description' => $description], JSON_THROW_ON_ERROR),
@@ -427,7 +427,7 @@ final class RootViewVersionTest extends HttpTestCase {
   private function updateComment(string $token, string $commentId): int {
     return $this->apiRequest(
       'PATCH',
-      \sprintf('/api/comment/%s', $commentId),
+      $this->commentPath($commentId),
       $token,
       ['CONTENT_TYPE' => 'application/json'],
       \json_encode(['content' => 'edited after upgrade'], JSON_THROW_ON_ERROR),
@@ -437,10 +437,10 @@ final class RootViewVersionTest extends HttpTestCase {
   private function updateCollection(string $token, string $collectionId): int {
     return $this->apiRequest(
       'PATCH',
-      '/api/collection',
+      \sprintf('/api/collections/%s', $collectionId),
       $token,
       ['CONTENT_TYPE' => 'application/json'],
-      \json_encode(['id' => $collectionId, 'name' => 'renamed after upgrade', 'description' => ''], JSON_THROW_ON_ERROR),
+      \json_encode(['name' => 'renamed after upgrade', 'description' => ''], JSON_THROW_ON_ERROR),
     );
   }
 

@@ -3,7 +3,7 @@
 
   import Icon from '@iconify/svelte';
 
-  import type { LicenseInfo as LicenseType } from '@slink/api/Response/Image/ImageListingResponse';
+  import type { License as LicenseType } from '@slink/lib/enum/License';
 
   import {
     type LicenseInfoSize,

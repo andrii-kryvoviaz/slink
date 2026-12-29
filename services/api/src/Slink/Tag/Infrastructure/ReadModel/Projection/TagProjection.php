@@ -7,12 +7,12 @@ namespace Slink\Tag\Infrastructure\ReadModel\Projection;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Exception\ORMException;
 use Doctrine\ORM\NonUniqueResultException;
-use Slink\Image\Domain\Event\ImageWasTagged;
-use Slink\Image\Domain\Event\ImageTagsWereReassigned;
-use Slink\Image\Domain\Event\ImageWasUntagged;
-use Slink\Image\Domain\Repository\ImageRepositoryInterface;
-use Slink\Image\Infrastructure\ReadModel\View\ImageView;
-use Slink\Shared\Infrastructure\Exception\NotFoundException;
+use Slink\Media\Domain\Event\MediaTagsWereReassigned;
+use Slink\Media\Domain\Event\MediaWasTagged;
+use Slink\Media\Domain\Event\MediaWasUntagged;
+use Slink\Media\Domain\Repository\MediaRepositoryInterface;
+use Slink\Media\Infrastructure\ReadModel\View\MediaView;
+use Slink\Shared\Domain\Exception\NotFoundException;
 use Slink\Shared\Infrastructure\Persistence\ReadModel\AbstractProjection;
 use Slink\Tag\Domain\Event\TagWasCreated;
 use Slink\Tag\Domain\Event\TagWasDeleted;
@@ -26,7 +26,7 @@ use Slink\Shared\Domain\ValueObject\ID;
 final class TagProjection extends AbstractProjection {
   public function __construct(
     private readonly TagRepositoryInterface   $tagRepository,
-    private readonly ImageRepositoryInterface $imageRepository,
+    private readonly MediaRepositoryInterface $mediaRepository,
     private readonly UserRepositoryInterface  $userRepository,
     private readonly EntityManagerInterface   $entityManager
   ) {
@@ -118,14 +118,14 @@ final class TagProjection extends AbstractProjection {
    * @throws NotFoundException
    * @throws ORMException
    */
-  public function handleImageWasTagged(ImageWasTagged $event): void {
-    $imageView = $this->entityManager->getReference(ImageView::class, $event->imageId->toString());
+  public function handleMediaWasTagged(MediaWasTagged $event): void {
+    $mediaView = $this->entityManager->getReference(MediaView::class, $event->mediaId->toString());
     $tagView = $this->entityManager->getReference(TagView::class, $event->tagId->toString());
 
-    if ($imageView instanceof ImageView && $tagView instanceof TagView) {
-      $imageView->addTag($tagView);
-      $imageView->touch();
-      $this->imageRepository->add($imageView);
+    if ($mediaView instanceof MediaView && $tagView instanceof TagView) {
+      $mediaView->getResource()->addTag($tagView);
+      $mediaView->touch();
+      $this->mediaRepository->add($mediaView);
     }
   }
 
@@ -134,34 +134,34 @@ final class TagProjection extends AbstractProjection {
    * @throws NotFoundException
    * @throws ORMException
    */
-  public function handleImageWasUntagged(ImageWasUntagged $event): void {
-    $imageView = $this->entityManager->getReference(ImageView::class, $event->imageId->toString());
+  public function handleMediaWasUntagged(MediaWasUntagged $event): void {
+    $mediaView = $this->entityManager->getReference(MediaView::class, $event->mediaId->toString());
     $tagView = $this->entityManager->getReference(TagView::class, $event->tagId->toString());
 
-    if ($imageView instanceof ImageView && $tagView instanceof TagView) {
-      $imageView->removeTag($tagView);
-      $imageView->touch();
-      $this->imageRepository->add($imageView);
+    if ($mediaView instanceof MediaView && $tagView instanceof TagView) {
+      $mediaView->getResource()->removeTag($tagView);
+      $mediaView->touch();
+      $this->mediaRepository->add($mediaView);
     }
   }
 
-  public function handleImageTagsWereReassigned(ImageTagsWereReassigned $event): void {
-    $imageView = $this->entityManager->getReference(ImageView::class, $event->imageId->toString());
+  public function handleMediaTagsWereReassigned(MediaTagsWereReassigned $event): void {
+    $mediaView = $this->entityManager->getReference(MediaView::class, $event->mediaId->toString());
 
-    if (!$imageView instanceof ImageView) {
+    if (!$mediaView instanceof MediaView) {
       return;
     }
 
-    $imageView->clearTags();
-    $imageView->touch();
+    $mediaView->getResource()->clearTags();
+    $mediaView->touch();
 
     foreach ($event->tags->getTags() as $tagId) {
       $tagView = $this->entityManager->getReference(TagView::class, $tagId->toString());
       if ($tagView instanceof TagView) {
-        $imageView->addTag($tagView);
+        $mediaView->getResource()->addTag($tagView);
       }
     }
 
-    $this->imageRepository->add($imageView);
+    $this->mediaRepository->add($mediaView);
   }
 }

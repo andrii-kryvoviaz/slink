@@ -114,7 +114,7 @@ export class Feed<T extends object, F = undefined> {
     return {
       size,
       total,
-      nextCursor: last?.meta.nextCursor,
+      next: last?.meta.next,
       currentPage,
       totalPages: Math.max(1, Math.ceil(total / size)),
       canPrevPage: currentPage > 1,

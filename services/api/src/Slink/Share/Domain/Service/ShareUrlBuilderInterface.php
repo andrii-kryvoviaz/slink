@@ -5,7 +5,8 @@ declare(strict_types=1);
 namespace Slink\Share\Domain\Service;
 
 use Slink\Share\Domain\ValueObject\TargetPath;
+use Slink\Share\Domain\ValueObject\Variant;
 
 interface ShareUrlBuilderInterface {
-  public function buildTargetPath(string $imageId, string $fileName, ?int $width, ?int $height, bool $crop, ?string $format = null, ?string $filter = null): TargetPath;
+  public function buildTargetPath(string $mediaId, string $fileName, Variant $variant): TargetPath;
 }

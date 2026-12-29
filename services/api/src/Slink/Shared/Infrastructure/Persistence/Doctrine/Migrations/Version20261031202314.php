@@ -18,8 +18,17 @@ final class Version20261031202314 extends AbstractMigration {
 
   public function down(Schema $schema): void {
     $this->addSql('ALTER TABLE "image" ADD COLUMN bookmark_count INTEGER DEFAULT 0 NOT NULL');
-    $this->addSql(
-      'UPDATE "image" SET bookmark_count = (SELECT COUNT(*) FROM "bookmark" WHERE "bookmark".image_id = "image".uuid)'
-    );
+    $this->addSql(sprintf(
+      'UPDATE "image" SET bookmark_count = (SELECT COUNT(*) FROM "bookmark" WHERE "bookmark".%s = "image".uuid)',
+      $this->reference($schema),
+    ));
+  }
+
+  private function reference(Schema $schema): string {
+    if ($schema->getTable('bookmark')->hasColumn('resource_id')) {
+      return 'resource_id';
+    }
+
+    return 'image_id';
   }
 }

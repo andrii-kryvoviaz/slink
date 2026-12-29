@@ -92,6 +92,19 @@ export class HistoryPage extends BasePage {
     return this.page.getByRole('button', { name: label });
   }
 
+  async selectCards(...ids: string[]) {
+    await this.page.locator('#svelte-announcer').waitFor({ state: 'attached' });
+    for (const id of ids) {
+      const card = this.cardFor(id);
+      await card
+        .getByRole('button', { name: 'Select image', exact: true })
+        .click();
+      await expect(
+        card.getByRole('button', { name: 'Deselect image', exact: true }),
+      ).toBeVisible();
+    }
+  }
+
   async batchDelete(count: number) {
     await this.deleteButton.click();
     const confirm = this.confirmDeleteButton(count);
@@ -447,8 +460,12 @@ export class HistoryPage extends BasePage {
     await this.collectionPickerSearchInput.fill(term);
   }
 
+  openVisibility() {
+    return this.openPicker('Visibility', 'Change Visibility');
+  }
+
   async setVisibility(target: 'public' | 'private') {
-    const overlay = await this.openPicker('Visibility', 'Change Visibility');
+    const overlay = await this.openVisibility();
 
     const label = target === 'public' ? 'Make Public' : 'Make Private';
     await overlay.getByRole('button', { name: label }).click();

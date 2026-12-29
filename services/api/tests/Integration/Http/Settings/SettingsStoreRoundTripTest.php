@@ -7,7 +7,7 @@ namespace Tests\Integration\Http\Settings;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
-use Slink\Media\Domain\Enum\MediaFormat;
+use PHPUnit\Framework\Attributes\TestWith;
 use Slink\Settings\Domain\Enum\ConfigurationProvider;
 use Slink\Settings\Domain\Enum\SettingCategory;
 use Slink\Settings\Domain\Provider\ConfigurationProviderInterface;
@@ -16,6 +16,7 @@ use Slink\Settings\Infrastructure\Provider\ConfigurationProviderLocator;
 use Tests\Integration\Http\HttpTestCase;
 
 #[Group('sc-1181')]
+#[Group('sc-1227')]
 final class SettingsStoreRoundTripTest extends HttpTestCase {
   use ReloadsSettings;
 
@@ -61,21 +62,27 @@ final class SettingsStoreRoundTripTest extends HttpTestCase {
 
     yield 'image' => [
       'image',
+      ['stripExifMetadata' => false, 'compressionQuality' => 66],
+      ['image.stripExifMetadata' => false, 'image.compressionQuality' => 66],
+    ];
+
+    yield 'media' => [
+      'media',
       [
         'maxSize' => '7M',
-        'allowedFormats' => MediaFormat::Png->bit() | MediaFormat::Jpeg->bit(),
-        'stripExifMetadata' => false,
-        'compressionQuality' => 66,
-        'allowOnlyPublicImages' => true,
+        'chunkSize' => '4M',
+        'allowedFormats' => 'png,jpeg',
+        'allowOnlyPublicMedia' => true,
         'enableDeduplication' => false,
+        'enableLicensing' => true,
       ],
       [
-        'image.maxSize' => '7M',
-        'image.allowedFormats' => MediaFormat::Png->bit() | MediaFormat::Jpeg->bit(),
-        'image.stripExifMetadata' => false,
-        'image.compressionQuality' => 66,
-        'image.allowOnlyPublicImages' => true,
-        'image.enableDeduplication' => false,
+        'media.maxSize' => '7M',
+        'media.chunkSize' => '4M',
+        'media.allowedFormats' => 'png,jpeg',
+        'media.allowOnlyPublicMedia' => true,
+        'media.enableDeduplication' => false,
+        'media.enableLicensing' => true,
       ],
     ];
 
@@ -110,10 +117,11 @@ final class SettingsStoreRoundTripTest extends HttpTestCase {
 
   #[Test]
   #[Group('sc-1131')]
-  public function imageThenAccessSavedThroughTheEndpointReloadWithUntouchedCategoriesOnTheirDefaults(): void {
+  public function mediaAndImageThenAccessSavedThroughTheEndpointReloadWithUntouchedCategoriesOnTheirDefaults(): void {
     $token = $this->bootAdmin();
 
-    $this->postSettings($token, 'image', ['maxSize' => '7M', 'compressionQuality' => 66]);
+    $this->postSettings($token, 'media', ['maxSize' => '7M']);
+    $this->postSettings($token, 'image', ['compressionQuality' => 66]);
     $this->postSettings($token, 'access', [
       'allowGuestUploads' => true,
       'allowUnauthenticatedAccess' => false,
@@ -123,7 +131,7 @@ final class SettingsStoreRoundTripTest extends HttpTestCase {
     ]);
 
     $settings = $this->reloadSettings();
-    self::assertSame('7M', $settings->get('image.maxSize'));
+    self::assertSame('7M', $settings->get('media.maxSize'));
     self::assertSame(66, $settings->get('image.compressionQuality'));
     self::assertTrue($settings->get('access.allowGuestUploads'));
 
@@ -188,11 +196,11 @@ final class SettingsStoreRoundTripTest extends HttpTestCase {
   #[Test]
   public function savingAnotherCategoryLeavesTheS3CredentialsDecryptable(): void {
     $this->saveS3Credentials();
-    $this->saveSettings('image', ['maxSize' => '7M']);
+    $this->saveSettings('media', ['maxSize' => '7M']);
 
     $this->assertCredentialRowsHoldCiphertextOfThePlaintext();
     self::assertSame(self::S3_SECRET, $this->reloadedS3Settings()->getSecret());
-    self::assertSame('7M', $this->reloadSettings()->get('image.maxSize'));
+    self::assertSame('7M', $this->reloadSettings()->get('media.maxSize'));
   }
 
   #[Test]
@@ -206,6 +214,19 @@ final class SettingsStoreRoundTripTest extends HttpTestCase {
   }
 
   #[Test]
+  public function aNewKeySetTwiceBeforeTheFlushKeepsItsLastValue(): void {
+    /** @var SettingsRepositoryInterface $repository */
+    $repository = static::getContainer()->get(SettingsRepositoryInterface::class);
+
+    $repository->set('media.maxSize', '7M', SettingCategory::Media);
+    $repository->set('media.maxSize', '9M', SettingCategory::Media);
+    $this->entityManager()->flush();
+
+    self::assertSame('9M', $this->rawRow('media.maxSize'));
+    self::assertSame(1, $this->settingsRowCount());
+  }
+
+  #[Test]
   public function aCategoryWithoutRowsStaysEmptyBesideASavedOne(): void {
     $this->saveSettings('share', ['enableUrlShortening' => true, 'shortUrlLength' => 12]);
 
@@ -216,7 +237,7 @@ final class SettingsStoreRoundTripTest extends HttpTestCase {
     $this->expectException(\RuntimeException::class);
     $this->expectExceptionMessage('Invalid Settings key');
 
-    $settings->get('image.maxSize');
+    $settings->get('media.maxSize');
   }
 
   #[Test]
@@ -233,15 +254,15 @@ final class SettingsStoreRoundTripTest extends HttpTestCase {
 
   #[Test]
   public function demoRowsDoNotDisturbTheCategoriesAroundThem(): void {
-    $this->seedRows(['image.maxSize' => '10M'], SettingCategory::Image);
+    $this->seedRows(['media.maxSize' => '10M'], SettingCategory::from('media'));
     $this->seedRows(['demo.enabled' => true, 'demo.demoUsername' => 'demo'], SettingCategory::Demo);
 
-    self::assertSame('10M', $this->reloadSettings()->get('image.maxSize'));
+    self::assertSame('10M', $this->reloadSettings()->get('media.maxSize'));
 
     $this->saveSettings('share', ['enableUrlShortening' => true, 'shortUrlLength' => 12]);
 
     self::assertSame(12, $this->reloadSettings()->get('share.shortUrlLength'));
-    self::assertSame('10M', $this->reloadSettings()->get('image.maxSize'));
+    self::assertSame('10M', $this->reloadSettings()->get('media.maxSize'));
   }
 
   #[Test]
@@ -253,11 +274,105 @@ final class SettingsStoreRoundTripTest extends HttpTestCase {
     $settings = $this->reloadSettings();
     self::assertSame('local', $settings->get('storage.provider'));
     self::assertSame(6, $settings->get('user.password.minLength'));
-    self::assertSame('10M', $settings->get('image.maxSize'));
-    self::assertSame(-1, $settings->get('image.allowedFormats'));
+    self::assertSame(71, $settings->get('image.compressionQuality'));
     self::assertTrue($settings->get('access.allowUnauthenticatedAccess'));
     self::assertSame('Earlier release', $settings->get('customization.siteName'));
     self::assertSame(12, $settings->get('share.shortUrlLength'));
+  }
+
+  #[Test]
+  public function mediaFieldsSavedByAnAdminReloadFromTheApi(): void {
+    $token = $this->bootAdmin();
+    $media = [
+      'maxSize' => '7M',
+      'chunkSize' => '4M',
+      'allowedFormats' => 'png,jpeg',
+      'allowOnlyPublicMedia' => true,
+      'enableDeduplication' => false,
+      'enableLicensing' => true,
+    ];
+
+    $this->postSettings($token, 'media', $media);
+
+    self::assertEquals($media, $this->globalSettings($token)['media'] ?? null);
+  }
+
+  /**
+   * @return iterable<string, array{mixed, string}>
+   */
+  public static function formats(): iterable {
+    yield 'everything' => ['all', 'all'];
+    yield 'names' => ['webp,png', 'png,webp'];
+    yield 'names written freely' => ['PNG, jpeg,', 'png,jpeg'];
+    yield 'jpg for jpeg' => ['jpg', 'jpeg'];
+    yield 'both spellings of jpeg' => ['jpg,jpeg', 'jpeg'];
+    yield 'jpg in mixed case' => ['Jpg,PNG', 'png,jpeg'];
+    yield 'an old number' => [3, 'png,jpeg'];
+    yield 'an old number as text' => ['3', 'png,jpeg'];
+    yield 'the old number for everything' => [-1, 'all'];
+    yield 'the sum of every format' => [2047, 'png,jpeg,gif,webp,avif,svg,bmp,ico,tga,heic,tiff'];
+  }
+
+  #[Test]
+  #[DataProvider('formats')]
+  public function allowedFormatsAreStoredAndAnsweredByName(mixed $sent, string $stored): void {
+    $token = $this->bootAdmin();
+
+    $this->postSettings($token, 'media', ['maxSize' => '7M', 'allowedFormats' => $sent]);
+
+    self::assertSame($stored, $this->rawRow('media.allowedFormats'));
+    self::assertSame($stored, $this->globalSettings($token)['media']['allowedFormats'] ?? null);
+  }
+
+  #[Test]
+  #[TestWith(['png,jpge', 'Unknown format "jpge"'])]
+  #[TestWith(['', 'At least one allowed format is required'])]
+  #[TestWith([0, 'At least one allowed format is required'])]
+  public function allowedFormatsThatMakeNoSenseAreRefused(mixed $sent, string $message): void {
+    $status = $this->sendJson('POST', '/api/settings', $this->bootAdmin(), [
+      'category' => 'media',
+      'settings' => ['maxSize' => '7M', 'allowedFormats' => $sent],
+    ]);
+
+    self::assertSame(400, $status);
+    self::assertSame(
+      ['property' => 'media.allowedFormats', 'message' => $message],
+      $this->responsePayload()['error']['violations'][0] ?? null,
+    );
+  }
+
+  #[Test]
+  public function movedFieldsSentUnderTheImageCategoryAreAcceptedAndNotApplied(): void {
+    $token = $this->bootAdmin();
+    $this->postSettings($token, 'media', ['maxSize' => '7M', 'chunkSize' => '4M']);
+    $before = $this->globalSettings($token)['media'] ?? null;
+    self::assertIsArray($before);
+
+    $this->postSettings($token, 'image', [
+      'compressionQuality' => 55,
+      'maxSize' => '1M',
+      'chunkSize' => '1M',
+      'allowedFormats' => 'png',
+      'allowOnlyPublicImages' => true,
+      'allowOnlyPublicMedia' => true,
+      'enableDeduplication' => false,
+      'enableLicensing' => true,
+    ]);
+
+    $after = $this->globalSettings($token);
+
+    self::assertSame($before, $after['media'] ?? null);
+    self::assertSame(55, $after['image']['compressionQuality'] ?? null);
+    self::assertArrayNotHasKey('maxSize', $after['image']);
+  }
+
+  /**
+   * @return array<string, mixed>
+   */
+  private function globalSettings(string $token): array {
+    self::assertSame(200, $this->apiRequest('GET', '/api/settings/global', $token));
+
+    return $this->responsePayload();
   }
 
   /**

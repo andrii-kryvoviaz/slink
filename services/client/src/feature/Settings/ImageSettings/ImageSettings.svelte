@@ -1,10 +1,9 @@
 <script lang="ts">
   import { SettingItem, SettingsPane } from '@slink/feature/Settings';
   import { Notice } from '@slink/feature/Text';
-  import { FileSizeInput, NumberInput } from '@slink/ui/components/input';
+  import { NumberInput } from '@slink/ui/components/input';
   import { Select } from '@slink/ui/components/select';
   import { Switch } from '@slink/ui/components/switch';
-  import { TogglePills } from '@slink/ui/components/toggle-pills';
 
   import { use } from '@slink/lib/state';
   import { Settings } from '@slink/lib/state/SettingsPage.svelte';
@@ -25,45 +24,10 @@
     Image Settings
   {/snippet}
   {#snippet description()}
-    Configure image upload limits and processing options
+    Configure image processing options
   {/snippet}
 
   {#snippet children(errors)}
-    <SettingItem
-      defaultValue={model.defaults?.maxSize}
-      bind:value={model.value.maxSize}
-    >
-      {#snippet label()}
-        Maximum Image Size
-      {/snippet}
-      {#snippet hint()}
-        Set the maximum size limit for image uploads
-      {/snippet}
-      <FileSizeInput
-        name="imageMaxSize"
-        bind:value={model.value.maxSize}
-        error={errors['image.maxSize']}
-      />
-    </SettingItem>
-
-    <SettingItem
-      defaultValue={model.defaults?.chunkSize}
-      bind:value={model.value.chunkSize}
-    >
-      {#snippet label()}
-        Upload Chunk Size
-      {/snippet}
-      {#snippet hint()}
-        Size of each upload chunk. Smaller chunks improve resumability on slow
-        connections
-      {/snippet}
-      <FileSizeInput
-        name="imageChunkSize"
-        bind:value={model.value.chunkSize}
-        error={errors['image.chunkSize']}
-      />
-    </SettingItem>
-
     <SettingItem
       defaultValue={model.defaults?.stripExifMetadata}
       bind:value={model.value.stripExifMetadata}
@@ -78,47 +42,6 @@
         name="imageStripExifMetadata"
         bind:checked={model.value.stripExifMetadata}
       />
-    </SettingItem>
-
-    <SettingItem
-      defaultValue={model.defaults?.allowOnlyPublicImages}
-      bind:value={model.value.allowOnlyPublicImages}
-    >
-      {#snippet label()}
-        Allow Only Public Images
-      {/snippet}
-      {#snippet hint()}
-        When enabled, all images are automatically set to public and visibility
-        cannot be changed
-      {/snippet}
-      <Switch
-        name="imageAllowOnlyPublicImages"
-        bind:checked={model.value.allowOnlyPublicImages}
-      />
-    </SettingItem>
-
-    <SettingItem
-      defaultValue={model.defaults?.enableDeduplication}
-      bind:value={model.value.enableDeduplication}
-    >
-      {#snippet label()}
-        Enable Image Deduplication
-      {/snippet}
-      {#snippet hint()}
-        Detect and reject duplicate images during upload
-      {/snippet}
-      <Switch
-        name="imageEnableDeduplication"
-        bind:checked={model.value.enableDeduplication}
-      />
-
-      {#snippet footer()}
-        {#if model.value.enableDeduplication}
-          <Notice variant="info" appearance="subtle" size="sm" class="px-4">
-            Only applies to new uploads. Existing images are not affected.
-          </Notice>
-        {/if}
-      {/snippet}
     </SettingItem>
 
     <SettingItem
@@ -139,27 +62,6 @@
         min={1}
         max={100}
         step={1}
-      />
-    </SettingItem>
-
-    <SettingItem
-      defaultValue={model.defaults?.allowedFormats}
-      defaultLabel="Default"
-      bind:value={model.value.allowedFormats}
-      layout="stacked"
-    >
-      {#snippet label()}
-        Allowed Upload Formats
-      {/snippet}
-      {#snippet hint()}
-        Choose which media formats users may upload. At least one format is
-        required.
-      {/snippet}
-      <TogglePills
-        options={model.options}
-        bind:value={model.selected}
-        minItems={1}
-        aria-label="Allowed upload formats"
       />
     </SettingItem>
 
@@ -236,23 +138,5 @@
         {/snippet}
       </SettingItem>
     {/if}
-
-    <SettingItem
-      defaultValue={model.defaults?.enableLicensing}
-      bind:value={model.value.enableLicensing}
-    >
-      {#snippet label()}
-        Enable Licensing
-      {/snippet}
-      {#snippet hint()}
-        Allow users to set licenses on their images (Creative Commons, etc.)
-      {/snippet}
-      <div class="flex justify-end">
-        <Switch
-          name="imageEnableLicensing"
-          bind:checked={model.value.enableLicensing}
-        />
-      </div>
-    </SettingItem>
   {/snippet}
 </SettingsPane>

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Slink\Shared\Application\Boot\Step;
 
+use Slink\Feed\Domain\Enum\Admission;
+use Slink\Feed\Domain\Policy\ExplorePolicy;
 use Slink\Settings\Domain\Provider\ConfigurationProviderInterface;
 use Slink\Shared\Application\Boot\BootCategory;
 use Slink\Shared\Application\Boot\BootContext;
@@ -15,6 +17,7 @@ use Symfony\Component\DependencyInjection\Attribute\AsTaggedItem;
 final readonly class ImagePipelineInfoStep implements BootStepInterface {
   public function __construct(
     private ConfigurationProviderInterface $config,
+    private ExplorePolicy $explore,
   ) {}
 
   public function label(): string {
@@ -40,14 +43,18 @@ final readonly class ImagePipelineInfoStep implements BootStepInterface {
       $rows[] = ['Convert Animated Images', $this->boolLabel('image.convertAnimatedImages')];
     }
 
-    $rows[] = ['Image Deduplication', $this->boolLabel('image.enableDeduplication')];
-    $rows[] = ['Image Licensing', $this->boolLabel('image.enableLicensing')];
-    $rows[] = ['Restrict to Public Images', $this->boolLabel('image.allowOnlyPublicImages')];
+    $rows[] = ['Image Deduplication', $this->boolLabel('media.enableDeduplication')];
+    $rows[] = ['Image Licensing', $this->boolLabel('media.enableLicensing')];
+    $rows[] = ['Restrict to Public Images', $this->toggleLabel($this->explore->admission() === Admission::Automatic)];
 
     return BootResult::settings($rows);
   }
 
   private function boolLabel(string $key): string {
-    return ((bool) $this->config->get($key)) ? 'Enabled' : 'Disabled';
+    return $this->toggleLabel((bool) $this->config->get($key));
+  }
+
+  private function toggleLabel(bool $enabled): string {
+    return $enabled ? 'Enabled' : 'Disabled';
   }
 }

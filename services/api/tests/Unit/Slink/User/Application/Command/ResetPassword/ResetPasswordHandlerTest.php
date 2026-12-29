@@ -6,8 +6,8 @@ namespace Unit\Slink\User\Application\Command\ResetPassword;
 
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+use Slink\Shared\Domain\Exception\NotFoundException;
 use Slink\Shared\Domain\ValueObject\ID;
-use Slink\Shared\Infrastructure\Exception\NotFoundException;
 use Slink\User\Application\Command\ResetPassword\ResetPasswordCommand;
 use Slink\User\Application\Command\ResetPassword\ResetPasswordHandler;
 use Slink\User\Domain\Context\UserCreationContext;

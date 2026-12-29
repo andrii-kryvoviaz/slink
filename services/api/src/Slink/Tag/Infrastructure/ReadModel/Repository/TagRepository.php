@@ -8,9 +8,9 @@ use Doctrine\ORM\NonUniqueResultException;
 use Doctrine\ORM\QueryBuilder;
 use Doctrine\ORM\Tools\Pagination\Paginator;
 use Override;
+use Slink\Shared\Domain\Exception\NotFoundException;
 use Slink\Shared\Domain\ValueObject\Date\DateTime;
 use Slink\Shared\Domain\ValueObject\ID;
-use Slink\Shared\Infrastructure\Exception\NotFoundException;
 use Slink\Shared\Infrastructure\Pagination\CursorPaginationTrait;
 use Slink\Shared\Infrastructure\Persistence\ReadModel\AbstractRepository;
 use Slink\Tag\Domain\Filter\TagListFilter;
@@ -130,7 +130,7 @@ final class TagRepository extends AbstractRepository implements TagRepositoryInt
   }
 
   public function getAllByPage(int $page, TagListFilter $filter): Paginator {
-    return $this->paginate($this->buildOrderedTagListQuery($filter), $page, $filter->getLimit() ?: 50);
+    return $this->paginate($this->buildOrderedTagListQuery($filter), $page, $filter->getLimit() ?: TagListFilter::DEFAULT_LIMIT);
   }
 
   /**
@@ -157,14 +157,6 @@ final class TagRepository extends AbstractRepository implements TagRepositoryInt
     $qb->addOrderBy('t.uuid', $order);
 
     return $qb;
-  }
-
-  public function existsByFilter(TagListFilter $filter): bool {
-    $qb = $this->buildTagListQuery($filter)
-      ->select('1')
-      ->setMaxResults(1);
-
-    return (bool) $qb->getQuery()->getOneOrNullResult();
   }
 
   private function buildTagListQuery(TagListFilter $filter): QueryBuilder {
@@ -254,12 +246,24 @@ final class TagRepository extends AbstractRepository implements TagRepositoryInt
       ->getResult();
   }
 
-  public function findByImageId(ID $imageId): array {
+  public function findByMediaId(ID $mediaId): array {
     return $this->createQueryBuilder('t')
-      ->join('t.images', 'i')
-      ->where('i.uuid = :imageId')
-      ->setParameter('imageId', $imageId->toString())
+      ->join('t.resources', 'r')
+      ->where('r.uuid = :mediaId')
+      ->setParameter('mediaId', $mediaId->toString())
       ->orderBy('t.path', 'ASC')
+      ->getQuery()
+      ->getResult();
+  }
+
+  public function findByIds(array $ids): array {
+    if ($ids === []) {
+      return [];
+    }
+
+    return $this->createQueryBuilder('t')
+      ->where('t.uuid IN (:ids)')
+      ->setParameter('ids', $ids)
       ->getQuery()
       ->getResult();
   }

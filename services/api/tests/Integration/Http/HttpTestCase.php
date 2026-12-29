@@ -5,8 +5,7 @@ declare(strict_types=1);
 namespace Tests\Integration\Http;
 
 use Doctrine\ORM\EntityManagerInterface;
-use Slink\Collection\Domain\Enum\ItemType;
-use Slink\Collection\Domain\Repository\CollectionStoreRepositoryInterface;
+use Slink\Resource\Domain\Service\VisibilityInterface;
 use Slink\Settings\Application\Command\SaveSettings\SaveSettingsCommand;
 use Slink\Shared\Application\Command\CommandBusInterface;
 use Slink\Shared\Domain\ValueObject\ID;
@@ -189,10 +188,23 @@ abstract class HttpTestCase extends WebTestCase {
         continue;
       }
 
+      if ($table === 'feed') {
+        $pdo->exec("DELETE FROM feed WHERE type <> 'explore'");
+
+        continue;
+      }
+
       $pdo->exec(\sprintf('DELETE FROM "%s"', $table));
     }
 
     $pdo->commit();
+  }
+
+  protected function isListed(string $resourceId): bool {
+    /** @var VisibilityInterface $visibility */
+    $visibility = static::getContainer()->get(VisibilityInterface::class);
+
+    return $visibility->isPublic(ID::fromString($resourceId));
   }
 
   protected function commandBus(): CommandBusInterface {
@@ -439,6 +451,17 @@ abstract class HttpTestCase extends WebTestCase {
     return \array_column(\is_array($violations) ? $violations : [], 'property');
   }
 
+  protected function commentPath(string $commentId): string {
+    $entityManager = static::getContainer()->get(EntityManagerInterface::class);
+    self::assertInstanceOf(EntityManagerInterface::class, $entityManager);
+    $imageId = $entityManager->getConnection()->fetchOne(
+      'SELECT resource_id FROM comment WHERE uuid = ?',
+      [$commentId],
+    );
+
+    return \sprintf('/api/media/%s/comments/%s', $imageId, $commentId);
+  }
+
   protected function postComment(string $token, string $imageId, string $content, ?string $referencedCommentId = null): string {
     $body = ['content' => $content];
 
@@ -448,7 +471,7 @@ abstract class HttpTestCase extends WebTestCase {
 
     $status = $this->apiRequest(
       'POST',
-      \sprintf('/api/image/%s/comments', $imageId),
+      \sprintf('/api/media/%s/comments', $imageId),
       $token,
       ['CONTENT_TYPE' => 'application/json'],
       \json_encode($body, JSON_THROW_ON_ERROR),
@@ -463,7 +486,7 @@ abstract class HttpTestCase extends WebTestCase {
    * @return array<int, array<string, mixed>>
    */
   protected function fetchComments(string $imageId, string $token): array {
-    $status = $this->apiRequest('GET', \sprintf('/api/image/%s/comments', $imageId), $token);
+    $status = $this->apiRequest('GET', \sprintf('/api/media/%s/comments', $imageId), $token);
     self::assertSame(200, $status, 'Fetch comments failed: ' . (string) $this->client->getResponse()->getContent());
 
     /** @var array{data: array<int, array<string, mixed>>} $payload */
@@ -491,6 +514,26 @@ abstract class HttpTestCase extends WebTestCase {
     return (int) $entityManager->getConnection()->fetchOne(
       \sprintf('SELECT COUNT(*) FROM "%s" WHERE %s = :value', $table, $column),
       ['value' => $value],
+    );
+  }
+
+  protected function resourceColumn(string $id, string $column): mixed {
+    /** @var EntityManagerInterface $entityManager */
+    $entityManager = static::getContainer()->get(EntityManagerInterface::class);
+
+    return $entityManager->getConnection()->fetchOne(
+      \sprintf('SELECT %s FROM resource WHERE uuid = :id', $column),
+      ['id' => $id],
+    );
+  }
+
+  protected function countOwnedRows(string $table, string $userId): int {
+    /** @var EntityManagerInterface $entityManager */
+    $entityManager = static::getContainer()->get(EntityManagerInterface::class);
+
+    return (int) $entityManager->getConnection()->fetchOne(
+      \sprintf('SELECT COUNT(*) FROM "%s" t JOIN resource r ON r.uuid = t.uuid WHERE r.user_id = :owner', $table),
+      ['owner' => $userId],
     );
   }
 
@@ -526,6 +569,18 @@ abstract class HttpTestCase extends WebTestCase {
     return $payload;
   }
 
+  protected function enableAutoPublish(string $token): void {
+    $status = $this->apiRequest(
+      'PATCH',
+      '/api/user/preferences',
+      $token,
+      ['CONTENT_TYPE' => 'application/json'],
+      \json_encode(['media.externalUploadAutoPublish' => true], JSON_THROW_ON_ERROR),
+    );
+
+    self::assertContains($status, [200, 204], 'Enabling auto-publish failed.');
+  }
+
   /**
    * @param array<string, string> $server
    */
@@ -547,6 +602,19 @@ abstract class HttpTestCase extends WebTestCase {
     return $this->client->getResponse()->getStatusCode();
   }
 
+  /**
+   * @param array<mixed>|null $body
+   */
+  protected function sendJson(string $method, string $path, ?string $token = null, ?array $body = null): int {
+    $encoded = null;
+
+    if ($body !== null) {
+      $encoded = \json_encode($body, JSON_THROW_ON_ERROR);
+    }
+
+    return $this->apiRequest($method, $path, $token, ['CONTENT_TYPE' => 'application/json'], $encoded);
+  }
+
   protected function uploadImage(string $token, bool $isPublic): string {
     $file = $this->sampleImage();
     $parameters = [];
@@ -557,7 +625,7 @@ abstract class HttpTestCase extends WebTestCase {
 
     $this->client->request(
       'POST',
-      '/api/upload',
+      '/api/media',
       $parameters,
       ['image' => $file],
       ['HTTP_AUTHORIZATION' => 'Bearer ' . $token],
@@ -576,7 +644,7 @@ abstract class HttpTestCase extends WebTestCase {
   /**
    * @param array<string, string|array<int, string>> $fields
    */
-  protected function uploadImageWithFields(string $token, array $fields, string $endpoint = '/api/upload'): int {
+  protected function uploadImageWithFields(string $token, array $fields, string $endpoint = '/api/media'): int {
     $this->client->request(
       'POST',
       $endpoint,
@@ -586,6 +654,29 @@ abstract class HttpTestCase extends WebTestCase {
     );
 
     return $this->client->getResponse()->getStatusCode();
+  }
+
+  protected function addToExplore(string $token, string ...$resourceIds): void {
+    $this->changeExplore('POST', $token, \array_values($resourceIds));
+  }
+
+  protected function removeFromExplore(string $token, string ...$resourceIds): void {
+    $this->changeExplore('DELETE', $token, \array_values($resourceIds));
+  }
+
+  /**
+   * @param list<string> $resourceIds
+   */
+  private function changeExplore(string $method, string $token, array $resourceIds): void {
+    /** @var EntityManagerInterface $entityManager */
+    $entityManager = static::getContainer()->get(EntityManagerInterface::class);
+    $entityManager->clear();
+
+    self::assertContains(
+      $this->sendJson($method, '/api/feeds/explore/items', $token, ['resourceIds' => $resourceIds]),
+      [200, 201, 204],
+      'Changing explore failed: ' . (string) $this->client->getResponse()->getContent(),
+    );
   }
 
   protected function requestTag(string $token, string $name, ?string $parentId = null): int {
@@ -608,7 +699,7 @@ abstract class HttpTestCase extends WebTestCase {
   protected function createCollection(string $token): string {
     $this->client->request(
       'POST',
-      '/api/collection',
+      '/api/collections',
       [],
       [],
       ['HTTP_AUTHORIZATION' => 'Bearer ' . $token, 'CONTENT_TYPE' => 'application/json'],
@@ -626,29 +717,28 @@ abstract class HttpTestCase extends WebTestCase {
   }
 
   protected function addImageToCollection(string $token, string $collectionId, string $imageId): void {
-    $this->apiRequest(
-      'POST',
-      \sprintf('/api/collection/%s/items/%s', $collectionId, $imageId),
-      $token,
-    );
+    $this->sendJson('POST', \sprintf('/api/feeds/%s/items', $collectionId), $token, ['resourceIds' => [$imageId]]);
   }
 
   protected function seedCollectionItem(string $collectionId, string $imageId): void {
-    $container = static::getContainer();
-
-    /** @var CollectionStoreRepositoryInterface $store */
-    $store = $container->get(CollectionStoreRepositoryInterface::class);
-    $collection = $store->get(ID::fromString($collectionId));
-    $collection->addItem(ID::fromString($imageId), ItemType::Image);
-    $store->store($collection);
-
     /** @var EntityManagerInterface $entityManager */
-    $entityManager = $container->get(EntityManagerInterface::class);
-    $entityManager->flush();
+    $entityManager = static::getContainer()->get(EntityManagerInterface::class);
+    $entityManager->getConnection()->executeStatement(
+      'INSERT INTO item (uuid, feed_id, root_id, resource_id, position, added_by, added_at)
+        SELECT ?, uuid, uuid, ?, ?, user_id, ? FROM resource WHERE uuid = ?',
+      [
+        ID::generate()->toString(),
+        $imageId,
+        \sprintf('%.6F', \microtime(true)),
+        \gmdate('Y-m-d H:i:s'),
+        $collectionId,
+      ],
+    );
+    $entityManager->clear();
   }
 
   protected function createImageShare(string $token, string $imageId): string {
-    $this->apiRequest('POST', \sprintf('/api/image/%s/share', $imageId), $token);
+    $this->apiRequest('POST', \sprintf('/api/media/%s/shares', $imageId), $token);
 
     return $this->extractId((string) $this->client->getResponse()->getContent());
   }
@@ -656,7 +746,7 @@ abstract class HttpTestCase extends WebTestCase {
   protected function createCollectionShare(string $token, string $collectionId): string {
     $this->client->request(
       'POST',
-      \sprintf('/api/collection/%s/share', $collectionId),
+      \sprintf('/api/collections/%s/shares', $collectionId),
       [],
       [],
       ['HTTP_AUTHORIZATION' => 'Bearer ' . $token, 'CONTENT_TYPE' => 'application/json'],

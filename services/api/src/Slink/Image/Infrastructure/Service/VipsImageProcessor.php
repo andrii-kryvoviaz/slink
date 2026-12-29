@@ -7,7 +7,6 @@ use Jcupitt\Vips\Exception as VipsException;
 use Jcupitt\Vips\Image as VipsImage;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
-use Slink\Image\Domain\Enum\ImageFormat;
 use Slink\Image\Domain\Exception\UnstrippableImageException;
 use Slink\Image\Domain\Service\ImageFileProcessorInterface;
 use Slink\Image\Domain\Service\ImageInspectorInterface;
@@ -20,6 +19,7 @@ use Slink\Image\Infrastructure\Service\Metadata\MetadataScrubber;
 use Slink\Image\Infrastructure\Service\Metadata\MetadataScrubberRegistry;
 use Slink\Image\Infrastructure\Service\Operation\VipsContext;
 use Slink\Image\Infrastructure\Service\Operation\VipsOperationApplierRegistry;
+use Slink\Media\Domain\Format\ImageFormat;
 use Slink\Shared\Domain\FileSystem\Checksum;
 use Symfony\Component\DependencyInjection\Attribute\AsAlias;
 use Throwable;
@@ -37,11 +37,11 @@ final class VipsImageProcessor implements ImageProcessorInterface, ImageFileProc
   }
 
   public function process(
-    ImageSource  $source,
-    array        $operations,
+    ImageSource    $source,
+    array          $operations,
     ?ImageFormat $format = null,
-    ?int         $quality = null,
-    bool         $strip = false
+    ?int           $quality = null,
+    bool           $strip = false
   ): string {
     try {
       $vipsSource = new VipsImageSource($source);
@@ -49,12 +49,12 @@ final class VipsImageProcessor implements ImageProcessorInterface, ImageFileProc
       $probe = $vipsSource->load();
       $pages = $this->getImagePages($probe);
       $resolvedFormat = $format ?? $this->formatAdapter->detectFormatFromLoader($probe->get('vips-loader'));
-      $animated = $pages > 1 && $resolvedFormat->supportsAnimation();
+      $animation = $this->formatAdapter->animation($resolvedFormat, $quality);
 
-      if ($animated) {
+      if ($pages > 1 && $animation !== null) {
         $image = $vipsSource->load(['access' => 'sequential', 'n' => -1]);
 
-        return $this->processAnimated($image, $operations, $resolvedFormat, $pages, $quality);
+        return $this->processAnimated($image, $operations, $resolvedFormat, $pages, $animation);
       }
 
       $context = VipsContext::forSource($vipsSource);
@@ -81,13 +81,14 @@ final class VipsImageProcessor implements ImageProcessorInterface, ImageFileProc
 
   /**
    * @param ImageOperation[] $operations
+   * @param array<string, mixed> $animation
    */
   private function processAnimated(
-    VipsImage   $animated,
-    array       $operations,
+    VipsImage     $animated,
+    array         $operations,
     ImageFormat $format,
-    int         $pages,
-    ?int        $quality
+    int           $pages,
+    array         $animation
   ): string {
     $delays = $this->getAnimatedDelays($animated, $pages);
     $frames = $this->extractAnimatedFrames(
@@ -102,7 +103,7 @@ final class VipsImageProcessor implements ImageProcessorInterface, ImageFileProc
     );
     $combined = $this->combineAnimatedFrames($frames, $delays);
 
-    return $this->formatAdapter->writeAnimatedToBuffer($combined, $format, $quality);
+    return $this->formatAdapter->writeToBuffer($combined, $format, $animation);
   }
 
   /**
@@ -141,17 +142,14 @@ final class VipsImageProcessor implements ImageProcessorInterface, ImageFileProc
     }
   }
 
-  public function convertFormatFile(string $sourcePath, string $targetPath, string $format, ?int $quality = null, bool $strip = true): void {
-    $this->doConvertFile($sourcePath, $targetPath, ImageFormat::fromString($format), $quality, $strip);
-  }
-
-  private function doConvertFile(string $sourcePath, string $targetPath, ImageFormat $format, ?int $quality, bool $strip): void {
+  public function convertFormatFile(string $sourcePath, string $targetPath, ImageFormat $format, ?int $quality = null, bool $strip = true): void {
     try {
       $source = VipsImage::newFromFile($sourcePath, ['access' => 'sequential']);
       $pages = $this->getImagePages($source);
+      $animation = $this->formatAdapter->animation($format, $quality);
 
-      if ($pages > 1 && $format->supportsAnimation()) {
-        file_put_contents($targetPath, $this->convertAnimatedFormat($sourcePath, $format, $pages, $quality, $strip));
+      if ($pages > 1 && $animation !== null) {
+        file_put_contents($targetPath, $this->convertAnimatedFormat($sourcePath, $format, $pages, $animation, $strip));
 
         return;
       }
@@ -170,7 +168,10 @@ final class VipsImageProcessor implements ImageProcessorInterface, ImageFileProc
     }
   }
 
-  private function convertAnimatedFormat(string $sourcePath, ImageFormat $format, int $pages, ?int $quality, bool $strip): string {
+  /**
+   * @param array<string, mixed> $animation
+   */
+  private function convertAnimatedFormat(string $sourcePath, ImageFormat $format, int $pages, array $animation, bool $strip): string {
     $animated = VipsImage::newFromFile($sourcePath, ['access' => 'sequential', 'n' => -1]);
 
     if ($strip) {
@@ -181,7 +182,7 @@ final class VipsImageProcessor implements ImageProcessorInterface, ImageFileProc
     $frames = $this->extractAnimatedFrames($animated, fn(VipsImage $frame): VipsImage => $frame, $pages);
     $combined = $this->combineAnimatedFrames($frames, $delays);
 
-    return $this->formatAdapter->writeAnimatedToBuffer($combined, $format, $quality);
+    return $this->formatAdapter->writeToBuffer($combined, $format, $animation);
   }
 
   /**
@@ -210,7 +211,7 @@ final class VipsImageProcessor implements ImageProcessorInterface, ImageFileProc
 
     try {
       $image = VipsImage::newFromFile($path, ['access' => 'sequential']);
-      $imageFormat = ImageFormat::fromMimeType($mimeType);
+      $imageFormat = ImageFormat::ofMime($mimeType);
 
       if ($imageFormat === null) {
         throw new RuntimeException('Unsupported format.');
@@ -226,7 +227,7 @@ final class VipsImageProcessor implements ImageProcessorInterface, ImageFileProc
       }
 
       $image = $this->withSensitiveMetadataRemoved($image);
-      $extension = $imageFormat->getExtension();
+      $extension = $imageFormat->value;
 
       $image->writeToFile("$path.$extension");
       rename("$path.$extension", $path);

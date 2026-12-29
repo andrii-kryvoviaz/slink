@@ -10,8 +10,8 @@ use Slink\Share\Domain\Repository\ShareStoreRepositoryInterface;
 use Slink\Share\Domain\Share;
 use Slink\Share\Domain\ValueObject\TargetPath;
 use Slink\Share\Infrastructure\ReadModel\View\ShareView;
+use Slink\Shared\Domain\Exception\NotFoundException;
 use Slink\Shared\Domain\ValueObject\ID;
-use Slink\Shared\Infrastructure\Exception\NotFoundException;
 use Slink\Shared\Infrastructure\Persistence\ReadModel\AbstractViewBackedStore;
 
 /**
@@ -23,10 +23,6 @@ final class ShareStore extends AbstractViewBackedStore implements ShareStoreRepo
     private readonly ShareRepositoryInterface $shareRepository,
   ) {
     parent::__construct($messageDispatcher);
-  }
-
-  protected static function getAggregateRootClass(): string {
-    return Share::class;
   }
 
   protected function findRootView(ID $id): object {

@@ -4,7 +4,7 @@ import type { ApiClient } from '../helpers/api';
 const API_URL = process.env.E2E_API_URL ?? 'http://localhost:8180';
 
 const statusOf = (client: ApiClient, imageId: string) =>
-  fetch(`${API_URL}/api/image/${imageId}/bookmark/status`, {
+  fetch(`${API_URL}/api/media/${imageId}/bookmark/status`, {
     headers: { Authorization: `Bearer ${client.token}` },
   });
 

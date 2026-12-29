@@ -1,6 +1,15 @@
 import type { Account } from '../../accounts';
 import type { HttpClient } from '../HttpClient';
 
+export type ShareXConfig = {
+  RequestMethod: string;
+  RequestURL: string;
+  Headers: Record<string, string>;
+  FileFormName: string;
+  URL: string;
+  ThumbnailURL: string;
+};
+
 export class UsersApi {
   constructor(private http: HttpClient) {}
 
@@ -35,5 +44,19 @@ export class UsersApi {
 
   async purgeUser(id: string) {
     return this.http.request('DELETE', `/api/user/${id}`);
+  }
+
+  async createApiKey(name: string): Promise<string> {
+    const data = await this.http.request('POST', '/api/user/api-keys', {
+      name,
+    });
+    return data.key;
+  }
+
+  async shareXConfig(apiKey: string, baseUrl: string): Promise<ShareXConfig> {
+    return this.http.request('POST', '/api/user/sharex-config', {
+      apiKey,
+      baseUrl,
+    });
   }
 }

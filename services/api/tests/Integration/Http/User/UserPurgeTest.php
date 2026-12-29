@@ -5,9 +5,10 @@ declare(strict_types=1);
 namespace Tests\Integration\Http\User;
 
 use Doctrine\ORM\EntityManagerInterface;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
-use Slink\Shared\Infrastructure\Exception\NotFoundException;
+use Slink\Shared\Domain\Exception\NotFoundException;
 use Slink\User\Application\Command\CreateApiKey\CreateApiKeyCommand;
 use Slink\User\Application\Command\CreateOAuthProvider\CreateOAuthProviderCommand;
 use Slink\User\Application\Command\CreateUser\CreateUserCommand;
@@ -20,6 +21,8 @@ use Slink\User\Domain\ValueObject\OAuth\OAuthSubject;
 use Tests\Integration\Http\Double\StubOAuthAdapter;
 use Tests\Integration\Http\HttpTestCase;
 
+#[Group('sc-1222')]
+#[Group('sc-1227')]
 final class UserPurgeTest extends HttpTestCase {
   private string $adminToken = '';
 
@@ -52,12 +55,12 @@ final class UserPurgeTest extends HttpTestCase {
    * @return array<int, string>
    */
   private function listPublicImageIds(string $token): array {
-    self::assertSame(200, $this->apiRequest('GET', '/api/images?limit=50', $token));
+    self::assertSame(200, $this->apiRequest('GET', '/api/feeds/explore/items?limit=50', $token));
 
-    /** @var array<int, array{id: string}> $images */
-    $images = $this->responsePayload()['data'] ?? [];
+    /** @var array<int, array{resource: array{id: string}}> $items */
+    $items = $this->responsePayload()['data'] ?? [];
 
-    return \array_column($images, 'id');
+    return \array_column(\array_column($items, 'resource'), 'id');
   }
 
   /**
@@ -67,12 +70,12 @@ final class UserPurgeTest extends HttpTestCase {
     $status = $this->apiRequest('GET', '/api/bookmarks', $token);
     self::assertSame(200, $status, 'List bookmarks failed: ' . (string) $this->client->getResponse()->getContent());
 
-    /** @var array{data?: array<int, array{image?: array{id?: string}}>} $payload */
+    /** @var array{data?: array<int, array{resource?: array{id?: string}}>} $payload */
     $payload = \json_decode((string) $this->client->getResponse()->getContent(), true, 512, JSON_THROW_ON_ERROR);
 
     $ids = [];
     foreach ($payload['data'] ?? [] as $item) {
-      $imageId = $item['image']['id'] ?? null;
+      $imageId = $item['resource']['id'] ?? null;
       if (\is_string($imageId)) {
         $ids[] = $imageId;
       }
@@ -175,8 +178,8 @@ final class UserPurgeTest extends HttpTestCase {
 
     $this->createTag($memberToken, 'member-tag');
 
-    self::assertContains($this->apiRequest('POST', \sprintf('/api/image/%s/bookmark', $memberImage), $nonOwnerToken), [200, 201]);
-    self::assertContains($this->apiRequest('POST', \sprintf('/api/image/%s/bookmark', $otherImage), $memberToken), [200, 201]);
+    self::assertContains($this->apiRequest('POST', \sprintf('/api/media/%s/bookmark', $memberImage), $nonOwnerToken), [200, 201]);
+    self::assertContains($this->apiRequest('POST', \sprintf('/api/media/%s/bookmark', $otherImage), $memberToken), [200, 201]);
 
     $this->postComment($memberToken, $otherImage, 'member comment on other image');
     $this->postComment($nonOwnerToken, $memberImage, 'nonowner comment on member image');
@@ -221,7 +224,7 @@ final class UserPurgeTest extends HttpTestCase {
     $nonOwnerToken = $this->login('nonowneruser', self::PASSWORD);
 
     $memberImage = $this->uploadImage($memberToken, true);
-    self::assertContains($this->apiRequest('POST', \sprintf('/api/image/%s/bookmark', $memberImage), $nonOwnerToken), [200, 201]);
+    self::assertContains($this->apiRequest('POST', \sprintf('/api/media/%s/bookmark', $memberImage), $nonOwnerToken), [200, 201]);
     self::assertContains($memberImage, $this->listBookmarkedImageIds($nonOwnerToken));
 
     self::assertSame(204, $this->purge($this->adminToken, $memberId));
@@ -239,12 +242,12 @@ final class UserPurgeTest extends HttpTestCase {
     $memberImage = $this->uploadImage($memberToken, true);
     $memberCollection = $this->publishImageInOwnCollection($memberToken, $memberImage);
 
-    self::assertSame(200, $this->apiRequest('GET', \sprintf('/api/collection/%s', $memberCollection)));
+    self::assertSame(200, $this->apiRequest('GET', \sprintf('/api/collections/%s', $memberCollection)));
 
     $purgeStatus = $this->purge($this->adminToken, $memberId);
     self::assertSame(204, $purgeStatus, 'Purge failed: ' . (string) $this->client->getResponse()->getContent());
 
-    self::assertSame(404, $this->apiRequest('GET', \sprintf('/api/collection/%s', $memberCollection)));
+    self::assertSame(404, $this->apiRequest('GET', \sprintf('/api/collections/%s', $memberCollection)));
   }
 
   #[Test]
@@ -357,7 +360,7 @@ final class UserPurgeTest extends HttpTestCase {
     $memberImage = $this->uploadImage($memberToken, true);
 
     self::assertContains(
-      $this->apiRequest('POST', \sprintf('/api/image/%s/bookmark', $adminImage), $memberToken),
+      $this->apiRequest('POST', \sprintf('/api/media/%s/bookmark', $adminImage), $memberToken),
       [200, 201],
     );
     $this->postComment($this->adminToken, $memberImage, 'admin comment on member image');
@@ -369,7 +372,7 @@ final class UserPurgeTest extends HttpTestCase {
       '/api/user/preferences',
       $memberToken,
       ['CONTENT_TYPE' => 'application/json'],
-      \json_encode(['image.defaultVisibility' => 'private'], JSON_THROW_ON_ERROR),
+      \json_encode(['media.defaultVisibility' => 'private'], JSON_THROW_ON_ERROR),
     );
     self::assertContains($preferencesUpdate, [200, 204], 'Update preferences failed: ' . (string) $this->client->getResponse()->getContent());
 
@@ -404,7 +407,7 @@ final class UserPurgeTest extends HttpTestCase {
 
     self::assertSame(200, $this->apiRequest('GET', '/api/user/preferences', $freshToken));
     $preferences = $this->responsePayload();
-    self::assertArrayNotHasKey('image.defaultVisibility', $preferences['data'] ?? []);
+    self::assertArrayNotHasKey('media.defaultVisibility', $preferences['data'] ?? []);
   }
 
   #[Test]

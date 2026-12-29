@@ -12,6 +12,6 @@ class InvalidAllowedFormatsException extends SpecificationException {
   }
 
   function getProperty(): string {
-    return 'image.allowedFormats';
+    return 'media.allowedFormats';
   }
 }

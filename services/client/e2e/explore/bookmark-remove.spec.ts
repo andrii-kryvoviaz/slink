@@ -21,7 +21,7 @@ test.describe('Bookmarks page removal', () => {
       (response) =>
         response.request().method() === 'POST' &&
         new URL(response.url()).pathname.endsWith(
-          `/image/${imageId}/bookmark`,
+          `/media/${imageId}/bookmark`,
         ) &&
         response.ok(),
     );
@@ -44,7 +44,7 @@ test.describe('Bookmarks page removal', () => {
       (response) =>
         response.request().method() === 'DELETE' &&
         new URL(response.url()).pathname.endsWith(
-          `/image/${imageId}/bookmark`,
+          `/media/${imageId}/bookmark`,
         ) &&
         response.ok(),
     );

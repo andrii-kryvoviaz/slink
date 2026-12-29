@@ -1,5 +1,6 @@
 import { type Locator, type Page, expect } from '@playwright/test';
 
+import { items, topic } from '../helpers/explore';
 import { MediaFeedPage, openers } from './MediaFeedPage';
 
 const EMPTY_STATE_HEADINGS = {
@@ -35,9 +36,15 @@ export class ExplorePage extends MediaFeedPage {
     return this.listRows.evaluateAll((rows) =>
       rows.map((row) => {
         const image = row.querySelector<HTMLImageElement>(
-          'img[src*="/image/"]',
+          'img[src*="/media/"]',
         );
-        if (!image) throw new Error('Missing Explore thumbnail');
+        if (!image) {
+          const link = row.querySelector<HTMLAnchorElement>(
+            'a[href*="/collection/"]',
+          );
+          if (!link) throw new Error('Missing Explore thumbnail');
+          return new URL(link.href).pathname.split('/').pop() ?? '';
+        }
         const file = new URL(image.src).pathname.split('/').pop();
         if (!file) throw new Error('Missing Explore image filename');
         return file.split('.')[0];
@@ -45,14 +52,28 @@ export class ExplorePage extends MediaFeedPage {
     );
   }
 
-  async open() {
-    const stream = this.page.waitForResponse((response) => {
-      const url = new URL(response.url());
-      return (
-        url.pathname === '/sse' &&
-        url.searchParams.get('topic') === 'public-feed'
-      );
+  collectionLink(collectionId: string) {
+    return this.page
+      .locator(`main a[href$="/collection/${collectionId}"]`)
+      .first();
+  }
+
+  collectionRow(collectionId: string) {
+    return this.listRows.filter({
+      has: this.page.locator(`a[href$="/collection/${collectionId}"]`),
     });
+  }
+
+  async open() {
+    const stream = this.page.waitForResponse(
+      (response) => {
+        const url = new URL(response.url());
+        return (
+          url.pathname === '/sse' && url.searchParams.get('topic') === topic
+        );
+      },
+      { timeout: 15000 },
+    );
     await this.goto();
     const response = await stream;
     expect(response.status()).toBe(200);
@@ -64,9 +85,12 @@ export class ExplorePage extends MediaFeedPage {
     await input.waitFor({ state: 'visible' });
 
     const responsePromise = this.page.waitForResponse(
-      (response) =>
-        response.url().includes('/api/image') &&
-        response.url().includes(encodeURIComponent(term)),
+      (response) => {
+        const url = new URL(response.url());
+        return (
+          url.pathname === items && url.searchParams.get('searchTerm') === term
+        );
+      },
       { timeout: 15000 },
     );
     await input.click();

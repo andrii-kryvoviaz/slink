@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace UI\Console\Command\Demo;
 
-use Slink\Image\Infrastructure\ReadModel\View\ImageView;
+use Slink\Media\Infrastructure\ReadModel\View\MediaView;
 use Slink\Shared\Application\Command\CommandTrait;
+use Slink\Shared\Domain\Exception\NotFoundException;
 use Slink\Shared\Domain\ValueObject\ID;
-use Slink\Shared\Infrastructure\Exception\NotFoundException;
 use Slink\User\Application\Command\CreateUser\CreateUserCommand;
 use Slink\User\Domain\Enum\UserStatus;
 use Slink\User\Domain\Repository\UserRepositoryInterface;
@@ -25,7 +25,7 @@ final class DemoAccountSeeder {
 
   public function __construct(
     private readonly UserRepositoryInterface $userRepository,
-    private readonly DemoImageSeeder $imageSeeder,
+    private readonly DemoMediaSeeder $imageSeeder,
     private readonly DemoSession $session,
   ) {
   }
@@ -49,7 +49,7 @@ final class DemoAccountSeeder {
 
   /**
    * @param array<string, UserView> $accounts
-   * @return array<string, ImageView>
+   * @return array<string, MediaView>
    */
   public function seedPictures(array $accounts, string $picturesPath, DemoSeedReport $report): array {
     $images = [];
@@ -85,7 +85,7 @@ final class DemoAccountSeeder {
   }
 
   /**
-   * @return array<string, ImageView>
+   * @return array<string, MediaView>
    */
   private function seedFolder(UserView $account, string $username, string $folder, DemoSeedReport $report): array {
     if (!is_dir($folder)) {
