@@ -16,9 +16,15 @@ final readonly class SmbShareFactory implements SmbShareFactoryInterface {
    */
   #[\Override]
   public function create(array $config): IShare {
+    $workgroup = $config['workgroup'] ?? '';
+
+    if ($workgroup === '') {
+      $workgroup = 'workgroup';
+    }
+
     $basicAuth = new BasicAuth(
       username: $config['username'],
-      workgroup: $config['workgroup'] ?? 'workgroup',
+      workgroup: $workgroup,
       password: $config['password']
     );
 

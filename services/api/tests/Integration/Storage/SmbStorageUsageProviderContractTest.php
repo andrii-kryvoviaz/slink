@@ -110,6 +110,16 @@ final class SmbStorageUsageProviderContractTest extends TestCase {
     self::assertNull($usage->getTotalBytes());
   }
 
+  #[Test]
+  public function itReportsUsageWhenTheWorkgroupIsEmpty(): void {
+    $provider = new SmbStorageUsageProvider(self::createConfigurationProvider([
+      'storage.adapter.smb' => [...self::smbConfig(), 'workgroup' => ''],
+      'storage.adapter.path' => self::$rootPath,
+    ]));
+
+    self::assertSame(\count(self::$imageFiles) + \count(self::$cacheFiles), $provider->getUsage()->getFileCount());
+  }
+
   private function usageProvider(string $slinkPath): SmbStorageUsageProvider {
     return new SmbStorageUsageProvider(self::createConfigurationProvider([
       'storage.adapter.smb' => self::smbConfig(),

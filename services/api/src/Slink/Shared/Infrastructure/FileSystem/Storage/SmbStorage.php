@@ -33,7 +33,11 @@ final class SmbStorage extends AbstractStorage {
       'password' => $password
     ] = $config;
     
-    $workgroup = $config['workgroup'] ?? 'workgroup';
+    $workgroup = $config['workgroup'] ?? '';
+
+    if ($workgroup === '') {
+      $workgroup = 'workgroup';
+    }
     
     $basicAuth = new BasicAuth(
       username: $username,

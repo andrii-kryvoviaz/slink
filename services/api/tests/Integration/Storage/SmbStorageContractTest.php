@@ -47,7 +47,7 @@ final class SmbStorageContractTest extends StorageContractTestCase {
 
   #[\Override]
   protected static function createStorage(): AbstractStorage {
-    return new SmbStorage(self::smbConfigurationProvider());
+    return new SmbStorage(self::smbConfigurationProvider(StorageTestEnvironment::smbWorkgroup()));
   }
 
   #[\Override]
@@ -105,6 +105,23 @@ final class SmbStorageContractTest extends StorageContractTestCase {
     }
   }
 
+  #[Test]
+  public function itStoresFilesWhenTheWorkgroupIsEmpty(): void {
+    $images = new SmbStorage(self::smbConfigurationProvider(''))->store(Area::Images);
+    $key = Key::of('empty-workgroup-' . bin2hex(random_bytes(4)), 'txt');
+
+    try {
+      $images->write($key, 'content');
+
+      self::assertSame('content', $images->read($key));
+    } finally {
+      try {
+        $images->delete($key);
+      } catch (\Throwable) {
+      }
+    }
+  }
+
   private static function share(): IShare {
     $basicAuth = new BasicAuth(
       username: StorageTestEnvironment::smbUsername(),
@@ -115,20 +132,20 @@ final class SmbStorageContractTest extends StorageContractTestCase {
     return new ServerFactory()->createServer(StorageTestEnvironment::smbHost(), $basicAuth)->getShare(StorageTestEnvironment::smbShare());
   }
 
-  private static function smbConfigurationProvider(): ConfigurationProviderInterface {
+  private static function smbConfigurationProvider(string $workgroup): ConfigurationProviderInterface {
     return self::createConfigurationProvider([
       'storage.adapter.smb' => [
         'host' => StorageTestEnvironment::smbHost(),
         'share' => StorageTestEnvironment::smbShare(),
         'username' => StorageTestEnvironment::smbUsername(),
         'password' => StorageTestEnvironment::smbPassword(),
-        'workgroup' => StorageTestEnvironment::smbWorkgroup(),
+        'workgroup' => $workgroup,
       ],
     ]);
   }
 
   private static function createStorageWithImageDir(string $imageDir): SmbStorage {
-    $storage = new SmbStorage(self::smbConfigurationProvider());
+    $storage = new SmbStorage(self::smbConfigurationProvider(StorageTestEnvironment::smbWorkgroup()));
 
     $imageDirProperty = new \ReflectionProperty(AbstractStorage::class, 'imageDir');
     $imageDirProperty->setValue($storage, $imageDir);
