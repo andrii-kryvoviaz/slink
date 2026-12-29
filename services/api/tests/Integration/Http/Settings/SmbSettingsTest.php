@@ -10,6 +10,7 @@ use Icewind\SMB\IShare;
 use PHPUnit\Framework\Attributes\Test;
 use Slink\Settings\Domain\Provider\ConfigurationProviderInterface;
 use Slink\Settings\Domain\ValueObject\Storage\SmbStorageSettings;
+use Slink\Shared\Domain\FileSystem\Storage\Area;
 use Slink\Shared\Infrastructure\FileSystem\Storage\SmbStorage;
 use Slink\Storage\Infrastructure\Provider\SmbShareFactoryInterface;
 use Slink\Storage\Infrastructure\Provider\SmbStorageUsageProvider;
@@ -64,10 +65,7 @@ final class SmbSettingsTest extends HttpTestCase {
   public function savedSettingsReachTheStorage(): void {
     $this->installClient();
 
-    $storage = new SmbStorage($this->configurationProvider());
-
-    /** @var IShare $share */
-    $share = new \ReflectionProperty(SmbStorage::class, 'share')->getValue($storage);
+    $share = $this->share(new SmbStorage($this->configurationProvider()));
     /** @var IServer $server */
     $server = new \ReflectionProperty($share, 'server')->getValue($share);
 
@@ -76,6 +74,20 @@ final class SmbSettingsTest extends HttpTestCase {
     self::assertSame('owner', $server->getAuth()->getUsername());
     self::assertSame('saved-password', $server->getAuth()->getPassword());
     self::assertSame('CORP', $server->getAuth()->getWorkgroup());
+  }
+
+  #[Test]
+  public function changedSettingsReachTheStorageAfterAReset(): void {
+    $this->installClient();
+
+    $storage = new SmbStorage($this->configurationProvider());
+    self::assertSame('media', $this->share($storage)->getName());
+
+    $storage->reset();
+    $this->entityManager()->getConnection()->update('settings', ['value' => 'archive'], ['"key"' => 'storage.adapter.smb.share']);
+    $this->entityManager()->clear();
+
+    self::assertSame('archive', $this->share($storage)->getName());
   }
 
   #[Test]
@@ -101,6 +113,15 @@ final class SmbSettingsTest extends HttpTestCase {
     self::assertSame('owner', $received->getUsername());
     self::assertSame('saved-password', $received->getPassword());
     self::assertSame('CORP', $received->getWorkgroup());
+  }
+
+  private function share(SmbStorage $storage): IShare {
+    $store = $storage->store(Area::Images);
+
+    /** @var IShare $share */
+    $share = new \ReflectionProperty($store, 'share')->getValue($store);
+
+    return $share;
   }
 
   private function installClient(): void {

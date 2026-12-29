@@ -60,8 +60,9 @@ final class LocalStorageTest extends TestCase {
       return $dir;
     }));
 
-    $dir = $updatedDir;
+    $storage->store(Area::Cache);
     $storage->reset();
+    $dir = $updatedDir;
 
     $storage->store(Area::Cache)->write(Key::parse('file.jpg'), 'cached');
 
