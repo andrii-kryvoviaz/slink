@@ -88,7 +88,10 @@ final class EventStoreRetirementTest extends TestCase {
 
   #[Test]
   public function theExampleEnvironmentNoLongerSetsTheDeprecatedVariable(): void {
-    self::assertStringNotContainsString('ES_DATABASE_URL', (string) \file_get_contents(self::projectDir() . '/.env.example'));
+    $root = self::projectDir();
+    $path = \is_file($root . '/.env.example') ? $root . '/.env.example' : $root . '/.env';
+
+    self::assertStringNotContainsString('ES_DATABASE_URL', (string) \file_get_contents($path));
   }
 
   private static function projectDir(): string {
