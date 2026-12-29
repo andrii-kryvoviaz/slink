@@ -23,11 +23,10 @@ use Slink\Resource\Domain\Resource;
 use Slink\Resource\Domain\Shareable;
 use Slink\Resource\Domain\Taggable;
 use Slink\Shared\Domain\AbstractAggregateRoot;
-use Slink\Shared\Domain\Contract\OwnerAwareInterface;
 use Slink\Shared\Domain\ValueObject\Date\DateTime;
 use Slink\Shared\Domain\ValueObject\ID;
 
-final class Media extends AbstractAggregateRoot implements Commentable, Bookmarkable, Taggable, Shareable, OwnerAwareInterface {
+final class Media extends AbstractAggregateRoot implements Commentable, Bookmarkable, Taggable, Shareable {
   private MediaAttributes $attributes;
 
   private MediaMetadata $metadata;

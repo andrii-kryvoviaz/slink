@@ -66,6 +66,17 @@ final class ResourceQueryCountTest extends HttpTestCase {
   }
 
   /**
+   * @param list<string> $queries
+   * @return list<string>
+   */
+  private function visibilityLookups(array $queries): array {
+    return \array_values(\array_filter(
+      $queries,
+      static fn (string $sql): bool => \preg_match('/^SELECT \S+ AS \S+ FROM "resource" \S+ WHERE \S+ IN \([^)]+\) AND EXISTS/', $sql) === 1,
+    ));
+  }
+
+  /**
    * @return list<string>
    */
   private function listQueries(string $path, int $expected): array {
@@ -97,6 +108,15 @@ final class ResourceQueryCountTest extends HttpTestCase {
     $this->uploadImage($this->ownerToken, true);
 
     self::assertCount(\count($single), $this->listQueries('/api/feeds/explore/items', 3));
+  }
+
+  #[Test]
+  public function aListOfImagesAndCollectionsAsksOnceWhatIsPublic(): void {
+    $this->seed();
+    $this->uploadImage($this->ownerToken, true);
+    $this->addToExplore($this->ownerToken, $this->createCollection($this->ownerToken));
+
+    self::assertCount(1, $this->visibilityLookups($this->listQueries('/api/feeds/explore/items', 2)));
   }
 
   #[Test]

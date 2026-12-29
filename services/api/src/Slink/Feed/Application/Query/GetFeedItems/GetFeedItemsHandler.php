@@ -12,15 +12,12 @@ use Slink\Feed\Domain\Repository\ItemRepositoryInterface;
 use Slink\Feed\Domain\ValueObject\Audience;
 use Slink\Feed\Domain\ValueObject\FeedItemFilter;
 use Slink\Feed\Domain\ValueObject\ItemCursor;
-use Slink\Representation\Shape\Options;
 use Slink\Representation\Shape\Processor;
 use Slink\Resource\Domain\Enum\ResourceType;
 use Slink\Shared\Application\Http\Collection;
 use Slink\Shared\Application\Http\Item;
 use Slink\Shared\Application\Query\QueryHandlerInterface;
 use Slink\Shared\Domain\Exception\NotFoundException;
-use Slink\Shared\Infrastructure\Security\Voter\GuestAccessVoter;
-use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 
 final readonly class GetFeedItemsHandler implements QueryHandlerInterface {
@@ -28,7 +25,6 @@ final readonly class GetFeedItemsHandler implements QueryHandlerInterface {
     private VisibleFeeds $feeds,
     private ItemRepositoryInterface $items,
     private Processor $processor,
-    private AuthorizationCheckerInterface $access,
   ) {
   }
 
@@ -36,20 +32,15 @@ final readonly class GetFeedItemsHandler implements QueryHandlerInterface {
    * @throws NotFoundException
    * @throws AccessDeniedException
    */
-  public function __invoke(GetFeedItemsQuery $query, ?string $userId = null): Collection {
+  public function __invoke(GetFeedItemsQuery $query, Audience $audience): Collection {
     $feed = $this->feeds->oneById($query->getFeedId());
     $root = $feed->rootFeed();
     $type = $root->getType();
-    $options = new Options(
-      viewerUserId: $userId,
-      collectionId: $root->scope(),
-      explore: $this->access->isGranted(GuestAccessVoter::GUEST_VIEW_ALLOWED),
-    );
     $filter = new FeedItemFilter(
       types: array_map(static fn (string $value): ResourceType => ResourceType::from($value), $query->getType()),
       searchTerm: $query->getSearchTerm(),
       searchBy: $query->getSearchBy(),
-      audience: $this->audienceOf($root, $options),
+      audience: $this->audienceOf($root, $audience),
     );
     $rows = $this->items->getFeedPage($feed, $filter, $query->getLimit(), ItemCursor::decode($query->getCursor(), $type));
     $page = array_slice($rows, 0, $query->getLimit());
@@ -60,7 +51,7 @@ final readonly class GetFeedItemsHandler implements QueryHandlerInterface {
       total: $this->items->countFeed($feed, $filter),
       data: array_map(
         static fn (array $row): Item => Item::fromPayload('FeedItem', $row),
-        $this->processor->feed($page, $options),
+        $this->processor->feed($root, $page, $audience),
       ),
       nextCursor: $this->nextCursor($rows, $query->getLimit(), $type),
     );
@@ -77,11 +68,11 @@ final readonly class GetFeedItemsHandler implements QueryHandlerInterface {
     return ItemCursor::fromItem($rows[$limit - 1], $type)->encode();
   }
 
-  private function audienceOf(Feed $root, Options $options): ?Audience {
+  private function audienceOf(Feed $root, Audience $audience): ?Audience {
     if ($root->getType() === FeedType::Explore) {
       return null;
     }
 
-    return $options->audience();
+    return $audience;
   }
 }

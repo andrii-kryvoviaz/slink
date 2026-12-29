@@ -12,7 +12,6 @@ use Slink\Resource\Domain\Enum\ResourceType;
 use Slink\Resource\Domain\Resource;
 use Slink\Resource\Infrastructure\ReadModel\Repository\ResourceRepository;
 use Slink\Shared\Domain\Contract\CursorAwareInterface;
-use Slink\Shared\Domain\Contract\OwnerAwareInterface;
 use Slink\Shared\Domain\ValueObject\Date\DateTime;
 use Slink\Shared\Domain\ValueObject\ID;
 use Slink\Shared\Infrastructure\Persistence\ReadModel\AbstractView;
@@ -23,7 +22,7 @@ use Slink\User\Infrastructure\ReadModel\View\UserView;
 #[ORM\Entity(repositoryClass: ResourceRepository::class)]
 #[ORM\Index(name: 'idx_resource_user_created_at', columns: ['user_id', 'created_at'])]
 #[ORM\Index(name: 'idx_resource_type', columns: ['type'])]
-class ResourceView extends AbstractView implements CursorAwareInterface, OwnerAwareInterface {
+class ResourceView extends AbstractView implements CursorAwareInterface {
   #[ORM\ManyToMany(targetEntity: TagView::class)]
   #[ORM\JoinTable(name: 'resource_tag')]
   #[ORM\JoinColumn(name: 'resource_id', referencedColumnName: 'uuid', onDelete: 'CASCADE')]

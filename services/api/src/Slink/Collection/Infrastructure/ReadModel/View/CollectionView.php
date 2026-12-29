@@ -11,7 +11,6 @@ use Slink\Resource\Domain\HasResource;
 use Slink\Resource\Domain\Resource;
 use Slink\Resource\Infrastructure\ReadModel\View\ResourceView;
 use Slink\Shared\Domain\Contract\CursorAwareInterface;
-use Slink\Shared\Domain\Contract\OwnerAwareInterface;
 use Slink\Shared\Domain\ValueObject\Date\DateTime;
 use Slink\Shared\Domain\ValueObject\ID;
 use Slink\Shared\Infrastructure\Persistence\ReadModel\AbstractView;
@@ -20,7 +19,7 @@ use Slink\User\Infrastructure\ReadModel\View\UserView;
 
 #[ORM\Table(name: '`collection`')]
 #[ORM\Entity(repositoryClass: CollectionRepository::class)]
-class CollectionView extends AbstractView implements OwnerAwareInterface, CursorAwareInterface, HasResource {
+class CollectionView extends AbstractView implements CursorAwareInterface, HasResource {
   use VersionedView;
 
   public function __construct(

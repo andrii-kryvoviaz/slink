@@ -15,11 +15,10 @@ use Slink\Resource\Domain\HasResource;
 use Slink\Resource\Domain\Resource;
 use Slink\Resource\Domain\Shareable;
 use Slink\Shared\Domain\AbstractAggregateRoot;
-use Slink\Shared\Domain\Contract\OwnerAwareInterface;
 use Slink\Shared\Domain\ValueObject\Date\DateTime;
 use Slink\Shared\Domain\ValueObject\ID;
 
-final class Collection extends AbstractAggregateRoot implements OwnerAwareInterface, HasResource, Shareable {
+final class Collection extends AbstractAggregateRoot implements HasResource, Shareable {
   private Resource $resource;
   private CollectionName $name;
   private CollectionDescription $description;

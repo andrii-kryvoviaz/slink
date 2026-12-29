@@ -5,14 +5,13 @@ declare(strict_types=1);
 namespace Slink\Collection\Application\Query\GetCollection;
 
 use Slink\Collection\Domain\Repository\CollectionRepositoryInterface;
-use Slink\Representation\Shape\Options;
+use Slink\Feed\Domain\ValueObject\Audience;
 use Slink\Representation\Shape\Processor;
 use Slink\Resource\Domain\Enum\ResourceAccess;
 use Slink\Share\Domain\Service\OwnerShareInfoResolverInterface;
 use Slink\Shared\Application\Http\Item;
 use Slink\Shared\Application\Query\QueryHandlerInterface;
 use Slink\Shared\Domain\ValueObject\ID;
-use Slink\Shared\Infrastructure\Security\Voter\GuestAccessVoter;
 use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
 
@@ -26,7 +25,7 @@ final readonly class GetCollectionHandler implements QueryHandlerInterface {
   ) {
   }
 
-  public function __invoke(GetCollectionQuery $query, ?string $userId = null): ?Item {
+  public function __invoke(GetCollectionQuery $query, Audience $audience): ?Item {
     $collection = $this->collectionRepository->findById($query->getId());
 
     if ($collection === null) {
@@ -38,11 +37,7 @@ final readonly class GetCollectionHandler implements QueryHandlerInterface {
     }
 
     $id = $collection->getUuid();
-    $options = new Options(
-      viewerUserId: $userId,
-      explore: $this->access->isGranted(GuestAccessVoter::GUEST_VIEW_ALLOWED),
-    );
-    $shape = $this->processor->resources([$id], $options)[$id] ?? null;
+    $shape = $this->processor->resources([$id], $audience)[$id] ?? null;
 
     if ($shape === null) {
       return null;
@@ -51,7 +46,7 @@ final readonly class GetCollectionHandler implements QueryHandlerInterface {
     $sharing = $this->ownerShareInfoResolver->resolve(
       $id,
       ID::fromUnknown($collection->getUserId()),
-      ID::fromUnknown($userId),
+      $audience->viewerId,
     );
 
     if ($sharing !== null) {

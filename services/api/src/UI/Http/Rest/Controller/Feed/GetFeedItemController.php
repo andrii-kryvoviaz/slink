@@ -5,11 +5,10 @@ declare(strict_types=1);
 namespace UI\Http\Rest\Controller\Feed;
 
 use Slink\Feed\Application\Query\GetFeedItem\GetFeedItemQuery;
+use Slink\Feed\Domain\ValueObject\Audience;
 use Slink\Shared\Application\Query\QueryTrait;
-use Slink\User\Infrastructure\Auth\JwtUser;
 use Symfony\Component\HttpKernel\Attribute\AsController;
 use Symfony\Component\Routing\Attribute\Route;
-use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use UI\Http\Rest\Response\ApiResponse;
 
 #[AsController]
@@ -20,11 +19,9 @@ final readonly class GetFeedItemController {
   public function __invoke(
     string $feedId,
     string $resourceId,
-    #[CurrentUser] ?JwtUser $user = null,
+    Audience $audience,
   ): ApiResponse {
-    $item = $this->ask((new GetFeedItemQuery($feedId, $resourceId))->withContext([
-      'userId' => $user?->getIdentifier(),
-    ]));
+    $item = $this->ask((new GetFeedItemQuery($feedId, $resourceId))->withContext(['audience' => $audience]));
 
     return ApiResponse::fromPayload($item);
   }

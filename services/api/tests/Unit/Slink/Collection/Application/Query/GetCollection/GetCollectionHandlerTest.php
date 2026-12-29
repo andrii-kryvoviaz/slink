@@ -13,10 +13,12 @@ use Slink\Collection\Application\Query\GetCollection\GetCollectionQuery;
 use Slink\Collection\Domain\Repository\CollectionRepositoryInterface;
 use Slink\Collection\Infrastructure\ReadModel\View\CollectionView;
 use Slink\Feed\Domain\Repository\ItemRepositoryInterface;
+use Slink\Feed\Domain\ValueObject\Audience;
 use Slink\Representation\Contract\ShapeInterface;
 use Slink\Representation\Shape\Processor;
 use Slink\Resource\Domain\Enum\ResourceAccess;
 use Slink\Resource\Domain\Enum\ResourceType;
+use Slink\Resource\Domain\Service\VisibilityInterface;
 use Slink\Share\Domain\Service\OwnerShareInfoResolverInterface;
 use Slink\Share\Domain\ValueObject\ShareResponse;
 use Slink\Share\Infrastructure\ReadModel\View\ShareView;
@@ -48,7 +50,7 @@ final class GetCollectionHandlerTest extends TestCase {
   private function createHandler(): GetCollectionHandler {
     return new GetCollectionHandler(
       $this->collectionRepository,
-      new Processor([$this->shape], $this->createStub(ItemRepositoryInterface::class), SerializerFactory::create()),
+      new Processor([$this->shape], $this->createStub(ItemRepositoryInterface::class), SerializerFactory::create(), $this->createStub(VisibilityInterface::class)),
       $this->ownerShareInfoResolver,
       $this->access,
       SerializerFactory::create(),
@@ -78,7 +80,7 @@ final class GetCollectionHandlerTest extends TestCase {
     $this->collectionRepository->method('findById')->willReturn(null);
 
     $handler = $this->createHandler();
-    $result = $handler(new GetCollectionQuery('missing-id'), 'user-id');
+    $result = $handler(new GetCollectionQuery('missing-id'), Audience::member(ID::fromString('user-id')));
 
     $this->assertNull($result);
   }
@@ -93,7 +95,7 @@ final class GetCollectionHandlerTest extends TestCase {
     $this->access->method('isGranted')->willReturn(false);
 
     $handler = $this->createHandler();
-    $result = $handler(new GetCollectionQuery('collection-id'), $requesterId);
+    $result = $handler(new GetCollectionQuery('collection-id'), Audience::member(ID::fromString($requesterId)));
 
     $this->assertNull($result);
   }
@@ -115,7 +117,7 @@ final class GetCollectionHandlerTest extends TestCase {
     $this->ownerShareInfoResolver->method('resolve')->willReturn(null);
 
     $handler = $this->createHandler();
-    $result = $handler(new GetCollectionQuery('collection-id'), $requesterId);
+    $result = $handler(new GetCollectionQuery('collection-id'), Audience::member(ID::fromString($requesterId)));
 
     $this->assertInstanceOf(Item::class, $result);
     $this->assertIsArray($result->resource);
@@ -136,7 +138,7 @@ final class GetCollectionHandlerTest extends TestCase {
     $this->ownerShareInfoResolver->method('resolve')->willReturn($sharing);
 
     $handler = $this->createHandler();
-    $result = $handler(new GetCollectionQuery('collection-id'), $ownerId);
+    $result = $handler(new GetCollectionQuery('collection-id'), Audience::member(ID::fromString($ownerId)));
 
     $this->assertInstanceOf(Item::class, $result);
     $this->assertIsArray($result->resource);

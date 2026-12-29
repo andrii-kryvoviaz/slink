@@ -5,11 +5,10 @@ declare(strict_types=1);
 namespace Slink\Resource\Domain;
 
 use Slink\Resource\Domain\Enum\ResourceType;
-use Slink\Shared\Domain\Contract\OwnerAwareInterface;
 use Slink\Shared\Domain\ValueObject\Date\DateTime;
 use Slink\Shared\Domain\ValueObject\ID;
 
-final readonly class Resource implements HasResource, OwnerAwareInterface {
+final readonly class Resource implements HasResource {
   private function __construct(
     private ID $id,
     private ResourceType $type,

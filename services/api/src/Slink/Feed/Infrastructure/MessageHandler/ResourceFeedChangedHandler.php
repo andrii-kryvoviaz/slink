@@ -8,6 +8,7 @@ use Doctrine\Persistence\ManagerRegistry;
 use Slink\Feed\Domain\Enum\ResourceFeedEventType;
 use Slink\Feed\Domain\Repository\FeedRepositoryInterface;
 use Slink\Feed\Domain\Repository\ItemRepositoryInterface;
+use Slink\Feed\Domain\ValueObject\Audience;
 use Slink\Feed\Domain\ValueObject\FeedTopic;
 use Slink\Feed\Infrastructure\Message\ResourceFeedChanged;
 use Slink\Representation\Shape\Options;
@@ -45,9 +46,9 @@ final readonly class ResourceFeedChangedHandler {
   private function payload(ResourceFeedChanged $message): array {
     $this->doctrine->getManager('read_model')->clear();
     $resourceId = $message->resourceId;
-    $resource = $this->processor->resources([$resourceId], new Options(counted: false))[$resourceId] ?? null;
+    $resource = $this->processor->published([$resourceId], Audience::guest(opensPublic: true), new Options(counted: false))[$resourceId] ?? null;
 
-    if ($resource !== null && $resource['isPublic'] === true) {
+    if ($resource !== null) {
       return [
         'event' => $this->eventOf($message->eventType)->value,
         ...$this->placement($message),

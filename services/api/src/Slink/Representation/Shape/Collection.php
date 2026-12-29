@@ -8,10 +8,10 @@ use Slink\Collection\Domain\Repository\CollectionRepositoryInterface;
 use Slink\Collection\Domain\Service\CollectionCoverGeneratorInterface;
 use Slink\Collection\Infrastructure\ReadModel\View\CollectionView;
 use Slink\Feed\Domain\Repository\ContentRepositoryInterface;
+use Slink\Feed\Domain\ValueObject\Audience;
 use Slink\Representation\Contract\ShapeInterface;
 use Slink\Representation\ShapeTag;
 use Slink\Resource\Domain\Enum\ResourceType;
-use Slink\Resource\Domain\Service\VisibilityInterface;
 use Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag;
 use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
 
@@ -20,13 +20,12 @@ final readonly class Collection implements ShapeInterface {
   public function __construct(
     private CollectionRepositoryInterface $collections,
     private ContentRepositoryInterface $items,
-    private VisibilityInterface $visibility,
     private CollectionCoverGeneratorInterface $covers,
     private NormalizerInterface $normalizer,
   ) {
   }
 
-  public function shapes(array $ids, Options $options): array {
+  public function shapes(array $ids, array $publicIds, Audience $audience, Options $options = new Options()): array {
     if ($ids === []) {
       return [];
     }
@@ -38,12 +37,12 @@ final readonly class Collection implements ShapeInterface {
     }
 
     $collectionIds = array_values(array_map(static fn (CollectionView $collection): string => $collection->getUuid(), $views));
-    $publicIds = array_flip($this->visibility->among($collectionIds));
+    $public = array_flip($publicIds);
     $coverImages = $this->items->getFirstImageIdsByCollectionIds($collectionIds);
     $itemCounts = [];
 
     if ($options->counted) {
-      $itemCounts = $this->items->countByCollectionIds($collectionIds, $options->audience());
+      $itemCounts = $this->items->countByCollectionIds($collectionIds, $audience);
     }
 
     $shapes = [];
@@ -65,7 +64,7 @@ final readonly class Collection implements ShapeInterface {
         'id' => $id,
         'type' => ResourceType::Collection->value,
         'owner' => $this->owner($collection),
-        'isPublic' => isset($publicIds[$id]),
+        'isPublic' => isset($public[$id]),
         'views' => $resource->getViews(),
         'createdAt' => $this->normalizer->normalize($collection->getCreatedAt()),
         'updatedAt' => $this->normalizer->normalize($collection->getUpdatedAt()),

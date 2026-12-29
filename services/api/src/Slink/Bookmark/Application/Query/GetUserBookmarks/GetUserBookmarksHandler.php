@@ -6,11 +6,13 @@ namespace Slink\Bookmark\Application\Query\GetUserBookmarks;
 
 use Slink\Bookmark\Domain\Repository\BookmarkRepositoryInterface;
 use Slink\Bookmark\Infrastructure\ReadModel\View\BookmarkView;
+use Slink\Feed\Domain\ValueObject\Audience;
 use Slink\Representation\Shape\Options;
 use Slink\Representation\Shape\Processor;
 use Slink\Shared\Application\Http\Collection;
 use Slink\Shared\Application\Http\Item;
 use Slink\Shared\Application\Query\QueryHandlerInterface;
+use Slink\Shared\Domain\ValueObject\ID;
 use Slink\Shared\Infrastructure\Pagination\CursorPaginator;
 
 final readonly class GetUserBookmarksHandler implements QueryHandlerInterface {
@@ -33,9 +35,10 @@ final readonly class GetUserBookmarksHandler implements QueryHandlerInterface {
 
     $total = $this->repository->countByUserId($userId);
 
-    $shapes = $this->processor->resources(
+    $shapes = $this->processor->published(
       array_map(static fn(BookmarkView $bookmark): string => $bookmark->getResourceId(), $bookmarks),
-      new Options(viewerUserId: $userId, withTags: true),
+      Audience::member(ID::fromString($userId)),
+      new Options(withTags: true),
     );
 
     $items = array_map(
@@ -56,12 +59,9 @@ final readonly class GetUserBookmarksHandler implements QueryHandlerInterface {
    * @return array<string, mixed>
    */
   private function resource(BookmarkView $bookmark, array $shapes): array {
-    $shape = $shapes[$bookmark->getResourceId()] ?? null;
-
-    if ($shape === null || $shape['isPublic'] !== true) {
-      return ['id' => $bookmark->getResourceId(), 'type' => $bookmark->getResource()->getType()->value];
-    }
-
-    return $shape;
+    return $shapes[$bookmark->getResourceId()] ?? [
+      'id' => $bookmark->getResourceId(),
+      'type' => $bookmark->getResource()->getType()->value,
+    ];
   }
 }

@@ -8,6 +8,7 @@ use Slink\Bookmark\Domain\Repository\BookmarkRepositoryInterface;
 use Slink\Collection\Domain\Service\CollectionScopedImageUrlBuilderInterface;
 use Slink\Collection\Infrastructure\ReadModel\View\CollectionView;
 use Slink\Feed\Domain\Repository\ContentRepositoryInterface;
+use Slink\Feed\Domain\ValueObject\Audience;
 use Slink\Media\Domain\Enum\License;
 use Slink\Media\Domain\Format\ImageFormat;
 use Slink\Media\Domain\Format\Resizable;
@@ -17,8 +18,7 @@ use Slink\Media\Domain\Service\MediaInspectorInterface;
 use Slink\Media\Infrastructure\ReadModel\View\MediaView;
 use Slink\Representation\Contract\ShapeInterface;
 use Slink\Representation\ShapeTag;
-use Slink\Resource\Domain\Service\VisibilityInterface;
-use Slink\Shared\Application\Security\Viewer;
+use Slink\Shared\Domain\ValueObject\ID;
 use Slink\Tag\Infrastructure\ReadModel\View\TagView;
 use Slink\User\Domain\ValueObject\GuestUser;
 use Slink\User\Infrastructure\ReadModel\View\UserView;
@@ -31,7 +31,6 @@ final readonly class Media implements ShapeInterface {
     private MediaRepositoryInterface $images,
     private BookmarkRepositoryInterface $bookmarks,
     private ContentRepositoryInterface $items,
-    private VisibilityInterface $visibility,
     private PublicImageUrlBuilderInterface $publicUrls,
     private CollectionScopedImageUrlBuilderInterface $scopedUrls,
     private NormalizerInterface $normalizer,
@@ -39,7 +38,7 @@ final readonly class Media implements ShapeInterface {
   ) {
   }
 
-  public function shapes(array $ids, Options $options): array {
+  public function shapes(array $ids, array $publicIds, Audience $audience, Options $options = new Options()): array {
     if ($ids === []) {
       return [];
     }
@@ -54,17 +53,17 @@ final readonly class Media implements ShapeInterface {
     }
 
     $imageIds = array_map(static fn (MediaView $image): string => $image->getUuid(), $views);
-    $publicIds = array_flip($this->visibility->among($imageIds));
+    $public = array_flip($publicIds);
     $bookmarkCounts = $this->bookmarks->countByResourceIds($imageIds);
-    $bookmarked = $this->bookmarkedIds($options->viewerUserId, $imageIds);
-    $collections = $this->items->getCollectionsByImageIds($this->ownedIds($views, $options->viewerUserId));
+    $bookmarked = $this->bookmarkedIds($audience->viewerId, $imageIds);
+    $collections = $this->items->getCollectionsByImageIds($this->ownedIds($views, $audience));
 
     $shapes = [];
 
     foreach ($views as $image) {
       $id = $image->getUuid();
-      $isPublic = isset($publicIds[$id]);
-      $isOwner = $this->isOwner($image, $options->viewerUserId);
+      $isPublic = isset($public[$id]);
+      $isOwner = $image->isOwnedBy($audience->viewerId);
       $detailed = $options->detailed && $isOwner;
       $collectionId = $options->collectionId;
 
@@ -86,7 +85,7 @@ final readonly class Media implements ShapeInterface {
         'bookmarkCount' => $bookmarkCounts[$id] ?? 0,
         'description' => $image->getDescription(),
         'media' => [
-          'url' => $this->url($image, $isPublic && $options->explore, $isOwner, $collectionId),
+          'url' => $this->url($image, $isPublic && $audience->opensPublic, $isOwner, $collectionId),
           'fileName' => $image->getFileName(),
           'alt' => $image->getAttributes()->getAlt(),
           'mimeType' => $image->getMimeType(),
@@ -122,26 +121,22 @@ final readonly class Media implements ShapeInterface {
    * @param list<string> $imageIds
    * @return array<string, int>|null
    */
-  private function bookmarkedIds(?string $viewerUserId, array $imageIds): ?array {
-    if ($viewerUserId === null) {
+  private function bookmarkedIds(?ID $viewerId, array $imageIds): ?array {
+    if ($viewerId === null) {
       return null;
     }
 
-    return array_flip($this->bookmarks->getBookmarkedResourceIds($viewerUserId, $imageIds));
+    return array_flip($this->bookmarks->getBookmarkedResourceIds($viewerId->toString(), $imageIds));
   }
 
   /**
    * @param list<MediaView> $views
    * @return list<string>
    */
-  private function ownedIds(array $views, ?string $viewerUserId): array {
-    $owned = array_filter($views, fn (MediaView $image): bool => $this->isOwner($image, $viewerUserId));
+  private function ownedIds(array $views, Audience $audience): array {
+    $owned = array_filter($views, static fn (MediaView $image): bool => $image->isOwnedBy($audience->viewerId));
 
     return array_values(array_map(static fn (MediaView $image): string => $image->getUuid(), $owned));
-  }
-
-  private function isOwner(MediaView $image, ?string $viewerUserId): bool {
-    return Viewer::fromIdentifier($viewerUserId)->owns($image);
   }
 
   /**

@@ -13,7 +13,6 @@ use Slink\Media\Domain\ValueObject\MediaAttributes;
 use Slink\Media\Infrastructure\ReadModel\View\MediaView;
 use Slink\Resource\Domain\Enum\ResourceType;
 use Slink\Resource\Infrastructure\ReadModel\View\ResourceView;
-use Slink\Shared\Domain\Contract\OwnerAwareInterface;
 use Slink\Shared\Domain\ValueObject\Date\DateTime;
 use Slink\Shared\Domain\ValueObject\ID;
 use Slink\User\Infrastructure\ReadModel\View\UserView;
@@ -45,7 +44,7 @@ final class ViewOwnerTest extends TestCase {
     self::assertFalse($view->isOwnedBy(null));
   }
 
-  private function view(ResourceType $type, ?UserView $owner): OwnerAwareInterface {
+  private function view(ResourceType $type, ?UserView $owner): CollectionView|MediaView {
     $uuid = ID::generate()->toString();
     $resource = new ResourceView($uuid, $type, $owner, 0, DateTime::fromString('2021-02-03 04:05:06'));
 

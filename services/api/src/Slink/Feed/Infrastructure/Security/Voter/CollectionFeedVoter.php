@@ -9,7 +9,7 @@ use Slink\Feed\Domain\Enum\FeedType;
 use Slink\Feed\Domain\ValueObject\FeedAccessContext;
 use Slink\Resource\Domain\Enum\ResourceAccess;
 use Slink\Resource\Domain\Repository\ResourceRepositoryInterface;
-use Slink\Shared\Application\Security\Viewer;
+use Slink\Shared\Domain\ValueObject\ID;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
 use Symfony\Component\Security\Core\Authorization\AccessDecisionManagerInterface;
 use Symfony\Component\Security\Core\Authorization\Voter\Vote;
@@ -49,12 +49,12 @@ final class CollectionFeedVoter extends Voter {
       return $this->decisions->decide($token, [ResourceAccess::View], $collection);
     }
 
-    $viewer = Viewer::fromToken($token);
+    $viewerId = ID::fromUnknown($token->getUserIdentifier());
 
-    if ($attribute === FeedAccess::Add && $subject->resource !== null && !$viewer->owns($subject->resource)) {
+    if ($attribute === FeedAccess::Add && $subject->resource !== null && !$subject->resource->isOwnedBy($viewerId)) {
       return false;
     }
 
-    return $viewer->owns($collection);
+    return $collection !== null && $collection->isOwnedBy($viewerId);
   }
 }

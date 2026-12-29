@@ -88,6 +88,8 @@ final class BookmarkRepository extends AbstractRepository implements BookmarkRep
     $qb = $this->createQueryBuilder('b')
       ->join('b.user', 'u')
       ->leftJoin('b.resource', 'r')
+      ->leftJoin('r.user', 'o')
+      ->addSelect('r', 'o')
       ->where('u.uuid = :userId')
       ->setParameter('userId', $userId)
       ->setMaxResults($limit + 1);

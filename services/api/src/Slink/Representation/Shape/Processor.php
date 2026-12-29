@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 namespace Slink\Representation\Shape;
 
+use Slink\Feed\Domain\Feed;
 use Slink\Feed\Domain\Item as FeedItem;
 use Slink\Feed\Domain\Repository\ItemRepositoryInterface;
+use Slink\Feed\Domain\ValueObject\Audience;
 use Slink\Representation\Contract\ShapeInterface;
 use Slink\Representation\ShapeTag;
+use Slink\Resource\Domain\Service\VisibilityInterface;
 use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
 use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
 
@@ -20,6 +23,7 @@ final readonly class Processor {
     private iterable $shapes,
     private ItemRepositoryInterface $items,
     private NormalizerInterface $normalizer,
+    private VisibilityInterface $visibility,
   ) {
   }
 
@@ -27,27 +31,27 @@ final readonly class Processor {
    * @param array<string> $resourceIds
    * @return array<string, array<string, mixed>>
    */
-  public function resources(array $resourceIds, Options $options): array {
+  public function resources(array $resourceIds, Audience $audience, Options $options = new Options()): array {
     $resourceIds = array_values(array_unique($resourceIds));
 
-    if ($resourceIds === []) {
-      return [];
-    }
+    return $this->shapes($resourceIds, $this->visibility->among($resourceIds), $audience, $options);
+  }
 
-    $shapes = [];
+  /**
+   * @param array<string> $resourceIds
+   * @return array<string, array<string, mixed>>
+   */
+  public function published(array $resourceIds, Audience $audience, Options $options = new Options()): array {
+    $publicIds = $this->visibility->among(array_values(array_unique($resourceIds)));
 
-    foreach ($this->shapes as $shape) {
-      $shapes = [...$shapes, ...$shape->shapes($resourceIds, $options)];
-    }
-
-    return $shapes;
+    return $this->shapes($publicIds, $publicIds, $audience, $options);
   }
 
   /**
    * @param list<FeedItem> $items
    * @return list<array<string, mixed>>
    */
-  public function feed(array $items, Options $options): array {
+  public function feed(Feed $root, array $items, Audience $audience): array {
     $resourceIds = [];
     $groupIds = [];
 
@@ -61,8 +65,8 @@ final readonly class Processor {
       }
     }
 
-    $shapes = $this->resources($resourceIds, $options);
-    $groupCounts = $this->items->countByFeedIds($groupIds, $options->audience());
+    $shapes = $this->resources($resourceIds, $audience, new Options(collectionId: $root->scope()));
+    $groupCounts = $this->items->countByFeedIds($groupIds, $audience);
     $rows = [];
 
     foreach ($items as $item) {
@@ -96,6 +100,15 @@ final readonly class Processor {
   }
 
   /**
+   * @return array<string, mixed>|null
+   */
+  public function item(Feed $root, string $resourceId, Audience $audience): ?array {
+    $options = new Options(collectionId: $root->scope(), detailed: true);
+
+    return $this->resources([$resourceId], $audience, $options)[$resourceId] ?? null;
+  }
+
+  /**
    * @return array<string, mixed>
    */
   public function envelope(FeedItem $item): array {
@@ -104,5 +117,24 @@ final readonly class Processor {
       'position' => $item->getPosition()->value,
       'addedAt' => $this->normalizer->normalize($item->getAddedAt()),
     ];
+  }
+
+  /**
+   * @param list<string> $resourceIds
+   * @param list<string> $publicIds
+   * @return array<string, array<string, mixed>>
+   */
+  private function shapes(array $resourceIds, array $publicIds, Audience $audience, Options $options): array {
+    if ($resourceIds === []) {
+      return [];
+    }
+
+    $shapes = [];
+
+    foreach ($this->shapes as $shape) {
+      $shapes = [...$shapes, ...$shape->shapes($resourceIds, $publicIds, $audience, $options)];
+    }
+
+    return $shapes;
   }
 }

@@ -9,6 +9,7 @@ use PHPUnit\Framework\Attributes\Test;
 use Slink\Feed\Domain\Repository\ContentRepositoryInterface;
 use Slink\Feed\Domain\Repository\ItemRepositoryInterface;
 use Slink\Feed\Domain\ValueObject\Audience;
+use Slink\Shared\Domain\ValueObject\ID;
 use Tests\Integration\Http\DrivesContracts;
 use Tests\Integration\Http\DrivesFeeds;
 use Tests\Integration\Http\HttpTestCase;
@@ -89,7 +90,7 @@ final class FeedDeletedOwnerTest extends HttpTestCase {
     /** @var ItemRepositoryInterface $items */
     $items = static::getContainer()->get(ItemRepositoryInterface::class);
 
-    foreach ([null, new Audience(), new Audience($ownerId)] as $audience) {
+    foreach ([null, Audience::guest(opensPublic: false), Audience::member(ID::fromString($ownerId))] as $audience) {
       self::assertSame([], $contents->countByCollectionIds([$collection], $audience));
       self::assertSame([], $items->countByFeedIds([$groups[0]['id']], $audience));
     }

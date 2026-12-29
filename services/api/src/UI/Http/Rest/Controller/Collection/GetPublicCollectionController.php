@@ -5,12 +5,11 @@ declare(strict_types=1);
 namespace UI\Http\Rest\Controller\Collection;
 
 use Slink\Collection\Application\Query\GetCollection\GetCollectionQuery;
+use Slink\Feed\Domain\ValueObject\Audience;
 use Slink\Shared\Application\Query\QueryTrait;
-use Slink\User\Infrastructure\Auth\JwtUser;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Attribute\AsController;
 use Symfony\Component\Routing\Attribute\Route;
-use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use UI\Http\Rest\Response\ApiResponse;
 
 #[AsController]
@@ -20,10 +19,10 @@ final readonly class GetPublicCollectionController {
 
   public function __invoke(
     string $id,
-    #[CurrentUser] ?JwtUser $user = null,
+    Audience $audience,
   ): ApiResponse {
     $query = new GetCollectionQuery($id);
-    $collection = $this->ask($query->withContext(['userId' => $user?->getIdentifier()]));
+    $collection = $this->ask($query->withContext(['audience' => $audience]));
 
     if ($collection === null) {
       return ApiResponse::empty(Response::HTTP_NOT_FOUND);

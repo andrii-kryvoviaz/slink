@@ -11,7 +11,7 @@ use Slink\Feed\Domain\Policy\ExplorePolicy;
 use Slink\Feed\Domain\ValueObject\FeedAccessContext;
 use Slink\Resource\Domain\Enum\ResourceType;
 use Slink\Resource\Domain\Resource;
-use Slink\Shared\Application\Security\Viewer;
+use Slink\Shared\Domain\ValueObject\ID;
 use Slink\Shared\Infrastructure\Security\Voter\GuestAccessVoter;
 use Slink\User\Domain\Enum\UserRole;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
@@ -45,9 +45,9 @@ final class ExploreFeedVoter extends Voter {
       return $this->decisions->decide($token, [GuestAccessVoter::GUEST_VIEW_ALLOWED]);
     }
 
-    $viewer = Viewer::fromToken($token);
+    $viewerId = ID::fromUnknown($token->getUserIdentifier());
 
-    if ($viewer->isAnonymous() || $attribute === FeedAccess::Arrange) {
+    if ($viewerId === null || $attribute === FeedAccess::Arrange) {
       return false;
     }
 
@@ -56,15 +56,15 @@ final class ExploreFeedVoter extends Voter {
     }
 
     if ($attribute === FeedAccess::Add) {
-      return $viewer->owns($subject->resource);
+      return $subject->resource->isOwnedBy($viewerId);
     }
 
     return $this->decisions->decide($token, [UserRole::Admin->value])
-      || $this->withdrawable($viewer, $subject->resource);
+      || $this->withdrawable($viewerId, $subject->resource);
   }
 
-  private function withdrawable(Viewer $viewer, Resource $resource): bool {
-    if (!$viewer->owns($resource)) {
+  private function withdrawable(ID $viewerId, Resource $resource): bool {
+    if (!$resource->isOwnedBy($viewerId)) {
       return false;
     }
 

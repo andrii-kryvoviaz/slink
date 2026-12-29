@@ -7,6 +7,7 @@ namespace Tests\Integration\Http\Explore;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\TestWith;
+use Slink\Feed\Domain\ValueObject\Audience;
 use Slink\Representation\Shape\Options;
 use Slink\Representation\Shape\Processor;
 use Symfony\Bridge\Doctrine\Middleware\Debug\DebugDataHolder;
@@ -214,7 +215,7 @@ final class PublishedItemsTest extends AccessTestCase {
     $holder->reset();
 
     /** @var array<string, array{collection: array<string, mixed>}> $shapes */
-    $shapes = $processor->resources([$this->collection], $options);
+    $shapes = $processor->resources([$this->collection], Audience::guest(opensPublic: true), $options);
     /** @var array<int, array{sql: string}> $queries */
     $queries = $holder->getData()['read_model'] ?? [];
 

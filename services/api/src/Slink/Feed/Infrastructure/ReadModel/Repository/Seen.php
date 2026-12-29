@@ -57,10 +57,10 @@ trait Seen {
         'EXISTS (SELECT owned.uuid FROM %s owned WHERE owned.uuid = IDENTITY(i.root) AND IDENTITY(owned.user) = :viewerId)',
         ResourceView::class,
       );
-      $qb->setParameter('viewerId', $audience->viewerId);
+      $qb->setParameter('viewerId', $audience->viewerId->toString());
     }
 
-    if ($audience->explore) {
+    if ($audience->opensPublic) {
       $admitted[] = $this->listed('r');
     }
 

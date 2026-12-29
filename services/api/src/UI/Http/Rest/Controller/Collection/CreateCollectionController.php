@@ -6,6 +6,7 @@ namespace UI\Http\Rest\Controller\Collection;
 
 use Slink\Collection\Application\Command\CreateCollection\CreateCollectionCommand;
 use Slink\Collection\Application\Query\GetCollection\GetCollectionQuery;
+use Slink\Feed\Domain\ValueObject\Audience;
 use Slink\Shared\Application\Command\CommandTrait;
 use Slink\Shared\Application\Query\QueryTrait;
 use Slink\User\Infrastructure\Auth\JwtUser;
@@ -26,11 +27,12 @@ final readonly class CreateCollectionController {
   public function __invoke(
     #[CurrentUser] JwtUser $user,
     #[MapRequestPayload] CreateCollectionCommand $command,
+    Audience $audience,
   ): ApiResponse {
     $this->handleSync($command->withContext(['userId' => $user->getIdentifier()]));
 
     $query = new GetCollectionQuery($command->getId()->toString());
-    $collection = $this->ask($query->withContext(['userId' => $user->getIdentifier()]));
+    $collection = $this->ask($query->withContext(['audience' => $audience]));
 
     return ApiResponse::one($collection, ApiResponse::HTTP_CREATED);
   }

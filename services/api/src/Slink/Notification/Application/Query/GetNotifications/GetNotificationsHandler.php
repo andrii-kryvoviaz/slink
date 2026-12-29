@@ -16,7 +16,7 @@ use Slink\Share\Domain\ValueObject\Variant;
 use Slink\Shared\Application\Http\Collection;
 use Slink\Shared\Application\Http\Item;
 use Slink\Shared\Application\Query\QueryHandlerInterface;
-use Slink\Shared\Application\Security\Viewer;
+use Slink\Shared\Domain\ValueObject\ID;
 
 final readonly class GetNotificationsHandler implements QueryHandlerInterface {
   private const int PREVIEW_SIZE = 80;
@@ -89,7 +89,7 @@ final readonly class GetNotificationsHandler implements QueryHandlerInterface {
       return null;
     }
 
-    if (Viewer::fromIdentifier($userId)->owns($resource)) {
+    if ($resource->isOwnedBy(ID::fromUnknown($userId))) {
       return $this->shareUrlBuilder
         ->buildTargetPath($resource->getUuid(), $preview, new Variant(self::PREVIEW_SIZE, self::PREVIEW_SIZE, true, extension: 'webp'))
         ->toString();

@@ -16,7 +16,6 @@ use Slink\Resource\Domain\HasResource;
 use Slink\Resource\Domain\Resource;
 use Slink\Resource\Infrastructure\ReadModel\View\ResourceView;
 use Slink\Shared\Domain\Contract\CursorAwareInterface;
-use Slink\Shared\Domain\Contract\OwnerAwareInterface;
 use Slink\Shared\Domain\FileSystem\Storage\Key;
 use Slink\Shared\Domain\ValueObject\Date\DateTime;
 use Slink\Shared\Domain\ValueObject\ID;
@@ -27,7 +26,7 @@ use Slink\User\Infrastructure\ReadModel\View\UserView;
 
 #[ORM\Table(name: '`media`')]
 #[ORM\Entity(repositoryClass: MediaRepository::class)]
-class MediaView extends AbstractView implements CursorAwareInterface, OwnerAwareInterface, HasResource {
+class MediaView extends AbstractView implements CursorAwareInterface, HasResource {
   use VersionedView;
 
   #[ORM\Column(type: 'string', length: 32, nullable: true)]

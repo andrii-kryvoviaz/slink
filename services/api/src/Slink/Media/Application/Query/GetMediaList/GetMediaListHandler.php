@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Slink\Media\Application\Query\GetMediaList;
 
+use Slink\Feed\Domain\ValueObject\Audience;
 use Slink\Media\Domain\Filter\MediaListFilter;
 use Slink\Media\Domain\Repository\MediaRepositoryInterface;
 use Slink\Media\Infrastructure\ReadModel\View\MediaView;
@@ -12,6 +13,7 @@ use Slink\Representation\Shape\Processor;
 use Slink\Shared\Application\Http\Collection;
 use Slink\Shared\Application\Http\Item;
 use Slink\Shared\Application\Query\QueryHandlerInterface;
+use Slink\Shared\Domain\ValueObject\ID;
 use Slink\Shared\Infrastructure\Pagination\CursorPaginator;
 use Slink\Tag\Domain\Service\TagFilterServiceInterface;
 
@@ -61,7 +63,8 @@ final readonly class GetMediaListHandler implements QueryHandlerInterface {
     }
 
     $ids = array_map(static fn (MediaView $media): string => $media->getUuid(), $views);
-    $shapes = $this->processor->resources($ids, new Options(viewerUserId: $userId, withTags: $includeTags));
+    $audience = Audience::member(ID::fromString($userId));
+    $shapes = $this->processor->resources($ids, $audience, new Options(withTags: $includeTags));
     $items = [];
 
     foreach ($ids as $id) {

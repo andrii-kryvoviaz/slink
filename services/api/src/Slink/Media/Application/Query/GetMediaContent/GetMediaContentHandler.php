@@ -11,8 +11,8 @@ use Slink\Share\Domain\ValueObject\ShareAccessContext;
 use Slink\Shared\Application\Http\CachePolicy;
 use Slink\Shared\Application\Http\Item;
 use Slink\Shared\Application\Query\QueryHandlerInterface;
-use Slink\Shared\Application\Security\Viewer;
 use Slink\Shared\Domain\Exception\NotFoundException;
+use Slink\Shared\Domain\ValueObject\ID;
 use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 
 final readonly class GetMediaContentHandler implements QueryHandlerInterface {
@@ -35,7 +35,7 @@ final readonly class GetMediaContentHandler implements QueryHandlerInterface {
       throw new NotFoundException();
     }
 
-    $isOwner = Viewer::fromIdentifier($query->getUserId())->owns($media);
+    $isOwner = $media->isOwnedBy(ID::fromUnknown($query->getUserId()));
 
     return $this->loader->load($media, $variant, CachePolicy::forImageAccess($isOwner));
   }
