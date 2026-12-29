@@ -135,7 +135,7 @@ final class CollectionAccessContractTest extends HttpTestCase {
     $body = ['name' => 'renamed'];
 
     self::assertSame(401, $this->sendJson('PATCH', $this->collectionPath(), null, $body));
-    self::assertSame(400, $this->sendJson('PATCH', $this->collectionPath(), $this->nonOwnerToken, $body));
+    self::assertSame(403, $this->sendJson('PATCH', $this->collectionPath(), $this->nonOwnerToken, $body));
     self::assertSame('functional-collection', $this->ownerCollection()['collection']['name'] ?? null);
     self::assertSame(200, $this->sendJson('PATCH', $this->collectionPath(), $this->ownerToken, $body));
     self::assertSame('renamed', $this->ownerCollection()['collection']['name'] ?? null);
@@ -146,7 +146,7 @@ final class CollectionAccessContractTest extends HttpTestCase {
     $this->bootCollection();
 
     self::assertSame(401, $this->sendJson('DELETE', $this->collectionPath()));
-    self::assertSame(400, $this->sendJson('DELETE', $this->collectionPath(), $this->nonOwnerToken));
+    self::assertSame(403, $this->sendJson('DELETE', $this->collectionPath(), $this->nonOwnerToken));
     self::assertSame($this->collection, $this->ownerCollection()['id']);
   }
 

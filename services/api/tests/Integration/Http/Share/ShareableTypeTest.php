@@ -84,7 +84,7 @@ final class ShareableTypeTest extends AccessTestCase {
     self::assertSame(204, $this->unlockShare($shareId, self::SHARE_PASSWORD)[0]);
 
     $unpublish = \sprintf('/api/share/%s/unpublish', $shareId);
-    self::assertSame(400, $this->apiRequest('PUT', $unpublish, $this->nonOwnerToken));
+    self::assertSame(403, $this->apiRequest('PUT', $unpublish, $this->nonOwnerToken));
     self::assertSame(204, $this->apiRequest('PUT', $unpublish, $this->ownerToken));
   }
 

@@ -66,7 +66,7 @@ final class ShareAccessContractTest extends HttpTestCase {
     $path = \sprintf('/api/share/%s/%s', $this->share, $action);
 
     self::assertSame(401, $this->sendJson('PUT', $path, null, $body));
-    self::assertSame(400, $this->sendJson('PUT', $path, $this->nonOwnerToken, $body));
+    self::assertSame(403, $this->sendJson('PUT', $path, $this->nonOwnerToken, $body));
     self::assertSame(204, $this->sendJson('PUT', $path, $this->ownerToken, $body));
   }
 }

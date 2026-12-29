@@ -59,7 +59,7 @@ final class TagParentAccessTest extends HttpTestCase {
     $this->bootActors();
     $parent = $this->createTag($this->ownerToken, 'parent');
 
-    self::assertSame(400, $this->requestTag($this->nonOwnerToken, 'stray', $parent));
+    self::assertSame(403, $this->requestTag($this->nonOwnerToken, 'stray', $parent));
     self::assertSame($this->deniedTitle(), $this->errorTitle());
     self::assertSame(['#parent' => []], $this->tree($this->ownerToken));
   }
@@ -70,7 +70,7 @@ final class TagParentAccessTest extends HttpTestCase {
     $parent = $this->createTag($this->ownerToken, 'parent');
     $stray = $this->createTag($this->nonOwnerToken, 'stray');
 
-    self::assertSame(400, $this->moveTag($this->nonOwnerToken, $stray, $parent));
+    self::assertSame(403, $this->moveTag($this->nonOwnerToken, $stray, $parent));
     self::assertSame($this->deniedTitle(), $this->errorTitle());
     self::assertSame(['#parent' => []], $this->tree($this->ownerToken));
     self::assertSame(['#stray' => []], $this->tree($this->nonOwnerToken));

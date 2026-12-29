@@ -1,10 +1,6 @@
 import { error, redirect } from '@sveltejs/kit';
 
-import {
-  ForbiddenException,
-  NotFoundException,
-  ValidationException,
-} from '@slink/api/Exceptions';
+import { ForbiddenException, NotFoundException } from '@slink/api/Exceptions';
 
 import type { PageServerLoad } from './$types';
 
@@ -15,13 +11,7 @@ export const load: PageServerLoad = async ({ params, locals, parent }) => {
     parentData.globalSettings?.media?.enableLicensing ?? false;
 
   try {
-    const imageTags = await locals.api.tag
-      .getImageTags(params.id)
-      .catch((cause: unknown) => {
-        if (cause instanceof ValidationException)
-          throw new ForbiddenException();
-        throw cause;
-      });
+    const imageTags = await locals.api.tag.getImageTags(params.id);
 
     const [image, licenses] = await Promise.all([
       locals.api.image.getDetails(params.id),

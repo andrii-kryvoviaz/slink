@@ -144,7 +144,7 @@ final class CrossUserWriteTest extends HttpTestCase {
     $image = $this->uploadImage($this->ownerToken, false);
     $share = $this->createImageShare($this->ownerToken, $image);
 
-    self::assertSame(400, $this->apiRequest('PUT', \sprintf('/api/share/%s/publish', $share), $this->otherToken));
+    self::assertSame(403, $this->apiRequest('PUT', \sprintf('/api/share/%s/publish', $share), $this->otherToken));
 
     self::assertSame(200, $this->apiRequest('GET', '/api/shares', $this->ownerToken));
     self::assertSame([], $this->responsePayload()['data'] ?? null);

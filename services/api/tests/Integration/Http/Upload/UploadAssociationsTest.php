@@ -63,7 +63,7 @@ final class UploadAssociationsTest extends HttpTestCase {
 
     $status = $this->uploadImageWithFields($nonOwnerToken, ['collectionIds' => [$collectionId]]);
 
-    self::assertSame(400, $status, 'Upload into a foreign collection was not rejected: ' . (string) $this->client->getResponse()->getContent());
+    self::assertSame(403, $status, 'Upload into a foreign collection was not rejected: ' . (string) $this->client->getResponse()->getContent());
     self::assertSame($imagesBefore, $this->imageRowCount(), 'Rejected upload persisted an image row.');
     self::assertSame($filesBefore, $this->storedFileCount(), 'Rejected upload left a stored file.');
     self::assertSame([], $this->listCollectionItems($collectionId));

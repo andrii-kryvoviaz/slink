@@ -34,7 +34,7 @@ final class CollectionRouteTest extends HttpTestCase {
     $path = '/api/collections/' . $this->collection();
 
     self::assertSame(401, $this->call('PATCH', $path, 'guest', ['name' => 'renamed']), $this->content());
-    self::assertSame(400, $this->call('PATCH', $path, 'nonOwner', ['name' => 'renamed']), $this->content());
+    self::assertSame(403, $this->call('PATCH', $path, 'nonOwner', ['name' => 'renamed']), $this->content());
     self::assertSame(200, $this->call('PATCH', $path, 'owner', ['name' => 'renamed']), $this->content());
     self::assertSame(['renamed'], \array_column(\array_column($this->data('/api/collections'), 'collection'), 'name'));
   }
@@ -47,7 +47,7 @@ final class CollectionRouteTest extends HttpTestCase {
     $path = '/api/collections/' . $id;
 
     self::assertSame(401, $this->call('DELETE', $path, 'guest'), $this->content());
-    self::assertSame(400, $this->call('DELETE', $path, 'nonOwner'), $this->content());
+    self::assertSame(403, $this->call('DELETE', $path, 'nonOwner'), $this->content());
     self::assertSame([$id], \array_column($this->data('/api/collections'), 'id'));
 
     $this->succeed('DELETE', $path);

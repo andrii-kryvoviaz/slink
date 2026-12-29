@@ -59,7 +59,7 @@ final class TagAccessContractTest extends HttpTestCase {
     self::assertSame(self::TAG_KEYS, \array_keys($rows[0]));
     self::assertSame($this->tag, $rows[0]['id']);
     self::assertSame('#alpha', $rows[0]['path']);
-    self::assertSame(400, $this->sendJson('GET', \sprintf('/api/media/%s/tags', $this->image), $this->nonOwnerToken));
+    self::assertSame(403, $this->sendJson('GET', \sprintf('/api/media/%s/tags', $this->image), $this->nonOwnerToken));
     self::assertSame(401, $this->sendJson('GET', \sprintf('/api/media/%s/tags', $this->image)));
   }
 
@@ -68,11 +68,11 @@ final class TagAccessContractTest extends HttpTestCase {
     $this->bootTag();
 
     self::assertSame(401, $this->sendJson('POST', $this->imageTag()));
-    self::assertSame(400, $this->sendJson('POST', $this->imageTag(), $this->nonOwnerToken));
+    self::assertSame(403, $this->sendJson('POST', $this->imageTag(), $this->nonOwnerToken));
     self::assertSame([], $this->imageTags());
     self::assertSame(204, $this->sendJson('POST', $this->imageTag(), $this->ownerToken));
     self::assertSame(401, $this->sendJson('DELETE', $this->imageTag()));
-    self::assertSame(400, $this->sendJson('DELETE', $this->imageTag(), $this->nonOwnerToken));
+    self::assertSame(403, $this->sendJson('DELETE', $this->imageTag(), $this->nonOwnerToken));
     self::assertCount(1, $this->imageTags());
     self::assertSame(204, $this->sendJson('DELETE', $this->imageTag(), $this->ownerToken));
     self::assertSame([], $this->imageTags());
@@ -84,9 +84,9 @@ final class TagAccessContractTest extends HttpTestCase {
     $path = '/api/tags/' . $this->tag;
 
     self::assertSame(401, $this->sendJson('GET', $path));
-    self::assertSame(400, $this->sendJson('GET', $path, $this->nonOwnerToken));
+    self::assertSame(404, $this->sendJson('GET', $path, $this->nonOwnerToken));
     self::assertSame(401, $this->sendJson('DELETE', $path));
-    self::assertSame(400, $this->sendJson('DELETE', $path, $this->nonOwnerToken));
+    self::assertSame(403, $this->sendJson('DELETE', $path, $this->nonOwnerToken));
 
     $tag = $this->read($path, $this->ownerToken)['data'];
 
@@ -100,7 +100,7 @@ final class TagAccessContractTest extends HttpTestCase {
     $body = ['id' => $this->tag, 'newParentId' => null];
 
     self::assertSame(401, $this->sendJson('PATCH', '/api/tags/move', null, $body));
-    self::assertSame(400, $this->sendJson('PATCH', '/api/tags/move', $this->nonOwnerToken, $body));
+    self::assertSame(403, $this->sendJson('PATCH', '/api/tags/move', $this->nonOwnerToken, $body));
   }
 
   #[Test]

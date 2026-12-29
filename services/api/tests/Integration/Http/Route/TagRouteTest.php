@@ -28,7 +28,7 @@ final class TagRouteTest extends HttpTestCase {
   }
 
   #[Test]
-  #[TestWith(['nonOwner', 400])]
+  #[TestWith(['nonOwner', 403])]
   #[TestWith(['guest', 401])]
   public function othersNeitherReadNorChangeTheTags(string $actor, int $status): void {
     $this->bootActors();

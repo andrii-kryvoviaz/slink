@@ -75,7 +75,7 @@ final class TagCrudTest extends HttpTestCase {
     $this->bootActors();
     $tag = $this->createTag($this->ownerToken, 'travel');
 
-    self::assertSame(400, $this->deleteTag($this->nonOwnerToken, $tag));
+    self::assertSame(403, $this->deleteTag($this->nonOwnerToken, $tag));
     self::assertSame(['#travel'], $this->ownerPaths());
   }
 }

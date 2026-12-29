@@ -10,7 +10,6 @@ use Slink\Shared\Application\Query\QueryHandlerInterface;
 use Slink\Shared\Domain\Exception\NotFoundException;
 use Slink\Shared\Domain\ValueObject\ID;
 use Slink\Tag\Domain\Enum\TagAccess;
-use Slink\Tag\Domain\Exception\TagAccessDeniedException;
 use Slink\Tag\Domain\Repository\TagRepositoryInterface;
 use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 
@@ -29,7 +28,7 @@ final readonly class GetTagByIdHandler implements QueryHandlerInterface {
     $tag = $this->tagRepository->oneById(ID::fromString($query->getId()));
 
     if (!$this->access->isGranted(TagAccess::View, $tag)) {
-      throw new TagAccessDeniedException();
+      throw new NotFoundException();
     }
 
     return Item::fromEntity($tag);

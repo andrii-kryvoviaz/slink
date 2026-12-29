@@ -82,9 +82,9 @@ final class ResourceTagLinkTest extends HttpTestCase {
     self::assertSame(401, $this->sendJson('GET', $list));
     self::assertSame(401, $this->sendJson('POST', $this->imageTag($image, $tag)));
     self::assertSame(204, $this->sendJson('POST', $this->imageTag($image, $tag), $this->nonOwnerToken));
-    self::assertSame(400, $this->sendJson('POST', $this->imageTag($image, $foreign), $this->nonOwnerToken));
+    self::assertSame(403, $this->sendJson('POST', $this->imageTag($image, $foreign), $this->nonOwnerToken));
     self::assertSame([$tag], $this->linksOf($image));
-    self::assertSame(400, $this->sendJson('GET', $list, $this->nonOwnerToken));
+    self::assertSame(403, $this->sendJson('GET', $list, $this->nonOwnerToken));
     self::assertSame(401, $this->sendJson('DELETE', $this->imageTag($image, $tag)));
     self::assertSame(204, $this->sendJson('DELETE', $this->imageTag($image, $tag), $this->nonOwnerToken));
     self::assertSame([], $this->linksOf($image));
