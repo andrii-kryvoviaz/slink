@@ -31,7 +31,7 @@ final class ConcurrentImageTagTest extends ConcurrentRequestTestCase {
   public static function losingTagWrites(): iterable {
     yield 'tag' => ['tag'];
     yield 'untag' => ['untag'];
-    yield 'batch reassign' => ['reassign'];
+    yield 'batch change' => ['batch'];
   }
 
   private function tagPath(string $imageId, string $tagId): string {
@@ -42,8 +42,10 @@ final class ConcurrentImageTagTest extends ConcurrentRequestTestCase {
     return match ($write) {
       'tag' => $this->apiRequest('POST', $this->tagPath($imageId, $this->freeTagId), $this->ownerToken),
       'untag' => $this->apiRequest('DELETE', $this->tagPath($imageId, $this->attachedTagId), $this->ownerToken),
-      'reassign' => $this->sendJson('PUT', '/api/media/batch', $this->ownerToken, [
-        'assignments' => [$imageId => ['tagIds' => [$this->freeTagId]]],
+      'batch' => $this->sendJson('POST', '/api/media/batch/tags', $this->ownerToken, [
+        'ids' => [$imageId],
+        'remove' => [$this->attachedTagId],
+        'add' => [$this->freeTagId],
       ]),
       default => self::fail('Unknown write ' . $write),
     };

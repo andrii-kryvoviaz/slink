@@ -5,7 +5,8 @@ declare(strict_types=1);
 namespace Slink\Media\Application\Service\Upload\Stage;
 
 use Slink\Feed\Application\Service\Explore;
-use Slink\Feed\Application\Service\Membership;
+use Slink\Feed\Domain\Item;
+use Slink\Feed\Domain\Repository\ItemRepositoryInterface;
 use Slink\Media\Application\Service\MediaTagAssigner;
 use Slink\Media\Application\Service\Upload\UploadContext;
 use Slink\Media\Application\Service\Upload\UploadPhase;
@@ -13,6 +14,8 @@ use Slink\Media\Application\Service\Upload\UploadStageInterface;
 use Slink\Media\Domain\Media;
 use Slink\Media\Domain\Repository\MediaStoreRepositoryInterface;
 use Slink\Media\Domain\Specification\DuplicateSpecificationInterface;
+use Slink\Resource\Domain\Repository\ResourceRepositoryInterface;
+use Slink\Shared\Domain\Exception\NotFoundException;
 use Slink\Shared\Domain\FileSystem\Storage\StorageInterface;
 use Symfony\Component\DependencyInjection\Attribute\AsTaggedItem;
 use Throwable;
@@ -24,7 +27,8 @@ final readonly class CommitUploadStage implements UploadStageInterface {
     private MediaTagAssigner $tagAssigner,
     private StorageInterface $storage,
     private MediaStoreRepositoryInterface $mediaStore,
-    private Membership $membership,
+    private ResourceRepositoryInterface $resources,
+    private ItemRepositoryInterface $items,
     private Explore $explore,
   ) {
   }
@@ -66,12 +70,19 @@ final readonly class CommitUploadStage implements UploadStageInterface {
       $this->explore->add($context->id());
     }
 
-    if ($context->userId() !== null) {
-      foreach ($context->collections() as $collection) {
-        $this->membership->add($collection, [$context->id()->toString()]);
-      }
+    $this->list($context);
+    $this->mediaStore->flush();
+  }
+
+  private function list(UploadContext $context): void {
+    if ($context->collections() === []) {
+      return;
     }
 
-    $this->mediaStore->flush();
+    $resource = $this->resources->findById($context->id()->toString()) ?? throw new NotFoundException();
+
+    foreach ($context->collections() as $collection) {
+      $this->items->add(Item::in($collection, $resource));
+    }
   }
 }

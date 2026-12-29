@@ -15,10 +15,10 @@ final class BatchImagesTest extends HttpTestCase {
    * @param array<string, mixed> $body
    * @return array<string, mixed>
    */
-  private function batch(string $method, array $body): array {
+  private function batch(string $operation, array $body): array {
     $status = $this->apiRequest(
-      $method,
-      '/api/media/batch',
+      'POST',
+      '/api/media/batch/' . $operation,
       $this->ownerToken,
       ['CONTENT_TYPE' => 'application/json'],
       \json_encode($body, JSON_THROW_ON_ERROR),
@@ -59,13 +59,13 @@ final class BatchImagesTest extends HttpTestCase {
   }
 
   #[Test]
-  public function collectionOnlyReassignKeepsTags(): void {
+  public function aChangeOfCollectionsKeepsTags(): void {
     $this->ownerToken = $this->actor('owner');
     $tagId = $this->createTag($this->ownerToken, 'batch-tag');
     $imageId = $this->uploadTagged($tagId);
     $collectionId = $this->createCollection($this->ownerToken);
 
-    $result = $this->batch('PUT', ['assignments' => [$imageId => ['collectionIds' => [$collectionId]]]]);
+    $result = $this->batch('collections', ['ids' => [$imageId], 'add' => [$collectionId]]);
 
     self::assertSame([], $result['failed'] ?? null);
     self::assertSame([$imageId], $result['processed'] ?? null);
@@ -75,12 +75,12 @@ final class BatchImagesTest extends HttpTestCase {
 
   #[Test]
   #[Group('sc-1716')]
-  public function collectionReassignKeepsAPublicImageOnExplore(): void {
+  public function aChangeOfCollectionsKeepsAPublicImageOnExplore(): void {
     $this->ownerToken = $this->actor('owner');
     $imageId = $this->uploadImage($this->ownerToken, true);
     $collectionId = $this->createCollection($this->ownerToken);
 
-    $result = $this->batch('PUT', ['assignments' => [$imageId => ['collectionIds' => [$collectionId]]]]);
+    $result = $this->batch('collections', ['ids' => [$imageId], 'add' => [$collectionId]]);
 
     self::assertSame([], $result['failed'] ?? null);
     self::assertTrue($this->isPublic($imageId));

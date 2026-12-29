@@ -10,13 +10,39 @@ export type Selection<T> = {
 type Intent = 'original' | 'add' | 'remove';
 type Edit<T> = { kind: 'add'; item: T } | { kind: 'remove' };
 type Counts = { counts: ReadonlyMap<string, number>; total: number };
-type Changes<T> = { added: T[]; removed: string[] };
+export type Changes<T> = {
+  added: readonly T[];
+  removed: readonly string[];
+};
 
 const transitions = {
   checked: { original: 'remove', add: 'remove', remove: 'original' },
   partial: { original: 'add', add: 'remove', remove: 'original' },
   unchecked: { original: 'add', add: 'original', remove: 'original' },
 } as const satisfies Record<Status, Record<Intent, Intent>>;
+
+export function assignment<T extends { id: string }>(
+  current: readonly T[] | undefined,
+  { added, removed }: Changes<T>,
+): T[] {
+  const excluded = new Set(removed);
+  const items = (current ?? []).filter(({ id }) => !excluded.has(id));
+  const ids = new Set(items.map(({ id }) => id));
+  for (const item of added) {
+    if (ids.has(item.id)) continue;
+    ids.add(item.id);
+    items.push(item);
+  }
+  return items;
+}
+
+export function change<T extends { id: string }>(
+  item: T,
+  add: boolean,
+): Changes<T> {
+  if (add) return { added: [item], removed: [] };
+  return { added: [], removed: [item.id] };
+}
 
 export class Draft<T extends { id: string }> implements Selection<T> {
   private readonly edits = new SvelteMap<string, Edit<T>>();

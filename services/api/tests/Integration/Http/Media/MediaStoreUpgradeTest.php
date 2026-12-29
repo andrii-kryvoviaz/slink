@@ -98,8 +98,8 @@ final class MediaStoreUpgradeTest extends HttpTestCase {
 
   #[Test]
   public function batchDeleteRemovesAnImageFromThePreviousRelease(): void {
-    self::assertSame(200, $this->send('DELETE', '/api/media/batch', $this->ownerToken, [
-      'mediaIds' => [$this->imageId],
+    self::assertSame(200, $this->send('POST', '/api/media/batch/delete', $this->ownerToken, [
+      'ids' => [$this->imageId],
     ]));
 
     self::assertSame(0, $this->countRowsByColumn('media', 'uuid', $this->imageId));
@@ -113,9 +113,11 @@ final class MediaStoreUpgradeTest extends HttpTestCase {
   }
 
   #[Test]
-  public function batchReassignRetagsAnImageFromThePreviousRelease(): void {
-    self::assertSame(200, $this->send('PUT', '/api/media/batch', $this->ownerToken, [
-      'assignments' => [$this->imageId => ['tagIds' => [$this->freeTagId]]],
+  public function aBatchRetagsAnImageFromThePreviousRelease(): void {
+    self::assertSame(200, $this->send('POST', '/api/media/batch/tags', $this->ownerToken, [
+      'ids' => [$this->imageId],
+      'remove' => [$this->attachedTagId],
+      'add' => [$this->freeTagId],
     ]));
 
     self::assertSame(

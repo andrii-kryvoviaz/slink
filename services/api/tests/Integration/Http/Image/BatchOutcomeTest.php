@@ -54,16 +54,13 @@ final class BatchOutcomeTest extends HttpTestCase {
   }
 
   #[Test]
-  public function reassignReportsEachId(): void {
+  public function aChangeOfTagsReportsEachId(): void {
     $this->bootImages();
     $tag = $this->createTag($this->ownerToken, 'reassigned');
 
-    $status = $this->sendJson('PUT', '/api/media/batch', $this->ownerToken, [
-      'assignments' => [
-        $this->own => ['tagIds' => [$tag]],
-        $this->theirs => ['tagIds' => [$tag]],
-        self::UNKNOWN_ID => ['tagIds' => [$tag]],
-      ],
+    $status = $this->sendJson('POST', '/api/media/batch/tags', $this->ownerToken, [
+      'ids' => [$this->own, $this->theirs, self::UNKNOWN_ID],
+      'add' => [$tag],
     ]);
 
     self::assertSame(200, $status);
@@ -76,8 +73,8 @@ final class BatchOutcomeTest extends HttpTestCase {
   public function deleteReportsEachId(): void {
     $this->bootImages();
 
-    $status = $this->sendJson('DELETE', '/api/media/batch', $this->ownerToken, [
-      'mediaIds' => [$this->own, $this->theirs, self::UNKNOWN_ID],
+    $status = $this->sendJson('POST', '/api/media/batch/delete', $this->ownerToken, [
+      'ids' => [$this->own, $this->theirs, self::UNKNOWN_ID],
     ]);
 
     self::assertSame(200, $status);
@@ -87,9 +84,9 @@ final class BatchOutcomeTest extends HttpTestCase {
   }
 
   #[Test]
-  #[TestWith(['PUT', '/api/media/batch'])]
-  #[TestWith(['DELETE', '/api/media/batch'])]
-  public function guestIsRefused(string $method, string $path): void {
-    self::assertSame(401, $this->sendJson($method, $path, null, ['mediaIds' => [self::UNKNOWN_ID]]));
+  #[TestWith(['/api/media/batch/tags'])]
+  #[TestWith(['/api/media/batch/delete'])]
+  public function guestIsRefused(string $path): void {
+    self::assertSame(401, $this->sendJson('POST', $path, null, ['ids' => [self::UNKNOWN_ID]]));
   }
 }

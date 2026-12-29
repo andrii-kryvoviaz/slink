@@ -157,12 +157,26 @@ final class Media extends AbstractAggregateRoot implements Commentable, Bookmark
     $this->recordThat(new MediaWasTagged($this->aggregateRootId(), $tagId, $userId));
   }
 
-  public function reassignTags(TagSet $newTags, ID $userId): void {
-    if ($this->tags->equals($newTags)) {
+  /**
+   * @param list<ID> $removed
+   * @param list<ID> $added
+   */
+  public function changeTags(array $removed, array $added): void {
+    $tags = TagSet::create($this->tags->getTags());
+
+    foreach ($removed as $tagId) {
+      $tags->removeTag($tagId);
+    }
+
+    foreach ($added as $tagId) {
+      $tags->addTag($tagId);
+    }
+
+    if ($this->tags->equals($tags)) {
       return;
     }
 
-    $this->recordThat(new MediaTagsWereReassigned($this->aggregateRootId(), $newTags, $userId));
+    $this->recordThat(new MediaTagsWereReassigned($this->aggregateRootId(), $tags));
   }
 
   public function removeTag(ID $tagId, ID $userId): void {

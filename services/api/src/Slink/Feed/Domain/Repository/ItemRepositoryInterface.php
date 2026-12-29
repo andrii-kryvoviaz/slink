@@ -17,6 +17,12 @@ interface ItemRepositoryInterface {
 
   public function remove(Item $item): void;
 
+  /**
+   * @param list<Item> $removed
+   * @param list<Item> $added
+   */
+  public function replace(array $removed, array $added): void;
+
   public function withdraw(ID $resourceId): bool;
 
   public function shows(Feed $feed, string $resourceId, Audience $audience): bool;
@@ -28,6 +34,12 @@ interface ItemRepositoryInterface {
    * @return array<string, Item> Map of resourceId => Item
    */
   public function findByResources(string $rootId, array $resourceIds): array;
+
+  /**
+   * @param list<string> $resourceIds
+   * @return array<string, array<string, Item>> Map of resourceId => collectionId => Item
+   */
+  public function findInCollections(array $resourceIds): array;
 
   public function findById(string $rootId, string $itemId): ?Item;
 

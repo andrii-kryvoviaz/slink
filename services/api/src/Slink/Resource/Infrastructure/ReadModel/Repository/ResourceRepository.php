@@ -33,18 +33,20 @@ final class ResourceRepository extends AbstractRepository implements ResourceRep
     return $resource instanceof ResourceView ? $resource : null;
   }
 
-  public function preload(array $ids): void {
-    $ids = array_values(array_filter($ids, Uuid::isValid(...)));
-
+  public function findByIds(array $ids): array {
     if ($ids === []) {
-      return;
+      return [];
     }
 
-    $this->createQueryBuilder('resource')
+    $resources = $this->createQueryBuilder('resource', 'resource.uuid')
+      ->addSelect('user')
+      ->leftJoin('resource.user', 'user')
       ->where('resource.uuid IN (:ids)')
       ->setParameter('ids', $ids)
       ->getQuery()
       ->getResult();
+
+    return array_replace(array_intersect_key(array_flip($ids), $resources), $resources);
   }
 
   public function countView(ID $resourceId, ?ID $viewerId = null): void {

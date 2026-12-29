@@ -15,8 +15,6 @@ import { Images } from '@slink/lib/state/entity';
 import { Draft } from '@slink/lib/state/selection';
 import { messages } from '@slink/lib/utils/i18n/messages/toast.language';
 
-import { assignment } from './assignment';
-
 const timing = { minimum: 300 } as const;
 
 function countAssignments<T>(
@@ -85,7 +83,7 @@ export class Batch {
         }),
         (edits) =>
           this.reassign(
-            (item) => ({ tags: assignment(item.tags, edits) }),
+            (rows) => this.images.tags(rows, edits),
             'Failed to reassign tags. Please try again later.',
           ),
       ),
@@ -103,7 +101,7 @@ export class Batch {
             removed,
           };
           return this.reassign(
-            (item) => ({ collections: assignment(item.collections, edits) }),
+            (rows) => this.images.collections(rows, edits),
             'Failed to reassign collections. Please try again later.',
           );
         },
@@ -166,19 +164,13 @@ export class Batch {
   }
 
   private async reassign(
-    patch: Parameters<Images['reassign']>[1],
+    request: (rows: MediaItem[]) => Promise<BatchResult>,
     failure: string,
   ) {
-    const rows = this.selectedItems.map(({ id, tags, collections }) => ({
-      id,
-      tags,
-      collections,
-    }));
-    const completion = await this.run(
-      () => this.images.reassign(rows, patch),
-      failure,
-      { rethrow: true },
-    );
+    const rows = this.selectedItems;
+    const completion = await this.run(() => request(rows), failure, {
+      rethrow: true,
+    });
     if (!completion) return;
     const { result } = completion;
     this.notify(result);

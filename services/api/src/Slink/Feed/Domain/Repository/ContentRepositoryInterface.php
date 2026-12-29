@@ -20,12 +20,6 @@ interface ContentRepositoryInterface {
   public function countByCollectionIds(array $collectionIds, ?Audience $audience = null): array;
 
   /**
-   * @param string[] $imageIds
-   * @return array<string, string[]> Map of imageId => collectionIds[]
-   */
-  public function getCollectionIdsByImageIds(array $imageIds): array;
-
-  /**
    * @return list<string>
    */
   public function getCollectionIdsAddedBy(string $imageId, string $userId): array;

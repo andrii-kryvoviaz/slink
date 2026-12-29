@@ -53,10 +53,9 @@ test.describe('Concurrent item writes', () => {
       const singleImageId = await api.content.uploadImage();
 
       const [batch, single] = await Promise.all([
-        send(api.token, 'PUT', '/api/media/batch', {
-          assignments: {
-            [batchImageId]: { collectionIds: [collectionId] },
-          },
+        send(api.token, 'POST', '/api/media/batch/collections', {
+          ids: [batchImageId],
+          add: [collectionId],
         }),
         send(api.token, 'POST', `/api/feeds/${collectionId}/items`, {
           resourceIds: [singleImageId],

@@ -120,15 +120,16 @@ final class MediaRouteTest extends HttpTestCase {
   }
 
   #[Test]
-  public function aBatchReassignsMediaAndReportsEachId(): void {
+  public function aBatchTagsMediaAndReportsEachId(): void {
     $this->bootActors();
     $own = $this->image();
     $this->database();
     $theirs = $this->uploadImage($this->nonOwnerToken, false);
     $tag = $this->tagged('reassigned');
 
-    self::assertSame(200, $this->call('PUT', '/api/media/batch', 'owner', [
-      'assignments' => [$own => ['tagIds' => [$tag]], $theirs => ['tagIds' => [$tag]]],
+    self::assertSame(200, $this->call('POST', '/api/media/batch/tags', 'owner', [
+      'ids' => [$own, $theirs],
+      'add' => [$tag],
     ]), $this->content());
     self::assertSame(
       ['processed' => [$own], 'failed' => [['id' => $theirs, 'reason' => 'forbidden']]],
@@ -144,8 +145,8 @@ final class MediaRouteTest extends HttpTestCase {
     $this->database();
     $theirs = $this->uploadImage($this->nonOwnerToken, false);
 
-    self::assertSame(200, $this->call('DELETE', '/api/media/batch', 'owner', [
-      'mediaIds' => [$own, $theirs, self::UNKNOWN_ID],
+    self::assertSame(200, $this->call('POST', '/api/media/batch/delete', 'owner', [
+      'ids' => [$own, $theirs, self::UNKNOWN_ID],
     ]), $this->content());
     self::assertSame(
       [
@@ -162,10 +163,12 @@ final class MediaRouteTest extends HttpTestCase {
   }
 
   #[Test]
-  #[TestWith(['PUT'])]
-  #[TestWith(['DELETE'])]
-  public function aGuestRunsNoBatch(string $method): void {
-    self::assertSame(401, $this->sendJson($method, '/api/media/batch', null, ['mediaIds' => [self::UNKNOWN_ID]]));
+  #[TestWith(['tags'])]
+  #[TestWith(['collections'])]
+  #[TestWith(['visibility'])]
+  #[TestWith(['delete'])]
+  public function aGuestRunsNoBatch(string $operation): void {
+    self::assertSame(401, $this->sendJson('POST', '/api/media/batch/' . $operation, null, ['ids' => [self::UNKNOWN_ID], 'isPublic' => true]));
   }
 
   #[Test]

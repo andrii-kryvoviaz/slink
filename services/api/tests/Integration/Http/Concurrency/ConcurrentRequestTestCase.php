@@ -11,6 +11,7 @@ use Symfony\Component\Messenger\MessageBusInterface;
 use Tests\Integration\Http\Double\FlushInterleaver;
 use Tests\Integration\Http\Double\LoadInterleaver;
 use Tests\Integration\Http\Double\ViewCountInterleavingCommandBus;
+use Tests\Integration\Http\Double\WriteInterleaver;
 use Tests\Integration\Http\HttpTestCase;
 use Tests\Integration\Http\Image\DrivesFeedDelivery;
 use Tests\Integration\Http\Store\BootsIndependentKernels;
@@ -37,6 +38,7 @@ abstract class ConcurrentRequestTestCase extends HttpTestCase {
   }
 
   protected function tearDown(): void {
+    WriteInterleaver::before(null);
     $this->shutDownIndependentKernels();
 
     parent::tearDown();
@@ -45,6 +47,7 @@ abstract class ConcurrentRequestTestCase extends HttpTestCase {
   protected function assertPostConditions(): void {
     self::assertTrue($this->flushInterleaver?->hasRun() ?? true, 'The request never reached its flush.');
     self::assertTrue($this->loadInterleaver?->hasRun() ?? true, 'The request never loaded the awaited rows.');
+    self::assertTrue(WriteInterleaver::hasRun(), 'The request never reached its direct write.');
     self::assertFalse($this->viewCountBus->hasPendingWrite(), 'The request never reached its view count.');
   }
 
@@ -71,6 +74,10 @@ abstract class ConcurrentRequestTestCase extends HttpTestCase {
   protected function beforeTheNextFlush(\Closure $write): void {
     $this->flushInterleaver = new FlushInterleaver($this->recordingFailure($write));
     $this->entityManager()->getEventManager()->addEventListener([Events::preFlush], $this->flushInterleaver);
+  }
+
+  protected function beforeTheNextDirectWrite(\Closure $write): void {
+    WriteInterleaver::before($this->recordingFailure($write));
   }
 
   /**

@@ -2,7 +2,7 @@ import type { Download } from '@playwright/test';
 
 import { expect, test } from '../fixtures/auth.fixture';
 import { unique } from '../helpers/accounts';
-import { changes } from '../helpers/explore';
+import { answer } from '../helpers/batch';
 import { provisionUser } from '../helpers/provisioning';
 import { HistoryPage } from '../pages/HistoryPage';
 
@@ -97,9 +97,7 @@ test('a selection survives paging and batch visibility applies to all of it', as
   await expect(selected).toBeVisible();
 
   const shown = await historyPage.visibleTableImageIds();
-  const updated = page.waitForResponse((response) =>
-    changes(response.request(), 'POST'),
-  );
+  const updated = answer(page, 'visibility');
   await historyPage.setVisibility('public');
   expect((await updated).ok()).toBe(true);
 

@@ -198,9 +198,9 @@ export class Uploader {
   private async assign(collection: Collection, ids: string[], batch: Batch) {
     if (!ids.length) return;
     try {
-      const result = await this.images.reassign(
+      const result = await this.images.collections(
         ids.map((id) => ({ id })),
-        () => ({ collections: [collection] }),
+        { added: [collection], removed: [] },
       );
       if (this.batch === batch && result.failed.length)
         toast.error(messages.collection.failedToAddImages);

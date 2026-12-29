@@ -8,7 +8,6 @@ use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\MockObject\Exception;
 use PHPUnit\Framework\TestCase;
-use Slink\Feed\Application\Service\Membership;
 use Slink\Feed\Domain\Feed;
 use Slink\Feed\Domain\Item;
 use Slink\Feed\Domain\Repository\ItemRepositoryInterface;
@@ -34,7 +33,6 @@ use Slink\Shared\Domain\FileSystem\Storage\StorageInterface;
 use Slink\Shared\Domain\FileSystem\Storage\StoreInterface;
 use Slink\Shared\Domain\ValueObject\ID;
 use Symfony\Component\HttpFoundation\File\File;
-use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 use Tests\Support\ExploreSeams;
 use Tests\Support\MemoryProvider;
 use Tests\Unit\Slink\Media\Application\Service\Upload\UploadContextFactoryTrait;
@@ -75,20 +73,13 @@ class CommitUploadStageTest extends TestCase {
   /**
    * @throws Exception
    */
-  private function membership(?ItemRepositoryInterface $items = null): Membership {
+  private function resources(): ResourceRepositoryInterface {
     $resources = $this->createStub(ResourceRepositoryInterface::class);
     $resources->method('findById')->willReturnCallback(
       static fn (string $id): ResourceView => new ResourceView($id, ResourceType::Image, null, 0, DateTime::now()),
     );
 
-    $access = $this->createStub(AuthorizationCheckerInterface::class);
-    $access->method('isGranted')->willReturn(true);
-
-    return new Membership(
-      $items ?? $this->createStub(ItemRepositoryInterface::class),
-      $resources,
-      $access,
-    );
+    return $resources;
   }
 
   /**
@@ -120,7 +111,7 @@ class CommitUploadStageTest extends TestCase {
       $calls[] = $item->getRoot()->getType()->value;
     });
 
-    $stage = new CommitUploadStage($this->createStub(DuplicateSpecificationInterface::class), $tagAssigner, $storage, $mediaStore, $this->membership($items), $this->explore($items));
+    $stage = new CommitUploadStage($this->createStub(DuplicateSpecificationInterface::class), $tagAssigner, $storage, $mediaStore, $this->resources(), $items, $this->explore($items));
 
     $stage->process($this->describedContext());
 
@@ -148,7 +139,8 @@ class CommitUploadStageTest extends TestCase {
       $this->createStub(MediaTagAssigner::class),
       $this->createStub(StorageInterface::class),
       $this->createStub(MediaStoreRepositoryInterface::class),
-      $this->membership($items),
+      $this->resources(),
+      $items,
       $this->explore(),
     );
 
@@ -184,7 +176,7 @@ class CommitUploadStageTest extends TestCase {
     $items = $this->createMock(ItemRepositoryInterface::class);
     $items->expects($this->never())->method('add');
 
-    $stage = new CommitUploadStage($this->createStub(DuplicateSpecificationInterface::class), $tagAssigner, $storage, $mediaStore, $this->membership($items), $this->explore($items));
+    $stage = new CommitUploadStage($this->createStub(DuplicateSpecificationInterface::class), $tagAssigner, $storage, $mediaStore, $this->resources(), $items, $this->explore($items));
 
     $this->expectException(UnauthorizedTagAccessException::class);
 
@@ -212,7 +204,8 @@ class CommitUploadStageTest extends TestCase {
       $this->createStub(MediaTagAssigner::class),
       $storage,
       $mediaStore,
-      $this->membership($items),
+      $this->resources(),
+      $items,
       $this->explore($items),
     );
 
@@ -239,7 +232,8 @@ class CommitUploadStageTest extends TestCase {
       $this->createStub(MediaTagAssigner::class),
       $this->storage($images),
       $mediaStore,
-      $this->membership(),
+      $this->resources(),
+      $this->createStub(ItemRepositoryInterface::class),
       $this->explore(),
     );
 
@@ -273,7 +267,7 @@ class CommitUploadStageTest extends TestCase {
     $items = $this->createMock(ItemRepositoryInterface::class);
     $items->expects($this->never())->method('add');
 
-    $stage = new CommitUploadStage($duplicateSpec, $tagAssigner, $storage, $mediaStore, $this->membership($items), $this->explore($items));
+    $stage = new CommitUploadStage($duplicateSpec, $tagAssigner, $storage, $mediaStore, $this->resources(), $items, $this->explore($items));
 
     $this->expectException(DuplicateImageException::class);
 
@@ -301,7 +295,8 @@ class CommitUploadStageTest extends TestCase {
       $this->createStub(MediaTagAssigner::class),
       $this->createStub(StorageInterface::class),
       $mediaStore,
-      $this->membership(),
+      $this->resources(),
+      $this->createStub(ItemRepositoryInterface::class),
       $this->explore(),
     );
 

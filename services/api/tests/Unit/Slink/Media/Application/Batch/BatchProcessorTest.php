@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Tests\Unit\Slink\Media\Application\Command\BatchReassignMedia;
+namespace Tests\Unit\Slink\Media\Application\Batch;
 
 use Doctrine\DBAL\Driver\AbstractException;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
@@ -13,18 +13,22 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\MockObject\Exception;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
-use Slink\Media\Application\Command\BatchReassignMedia\BatchReassignMediaCommand;
-use Slink\Media\Application\Command\BatchReassignMedia\BatchReassignMediaHandler;
-use Slink\Media\Application\Command\BatchReassignMedia\Operation\BatchReassignOperationInterface;
+use Slink\Media\Application\Batch\BatchCommandInterface;
+use Slink\Media\Application\Batch\BatchOperationInterface;
+use Slink\Media\Application\Batch\BatchProcessor;
+use Slink\Media\Application\Batch\RefusedException;
+use Slink\Media\Application\Command\BatchDeleteMedia\BatchDeleteMediaCommand;
 use Slink\Media\Domain\Media;
 use Slink\Media\Domain\Repository\MediaStoreRepositoryInterface;
 use Slink\Resource\Domain\Enum\ResourceAccess;
 use Slink\Resource\Domain\Enum\ResourceType;
 use Slink\Shared\Domain\DataStructures\HashMap;
+use Slink\Shared\Domain\Exception\NotFoundException;
 use Slink\Shared\Domain\ValueObject\ID;
+use Slink\Shared\Infrastructure\Persistence\Doctrine\UnitOfWork;
 use Tests\Support\AccessSeams;
 
-final class BatchReassignMediaHandlerTest extends TestCase {
+final class BatchProcessorTest extends TestCase {
   use AccessSeams;
 
   private const USER_ID = '123e4567-e89b-12d3-a456-426614174000';
@@ -32,26 +36,37 @@ final class BatchReassignMediaHandlerTest extends TestCase {
   private const IMAGE_ID_2 = '22222222-2222-2222-2222-222222222222';
   private const IMAGE_ID_3 = '44444444-4444-4444-4444-444444444444';
   private const UNKNOWN_ID = '55555555-5555-5555-5555-555555555555';
-  private const TAG_ID_1 = '33333333-3333-3333-3333-333333333333';
 
-  /**
-   * @param iterable<BatchReassignOperationInterface> $operations
-   */
-  private function handler(
+  private function batch(
     MediaStoreRepositoryInterface $imageRepository,
-    EntityManagerInterface $entityManager,
-    ManagerRegistry $managerRegistry,
-    iterable $operations,
+    ?EntityManagerInterface $entityManager = null,
+    ?ManagerRegistry $managerRegistry = null,
     ?LoggerInterface $logger = null,
-  ): BatchReassignMediaHandler {
-    return new BatchReassignMediaHandler(
+  ): BatchProcessor {
+    return new BatchProcessor(
       $imageRepository,
-      $entityManager,
-      $managerRegistry,
-      $operations,
       $this->accessOf(self::USER_ID, ResourceAccess::Edit),
+      new UnitOfWork(
+        $entityManager ?? $this->createStub(EntityManagerInterface::class),
+        $managerRegistry ?? $this->createStub(ManagerRegistry::class),
+      ),
       $logger ?? $this->createStub(LoggerInterface::class),
     );
+  }
+
+  /**
+   * @param (\Closure(array<string, Media>): void)|null $apply
+   * @return BatchOperationInterface<BatchCommandInterface>
+   */
+  private function operation(?\Closure $apply = null): BatchOperationInterface {
+    $operation = $this->createStub(BatchOperationInterface::class);
+    $operation->method('access')->willReturn(ResourceAccess::Edit);
+
+    if ($apply !== null) {
+      $operation->method('apply')->willReturnCallback($apply);
+    }
+
+    return $operation;
   }
 
   /**
@@ -67,10 +82,7 @@ final class BatchReassignMediaHandlerTest extends TestCase {
    */
   #[Test]
   public function itAppliesOperationsToMultipleImages(): void {
-    $command = new BatchReassignMediaCommand([
-      self::IMAGE_ID_1 => ['tagIds' => [self::TAG_ID_1]],
-      self::IMAGE_ID_2 => ['tagIds' => [self::TAG_ID_1]],
-    ]);
+    $command = new BatchDeleteMediaCommand([self::IMAGE_ID_1, self::IMAGE_ID_2]);
 
     $image1 = $this->createStub(Media::class);
     $image1->method('resource')->willReturn(self::resourceFor(ResourceType::Image, ID::fromString(self::USER_ID)));
@@ -82,15 +94,14 @@ final class BatchReassignMediaHandlerTest extends TestCase {
     $imageRepository->method('getByIds')->willReturnCallback(self::found([self::IMAGE_ID_1 => $image1, self::IMAGE_ID_2 => $image2]));
     $imageRepository->expects($this->exactly(2))->method('store');
 
-    $operation = $this->createMock(BatchReassignOperationInterface::class);
+    $operation = $this->createMock(BatchOperationInterface::class);
+    $operation->method('access')->willReturn(ResourceAccess::Edit);
     $operation->expects($this->once())->method('apply')->with(
-      $command,
       [self::IMAGE_ID_1 => $image1, self::IMAGE_ID_2 => $image2],
-      ID::fromString(self::USER_ID),
+      $command,
     );
 
-    $handler = $this->handler($imageRepository, $this->createStub(EntityManagerInterface::class), $this->createStub(ManagerRegistry::class), [$operation]);
-    $result = $handler($command, self::USER_ID)->toArray();
+    $result = $this->batch($imageRepository)->process($command, $operation)->toArray();
 
     $this->assertSame([self::IMAGE_ID_1, self::IMAGE_ID_2], $result['processed']);
     $this->assertEmpty($result['failed']);
@@ -101,9 +112,7 @@ final class BatchReassignMediaHandlerTest extends TestCase {
    */
   #[Test]
   public function itHandlesAccessDenied(): void {
-    $command = new BatchReassignMediaCommand([
-      self::IMAGE_ID_1 => ['tagIds' => [self::TAG_ID_1]],
-    ]);
+    $command = new BatchDeleteMediaCommand([self::IMAGE_ID_1]);
 
     $image = $this->createStub(Media::class);
     $image->method('resource')->willReturn(self::resourceFor(ResourceType::Image, ID::generate()));
@@ -111,8 +120,7 @@ final class BatchReassignMediaHandlerTest extends TestCase {
     $imageRepository = $this->createStub(MediaStoreRepositoryInterface::class);
     $imageRepository->method('getByIds')->willReturnCallback(self::found([self::IMAGE_ID_1 => $image]));
 
-    $handler = $this->handler($imageRepository, $this->createStub(EntityManagerInterface::class), $this->createStub(ManagerRegistry::class), []);
-    $result = $handler($command, self::USER_ID)->toArray();
+    $result = $this->batch($imageRepository)->process($command, $this->operation())->toArray();
 
     $this->assertEmpty($result['processed']);
     $this->assertCount(1, $result['failed']);
@@ -125,10 +133,7 @@ final class BatchReassignMediaHandlerTest extends TestCase {
    */
   #[Test]
   public function itHandlesMixedResults(): void {
-    $command = new BatchReassignMediaCommand([
-      self::IMAGE_ID_1 => ['tagIds' => [self::TAG_ID_1]],
-      self::IMAGE_ID_2 => ['tagIds' => [self::TAG_ID_1]],
-    ]);
+    $command = new BatchDeleteMediaCommand([self::IMAGE_ID_1, self::IMAGE_ID_2]);
 
     $image1 = $this->createStub(Media::class);
     $image1->method('resource')->willReturn(self::resourceFor(ResourceType::Image, ID::fromString(self::USER_ID)));
@@ -140,8 +145,7 @@ final class BatchReassignMediaHandlerTest extends TestCase {
     $imageRepository->method('getByIds')->willReturnCallback(self::found([self::IMAGE_ID_1 => $image1, self::IMAGE_ID_2 => $image2]));
     $imageRepository->expects($this->once())->method('store')->with($image1);
 
-    $handler = $this->handler($imageRepository, $this->createStub(EntityManagerInterface::class), $this->createStub(ManagerRegistry::class), []);
-    $result = $handler($command, self::USER_ID)->toArray();
+    $result = $this->batch($imageRepository)->process($command, $this->operation())->toArray();
 
     $this->assertSame([self::IMAGE_ID_1], $result['processed']);
     $this->assertCount(1, $result['failed']);
@@ -153,9 +157,7 @@ final class BatchReassignMediaHandlerTest extends TestCase {
    */
   #[Test]
   public function itRecordsFailureWhenOperationThrowsException(): void {
-    $command = new BatchReassignMediaCommand([
-      self::IMAGE_ID_1 => ['tagIds' => [self::TAG_ID_1]],
-    ]);
+    $command = new BatchDeleteMediaCommand([self::IMAGE_ID_1]);
 
     $image = $this->createStub(Media::class);
     $image->method('resource')->willReturn(self::resourceFor(ResourceType::Image, ID::fromString(self::USER_ID)));
@@ -163,9 +165,8 @@ final class BatchReassignMediaHandlerTest extends TestCase {
     $imageRepository = $this->createStub(MediaStoreRepositoryInterface::class);
     $imageRepository->method('getByIds')->willReturnCallback(self::found([self::IMAGE_ID_1 => $image]));
 
-    $operation = $this->createStub(BatchReassignOperationInterface::class);
     $error = new \RuntimeException('Operation failed');
-    $operation->method('apply')->willThrowException($error);
+    $operation = $this->operation(static fn () => throw $error);
 
     $logger = $this->createMock(LoggerInterface::class);
     $logger->expects($this->once())->method('error')->with(
@@ -173,8 +174,7 @@ final class BatchReassignMediaHandlerTest extends TestCase {
       ['id' => self::IMAGE_ID_1, 'exception' => $error],
     );
 
-    $handler = $this->handler($imageRepository, $this->createStub(EntityManagerInterface::class), $this->createStub(ManagerRegistry::class), [$operation], $logger);
-    $result = $handler($command, self::USER_ID)->toArray();
+    $result = $this->batch($imageRepository, logger: $logger)->process($command, $operation)->toArray();
 
     $this->assertEmpty($result['processed']);
     $this->assertCount(1, $result['failed']);
@@ -186,11 +186,8 @@ final class BatchReassignMediaHandlerTest extends TestCase {
    * @throws Exception
    */
   #[Test]
-  public function itFlushesImageByImageAfterAFailedBatchAndListsOnlyTheImagesThatCommitted(): void {
-    $command = new BatchReassignMediaCommand([
-      self::IMAGE_ID_1 => ['tagIds' => [self::TAG_ID_1]],
-      self::IMAGE_ID_2 => ['tagIds' => [self::TAG_ID_1]],
-    ]);
+  public function itCommitsImageByImageAfterAFailedBatchAndListsOnlyTheImagesThatCommitted(): void {
+    $command = new BatchDeleteMediaCommand([self::IMAGE_ID_1, self::IMAGE_ID_2]);
 
     $image = $this->createStub(Media::class);
     $image->method('resource')->willReturn(self::resourceFor(ResourceType::Image, ID::fromString(self::USER_ID)));
@@ -199,18 +196,16 @@ final class BatchReassignMediaHandlerTest extends TestCase {
     $imageRepository->method('getByIds')->willReturnCallback(self::found([self::IMAGE_ID_1 => $image, self::IMAGE_ID_2 => $image]));
 
     $entityManager = $this->createMock(EntityManagerInterface::class);
-    $entityManager->method('isOpen')->willReturn(true);
-    $entityManager->expects($this->exactly(3))->method('flush')->willReturnOnConsecutiveCalls(
-      $this->throwException(new \RuntimeException('Flush failed')),
-      $this->throwException(new \RuntimeException('Flush failed')),
+    $entityManager->expects($this->exactly(3))->method('wrapInTransaction')->willReturnOnConsecutiveCalls(
+      $this->throwException(new \RuntimeException('Commit failed')),
+      $this->throwException(new \RuntimeException('Commit failed')),
       null,
     );
 
     $managerRegistry = $this->createMock(ManagerRegistry::class);
-    $managerRegistry->expects($this->never())->method('resetManager');
+    $managerRegistry->expects($this->exactly(2))->method('resetManager');
 
-    $handler = $this->handler($imageRepository, $entityManager, $managerRegistry, []);
-    $result = $handler($command, self::USER_ID)->toArray();
+    $result = $this->batch($imageRepository, $entityManager, $managerRegistry)->process($command, $this->operation())->toArray();
 
     $this->assertSame([self::IMAGE_ID_2], $result['processed']);
     $this->assertSame([self::IMAGE_ID_1], array_column($result['failed'], 'id'));
@@ -221,45 +216,8 @@ final class BatchReassignMediaHandlerTest extends TestCase {
    * @throws Exception
    */
   #[Test]
-  public function itResetsAClosedEntityManagerSoTheRemainingImagesProceed(): void {
-    $command = new BatchReassignMediaCommand([
-      self::IMAGE_ID_1 => ['tagIds' => [self::TAG_ID_1]],
-      self::IMAGE_ID_2 => ['tagIds' => [self::TAG_ID_1]],
-    ]);
-
-    $image = $this->createStub(Media::class);
-    $image->method('resource')->willReturn(self::resourceFor(ResourceType::Image, ID::fromString(self::USER_ID)));
-
-    $imageRepository = $this->createStub(MediaStoreRepositoryInterface::class);
-    $imageRepository->method('getByIds')->willReturnCallback(self::found([self::IMAGE_ID_1 => $image, self::IMAGE_ID_2 => $image]));
-
-    $entityManager = $this->createMock(EntityManagerInterface::class);
-    $entityManager->method('isOpen')->willReturn(false);
-    $entityManager->expects($this->exactly(3))->method('flush')->willReturnOnConsecutiveCalls(
-      $this->throwException(new \RuntimeException('Flush failed')),
-      $this->throwException(new \RuntimeException('Flush failed')),
-      null,
-    );
-
-    $managerRegistry = $this->createMock(ManagerRegistry::class);
-    $managerRegistry->expects($this->exactly(2))->method('resetManager');
-
-    $handler = $this->handler($imageRepository, $entityManager, $managerRegistry, []);
-    $result = $handler($command, self::USER_ID)->toArray();
-
-    $this->assertSame([self::IMAGE_ID_2], $result['processed']);
-    $this->assertSame([self::IMAGE_ID_1], array_column($result['failed'], 'id'));
-  }
-
-  /**
-   * @throws Exception
-   */
-  #[Test]
-  public function itFlushesAWholeBatchOnce(): void {
-    $command = new BatchReassignMediaCommand([
-      self::IMAGE_ID_1 => ['tagIds' => [self::TAG_ID_1]],
-      self::IMAGE_ID_2 => ['tagIds' => [self::TAG_ID_1]],
-    ]);
+  public function itCommitsAWholeBatchOnce(): void {
+    $command = new BatchDeleteMediaCommand([self::IMAGE_ID_1, self::IMAGE_ID_2]);
 
     $image = $this->createStub(Media::class);
     $image->method('resource')->willReturn(self::resourceFor(ResourceType::Image, ID::fromString(self::USER_ID)));
@@ -268,13 +226,11 @@ final class BatchReassignMediaHandlerTest extends TestCase {
     $imageRepository->expects($this->once())->method('getByIds')->willReturnCallback(self::found([self::IMAGE_ID_1 => $image, self::IMAGE_ID_2 => $image]));
 
     $entityManager = $this->createMock(EntityManagerInterface::class);
-    $entityManager->expects($this->once())->method('flush');
-
-    $handler = $this->handler($imageRepository, $entityManager, $this->createStub(ManagerRegistry::class), []);
+    $entityManager->expects($this->once())->method('wrapInTransaction');
 
     $this->assertSame(
       ['processed' => [self::IMAGE_ID_1, self::IMAGE_ID_2], 'failed' => []],
-      $handler($command, self::USER_ID)->toArray(),
+      $this->batch($imageRepository, $entityManager)->process($command, $this->operation())->toArray(),
     );
   }
 
@@ -283,12 +239,7 @@ final class BatchReassignMediaHandlerTest extends TestCase {
    */
   #[Test]
   public function itKeepsTheOrderOfTheRequestAfterAFailedBatch(): void {
-    $command = new BatchReassignMediaCommand([
-      self::IMAGE_ID_2 => [],
-      self::UNKNOWN_ID => [],
-      self::IMAGE_ID_1 => [],
-      self::IMAGE_ID_3 => [],
-    ]);
+    $command = new BatchDeleteMediaCommand([self::IMAGE_ID_2, self::UNKNOWN_ID, self::IMAGE_ID_1, self::IMAGE_ID_3]);
 
     $own = $this->createStub(Media::class);
     $own->method('resource')->willReturn(self::resourceFor(ResourceType::Image, ID::fromString(self::USER_ID)));
@@ -310,8 +261,6 @@ final class BatchReassignMediaHandlerTest extends TestCase {
       }
     });
 
-    $handler = $this->handler($imageRepository, $this->createStub(EntityManagerInterface::class), $this->createStub(ManagerRegistry::class), []);
-
     $this->assertSame([
       'processed' => [self::IMAGE_ID_3],
       'failed' => [
@@ -319,7 +268,7 @@ final class BatchReassignMediaHandlerTest extends TestCase {
         ['id' => self::UNKNOWN_ID, 'reason' => 'not_found'],
         ['id' => self::IMAGE_ID_1, 'reason' => 'forbidden'],
       ],
-    ], $handler($command, self::USER_ID)->toArray());
+    ], $this->batch($imageRepository)->process($command, $this->operation())->toArray());
   }
 
   /**
@@ -327,10 +276,7 @@ final class BatchReassignMediaHandlerTest extends TestCase {
    */
   #[Test]
   public function itLetsAnOptimisticLockConflictEndTheBatch(): void {
-    $command = new BatchReassignMediaCommand([
-      self::IMAGE_ID_1 => ['tagIds' => [self::TAG_ID_1]],
-      self::IMAGE_ID_2 => ['tagIds' => [self::TAG_ID_1]],
-    ]);
+    $command = new BatchDeleteMediaCommand([self::IMAGE_ID_1, self::IMAGE_ID_2]);
 
     $image = $this->createStub(Media::class);
     $image->method('resource')->willReturn(self::resourceFor(ResourceType::Image, ID::fromString(self::USER_ID)));
@@ -339,13 +285,11 @@ final class BatchReassignMediaHandlerTest extends TestCase {
     $imageRepository->method('getByIds')->willReturnCallback(self::found([self::IMAGE_ID_1 => $image, self::IMAGE_ID_2 => $image]));
 
     $entityManager = $this->createMock(EntityManagerInterface::class);
-    $entityManager->expects($this->once())->method('flush')->willThrowException(new OptimisticLockException('Conflict', null));
-
-    $handler = $this->handler($imageRepository, $entityManager, $this->createStub(ManagerRegistry::class), []);
+    $entityManager->expects($this->once())->method('wrapInTransaction')->willThrowException(new OptimisticLockException('Conflict', null));
 
     $this->expectException(OptimisticLockException::class);
 
-    $handler($command, self::USER_ID);
+    $this->batch($imageRepository, $entityManager)->process($command, $this->operation());
   }
 
   /**
@@ -353,10 +297,7 @@ final class BatchReassignMediaHandlerTest extends TestCase {
    */
   #[Test]
   public function itLetsAUniqueConflictEndTheBatchSoTheBusCanRerunIt(): void {
-    $command = new BatchReassignMediaCommand([
-      self::IMAGE_ID_1 => ['tagIds' => [self::TAG_ID_1]],
-      self::IMAGE_ID_2 => ['tagIds' => [self::TAG_ID_1]],
-    ]);
+    $command = new BatchDeleteMediaCommand([self::IMAGE_ID_1, self::IMAGE_ID_2]);
 
     $image = $this->createStub(Media::class);
     $image->method('resource')->willReturn(self::resourceFor(ResourceType::Image, ID::fromString(self::USER_ID)));
@@ -367,15 +308,59 @@ final class BatchReassignMediaHandlerTest extends TestCase {
     $conflict = new UniqueConstraintViolationException(new class('duplicate key') extends AbstractException {}, null);
 
     $entityManager = $this->createMock(EntityManagerInterface::class);
-    $entityManager->expects($this->once())->method('flush')->willThrowException($conflict);
+    $entityManager->expects($this->once())->method('wrapInTransaction')->willThrowException($conflict);
 
     $managerRegistry = $this->createMock(ManagerRegistry::class);
     $managerRegistry->expects($this->never())->method('resetManager');
 
-    $handler = $this->handler($imageRepository, $entityManager, $managerRegistry, []);
-
     $this->expectExceptionObject($conflict);
 
-    $handler($command, self::USER_ID);
+    $this->batch($imageRepository, $entityManager, $managerRegistry)->process($command, $this->operation());
+  }
+
+  /**
+   * @throws Exception
+   */
+  #[Test]
+  public function itEndsTheBatchWithTheCauseOfARefusalWithoutTryingImageByImage(): void {
+    $image = $this->createStub(Media::class);
+    $image->method('resource')->willReturn(self::resourceFor(ResourceType::Image, ID::fromString(self::USER_ID)));
+
+    $imageRepository = $this->createMock(MediaStoreRepositoryInterface::class);
+    $imageRepository->expects($this->once())->method('getByIds')->willReturnCallback(self::found([self::IMAGE_ID_1 => $image, self::IMAGE_ID_2 => $image]));
+    $imageRepository->expects($this->never())->method('store');
+
+    $logger = $this->createMock(LoggerInterface::class);
+    $logger->expects($this->never())->method('error');
+
+    $cause = new NotFoundException();
+
+    $this->expectExceptionObject($cause);
+
+    $this->batch($imageRepository, logger: $logger)->process(
+      new BatchDeleteMediaCommand([self::IMAGE_ID_1, self::IMAGE_ID_2]),
+      $this->operation(static fn () => throw new RefusedException($cause)),
+    );
+  }
+
+  /**
+   * @throws Exception
+   */
+  #[Test]
+  public function itTakesARepeatedIdOnce(): void {
+    $image = $this->createStub(Media::class);
+    $image->method('resource')->willReturn(self::resourceFor(ResourceType::Image, ID::fromString(self::USER_ID)));
+
+    $imageRepository = $this->createMock(MediaStoreRepositoryInterface::class);
+    $imageRepository->method('getByIds')->willReturnCallback(self::found([self::IMAGE_ID_1 => $image]));
+    $imageRepository->expects($this->once())->method('store')->with($image);
+
+    $this->assertSame(
+      ['processed' => [self::IMAGE_ID_1], 'failed' => []],
+      $this->batch($imageRepository)->process(
+        new BatchDeleteMediaCommand([self::IMAGE_ID_1, self::IMAGE_ID_1]),
+        $this->operation(),
+      )->toArray(),
+    );
   }
 }

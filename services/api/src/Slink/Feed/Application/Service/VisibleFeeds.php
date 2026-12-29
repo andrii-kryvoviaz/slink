@@ -27,7 +27,7 @@ final readonly class VisibleFeeds {
   public function oneById(string $id): Feed {
     $feed = $this->feeds->oneById($id);
 
-    if ($this->access->isGranted(FeedAccess::View, new FeedAccessContext($feed->rootFeed()))) {
+    if ($this->access->isGranted(FeedAccess::View, FeedAccessContext::of($feed))) {
       return $feed;
     }
 

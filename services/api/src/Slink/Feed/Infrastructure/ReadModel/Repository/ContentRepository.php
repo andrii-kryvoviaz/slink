@@ -49,29 +49,6 @@ final class ContentRepository extends AbstractRepository implements ContentRepos
     return $this->countBy($this->createQueryBuilder('i')->where('i.resource IS NOT NULL'), 'root', $collectionIds, $audience);
   }
 
-  public function getCollectionIdsByImageIds(array $imageIds): array {
-    if (empty($imageIds)) {
-      return [];
-    }
-
-    $results = $this->createQueryBuilder('i')
-      ->select('IDENTITY(i.resource) AS imageId, IDENTITY(i.root) AS collectionId')
-      ->join('i.root', 'root')
-      ->where('IDENTITY(i.resource) IN (:imageIds)')
-      ->andWhere('root.type = :rootType')
-      ->setParameter('imageIds', $imageIds)
-      ->setParameter('rootType', FeedType::Collection)
-      ->getQuery()
-      ->getResult();
-
-    $map = [];
-    foreach ($results as $row) {
-      $map[(string) $row['imageId']][] = (string) $row['collectionId'];
-    }
-
-    return $map;
-  }
-
   public function getCollectionIdsAddedBy(string $imageId, string $userId): array {
     $collectionIds = $this->createQueryBuilder('i')
       ->select('IDENTITY(i.root)')
@@ -157,12 +134,40 @@ final class ContentRepository extends AbstractRepository implements ContentRepos
       ->where('root.uuid = :collectionId')
       ->andWhere('r.user = cr.user')
       ->setParameter('collectionId', $collectionId)
-      ->orderBy('i.position', 'ASC');
+      ->orderBy('i.position', 'ASC')
+      ->addOrderBy('i.uuid', 'ASC');
 
     $this->excludeDeletedOwners($qb);
 
     foreach ($qb->getQuery()->toIterable() as $row) {
       yield $row;
     }
+  }
+
+  /**
+   * @param string[] $imageIds
+   * @return array<string, string[]>
+   */
+  private function getCollectionIdsByImageIds(array $imageIds): array {
+    if (empty($imageIds)) {
+      return [];
+    }
+
+    $results = $this->createQueryBuilder('i')
+      ->select('IDENTITY(i.resource) AS imageId, IDENTITY(i.root) AS collectionId')
+      ->join('i.root', 'root')
+      ->where('IDENTITY(i.resource) IN (:imageIds)')
+      ->andWhere('root.type = :rootType')
+      ->setParameter('imageIds', $imageIds)
+      ->setParameter('rootType', FeedType::Collection)
+      ->getQuery()
+      ->getResult();
+
+    $map = [];
+    foreach ($results as $row) {
+      $map[(string) $row['imageId']][] = (string) $row['collectionId'];
+    }
+
+    return $map;
   }
 }

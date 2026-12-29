@@ -17,7 +17,7 @@ interface FeedRepositoryInterface {
 
   /**
    * @param list<string> $ids
-   * @return list<Feed>
+   * @return array<string, Feed> Map of feedId => Feed
    */
   public function collections(array $ids): array;
 

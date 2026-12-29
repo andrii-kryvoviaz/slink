@@ -40,11 +40,11 @@ final readonly class AuthorizeCollectionsStage implements UploadStageInterface {
     }
 
     foreach ($collections as $collection) {
-      if (!$this->access->isGranted(FeedAccess::Add, new FeedAccessContext($collection))) {
+      if (!$this->access->isGranted(FeedAccess::Add, FeedAccessContext::of($collection))) {
         throw new CollectionAccessDeniedException();
       }
     }
 
-    return $context->withCollections($collections);
+    return $context->withCollections(\array_values($collections));
   }
 }

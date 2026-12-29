@@ -43,10 +43,10 @@ final class CollectionFeedVoter extends Voter {
       return false;
     }
 
-    $collection = $this->resources->findById($root->getUuid());
+    $collection = $subject->collection ?? $this->resources->findById($root->getUuid())?->toResource();
 
     if ($attribute === FeedAccess::View && $collection !== null) {
-      return $this->decisions->decide($token, [ResourceAccess::View], $collection->toResource());
+      return $this->decisions->decide($token, [ResourceAccess::View], $collection);
     }
 
     $viewer = Viewer::fromToken($token);

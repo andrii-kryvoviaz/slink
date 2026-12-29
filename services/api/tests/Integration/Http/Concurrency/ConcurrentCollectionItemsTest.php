@@ -13,6 +13,7 @@ use PHPUnit\Framework\Attributes\TestWith;
 final class ConcurrentCollectionItemsTest extends ConcurrentRequestTestCase {
   private const array SUCCESS = [200, 201, 204];
   private const array PRESENT = ['batchRemove', 'reorder'];
+  private const array DIRECT = ['batchAdd', 'batchRemove'];
 
   private string $ownerToken = '';
 
@@ -83,26 +84,28 @@ final class ConcurrentCollectionItemsTest extends ConcurrentRequestTestCase {
   }
 
   /**
-   * @param list<string> $collectionIds
-   * @return array{assignments: array<string, array{collectionIds: list<string>}>}
+   * @param array{add?: list<string>, remove?: list<string>} $change
    */
-  private function reassignBody(string $imageId, array $collectionIds): array {
-    return ['assignments' => [$imageId => ['collectionIds' => $collectionIds]]];
+  private function batch(string $imageId, array $change): int {
+    return $this->sendJson('POST', '/api/media/batch/collections', $this->ownerToken, ['ids' => [$imageId], ...$change]);
   }
 
   /**
-   * @param list<string> $collectionIds
-   */
-  private function reassign(string $imageId, array $collectionIds): int {
-    return $this->sendJson('PUT', '/api/media/batch', $this->ownerToken, $this->reassignBody($imageId, $collectionIds));
-  }
-
-  /**
-   * @param list<string> $collectionIds
+   * @param array{add?: list<string>, remove?: list<string>} $change
    * @return array{status: int, body: string}
    */
-  private function reassignFromAnotherKernel(string $imageId, array $collectionIds): array {
-    return $this->requestFromAnotherKernel('PUT', '/api/media/batch', $this->ownerToken, $this->reassignBody($imageId, $collectionIds));
+  private function batchFromAnotherKernel(string $imageId, array $change): array {
+    return $this->requestFromAnotherKernel('POST', '/api/media/batch/collections', $this->ownerToken, ['ids' => [$imageId], ...$change]);
+  }
+
+  private function beforeTheWriteOf(string $write, \Closure $overlap): void {
+    if (\in_array($write, self::DIRECT, true)) {
+      $this->beforeTheNextDirectWrite($overlap);
+
+      return;
+    }
+
+    $this->beforeTheNextFlush($overlap);
   }
 
   /**
@@ -193,8 +196,8 @@ final class ConcurrentCollectionItemsTest extends ConcurrentRequestTestCase {
   private function performFromAnotherKernel(string $write, string $collectionId, string $imageId, string $anchorId, array $feedItemIds): array {
     return match ($write) {
       'add' => $this->addFromAnotherKernel($collectionId, $imageId),
-      'batchAdd' => $this->reassignFromAnotherKernel($imageId, [$collectionId]),
-      'batchRemove' => $this->reassignFromAnotherKernel($imageId, []),
+      'batchAdd' => $this->batchFromAnotherKernel($imageId, ['add' => [$collectionId]]),
+      'batchRemove' => $this->batchFromAnotherKernel($imageId, ['remove' => [$collectionId]]),
       'reorder' => $this->moveFromAnotherKernel($collectionId, $feedItemIds[$imageId], ['before' => $feedItemIds[$anchorId]]),
       default => self::fail('Unknown write ' . $write),
     };
@@ -206,8 +209,8 @@ final class ConcurrentCollectionItemsTest extends ConcurrentRequestTestCase {
   private function perform(string $write, string $collectionId, string $imageId, string $anchorId, array $feedItemIds): int {
     return match ($write) {
       'add' => $this->add($collectionId, $imageId),
-      'batchAdd' => $this->reassign($imageId, [$collectionId]),
-      'batchRemove' => $this->reassign($imageId, []),
+      'batchAdd' => $this->batch($imageId, ['add' => [$collectionId]]),
+      'batchRemove' => $this->batch($imageId, ['remove' => [$collectionId]]),
       'reorder' => $this->move($collectionId, $feedItemIds[$imageId], ['before' => $feedItemIds[$anchorId]]),
       default => self::fail('Unknown write ' . $write),
     };
@@ -308,7 +311,7 @@ final class ConcurrentCollectionItemsTest extends ConcurrentRequestTestCase {
     $feedItemIds = $this->feedItemIds($collectionId);
     $overlapping = null;
 
-    $this->beforeTheNextFlush(function () use (&$overlapping, $overlap, $collectionId, $theirs, $second, $feedItemIds): void {
+    $this->beforeTheWriteOf($write, function () use (&$overlapping, $overlap, $collectionId, $theirs, $second, $feedItemIds): void {
       $overlapping = $this->performFromAnotherKernel($overlap, $collectionId, $theirs, $second, $feedItemIds);
     });
 
@@ -358,12 +361,12 @@ final class ConcurrentCollectionItemsTest extends ConcurrentRequestTestCase {
     [$imageId] = $this->uploadImages(1);
     $overlapping = null;
 
-    $this->beforeTheNextFlush(function () use (&$overlapping, $overlap, $imageId, $collectionId): void {
+    $this->beforeTheWriteOf($write, function () use (&$overlapping, $overlap, $imageId, $collectionId): void {
       $overlapping = $this->performFromAnotherKernel($overlap, $collectionId, $imageId, $imageId, []);
     });
 
     if ($write === 'batchAdd') {
-      $status = $this->reassign($imageId, [$collectionId, $otherCollectionId]);
+      $status = $this->batch($imageId, ['add' => [$collectionId, $otherCollectionId]]);
     } else {
       $status = $this->add($collectionId, $imageId);
     }
@@ -387,35 +390,30 @@ final class ConcurrentCollectionItemsTest extends ConcurrentRequestTestCase {
   }
 
   #[Test]
-  public function aBatchRerunAfterARacingAddKeepsTheEntriesItCommittedBeforeTheRace(): void {
+  public function aBatchRerunAfterARacingAddOfOneImageKeepsEveryImage(): void {
     $collectionId = $this->createCollection($this->ownerToken);
     $otherCollectionId = $this->createCollection($this->ownerToken);
-    [$committed, $raced] = $this->uploadImages(2);
+    [$other, $raced] = $this->uploadImages(2);
     $overlapping = null;
 
-    $this->beforeTheNextFlush(function () use (&$overlapping, $collectionId, $raced): void {
-      $this->beforeTheNextFlush(function () use (&$overlapping, $collectionId, $raced): void {
-        $overlapping = $this->addFromAnotherKernel($collectionId, $raced);
-      });
+    $this->beforeTheNextDirectWrite(function () use (&$overlapping, $collectionId, $raced): void {
+      $overlapping = $this->addFromAnotherKernel($collectionId, $raced);
     });
 
-    $collectionIds = [$collectionId, $otherCollectionId];
-    $status = $this->sendJson('PUT', '/api/media/batch', $this->ownerToken, [
-      'assignments' => [
-        $committed => ['collectionIds' => $collectionIds],
-        $raced => ['collectionIds' => $collectionIds],
-      ],
+    $status = $this->sendJson('POST', '/api/media/batch/collections', $this->ownerToken, [
+      'ids' => [$other, $raced],
+      'add' => [$collectionId, $otherCollectionId],
     ]);
     $body = (string) $this->client->getResponse()->getContent();
 
     self::assertContains($overlapping['status'] ?? null, self::SUCCESS, $overlapping['body'] ?? '');
     self::assertContains($status, self::SUCCESS, $body);
     self::assertSame([], $this->batchResult($body)['failed'], $body);
-    self::assertSame([$committed, $raced], $this->batchResult($body)['processed'], $body);
+    self::assertSame([$other, $raced], $this->batchResult($body)['processed'], $body);
     self::assertSame(2, $this->countRowsByColumn('item', 'root_id', $collectionId));
     self::assertSame(2, $this->countRowsByColumn('item', 'root_id', $otherCollectionId));
-    $this->assertListsExactly([$committed, $raced], $collectionId);
-    $this->assertListsExactly([$committed, $raced], $otherCollectionId);
+    $this->assertListsExactly([$other, $raced], $collectionId);
+    $this->assertListsExactly([$other, $raced], $otherCollectionId);
   }
 
   #[Test]

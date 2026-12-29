@@ -12,7 +12,6 @@ use Slink\Feed\Domain\Repository\ItemRepositoryInterface;
 use Slink\Feed\Domain\ValueObject\Name;
 use Slink\Shared\Application\Command\CommandHandlerInterface;
 use Slink\Shared\Domain\Exception\InvalidArgumentException;
-use Slink\Shared\Domain\ValueObject\Date\DateTime;
 use Slink\Shared\Domain\ValueObject\ID;
 use Slink\User\Domain\Repository\UserRepositoryInterface;
 
@@ -35,12 +34,10 @@ final readonly class CreateGroupHandler implements CommandHandlerInterface {
     $this->assertComplete(count($members), $itemIds);
 
     $this->feeds->add($group);
-    $this->items->add(Item::ofGroup(
-      ID::ordered()->toString(),
+    $this->items->add(Item::group(
       $group,
-      $this->users->one(ID::fromString($userId)),
       $members[0]->getPosition(),
-      DateTime::now(),
+      $this->users->one(ID::fromString($userId)),
     ));
 
     $this->arrangement->write($collection, function () use ($feed, $group, $itemIds): void {

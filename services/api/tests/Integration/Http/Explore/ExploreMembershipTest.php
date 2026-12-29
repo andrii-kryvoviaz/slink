@@ -139,7 +139,7 @@ final class ExploreMembershipTest extends AccessTestCase {
   #[Test]
   #[TestWith(['DELETE', '/api/media/%s', false])]
   #[TestWith(['DELETE', '/api/admin/media/%s', true])]
-  #[TestWith(['DELETE', '/api/media/batch', false])]
+  #[TestWith(['POST', '/api/media/batch/delete', false])]
   public function deletingAPublishedImageRemovesItsExploreItem(string $method, string $path, bool $asAdmin): void {
     $kept = $this->uploadImage($this->ownerToken, true);
     $deleted = $this->uploadImage($this->ownerToken, true);
@@ -151,7 +151,7 @@ final class ExploreMembershipTest extends AccessTestCase {
     }
 
     $this->forgetLoadedRows();
-    self::assertContains($this->sendJson($method, \sprintf($path, $deleted), $token, ['mediaIds' => [$deleted]]), [200, 204]);
+    self::assertContains($this->sendJson($method, \sprintf($path, $deleted), $token, ['ids' => [$deleted]]), [200, 204]);
 
     self::assertSame([$kept], $this->explored());
     self::assertSame([$kept], $this->exploreList());

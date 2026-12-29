@@ -11,6 +11,5 @@ final readonly class MediaTagsWereReassigned {
   public function __construct(
     public ID $mediaId,
     public TagSet $tags,
-    public ID $userId,
   ) {}
 }

@@ -4,12 +4,18 @@ declare(strict_types=1);
 
 namespace Slink\Feed\Infrastructure\ReadModel\Repository;
 
+use Doctrine\ORM\Query;
+use Doctrine\DBAL\Types\Types;
+use Doctrine\DBAL\Connection;
 use DateTimeImmutable;
 use DateTimeZone;
 use Doctrine\ORM\QueryBuilder;
+use Doctrine\Persistence\ManagerRegistry;
+use Psr\EventDispatcher\EventDispatcherInterface;
 use Slink\Collection\Infrastructure\ReadModel\View\CollectionView;
 use Slink\Feed\Domain\Enum\FeedType;
 use Slink\Feed\Domain\Enum\Side;
+use Slink\Feed\Domain\Event\CollectionsWereChanged;
 use Slink\Feed\Domain\Feed;
 use Slink\Feed\Domain\Item;
 use Slink\Feed\Domain\Repository\ItemRepositoryInterface;
@@ -17,13 +23,22 @@ use Slink\Feed\Domain\ValueObject\Audience;
 use Slink\Feed\Domain\ValueObject\FeedItemFilter;
 use Slink\Feed\Domain\ValueObject\ItemCursor;
 use Slink\Media\Infrastructure\ReadModel\View\MediaView;
+use Slink\Resource\Infrastructure\ReadModel\View\ResourceView;
 use Slink\Shared\Domain\ValueObject\ID;
 use Slink\Shared\Infrastructure\Persistence\ReadModel\AbstractRepository;
 use Slink\Shared\Infrastructure\Search\Search;
+use Slink\User\Infrastructure\ReadModel\View\UserView;
 
 final class ItemRepository extends AbstractRepository implements ItemRepositoryInterface {
   use Seen;
   use Search;
+
+  public function __construct(
+    ManagerRegistry $registry,
+    private readonly EventDispatcherInterface $events,
+  ) {
+    parent::__construct($registry);
+  }
 
   static protected function entityClass(): string {
     return Item::class;
@@ -35,6 +50,65 @@ final class ItemRepository extends AbstractRepository implements ItemRepositoryI
 
   public function remove(Item $item): void {
     $this->getEntityManager()->remove($item);
+  }
+
+  public function replace(array $removed, array $added): void {
+    $this->getEntityManager()->getConnection()->transactional(function (Connection $connection) use ($removed, $added): void {
+      $connection->executeStatement(
+        'DELETE FROM item WHERE uuid IN (SELECT value FROM json_each(?))',
+        [array_map(static fn (Item $item): string => $item->getUuid(), $removed)],
+        [Types::JSON],
+      );
+      $this->insert($connection, $added);
+      $this->events->dispatch(new CollectionsWereChanged(array_values(array_unique(array_map(
+        static fn (Item $item): string => $item->getRoot()->getUuid(),
+        [...$removed, ...$added],
+      )))));
+    });
+  }
+
+  /**
+   * @param list<Item> $items
+   */
+  private function insert(Connection $connection, array $items): void {
+    $metadata = $this->getClassMetadata();
+    $columns = [
+      ...$metadata->getColumnNames(),
+      ...array_map($metadata->getSingleAssociationJoinColumnName(...), $metadata->getAssociationNames()),
+    ];
+
+    $connection->executeStatement(
+      sprintf(
+        'INSERT INTO item (%s) SELECT %s FROM json_each(?)',
+        implode(', ', $columns),
+        implode(', ', array_map(static fn (string $column): string => "value ->> '{$column}'", $columns)),
+      ),
+      [array_map(fn (Item $item): array => $this->row($connection, $item), $items)],
+      [Types::JSON],
+    );
+  }
+
+  /**
+   * @return array<string, mixed>
+   */
+  private function row(Connection $connection, Item $item): array {
+    $metadata = $this->getClassMetadata();
+    $row = [];
+
+    foreach ($metadata->getFieldNames() as $field) {
+      $row[$metadata->getColumnName($field)] = $connection->convertToDatabaseValue(
+        $metadata->getFieldValue($item, $field),
+        (string) $metadata->getTypeOfField($field),
+      );
+    }
+
+    foreach ($metadata->getAssociationNames() as $association) {
+      /** @var Feed|ResourceView|UserView|null $related */
+      $related = $metadata->getFieldValue($item, $association);
+      $row[$metadata->getSingleAssociationJoinColumnName($association)] = $related?->getUuid();
+    }
+
+    return $row;
   }
 
   public function withdraw(ID $resourceId): bool {
@@ -87,6 +161,30 @@ final class ItemRepository extends AbstractRepository implements ItemRepositoryI
       ->getResult();
 
     return array_combine(array_map(static fn (Item $item): string => $item->getResourceId(), $items), $items);
+  }
+
+  public function findInCollections(array $resourceIds): array {
+    if ($resourceIds === []) {
+      return [];
+    }
+
+    $items = $this->createQueryBuilder('i')
+      ->addSelect('root')
+      ->join('i.root', 'root')
+      ->where('IDENTITY(i.resource) IN (:resourceIds)')
+      ->andWhere('root.type = :type')
+      ->setParameter('resourceIds', $resourceIds)
+      ->setParameter('type', FeedType::Collection)
+      ->getQuery()
+      ->setHint(Query::HINT_READ_ONLY, true)
+      ->getResult();
+    $map = [];
+
+    foreach ($items as $item) {
+      $map[$item->getResourceId()][$item->getRoot()->getUuid()] = $item;
+    }
+
+    return $map;
   }
 
   public function findById(string $rootId, string $itemId): ?Item {

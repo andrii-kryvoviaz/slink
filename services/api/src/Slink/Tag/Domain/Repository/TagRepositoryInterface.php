@@ -100,6 +100,12 @@ interface TagRepositoryInterface extends ServiceEntityRepositoryInterface {
   public function findByImageId(ID $imageId): array;
 
   /**
+   * @param list<string> $ids
+   * @return list<TagView>
+   */
+  public function findByIds(array $ids): array;
+
+  /**
    * @param array<string> $tagIds
    * @param ID $userId
    * @return TagView[]

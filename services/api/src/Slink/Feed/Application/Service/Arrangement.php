@@ -29,13 +29,11 @@ final readonly class Arrangement {
    * @throws NotFoundException
    */
   public function open(Feed $feed): CollectionView {
-    $root = $feed->rootFeed();
-
-    if (!$this->access->isGranted(FeedAccess::Arrange, new FeedAccessContext($root))) {
+    if (!$this->access->isGranted(FeedAccess::Arrange, FeedAccessContext::of($feed))) {
       throw new FeedAccessDeniedException();
     }
 
-    return $this->collections->oneById($root->getUuid());
+    return $this->collections->oneById($feed->rootFeed()->getUuid());
   }
 
   /**

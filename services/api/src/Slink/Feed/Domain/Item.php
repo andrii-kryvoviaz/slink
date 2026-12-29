@@ -13,6 +13,7 @@ use Slink\Resource\Domain\Enum\ResourceType;
 use Slink\Resource\Infrastructure\ReadModel\View\ResourceView;
 use Slink\Shared\Domain\Exception\InvalidArgumentException;
 use Slink\Shared\Domain\ValueObject\Date\DateTime;
+use Slink\Shared\Domain\ValueObject\ID;
 use Slink\User\Infrastructure\ReadModel\View\UserView;
 
 #[ORM\Table(name: '`item`')]
@@ -58,29 +59,26 @@ class Item {
   /**
    * @throws InvalidArgumentException
    */
-  public static function ofResource(
-    string $uuid,
-    Feed $feed,
-    ResourceView $resource,
-    ?UserView $addedBy,
-    Position $position,
-    DateTime $addedAt,
-  ): self {
+  public static function in(Feed $feed, ResourceView $resource): self {
     $feed->ensureAccepts($resource->getType());
+    $addedAt = DateTime::now();
 
-    return new self($uuid, $feed, $feed->rootFeed(), $resource, null, $position->value, $addedBy, $addedAt);
+    return new self(
+      ID::ordered()->toString(),
+      $feed,
+      $feed->rootFeed(),
+      $resource,
+      null,
+      Position::at($addedAt)->value,
+      $resource->getUser(),
+      $addedAt,
+    );
   }
 
-  public static function ofGroup(
-    string $uuid,
-    Feed $group,
-    ?UserView $addedBy,
-    Position $position,
-    DateTime $addedAt,
-  ): self {
+  public static function group(Feed $group, Position $position, ?UserView $addedBy): self {
     $root = $group->rootFeed();
 
-    return new self($uuid, $root, $root, null, $group, $position->value, $addedBy, $addedAt);
+    return new self(ID::ordered()->toString(), $root, $root, null, $group, $position->value, $addedBy, DateTime::now());
   }
 
   /**

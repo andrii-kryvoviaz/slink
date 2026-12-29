@@ -4,13 +4,15 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Slink\Media\Application\Command\BatchDeleteMedia;
 
+use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\Persistence\ManagerRegistry;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\MockObject\Exception;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
+use Slink\Media\Application\Batch\BatchProcessor;
 use Slink\Media\Application\Command\BatchDeleteMedia\BatchDeleteMediaCommand;
-use Slink\Media\Application\Command\BatchDeleteMedia\BatchDeleteMediaHandler;
+use Slink\Media\Application\Command\BatchDeleteMedia\BatchDeleteMediaOperation;
 use Slink\Media\Domain\Media;
 use Slink\Media\Domain\Repository\MediaStoreRepositoryInterface;
 use Slink\Resource\Domain\Enum\ResourceAccess;
@@ -18,22 +20,31 @@ use Slink\Resource\Domain\Enum\ResourceType;
 use Slink\Shared\Application\Batch\Outcome;
 use Slink\Shared\Domain\DataStructures\HashMap;
 use Slink\Shared\Domain\ValueObject\ID;
+use Slink\Shared\Infrastructure\Persistence\Doctrine\UnitOfWork;
 use Tests\Support\AccessSeams;
 
-final class BatchDeleteMediaHandlerTest extends TestCase {
+final class BatchDeleteMediaOperationTest extends TestCase {
   use AccessSeams;
 
   private const USER_ID = '123e4567-e89b-12d3-a456-426614174000';
   private const IMAGE_ID_1 = '11111111-1111-1111-1111-111111111111';
   private const IMAGE_ID_2 = '22222222-2222-2222-2222-222222222222';
 
-  private function handler(MediaStoreRepositoryInterface $imageRepository, ?LoggerInterface $logger = null, ?ManagerRegistry $managerRegistry = null): BatchDeleteMediaHandler {
-    return new BatchDeleteMediaHandler(
+  private function process(
+    BatchDeleteMediaCommand $command,
+    MediaStoreRepositoryInterface $imageRepository,
+    ?LoggerInterface $logger = null,
+    ?ManagerRegistry $managerRegistry = null,
+  ): Outcome {
+    $entityManager = $this->createStub(EntityManagerInterface::class);
+    $batch = new BatchProcessor(
       $imageRepository,
-      $managerRegistry ?? $this->createStub(ManagerRegistry::class),
       $this->accessOf(self::USER_ID, ResourceAccess::Delete),
+      new UnitOfWork($entityManager, $managerRegistry ?? $this->createStub(ManagerRegistry::class)),
       $logger ?? $this->createStub(LoggerInterface::class),
     );
+
+    return $batch->process($command, new BatchDeleteMediaOperation());
   }
 
   /**
@@ -55,11 +66,7 @@ final class BatchDeleteMediaHandlerTest extends TestCase {
     $imageRepository->method('getByIds')->willReturn(new HashMap([self::IMAGE_ID_1 => $image1, self::IMAGE_ID_2 => $image2]));
     $imageRepository->expects($this->exactly(2))->method('store');
 
-    $handler = $this->handler($imageRepository);
-    $outcome = $handler($command, self::USER_ID);
-
-    $this->assertInstanceOf(Outcome::class, $outcome);
-    $result = $outcome->toArray();
+    $result = $this->process($command, $imageRepository)->toArray();
     $this->assertCount(2, $result['processed']);
     $this->assertContains(self::IMAGE_ID_1, $result['processed']);
     $this->assertContains(self::IMAGE_ID_2, $result['processed']);
@@ -81,8 +88,7 @@ final class BatchDeleteMediaHandlerTest extends TestCase {
     $imageRepository->method('getByIds')->willReturn(new HashMap([self::IMAGE_ID_1 => $image]));
     $imageRepository->expects($this->once())->method('store')->with($image);
 
-    $handler = $this->handler($imageRepository);
-    $result = $handler($command, self::USER_ID)->toArray();
+    $result = $this->process($command, $imageRepository)->toArray();
 
     $this->assertCount(1, $result['processed']);
     $this->assertEmpty($result['failed']);
@@ -103,8 +109,7 @@ final class BatchDeleteMediaHandlerTest extends TestCase {
     $imageRepository->method('getByIds')->willReturn(new HashMap([self::IMAGE_ID_1 => $image1]));
     $imageRepository->expects($this->once())->method('store')->with($image1);
 
-    $handler = $this->handler($imageRepository);
-    $result = $handler($command, self::USER_ID)->toArray();
+    $result = $this->process($command, $imageRepository)->toArray();
 
     $this->assertCount(1, $result['processed']);
     $this->assertContains(self::IMAGE_ID_1, $result['processed']);
@@ -132,8 +137,7 @@ final class BatchDeleteMediaHandlerTest extends TestCase {
     $imageRepository->method('getByIds')->willReturn(new HashMap([self::IMAGE_ID_1 => $image1, self::IMAGE_ID_2 => $image2]));
     $imageRepository->expects($this->once())->method('store')->with($image1);
 
-    $handler = $this->handler($imageRepository);
-    $result = $handler($command, self::USER_ID)->toArray();
+    $result = $this->process($command, $imageRepository)->toArray();
 
     $this->assertCount(1, $result['processed']);
     $this->assertContains(self::IMAGE_ID_1, $result['processed']);
@@ -162,10 +166,9 @@ final class BatchDeleteMediaHandlerTest extends TestCase {
       ['id' => self::IMAGE_ID_1, 'exception' => $error],
     );
     $managerRegistry = $this->createMock(ManagerRegistry::class);
-    $managerRegistry->expects($this->once())->method('resetManager');
+    $managerRegistry->expects($this->exactly(2))->method('resetManager');
 
-    $handler = $this->handler($imageRepository, $logger, $managerRegistry);
-    $result = $handler($command, self::USER_ID)->toArray();
+    $result = $this->process($command, $imageRepository, $logger, $managerRegistry)->toArray();
 
     $this->assertEmpty($result['processed']);
     $this->assertCount(1, $result['failed']);
@@ -179,8 +182,7 @@ final class BatchDeleteMediaHandlerTest extends TestCase {
 
     $imageRepository = $this->createStub(MediaStoreRepositoryInterface::class);
 
-    $handler = $this->handler($imageRepository);
-    $array = $handler($command, self::USER_ID)->toArray();
+    $array = $this->process($command, $imageRepository)->toArray();
     $this->assertArrayHasKey('processed', $array);
     $this->assertArrayHasKey('failed', $array);
   }

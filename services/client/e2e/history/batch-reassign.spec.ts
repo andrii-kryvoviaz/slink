@@ -3,6 +3,7 @@ import type { Page } from '@playwright/test';
 import { expect, test } from '../fixtures/auth.fixture';
 import { type Account, unique } from '../helpers/accounts';
 import type { ApiClient } from '../helpers/api';
+import { answer, capture, endpoint } from '../helpers/batch';
 import { provisionUser } from '../helpers/provisioning';
 import { HistoryPage } from '../pages/HistoryPage';
 
@@ -15,13 +16,6 @@ const seedUploads = async (api: ApiClient, prefix: string) => {
     await api.content.uploadImage({ fileName: name });
   }
 };
-
-const waitForReassign = (page: Page) =>
-  page.waitForResponse(
-    (response) =>
-      response.url().includes('/api/media/batch') &&
-      response.request().method() === 'PUT',
-  );
 
 test.describe('History batch reassign on a table page', () => {
   test.describe.configure({ mode: 'serial' });
@@ -65,7 +59,7 @@ test.describe('History batch reassign on a table page', () => {
     await historyPage.selectTableRows(selected);
     await expect(historyPage.actionBar).toBeVisible();
 
-    const reassign = waitForReassign(page);
+    const reassign = answer(page, 'collections');
     await historyPage.reassignCollection(collectionName);
     const response = await reassign;
     expect(response.ok()).toBe(true);
@@ -111,7 +105,7 @@ test.describe('History batch reassign on a table page', () => {
     await historyPage.selectTableRows(selected);
     await expect(historyPage.actionBar).toBeVisible();
 
-    const reassign = waitForReassign(page);
+    const reassign = answer(page, 'tags');
     await historyPage.reassignTag(tagName);
     const response = await reassign;
     expect(response.ok()).toBe(true);
@@ -157,7 +151,7 @@ test('re-applying a tag to a partially tagged selection keeps a single badge and
   await historyPage.selectImages(3);
   await expect(historyPage.actionBar).toBeVisible();
 
-  const reassign = waitForReassign(page);
+  const reassign = answer(page, 'tags');
   await historyPage.reassignTag(tagName);
   const response = await reassign;
   expect(response.ok()).toBe(true);
@@ -206,7 +200,7 @@ test('reassigning a collection does not collapse the accumulated list', async ({
   await historyPage.selectImages(3);
   await expect(historyPage.actionBar).toBeVisible();
 
-  const reassign = waitForReassign(page);
+  const reassign = answer(page, 'collections');
   await historyPage.reassignCollection(collectionName);
   const response = await reassign;
   expect(response.ok()).toBe(true);
@@ -263,7 +257,7 @@ test('removing a shared tag preserves each image’s other assignments', async (
   await option.click();
   await expect(option).toHaveAttribute('aria-pressed', 'false');
 
-  const response = waitForReassign(page);
+  const response = answer(page, 'tags');
   await historyPage.applyTagPicker();
   expect((await response).ok()).toBe(true);
 
@@ -280,6 +274,106 @@ test('removing a shared tag preserves each image’s other assignments', async (
   const items = await api.content.getCollectionItems(collection);
   expect(items.map((item) => item.itemId)).toEqual([second]);
 });
+
+for (const kind of ['tag', 'collection'] as const) {
+  test(`changing another ${kind} leaves a ${kind} that only some images have as it is`, async ({
+    api,
+    page,
+    historyPage,
+  }) => {
+    const suffix = Date.now();
+    const names = {
+      partial: `partial${suffix}`,
+      shared: `shared${suffix}`,
+      added: `added${suffix}`,
+    };
+    const create = {
+      tag: (name: string) => api.content.createTag(name),
+      collection: (name: string) => api.content.createCollection({ name }),
+    }[kind];
+    const attach = {
+      tag: (image: string, id: string) => api.content.tagImage(image, id),
+      collection: (image: string, id: string) =>
+        api.content.addImageToCollection(id, image),
+    }[kind];
+    const [first, second] = [
+      await api.content.uploadImage(),
+      await api.content.uploadImage(),
+    ];
+    const [partial, shared, added] = [
+      await create(names.partial),
+      await create(names.shared),
+      await create(names.added),
+    ];
+    await attach(first, partial);
+    await attach(first, shared);
+    await attach(second, shared);
+
+    await historyPage.useGridView();
+    await historyPage.goto();
+    await historyPage.selectCards(first, second);
+    const search = (name: string) => {
+      if (kind === 'tag') return historyPage.searchTagPicker(name);
+      return historyPage.searchCollectionPicker(name);
+    };
+    const option = (name: string) => {
+      if (kind === 'tag') return historyPage.tagPickerItem(name);
+      return historyPage.collectionPickerItem(name);
+    };
+
+    await search(names.partial);
+    await expect(option(names.partial)).toHaveAttribute(
+      'aria-pressed',
+      'mixed',
+    );
+    await search(names.shared);
+    await option(names.shared).click();
+    await expect(option(names.shared)).toHaveAttribute('aria-pressed', 'false');
+    await search(names.added);
+    await option(names.added).click();
+    await expect(option(names.added)).toHaveAttribute('aria-pressed', 'true');
+
+    const sent = capture(page, `${kind}s`);
+    const response = answer(page, `${kind}s`);
+    if (kind === 'tag') await historyPage.applyTagPicker();
+    else await historyPage.applyCollectionPicker();
+    expect((await response).ok()).toBe(true);
+    expect(sent).toEqual([
+      {
+        ids: [first, second],
+        add: [added],
+        remove: [shared],
+      },
+    ]);
+
+    const badge = (image: string, name: string, id: string) => {
+      const card = historyPage.cardFor(image);
+      if (kind === 'tag') return historyPage.tagBadgeIn(card, name);
+      return historyPage.collectionBadgeIn(card, id);
+    };
+    await expect(badge(first, names.partial, partial)).toBeVisible();
+    await expect(badge(second, names.partial, partial)).toHaveCount(0);
+    for (const image of [first, second]) {
+      await expect(badge(image, names.added, added)).toBeVisible();
+      await expect(badge(image, names.shared, shared)).toHaveCount(0);
+    }
+
+    if (kind === 'tag') {
+      expect((await api.content.getImageTagIds(first)).sort()).toEqual(
+        [partial, added].sort(),
+      );
+      expect(await api.content.getImageTagIds(second)).toEqual([added]);
+      return;
+    }
+    const members = async (id: string) =>
+      (await api.content.getCollectionItems(id))
+        .map((item) => item.itemId)
+        .sort();
+    expect(await members(partial)).toEqual([first]);
+    expect(await members(shared)).toEqual([]);
+    expect(await members(added)).toEqual([first, second].sort());
+  });
+}
 
 test('a batch tag assignment waits for pending row writes and keeps the saved row tag', async ({
   hold,
@@ -311,21 +405,14 @@ test('a batch tag assignment waits for pending row writes and keeps the saved ro
   const success = await tagRow(saved);
   const failure = await tagRow(failed);
 
-  const sent: string[] = [];
-  page.on('request', (request) => {
-    if (
-      request.method() === 'PUT' &&
-      new URL(request.url()).pathname === '/api/media/batch'
-    )
-      sent.push(request.url());
-  });
+  const sent = capture(page, 'tags');
   const settled = () =>
     page.evaluate(() => new Promise<number>(requestAnimationFrame));
 
   await historyPage.selectTableRows([saved, failed]);
   await historyPage.searchTagPicker(batch);
   await historyPage.tagPickerItem(batch).click();
-  const response = waitForReassign(page);
+  const response = answer(page, 'tags');
   await historyPage.tagPickerApplyButton.click();
   await expect(historyPage.tagPickerApplyButton).toBeDisabled();
   await settled();
@@ -412,9 +499,9 @@ test.describe('History batch picker drafts', () => {
     await expect(collectionApply).toBeDisabled();
     await collectionOption.click();
 
-    const update = await hold('**/api/media/batch', 'PUT');
+    const update = await hold(`**${endpoint('collections')}`, 'POST');
 
-    const response = waitForReassign(page);
+    const response = answer(page, 'collections');
     await collectionApply.click();
     await update.started;
     await expect(collectionApply).toBeDisabled();
@@ -489,7 +576,7 @@ test.describe('History batch picker drafts', () => {
       await open();
       await expect(option).toHaveAttribute('aria-pressed', 'true');
 
-      const response = waitForReassign(page);
+      const response = answer(page, `${kind}s`);
       await picker.getByRole('button', { name: 'Apply' }).click();
       expect((await response).ok()).toBe(true);
       if (kind === 'tag') {

@@ -11,6 +11,7 @@ use Symfony\Component\DependencyInjection\Compiler\PassConfig;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Tests\Integration\Http\Double\NullServerSentEventPublisher;
 use Tests\Integration\Http\Double\StubOAuthAdapter;
+use Tests\Integration\Http\Double\WriteInterleaver;
 
 class HttpTestKernel extends Kernel implements CompilerPassInterface {
   #[\Override]
@@ -27,6 +28,7 @@ class HttpTestKernel extends Kernel implements CompilerPassInterface {
     $container->prependExtensionConfig('framework', [
       'cache' => ['directory' => '%kernel.cache_dir%/pools/%env(TEST_TOKEN)%'],
     ]);
+    $container->register(WriteInterleaver::class)->addTag('doctrine.middleware');
     $container->addCompilerPass($this, PassConfig::TYPE_BEFORE_REMOVING, -1000);
   }
 

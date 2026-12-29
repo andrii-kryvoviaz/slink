@@ -256,6 +256,18 @@ final class TagRepository extends AbstractRepository implements TagRepositoryInt
       ->getResult();
   }
 
+  public function findByIds(array $ids): array {
+    if ($ids === []) {
+      return [];
+    }
+
+    return $this->createQueryBuilder('t')
+      ->where('t.uuid IN (:ids)')
+      ->setParameter('ids', $ids)
+      ->getQuery()
+      ->getResult();
+  }
+
   public function findExactTagsByIds(array $tagIds, ID $userId): array {
     if (empty($tagIds)) {
       return [];

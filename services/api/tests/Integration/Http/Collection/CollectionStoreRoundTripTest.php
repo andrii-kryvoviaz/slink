@@ -209,22 +209,17 @@ final class CollectionStoreRoundTripTest extends ViewBackedStoreRoundTripTestCas
   }
 
   #[Test]
-  public function imagesReassignedIntoACollectionInOneBatchKeepTheirOwnPositions(): void {
+  public function imagesAddedToACollectionInOneBatchKeepTheirOwnPositions(): void {
     $this->bootOwner();
     $collectionId = $this->createCollection($this->ownerToken);
     [$first, $second] = $this->uploadImages(2);
 
     $status = $this->apiRequest(
-      'PUT',
-      '/api/media/batch',
+      'POST',
+      '/api/media/batch/collections',
       $this->ownerToken,
       ['CONTENT_TYPE' => 'application/json'],
-      \json_encode([
-        'assignments' => [
-          $first => ['collectionIds' => [$collectionId]],
-          $second => ['collectionIds' => [$collectionId]],
-        ],
-      ], JSON_THROW_ON_ERROR),
+      \json_encode(['ids' => [$first, $second], 'add' => [$collectionId]], JSON_THROW_ON_ERROR),
     );
 
     self::assertSame(200, $status, (string) $this->client->getResponse()->getContent());

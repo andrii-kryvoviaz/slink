@@ -45,8 +45,10 @@ final class FeedRepository extends AbstractRepository implements FeedRepositoryI
       return [];
     }
 
-    /** @var list<Feed> */
-    return $this->findBy(['uuid' => $ids, 'type' => FeedType::Collection]);
+    /** @var list<Feed> $feeds */
+    $feeds = $this->findBy(['uuid' => array_values(array_unique($ids)), 'type' => FeedType::Collection]);
+
+    return array_combine(array_map(static fn (Feed $feed): string => $feed->getUuid(), $feeds), $feeds);
   }
 
   public function explore(): Feed {

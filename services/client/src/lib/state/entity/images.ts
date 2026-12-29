@@ -8,6 +8,7 @@ import type {
   MediaItem,
   ResourceItem,
 } from '@slink/api/Response';
+import type { BatchResult } from '@slink/api/Response/Common/Batch';
 import type { Tag } from '@slink/api/Response/Tag/TagResponse';
 
 import type { License } from '@slink/lib/enum/License';
@@ -15,26 +16,21 @@ import { action } from '@slink/lib/state/entity/action';
 import { Query } from '@slink/lib/state/entity/query';
 import { Scoped } from '@slink/lib/state/entity/scoped';
 import type { Change } from '@slink/lib/state/entity/writer.svelte';
-import type { Status } from '@slink/lib/state/selection';
+import {
+  type Changes,
+  type Status,
+  assignment,
+  change,
+} from '@slink/lib/state/selection';
 import { messages } from '@slink/lib/utils/i18n/messages/toast.language';
 
 import type { DeepPartial } from '@slink/utils/object/deepMerge';
 import { toast } from '@slink/utils/ui/toast-sonner.svelte';
 
 type Details = { description?: string; alt?: string };
-type Assignment = Parameters<typeof ApiClient.image.batchReassign>[0];
-type AssignmentPatch = Pick<ResourceItem, 'tags' | 'collections'>;
-function membership<Value>(
-  previous: readonly Value[] | undefined,
-  value: Value,
-  matches: (member: Value) => boolean,
-  add: boolean,
-) {
-  if (previous === undefined) return;
-  const kept = previous.filter((member) => !matches(member));
-  if (add) return [...kept, value];
-  return kept;
-}
+type Assignment = Pick<ResourceItem, 'tags' | 'collections'>;
+type Collection = NonNullable<Assignment['collections']>[number];
+type Row = Assignment & { id: string };
 
 type Edit = { id: string; attributes: Details };
 
@@ -47,10 +43,11 @@ function patch({ description, alt }: Details) {
 
 async function edit({ id, attributes }: Edit) {
   await ApiClient.image.updateDetails(id, attributes);
-  return {
-    value: { kind: 'single' as const },
-    changes: [{ kind: 'patch' as const, id, value: patch(attributes) }],
-  };
+  return single({ kind: 'patch', id, value: patch(attributes) });
+}
+
+function single(...changes: Change<ResourceItem>[]) {
+  return { value: { kind: 'single' as const }, changes };
 }
 
 export class Images {
@@ -62,27 +59,21 @@ export class Images {
     async ({ id, isPublic }: { id: string; isPublic: boolean }) => {
       const { failed } = await ApiClient.feed.expose([id], isPublic);
       if (failed.length > 0) throw new NotFoundException();
-      return {
-        value: { kind: 'single' as const },
-        changes: [
-          {
-            kind: 'patch' as const,
-            id,
-            value: { isPublic },
-          },
-        ],
-      };
+      return single({
+        kind: 'patch',
+        id,
+        value: { isPublic },
+      });
     },
   );
   readonly licensing = this.commands.command(
     async ({ id, value }: { id: string; value: License }) => {
       await ApiClient.image.updateDetails(id, { license: value.id });
-      return {
-        value: { kind: 'single' as const },
-        changes: [
-          { kind: 'patch' as const, id, value: { media: { license: value } } },
-        ],
-      };
+      return single({
+        kind: 'patch',
+        id,
+        value: { media: { license: value } },
+      });
     },
   );
   readonly removal = this.commands.command(
@@ -97,32 +88,20 @@ export class Images {
     }) => {
       if (admin) await ApiClient.image.adminRemove(id, preserve);
       else await ApiClient.image.remove(id, preserve);
-      return {
-        value: { kind: 'single' as const },
-        changes: [{ kind: 'remove' as const, id }],
-      };
+      return single({ kind: 'remove', id });
     },
   );
   readonly tagging = this.commands.command(
     async ({ id, value, add }: { id: string; value: Tag; add: boolean }) => {
       if (add) await ApiClient.tag.tagImage(id, value.id);
       else await ApiClient.tag.untagImage(id, value.id);
-      let tags = membership(
+      const tags = await this.revise(
         this.store.edit(id)?.tags,
-        value,
-        (tag) => tag?.id === value.id,
-        add,
+        change(value, add),
+        () => ApiClient.tag.getImageTags(id).then(({ data }) => data),
       );
-      if (tags === undefined && this.commands.active) {
-        const response = await ApiClient.tag
-          .getImageTags(id)
-          .catch(() => undefined);
-        if (response) tags = response.data;
-      }
-      const changes: Change<ResourceItem>[] = [];
-      if (tags !== undefined)
-        changes.push({ kind: 'patch', id, value: { tags } });
-      return { value: { kind: 'single' as const }, changes };
+      if (!tags) return single();
+      return single({ kind: 'patch', id, value: { tags } });
     },
   );
   readonly collecting = this.commands.command(
@@ -143,22 +122,14 @@ export class Images {
           if (!(cause instanceof NotFoundException)) throw cause;
         });
       }
-      let collections = membership(
+      const collections = await this.revise(
         this.store.edit(id)?.collections,
-        { id: value.id, name: value.collection.name },
-        (collection) => collection?.id === value.id,
-        add,
+        change({ id: value.id, name: value.collection.name }, add),
+        () =>
+          ApiClient.image.getDetails(id).then(({ collections }) => collections),
       );
-      if (collections === undefined && this.commands.active) {
-        const detail = await ApiClient.image
-          .getDetails(id)
-          .catch(() => undefined);
-        if (detail) collections = detail.collections;
-      }
-      const changes: Change<ResourceItem>[] = [];
-      if (collections !== undefined)
-        changes.push({ kind: 'patch', id, value: { collections } });
-      return { value: { kind: 'single' as const }, changes };
+      if (!collections) return single();
+      return single({ kind: 'patch', id, value: { collections } });
     },
   );
 
@@ -175,14 +146,16 @@ export class Images {
   visibility(ids: readonly string[], visible: boolean) {
     const keys = [...ids];
     return this.commands.run(keys, async () => {
-      const value = await ApiClient.feed.expose(keys, visible);
+      const value = await ApiClient.image.batchVisibility(keys, visible);
       const changes: Change<ResourceItem>[] = [
         ...value.processed.map((id) => ({
           kind: 'patch' as const,
           id,
           value: { isPublic: visible },
         })),
-        ...value.failed.map(({ id }) => ({ kind: 'remove' as const, id })),
+        ...value.failed
+          .filter(({ reason }) => reason === 'not_found')
+          .map(({ id }) => ({ kind: 'remove' as const, id })),
       ];
       return { value, changes };
     });
@@ -190,7 +163,7 @@ export class Images {
   deletion(ids: readonly string[], preserve: boolean) {
     const keys = [...ids];
     return this.commands.run(keys, async () => {
-      const value = await ApiClient.image.batchRemove(keys, preserve);
+      const value = await ApiClient.image.batchDelete(keys, preserve);
       const changes: Change<ResourceItem>[] = value.processed.map((id) => ({
         kind: 'remove',
         id,
@@ -198,40 +171,62 @@ export class Images {
       return { value, changes };
     });
   }
-  reassign(
-    rows: readonly (AssignmentPatch & { id: string })[],
-    project: (base: AssignmentPatch) => AssignmentPatch,
-  ) {
-    return this.commands.run(
-      rows.map(({ id }) => id),
-      async () => {
-        const patches = new Map<string, AssignmentPatch>();
-        const payload: Assignment = {};
-        for (const row of rows) {
-          const current = this.store.edit(row.id);
-          const patch = project({
-            tags: current?.tags ?? row.tags,
-            collections: current?.collections ?? row.collections,
-          });
-          const entry: Assignment[string] = {};
-          if (patch.tags !== undefined)
-            entry.tagIds = patch.tags.map(({ id }) => id);
-          if (patch.collections !== undefined)
-            entry.collectionIds = patch.collections.map(({ id }) => id);
-          payload[row.id] = entry;
-          patches.set(row.id, patch);
-        }
-        const value = await ApiClient.image.batchReassign(payload);
-        const changes: Change<ResourceItem>[] = value.processed.flatMap(
-          (id) => {
-            const value = patches.get(id);
-            if (value) return [{ kind: 'patch', id, value }];
-            return [];
-          },
-        );
-        return { value, changes };
-      },
+  tags(rows: readonly Row[], edits: Changes<Tag>) {
+    return this.assign(
+      rows,
+      edits,
+      (ids, changes) => ApiClient.image.batchTags(ids, changes),
+      ({ tags }) => ({ tags: assignment(tags, edits) }),
     );
+  }
+  collections(rows: readonly Row[], edits: Changes<Collection>) {
+    return this.assign(
+      rows,
+      edits,
+      (ids, changes) => ApiClient.image.batchCollections(ids, changes),
+      ({ collections }) => ({ collections: assignment(collections, edits) }),
+    );
+  }
+  private async revise<T extends { id: string }>(
+    current: readonly T[] | undefined,
+    changes: Changes<T>,
+    load: () => Promise<T[] | undefined>,
+  ) {
+    if (current) return assignment(current, changes);
+    if (!this.commands.active) return;
+    return load().catch(() => undefined);
+  }
+  private assign(
+    rows: readonly Row[],
+    { added, removed }: Changes<{ id: string }>,
+    send: (
+      ids: string[],
+      changes: { add: string[]; remove: string[] },
+    ) => Promise<BatchResult>,
+    project: (current: Assignment) => Assignment,
+  ) {
+    const keys = rows.map(({ id }) => id);
+    return this.commands.run(keys, async () => {
+      const value = await send(keys, {
+        add: added.map(({ id }) => id),
+        remove: [...removed],
+      });
+      const processed = new Set(value.processed);
+      const changes: Change<ResourceItem>[] = rows
+        .filter(({ id }) => processed.has(id))
+        .map((row) => {
+          const current = this.store.edit(row.id);
+          return {
+            kind: 'patch',
+            id: row.id,
+            value: project({
+              tags: current?.tags ?? row.tags,
+              collections: current?.collections ?? row.collections,
+            }),
+          };
+        });
+      return { value, changes };
+    });
   }
   item(id: () => string) {
     const bind = action(id);

@@ -139,7 +139,7 @@ trait DrivesMedia {
     match ($way) {
       'owner' => $this->succeed('DELETE', '/api/media/' . $id, $this->ownerToken, $body),
       'admin' => $this->succeed('DELETE', '/api/admin/media/' . $id, $this->adminToken, $body),
-      'batch' => $this->succeed('DELETE', '/api/media/batch', $this->ownerToken, $body + ['mediaIds' => [$id]]),
+      'batch' => $this->succeed('POST', '/api/media/batch/delete', $this->ownerToken, $body + ['ids' => [$id]]),
       default => self::fail('Unknown way to delete ' . $way),
     };
   }

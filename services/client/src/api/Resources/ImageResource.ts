@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 import { AbstractResource, type Page } from '@slink/api/AbstractResource';
-import { batch } from '@slink/api/Response/Common/Batch';
+import { type BatchResult, batch } from '@slink/api/Response/Common/Batch';
 import { details } from '@slink/api/Response/Image/ImageDetailsResponse';
 import * as upload from '@slink/api/Response/Image/UploadResponse';
 import {
@@ -12,6 +12,9 @@ import {
 import { license } from '@slink/lib/enum/License';
 
 const licenses = z.object({ licenses: z.array(license) });
+const limits = { batch: 1000 } as const;
+
+type Changes = { add: string[]; remove: string[] };
 
 export class ImageResource extends AbstractResource {
   public initUpload(
@@ -88,23 +91,49 @@ export class ImageResource extends AbstractResource {
     });
   }
 
-  public batchRemove(imageIds: string[], preserveOnDisk: boolean = false) {
-    return this.delete('/media/batch', {
-      response: batch,
-      json: { mediaIds: imageIds, preserveOnDisk },
-    });
+  public batchTags(ids: string[], changes: Changes) {
+    return this.batch('tags', ids, changes);
   }
 
-  public batchReassign(
-    assignments: Record<
-      string,
-      { tagIds?: string[]; collectionIds?: string[] }
-    >,
-  ) {
-    return this.put('/media/batch', {
-      response: batch,
-      json: { assignments },
-    });
+  public batchCollections(ids: string[], changes: Changes) {
+    return this.batch('collections', ids, changes);
+  }
+
+  public batchVisibility(ids: string[], isPublic: boolean) {
+    return this.batch('visibility', ids, { isPublic });
+  }
+
+  public batchDelete(ids: string[], preserveOnDisk: boolean = false) {
+    return this.batch('delete', ids, { preserveOnDisk });
+  }
+
+  private async batch(
+    operation: 'tags' | 'collections' | 'visibility' | 'delete',
+    ids: string[],
+    body: object,
+  ): Promise<BatchResult> {
+    const result: BatchResult = { processed: [], failed: [] };
+    for (let start = 0; start < ids.length; start += limits.batch) {
+      try {
+        const { processed, failed } = await this.post(
+          `/media/batch/${operation}`,
+          {
+            response: batch,
+            json: { ids: ids.slice(start, start + limits.batch), ...body },
+          },
+        );
+        result.processed.push(...processed);
+        result.failed.push(...failed);
+      } catch (cause) {
+        if (start === 0) throw cause;
+        const rest = ids.slice(start);
+        result.failed.push(
+          ...rest.map((id) => ({ id, reason: 'failed' as const })),
+        );
+        break;
+      }
+    }
+    return result;
   }
 
   public getDetails(id: string) {

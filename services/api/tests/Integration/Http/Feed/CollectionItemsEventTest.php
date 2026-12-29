@@ -48,8 +48,9 @@ final class CollectionItemsEventTest extends HttpTestCase {
     return match ($change) {
       'add a list' => $this->addToFeed($this->token, $this->collection, $loose),
       'remove a list' => $this->removeFromFeed($this->token, $this->collection, [$this->first, $this->second]),
+      'add a batch' => $this->sendJson('POST', '/api/media/batch/collections', $this->token, ['ids' => $loose, 'add' => [$this->collection]]),
       'delete an image' => $this->sendJson('DELETE', '/api/media/' . $this->first, $this->token, ['preserveOnDisk' => false]),
-      'delete a list' => $this->sendJson('DELETE', '/api/media/batch', $this->token, ['mediaIds' => [$this->first, $this->second]]),
+      'delete a list' => $this->sendJson('POST', '/api/media/batch/delete', $this->token, ['ids' => [$this->first, $this->second]]),
       'move an image' => $this->moveItem($this->token, $this->collection, $this->itemOf($this->collection, $this->first), ['before' => $this->itemOf($this->collection, $this->second)]),
       default => $this->uploadInto($this->collection),
     };
@@ -83,6 +84,7 @@ final class CollectionItemsEventTest extends HttpTestCase {
   #[Test]
   #[TestWith(['add a list'])]
   #[TestWith(['remove a list'])]
+  #[TestWith(['add a batch'])]
   #[TestWith(['delete an image'])]
   #[TestWith(['delete a list'])]
   #[TestWith(['move an image'])]
@@ -103,6 +105,7 @@ final class CollectionItemsEventTest extends HttpTestCase {
   #[Test]
   #[TestWith(['add a list'])]
   #[TestWith(['remove a list'])]
+  #[TestWith(['add a batch'])]
   #[TestWith(['delete an image'])]
   #[TestWith(['move an image'])]
   #[TestWith(['upload'])]

@@ -40,6 +40,8 @@ final class RemovedRouteTest extends HttpTestCase {
       ['PATCH', '/api/images/batch'],
       ['PUT', '/api/images/batch'],
       ['DELETE', '/api/images/batch-delete'],
+      ['PUT', '/api/media/batch'],
+      ['DELETE', '/api/media/batch'],
       ['POST', '/api/image/{image}/bookmark', 'nonOwner'],
       ['DELETE', '/api/image/{image}/bookmark', 'nonOwner'],
       ['GET', '/api/image/{image}/bookmark/status'],

@@ -237,14 +237,16 @@ final class FeedItemsTest extends HttpTestCase {
   }
 
   #[Test]
-  public function aBatchReassignmentMovesTheItemToTheNewCollection(): void {
+  public function aBatchChangeMovesTheItemToTheNewCollection(): void {
     $image = $this->image();
     $this->added($this->ownerToken, $this->collection, $image);
     $target = $this->createCollection($this->ownerToken);
     $this->database();
 
-    $this->assertSucceeded($this->sendJson('PUT', '/api/media/batch', $this->ownerToken, [
-      'assignments' => [$image => ['collectionIds' => [$target]]],
+    $this->assertSucceeded($this->sendJson('POST', '/api/media/batch/collections', $this->ownerToken, [
+      'ids' => [$image],
+      'remove' => [$this->collection],
+      'add' => [$target],
     ]));
 
     self::assertSame([], $this->listed($this->collection));

@@ -17,8 +17,8 @@ final readonly class Position {
     return new self($value);
   }
 
-  public static function at(DateTime $time, float $offset = 0.0): self {
-    return new self((float) $time->format('U.u') + $offset);
+  public static function at(DateTime $time): self {
+    return new self((float) $time->format('U.u'));
   }
 
   public function between(self $other): ?self {

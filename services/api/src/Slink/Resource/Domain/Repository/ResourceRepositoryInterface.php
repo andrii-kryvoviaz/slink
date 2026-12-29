@@ -12,8 +12,9 @@ interface ResourceRepositoryInterface {
 
   /**
    * @param list<string> $ids
+   * @return array<string, ResourceView> Map of resourceId => ResourceView, in the order of the ids
    */
-  public function preload(array $ids): void;
+  public function findByIds(array $ids): array;
 
   public function countView(ID $resourceId, ?ID $viewerId = null): void;
 }

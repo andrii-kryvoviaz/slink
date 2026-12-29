@@ -313,8 +313,8 @@ final class MediaStoreRoundTripTest extends ViewBackedStoreRoundTripTestCase {
     $this->bootActors();
     $imageId = $this->uploadDescribedImage('batched');
 
-    $status = $this->send('DELETE', '/api/media/batch', $this->ownerToken, [
-      'mediaIds' => [$imageId, self::UNKNOWN_IMAGE_ID],
+    $status = $this->send('POST', '/api/media/batch/delete', $this->ownerToken, [
+      'ids' => [$imageId, self::UNKNOWN_IMAGE_ID],
     ]);
 
     self::assertSame(200, $status);
@@ -327,8 +327,8 @@ final class MediaStoreRoundTripTest extends ViewBackedStoreRoundTripTestCase {
     $this->bootActors();
     $imageId = $this->uploadDescribedImage('listed twice');
 
-    $status = $this->send('DELETE', '/api/media/batch', $this->ownerToken, [
-      'mediaIds' => [$imageId, $imageId],
+    $status = $this->send('POST', '/api/media/batch/delete', $this->ownerToken, [
+      'ids' => [$imageId, $imageId],
     ]);
 
     self::assertSame(200, $status);
@@ -338,15 +338,13 @@ final class MediaStoreRoundTripTest extends ViewBackedStoreRoundTripTestCase {
   }
 
   #[Test]
-  public function batchReassignReportsAnUnknownImageAndReassignsTheRest(): void {
+  public function aBatchOfTagsReportsAnUnknownImageAndTagsTheRest(): void {
     $this->bootActors();
     $imageId = $this->uploadDescribedImage('batched');
 
-    $status = $this->send('PUT', '/api/media/batch', $this->ownerToken, [
-      'assignments' => [
-        $imageId => ['tagIds' => [$this->freeTagId]],
-        self::UNKNOWN_IMAGE_ID => ['tagIds' => [$this->freeTagId]],
-      ],
+    $status = $this->send('POST', '/api/media/batch/tags', $this->ownerToken, [
+      'ids' => [$imageId, self::UNKNOWN_IMAGE_ID],
+      'add' => [$this->freeTagId],
     ]);
 
     self::assertSame(200, $status);

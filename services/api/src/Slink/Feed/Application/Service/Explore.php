@@ -7,10 +7,8 @@ namespace Slink\Feed\Application\Service;
 use Slink\Feed\Domain\Item;
 use Slink\Feed\Domain\Repository\FeedRepositoryInterface;
 use Slink\Feed\Domain\Repository\ItemRepositoryInterface;
-use Slink\Feed\Domain\ValueObject\Position;
 use Slink\Resource\Domain\Repository\ResourceRepositoryInterface;
 use Slink\Shared\Domain\Exception\NotFoundException;
-use Slink\Shared\Domain\ValueObject\Date\DateTime;
 use Slink\Shared\Domain\ValueObject\ID;
 
 final readonly class Explore {
@@ -32,16 +30,8 @@ final readonly class Explore {
     }
 
     $resource = $this->resources->findById($resourceId->toString()) ?? throw new NotFoundException();
-    $addedAt = DateTime::now();
 
-    $this->items->add(Item::ofResource(
-      ID::ordered()->toString(),
-      $feed,
-      $resource,
-      $resource->getUser(),
-      Position::at($addedAt),
-      $addedAt,
-    ));
+    $this->items->add(Item::in($feed, $resource));
   }
 
   public function remove(ID $resourceId): void {

@@ -19,9 +19,7 @@ final class FileRemovalTest extends HttpTestCase {
   use DrivesMedia;
 
   #[Test]
-  #[TestWith(['batch'])]
-  #[TestWith(['collection'])]
-  public function oneImageThatCannotBeDeletedKeepsAllOfThemUntilTheNextTry(string $way): void {
+  public function oneImageOfACollectionThatCannotBeDeletedKeepsAllOfThemUntilTheNextTry(): void {
     $this->bootParties();
     $ids = $this->images(5);
     $files = \array_map($this->file(...), $ids);
@@ -33,7 +31,7 @@ final class FileRemovalTest extends HttpTestCase {
     );
 
     try {
-      self::assertSame(500, $this->removeAll($way, $ids));
+      self::assertSame(500, $this->removeAll('collection', $ids));
     } finally {
       $this->database()->executeStatement('DROP TRIGGER stuck_image');
     }
@@ -42,13 +40,47 @@ final class FileRemovalTest extends HttpTestCase {
     self::assertSame(1, $this->countRowsByColumn('collection', 'uuid', $this->collectionId));
     self::assertSame(0, $this->queued('files'));
 
-    self::assertContains($this->removeAll($way, $ids), [200, 204], $this->failure());
+    self::assertSame(204, $this->removeAll('collection', $ids), $this->failure());
     self::assertSame(5, $this->queued('files'));
     $this->consume('files');
 
     foreach ($ids as $index => $id) {
       self::assertSame(self::nothing(), $this->kept($id, $files[$index]));
     }
+  }
+
+  #[Test]
+  public function oneImageOfABatchThatCannotBeDeletedStaysWholeAndTheOthersAreDeleted(): void {
+    $this->bootParties();
+    $ids = $this->images(3);
+    $files = \array_map($this->file(...), $ids);
+    $before = $this->kept($ids[1], $files[1]);
+    $this->database()->executeStatement(
+      'CREATE TRIGGER stuck_image BEFORE DELETE ON media WHEN OLD.uuid = '
+      . $this->database()->quote($ids[1])
+      . " BEGIN SELECT RAISE(ABORT, 'injected image delete failure'); END",
+    );
+
+    try {
+      self::assertSame(200, $this->removeAll('batch', $ids), $this->failure());
+    } finally {
+      $this->database()->executeStatement('DROP TRIGGER stuck_image');
+    }
+
+    self::assertSame([
+      'processed' => [$ids[0], $ids[2]],
+      'failed' => [['id' => $ids[1], 'reason' => 'failed']],
+    ], $this->responsePayload());
+    self::assertSame(2, $this->queued('files'));
+    $this->consume('files');
+
+    self::assertSame(self::nothing(), $this->kept($ids[0], $files[0]));
+    self::assertSame($before, $this->kept($ids[1], $files[1]));
+    self::assertSame(self::nothing(), $this->kept($ids[2], $files[2]));
+
+    self::assertSame(200, $this->removeAll('batch', [$ids[1]]), $this->failure());
+    $this->consume('files');
+    self::assertSame(self::nothing(), $this->kept($ids[1], $files[1]));
   }
 
   #[Test]
@@ -263,6 +295,6 @@ final class FileRemovalTest extends HttpTestCase {
       return $this->call('DELETE', '/api/collections/' . $this->collectionId, $this->ownerToken, ['deleteImages' => true]);
     }
 
-    return $this->call('DELETE', '/api/media/batch', $this->ownerToken, ['mediaIds' => $ids]);
+    return $this->call('POST', '/api/media/batch/delete', $this->ownerToken, ['ids' => $ids]);
   }
 }

@@ -16,6 +16,7 @@ use Slink\Bookmark\Infrastructure\ReadModel\View\BookmarkView;
 use Slink\Collection\Infrastructure\ReadModel\View\CollectionView;
 use Slink\Feed\Domain\Enum\FeedType;
 use Slink\Feed\Domain\Enum\ResourceFeedEventType;
+use Slink\Feed\Domain\Event\CollectionsWereChanged;
 use Slink\Feed\Domain\Item;
 use Slink\Feed\Domain\Repository\ItemRepositoryInterface;
 use Slink\Feed\Infrastructure\Message\ResourceFeedChanged;
@@ -24,6 +25,7 @@ use Slink\Resource\Domain\Enum\ResourceType;
 use Slink\Resource\Domain\Service\VisibilityInterface;
 use Slink\Shared\Domain\ValueObject\ID;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 use Symfony\Component\Messenger\MessageBusInterface;
 
 #[AsEntityListener(event: Events::postPersist, method: 'postPersistItem', entity: Item::class, entityManager: 'read_model')]
@@ -100,7 +102,12 @@ final class ResourceFeedChangeListener {
     $changed = $this->changedCollections;
     $this->changedCollections = [];
 
-    foreach ($this->visibility->among($changed) as $collectionId) {
+    $this->announce(new CollectionsWereChanged($changed));
+  }
+
+  #[AsEventListener]
+  public function announce(CollectionsWereChanged $event): void {
+    foreach ($this->visibility->among($event->ids) as $collectionId) {
       $this->enqueue($collectionId, ResourceType::Collection, ResourceFeedEventType::Updated);
     }
   }

@@ -3,7 +3,7 @@ import type { BrowserContext, Page } from '@playwright/test';
 import { expect, test } from '../fixtures/auth.fixture';
 import { unique } from '../helpers/accounts';
 import type { ApiClient } from '../helpers/api';
-import { capture, changes, items } from '../helpers/explore';
+import { answer, capture, endpoint } from '../helpers/batch';
 import { provisionUser } from '../helpers/provisioning';
 import { signInContext } from '../helpers/session';
 import { HistoryPage } from '../pages/HistoryPage';
@@ -44,12 +44,10 @@ test.describe('History batch visibility', { tag: '@sc-1720' }, () => {
     await expect(historyPage.gridCards).toHaveCount(limits.images);
     const before = await historyPage.visibleImageIds();
     const selected = before.slice(0, limits.selected);
-    const sent = capture(page);
+    const sent = capture(page, 'visibility');
 
     await historyPage.selectCards(...selected);
-    const changed = page.waitForResponse((response) =>
-      changes(response.request(), 'POST'),
-    );
+    const changed = answer(page, 'visibility');
     await historyPage.setVisibility('public');
     expect((await changed).ok()).toBe(true);
 
@@ -61,12 +59,7 @@ test.describe('History batch visibility', { tag: '@sc-1720' }, () => {
     await expect
       .poll(() => published(before), { timeout: timing.visibility })
       .toEqual(before.map((id) => selected.includes(id)));
-    expect(sent).toEqual([
-      {
-        method: 'POST',
-        body: { resourceIds: expect.arrayContaining(selected) },
-      },
-    ]);
+    expect(sent).toEqual([{ ids: selected, isPublic: true }]);
   });
 
   test('Make Private sends the whole selection in one request', async () => {
@@ -77,12 +70,10 @@ test.describe('History batch visibility', { tag: '@sc-1720' }, () => {
       true,
     );
     await historyPage.goto();
-    const sent = capture(page);
+    const sent = capture(page, 'visibility');
 
     await historyPage.selectCards(first, hidden, second);
-    const changed = page.waitForResponse((response) =>
-      changes(response.request(), 'DELETE'),
-    );
+    const changed = answer(page, 'visibility');
     await historyPage.setVisibility('private');
     expect((await changed).ok()).toBe(true);
 
@@ -92,9 +83,12 @@ test.describe('History batch visibility', { tag: '@sc-1720' }, () => {
         timeout: timing.visibility,
       })
       .toEqual([false, false, false, true]);
-    expect(sent).toHaveLength(1);
-    const { resourceIds } = sent[0].body as { resourceIds: string[] };
-    expect(resourceIds.toSorted()).toEqual([first, hidden, second].toSorted());
+    expect(sent).toEqual([
+      {
+        ids: [first, hidden, second],
+        isPublic: false,
+      },
+    ]);
   });
 
   test('Make Private goes on when an image was made private elsewhere', async () => {
@@ -198,15 +192,13 @@ test.describe('History batch visibility', { tag: '@sc-1720' }, () => {
     await historyPage.goto();
     await historyPage.selectCards(...images);
     await page.route(
-      `**${items}`,
+      `**${endpoint('visibility')}`,
       (route) =>
         route.fulfill({ status: 503, json: { message: 'Test refusal' } }),
       { times: 1 },
     );
 
-    const refused = page.waitForResponse((response) =>
-      changes(response.request(), 'POST'),
-    );
+    const refused = answer(page, 'visibility');
     const overlay = await historyPage.openVisibility();
     await overlay.getByRole('button', { name: 'Make Public' }).click();
     expect((await refused).status()).toBe(503);

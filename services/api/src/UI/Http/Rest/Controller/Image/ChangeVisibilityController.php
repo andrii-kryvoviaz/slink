@@ -4,31 +4,27 @@ declare(strict_types=1);
 
 namespace UI\Http\Rest\Controller\Image;
 
-use Slink\Media\Application\Command\BatchReassignMedia\BatchReassignMediaCommand;
+use Slink\Media\Application\Command\ChangeVisibility\ChangeVisibilityCommand;
 use Slink\Shared\Application\Batch\Outcome;
 use Slink\Shared\Application\Command\CommandTrait;
-use Slink\User\Infrastructure\Auth\JwtUser;
 use Symfony\Component\HttpKernel\Attribute\AsController;
 use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
 use Symfony\Component\Routing\Attribute\Route;
-use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
+use Symfony\Component\Serializer\Normalizer\AbstractObjectNormalizer;
 use UI\Http\Rest\Response\ApiResponse;
 
 #[AsController]
-#[Route(path: '/media/batch', name: 'batch_reassign_media', methods: ['PUT'])]
+#[Route(path: '/media/batch/visibility', name: 'batch_change_visibility', methods: ['POST'])]
 #[IsGranted('IS_AUTHENTICATED_FULLY')]
-final class BatchReassignImagesController {
+final readonly class ChangeVisibilityController {
   use CommandTrait;
 
   public function __invoke(
-    #[MapRequestPayload] BatchReassignMediaCommand $command,
-    #[CurrentUser] JwtUser $user,
+    #[MapRequestPayload(serializationContext: [AbstractObjectNormalizer::DISABLE_TYPE_ENFORCEMENT => false])] ChangeVisibilityCommand $command,
   ): ApiResponse {
     /** @var Outcome $outcome */
-    $outcome = $this->handleSync($command->withContext([
-      'userId' => $user->getIdentifier(),
-    ]));
+    $outcome = $this->handleSync($command);
 
     return ApiResponse::fromPayload($outcome->toArray());
   }

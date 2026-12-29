@@ -62,12 +62,12 @@ final class MediaSubtypeTest extends HttpTestCase {
   }
 
   #[Test]
-  public function theTagsOfAnotherKindOfMediaAreReassigned(): void {
+  public function theTagsOfAnotherKindOfMediaAreChangedInABatch(): void {
     $this->bootParties();
     $id = $this->reel();
     $added = $this->tag('added');
 
-    $this->succeed('PUT', '/api/media/batch', $this->ownerToken, ['assignments' => [$id => ['tagIds' => [$added]]]]);
+    $this->succeed('POST', '/api/media/batch/tags', $this->ownerToken, ['ids' => [$id], 'remove' => [$this->tagId], 'add' => [$added]]);
 
     self::assertSame(
       [$added],

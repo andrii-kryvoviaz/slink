@@ -4,29 +4,23 @@ declare(strict_types=1);
 
 namespace Slink\Media\Application\Command\BatchDeleteMedia;
 
-use Slink\Shared\Application\Command\CommandInterface;
-use Slink\Shared\Infrastructure\MessageBus\EnvelopedMessage;
-use Symfony\Component\Validator\Constraints as Assert;
+use Slink\Media\Application\Batch\BatchCommandInterface;
+use Slink\Media\Application\Batch\Selection;
 
-final readonly class BatchDeleteMediaCommand implements CommandInterface {
-  use EnvelopedMessage;
-
+final readonly class BatchDeleteMediaCommand implements BatchCommandInterface {
   /**
-   * @param array<string> $mediaIds
+   * @param list<string> $ids
    */
   public function __construct(
-    #[Assert\NotBlank]
-    #[Assert\All([new Assert\Uuid()])]
-    private array $mediaIds,
-    #[Assert\Type('boolean')]
-    private bool $preserveOnDisk = false,
-  ) {}
+    #[Selection]
+    private array $ids,
 
-  /**
-   * @return array<string>
-   */
-  public function mediaIds(): array {
-    return $this->mediaIds;
+    private bool $preserveOnDisk = false,
+  ) {
+  }
+
+  public function ids(): array {
+    return $this->ids;
   }
 
   public function preserveOnDisk(): bool {
