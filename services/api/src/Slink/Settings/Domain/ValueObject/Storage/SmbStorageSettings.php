@@ -59,6 +59,10 @@ final readonly class SmbStorageSettings extends AbstractCompoundValueObject {
    * @return string
    */
   public function getWorkgroup(): string {
+    if ($this->workgroup === '') {
+      return 'workgroup';
+    }
+
     return $this->workgroup;
   }
 
@@ -109,7 +113,7 @@ final readonly class SmbStorageSettings extends AbstractCompoundValueObject {
       'share' => $configurationProvider->get('storage.adapter.smb.share'),
       'username' => $configurationProvider->get('storage.adapter.smb.username'),
       'password' => $configurationProvider->get('storage.adapter.smb.password'),
-      'workgroup' => $configurationProvider->get('storage.adapter.smb.workgroup') ?? 'workgroup',
+      'workgroup' => $configurationProvider->get('storage.adapter.smb.workgroup'),
     ]);
   }
 }

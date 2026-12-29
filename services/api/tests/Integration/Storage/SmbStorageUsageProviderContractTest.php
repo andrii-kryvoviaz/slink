@@ -112,7 +112,14 @@ final class SmbStorageUsageProviderContractTest extends TestCase {
     self::assertNull($usage->getTotalBytes());
   }
 
-  private function usageProvider(string $slinkPath): SmbStorageUsageProvider {
+  #[Test]
+  public function itReportsUsageWhenTheWorkgroupIsEmpty(): void {
+    $usage = $this->usageProvider(self::$rootPath, '')->getUsage();
+
+    self::assertSame(\count(self::$imageFiles) + \count(self::$cacheFiles), $usage->getFileCount());
+  }
+
+  private function usageProvider(string $slinkPath, ?string $workgroup = null): SmbStorageUsageProvider {
     EncryptionRegistry::setService(new EncryptionService('storage-integration-test-secret'));
 
     $config = self::smbConfig();
@@ -122,6 +129,7 @@ final class SmbStorageUsageProviderContractTest extends TestCase {
       'storage.adapter.smb.share' => $config['share'],
       'storage.adapter.smb.username' => $config['username'],
       'storage.adapter.smb.password' => $config['password'],
+      'storage.adapter.smb.workgroup' => $workgroup,
       'storage.adapter.path' => $slinkPath,
     ]));
   }
