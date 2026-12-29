@@ -105,6 +105,12 @@ final class ConcurrentCollectionItemsTest extends ConcurrentRequestTestCase {
       return;
     }
 
+    if ($write === 'reorder') {
+      $this->beforeTheNextTransaction($overlap);
+
+      return;
+    }
+
     $this->beforeTheNextFlush($overlap);
   }
 
@@ -282,7 +288,7 @@ final class ConcurrentCollectionItemsTest extends ConcurrentRequestTestCase {
     $feedItemIds = $this->feedItemIds($collectionId);
     $overlapping = null;
 
-    $this->beforeTheNextFlush(function () use (&$overlapping, $collectionId, $added): void {
+    $this->beforeTheNextTransaction(function () use (&$overlapping, $collectionId, $added): void {
       $overlapping = $this->addFromAnotherKernel($collectionId, $added);
     });
 
@@ -341,7 +347,7 @@ final class ConcurrentCollectionItemsTest extends ConcurrentRequestTestCase {
     $feedItemIds = $this->feedItemIds($collectionId);
     $winner = null;
 
-    $this->beforeTheNextFlush(function () use (&$winner, $collectionId, $feedItemIds, $first, $third): void {
+    $this->beforeTheNextTransaction(function () use (&$winner, $collectionId, $feedItemIds, $first, $third): void {
       $winner = $this->moveFromAnotherKernel($collectionId, $feedItemIds[$third], ['after' => $feedItemIds[$first]]);
     });
 

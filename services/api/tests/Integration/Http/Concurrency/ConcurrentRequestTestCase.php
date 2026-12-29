@@ -6,10 +6,12 @@ namespace Tests\Integration\Http\Concurrency;
 
 use Doctrine\ORM\Events;
 use Slink\Shared\Infrastructure\MessageBus\Command\MessengerCommandBus;
+use Slink\Shared\Infrastructure\Persistence\Doctrine\Transaction;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Tests\Integration\Http\Double\FlushInterleaver;
 use Tests\Integration\Http\Double\LoadInterleaver;
+use Tests\Integration\Http\Double\TransactionInterleaver;
 use Tests\Integration\Http\Double\ViewCountInterleavingCommandBus;
 use Tests\Integration\Http\Double\WriteInterleaver;
 use Tests\Integration\Http\HttpTestCase;
@@ -21,6 +23,7 @@ abstract class ConcurrentRequestTestCase extends HttpTestCase {
   use DrivesFeedDelivery;
 
   private ViewCountInterleavingCommandBus $viewCountBus;
+  private TransactionInterleaver $transaction;
   private ?FlushInterleaver $flushInterleaver = null;
   private ?LoadInterleaver $loadInterleaver = null;
   private ?\Throwable $interleavedFailure = null;
@@ -31,6 +34,8 @@ abstract class ConcurrentRequestTestCase extends HttpTestCase {
     $this->recordFeedPublications();
 
     $container = static::getContainer();
+    $this->transaction = new TransactionInterleaver(new Transaction($this->entityManager()));
+    $container->set(Transaction::class, $this->transaction);
     /** @var MessageBusInterface $messageBus */
     $messageBus = $container->get('messenger.bus.command');
     $this->viewCountBus = new ViewCountInterleavingCommandBus(new MessengerCommandBus($messageBus));
@@ -47,6 +52,7 @@ abstract class ConcurrentRequestTestCase extends HttpTestCase {
   protected function assertPostConditions(): void {
     self::assertTrue($this->flushInterleaver?->hasRun() ?? true, 'The request never reached its flush.');
     self::assertTrue($this->loadInterleaver?->hasRun() ?? true, 'The request never loaded the awaited rows.');
+    self::assertTrue($this->transaction->hasRun(), 'The request never started its transaction.');
     self::assertTrue(WriteInterleaver::hasRun(), 'The request never reached its direct write.');
     self::assertFalse($this->viewCountBus->hasPendingWrite(), 'The request never reached its view count.');
   }
@@ -74,6 +80,10 @@ abstract class ConcurrentRequestTestCase extends HttpTestCase {
   protected function beforeTheNextFlush(\Closure $write): void {
     $this->flushInterleaver = new FlushInterleaver($this->recordingFailure($write));
     $this->entityManager()->getEventManager()->addEventListener([Events::preFlush], $this->flushInterleaver);
+  }
+
+  protected function beforeTheNextTransaction(\Closure $write): void {
+    $this->transaction->before($this->recordingFailure($write));
   }
 
   protected function beforeTheNextDirectWrite(\Closure $write): void {

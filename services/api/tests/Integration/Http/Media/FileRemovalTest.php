@@ -144,10 +144,11 @@ final class FileRemovalTest extends HttpTestCase {
   #[Test]
   #[TestWith(['http'])]
   #[TestWith(['console'])]
-  public function aPurgeThatFailsAtItsLastWriteLosesNoFileAndTheNextTryFinishes(string $way): void {
+  public function aPurgeThatFailsAtItsLastWriteKeepsTheAccountWholeUntilTheNextTry(string $way): void {
     $this->bootParties();
     $ids = $this->images(2);
     $files = \array_map($this->file(...), $ids);
+    $before = \array_map($this->kept(...), $ids, $files);
     $this->succeed('PATCH', '/api/user/preferences', $this->ownerToken, ['license.default' => 'cc-by']);
     $this->database()->executeStatement("CREATE TRIGGER stuck_preferences BEFORE DELETE ON user_preferences BEGIN SELECT RAISE(ABORT, 'injected purge failure'); END");
 
@@ -157,15 +158,18 @@ final class FileRemovalTest extends HttpTestCase {
       $this->database()->executeStatement('DROP TRIGGER stuck_preferences');
     }
 
-    self::assertSame(1, $this->countRowsByColumn('user', 'uuid', $this->ownerId));
-    self::assertSame([self::orphaned(), self::orphaned()], \array_map($this->kept(...), $ids, $files));
-    self::assertSame(2, $this->queued('files'));
-    $this->consume('files');
-    self::assertSame([self::nothing(), self::nothing()], \array_map($this->kept(...), $ids, $files));
+    self::assertSame($before, \array_map($this->kept(...), $ids, $files));
+    self::assertSame(1, $this->countRowsByColumn('collection', 'uuid', $this->collectionId));
+    self::assertSame(0, $this->queued('files'));
 
     self::assertTrue($this->purge($way));
-    self::assertSame(0, $this->countRowsByColumn('user_preferences', 'user_id', $this->ownerId));
-    self::assertSame(0, $this->queued('files'));
+    self::assertSame([self::orphaned(), self::orphaned()], \array_map($this->kept(...), $ids, $files));
+    self::assertSame(0, $this->countRowsByColumn('collection', 'uuid', $this->collectionId));
+    self::assertSame(2, $this->queued('files'));
+
+    $this->consume('files');
+
+    self::assertSame([self::nothing(), self::nothing()], \array_map($this->kept(...), $ids, $files));
   }
 
   #[Test]

@@ -4,17 +4,13 @@ declare(strict_types=1);
 
 namespace Tests\Traits;
 
-use Doctrine\DBAL\Connection;
-use Doctrine\ORM\EntityManagerInterface;
+use Slink\Shared\Application\Persistence\TransactionInterface;
 
 trait TransactionTrait {
-  private function entityManager(): EntityManagerInterface {
-    $connection = $this->createStub(Connection::class);
-    $connection->method('transactional')->willReturnCallback(static fn (\Closure $work): mixed => $work($connection));
+  private function transaction(): TransactionInterface {
+    $transaction = $this->createStub(TransactionInterface::class);
+    $transaction->method('run')->willReturnCallback(static fn (callable $work): mixed => $work());
 
-    $entityManager = $this->createStub(EntityManagerInterface::class);
-    $entityManager->method('getConnection')->willReturn($connection);
-
-    return $entityManager;
+    return $transaction;
   }
 }

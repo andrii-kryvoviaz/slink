@@ -24,11 +24,8 @@ use Slink\User\Domain\ValueObject\Auth\HashedPassword;
 use Slink\User\Domain\ValueObject\DisplayName;
 use Slink\User\Domain\ValueObject\Email;
 use Slink\User\Domain\ValueObject\Username;
-use Tests\Traits\TransactionTrait;
 
 final class CreateApiKeyHandlerTest extends TestCase {
-  use TransactionTrait;
-
   private UserStoreRepositoryInterface&MockObject $userRepository;
   private CreateApiKeyHandler $handler;
 
@@ -37,7 +34,6 @@ final class CreateApiKeyHandlerTest extends TestCase {
     $this->handler = new CreateApiKeyHandler(
       $this->userRepository,
       $this->createStub(TokenRevocationInterface::class),
-      $this->entityManager(),
     );
   }
 

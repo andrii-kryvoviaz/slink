@@ -67,7 +67,7 @@ final class ConcurrentSignInTest extends ConcurrentRequestTestCase {
   public function overlappingSignInsOfOneUserAllSucceed(): void {
     $overlapping = null;
 
-    $this->beforeTheNextFlush(function () use (&$overlapping): void {
+    $this->beforeTheNextTransaction(function () use (&$overlapping): void {
       $overlapping = $this->signInFromAnotherKernel();
     });
 
@@ -83,7 +83,7 @@ final class ConcurrentSignInTest extends ConcurrentRequestTestCase {
     $secondSession = $this->authenticateWithRefreshToken(self::USERNAME, self::PASSWORD);
     $overlapping = null;
 
-    $this->afterTheNextLoadOf(RefreshTokenView::class, function () use (&$overlapping, $secondSession): void {
+    $this->beforeTheNextTransaction(function () use (&$overlapping, $secondSession): void {
       $overlapping = $this->refreshFromAnotherKernel($secondSession['refresh_token']);
     });
 
@@ -98,7 +98,7 @@ final class ConcurrentSignInTest extends ConcurrentRequestTestCase {
     $session = $this->authenticateWithRefreshToken(self::USERNAME, self::PASSWORD);
     $overlapping = null;
 
-    $this->afterTheNextLoadOf(RefreshTokenView::class, function () use (&$overlapping, $session): void {
+    $this->beforeTheNextTransaction(function () use (&$overlapping, $session): void {
       $overlapping = $this->requestFromAnotherKernel('POST', '/api/auth/refresh', null, [
         'refresh_token' => $session['refresh_token'],
       ]);
@@ -123,7 +123,7 @@ final class ConcurrentSignInTest extends ConcurrentRequestTestCase {
     $session = $this->authenticateWithRefreshToken(self::USERNAME, self::PASSWORD);
     $overlapping = null;
 
-    $this->afterTheNextLoadOf(RefreshTokenView::class, function () use (&$overlapping): void {
+    $this->beforeTheNextTransaction(function () use (&$overlapping): void {
       $overlapping = $this->signInFromAnotherKernel();
     });
 
@@ -138,7 +138,7 @@ final class ConcurrentSignInTest extends ConcurrentRequestTestCase {
     $token = $this->login(self::USERNAME, self::PASSWORD);
     $overlapping = null;
 
-    $this->beforeTheNextFlush(function () use (&$overlapping, $token): void {
+    $this->beforeTheNextTransaction(function () use (&$overlapping, $token): void {
       $overlapping = $this->requestFromAnotherKernel('POST', '/api/user/change-password', $token, [
         'old_password' => self::PASSWORD,
         'password' => self::NEW_PASSWORD,
@@ -160,7 +160,7 @@ final class ConcurrentSignInTest extends ConcurrentRequestTestCase {
     $sessions = $this->rows('refresh_token');
     $overlapping = null;
 
-    $this->beforeTheNextFlush(function () use (&$overlapping, $adminToken): void {
+    $this->beforeTheNextTransaction(function () use (&$overlapping, $adminToken): void {
       $overlapping = $this->requestFromAnotherKernel('PATCH', '/api/user/status', $adminToken, [
         'id' => $this->memberId,
         'status' => UserStatus::Banned->value,
@@ -180,7 +180,7 @@ final class ConcurrentSignInTest extends ConcurrentRequestTestCase {
     $this->createApiKey($token);
     self::assertSame(1, $this->rows('api_key'));
 
-    $this->beforeTheNextFlush(function (): void {
+    $this->beforeTheNextTransaction(function (): void {
       /** @var CommandBusInterface $bus */
       $bus = $this->independentContainer()->get(CommandBusInterface::class);
       $bus->handle(new ResetPasswordCommand(self::EMAIL, self::NEW_PASSWORD));
@@ -188,6 +188,42 @@ final class ConcurrentSignInTest extends ConcurrentRequestTestCase {
 
     self::assertSame(400, $this->sendJson('POST', '/api/user/api-keys', $token, ['name' => 'late-key']));
     self::assertSame(0, $this->rows('api_key'));
+  }
+
+  #[Test]
+  public function aTokenRefreshReadsTheSessionWhileNobodyElseCanWrite(): void {
+    $session = $this->authenticateWithRefreshToken(self::USERNAME, self::PASSWORD);
+    $path = $this->connection()->getParams()['path'] ?? null;
+    self::assertIsString($path);
+    $refusal = null;
+
+    $this->afterTheNextLoadOf(RefreshTokenView::class, function () use (&$refusal, $path): void {
+      try {
+        new \PDO('sqlite:' . $path, options: [\PDO::ATTR_TIMEOUT => 0])->exec('DELETE FROM refresh_token');
+      } catch (\PDOException $failure) {
+        $refusal = $failure->getMessage();
+      }
+    });
+
+    self::assertSame(200, $this->refreshStatus($session['refresh_token']));
+    self::assertStringContainsString('database is locked', (string) $refusal);
+  }
+
+  #[Test]
+  public function aTokenRefreshThatFailsKeepsTheSession(): void {
+    $session = $this->authenticateWithRefreshToken(self::USERNAME, self::PASSWORD);
+    $rows = null;
+
+    $this->beforeTheNextFlush(function () use (&$rows): void {
+      $rows = $this->rows('refresh_token');
+
+      throw new \RuntimeException('injected failure');
+    });
+
+    self::assertSame(500, $this->refreshStatus($session['refresh_token']));
+    self::assertSame(0, $rows);
+    self::assertSame(1, $this->rows('refresh_token'));
+    $this->assertSessionsStillRefresh($session['refresh_token']);
   }
 
   private function rows(string $table): int {

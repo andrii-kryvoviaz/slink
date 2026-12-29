@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace Slink\User\Application\Command\ResetPassword;
 
 use Slink\Shared\Application\Command\CommandHandlerInterface;
+use Slink\Shared\Application\Persistence\Transactional;
 use Slink\Shared\Domain\Exception\NotFoundException;
 use Slink\User\Domain\Repository\UserStoreRepositoryInterface;
 use Slink\User\Domain\ValueObject\Auth\HashedPassword;
 use Slink\User\Domain\ValueObject\Email;
 
+#[Transactional]
 final readonly class ResetPasswordHandler implements CommandHandlerInterface {
 
   public function __construct(

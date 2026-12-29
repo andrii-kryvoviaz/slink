@@ -37,7 +37,7 @@ final class ConcurrentGroupTest extends ConcurrentRequestTestCase {
    */
   private function overlapped(string $method, string $path, array $body, \Closure $write): int {
     $overlapping = null;
-    $this->beforeTheNextFlush(function () use (&$overlapping, $method, $path, $body): void {
+    $this->beforeTheNextTransaction(function () use (&$overlapping, $method, $path, $body): void {
       $overlapping = $this->requestFromAnotherKernel($method, $path, $this->ownerToken, $body);
     });
 

@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Slink\Feed\Application\Service;
 
 use Closure;
-use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\OptimisticLockException;
 use Slink\Collection\Domain\Repository\CollectionRepositoryInterface;
 use Slink\Collection\Infrastructure\ReadModel\View\CollectionView;
@@ -13,13 +12,14 @@ use Slink\Feed\Domain\Enum\FeedAccess;
 use Slink\Feed\Domain\Exception\FeedAccessDeniedException;
 use Slink\Feed\Domain\Feed;
 use Slink\Feed\Domain\ValueObject\FeedAccessContext;
+use Slink\Shared\Application\Persistence\TransactionInterface;
 use Slink\Shared\Domain\Exception\NotFoundException;
 use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 
 final readonly class Arrangement {
   public function __construct(
     private CollectionRepositoryInterface $collections,
-    private EntityManagerInterface $entityManager,
+    private TransactionInterface $transaction,
     private AuthorizationCheckerInterface $access,
   ) {
   }
@@ -41,9 +41,8 @@ final readonly class Arrangement {
    * @throws OptimisticLockException
    */
   public function write(CollectionView $collection, Closure $write): void {
-    $this->entityManager->wrapInTransaction(function () use ($collection, $write): void {
-      $collection->touch();
-      $this->entityManager->flush();
+    $this->transaction->run(function () use ($collection, $write): void {
+      $this->transaction->run($collection->touch(...));
       $write();
     });
   }

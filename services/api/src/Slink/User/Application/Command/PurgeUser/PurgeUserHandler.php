@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace Slink\User\Application\Command\PurgeUser;
 
 use Slink\Shared\Application\Command\CommandHandlerInterface;
+use Slink\Shared\Application\Persistence\Transactional;
 use Slink\Shared\Domain\ValueObject\ID;
 use Slink\User\Domain\Exception\SelfUserPurgeException;
 use Slink\User\Domain\Repository\UserStoreRepositoryInterface;
 use Slink\User\Domain\Specification\CurrentUserSpecificationInterface;
 
+#[Transactional]
 final readonly class PurgeUserHandler implements CommandHandlerInterface {
 
   public function __construct(

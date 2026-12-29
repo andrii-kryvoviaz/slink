@@ -183,21 +183,19 @@ final class OptimisticConflictResponseTest extends ConcurrentRequestTestCase {
   }
 
   #[Test]
-  public function aPasswordChangeThatLostAnswersConflictAndKeepsTheOldPassword(): void {
+  public function aPasswordChangeKeepsTheProfileSavedJustBeforeIt(): void {
     $memberId = $this->createUser('conflict-member@local.test', 'conflictmember', self::PASSWORD);
     $token = $this->login('conflictmember', self::PASSWORD);
     $change = ['old_password' => self::PASSWORD, 'password' => self::NEW_PASSWORD, 'confirm' => self::NEW_PASSWORD];
 
-    $this->beforeTheNextFlush(function () use ($token): void {
+    $this->beforeTheNextTransaction(function () use ($token): void {
       $profile = $this->requestFromAnotherKernel('PATCH', '/api/user/profile', $token, ['display_name' => 'Winner Name']);
       self::assertContains($profile['status'], [200, 204], $profile['body']);
     });
 
-    $this->assertConflict($this->sendJson('POST', '/api/user/change-password', $token, $change));
-    self::assertSame('Winner Name', $this->userColumn($memberId, 'display_name'));
-    $this->assertAttempt(200, 'conflictmember', self::PASSWORD);
-
     self::assertContains($this->sendJson('POST', '/api/user/change-password', $token, $change), [200, 204]);
+    self::assertSame('Winner Name', $this->userColumn($memberId, 'display_name'));
+    $this->assertAttempt(400, 'conflictmember', self::PASSWORD);
     $this->assertAttempt(200, 'conflictmember', self::NEW_PASSWORD);
   }
 

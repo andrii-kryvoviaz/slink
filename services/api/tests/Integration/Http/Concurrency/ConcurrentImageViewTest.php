@@ -213,11 +213,11 @@ final class ConcurrentImageViewTest extends ConcurrentRequestTestCase {
   }
 
   #[Test]
-  public function aPurgeDeletesEveryImageOfTheUserWhenAViewLandsBeforeItsFlush(): void {
+  public function aPurgeDeletesEveryImageOfTheUserWhenAViewLandsJustBeforeIt(): void {
     $viewedImageId = $this->uploadImage($this->ownerToken, true);
     $this->uploadImage($this->ownerToken, false);
 
-    $this->beforeTheNextFlush(function () use ($viewedImageId): void {
+    $this->beforeTheNextTransaction(function () use ($viewedImageId): void {
       $this->countViewFromAnotherKernel($viewedImageId);
     });
 
@@ -227,10 +227,10 @@ final class ConcurrentImageViewTest extends ConcurrentRequestTestCase {
   }
 
   #[Test]
-  public function aPurgeThatLosesOnTheUserRowAnswersConflictRollsBackAndARerunFinishes(): void {
+  public function aPurgeFinishesAfterTheAccountWasChangedJustBeforeIt(): void {
     $imageId = $this->uploadImage($this->ownerToken, false);
 
-    $this->beforeTheNextFlush(function (): void {
+    $this->beforeTheNextTransaction(function (): void {
       $suspension = $this->requestFromAnotherKernel('PATCH', '/api/user/status', $this->adminToken, [
         'id' => $this->ownerId,
         'status' => UserStatus::Suspended->value,
@@ -238,11 +238,8 @@ final class ConcurrentImageViewTest extends ConcurrentRequestTestCase {
       self::assertSame(200, $suspension['status'], $suspension['body']);
     });
 
-    self::assertSame(409, $this->apiRequest('DELETE', '/api/user/' . $this->ownerId, $this->adminToken));
-    self::assertSame(1, $this->countRowsByColumn('media', 'uuid', $imageId));
-    self::assertSame(1, $this->countRowsByColumn('user', 'uuid', $this->ownerId));
-
     self::assertSame(204, $this->apiRequest('DELETE', '/api/user/' . $this->ownerId, $this->adminToken));
+    self::assertSame(0, $this->countRowsByColumn('media', 'uuid', $imageId));
     self::assertSame(0, $this->countRowsByColumn('resource', 'user_id', $this->ownerId));
   }
 

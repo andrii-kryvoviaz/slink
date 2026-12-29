@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Slink\User\Application\Service;
 
-use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
+use Slink\Shared\Application\Persistence\TransactionInterface;
 use Slink\Shared\Domain\ValueObject\ID;
 use Slink\User\Application\Service\Session;
 use Slink\User\Domain\Contracts\AuthProviderInterface;
@@ -39,6 +39,6 @@ final class SessionTest extends TestCase {
 
     $this->expectException($refusal);
 
-    new Session($store, $provider, $this->createStub(EntityManagerInterface::class))->open($user);
+    new Session($store, $provider, $this->createStub(TransactionInterface::class))->open($user);
   }
 }
