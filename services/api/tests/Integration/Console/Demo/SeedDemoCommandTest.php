@@ -623,10 +623,7 @@ final class SeedDemoCommandTest extends HttpTestCase {
   }
 
   private function jpegWithMetadata(): string {
-    $image = \imagecreatetruecolor(8, 8);
-    \ob_start();
-    \imagejpeg($image);
-    $jpeg = (string) \ob_get_clean();
+    $jpeg = (string) \file_get_contents(\dirname(__DIR__, 3) . '/fixtures/test.jpg');
     $exif = "Exif\0\0II*\0" . \pack('VvvvVVV', 8, 1, 0x010E, 2, 8, 26, 0) . "harbour\0";
 
     return \substr($jpeg, 0, 2) . "\xFF\xE1" . \pack('n', \strlen($exif) + 2) . $exif . \substr($jpeg, 2);

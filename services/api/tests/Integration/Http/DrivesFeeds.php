@@ -9,6 +9,8 @@ use Doctrine\ORM\EntityManagerInterface;
 use Slink\Shared\Domain\ValueObject\ID;
 
 trait DrivesFeeds {
+  use ReadsArchives;
+
   private const array SUCCESS = [200, 201, 204];
 
   private function database(): Connection {
@@ -144,19 +146,13 @@ trait DrivesFeeds {
     $status = $this->apiRequest('GET', \sprintf('/api/collections/%s/download', $collectionId), $token);
     self::assertSame(200, $status);
 
-    $path = (string) \tempnam(\sys_get_temp_dir(), 'slink_feed_zip_');
-    \file_put_contents($path, $this->client->getInternalResponse()->getContent());
-    $zip = new \ZipArchive();
-    self::assertTrue($zip->open($path));
     $files = [];
 
-    for ($index = 0; $index < $zip->numFiles; $index++) {
-      [$number, $fileName] = \explode('-', (string) $zip->getNameIndex($index), 2);
+    foreach ($this->archived() as $name) {
+      [$number, $fileName] = \explode('-', $name, 2);
       $files[(int) $number] = $fileName;
     }
 
-    $zip->close();
-    \unlink($path);
     \ksort($files);
 
     return \array_values($files);

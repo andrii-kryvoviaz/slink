@@ -28,6 +28,9 @@ class HttpTestKernel extends Kernel implements CompilerPassInterface {
     $container->prependExtensionConfig('framework', [
       'cache' => ['directory' => '%kernel.cache_dir%/pools/%env(TEST_TOKEN)%'],
     ]);
+    $container->prependExtensionConfig('doctrine', [
+      'dbal' => ['connections' => ['read_model' => ['profiling' => true]]],
+    ]);
     $container->register(WriteInterleaver::class)->addTag('doctrine.middleware');
     $container->addCompilerPass($this, PassConfig::TYPE_BEFORE_REMOVING, -1000);
   }

@@ -9,12 +9,14 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\TestWith;
 use Tests\Integration\Http\HttpTestCase;
 use Tests\Integration\Http\Image\DrivesFeedDelivery;
+use Tests\Integration\Http\ReadsArchives;
 use Tests\Integration\Http\ReelKernel;
 
 #[Group('sc-2141')]
 final class MediaSubtypeTest extends HttpTestCase {
   use DrivesFeedDelivery;
   use DrivesMedia;
+  use ReadsArchives;
 
   protected static ?string $class = null;
 
@@ -127,20 +129,9 @@ final class MediaSubtypeTest extends HttpTestCase {
     $this->bootParties();
     $image = $this->furnished();
     $reel = $this->reel();
-    $names = [];
 
     $this->succeed('GET', \sprintf('/api/collections/%s/download', $this->collectionId), $this->ownerToken);
-    $path = (string) \tempnam(\sys_get_temp_dir(), 'slink_reel_zip_');
-    \file_put_contents($path, $this->client->getInternalResponse()->getContent());
-    $archive = new \ZipArchive();
-    self::assertTrue($archive->open($path));
-
-    for ($index = 0; $index < $archive->numFiles; $index++) {
-      $names[] = \explode('-', (string) $archive->getNameIndex($index), 2)[1];
-    }
-
-    $archive->close();
-    \unlink($path);
+    $names = \array_map(static fn (string $name): string => \explode('-', $name, 2)[1], $this->archived());
 
     self::assertSame([$this->file($image)->toString(), $this->file($reel)->toString()], $names);
   }

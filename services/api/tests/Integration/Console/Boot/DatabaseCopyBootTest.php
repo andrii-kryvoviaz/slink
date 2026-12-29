@@ -129,8 +129,8 @@ final class DatabaseCopyBootTest extends HttpTestCase {
     $this->useEnv([]);
     $directory = $this->installDirectory();
     \chmod($directory, 0555);
-    \clearstatcache();
-    if (\is_writable($directory)) {
+
+    if (@\touch($directory . '/probe')) {
       self::markTestSkipped('Directory permissions do not stop this user from writing.');
     }
 
