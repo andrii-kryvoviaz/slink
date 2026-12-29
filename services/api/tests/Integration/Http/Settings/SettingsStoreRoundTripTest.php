@@ -294,7 +294,7 @@ final class SettingsStoreRoundTripTest extends HttpTestCase {
 
     $this->postSettings($token, 'media', $media);
 
-    self::assertEquals($media, $this->globalSettings($token)['media'] ?? null);
+    self::assertEquals([...$media, 'allowedVideoFormats' => 'all'], $this->globalSettings($token)['media'] ?? null);
   }
 
   /**
@@ -341,13 +341,39 @@ final class SettingsStoreRoundTripTest extends HttpTestCase {
     );
   }
 
+  #[Test]
+  #[TestWith(['WebM, mp4,', 'mp4,webm'])]
+  #[TestWith(['mkv, M4V', 'mp4,mkv'])]
+  public function allowedVideoFormatsAreStoredAndAnsweredByNameBesideTheImageFormats(string $sent, string $stored): void {
+    $token = $this->bootAdmin();
+
+    $this->postSettings($token, 'media', ['maxSize' => '7M', 'allowedFormats' => 'png', 'allowedVideoFormats' => $sent]);
+
+    self::assertSame($stored, $this->rawRow('media.allowedVideoFormats'));
+    $media = $this->globalSettings($token)['media'] ?? null;
+    self::assertIsArray($media);
+    self::assertSame(['png', $stored], [$media['allowedFormats'] ?? null, $media['allowedVideoFormats'] ?? null]);
+  }
+
+  #[Test]
+  public function aSaveWithoutTheVideoFormatsKeepsThem(): void {
+    $token = $this->bootAdmin();
+    $this->postSettings($token, 'media', ['maxSize' => '7M', 'allowedVideoFormats' => 'webm']);
+
+    $this->postSettings($token, 'media', ['maxSize' => '8M']);
+
+    $media = $this->globalSettings($token)['media'] ?? null;
+    self::assertIsArray($media);
+    self::assertSame(['8M', 'webm'], [$media['maxSize'] ?? null, $media['allowedVideoFormats'] ?? null]);
+  }
+
   /**
    * @return iterable<string, array{string, array<string, mixed>, array<string, mixed>, array<string, mixed>}>
    */
   public static function partialSaveProvider(): iterable {
     yield 'media' => [
       'media',
-      ['maxSize' => '7M', 'chunkSize' => '4M', 'allowedFormats' => 'png', 'allowOnlyPublicMedia' => true, 'enableDeduplication' => false, 'enableLicensing' => false],
+      ['maxSize' => '7M', 'chunkSize' => '4M', 'allowedFormats' => 'png', 'allowedVideoFormats' => 'webm', 'allowOnlyPublicMedia' => true, 'enableDeduplication' => false, 'enableLicensing' => false],
       ['enableLicensing' => true],
       ['enableLicensing' => true],
     ];
@@ -472,6 +498,23 @@ final class SettingsStoreRoundTripTest extends HttpTestCase {
     $media = $this->globalSettings($token)['media'] ?? null;
     self::assertIsArray($media);
     self::assertSame(['7M', 'png'], [$media['maxSize'] ?? null, $media['allowedFormats'] ?? null]);
+  }
+
+  #[Test]
+  #[TestWith(['mp4,avi', 'Unknown format "avi"'])]
+  #[TestWith(['png', 'Unknown format "png"'])]
+  #[TestWith(['', 'At least one allowed format is required'])]
+  public function allowedVideoFormatsThatMakeNoSenseAreRefused(string $sent, string $message): void {
+    $status = $this->sendJson('POST', '/api/settings', $this->bootAdmin(), [
+      'category' => 'media',
+      'settings' => ['maxSize' => '7M', 'allowedVideoFormats' => $sent],
+    ]);
+
+    self::assertSame(400, $status);
+    self::assertSame(
+      ['property' => 'media.allowedVideoFormats', 'message' => $message],
+      $this->responsePayload()['error']['violations'][0] ?? null,
+    );
   }
 
   #[Test]

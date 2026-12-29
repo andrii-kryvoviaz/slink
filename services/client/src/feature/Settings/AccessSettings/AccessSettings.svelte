@@ -25,7 +25,8 @@
       Guest Upload
     {/snippet}
     {#snippet hint()}
-      Allow unauthenticated users to upload images without creating an account.
+      Allow unauthenticated users to upload images and videos without creating
+      an account.
     {/snippet}
     <Switch
       name="accessAllowGuestUploads"
@@ -52,7 +53,7 @@
     {/snippet}
     {#snippet hint()}
       Allow unauthenticated users to browse the public gallery and open images
-      marked as public.
+      and videos marked as public.
     {/snippet}
     <Switch
       name="accessAllowUnauthenticatedAccess"

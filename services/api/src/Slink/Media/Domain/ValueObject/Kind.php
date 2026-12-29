@@ -12,7 +12,7 @@ interface Kind {
   public function preview(string $file): string;
 
   /**
-   * @return array{width?: int, height?: int}
+   * @return array{width?: int, height?: int, duration?: float}
    */
   public function facts(): array;
 }

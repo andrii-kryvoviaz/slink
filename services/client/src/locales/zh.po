@@ -603,8 +603,8 @@ msgid "Select a landing page..."
 msgstr "选择一个落地页..."
 
 #: src/routes/preferences/+page.svelte
-msgid "Image Uploads"
-msgstr "图片上传"
+msgid "Media Uploads"
+msgstr "媒体上传"
 
 #: src/routes/preferences/+page.svelte
 msgid "Default Visibility"
@@ -619,8 +619,8 @@ msgid "Select visibility..."
 msgstr "选择可见性..."
 
 #: src/routes/preferences/+page.svelte
-msgid "Image Licensing"
-msgstr "图片许可"
+msgid "Media Licensing"
+msgstr "媒体许可"
 
 #: src/routes/preferences/+page.svelte
 msgid "Default License"
@@ -641,12 +641,12 @@ msgid "Select a license..."
 msgstr "选择授权..."
 
 #: src/routes/preferences/+page.svelte
-msgid "Sync to existing images"
-msgstr "同步到已有图片"
+msgid "Sync to existing media"
+msgstr "同步到已有媒体"
 
 #: src/routes/preferences/+page.svelte
-msgid "Apply this license to all your existing images"
-msgstr "将该许可应用到你所有已有图片"
+msgid "Apply this license to all your existing images and videos"
+msgstr "将该许可应用到你所有已有的图片和视频"
 
 #: src/feature/Settings/AccessSettings/AccessSettings.svelte
 #: src/feature/Upload/GuestBanner/GuestBanner.svelte
@@ -984,10 +984,12 @@ msgstr "缩放到 {0}"
 
 #: src/feature/Image/History/Actions/DeleteAction.svelte
 #: src/feature/Image/ShareFormat/shareFormats.language.ts
-#: src/feature/Image/ShareLinkCopy/ShareLinkCopy.svelte
-#: src/routes/admin/settings/image/+page.svelte
 msgid "Image"
 msgstr "图像"
+
+#: src/routes/admin/settings/image/+page.svelte
+msgid "Media"
+msgstr "媒体"
 
 #: src/feature/Image/History/Actions/DeleteAction.svelte
 #: src/feature/Share/MyShares/SharesFilterBar/SharesFilterBar.svelte
@@ -1319,20 +1321,17 @@ msgstr "暂无存储数据"
 msgid "WEBP (Recommended)"
 msgstr "WEBP（推荐）"
 
-#: src/feature/Navigation/Sidebar/config.ts
 #: src/feature/Settings/ImageSettings/ImageSettings.svelte
-#: src/routes/admin/settings/+page.svelte
-#: src/routes/admin/settings/image/+page.svelte
 msgid "Image Settings"
 msgstr "图像设置"
 
 #: src/feature/Settings/MediaSettings/MediaSettings.svelte
-msgid "Maximum Image Size"
-msgstr "图片最大尺寸"
+msgid "Maximum File Size"
+msgstr "文件最大大小"
 
 #: src/feature/Settings/MediaSettings/MediaSettings.svelte
-msgid "Set the maximum size limit for image uploads"
-msgstr "设置图片上传的最大值"
+msgid "Set the maximum size limit for image and video uploads"
+msgstr "设置图片和视频上传的最大值"
 
 #: src/feature/Settings/ImageSettings/ImageSettings.svelte
 msgid "Strip EXIF Metadata"
@@ -1347,16 +1346,16 @@ msgid "Allow Only Public Images"
 msgstr "仅允许公开图片"
 
 #: src/feature/Settings/MediaSettings/MediaSettings.svelte
-msgid "Enable Image Deduplication"
-msgstr "启用图片去重"
+msgid "Enable Deduplication"
+msgstr "启用去重"
 
 #: src/feature/Settings/MediaSettings/MediaSettings.svelte
-msgid "Detect and reject duplicate images during upload"
-msgstr "上传时检测并拒绝重复图片"
+msgid "Detect and reject duplicate images and videos during upload"
+msgstr "上传时检测并拒绝重复的图片和视频"
 
 #: src/feature/Settings/MediaSettings/MediaSettings.svelte
-msgid "Only applies to new uploads. Existing images are not affected."
-msgstr "仅对新上传生效，已有图片不受影响。"
+msgid "Only applies to new uploads. Existing media is not affected."
+msgstr "仅对新上传生效，已有媒体不受影响。"
 
 #: src/feature/Settings/ImageSettings/ImageSettings.svelte
 msgid "Compression Quality"
@@ -1408,8 +1407,8 @@ msgid "Enable Licensing"
 msgstr "启用授权许可"
 
 #: src/feature/Settings/MediaSettings/MediaSettings.svelte
-msgid "Allow users to set licenses on their images (Creative Commons, etc.)"
-msgstr "允许用户为图片设置许可（如 Creative Commons）"
+msgid "Allow users to set licenses on their images and videos (Creative Commons, etc.)"
+msgstr "允许用户为图片和视频设置许可（如 Creative Commons）"
 
 #: src/feature/Settings/CacheSettings/CacheSettings.svelte
 msgid "Cache Management"
@@ -1603,8 +1602,8 @@ msgid "URL Shortening"
 msgstr "短链接"
 
 #: src/feature/Settings/ShareSettings/ShareSettings.svelte
-msgid "Generate short URLs when copying image links"
-msgstr "复制图片链接时生成短链接"
+msgid "Generate short URLs when copying links"
+msgstr "复制链接时生成短链接"
 
 #: src/feature/Navigation/Sidebar/config.ts
 #: src/feature/Settings/StorageSettings/StorageSettings.svelte
@@ -2110,8 +2109,8 @@ msgid "Dashboard"
 msgstr "数据看板"
 
 #: src/routes/admin/settings/+page.svelte
-msgid "Configure image uploads, processing options, and URL sharing preferences"
-msgstr "配置图片上传、处理选项与分享链接偏好"
+msgid "Configure image and video uploads, processing options, and URL sharing preferences"
+msgstr "配置图片和视频上传、处理选项与分享链接偏好"
 
 #: src/routes/admin/settings/+page.svelte
 msgid "Configure storage providers, cache settings, and data management"
@@ -2500,7 +2499,7 @@ msgstr "配置存储提供方与缓存管理"
 msgid "Visibility Options"
 msgstr "可见性选项"
 
-#: src/feature/Settings/MediaSettings/MediaSettings.svelte
+#: src/feature/Settings/MediaSettings/Formats.svelte
 #: src/lib/settings/themes.svelte.ts
 #: src/routes/help/faq/+page.svelte
 msgid "Default"
@@ -2515,8 +2514,8 @@ msgid "Failed to load SSO providers."
 msgstr "加载 SSO 提供方失败。"
 
 #: src/routes/admin/settings/image/+page.svelte
-msgid "Configure image handling and sharing preferences"
-msgstr "配置图片处理与分享偏好"
+msgid "Configure media handling and sharing preferences"
+msgstr "配置媒体处理与分享偏好"
 
 #: src/routes/help/faq/+page.svelte
 msgid "I appreciate your help in making Slink better! If you've encountered a bug or have suggestions for improvement, here's how you can help:"
@@ -4014,8 +4013,8 @@ msgid "Number of characters in generated short codes (4 to 32)"
 msgstr "生成的短代码字符数（4 到 32）"
 
 #: src/feature/Settings/AccessSettings/AccessSettings.svelte
-msgid "Allow unauthenticated users to browse the public gallery and open images marked as public."
-msgstr "允许未登录用户浏览公开图库并打开标记为公开的图片。"
+msgid "Allow unauthenticated users to browse the public gallery and open images and videos marked as public."
+msgstr "允许未登录用户浏览公开图库并打开标记为公开的图片和视频。"
 
 #: src/feature/Settings/AccessSettings/AccessSettings.svelte
 msgid "Require users to log in before opening shared collections."
@@ -4038,8 +4037,8 @@ msgid "Collection Share Access"
 msgstr "合集分享访问"
 
 #: src/feature/Settings/AccessSettings/AccessSettings.svelte
-msgid "Allow unauthenticated users to upload images without creating an account."
-msgstr "允许未登录用户在不创建账号的情况下上传图片。"
+msgid "Allow unauthenticated users to upload images and videos without creating an account."
+msgstr "允许未登录用户在不创建账号的情况下上传图片和视频。"
 
 #: src/feature/Settings/AccessSettings/AccessSettings.svelte
 msgid "Anyone can upload without identifying themselves. This can lead to uncontrolled storage growth and exposure to illegal or abusive content."
@@ -5112,7 +5111,10 @@ msgstr "如果你不知道密码，请联系管理员重置。"
 msgid "Configure image processing options"
 msgstr "配置图片处理选项"
 
+#: src/feature/Navigation/Sidebar/config.ts
 #: src/feature/Settings/MediaSettings/MediaSettings.svelte
+#: src/routes/admin/settings/+page.svelte
+#: src/routes/admin/settings/image/+page.svelte
 msgid "Media Settings"
 msgstr "媒体设置"
 
@@ -5129,3 +5131,15 @@ msgstr[0] "删除此合集中的全部 # 张图片"
 msgid "# view"
 msgid_plural "# views"
 msgstr[0] "# 次查看"
+
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
+msgid "Allowed Video Formats"
+msgstr "允许的视频格式"
+
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
+msgid "Choose which video formats users may upload. At least one format is required."
+msgstr "选择用户可上传的视频格式。至少需要一种格式。"
+
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
+msgid "Allowed video formats"
+msgstr "允许的视频格式"

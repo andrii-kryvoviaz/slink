@@ -6,7 +6,8 @@ export const media = z.object({
   allowOnlyPublicMedia: z.boolean(),
   enableDeduplication: z.boolean(),
   enableLicensing: z.boolean(),
-  allowedFormats: z.string().optional(),
+  allowedFormats: z.string().default('all'),
+  allowedVideoFormats: z.string().default('all'),
   allowedMimeTypes: z.array(z.string()).optional(),
   allowedFormatLabels: z.array(z.string()).optional(),
 });

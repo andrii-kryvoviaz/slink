@@ -7,7 +7,9 @@ namespace Tests\Integration\Http\Settings;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
+use Slink\Media\Domain\Format\Format;
 use Slink\Media\Domain\Format\ImageFormat;
+use Slink\Media\Domain\Format\VideoFormat;
 use Slink\Settings\Domain\Enum\SettingCategory;
 use Slink\Settings\Domain\Repository\SettingsRepositoryInterface;
 use Symfony\Bridge\Doctrine\Middleware\Debug\DebugDataHolder;
@@ -21,8 +23,11 @@ final class RetrievePublicSettingsTest extends HttpTestCase {
 
     $media = $this->requestPublicSettings('media');
 
-    self::assertSame(['PNG', 'JPEG'], $media['allowedFormatLabels'] ?? null);
-    self::assertSame(['image/png', 'image/jpeg', 'image/jpg'], $media['allowedMimeTypes'] ?? null);
+    self::assertSame(['PNG', 'JPEG', 'MP4', 'WebM', 'MOV', 'MKV'], $media['allowedFormatLabels'] ?? null);
+    self::assertSame(
+      ['image/png', 'image/jpeg', 'image/jpg', 'video/mp4', 'video/x-m4v', 'video/webm', 'video/quicktime', 'video/x-matroska', 'video/matroska'],
+      $media['allowedMimeTypes'] ?? null,
+    );
   }
 
   #[Test]
@@ -30,8 +35,8 @@ final class RetrievePublicSettingsTest extends HttpTestCase {
     $media = $this->requestPublicSettings('media');
 
     $expectedLabels = array_map(
-      static fn (ImageFormat $format): string => $format->label(),
-      ImageFormat::cases(),
+      static fn (Format $format): string => $format->label(),
+      [...ImageFormat::cases(), ...VideoFormat::cases()],
     );
 
     self::assertSame($expectedLabels, $media['allowedFormatLabels'] ?? null);

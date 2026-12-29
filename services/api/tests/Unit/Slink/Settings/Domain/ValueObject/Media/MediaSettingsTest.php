@@ -275,7 +275,7 @@ final class MediaSettingsTest extends TestCase {
 
     $settings = self::media([...$rules, 'compressionQuality' => 66]);
 
-    $this->assertEquals($rules, $settings->toPayload());
+    $this->assertEquals([...$rules, 'allowedVideoFormats' => 'all'], $settings->toPayload());
     $this->assertSame(SettingCategory::from('media'), $settings->getSettingsCategory());
   }
 

@@ -23,6 +23,9 @@
       get formats() {
         return data.adminSettings.meta?.mediaFormats ?? [];
       },
+      get videoFormats() {
+        return data.adminSettings.meta?.videoFormats ?? [];
+      },
     },
   }}
 >

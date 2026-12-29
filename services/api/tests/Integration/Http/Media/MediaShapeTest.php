@@ -10,12 +10,14 @@ use Tests\Integration\Http\DrivesContracts;
 use Tests\Integration\Http\DrivesFeeds;
 use Tests\Integration\Http\Feed\DrivesListing;
 use Tests\Integration\Http\HttpTestCase;
+use Tests\Support\VideoFixtures;
 
 #[Group('sc-1222')]
 final class MediaShapeTest extends HttpTestCase {
   use DrivesContracts;
   use DrivesFeeds;
   use DrivesListing;
+  use VideoFixtures;
 
   private string $ownerToken = '';
 
@@ -42,6 +44,25 @@ final class MediaShapeTest extends HttpTestCase {
     self::assertIsArray($row['updatedAt']);
     self::assertIsInt($row['updatedAt']['timestamp']);
     self::assertSame([['id' => $collectionId, 'name' => 'functional-collection']], $row['collections']);
+  }
+
+  #[Test]
+  public function aVideoCarriesItsDurationBesideWhatAnImageCarries(): void {
+    $this->database();
+    $video = $this->uploadVideo($this->ownerToken, $this->uploadedVideo('clip.webm', 'video/webm'));
+    $image = $this->uploadImage($this->ownerToken, true);
+    $this->database();
+
+    $rows = array_column($this->listing('/api/media', $this->ownerToken)['data'], null, 'id');
+
+    self::assertSame(['video', 'image'], [$rows[$video]['type'], $rows[$image]['type']]);
+    self::assertSame(['duration'], array_values(array_diff(array_keys($rows[$video]['media']), array_keys($rows[$image]['media']))));
+    self::assertSame([], array_diff(array_keys($rows[$image]['media']), array_keys($rows[$video]['media'])));
+    self::assertSame(
+      ['mimeType' => 'video/webm', 'width' => 240, 'height' => 136],
+      array_intersect_key($rows[$video]['media'], ['mimeType' => true, 'width' => true, 'height' => true]),
+    );
+    self::assertEqualsWithDelta(2.0, $rows[$video]['media']['duration'], 0.1);
   }
 
   #[Test]

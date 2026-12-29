@@ -51,10 +51,10 @@ export class PreferencesPage extends BasePage {
     .locator('section')
     .filter({ has: this.page.getByRole('heading', { name: 'Navigation' }) });
   readonly imageUploadsSection = this.page.locator('section').filter({
-    has: this.page.getByRole('heading', { name: 'Image Uploads' }),
+    has: this.page.getByRole('heading', { name: 'Media Uploads' }),
   });
   readonly licensingSection = this.page.locator('section').filter({
-    has: this.page.getByRole('heading', { name: 'Image Licensing' }),
+    has: this.page.getByRole('heading', { name: 'Media Licensing' }),
   });
 
   readonly landingPageTrigger = this.triggerForSetting('Default Landing Page');

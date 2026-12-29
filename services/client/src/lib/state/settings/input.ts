@@ -5,4 +5,5 @@ export type Input = {
   readonly saved: GlobalSettings;
   readonly defaults: Partial<GlobalSettings>;
   readonly formats: MediaFormatOption[];
+  readonly videoFormats: MediaFormatOption[];
 };

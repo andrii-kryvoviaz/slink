@@ -7,6 +7,17 @@ export interface ImageDetail {
   mimeType: string;
 }
 
+export interface MediaSummary {
+  id: string;
+  type: string;
+  media: {
+    mimeType: string;
+    width: number;
+    height: number;
+    duration?: number;
+  };
+}
+
 export interface TagNode {
   id: string;
   name: string;
@@ -65,6 +76,18 @@ export class ContentApi {
       itemId: resource.id,
       url: resource.media?.url ?? null,
     }));
+  }
+
+  async getMedia(id: string): Promise<MediaSummary> {
+    return this.http.request('GET', `/api/media/${id}`);
+  }
+
+  async listMedia(limit = 100): Promise<MediaSummary[]> {
+    const listing: { data: MediaSummary[] } = await this.http.request(
+      'GET',
+      `/api/media?limit=${limit}`,
+    );
+    return listing.data;
   }
 
   listHistoryIds(limit = 100): Promise<string[]> {

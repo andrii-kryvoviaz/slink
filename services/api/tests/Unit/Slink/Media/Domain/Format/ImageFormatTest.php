@@ -36,7 +36,7 @@ final class ImageFormatTest extends TestCase {
     'avif' => ['AVIF', ['image/avif'], [Resizable::class, Strippable::class, Animatable::class], 16],
     'svg' => ['SVG', ['image/svg+xml', 'image/svg'], [Sanitizable::class], 32],
     'bmp' => ['BMP', ['image/bmp'], [Resizable::class], 64],
-    'ico' => ['ICO', ['image/x-icon', 'image/vnd.microsoft.icon'], [], 128],
+    'ico' => ['ICO', ['image/vnd.microsoft.icon', 'image/x-icon'], [], 128],
     'tga' => [
       'TGA',
       ['image/x-tga', 'image/targa', 'image/tga', 'image/x-targa', 'application/tga'],

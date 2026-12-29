@@ -603,8 +603,8 @@ msgid "Select a landing page..."
 msgstr "ランディングページを選択..."
 
 #: src/routes/preferences/+page.svelte
-msgid "Image Uploads"
-msgstr "画像アップロード"
+msgid "Media Uploads"
+msgstr "メディアのアップロード"
 
 #: src/routes/preferences/+page.svelte
 msgid "Default Visibility"
@@ -619,8 +619,8 @@ msgid "Select visibility..."
 msgstr "公開設定を選択..."
 
 #: src/routes/preferences/+page.svelte
-msgid "Image Licensing"
-msgstr "画像ライセンス"
+msgid "Media Licensing"
+msgstr "メディアのライセンス"
 
 #: src/routes/preferences/+page.svelte
 msgid "Default License"
@@ -641,12 +641,12 @@ msgid "Select a license..."
 msgstr "ライセンスを選択..."
 
 #: src/routes/preferences/+page.svelte
-msgid "Sync to existing images"
-msgstr "既存の画像に同期"
+msgid "Sync to existing media"
+msgstr "既存のメディアに同期"
 
 #: src/routes/preferences/+page.svelte
-msgid "Apply this license to all your existing images"
-msgstr "このライセンスをすべての既存画像に適用する"
+msgid "Apply this license to all your existing images and videos"
+msgstr "このライセンスをすべての既存の画像と動画に適用する"
 
 #: src/feature/Settings/AccessSettings/AccessSettings.svelte
 #: src/feature/Upload/GuestBanner/GuestBanner.svelte
@@ -984,10 +984,12 @@ msgstr "{0}に拡大縮小"
 
 #: src/feature/Image/History/Actions/DeleteAction.svelte
 #: src/feature/Image/ShareFormat/shareFormats.language.ts
-#: src/feature/Image/ShareLinkCopy/ShareLinkCopy.svelte
-#: src/routes/admin/settings/image/+page.svelte
 msgid "Image"
 msgstr "画像"
+
+#: src/routes/admin/settings/image/+page.svelte
+msgid "Media"
+msgstr "メディア"
 
 #: src/feature/Image/History/Actions/DeleteAction.svelte
 #: src/feature/Share/MyShares/SharesFilterBar/SharesFilterBar.svelte
@@ -1319,20 +1321,17 @@ msgstr "ストレージデータがありません"
 msgid "WEBP (Recommended)"
 msgstr "WEBP（推奨）"
 
-#: src/feature/Navigation/Sidebar/config.ts
 #: src/feature/Settings/ImageSettings/ImageSettings.svelte
-#: src/routes/admin/settings/+page.svelte
-#: src/routes/admin/settings/image/+page.svelte
 msgid "Image Settings"
 msgstr "画像設定"
 
 #: src/feature/Settings/MediaSettings/MediaSettings.svelte
-msgid "Maximum Image Size"
-msgstr "画像の最大サイズ"
+msgid "Maximum File Size"
+msgstr "ファイルの最大サイズ"
 
 #: src/feature/Settings/MediaSettings/MediaSettings.svelte
-msgid "Set the maximum size limit for image uploads"
-msgstr "画像アップロードの最大サイズ制限を設定"
+msgid "Set the maximum size limit for image and video uploads"
+msgstr "画像と動画のアップロードの最大サイズ制限を設定"
 
 #: src/feature/Settings/ImageSettings/ImageSettings.svelte
 msgid "Strip EXIF Metadata"
@@ -1347,16 +1346,16 @@ msgid "Allow Only Public Images"
 msgstr "公開画像のみ許可"
 
 #: src/feature/Settings/MediaSettings/MediaSettings.svelte
-msgid "Enable Image Deduplication"
-msgstr "画像の重複排除を有効化"
+msgid "Enable Deduplication"
+msgstr "重複排除を有効化"
 
 #: src/feature/Settings/MediaSettings/MediaSettings.svelte
-msgid "Detect and reject duplicate images during upload"
-msgstr "アップロード時に重複画像を検出して拒否します"
+msgid "Detect and reject duplicate images and videos during upload"
+msgstr "アップロード時に重複する画像と動画を検出して拒否します"
 
 #: src/feature/Settings/MediaSettings/MediaSettings.svelte
-msgid "Only applies to new uploads. Existing images are not affected."
-msgstr "新規アップロードにのみ適用されます。既存の画像には影響しません。"
+msgid "Only applies to new uploads. Existing media is not affected."
+msgstr "新規アップロードにのみ適用されます。既存のメディアには影響しません。"
 
 #: src/feature/Settings/ImageSettings/ImageSettings.svelte
 msgid "Compression Quality"
@@ -1408,8 +1407,8 @@ msgid "Enable Licensing"
 msgstr "ライセンス機能を有効化"
 
 #: src/feature/Settings/MediaSettings/MediaSettings.svelte
-msgid "Allow users to set licenses on their images (Creative Commons, etc.)"
-msgstr "ユーザーが画像にライセンス（Creative Commonsなど）を設定できるようにする"
+msgid "Allow users to set licenses on their images and videos (Creative Commons, etc.)"
+msgstr "ユーザーが画像と動画にライセンス（Creative Commonsなど）を設定できるようにする"
 
 #: src/feature/Settings/CacheSettings/CacheSettings.svelte
 msgid "Cache Management"
@@ -1603,8 +1602,8 @@ msgid "URL Shortening"
 msgstr "URL短縮"
 
 #: src/feature/Settings/ShareSettings/ShareSettings.svelte
-msgid "Generate short URLs when copying image links"
-msgstr "画像リンクのコピー時に短縮URLを生成する"
+msgid "Generate short URLs when copying links"
+msgstr "リンクのコピー時に短縮URLを生成する"
 
 #: src/feature/Navigation/Sidebar/config.ts
 #: src/feature/Settings/StorageSettings/StorageSettings.svelte
@@ -2110,8 +2109,8 @@ msgid "Dashboard"
 msgstr "ダッシュボード"
 
 #: src/routes/admin/settings/+page.svelte
-msgid "Configure image uploads, processing options, and URL sharing preferences"
-msgstr "画像のアップロード、処理オプション、URL共有設定を構成"
+msgid "Configure image and video uploads, processing options, and URL sharing preferences"
+msgstr "画像と動画のアップロード、処理オプション、URL共有設定を構成"
 
 #: src/routes/admin/settings/+page.svelte
 msgid "Configure storage providers, cache settings, and data management"
@@ -2500,7 +2499,7 @@ msgstr "ストレージプロバイダーとキャッシュ管理を設定"
 msgid "Visibility Options"
 msgstr "公開設定オプション"
 
-#: src/feature/Settings/MediaSettings/MediaSettings.svelte
+#: src/feature/Settings/MediaSettings/Formats.svelte
 #: src/lib/settings/themes.svelte.ts
 #: src/routes/help/faq/+page.svelte
 msgid "Default"
@@ -2515,8 +2514,8 @@ msgid "Failed to load SSO providers."
 msgstr "SSOプロバイダーの読み込みに失敗しました。"
 
 #: src/routes/admin/settings/image/+page.svelte
-msgid "Configure image handling and sharing preferences"
-msgstr "画像の処理と共有設定を構成"
+msgid "Configure media handling and sharing preferences"
+msgstr "メディアの処理と共有設定を構成"
 
 #: src/routes/help/faq/+page.svelte
 msgid "I appreciate your help in making Slink better! If you've encountered a bug or have suggestions for improvement, here's how you can help:"
@@ -4014,8 +4013,8 @@ msgid "Number of characters in generated short codes (4 to 32)"
 msgstr "生成される短縮コードの文字数（4〜32）"
 
 #: src/feature/Settings/AccessSettings/AccessSettings.svelte
-msgid "Allow unauthenticated users to browse the public gallery and open images marked as public."
-msgstr "未認証のユーザーが公開ギャラリーを閲覧し、公開設定の画像を開けるようにします。"
+msgid "Allow unauthenticated users to browse the public gallery and open images and videos marked as public."
+msgstr "未認証のユーザーが公開ギャラリーを閲覧し、公開設定の画像と動画を開けるようにします。"
 
 #: src/feature/Settings/AccessSettings/AccessSettings.svelte
 msgid "Require users to log in before opening shared collections."
@@ -4038,8 +4037,8 @@ msgid "Collection Share Access"
 msgstr "コレクション共有アクセス"
 
 #: src/feature/Settings/AccessSettings/AccessSettings.svelte
-msgid "Allow unauthenticated users to upload images without creating an account."
-msgstr "未認証のユーザーがアカウントを作成せずに画像をアップロードできるようにします。"
+msgid "Allow unauthenticated users to upload images and videos without creating an account."
+msgstr "未認証のユーザーがアカウントを作成せずに画像と動画をアップロードできるようにします。"
 
 #: src/feature/Settings/AccessSettings/AccessSettings.svelte
 msgid "Anyone can upload without identifying themselves. This can lead to uncontrolled storage growth and exposure to illegal or abusive content."
@@ -5112,7 +5111,10 @@ msgstr "パスワードがわからない場合は、管理者にリセットを
 msgid "Configure image processing options"
 msgstr "画像の処理オプションを設定"
 
+#: src/feature/Navigation/Sidebar/config.ts
 #: src/feature/Settings/MediaSettings/MediaSettings.svelte
+#: src/routes/admin/settings/+page.svelte
+#: src/routes/admin/settings/image/+page.svelte
 msgid "Media Settings"
 msgstr "メディア設定"
 
@@ -5129,3 +5131,15 @@ msgstr[0] "このコレクション内の#枚の画像をすべて削除"
 msgid "# view"
 msgid_plural "# views"
 msgstr[0] "#回表示"
+
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
+msgid "Allowed Video Formats"
+msgstr "許可する動画フォーマット"
+
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
+msgid "Choose which video formats users may upload. At least one format is required."
+msgstr "ユーザーがアップロードできる動画フォーマットを選択してください。少なくとも1つのフォーマットが必要です。"
+
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
+msgid "Allowed video formats"
+msgstr "許可する動画フォーマット"

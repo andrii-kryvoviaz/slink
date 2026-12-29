@@ -46,7 +46,7 @@ enum ImageFormat: string implements Format {
   case BMP = 'bmp';
 
   #[Reference(8)]
-  #[Mime('image/x-icon', 'image/vnd.microsoft.icon')]
+  #[Mime('image/vnd.microsoft.icon', 'image/x-icon')]
   case ICO = 'ico';
 
   #[Reference(9)]
@@ -68,21 +68,18 @@ enum ImageFormat: string implements Format {
     return array_find(self::cases(), static fn (self $format): bool => in_array($mimeType, $format->mimeTypes(), true));
   }
 
-  public static function named(string $name): ?static {
-    return array_find(
-      self::cases(),
-      static fn (self $format): bool => $format->value === $name || $format->alias() === $name,
-    );
-  }
-
-  public static function target(string $extension): self {
-    $format = self::named(strtolower($extension));
+  public static function resizable(string $extension): ?self {
+    $format = Alias::find(self::class, $extension);
 
     if ($format === null || !$format->is(Resizable::class)) {
-      return self::JPEG;
+      return null;
     }
 
     return $format;
+  }
+
+  public static function target(string $extension): self {
+    return self::resizable($extension) ?? self::JPEG;
   }
 
   public static function allowedBy(AllowedFormats $setting): array {
@@ -103,15 +100,5 @@ enum ImageFormat: string implements Format {
 
   public function is(string $ability): bool {
     return Marks::of($this)->has($ability);
-  }
-
-  private function alias(): ?string {
-    $marks = Marks::of($this);
-
-    if (!$marks->has(Alias::class)) {
-      return null;
-    }
-
-    return $marks->get(Alias::class)->name;
   }
 }

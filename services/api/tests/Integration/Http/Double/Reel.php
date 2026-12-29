@@ -21,7 +21,7 @@ final readonly class Reel implements Kind {
   }
 
   /**
-   * @return array{duration: int}
+   * @return array{duration: float}
    */
   #[\Override]
   public function facts(): array {

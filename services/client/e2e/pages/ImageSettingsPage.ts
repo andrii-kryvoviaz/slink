@@ -61,6 +61,12 @@ export class ImageSettingsPage extends BasePage {
       .getByRole('button', { name, exact: true });
   }
 
+  videoPill(name: string): Locator {
+    return this.page
+      .getByLabel('Allowed video formats')
+      .getByRole('button', { name, exact: true });
+  }
+
   async allowOnlyPublic(enabled: boolean) {
     await this.onlyPublicSwitch.click();
     await expect(this.onlyPublicSwitch).toHaveAttribute(

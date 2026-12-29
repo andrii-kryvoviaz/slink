@@ -74,6 +74,50 @@ test.describe('Image settings enforcement', { tag: '@serial' }, () => {
     );
   });
 
+  test(
+    'removes a video format and leaves the image formats as they were',
+    { tag: '@sc-1022' },
+    async ({ page, api, settingsApi }) => {
+      await settingsApi.set('media', {
+        allowedFormats: 'png,jpeg',
+        allowedVideoFormats: 'all',
+      });
+      const settings = new ImageSettingsPage(page);
+      await settings.goto();
+      await settings.videoPill('WebM').click();
+      await settings.save();
+
+      await expect
+        .poll(async () => {
+          const { media } = await api.settings.getSettings();
+          return [media.allowedVideoFormats, media.allowedFormats];
+        })
+        .toEqual(['mp4,mov,mkv', 'png,jpeg']);
+
+      await page.reload();
+      for (const name of ['MP4', 'MOV', 'MKV']) {
+        await expect(settings.videoPill(name)).toHaveAttribute(
+          'aria-pressed',
+          'true',
+        );
+      }
+      await expect(settings.videoPill('WebM')).toHaveAttribute(
+        'aria-pressed',
+        'false',
+      );
+      for (const name of ['PNG', 'JPEG']) {
+        await expect(settings.formatPill(name)).toHaveAttribute(
+          'aria-pressed',
+          'true',
+        );
+      }
+      await expect(settings.formatPill('GIF')).toHaveAttribute(
+        'aria-pressed',
+        'false',
+      );
+    },
+  );
+
   test('persists Save when leaving the settings layout immediately', async ({
     page,
     api,

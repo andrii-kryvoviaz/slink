@@ -13,7 +13,7 @@ use Slink\Settings\Domain\Specification\SignInMethodSpecificationInterface;
 use Slink\Shared\Application\Command\CommandHandlerInterface;
 
 final readonly class SaveSettingsHandler implements CommandHandlerInterface {
-  private const array OPTIONAL = ['localAuthEnabled'];
+  private const array OPTIONAL = ['localAuthEnabled', 'allowedVideoFormats'];
 
   /**
    * @param SettingStoreRepositoryInterface $store

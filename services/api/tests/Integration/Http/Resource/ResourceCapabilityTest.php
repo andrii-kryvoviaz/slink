@@ -13,6 +13,7 @@ use Slink\Resource\Domain\Enum\ResourceType;
 use Slink\Resource\Domain\Shareable;
 use Slink\Resource\Domain\Taggable;
 use Slink\Resource\Infrastructure\Service\ResourceAdapterLocator;
+use Symfony\Component\DependencyInjection\ServiceLocator;
 use Tests\Integration\Http\HttpTestCase;
 
 #[Group('sc-1216')]
@@ -25,6 +26,9 @@ final class ResourceCapabilityTest extends HttpTestCase {
   #[TestWith([ResourceType::Image, Bookmarkable::class, true])]
   #[TestWith([ResourceType::Image, Taggable::class, true])]
   #[TestWith([ResourceType::Image, Shareable::class, true])]
+  #[TestWith([ResourceType::Video, Commentable::class, true])]
+  #[TestWith([ResourceType::Video, Bookmarkable::class, true])]
+  #[TestWith([ResourceType::Video, Taggable::class, true])]
   #[TestWith([ResourceType::Collection, Shareable::class, true])]
   #[TestWith([ResourceType::Collection, Commentable::class, false])]
   #[TestWith([ResourceType::Collection, Bookmarkable::class, false])]
@@ -35,7 +39,7 @@ final class ResourceCapabilityTest extends HttpTestCase {
 
   #[Test]
   public function aTypeWithoutAnAdapterIsALogicError(): void {
-    $locator = $this->locator();
+    $locator = new ResourceAdapterLocator(new ServiceLocator([]));
 
     $this->expectException(\LogicException::class);
 

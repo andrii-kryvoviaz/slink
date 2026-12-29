@@ -603,8 +603,8 @@ msgid "Select a landing page..."
 msgstr "اختر صفحة البداية..."
 
 #: src/routes/preferences/+page.svelte
-msgid "Image Uploads"
-msgstr "رفع الصور"
+msgid "Media Uploads"
+msgstr "رفع الوسائط"
 
 #: src/routes/preferences/+page.svelte
 msgid "Default Visibility"
@@ -619,8 +619,8 @@ msgid "Select visibility..."
 msgstr "اختر الظهور..."
 
 #: src/routes/preferences/+page.svelte
-msgid "Image Licensing"
-msgstr "ترخيص الصور"
+msgid "Media Licensing"
+msgstr "ترخيص الوسائط"
 
 #: src/routes/preferences/+page.svelte
 msgid "Default License"
@@ -641,12 +641,12 @@ msgid "Select a license..."
 msgstr "اختر ترخيصًا..."
 
 #: src/routes/preferences/+page.svelte
-msgid "Sync to existing images"
-msgstr "المزامنة مع الصور الحالية"
+msgid "Sync to existing media"
+msgstr "المزامنة مع الوسائط الحالية"
 
 #: src/routes/preferences/+page.svelte
-msgid "Apply this license to all your existing images"
-msgstr "طبّق هذا الترخيص على كل صورك الحالية"
+msgid "Apply this license to all your existing images and videos"
+msgstr "طبّق هذا الترخيص على كل صورك ومقاطع الفيديو الحالية"
 
 #: src/feature/Settings/AccessSettings/AccessSettings.svelte
 #: src/feature/Upload/GuestBanner/GuestBanner.svelte
@@ -984,10 +984,12 @@ msgstr "تغيير الحجم إلى {0}"
 
 #: src/feature/Image/History/Actions/DeleteAction.svelte
 #: src/feature/Image/ShareFormat/shareFormats.language.ts
-#: src/feature/Image/ShareLinkCopy/ShareLinkCopy.svelte
-#: src/routes/admin/settings/image/+page.svelte
 msgid "Image"
 msgstr "صورة"
+
+#: src/routes/admin/settings/image/+page.svelte
+msgid "Media"
+msgstr "الوسائط"
 
 #: src/feature/Image/History/Actions/DeleteAction.svelte
 #: src/feature/Share/MyShares/SharesFilterBar/SharesFilterBar.svelte
@@ -1319,20 +1321,17 @@ msgstr "لا تتوفر بيانات تخزين"
 msgid "WEBP (Recommended)"
 msgstr "WEBP (موصى به)"
 
-#: src/feature/Navigation/Sidebar/config.ts
 #: src/feature/Settings/ImageSettings/ImageSettings.svelte
-#: src/routes/admin/settings/+page.svelte
-#: src/routes/admin/settings/image/+page.svelte
 msgid "Image Settings"
 msgstr "إعدادات الصور"
 
 #: src/feature/Settings/MediaSettings/MediaSettings.svelte
-msgid "Maximum Image Size"
-msgstr "الحد الأقصى لحجم الصورة"
+msgid "Maximum File Size"
+msgstr "الحد الأقصى لحجم الملف"
 
 #: src/feature/Settings/MediaSettings/MediaSettings.svelte
-msgid "Set the maximum size limit for image uploads"
-msgstr "حدّد الحد الأقصى لحجم الصور المرفوعة"
+msgid "Set the maximum size limit for image and video uploads"
+msgstr "حدّد الحد الأقصى لحجم الصور ومقاطع الفيديو المرفوعة"
 
 #: src/feature/Settings/ImageSettings/ImageSettings.svelte
 msgid "Strip EXIF Metadata"
@@ -1347,16 +1346,16 @@ msgid "Allow Only Public Images"
 msgstr "السماح بالصور العامة فقط"
 
 #: src/feature/Settings/MediaSettings/MediaSettings.svelte
-msgid "Enable Image Deduplication"
-msgstr "تفعيل منع تكرار الصور"
+msgid "Enable Deduplication"
+msgstr "تفعيل منع التكرار"
 
 #: src/feature/Settings/MediaSettings/MediaSettings.svelte
-msgid "Detect and reject duplicate images during upload"
-msgstr "اكتشاف الصور المكررة ورفضها أثناء الرفع"
+msgid "Detect and reject duplicate images and videos during upload"
+msgstr "اكتشاف الصور ومقاطع الفيديو المكررة ورفضها أثناء الرفع"
 
 #: src/feature/Settings/MediaSettings/MediaSettings.svelte
-msgid "Only applies to new uploads. Existing images are not affected."
-msgstr "ينطبق على الصور المرفوعة الجديدة فقط. لا تتأثر الصور الحالية."
+msgid "Only applies to new uploads. Existing media is not affected."
+msgstr "ينطبق على الملفات المرفوعة الجديدة فقط. لا تتأثر الوسائط الحالية."
 
 #: src/feature/Settings/ImageSettings/ImageSettings.svelte
 msgid "Compression Quality"
@@ -1408,8 +1407,8 @@ msgid "Enable Licensing"
 msgstr "تفعيل الترخيص"
 
 #: src/feature/Settings/MediaSettings/MediaSettings.svelte
-msgid "Allow users to set licenses on their images (Creative Commons, etc.)"
-msgstr "السماح للمستخدمين بتعيين تراخيص لصورهم (Creative Commons وغيرها)"
+msgid "Allow users to set licenses on their images and videos (Creative Commons, etc.)"
+msgstr "السماح للمستخدمين بتعيين تراخيص لصورهم ومقاطع الفيديو الخاصة بهم (Creative Commons وغيرها)"
 
 #: src/feature/Settings/CacheSettings/CacheSettings.svelte
 msgid "Cache Management"
@@ -1603,8 +1602,8 @@ msgid "URL Shortening"
 msgstr "تقصير الروابط"
 
 #: src/feature/Settings/ShareSettings/ShareSettings.svelte
-msgid "Generate short URLs when copying image links"
-msgstr "إنشاء روابط قصيرة عند نسخ روابط الصور"
+msgid "Generate short URLs when copying links"
+msgstr "إنشاء روابط قصيرة عند نسخ الروابط"
 
 #: src/feature/Navigation/Sidebar/config.ts
 #: src/feature/Settings/StorageSettings/StorageSettings.svelte
@@ -2110,8 +2109,8 @@ msgid "Dashboard"
 msgstr "لوحة التحكم"
 
 #: src/routes/admin/settings/+page.svelte
-msgid "Configure image uploads, processing options, and URL sharing preferences"
-msgstr "اضبط رفع الصور وخيارات المعالجة وتفضيلات مشاركة الروابط"
+msgid "Configure image and video uploads, processing options, and URL sharing preferences"
+msgstr "اضبط رفع الصور ومقاطع الفيديو وخيارات المعالجة وتفضيلات مشاركة الروابط"
 
 #: src/routes/admin/settings/+page.svelte
 msgid "Configure storage providers, cache settings, and data management"
@@ -2500,7 +2499,7 @@ msgstr "اضبط مزوّدي التخزين وإدارة ذاكرة التخز�
 msgid "Visibility Options"
 msgstr "خيارات الظهور"
 
-#: src/feature/Settings/MediaSettings/MediaSettings.svelte
+#: src/feature/Settings/MediaSettings/Formats.svelte
 #: src/lib/settings/themes.svelte.ts
 #: src/routes/help/faq/+page.svelte
 msgid "Default"
@@ -2515,8 +2514,8 @@ msgid "Failed to load SSO providers."
 msgstr "فشل تحميل مزوّدي SSO."
 
 #: src/routes/admin/settings/image/+page.svelte
-msgid "Configure image handling and sharing preferences"
-msgstr "اضبط معالجة الصور وتفضيلات المشاركة"
+msgid "Configure media handling and sharing preferences"
+msgstr "اضبط معالجة الوسائط وتفضيلات المشاركة"
 
 #: src/routes/help/faq/+page.svelte
 msgid "I appreciate your help in making Slink better! If you've encountered a bug or have suggestions for improvement, here's how you can help:"
@@ -4084,8 +4083,8 @@ msgid "Number of characters in generated short codes (4 to 32)"
 msgstr "عدد الأحرف في الرموز القصيرة المُنشأة (من 4 إلى 32)"
 
 #: src/feature/Settings/AccessSettings/AccessSettings.svelte
-msgid "Allow unauthenticated users to browse the public gallery and open images marked as public."
-msgstr "السماح للمستخدمين غير المسجلين بتصفح المعرض العام وفتح الصور المعلّمة كعامة."
+msgid "Allow unauthenticated users to browse the public gallery and open images and videos marked as public."
+msgstr "السماح للمستخدمين غير المسجلين بتصفح المعرض العام وفتح الصور ومقاطع الفيديو المعلّمة كعامة."
 
 #: src/feature/Settings/AccessSettings/AccessSettings.svelte
 msgid "Require users to log in before opening shared collections."
@@ -4108,8 +4107,8 @@ msgid "Collection Share Access"
 msgstr "الوصول إلى المجموعات المشاركة"
 
 #: src/feature/Settings/AccessSettings/AccessSettings.svelte
-msgid "Allow unauthenticated users to upload images without creating an account."
-msgstr "السماح للمستخدمين غير المسجلين برفع الصور دون إنشاء حساب."
+msgid "Allow unauthenticated users to upload images and videos without creating an account."
+msgstr "السماح للمستخدمين غير المسجلين برفع الصور ومقاطع الفيديو دون إنشاء حساب."
 
 #: src/feature/Settings/AccessSettings/AccessSettings.svelte
 msgid "Anyone can upload without identifying themselves. This can lead to uncontrolled storage growth and exposure to illegal or abusive content."
@@ -5262,7 +5261,10 @@ msgstr "إذا كنت لا تعرفها، فاطلب من أحد المشرفي�
 msgid "Configure image processing options"
 msgstr "اضبط خيارات معالجة الصور"
 
+#: src/feature/Navigation/Sidebar/config.ts
 #: src/feature/Settings/MediaSettings/MediaSettings.svelte
+#: src/routes/admin/settings/+page.svelte
+#: src/routes/admin/settings/image/+page.svelte
 msgid "Media Settings"
 msgstr "إعدادات الوسائط"
 
@@ -5289,3 +5291,15 @@ msgstr[2] "مشاهدتان"
 msgstr[3] "# مشاهدات"
 msgstr[4] "# مشاهدة"
 msgstr[5] "# مشاهدة"
+
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
+msgid "Allowed Video Formats"
+msgstr "صيغ الفيديو المسموح بها"
+
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
+msgid "Choose which video formats users may upload. At least one format is required."
+msgstr "اختر صيغ الفيديو التي يمكن للمستخدمين رفعها. يلزم اختيار صيغة واحدة على الأقل."
+
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
+msgid "Allowed video formats"
+msgstr "صيغ الفيديو المسموح بها"

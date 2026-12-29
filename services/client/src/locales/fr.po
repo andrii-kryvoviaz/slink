@@ -603,8 +603,8 @@ msgid "Select a landing page..."
 msgstr "Sélectionnez une page d'accueil..."
 
 #: src/routes/preferences/+page.svelte
-msgid "Image Uploads"
-msgstr "Importation d'images"
+msgid "Media Uploads"
+msgstr "Importation de médias"
 
 #: src/routes/preferences/+page.svelte
 msgid "Default Visibility"
@@ -619,8 +619,8 @@ msgid "Select visibility..."
 msgstr "Sélectionnez la visibilité..."
 
 #: src/routes/preferences/+page.svelte
-msgid "Image Licensing"
-msgstr "Licences des images"
+msgid "Media Licensing"
+msgstr "Licences des médias"
 
 #: src/routes/preferences/+page.svelte
 msgid "Default License"
@@ -641,12 +641,12 @@ msgid "Select a license..."
 msgstr "Sélectionnez une licence..."
 
 #: src/routes/preferences/+page.svelte
-msgid "Sync to existing images"
-msgstr "Synchroniser avec les images existantes"
+msgid "Sync to existing media"
+msgstr "Synchroniser avec les médias existants"
 
 #: src/routes/preferences/+page.svelte
-msgid "Apply this license to all your existing images"
-msgstr "Appliquer cette licence à toutes vos images existantes"
+msgid "Apply this license to all your existing images and videos"
+msgstr "Appliquer cette licence à toutes vos images et vidéos existantes"
 
 #: src/feature/Settings/AccessSettings/AccessSettings.svelte
 #: src/feature/Upload/GuestBanner/GuestBanner.svelte
@@ -984,10 +984,12 @@ msgstr "Redimensionner à {0}"
 
 #: src/feature/Image/History/Actions/DeleteAction.svelte
 #: src/feature/Image/ShareFormat/shareFormats.language.ts
-#: src/feature/Image/ShareLinkCopy/ShareLinkCopy.svelte
-#: src/routes/admin/settings/image/+page.svelte
 msgid "Image"
 msgstr "Image"
+
+#: src/routes/admin/settings/image/+page.svelte
+msgid "Media"
+msgstr "Médias"
 
 #: src/feature/Image/History/Actions/DeleteAction.svelte
 #: src/feature/Share/MyShares/SharesFilterBar/SharesFilterBar.svelte
@@ -1319,20 +1321,17 @@ msgstr "Aucune donnée de stockage disponible"
 msgid "WEBP (Recommended)"
 msgstr "WEBP (Recommandé)"
 
-#: src/feature/Navigation/Sidebar/config.ts
 #: src/feature/Settings/ImageSettings/ImageSettings.svelte
-#: src/routes/admin/settings/+page.svelte
-#: src/routes/admin/settings/image/+page.svelte
 msgid "Image Settings"
 msgstr "Images"
 
 #: src/feature/Settings/MediaSettings/MediaSettings.svelte
-msgid "Maximum Image Size"
-msgstr "Taille maximale des images"
+msgid "Maximum File Size"
+msgstr "Taille maximale des fichiers"
 
 #: src/feature/Settings/MediaSettings/MediaSettings.svelte
-msgid "Set the maximum size limit for image uploads"
-msgstr "Définir la taille maximale autorisée pour les téléversements d'images"
+msgid "Set the maximum size limit for image and video uploads"
+msgstr "Définir la taille maximale autorisée pour les téléversements d'images et de vidéos"
 
 #: src/feature/Settings/ImageSettings/ImageSettings.svelte
 msgid "Strip EXIF Metadata"
@@ -1347,16 +1346,16 @@ msgid "Allow Only Public Images"
 msgstr "Autoriser uniquement les images publiques"
 
 #: src/feature/Settings/MediaSettings/MediaSettings.svelte
-msgid "Enable Image Deduplication"
-msgstr "Activer la déduplication des images"
+msgid "Enable Deduplication"
+msgstr "Activer la déduplication"
 
 #: src/feature/Settings/MediaSettings/MediaSettings.svelte
-msgid "Detect and reject duplicate images during upload"
-msgstr "Détecter et rejeter les images en double lors du téléversement"
+msgid "Detect and reject duplicate images and videos during upload"
+msgstr "Détecter et rejeter les images et les vidéos en double lors du téléversement"
 
 #: src/feature/Settings/MediaSettings/MediaSettings.svelte
-msgid "Only applies to new uploads. Existing images are not affected."
-msgstr "S'applique uniquement aux nouveaux téléversements. Les images existantes ne sont pas affectées."
+msgid "Only applies to new uploads. Existing media is not affected."
+msgstr "S'applique uniquement aux nouveaux téléversements. Les médias existants ne sont pas affectés."
 
 #: src/feature/Settings/ImageSettings/ImageSettings.svelte
 msgid "Compression Quality"
@@ -1408,8 +1407,8 @@ msgid "Enable Licensing"
 msgstr "Activer les licences"
 
 #: src/feature/Settings/MediaSettings/MediaSettings.svelte
-msgid "Allow users to set licenses on their images (Creative Commons, etc.)"
-msgstr "Permettre aux utilisateurs de définir des licences sur leurs images (Creative Commons, etc.)"
+msgid "Allow users to set licenses on their images and videos (Creative Commons, etc.)"
+msgstr "Permettre aux utilisateurs de définir des licences sur leurs images et leurs vidéos (Creative Commons, etc.)"
 
 #: src/feature/Settings/CacheSettings/CacheSettings.svelte
 msgid "Cache Management"
@@ -1603,8 +1602,8 @@ msgid "URL Shortening"
 msgstr "Raccourcissement d'URL"
 
 #: src/feature/Settings/ShareSettings/ShareSettings.svelte
-msgid "Generate short URLs when copying image links"
-msgstr "Générer des URL courtes lors de la copie des liens d'images"
+msgid "Generate short URLs when copying links"
+msgstr "Générer des URL courtes lors de la copie des liens"
 
 #: src/feature/Navigation/Sidebar/config.ts
 #: src/feature/Settings/StorageSettings/StorageSettings.svelte
@@ -2110,8 +2109,8 @@ msgid "Dashboard"
 msgstr "Tableau de bord"
 
 #: src/routes/admin/settings/+page.svelte
-msgid "Configure image uploads, processing options, and URL sharing preferences"
-msgstr "Configurez les importations d'images, les options de traitement et les préférences de partage d'URL"
+msgid "Configure image and video uploads, processing options, and URL sharing preferences"
+msgstr "Configurez les importations d'images et de vidéos, les options de traitement et les préférences de partage d'URL"
 
 #: src/routes/admin/settings/+page.svelte
 msgid "Configure storage providers, cache settings, and data management"
@@ -2500,7 +2499,7 @@ msgstr "Configurer les fournisseurs de stockage et la gestion du cache"
 msgid "Visibility Options"
 msgstr "Options de visibilité"
 
-#: src/feature/Settings/MediaSettings/MediaSettings.svelte
+#: src/feature/Settings/MediaSettings/Formats.svelte
 #: src/lib/settings/themes.svelte.ts
 #: src/routes/help/faq/+page.svelte
 msgid "Default"
@@ -2515,8 +2514,8 @@ msgid "Failed to load SSO providers."
 msgstr "Échec du chargement des fournisseurs SSO."
 
 #: src/routes/admin/settings/image/+page.svelte
-msgid "Configure image handling and sharing preferences"
-msgstr "Configurer les préférences de gestion et de partage des images"
+msgid "Configure media handling and sharing preferences"
+msgstr "Configurer les préférences de gestion et de partage des médias"
 
 #: src/routes/help/faq/+page.svelte
 msgid "I appreciate your help in making Slink better! If you've encountered a bug or have suggestions for improvement, here's how you can help:"
@@ -4028,8 +4027,8 @@ msgid "Number of characters in generated short codes (4 to 32)"
 msgstr "Nombre de caractères dans les codes courts générés (4 à 32)"
 
 #: src/feature/Settings/AccessSettings/AccessSettings.svelte
-msgid "Allow unauthenticated users to browse the public gallery and open images marked as public."
-msgstr "Autoriser les utilisateurs non authentifiés à parcourir la galerie publique et à ouvrir les images marquées comme publiques."
+msgid "Allow unauthenticated users to browse the public gallery and open images and videos marked as public."
+msgstr "Autoriser les utilisateurs non authentifiés à parcourir la galerie publique et à ouvrir les images et les vidéos marquées comme publiques."
 
 #: src/feature/Settings/AccessSettings/AccessSettings.svelte
 msgid "Require users to log in before opening shared collections."
@@ -4052,8 +4051,8 @@ msgid "Collection Share Access"
 msgstr "Accès aux partages de collections"
 
 #: src/feature/Settings/AccessSettings/AccessSettings.svelte
-msgid "Allow unauthenticated users to upload images without creating an account."
-msgstr "Autoriser les utilisateurs non authentifiés à téléverser des images sans créer de compte."
+msgid "Allow unauthenticated users to upload images and videos without creating an account."
+msgstr "Autoriser les utilisateurs non authentifiés à téléverser des images et des vidéos sans créer de compte."
 
 #: src/feature/Settings/AccessSettings/AccessSettings.svelte
 msgid "Anyone can upload without identifying themselves. This can lead to uncontrolled storage growth and exposure to illegal or abusive content."
@@ -5150,7 +5149,10 @@ msgstr "Si vous ne le connaissez pas, demandez à un administrateur de le réini
 msgid "Configure image processing options"
 msgstr "Configurer les options de traitement des images"
 
+#: src/feature/Navigation/Sidebar/config.ts
 #: src/feature/Settings/MediaSettings/MediaSettings.svelte
+#: src/routes/admin/settings/+page.svelte
+#: src/routes/admin/settings/image/+page.svelte
 msgid "Media Settings"
 msgstr "Médias"
 
@@ -5171,3 +5173,15 @@ msgid_plural "# views"
 msgstr[0] "# vue"
 msgstr[1] "# vues"
 msgstr[2] "# vues"
+
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
+msgid "Allowed Video Formats"
+msgstr "Formats vidéo autorisés"
+
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
+msgid "Choose which video formats users may upload. At least one format is required."
+msgstr "Choisissez les formats vidéo que les utilisateurs peuvent téléverser. Au moins un format est requis."
+
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
+msgid "Allowed video formats"
+msgstr "Formats vidéo autorisés"

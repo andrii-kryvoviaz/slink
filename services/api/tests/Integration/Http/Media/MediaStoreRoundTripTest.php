@@ -404,7 +404,7 @@ final class MediaStoreRoundTripTest extends ViewBackedStoreRoundTripTestCase {
     $this->entityManager()->clear();
 
     $this->expectException(\LogicException::class);
-    $this->expectExceptionMessage('The media kind {"type":"image","width":2} has no valid height.');
+    $this->expectExceptionMessage('The media kind {"type":"image","width":2} is damaged');
 
     $this->mediaStore()->getByIds([$first, $second]);
   }

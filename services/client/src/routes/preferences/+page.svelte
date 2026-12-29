@@ -185,7 +185,7 @@
 
       <SettingsSection>
         {#snippet title()}
-          Image Uploads
+          Media Uploads
         {/snippet}
         {#if !data.uploadPolicy.allowOnlyPublicMedia}
           <SettingItem>
@@ -236,7 +236,7 @@
       {#if features.licensing}
         <SettingsSection>
           {#snippet title()}
-            Image Licensing
+            Media Licensing
           {/snippet}
           <SettingItem>
             {#snippet label()}
@@ -289,10 +289,10 @@
 
           <SettingItem>
             {#snippet label()}
-              Sync to existing images
+              Sync to existing media
             {/snippet}
             {#snippet hint()}
-              Apply this license to all your existing images
+              Apply this license to all your existing images and videos
             {/snippet}
             <Switch
               name="license.syncToMedia"

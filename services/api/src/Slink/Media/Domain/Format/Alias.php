@@ -15,6 +15,17 @@ final readonly class Alias {
   }
 
   /**
+   * @template T of Format
+   * @param class-string<T> $family
+   * @return T|null
+   */
+  public static function find(string $family, string $name): ?Format {
+    $name = strtolower($name);
+
+    return array_find($family::cases(), static fn (Format $format): bool => in_array($name, self::names($format), true));
+  }
+
+  /**
    * @return non-empty-list<string>
    */
   public static function names(Format $format): array {

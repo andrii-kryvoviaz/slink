@@ -1,0 +1,15 @@
+{
+  "clip.mp4": "ffmpeg -v error -f lavfi -i color=teal:s=320x180:r=10:d=1.5 -f lavfi -i sine=d=1.5 -pix_fmt yuv420p -b:a 32k -bitexact clip.mp4",
+  "clip.webm": "ffmpeg -v error -f lavfi -i color=navy:s=240x136:r=10:d=2 -bitexact clip.webm",
+  "clip.mov": "ffmpeg -v error -f lavfi -i color=maroon:s=160x120:r=10:d=1.2 -pix_fmt yuv420p -bitexact clip.mov",
+  "clip.m4v": "ffmpeg -v error -f lavfi -i color=purple:s=192x108:r=10:d=2 -pix_fmt yuv420p -f ipod -bitexact clip.m4v",
+  "clip.mkv": "ffmpeg -v error -f lavfi -i color=orange:s=208x160:r=10:d=2 -f lavfi -i sine=d=2 -pix_fmt yuv420p -b:a 32k -bitexact clip.mkv",
+  "rotated90.mp4": "ffmpeg -v error -f lavfi -i color=olive:s=640x360:r=10:d=1 -pix_fmt yuv420p -bitexact flat.mp4 && ffmpeg -v error -display_rotation 90 -i flat.mp4 -c copy -bitexact rotated90.mp4",
+  "rotated270.mp4": "ffmpeg -v error -f lavfi -i color=olive:s=640x360:r=10:d=1 -pix_fmt yuv420p -bitexact flat.mp4 && ffmpeg -v error -display_rotation 270 -i flat.mp4 -c copy -bitexact rotated270.mp4",
+  "headerless.webm": "ffmpeg -v error -f lavfi -i color=gray:s=160x120:r=10:d=1 -seekable 0 -bitexact headerless.webm",
+  "damaged.mp4": "ffmpeg -v error -f lavfi -i testsrc=s=320x180:r=10:d=1 -pix_fmt yuv420p -bitexact whole.mp4 && head -c 4096 whole.mp4 > damaged.mp4",
+  "sound.mp4": "ffmpeg -v error -f lavfi -i sine=d=1 -b:a 32k -bitexact sound.mp4",
+  "covered.mp4": "ffmpeg -v error -f lavfi -i color=red:s=32x32 -frames:v 1 -bitexact cover.jpg && printf SlinkCover >> cover.jpg && ffmpeg -v error -f lavfi -i testsrc=s=96x64:r=10:d=1 -f lavfi -i sine=d=1 -i cover.jpg -map 0 -map 1 -map 2 -pix_fmt:v:0 yuv420p -b:a 32k -c:v:1 copy -disposition:v:1 attached_pic -bitexact covered.mp4",
+  "album.mp4": "ffmpeg -v error -f lavfi -i color=red:s=32x32 -frames:v 1 -bitexact cover.jpg && ffmpeg -v error -f lavfi -i sine=d=1 -i cover.jpg -map 0 -map 1 -b:a 32k -c:v copy -disposition:v attached_pic -bitexact album.mp4",
+  "sample.webm": "ffmpeg -v error -f lavfi -i color=teal:s=32x32:r=5:d=75.4 -c:v libvpx -g 400 -bitexact sample.webm"
+}

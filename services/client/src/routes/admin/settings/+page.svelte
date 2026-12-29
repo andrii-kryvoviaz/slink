@@ -7,9 +7,9 @@
 
   const categories = [
     {
-      title: 'Image Settings',
+      title: 'Media Settings',
       description:
-        'Configure image uploads, processing options, and URL sharing preferences',
+        'Configure image and video uploads, processing options, and URL sharing preferences',
       href: '/admin/settings/image',
       icon: 'solar:gallery-linear',
       iconBg: 'bg-info-solid/15',

@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace Slink\Settings\Domain\ValueObject\Media;
 
+use Slink\Media\Domain\Format\Alias;
 use Slink\Media\Domain\Format\AllowedFormats;
+use Slink\Media\Domain\Format\Format;
 use Slink\Media\Domain\Format\ImageFormat;
+use Slink\Media\Domain\Format\VideoFormat;
 use Slink\Settings\Domain\Enum\SettingCategory;
 use Slink\Settings\Domain\Exception\InvalidAllowedFormatsException;
 use Slink\Settings\Domain\Exception\InvalidChunkSizeException;
@@ -23,6 +26,7 @@ final readonly class MediaSettings extends AbstractSettingsValueObject {
    * @param string $maxSize
    * @param string $chunkSize
    * @param AllowedFormats $allowedFormats
+   * @param AllowedFormats $allowedVideoFormats
    * @param bool $allowOnlyPublicMedia
    * @param bool $enableDeduplication
    * @param bool $enableLicensing
@@ -31,6 +35,7 @@ final readonly class MediaSettings extends AbstractSettingsValueObject {
     private string $maxSize,
     private string $chunkSize,
     private AllowedFormats $allowedFormats,
+    private AllowedFormats $allowedVideoFormats,
     private bool $allowOnlyPublicMedia,
     private bool $enableDeduplication,
     private bool $enableLicensing,
@@ -56,6 +61,7 @@ final readonly class MediaSettings extends AbstractSettingsValueObject {
       'maxSize' => $this->maxSize,
       'chunkSize' => $this->chunkSize,
       'allowedFormats' => $this->allowedFormats->toString(),
+      'allowedVideoFormats' => $this->allowedVideoFormats->toString(),
       'allowOnlyPublicMedia' => $this->allowOnlyPublicMedia,
       'enableDeduplication' => $this->enableDeduplication,
       'enableLicensing' => $this->enableLicensing,
@@ -70,6 +76,7 @@ final readonly class MediaSettings extends AbstractSettingsValueObject {
       $payload['maxSize'],
       $payload['chunkSize'] ?? '2M',
       self::formats((string) ($payload['allowedFormats'] ?? 'all')),
+      self::videoFormats((string) ($payload['allowedVideoFormats'] ?? 'all')),
       $payload['allowOnlyPublicMedia'] ?? false,
       $payload['enableDeduplication'] ?? true,
       $payload['enableLicensing'] ?? false,
@@ -115,13 +122,28 @@ final readonly class MediaSettings extends AbstractSettingsValueObject {
   /**
    * @throws InvalidAllowedFormatsException
    */
+  public static function videoFormats(string $value): AllowedFormats {
+    return self::parse(VideoFormat::class, $value, 'media.allowedVideoFormats');
+  }
+
+  /**
+   * @throws InvalidAllowedFormatsException
+   */
   public static function formats(string $value): AllowedFormats {
+    return self::parse(ImageFormat::class, $value, 'media.allowedFormats');
+  }
+
+  /**
+   * @param class-string<Format> $family
+   * @throws InvalidAllowedFormatsException
+   */
+  private static function parse(string $family, string $value, string $property): AllowedFormats {
     $names = array_filter(
       array_map(trim(...), explode(',', strtolower($value))),
       static fn (string $name): bool => $name !== '',
     );
     $text = implode(',', array_map(
-      static fn (string $name): string => ImageFormat::named($name)->value ?? $name,
+      static fn (string $name): string => (string) (Alias::find($family, $name)->value ?? $name),
       $names,
     ));
     $formats = AllowedFormats::of($text);
@@ -130,16 +152,16 @@ final readonly class MediaSettings extends AbstractSettingsValueObject {
       return $formats;
     }
 
-    $unknown = array_filter($names, static fn (string $name): bool => ImageFormat::named($name) === null);
+    $unknown = array_filter($names, static fn (string $name): bool => Alias::find($family, $name) === null);
 
     if ($unknown !== [] && !is_numeric($text)) {
-      throw new InvalidAllowedFormatsException(sprintf('Unknown format "%s"', implode('", "', $unknown)));
+      throw new InvalidAllowedFormatsException(sprintf('Unknown format "%s"', implode('", "', $unknown)), $property);
     }
 
-    $allowed = ImageFormat::allowedBy($formats);
+    $allowed = $family::allowedBy($formats);
 
     if ($allowed === []) {
-      throw new InvalidAllowedFormatsException('At least one allowed format is required');
+      throw new InvalidAllowedFormatsException('At least one allowed format is required', $property);
     }
 
     return AllowedFormats::of(implode(',', array_column($allowed, 'value')));

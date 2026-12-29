@@ -603,8 +603,8 @@ msgid "Select a landing page..."
 msgstr "Оберіть початкову сторінку..."
 
 #: src/routes/preferences/+page.svelte
-msgid "Image Uploads"
-msgstr "Завантаження зображень"
+msgid "Media Uploads"
+msgstr "Завантаження медіа"
 
 #: src/routes/preferences/+page.svelte
 msgid "Default Visibility"
@@ -619,8 +619,8 @@ msgid "Select visibility..."
 msgstr "Оберіть видимість..."
 
 #: src/routes/preferences/+page.svelte
-msgid "Image Licensing"
-msgstr "Ліцензування зображень"
+msgid "Media Licensing"
+msgstr "Ліцензування медіа"
 
 #: src/routes/preferences/+page.svelte
 msgid "Default License"
@@ -641,12 +641,12 @@ msgid "Select a license..."
 msgstr "Оберіть ліцензію..."
 
 #: src/routes/preferences/+page.svelte
-msgid "Sync to existing images"
-msgstr "Застосувати до наявних"
+msgid "Sync to existing media"
+msgstr "Застосувати до наявних медіа"
 
 #: src/routes/preferences/+page.svelte
-msgid "Apply this license to all your existing images"
-msgstr "Застосувати цю ліцензію до всіх наявних зображень"
+msgid "Apply this license to all your existing images and videos"
+msgstr "Застосувати цю ліцензію до всіх наявних зображень і відео"
 
 #: src/feature/Settings/AccessSettings/AccessSettings.svelte
 #: src/feature/Upload/GuestBanner/GuestBanner.svelte
@@ -984,10 +984,12 @@ msgstr "Масштабувати до {0}"
 
 #: src/feature/Image/History/Actions/DeleteAction.svelte
 #: src/feature/Image/ShareFormat/shareFormats.language.ts
-#: src/feature/Image/ShareLinkCopy/ShareLinkCopy.svelte
-#: src/routes/admin/settings/image/+page.svelte
 msgid "Image"
 msgstr "Зображення"
+
+#: src/routes/admin/settings/image/+page.svelte
+msgid "Media"
+msgstr "Медіа"
 
 #: src/feature/Image/History/Actions/DeleteAction.svelte
 #: src/feature/Share/MyShares/SharesFilterBar/SharesFilterBar.svelte
@@ -1319,20 +1321,17 @@ msgstr "Дані про сховище відсутні"
 msgid "WEBP (Recommended)"
 msgstr "WEBP (Рекомендовано)"
 
-#: src/feature/Navigation/Sidebar/config.ts
 #: src/feature/Settings/ImageSettings/ImageSettings.svelte
-#: src/routes/admin/settings/+page.svelte
-#: src/routes/admin/settings/image/+page.svelte
 msgid "Image Settings"
 msgstr "Зображення"
 
 #: src/feature/Settings/MediaSettings/MediaSettings.svelte
-msgid "Maximum Image Size"
-msgstr "Максимальний розмір зображення"
+msgid "Maximum File Size"
+msgstr "Максимальний розмір файлу"
 
 #: src/feature/Settings/MediaSettings/MediaSettings.svelte
-msgid "Set the maximum size limit for image uploads"
-msgstr "Встановіть максимальний розмір для завантаження зображень"
+msgid "Set the maximum size limit for image and video uploads"
+msgstr "Встановіть максимальний розмір для завантаження зображень і відео"
 
 #: src/feature/Settings/ImageSettings/ImageSettings.svelte
 msgid "Strip EXIF Metadata"
@@ -1347,16 +1346,16 @@ msgid "Allow Only Public Images"
 msgstr "Дозволити лише публічні зображення"
 
 #: src/feature/Settings/MediaSettings/MediaSettings.svelte
-msgid "Enable Image Deduplication"
-msgstr "Увімкнути дедуплікацію зображень"
+msgid "Enable Deduplication"
+msgstr "Увімкнути дедуплікацію"
 
 #: src/feature/Settings/MediaSettings/MediaSettings.svelte
-msgid "Detect and reject duplicate images during upload"
-msgstr "Виявляти та відхиляти дублікати зображень під час завантаження"
+msgid "Detect and reject duplicate images and videos during upload"
+msgstr "Виявляти та відхиляти дублікати зображень і відео під час завантаження"
 
 #: src/feature/Settings/MediaSettings/MediaSettings.svelte
-msgid "Only applies to new uploads. Existing images are not affected."
-msgstr "Застосовується лише до нових завантажень. Наявні зображення не зачіпаються."
+msgid "Only applies to new uploads. Existing media is not affected."
+msgstr "Застосовується лише до нових завантажень. Наявні медіа не зачіпаються."
 
 #: src/feature/Settings/ImageSettings/ImageSettings.svelte
 msgid "Compression Quality"
@@ -1408,8 +1407,8 @@ msgid "Enable Licensing"
 msgstr "Увімкнути ліцензування"
 
 #: src/feature/Settings/MediaSettings/MediaSettings.svelte
-msgid "Allow users to set licenses on their images (Creative Commons, etc.)"
-msgstr "Дозволити користувачам встановлювати ліцензії на зображення (Creative Commons тощо)"
+msgid "Allow users to set licenses on their images and videos (Creative Commons, etc.)"
+msgstr "Дозволити користувачам встановлювати ліцензії на зображення та відео (Creative Commons тощо)"
 
 #: src/feature/Settings/CacheSettings/CacheSettings.svelte
 msgid "Cache Management"
@@ -1603,8 +1602,8 @@ msgid "URL Shortening"
 msgstr "Скорочення URL"
 
 #: src/feature/Settings/ShareSettings/ShareSettings.svelte
-msgid "Generate short URLs when copying image links"
-msgstr "Генерувати короткі URL при копіюванні посилань на зображення"
+msgid "Generate short URLs when copying links"
+msgstr "Генерувати короткі URL при копіюванні посилань"
 
 #: src/feature/Navigation/Sidebar/config.ts
 #: src/feature/Settings/StorageSettings/StorageSettings.svelte
@@ -2110,8 +2109,8 @@ msgid "Dashboard"
 msgstr "Панель керування"
 
 #: src/routes/admin/settings/+page.svelte
-msgid "Configure image uploads, processing options, and URL sharing preferences"
-msgstr "Налаштуйте завантаження зображень, параметри обробки та налаштування URL"
+msgid "Configure image and video uploads, processing options, and URL sharing preferences"
+msgstr "Налаштуйте завантаження зображень і відео, параметри обробки та налаштування URL"
 
 #: src/routes/admin/settings/+page.svelte
 msgid "Configure storage providers, cache settings, and data management"
@@ -2500,7 +2499,7 @@ msgstr "Налаштуйте провайдери сховищ та керува
 msgid "Visibility Options"
 msgstr "Параметри видимості"
 
-#: src/feature/Settings/MediaSettings/MediaSettings.svelte
+#: src/feature/Settings/MediaSettings/Formats.svelte
 #: src/lib/settings/themes.svelte.ts
 #: src/routes/help/faq/+page.svelte
 msgid "Default"
@@ -2515,8 +2514,8 @@ msgid "Failed to load SSO providers."
 msgstr "Не вдалося завантажити SSO-провайдери."
 
 #: src/routes/admin/settings/image/+page.svelte
-msgid "Configure image handling and sharing preferences"
-msgstr "Налаштуйте обробку зображень та параметри спільного доступу"
+msgid "Configure media handling and sharing preferences"
+msgstr "Налаштуйте обробку медіа та параметри спільного доступу"
 
 #: src/routes/help/faq/+page.svelte
 msgid "I appreciate your help in making Slink better! If you've encountered a bug or have suggestions for improvement, here's how you can help:"
@@ -4042,8 +4041,8 @@ msgid "Number of characters in generated short codes (4 to 32)"
 msgstr "Кількість символів у згенерованих коротких кодах (від 4 до 32)"
 
 #: src/feature/Settings/AccessSettings/AccessSettings.svelte
-msgid "Allow unauthenticated users to browse the public gallery and open images marked as public."
-msgstr "Дозволити неавтентифікованим користувачам переглядати публічну галерею та відкривати зображення, позначені як публічні."
+msgid "Allow unauthenticated users to browse the public gallery and open images and videos marked as public."
+msgstr "Дозволити неавтентифікованим користувачам переглядати публічну галерею та відкривати зображення й відео, позначені як публічні."
 
 #: src/feature/Settings/AccessSettings/AccessSettings.svelte
 msgid "Require users to log in before opening shared collections."
@@ -4066,8 +4065,8 @@ msgid "Collection Share Access"
 msgstr "Доступ до спільних колекцій"
 
 #: src/feature/Settings/AccessSettings/AccessSettings.svelte
-msgid "Allow unauthenticated users to upload images without creating an account."
-msgstr "Дозволити неавтентифікованим користувачам завантажувати зображення без створення облікового запису."
+msgid "Allow unauthenticated users to upload images and videos without creating an account."
+msgstr "Дозволити неавтентифікованим користувачам завантажувати зображення та відео без створення облікового запису."
 
 #: src/feature/Settings/AccessSettings/AccessSettings.svelte
 msgid "Anyone can upload without identifying themselves. This can lead to uncontrolled storage growth and exposure to illegal or abusive content."
@@ -5180,7 +5179,10 @@ msgstr "Якщо ви його не знаєте, попросіть адмін�
 msgid "Configure image processing options"
 msgstr "Налаштуйте параметри обробки зображень"
 
+#: src/feature/Navigation/Sidebar/config.ts
 #: src/feature/Settings/MediaSettings/MediaSettings.svelte
+#: src/routes/admin/settings/+page.svelte
+#: src/routes/admin/settings/image/+page.svelte
 msgid "Media Settings"
 msgstr "Медіа"
 
@@ -5203,3 +5205,15 @@ msgstr[0] "# перегляд"
 msgstr[1] "# перегляди"
 msgstr[2] "# переглядів"
 msgstr[3] "# перегляду"
+
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
+msgid "Allowed Video Formats"
+msgstr "Дозволені формати відео"
+
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
+msgid "Choose which video formats users may upload. At least one format is required."
+msgstr "Оберіть, які формати відео можуть завантажувати користувачі. Потрібен щонайменше один формат."
+
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
+msgid "Allowed video formats"
+msgstr "Дозволені формати відео"

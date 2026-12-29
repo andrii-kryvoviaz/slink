@@ -18,6 +18,7 @@ final readonly class MediaProcessor implements EnvVarProcessorInterface {
     try {
       return match ($prefix) {
         'formats' => MediaSettings::formats($value)->toString(),
+        'videoFormats' => MediaSettings::videoFormats($value)->toString(),
         'maxSize' => MediaSettings::maxSize($value),
         'chunkSize' => MediaSettings::chunkSize($value),
         default => throw new RuntimeException(sprintf('Unsupported env var prefix "%s".', $prefix)),
@@ -34,6 +35,6 @@ final readonly class MediaProcessor implements EnvVarProcessorInterface {
    * @return array<string, string>
    */
   public static function getProvidedTypes(): array {
-    return ['formats' => 'string', 'maxSize' => 'string', 'chunkSize' => 'string'];
+    return ['formats' => 'string', 'videoFormats' => 'string', 'maxSize' => 'string', 'chunkSize' => 'string'];
   }
 }

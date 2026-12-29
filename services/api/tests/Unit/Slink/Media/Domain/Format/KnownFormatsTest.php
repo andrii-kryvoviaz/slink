@@ -10,9 +10,9 @@ use PHPUnit\Framework\TestCase;
 use Slink\Media\Domain\Exception\UnsupportedMediaTypeException;
 use Slink\Media\Domain\Format\ImageFormat;
 use Slink\Media\Domain\Format\KnownFormats;
+use Slink\Media\Domain\Format\VideoFormat;
 use Slink\Media\Domain\Service\MediaAnalyzerInterface;
 use Symfony\Component\DependencyInjection\ServiceLocator;
-use Tests\Support\VideoFormat;
 
 final class KnownFormatsTest extends TestCase {
   private KnownFormats $formats;
@@ -37,6 +37,9 @@ final class KnownFormatsTest extends TestCase {
     self::assertSame(ImageFormat::JPEG, $this->formats->ofMime('image/jpg'));
     self::assertSame(ImageFormat::PNG, $this->formats->ofMime('image/png'));
     self::assertSame(VideoFormat::MP4, $this->formats->ofMime('video/mp4'));
+    self::assertSame(VideoFormat::MP4, $this->formats->ofMime('video/x-m4v'));
+    self::assertSame(VideoFormat::MKV, $this->formats->ofMime('video/x-matroska'));
+    self::assertSame(VideoFormat::MKV, $this->formats->ofMime('video/matroska'));
   }
 
   #[Test]

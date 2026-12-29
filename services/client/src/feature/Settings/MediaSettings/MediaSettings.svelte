@@ -3,10 +3,11 @@
   import { Notice } from '@slink/feature/Text';
   import { FileSizeInput } from '@slink/ui/components/input';
   import { Switch } from '@slink/ui/components/switch';
-  import { TogglePills } from '@slink/ui/components/toggle-pills';
 
   import { use } from '@slink/lib/state';
   import { Settings } from '@slink/lib/state/SettingsPage.svelte';
+
+  import Formats from './Formats.svelte';
 
   const model = use(Settings).media;
 </script>
@@ -25,10 +26,10 @@
       bind:value={model.value.maxSize}
     >
       {#snippet label()}
-        Maximum Image Size
+        Maximum File Size
       {/snippet}
       {#snippet hint()}
-        Set the maximum size limit for image uploads
+        Set the maximum size limit for image and video uploads
       {/snippet}
       <FileSizeInput
         name="mediaMaxSize"
@@ -83,10 +84,10 @@
       bind:value={model.value.enableDeduplication}
     >
       {#snippet label()}
-        Enable Image Deduplication
+        Enable Deduplication
       {/snippet}
       {#snippet hint()}
-        Detect and reject duplicate images during upload
+        Detect and reject duplicate images and videos during upload
       {/snippet}
       <Switch
         name="mediaEnableDeduplication"
@@ -96,17 +97,17 @@
       {#snippet footer()}
         {#if model.value.enableDeduplication}
           <Notice variant="info" appearance="subtle" size="sm" class="px-4">
-            Only applies to new uploads. Existing images are not affected.
+            Only applies to new uploads. Existing media is not affected.
           </Notice>
         {/if}
       {/snippet}
     </SettingItem>
 
-    <SettingItem
-      defaultValue={model.fallback}
-      defaultLabel="Default"
-      bind:value={model.formats}
-      layout="stacked"
+    <Formats
+      options={model.formats}
+      defaultValue={model.defaults?.allowedFormats}
+      bind:value={model.value.allowedFormats}
+      name="Allowed upload formats"
     >
       {#snippet label()}
         Allowed Upload Formats
@@ -115,13 +116,22 @@
         Choose which media formats users may upload. At least one format is
         required.
       {/snippet}
-      <TogglePills
-        options={model.options}
-        bind:value={model.selected}
-        minItems={1}
-        aria-label="Allowed upload formats"
-      />
-    </SettingItem>
+    </Formats>
+
+    <Formats
+      options={model.videoFormats}
+      defaultValue={model.defaults?.allowedVideoFormats}
+      bind:value={model.value.allowedVideoFormats}
+      name="Allowed video formats"
+    >
+      {#snippet label()}
+        Allowed Video Formats
+      {/snippet}
+      {#snippet hint()}
+        Choose which video formats users may upload. At least one format is
+        required.
+      {/snippet}
+    </Formats>
 
     <SettingItem
       defaultValue={model.defaults?.enableLicensing}
@@ -131,7 +141,8 @@
         Enable Licensing
       {/snippet}
       {#snippet hint()}
-        Allow users to set licenses on their images (Creative Commons, etc.)
+        Allow users to set licenses on their images and videos (Creative
+        Commons, etc.)
       {/snippet}
       <div class="flex justify-end">
         <Switch

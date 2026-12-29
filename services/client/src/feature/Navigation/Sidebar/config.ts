@@ -112,7 +112,7 @@ export const createAppSidebarItems = (options?: {
           children: [
             {
               id: 'settings-image',
-              title: 'Image Settings',
+              title: 'Media Settings',
               icon: 'solar:gallery-linear',
               href: '/admin/settings/image',
             },

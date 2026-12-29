@@ -34,6 +34,7 @@
         "symfony/messenger": "^8.2",
         "symfony/mime": "^8.2",
         "symfony/monolog-bundle": "^4.0",
+        "symfony/process": "^8.2",
         "symfony/property-access": "^8.2",
         "symfony/property-info": "^8.2",
         "symfony/runtime": "^8.2",

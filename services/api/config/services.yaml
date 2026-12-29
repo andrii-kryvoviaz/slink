@@ -21,6 +21,8 @@ parameters:
     Slink\Media\Domain\Exception\UnsupportedMediaTypeException: 422
     Slink\Media\Domain\Exception\FileTooLargeException: 413
     Slink\Media\Domain\Exception\UnreadableImageException: 422
+    Slink\Video\Domain\Exception\UnreadableVideoException: 422
+    Slink\Video\Domain\Exception\NoVideoStreamException: 422
     Slink\User\Domain\Exception\OidcDiscoveryException: 502
     Slink\Media\Infrastructure\ChunkedUpload\Exception\InvalidUploadTokenException: 401
     Slink\Media\Infrastructure\ChunkedUpload\Exception\ExpiredUploadTokenException: 410
