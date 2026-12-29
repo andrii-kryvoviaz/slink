@@ -9,6 +9,7 @@
   import * as Collapsible from '@slink/ui/components/collapsible';
   import * as Toolbar from '@slink/ui/components/toolbar';
 
+  import { plural } from '#lib/utils/i18n/index.js';
   import Icon from '@iconify/svelte';
 
   import type { MediaItem } from '@slink/api/Response';
@@ -70,7 +71,7 @@
       <div class="flex items-center gap-2">
         <Badge variant="glass" size="sm" class="whitespace-nowrap">
           <Icon icon="heroicons:eye" class="w-3.5 h-3.5 mr-1.5" />
-          {image.views} views
+          {plural(image.views, ['# view', '# views'])}
         </Badge>
         <Badge variant="glass" size="sm" class="whitespace-nowrap">
           <Icon icon="heroicons:photo" class="w-3.5 h-3.5 mr-1.5" />

@@ -810,11 +810,6 @@ msgstr "コレクションを削除"
 msgid "Also delete images"
 msgstr "画像も削除する"
 
-#. 0: collection.itemCount
-#: src/feature/Collection/CollectionDeletePopover/CollectionDeletePopover.svelte
-msgid "Delete all {0} images in this collection"
-msgstr "このコレクション内の{0}枚の画像をすべて削除"
-
 #: src/feature/Collection/CollectionItemDropdown/CollectionItemDropdown.svelte
 #: src/feature/Collection/RemoveFromCollectionPopover/RemoveFromCollectionPopover.svelte
 msgid "Remove from Collection"
@@ -893,12 +888,14 @@ msgstr "コピーしました！"
 #: src/feature/Image/Actions/ImageVisibilityAction/ImageVisibilityAction.svelte
 #: src/feature/Image/History/HistoryActionsMenu.svelte
 #: src/routes/collection/[id]/Collection.svelte
+#: src/routes/collection/[id]/Collection.svelte
 msgid "Make private"
 msgstr "非公開にする"
 
 #: src/feature/Image/Actions/ImageVisibilityAction/ImageVisibilityAction.svelte
 #: src/feature/Image/Actions/ImageVisibilityAction/ImageVisibilityAction.svelte
 #: src/feature/Image/History/HistoryActionsMenu.svelte
+#: src/routes/collection/[id]/Collection.svelte
 #: src/routes/collection/[id]/Collection.svelte
 msgid "Make public"
 msgstr "公開にする"
@@ -1074,11 +1071,6 @@ msgstr "前の投稿"
 #: src/feature/Image/PostViewer/PostViewerNavigation.svelte
 msgid "Next post"
 msgstr "次の投稿"
-
-#. 0: image.views
-#: src/feature/Image/PostViewer/PostViewerSidebar.svelte
-msgid "<0/> {0} views"
-msgstr "<0/> {0}回表示"
 
 #: src/feature/Image/ShareFormat/shareFormats.language.ts
 msgid "Direct Link"
@@ -2243,11 +2235,6 @@ msgstr "コレクション名..."
 #: src/routes/collection/[id]/Collection.svelte
 msgid "Add a name..."
 msgstr "名前を追加..."
-
-#. 0: feed.pages.total
-#: src/routes/collection/[id]/Collection.svelte
-msgid "{0} items"
-msgstr "{0} 件"
 
 #: src/routes/collection/[id]/Collection.svelte
 #: src/routes/collection/[id]/Collection.svelte
@@ -5090,6 +5077,7 @@ msgstr "新しいアップロードは自動的に「探索」に追加され、
 
 #: src/feature/Image/Explore/ExploreGridView/ExploreGridView.svelte
 #: src/feature/Image/Explore/ExploreListView/ExploreListView.svelte
+#: src/routes/collection/[id]/Collection.svelte
 msgid "# item"
 msgid_plural "# items"
 msgstr[0] "# 件"
@@ -5131,3 +5119,13 @@ msgstr "メディア設定"
 #: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "Configure upload limits, allowed formats and licensing for media"
 msgstr "メディアのアップロード制限、許可する形式、ライセンスを設定"
+
+#: src/feature/Collection/CollectionDeletePopover/CollectionDeletePopover.svelte
+msgid "Delete # image in this collection"
+msgid_plural "Delete all # images in this collection"
+msgstr[0] "このコレクション内の#枚の画像をすべて削除"
+
+#: src/feature/Image/PostViewer/PostViewerSidebar.svelte
+msgid "# view"
+msgid_plural "# views"
+msgstr[0] "#回表示"

@@ -810,11 +810,6 @@ msgstr "Видалити колекцію"
 msgid "Also delete images"
 msgstr "Також видалити зображення"
 
-#. 0: collection.itemCount
-#: src/feature/Collection/CollectionDeletePopover/CollectionDeletePopover.svelte
-msgid "Delete all {0} images in this collection"
-msgstr "Видалити всі {0} зображення з цієї колекції"
-
 #: src/feature/Collection/CollectionItemDropdown/CollectionItemDropdown.svelte
 #: src/feature/Collection/RemoveFromCollectionPopover/RemoveFromCollectionPopover.svelte
 msgid "Remove from Collection"
@@ -893,12 +888,14 @@ msgstr "Скопійовано!"
 #: src/feature/Image/Actions/ImageVisibilityAction/ImageVisibilityAction.svelte
 #: src/feature/Image/History/HistoryActionsMenu.svelte
 #: src/routes/collection/[id]/Collection.svelte
+#: src/routes/collection/[id]/Collection.svelte
 msgid "Make private"
 msgstr "Зробити приватним"
 
 #: src/feature/Image/Actions/ImageVisibilityAction/ImageVisibilityAction.svelte
 #: src/feature/Image/Actions/ImageVisibilityAction/ImageVisibilityAction.svelte
 #: src/feature/Image/History/HistoryActionsMenu.svelte
+#: src/routes/collection/[id]/Collection.svelte
 #: src/routes/collection/[id]/Collection.svelte
 msgid "Make public"
 msgstr "Зробити публічним"
@@ -1074,11 +1071,6 @@ msgstr "Попередній допис"
 #: src/feature/Image/PostViewer/PostViewerNavigation.svelte
 msgid "Next post"
 msgstr "Наступний допис"
-
-#. 0: image.views
-#: src/feature/Image/PostViewer/PostViewerSidebar.svelte
-msgid "<0/> {0} views"
-msgstr "<0/> {0} переглядів"
 
 #: src/feature/Image/ShareFormat/shareFormats.language.ts
 msgid "Direct Link"
@@ -2243,11 +2235,6 @@ msgstr "Назва колекції..."
 #: src/routes/collection/[id]/Collection.svelte
 msgid "Add a name..."
 msgstr "Додати назву..."
-
-#. 0: feed.pages.total
-#: src/routes/collection/[id]/Collection.svelte
-msgid "{0} items"
-msgstr "{0} елементів"
 
 #: src/routes/collection/[id]/Collection.svelte
 #: src/routes/collection/[id]/Collection.svelte
@@ -5155,6 +5142,7 @@ msgstr "Нові завантаження автоматично додають�
 
 #: src/feature/Image/Explore/ExploreGridView/ExploreGridView.svelte
 #: src/feature/Image/Explore/ExploreListView/ExploreListView.svelte
+#: src/routes/collection/[id]/Collection.svelte
 msgid "# item"
 msgid_plural "# items"
 msgstr[0] "# елемент"
@@ -5199,3 +5187,19 @@ msgstr "Медіа"
 #: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "Configure upload limits, allowed formats and licensing for media"
 msgstr "Налаштуйте обмеження завантаження, дозволені формати та ліцензування медіа"
+
+#: src/feature/Collection/CollectionDeletePopover/CollectionDeletePopover.svelte
+msgid "Delete # image in this collection"
+msgid_plural "Delete all # images in this collection"
+msgstr[0] "Видалити # зображення з цієї колекції"
+msgstr[1] "Видалити всі # зображення з цієї колекції"
+msgstr[2] "Видалити всі # зображень з цієї колекції"
+msgstr[3] "Видалити всі # зображення з цієї колекції"
+
+#: src/feature/Image/PostViewer/PostViewerSidebar.svelte
+msgid "# view"
+msgid_plural "# views"
+msgstr[0] "# перегляд"
+msgstr[1] "# перегляди"
+msgstr[2] "# переглядів"
+msgstr[3] "# перегляду"

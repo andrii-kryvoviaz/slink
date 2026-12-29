@@ -2,6 +2,7 @@
   import { Button } from '@slink/ui/components/button';
   import { Switch } from '@slink/ui/components/switch';
 
+  import { plural } from '#lib/utils/i18n/index.js';
   import Icon from '@iconify/svelte';
 
   import type { CollectionItem } from '@slink/api/Response';
@@ -51,7 +52,10 @@
               Also delete images
             </span>
             <p class="text-xs text-foreground-muted">
-              Delete all {collection.itemCount} images in this collection
+              {plural(collection.itemCount, [
+                'Delete # image in this collection',
+                'Delete all # images in this collection',
+              ])}
             </p>
           </div>
         </div>

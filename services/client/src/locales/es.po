@@ -810,11 +810,6 @@ msgstr "Eliminar colección"
 msgid "Also delete images"
 msgstr "También eliminar imágenes"
 
-#. 0: collection.itemCount
-#: src/feature/Collection/CollectionDeletePopover/CollectionDeletePopover.svelte
-msgid "Delete all {0} images in this collection"
-msgstr "Eliminar todas las {0} imágenes de esta colección"
-
 #: src/feature/Collection/CollectionItemDropdown/CollectionItemDropdown.svelte
 #: src/feature/Collection/RemoveFromCollectionPopover/RemoveFromCollectionPopover.svelte
 msgid "Remove from Collection"
@@ -893,12 +888,14 @@ msgstr "¡Copiado!"
 #: src/feature/Image/Actions/ImageVisibilityAction/ImageVisibilityAction.svelte
 #: src/feature/Image/History/HistoryActionsMenu.svelte
 #: src/routes/collection/[id]/Collection.svelte
+#: src/routes/collection/[id]/Collection.svelte
 msgid "Make private"
 msgstr "Hacer privado"
 
 #: src/feature/Image/Actions/ImageVisibilityAction/ImageVisibilityAction.svelte
 #: src/feature/Image/Actions/ImageVisibilityAction/ImageVisibilityAction.svelte
 #: src/feature/Image/History/HistoryActionsMenu.svelte
+#: src/routes/collection/[id]/Collection.svelte
 #: src/routes/collection/[id]/Collection.svelte
 msgid "Make public"
 msgstr "Hacer público"
@@ -1074,11 +1071,6 @@ msgstr "Publicación anterior"
 #: src/feature/Image/PostViewer/PostViewerNavigation.svelte
 msgid "Next post"
 msgstr "Publicación siguiente"
-
-#. 0: image.views
-#: src/feature/Image/PostViewer/PostViewerSidebar.svelte
-msgid "<0/> {0} views"
-msgstr "<0/> {0} vistas"
 
 #: src/feature/Image/ShareFormat/shareFormats.language.ts
 msgid "Direct Link"
@@ -2243,11 +2235,6 @@ msgstr "Nombre de la colección..."
 #: src/routes/collection/[id]/Collection.svelte
 msgid "Add a name..."
 msgstr "Agrega un nombre..."
-
-#. 0: feed.pages.total
-#: src/routes/collection/[id]/Collection.svelte
-msgid "{0} items"
-msgstr "{0} elementos"
 
 #: src/routes/collection/[id]/Collection.svelte
 #: src/routes/collection/[id]/Collection.svelte
@@ -5126,6 +5113,7 @@ msgstr "Las nuevas subidas se añaden automáticamente a Explorar y sus propieta
 
 #: src/feature/Image/Explore/ExploreGridView/ExploreGridView.svelte
 #: src/feature/Image/Explore/ExploreListView/ExploreListView.svelte
+#: src/routes/collection/[id]/Collection.svelte
 msgid "# item"
 msgid_plural "# items"
 msgstr[0] "# elemento"
@@ -5169,3 +5157,17 @@ msgstr "Medios"
 #: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "Configure upload limits, allowed formats and licensing for media"
 msgstr "Configurar los límites de carga, los formatos permitidos y las licencias de los medios"
+
+#: src/feature/Collection/CollectionDeletePopover/CollectionDeletePopover.svelte
+msgid "Delete # image in this collection"
+msgid_plural "Delete all # images in this collection"
+msgstr[0] "Eliminar # imagen de esta colección"
+msgstr[1] "Eliminar todas las # imágenes de esta colección"
+msgstr[2] "Eliminar todas las # imágenes de esta colección"
+
+#: src/feature/Image/PostViewer/PostViewerSidebar.svelte
+msgid "# view"
+msgid_plural "# views"
+msgstr[0] "# vista"
+msgstr[1] "# vistas"
+msgstr[2] "# vistas"

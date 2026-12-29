@@ -15,6 +15,7 @@
   import { BackLink } from '@slink/ui/components/back-link';
   import { Button } from '@slink/ui/components/button';
 
+  import { plural } from '#lib/utils/i18n/index.js';
   import Icon from '@iconify/svelte';
   import { fade } from 'svelte/transition';
 
@@ -144,7 +145,9 @@
                       class="flex items-center gap-2 text-sm text-foreground-muted"
                     >
                       {#if !feed.replacing && (feed.items.length > 0 || feed.isEmpty)}
-                        <span>{feed.pages.total} items</span>
+                        <span>
+                          {plural(feed.pages.total, ['# item', '# items'])}
+                        </span>
                         <span class="text-border-strong">·</span>
                       {/if}
                       <FormattedDate date={collection.createdAt.timestamp} />

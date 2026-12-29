@@ -810,11 +810,6 @@ msgstr "حذف المجموعة"
 msgid "Also delete images"
 msgstr "حذف الصور أيضًا"
 
-#. 0: collection.itemCount
-#: src/feature/Collection/CollectionDeletePopover/CollectionDeletePopover.svelte
-msgid "Delete all {0} images in this collection"
-msgstr "حذف كل الصور في هذه المجموعة ({0})"
-
 #: src/feature/Collection/CollectionItemDropdown/CollectionItemDropdown.svelte
 #: src/feature/Collection/RemoveFromCollectionPopover/RemoveFromCollectionPopover.svelte
 msgid "Remove from Collection"
@@ -893,12 +888,14 @@ msgstr "تم النسخ!"
 #: src/feature/Image/Actions/ImageVisibilityAction/ImageVisibilityAction.svelte
 #: src/feature/Image/History/HistoryActionsMenu.svelte
 #: src/routes/collection/[id]/Collection.svelte
+#: src/routes/collection/[id]/Collection.svelte
 msgid "Make private"
 msgstr "جعلها خاصة"
 
 #: src/feature/Image/Actions/ImageVisibilityAction/ImageVisibilityAction.svelte
 #: src/feature/Image/Actions/ImageVisibilityAction/ImageVisibilityAction.svelte
 #: src/feature/Image/History/HistoryActionsMenu.svelte
+#: src/routes/collection/[id]/Collection.svelte
 #: src/routes/collection/[id]/Collection.svelte
 msgid "Make public"
 msgstr "جعلها عامة"
@@ -1074,11 +1071,6 @@ msgstr "المنشور السابق"
 #: src/feature/Image/PostViewer/PostViewerNavigation.svelte
 msgid "Next post"
 msgstr "المنشور التالي"
-
-#. 0: image.views
-#: src/feature/Image/PostViewer/PostViewerSidebar.svelte
-msgid "<0/> {0} views"
-msgstr "<0/> {0} مشاهدة"
 
 #: src/feature/Image/ShareFormat/shareFormats.language.ts
 msgid "Direct Link"
@@ -2243,11 +2235,6 @@ msgstr "اسم المجموعة..."
 #: src/routes/collection/[id]/Collection.svelte
 msgid "Add a name..."
 msgstr "أضف اسمًا..."
-
-#. 0: feed.pages.total
-#: src/routes/collection/[id]/Collection.svelte
-msgid "{0} items"
-msgstr "العناصر: {0}"
 
 #: src/routes/collection/[id]/Collection.svelte
 #: src/routes/collection/[id]/Collection.svelte
@@ -5235,6 +5222,7 @@ msgstr "تُضاف الملفات المرفوعة الجديدة إلى «اس�
 
 #: src/feature/Image/Explore/ExploreGridView/ExploreGridView.svelte
 #: src/feature/Image/Explore/ExploreListView/ExploreListView.svelte
+#: src/routes/collection/[id]/Collection.svelte
 msgid "# item"
 msgid_plural "# items"
 msgstr[0] "# عنصر"
@@ -5281,3 +5269,23 @@ msgstr "إعدادات الوسائط"
 #: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "Configure upload limits, allowed formats and licensing for media"
 msgstr "اضبط حدود رفع الوسائط والصيغ المسموح بها والترخيص"
+
+#: src/feature/Collection/CollectionDeletePopover/CollectionDeletePopover.svelte
+msgid "Delete # image in this collection"
+msgid_plural "Delete all # images in this collection"
+msgstr[0] "حذف كل الصور في هذه المجموعة (#)"
+msgstr[1] "حذف صورة واحدة في هذه المجموعة"
+msgstr[2] "حذف صورتين في هذه المجموعة"
+msgstr[3] "حذف كل الصور في هذه المجموعة (#)"
+msgstr[4] "حذف كل الصور في هذه المجموعة (#)"
+msgstr[5] "حذف كل الصور في هذه المجموعة (#)"
+
+#: src/feature/Image/PostViewer/PostViewerSidebar.svelte
+msgid "# view"
+msgid_plural "# views"
+msgstr[0] "لا مشاهدات"
+msgstr[1] "مشاهدة واحدة"
+msgstr[2] "مشاهدتان"
+msgstr[3] "# مشاهدات"
+msgstr[4] "# مشاهدة"
+msgstr[5] "# مشاهدة"
