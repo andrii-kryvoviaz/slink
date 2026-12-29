@@ -12,6 +12,8 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 final class MediaStreamResponse extends StreamedResponse {
+  public const int RANGE_LIMIT = 8_388_608;
+
   private const int CHUNK_SIZE = 65_536;
 
   private bool $view = false;
@@ -23,12 +25,17 @@ final class MediaStreamResponse extends StreamedResponse {
       throw new InvalidArgumentException('Resource must be a file stream');
     }
 
-    $range = ByteRange::fromHeader(self::requestedRange($request), $stream->size());
+    $etag = self::etag($stream);
+    $range = ByteRange::fromHeader(self::requestedRange($request, $etag), $stream->size());
 
     if ($range === null) {
       $stream->close();
 
       return self::unsatisfiable($stream->size());
+    }
+
+    if ($stream->version() !== null && $stream->path() === null) {
+      $range = $range->limit(self::RANGE_LIMIT);
     }
 
     $response = new self(static fn () => self::transmit($stream, $range), self::HTTP_OK, [
@@ -37,6 +44,7 @@ final class MediaStreamResponse extends StreamedResponse {
       'Accept-Ranges' => 'bytes',
     ]);
     $response->setCache($item->cachePolicy->toPayload());
+    $response->setEtag($etag);
     SvgPolicy::apply($response, $item->type);
 
     if ($range->partial) {
@@ -50,7 +58,13 @@ final class MediaStreamResponse extends StreamedResponse {
       return $response;
     }
 
-    $response->view = $range->start === 0;
+    $response->view = $range->countsAsView();
+    $path = self::sendfile($stream, $request);
+
+    if ($path !== null) {
+      $response->handOver($path, $range);
+      $stream->close();
+    }
 
     return $response;
   }
@@ -59,12 +73,54 @@ final class MediaStreamResponse extends StreamedResponse {
     return $this->view;
   }
 
-  private static function requestedRange(Request $request): ?string {
-    if ($request->isMethod('HEAD') || $request->headers->has('If-Range')) {
+  private static function etag(FileStream $stream): ?string {
+    $version = $stream->version();
+
+    if ($version === null) {
+      return null;
+    }
+
+    return \sprintf('"%s"', $version);
+  }
+
+  private static function requestedRange(Request $request, ?string $etag): ?string {
+    if ($request->isMethod('HEAD')) {
+      return null;
+    }
+
+    $condition = $request->headers->get('If-Range');
+
+    if ($condition !== null && $condition !== $etag) {
       return null;
     }
 
     return $request->headers->get('Range');
+  }
+
+  private static function sendfile(FileStream $stream, Request $request): ?string {
+    $path = $stream->path();
+
+    if ($path === null || !$request->server->getBoolean('SLINK_SENDFILE')) {
+      return null;
+    }
+
+    return \realpath($path) ?: null;
+  }
+
+  private function handOver(string $path, ByteRange $range): void {
+    $this->setStatusCode(self::HTTP_OK);
+    $this->headers->remove('Content-Length');
+    $this->headers->remove('Content-Range');
+    $this->headers->add([
+      'X-Accel-Root' => \dirname($path),
+      'X-Accel-Redirect' => '/' . \rawurlencode(\basename($path)),
+    ]);
+
+    if ($range->partial) {
+      $this->headers->set('X-Accel-Range', $range->header());
+    }
+
+    $this->setCallback(static function (): void {});
   }
 
   private static function unsatisfiable(int $size): self {
@@ -87,6 +143,7 @@ final class MediaStreamResponse extends StreamedResponse {
     try {
       $offset = $range->start;
       $remaining = $range->length;
+      $stream->seek($offset, $remaining);
 
       while ($remaining > 0 && !\connection_aborted()) {
         $copied = $stream->copyTo($output, $offset, \min(self::CHUNK_SIZE, $remaining));

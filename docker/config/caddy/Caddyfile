@@ -17,6 +17,21 @@
 	}
 }
 
+(sendfile) {
+	root * {resp.header.X-Accel-Root}
+	rewrite * {resp.header.X-Accel-Redirect}
+	request_header -If-Range
+	request_header -If-None-Match
+	request_header -If-Modified-Since
+	request_header -If-Match
+	request_header -If-Unmodified-Since
+	header {
+		-X-Accel-*
+		-Last-Modified
+	}
+	file_server
+}
+
 :8080 {
 	mercure {
 		transport bolt {
@@ -37,5 +52,30 @@
 	}
 
 	root * /services/api/public
-	php_server
+
+	intercept {
+		@ranged header X-Accel-Range *
+		handle_response @ranged {
+			request_header Range {resp.header.X-Accel-Range}
+			import sendfile
+		}
+
+		@whole header X-Accel-Redirect *
+		handle_response @whole {
+			request_header -Range
+			import sendfile
+		}
+	}
+
+	php_server {
+		env SLINK_SENDFILE 1
+	}
+
+	handle_errors {
+		header {
+			-X-Accel-*
+			-ETag
+			Cache-Control "no-cache, private"
+		}
+	}
 }

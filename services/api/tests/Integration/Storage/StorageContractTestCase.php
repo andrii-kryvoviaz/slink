@@ -11,6 +11,7 @@ use Psr\Log\NullLogger;
 use Slink\Collection\Application\Service\CollectionArchiveWriter;
 use Slink\Collection\Domain\ValueObject\CollectionArchive;
 use Slink\Settings\Domain\Provider\ConfigurationProviderInterface;
+use Slink\Shared\Application\Http\Item;
 use Slink\Shared\Domain\Exception\NotFoundException;
 use Slink\Shared\Domain\FileSystem\Storage\Area;
 use Slink\Shared\Domain\FileSystem\Storage\Key;
@@ -19,8 +20,13 @@ use Slink\Shared\Domain\FileSystem\Storage\StoreInterface;
 use Slink\Shared\Infrastructure\Archive\ZipStream\ZipStreamPacker;
 use Slink\Shared\Infrastructure\FileSystem\Storage\AbstractStorage;
 use Symfony\Component\HttpFoundation\File\File;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\ResponseHeaderBag;
+use UI\Http\Rest\Response\MediaStreamResponse;
 
 abstract class StorageContractTestCase extends TestCase {
+  protected const int RANGE_LIMIT = 8_388_608;
+  protected const int BEYOND_LIMIT = self::RANGE_LIMIT + 4096;
   private const int LARGE_SIZE = 3 * 1024 * 1024;
 
   private static ?AbstractStorage $storage = null;
@@ -44,6 +50,10 @@ abstract class StorageContractTestCase extends TestCase {
   abstract protected static function present(string $path): bool;
 
   protected static function ensureClientToolingAvailable(): void {
+  }
+
+  protected static function openRangeLength(): int {
+    return self::RANGE_LIMIT;
   }
 
   public static function setUpBeforeClass(): void {
@@ -257,6 +267,38 @@ abstract class StorageContractTestCase extends TestCase {
   }
 
   #[Test]
+  public function itAnswersAnOpenRangeAndResumesUntilTheFileChanges(): void {
+    $key = $this->uniqueKey('resumed', 'bin');
+    $content = $this->deterministicBytes(self::BEYOND_LIMIT);
+    $this->files()->write($key, $content);
+    self::$uploadedKeys[] = $key;
+    $length = static::openRangeLength();
+
+    [$status, $headers, $body] = $this->answer($key, ['Range' => 'bytes=0-']);
+    $etag = (string) $headers->get('ETag');
+
+    self::assertSame(206, $status);
+    self::assertSame((string) $length, $headers->get('Content-Length'));
+    self::assertSame(sprintf('bytes 0-%d/%d', $length - 1, self::BEYOND_LIMIT), $headers->get('Content-Range'));
+    self::assertTrue(substr($content, 0, $length) === $body, $this->describe('the range must hold the stored bytes'));
+    self::assertMatchesRegularExpression('/^"[^"]+"$/', $etag);
+
+    $resume = ['Range' => 'bytes=100-199', 'If-Range' => $etag];
+    [$status, $headers, $body] = $this->answer($key, $resume);
+
+    self::assertSame(206, $status);
+    self::assertSame($etag, $headers->get('ETag'));
+    self::assertSame(substr($content, 100, 100), $body);
+
+    $this->files()->write($key, 'changed');
+    [$status, $headers, $body] = $this->answer($key, $resume);
+
+    self::assertSame(200, $status);
+    self::assertNotSame($etag, $headers->get('ETag'));
+    self::assertSame('changed', $body);
+  }
+
+  #[Test]
   public function itCannotStreamAFileThatWasNeverStored(): void {
     $this->expectException(NotFoundException::class);
 
@@ -370,6 +412,21 @@ abstract class StorageContractTestCase extends TestCase {
       $this->cache()->has($second),
       $this->describe('clear must remove cache entry ' . $second->toString()),
     );
+  }
+
+  /**
+   * @param array<string, string> $headers
+   * @return array{int, ResponseHeaderBag, string}
+   */
+  private function answer(Key $key, array $headers): array {
+    $request = Request::create('/');
+    $request->headers->add($headers);
+    $response = MediaStreamResponse::fromItem(Item::fromStream($this->files()->stream($key), 'image/png'), $request)->prepare($request);
+
+    ob_start();
+    $response->sendContent();
+
+    return [$response->getStatusCode(), $response->headers, (string) ob_get_clean()];
   }
 
   protected function storage(): AbstractStorage {

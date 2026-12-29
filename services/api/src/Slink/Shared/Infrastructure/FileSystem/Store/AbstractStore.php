@@ -27,6 +27,10 @@ abstract class AbstractStore implements StoreInterface {
     return $this->join($key->prefix());
   }
 
+  protected function version(int $modified, int $size): string {
+    return \sprintf('%x-%x', $modified, $size);
+  }
+
   private function join(string $name): string {
     if ($this->root === '') {
       return $name;

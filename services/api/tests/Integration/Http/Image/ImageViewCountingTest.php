@@ -134,6 +134,19 @@ final class ImageViewCountingTest extends HttpTestCase {
   }
 
   #[Test]
+  #[Group('sc-1690')]
+  #[DataProvider('contentRoutes')]
+  public function onlyARangeOfMoreThanTwoFirstBytesCounts(string $route): void {
+    $imageId = $this->uploadImage($this->ownerToken, true);
+    $path = $this->contentPath($route, $imageId);
+
+    foreach (['bytes=0-0' => 0, 'bytes=0-1' => 0, 'bytes=0-' => 1, 'bytes=0-2' => 2] as $range => $views) {
+      self::assertSame(206, $this->apiRequest('GET', $path, null, ['HTTP_RANGE' => $range]), $range);
+      self::assertSame($views, $this->views($imageId), $range);
+    }
+  }
+
+  #[Test]
   #[DataProvider('contentRoutes')]
   public function aHeadRequestCountsNothing(string $route): void {
     $imageId = $this->uploadImage($this->ownerToken, true);

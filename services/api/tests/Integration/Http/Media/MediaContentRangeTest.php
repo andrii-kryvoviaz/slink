@@ -159,6 +159,48 @@ final class MediaContentRangeTest extends HttpTestCase {
   }
 
   #[Test]
+  #[Group('sc-1690')]
+  public function onlyAStoredOriginalResumesAndOnlyWhileItIsUnchanged(): void {
+    $imageId = $this->uploadWide(true);
+    $path = \sprintf('/api/media/%s.png', $imageId);
+    $file = \sprintf('%s/slink/images/%s', self::$storage, $this->key($imageId)->toString());
+
+    [, $headers, $body] = $this->fetch('GET', $path, token: $this->ownerToken);
+    $first = (string) $headers->get('ETag');
+    self::assertMatchesRegularExpression('/^"[^"]+"$/', $first);
+
+    foreach ([['GET', []], ['HEAD', []], ['GET', ['Range' => 'bytes=10-19']]] as [$method, $request]) {
+      self::assertSame($first, $this->fetch($method, $path, $request, $this->ownerToken)[1]->get('ETag'));
+    }
+
+    $this->assertResumes($path, $first, $body);
+
+    foreach (['"validator"', 'W/' . $first, \gmdate('D, d M Y H:i:s \G\M\T', (int) \filemtime($file))] as $other) {
+      $this->assertStartsOver($path, $other, $body, $first);
+    }
+
+    $modified = (int) \filemtime($file) - 60;
+    \touch($file, $modified);
+    $second = $this->fetch('GET', $path, token: $this->ownerToken)[1]->get('ETag');
+    self::assertNotSame($first, $second);
+    $this->assertStartsOver($path, $first, $body, $second);
+    $this->assertResumes($path, (string) $second, $body);
+
+    foreach (['/api/media/%s.png?width=300', '/api/media/%s.webp', '/api/media/public/%s.png'] as $transformed) {
+      $transformed = \sprintf($transformed, $imageId);
+      $answered = $this->fetch('GET', $transformed, token: $this->ownerToken)[2];
+      self::assertNotSame($body, $answered, $transformed);
+      $this->assertStartsOver($transformed, (string) $second, $answered, null);
+    }
+
+    $this->replaceStored($imageId, $body . 'longer');
+    \touch($file, $modified);
+    $third = $this->fetch('GET', $path, token: $this->ownerToken)[1]->get('ETag');
+    self::assertNotSame($second, $third);
+    $this->assertStartsOver($path, (string) $second, $body . 'longer', $third);
+  }
+
+  #[Test]
   public function aTransformedRequestHonoursRangesOnTheTransformedBytes(): void {
     $imageId = $this->uploadWide();
     self::assertSame(201, $this->apiRequest('POST', \sprintf('/api/media/%s/shares?width=300&format=webp', $imageId), $this->ownerToken));
@@ -298,6 +340,24 @@ final class MediaContentRangeTest extends HttpTestCase {
     self::assertSame(self::LARGE_SIZE, $size);
     self::assertSame($expected, \hash_final($hash));
     self::assertLessThan(self::MEMORY_GROWTH, $growth);
+  }
+
+  private function assertResumes(string $path, string $validator, string $body): void {
+    [$status, $headers, $slice] = $this->fetch('GET', $path, ['Range' => 'bytes=10-19', 'If-Range' => $validator], $this->ownerToken);
+
+    self::assertSame(206, $status);
+    self::assertSame(\sprintf('bytes 10-19/%d', \strlen($body)), $headers->get('Content-Range'));
+    self::assertSame(\substr($body, 10, 10), $slice);
+  }
+
+  private function assertStartsOver(string $path, string $validator, string $body, ?string $current): void {
+    [$status, $headers, $served] = $this->fetch('GET', $path, ['Range' => 'bytes=10-19', 'If-Range' => $validator], $this->ownerToken);
+    $message = $path . ' ' . $validator;
+
+    self::assertSame(200, $status, $message);
+    self::assertFalse($headers->has('Content-Range'), $message);
+    self::assertSame($current, $headers->get('ETag'), $message);
+    self::assertSame($body, $served, $message);
   }
 
   private function contentPath(string $route): string {

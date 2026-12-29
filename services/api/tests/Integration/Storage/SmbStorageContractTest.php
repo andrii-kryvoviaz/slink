@@ -124,6 +124,54 @@ final class SmbStorageContractTest extends StorageContractTestCase {
     }
   }
 
+  #[Test]
+  public function itReadsALaterPartFromItsOffset(): void {
+    $images = self::createStorage()->store(Area::Files);
+    $key = Key::of('later-part-' . bin2hex(random_bytes(4)), 'bin');
+    $content = random_bytes(3 * 1_048_576);
+    $offset = 2 * 1_048_576;
+    $length = 65_536;
+
+    try {
+      $images->write($key, $content);
+
+      $stream = $images->stream($key);
+      $output = fopen('php://temp', 'r+b');
+      self::assertIsResource($output);
+
+      $stream->seek($offset, $length);
+      $stream->copyTo($output, $offset, $length);
+      $stream->close();
+
+      self::assertTrue(substr($content, $offset, $length) === stream_get_contents($output, offset: 0));
+    } finally {
+      try {
+        $images->delete($key);
+      } catch (\Throwable) {
+      }
+    }
+  }
+
+  #[Test]
+  public function itFailsWhenTheFileEndsBeforeThePart(): void {
+    $images = self::createStorage()->store(Area::Files);
+    $key = Key::of('short-part-' . bin2hex(random_bytes(4)), 'bin');
+
+    try {
+      $images->write($key, random_bytes(4096));
+      $stream = $images->stream($key);
+
+      $this->expectException(\RuntimeException::class);
+
+      $stream->seek(1024, 8192);
+    } finally {
+      try {
+        $images->delete($key);
+      } catch (\Throwable) {
+      }
+    }
+  }
+
   private static function share(): IShare {
     $basicAuth = new BasicAuth(
       username: StorageTestEnvironment::smbUsername(),

@@ -8,10 +8,14 @@ use Icewind\SMB\BasicAuth;
 use Icewind\SMB\Exception\DependencyException;
 use Icewind\SMB\IShare;
 use Icewind\SMB\ServerFactory;
+use Icewind\SMB\System;
+use Icewind\SMB\Wrapped\Server;
 use Slink\Settings\Domain\ValueObject\Storage\SmbStorageSettings;
 use Slink\Shared\Domain\Enum\StorageProvider;
 use Slink\Shared\Domain\FileSystem\Storage\Area;
 use Slink\Shared\Domain\FileSystem\Storage\StoreInterface;
+use Slink\Shared\Infrastructure\FileSystem\Smb\Client;
+use Slink\Shared\Infrastructure\FileSystem\Smb\Reader;
 use Slink\Shared\Infrastructure\FileSystem\Store\SmbStore;
 use Symfony\Component\DependencyInjection\Attribute\AsTaggedItem;
 
@@ -19,8 +23,11 @@ use Symfony\Component\DependencyInjection\Attribute\AsTaggedItem;
 final class SmbStorage extends AbstractStorage {
   private ?IShare $share = null;
 
+  private ?Reader $reader = null;
+
   public function reset(): void {
     $this->share = null;
+    $this->reader = null;
   }
 
   /**
@@ -29,7 +36,7 @@ final class SmbStorage extends AbstractStorage {
   public function store(Area $area): StoreInterface {
     $this->share ??= $this->connect();
 
-    return new SmbStore($this->share, $this->directory($area));
+    return new SmbStore($this->share, $this->directory($area), $this->reader);
   }
 
   /**
@@ -44,6 +51,12 @@ final class SmbStorage extends AbstractStorage {
       password: $settings->getPassword(),
     );
 
-    return new ServerFactory()->createServer($settings->getHost(), $basicAuth)->getShare($settings->getShare());
+    $server = new ServerFactory()->createServer($settings->getHost(), $basicAuth);
+
+    if ($server instanceof Server) {
+      $this->reader = new Client($server, $settings->getShare(), new System());
+    }
+
+    return $server->getShare($settings->getShare());
   }
 }

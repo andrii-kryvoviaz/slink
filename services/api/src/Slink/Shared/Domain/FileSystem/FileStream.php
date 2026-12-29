@@ -14,12 +14,14 @@ final class FileStream {
 
   /**
    * @param resource $resource
-   * @param (Closure(int): resource)|null $reopen
+   * @param (Closure(int, int): resource)|null $reopen
    */
   public function __construct(
     private mixed $resource,
     private readonly int $size,
     private readonly ?Closure $reopen = null,
+    private readonly ?string $path = null,
+    private readonly ?string $version = null,
   ) {
   }
 
@@ -47,6 +49,18 @@ final class FileStream {
     return $this->size;
   }
 
+  public function path(): ?string {
+    return $this->path;
+  }
+
+  public function version(): ?string {
+    return $this->version;
+  }
+
+  public function seek(int $offset, int $length): void {
+    $this->moveTo($offset, $length);
+  }
+
   /**
    * @param resource $output
    */
@@ -55,7 +69,7 @@ final class FileStream {
       return 0;
     }
 
-    $this->moveTo($offset);
+    $this->moveTo($offset, $length);
 
     return (int) \stream_copy_to_stream($this->resource, $output, $length);
   }
@@ -70,15 +84,15 @@ final class FileStream {
     $this->close();
   }
 
-  private function moveTo(int $offset): void {
+  private function moveTo(int $offset, int $length): void {
     if ($this->origin + (int) \ftell($this->resource) === $offset) {
       return;
     }
 
     if ($this->reopen !== null) {
       $this->close();
-      $this->resource = ($this->reopen)($offset);
-      $this->origin = $offset;
+      $this->resource = ($this->reopen)($offset, $length);
+      $this->origin = $offset - (int) \ftell($this->resource);
 
       return;
     }

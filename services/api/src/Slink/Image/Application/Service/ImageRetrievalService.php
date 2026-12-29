@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Slink\Image\Application\Service;
 
+use Psr\Log\LoggerInterface;
 use Slink\Image\Domain\Service\ImageRetrievalInterface;
 use Slink\Image\Domain\Service\ImageTransformerInterface;
 use Slink\Image\Domain\ValueObject\ImageOptions;
@@ -15,6 +16,7 @@ final readonly class ImageRetrievalService implements ImageRetrievalInterface {
   public function __construct(
     private StorageInterface $storage,
     private ImageTransformerInterface $imageTransformer,
+    private LoggerInterface $logger,
   ) {
   }
 
@@ -38,7 +40,11 @@ final readonly class ImageRetrievalService implements ImageRetrievalInterface {
 
     $bytes = $this->imageTransformer->transform($source, $image);
 
-    $cache->write($key, $bytes);
+    try {
+      $cache->write($key, $bytes);
+    } catch (\Exception $exception) {
+      $this->logger->warning('A transformed image was not cached', ['key' => $key->toString(), 'exception' => $exception]);
+    }
 
     return $bytes;
   }

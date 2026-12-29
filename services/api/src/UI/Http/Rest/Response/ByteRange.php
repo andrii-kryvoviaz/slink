@@ -7,6 +7,8 @@ namespace UI\Http\Rest\Response;
 final readonly class ByteRange {
   private const string PATTERN = '/^bytes=(\d*)-(\d*)$/iD';
 
+  private const int PROBE_LENGTH = 2;
+
   private function __construct(
     public int $start,
     public int $length,
@@ -34,7 +36,31 @@ final readonly class ByteRange {
   }
 
   public function contentRange(): string {
-    return \sprintf('bytes %d-%d/%d', $this->start, $this->start + $this->length - 1, $this->size);
+    return \sprintf('bytes %d-%d/%d', $this->start, $this->end(), $this->size);
+  }
+
+  public function header(): string {
+    return \sprintf('bytes=%d-%d', $this->start, $this->end());
+  }
+
+  public function limit(int $length): self {
+    if (!$this->partial) {
+      return $this;
+    }
+
+    return new self($this->start, \min($this->length, $length), $this->size, true);
+  }
+
+  public function countsAsView(): bool {
+    if (!$this->partial) {
+      return true;
+    }
+
+    return $this->start === 0 && $this->length > self::PROBE_LENGTH;
+  }
+
+  private function end(): int {
+    return $this->start + $this->length - 1;
   }
 
   private static function full(int $size): self {

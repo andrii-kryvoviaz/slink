@@ -118,6 +118,37 @@ final class MediaStreamResponseTest extends TestCase {
     MediaStreamResponse::fromItem(Item::fromContent('content', 'image/png'), self::request('GET', null));
   }
 
+  /**
+   * @return iterable<string, array{array<string, string>, ?string}>
+   */
+  public static function servers(): iterable {
+    yield 'web server that sends files' => [['SLINK_SENDFILE' => '1'], '/' . \basename(__FILE__)];
+    yield 'no web server' => [[], null];
+    yield 'header of a visitor' => [['HTTP_SLINK_SENDFILE' => '1'], null];
+  }
+
+  /**
+   * @param array<string, string> $server
+   */
+  #[Test]
+  #[DataProvider('servers')]
+  public function itLeavesALocalFileToAWebServerThatCanSendIt(array $server, ?string $redirect): void {
+    $resource = \fopen(__FILE__, 'rb');
+    self::assertNotFalse($resource);
+    $stream = new FileStream($resource, (int) \filesize(__FILE__), path: __FILE__);
+    $request = Request::create('/', server: $server);
+    $request->headers->set('Range', 'bytes=0-9');
+
+    $response = MediaStreamResponse::fromItem(Item::fromStream($stream, 'image/png'), $request)->prepare($request);
+
+    \ob_start();
+    $response->sendContent();
+    $body = (string) \ob_get_clean();
+
+    self::assertSame($redirect, $response->headers->get('X-Accel-Redirect'));
+    self::assertSame($redirect === null ? '<?php' : '', \substr($body, 0, 5));
+  }
+
   private static function request(string $method, ?string $range): Request {
     $request = Request::create('/', $method);
 

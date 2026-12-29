@@ -39,6 +39,11 @@ final class LocalStorageContractTest extends StorageContractTestCase {
   }
 
   #[\Override]
+  protected static function openRangeLength(): int {
+    return self::BEYOND_LIMIT;
+  }
+
+  #[\Override]
   protected static function imageRoot(): string {
     return self::$root . '/slink/images';
   }

@@ -9,6 +9,7 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\MockObject\Exception;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
+use Psr\Log\NullLogger;
 use Slink\Image\Application\Service\ImageRetrievalService;
 use Slink\Image\Domain\Service\ImageTransformerInterface;
 use Slink\Image\Domain\ValueObject\ImageOptions;
@@ -17,6 +18,7 @@ use Slink\Shared\Domain\FileSystem\FileStream;
 use Slink\Shared\Domain\FileSystem\Storage\Key;
 use Slink\Shared\Domain\FileSystem\Storage\StorageInterface;
 use Slink\Shared\Domain\FileSystem\Storage\StoreInterface;
+use Symfony\Component\Filesystem\Exception\IOException;
 
 final class ImageRetrievalServiceTest extends TestCase {
   private StorageInterface&MockObject $storage;
@@ -38,7 +40,7 @@ final class ImageRetrievalServiceTest extends TestCase {
     $this->storage->method('cache')->willReturn($this->cache);
     $this->transformer = $this->createMock(ImageTransformerInterface::class);
 
-    $this->service = new ImageRetrievalService($this->storage, $this->transformer);
+    $this->service = new ImageRetrievalService($this->storage, $this->transformer, new NullLogger());
   }
 
   #[Test]
@@ -130,5 +132,34 @@ final class ImageRetrievalServiceTest extends TestCase {
       ->method('read');
 
     $this->assertSame('transformed bytes', $this->service->getImage($imageOptions));
+  }
+
+  #[Test]
+  #[AllowMockObjectsWithoutExpectations]
+  public function itReturnsTheBytesWhenTheCacheCannotBeWritten(): void {
+    $this->images->method('source')->willReturn(FileSource::fromStream(FileStream::fromString('')));
+    $this->transformer->method('transform')->willReturn('transformed bytes');
+    $this->cache->method('write')->willThrowException(new IOException('No space left on device'));
+
+    $this->assertSame('transformed bytes', $this->service->getImage($this->resized()));
+  }
+
+  #[Test]
+  #[AllowMockObjectsWithoutExpectations]
+  public function itFailsWhenTheImageCannotBeTransformed(): void {
+    $this->images->method('source')->willReturn(FileSource::fromStream(FileStream::fromString('')));
+    $this->transformer->method('transform')->willThrowException(new \RuntimeException('Failed to process image'));
+
+    $this->expectException(\RuntimeException::class);
+
+    $this->service->getImage($this->resized());
+  }
+
+  private function resized(): ImageOptions {
+    return ImageOptions::fromPayload([
+      'fileName' => 'test.jpg',
+      'mimeType' => 'image/jpeg',
+      'width' => 400,
+    ]);
   }
 }

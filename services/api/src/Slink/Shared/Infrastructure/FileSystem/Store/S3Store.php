@@ -101,7 +101,13 @@ final class S3Store extends AbstractStore {
       $reopen = fn (int $offset): mixed => $this->resource($this->get($key, live: true, offset: $offset));
     }
 
-    return new FileStream($this->resource($result), (int) $size, $reopen);
+    $version = null;
+
+    if (isset($result['ETag'])) {
+      $version = \trim((string) $result['ETag'], '"');
+    }
+
+    return new FileStream($this->resource($result), (int) $size, $reopen, version: $version);
   }
 
   /**
