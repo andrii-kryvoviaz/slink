@@ -121,7 +121,7 @@ final class CollectionItemsEventTest extends HttpTestCase {
     $this->added($this->token, 'explore', $this->collection);
     $this->delivered();
 
-    $this->assertSucceeded($this->sendJson('DELETE', '/api/collections/' . $this->collection, $this->token, ['deleteImages' => true]));
+    $this->assertSucceeded($this->sendJson('DELETE', '/api/collections/' . $this->collection, $this->token, ['deleteMedia' => true]));
 
     self::assertSame(['resource_removed'], \array_column($this->delivered(), 'event'));
   }

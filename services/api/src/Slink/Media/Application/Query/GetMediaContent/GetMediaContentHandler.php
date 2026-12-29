@@ -37,6 +37,6 @@ final readonly class GetMediaContentHandler implements QueryHandlerInterface {
 
     $isOwner = $media->isOwnedBy(ID::fromUnknown($query->getUserId()));
 
-    return $this->loader->load($media, $variant, CachePolicy::forImageAccess($isOwner));
+    return $this->loader->load($media, $variant, CachePolicy::forMediaAccess($isOwner));
   }
 }

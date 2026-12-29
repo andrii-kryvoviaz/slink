@@ -24,7 +24,7 @@ final class Bookmark extends AbstractAggregateRoot {
     BookmarkCreationContext $context,
   ): self {
     $context->selfBookmarkSpecification->ensureNotSelfBookmark($resourceId, $userId);
-    $context->publicImageBookmarkSpecification->ensureResourceIsPublic($resourceId);
+    $context->publicBookmarkSpecification->ensureResourceIsPublic($resourceId);
 
     $bookmark = new self($id);
     $now = DateTime::now();

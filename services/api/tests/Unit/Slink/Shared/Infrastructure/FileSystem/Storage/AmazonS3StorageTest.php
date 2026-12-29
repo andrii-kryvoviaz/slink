@@ -27,7 +27,7 @@ final class AmazonS3StorageTest extends TestCase {
     $history = [];
     $storage = $this->createStorage($history);
 
-    $storage->store(Area::Images)->write(Key::parse('abc.jpg'), 'image');
+    $storage->store(Area::Files)->write(Key::parse('abc.jpg'), 'image');
 
     $this->assertSame('abc.jpg', $history[0]['Key']);
   }
@@ -64,7 +64,7 @@ final class AmazonS3StorageTest extends TestCase {
   }
 
   private function bucket(AmazonS3Storage $storage): string {
-    $store = $storage->store(Area::Images);
+    $store = $storage->store(Area::Files);
 
     return new \ReflectionProperty($store, 'bucket')->getValue($store);
   }

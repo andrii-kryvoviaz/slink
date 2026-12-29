@@ -33,7 +33,7 @@ final readonly class ChunkedUploadCompleter {
   }
 
   private function completeExclusively(UploadToken $token): CompletionResult {
-    $existing = $this->chunkStorage->findCompletedImageId($token->getUploadId());
+    $existing = $this->chunkStorage->findCompletedMediaId($token->getUploadId());
 
     if ($existing !== null) {
       return new CompletionResult($existing, false);
@@ -41,10 +41,10 @@ final readonly class ChunkedUploadCompleter {
 
     $this->assertChunksComplete($token);
 
-    $imageId = $this->assembleAndDispatch($token);
-    $this->chunkStorage->markComplete($token->getUploadId(), $imageId);
+    $mediaId = $this->assembleAndDispatch($token);
+    $this->chunkStorage->markComplete($token->getUploadId(), $mediaId);
 
-    return new CompletionResult($imageId, true);
+    return new CompletionResult($mediaId, true);
   }
 
   private function assertChunksComplete(UploadToken $token): void {

@@ -6,12 +6,12 @@ namespace Slink\Media\Application\Command\UploadMedia;
 
 use Slink\Media\Application\Service\Upload\UploadContext;
 use Slink\Media\Application\Service\Upload\UploadPipeline;
-use Slink\Media\Domain\Exception\UnauthorizedTagAccessException;
 use Slink\Media\Domain\Exception\UnsupportedMediaTypeException;
 use Slink\Media\Domain\Format\KnownFormats;
 use Slink\Shared\Application\Command\CommandHandlerInterface;
 use Slink\Shared\Domain\Exception\Date\DateTimeException;
 use Slink\Shared\Domain\ValueObject\ID;
+use Slink\Tag\Domain\Exception\TagAccessDeniedException;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\HttpFoundation\File\File;
 
@@ -26,7 +26,7 @@ final readonly class UploadMediaHandler implements CommandHandlerInterface {
 
   /**
    * @throws DateTimeException
-   * @throws UnauthorizedTagAccessException
+   * @throws TagAccessDeniedException
    * @throws UnsupportedMediaTypeException
    */
   public function __invoke(UploadMediaCommand $command, ?string $userId = null): UploadMediaResult {

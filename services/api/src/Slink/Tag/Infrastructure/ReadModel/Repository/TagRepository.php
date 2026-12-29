@@ -246,11 +246,11 @@ final class TagRepository extends AbstractRepository implements TagRepositoryInt
       ->getResult();
   }
 
-  public function findByImageId(ID $imageId): array {
+  public function findByMediaId(ID $mediaId): array {
     return $this->createQueryBuilder('t')
       ->join('t.resources', 'r')
-      ->where('r.uuid = :imageId')
-      ->setParameter('imageId', $imageId->toString())
+      ->where('r.uuid = :mediaId')
+      ->setParameter('mediaId', $mediaId->toString())
       ->orderBy('t.path', 'ASC')
       ->getQuery()
       ->getResult();

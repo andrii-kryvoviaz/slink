@@ -95,7 +95,7 @@ final class BookmarkResourceTest extends HttpTestCase {
 
     self::assertSame(400, $this->sendJson('POST', $this->path($imageId), $this->nonOwnerToken));
     self::assertSame(
-      $this->specificationError('PrivateImageBookmarkException', 'Cannot bookmark a private image'),
+      $this->specificationError('PrivateBookmarkException', 'Cannot bookmark a private image'),
       $this->responsePayload(),
     );
     self::assertSame(0, $this->countRowsByColumn('bookmark', 'resource_id', $imageId));

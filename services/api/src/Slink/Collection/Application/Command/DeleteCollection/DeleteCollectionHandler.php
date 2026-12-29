@@ -34,9 +34,9 @@ final readonly class DeleteCollectionHandler implements CommandHandlerInterface 
       throw new CollectionAccessDeniedException();
     }
 
-    if ($command->shouldDeleteImages()) {
+    if ($command->shouldDeleteMedia()) {
       $this->explore->remove(ID::fromString($command->getId()));
-      $this->deleteImages($command->getId());
+      $this->deleteMedia($command->getId());
     }
 
     $collection->delete();
@@ -44,7 +44,7 @@ final readonly class DeleteCollectionHandler implements CommandHandlerInterface 
     $this->collectionStore->store($collection);
   }
 
-  private function deleteImages(string $collectionId): void {
+  private function deleteMedia(string $collectionId): void {
     $afterId = null;
 
     do {

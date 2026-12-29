@@ -133,7 +133,7 @@ final class DemoTagSeeder {
    * @param array<string, string> $tagIds
    */
   private function tagImage(ID $userId, string $fileName, MediaView $image, array $paths, array $tagIds, DemoSeedReport $report): void {
-    $currentTags = $this->tagRepository->findByImageId(ID::fromString($image->getUuid()));
+    $currentTags = $this->tagRepository->findByMediaId(ID::fromString($image->getUuid()));
     $missingPaths = array_diff($paths, array_map(static fn(TagView $tag): string => $tag->getPath(), $currentTags));
     $unmappedTags = array_filter($currentTags, static fn(TagView $tag): bool => !in_array($tag->getPath(), $paths, true));
 

@@ -105,7 +105,7 @@ final class UpdateUserPreferencesHandlerTest extends TestCase {
 
     #[Test]
     public function itSyncsLicenseToImagesWhenRequested(): void {
-        $command = new UpdateUserPreferencesCommand(defaultLicense: 'cc0', syncLicenseToImages: true);
+        $command = new UpdateUserPreferencesCommand(defaultLicense: 'cc0', syncLicenseToMedia: true);
 
         $this->assertSame(
             [UserPreferencesWasUpdated::class => License::CC0, UserLicenseWasSynced::class => License::CC0],
@@ -121,7 +121,7 @@ final class UpdateUserPreferencesHandlerTest extends TestCase {
             'display.theme' => 'nord',
         ]);
 
-        $command = new UpdateUserPreferencesCommand(displayTheme: null, syncLicenseToImages: true);
+        $command = new UpdateUserPreferencesCommand(displayTheme: null, syncLicenseToMedia: true);
 
         $user = $this->createMock(User::class);
         $user->method('getPreferences')->willReturn($existingPrefs);
@@ -154,7 +154,7 @@ final class UpdateUserPreferencesHandlerTest extends TestCase {
 
     #[Test]
     public function itSyncsTheStoredLicenseWhenOnlyTheTriggerIsSent(): void {
-        $command = new UpdateUserPreferencesCommand(syncLicenseToImages: true);
+        $command = new UpdateUserPreferencesCommand(syncLicenseToMedia: true);
 
         $this->assertSame(
             [UserPreferencesWasUpdated::class => License::CC_BY, UserLicenseWasSynced::class => License::CC_BY],
@@ -164,7 +164,7 @@ final class UpdateUserPreferencesHandlerTest extends TestCase {
 
     #[Test]
     public function itDoesNotSyncWhenLicensingIsDisabled(): void {
-        $command = new UpdateUserPreferencesCommand(defaultLicense: 'cc0', syncLicenseToImages: true);
+        $command = new UpdateUserPreferencesCommand(defaultLicense: 'cc0', syncLicenseToMedia: true);
 
         $this->assertSame(
             [UserPreferencesWasUpdated::class => License::CC0],
@@ -187,7 +187,7 @@ final class UpdateUserPreferencesHandlerTest extends TestCase {
         $userId = ID::generate()->toString();
         $command = new UpdateUserPreferencesCommand(
             defaultLicense: 'cc-by',
-            syncLicenseToImages: true,
+            syncLicenseToMedia: true,
             defaultLandingPage: 'upload',
             defaultVisibility: 'public',
             displayLanguage: 'de',
@@ -232,7 +232,7 @@ final class UpdateUserPreferencesHandlerTest extends TestCase {
     public function itHoldsThePreferencesLockFromLoadThroughStore(): void {
         $userId = ID::generate()->toString();
         $lockFactory = new LockFactory(new InMemoryStore());
-        $command = new UpdateUserPreferencesCommand(defaultLicense: 'cc0', syncLicenseToImages: true);
+        $command = new UpdateUserPreferencesCommand(defaultLicense: 'cc0', syncLicenseToMedia: true);
 
         $isLockedByAnotherRequest = function () use ($lockFactory, $userId): bool {
             $competing = $lockFactory->createLock('user-preferences-' . $userId);

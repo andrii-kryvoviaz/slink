@@ -21,7 +21,7 @@ use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Routing\Requirement\EnumRequirement;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
-use UI\Http\Rest\Controller\Image\ShareImageRequest;
+use UI\Http\Rest\Controller\Media\ShareMediaRequest;
 use UI\Http\Rest\Response\ApiResponse;
 
 #[AsController]
@@ -39,10 +39,10 @@ final readonly class ShareResourceController {
 
   public function __invoke(
     Shareable $subject,
-    #[MapQueryString] ?ShareImageRequest $request = null,
+    #[MapQueryString] ?ShareMediaRequest $request = null,
   ): ApiResponse {
     if ($subject instanceof Media) {
-      $params = $this->mediaParams($subject, $request ?? new ShareImageRequest());
+      $params = $this->mediaParams($subject, $request ?? new ShareMediaRequest());
     } else {
       $params = ShareParams::fromShareable($subject->resource()->id());
     }
@@ -62,7 +62,7 @@ final readonly class ShareResourceController {
     );
   }
 
-  private function mediaParams(Media $media, ShareImageRequest $request): ShareParams {
+  private function mediaParams(Media $media, ShareMediaRequest $request): ShareParams {
     $id = $media->resource()->id();
 
     $targetPath = $this->shareUrlBuilder->buildTargetPath(

@@ -46,10 +46,10 @@ final readonly class UploadBrandingLogoHandler implements CommandHandlerInterfac
     }
 
     foreach (BrandingLogoFormat::cases() as $existing) {
-      $this->storage->images()->delete($existing->key());
+      $this->storage->files()->delete($existing->key());
     }
 
-    $this->storage->images()->put($format->key(), $file);
+    $this->storage->files()->put($format->key(), $file);
 
     return ['url' => sprintf('/api/branding/logo?v=%s', substr($digest, 0, 8))];
   }

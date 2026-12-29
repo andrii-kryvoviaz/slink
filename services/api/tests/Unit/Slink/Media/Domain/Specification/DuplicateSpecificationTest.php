@@ -7,7 +7,7 @@ namespace Tests\Unit\Slink\Media\Domain\Specification;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
-use Slink\Media\Domain\Exception\DuplicateImageException;
+use Slink\Media\Domain\Exception\DuplicateMediaException;
 use Slink\Media\Domain\Repository\MediaRepositoryInterface;
 use Slink\Media\Domain\Specification\DuplicateSpecification;
 use Slink\Media\Domain\ValueObject\Image;
@@ -37,7 +37,7 @@ final class DuplicateSpecificationTest extends TestCase {
 
     $specification = new DuplicateSpecification($repository, $configurationProvider);
 
-    $this->expectException(DuplicateImageException::class);
+    $this->expectException(DuplicateMediaException::class);
 
     $specification->ensureNoDuplicate($this->metadata($sha1Hash), $userId);
   }

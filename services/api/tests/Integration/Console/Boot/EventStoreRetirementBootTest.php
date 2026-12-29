@@ -154,7 +154,7 @@ final class EventStoreRetirementBootTest extends HttpTestCase {
       \sprintf('/api/collections/%s', $collectionId),
       $token,
       ['CONTENT_TYPE' => 'application/json'],
-      \json_encode(['deleteImages' => false], JSON_THROW_ON_ERROR),
+      \json_encode(['deleteMedia' => false], JSON_THROW_ON_ERROR),
     );
   }
 

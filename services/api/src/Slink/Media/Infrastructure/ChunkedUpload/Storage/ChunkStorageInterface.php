@@ -23,9 +23,9 @@ interface ChunkStorageInterface {
 
   public function lastModified(string $uploadId): ?int;
 
-  public function markComplete(string $uploadId, string $imageId): void;
+  public function markComplete(string $uploadId, string $mediaId): void;
 
-  public function findCompletedImageId(string $uploadId): ?string;
+  public function findCompletedMediaId(string $uploadId): ?string;
 
   public function deleteUpload(string $uploadId): void;
 

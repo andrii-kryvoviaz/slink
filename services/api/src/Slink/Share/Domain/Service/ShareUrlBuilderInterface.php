@@ -8,5 +8,5 @@ use Slink\Share\Domain\ValueObject\TargetPath;
 use Slink\Share\Domain\ValueObject\Variant;
 
 interface ShareUrlBuilderInterface {
-  public function buildTargetPath(string $imageId, string $fileName, Variant $variant): TargetPath;
+  public function buildTargetPath(string $mediaId, string $fileName, Variant $variant): TargetPath;
 }

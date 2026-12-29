@@ -68,7 +68,7 @@ final class PublishedCoverTest extends AccessTestCase {
     $unreadable = $this->uploadImage($this->ownerToken, false);
     $collectionId = $this->collectionWith($readable, $unreadable);
     $this->added($this->ownerToken, 'explore', $collectionId);
-    $images = $this->storage()->images();
+    $images = $this->storage()->files();
     $file = Key::parse($unreadable . '.png');
     $content = (string) $images->read($file);
 

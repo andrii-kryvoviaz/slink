@@ -33,7 +33,7 @@ final readonly class GetCollectionArchiveHandler implements QueryHandlerInterfac
       return null;
     }
 
-    $files = iterator_to_array($this->items->getOwnedImageFiles($query->getId()), false);
+    $files = iterator_to_array($this->items->getOwnedFiles($query->getId()), false);
     if ($files === []) {
       return null;
     }

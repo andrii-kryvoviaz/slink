@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Slink\Representation\Shape;
 
 use Slink\Bookmark\Domain\Repository\BookmarkRepositoryInterface;
-use Slink\Collection\Domain\Service\CollectionScopedImageUrlBuilderInterface;
+use Slink\Collection\Domain\Service\CollectionScopedUrlBuilderInterface;
 use Slink\Collection\Infrastructure\ReadModel\View\CollectionView;
 use Slink\Feed\Domain\Repository\ContentRepositoryInterface;
 use Slink\Feed\Domain\ValueObject\Audience;
@@ -13,7 +13,7 @@ use Slink\Media\Domain\Enum\License;
 use Slink\Media\Domain\Format\ImageFormat;
 use Slink\Media\Domain\Format\Resizable;
 use Slink\Media\Domain\Repository\MediaRepositoryInterface;
-use Slink\Image\Domain\Service\PublicImageUrlBuilderInterface;
+use Slink\Media\Domain\Service\PublicUrlBuilderInterface;
 use Slink\Media\Domain\Service\MediaInspectorInterface;
 use Slink\Media\Infrastructure\ReadModel\View\MediaView;
 use Slink\Representation\Contract\ShapeInterface;
@@ -28,11 +28,11 @@ use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
 #[AutoconfigureTag(ShapeTag::Resource->value)]
 final readonly class Media implements ShapeInterface {
   public function __construct(
-    private MediaRepositoryInterface $images,
+    private MediaRepositoryInterface $mediaRepository,
     private BookmarkRepositoryInterface $bookmarks,
     private ContentRepositoryInterface $items,
-    private PublicImageUrlBuilderInterface $publicUrls,
-    private CollectionScopedImageUrlBuilderInterface $scopedUrls,
+    private PublicUrlBuilderInterface $publicUrls,
+    private CollectionScopedUrlBuilderInterface $scopedUrls,
     private NormalizerInterface $normalizer,
     private MediaInspectorInterface $inspector,
   ) {
@@ -44,7 +44,7 @@ final readonly class Media implements ShapeInterface {
     }
 
     $views = array_values(array_filter(
-      $this->images->findByIds($ids),
+      $this->mediaRepository->findByIds($ids),
       static fn (MediaView $view): bool => $view->getUser()?->isDeleted() !== true,
     ));
 
@@ -52,18 +52,18 @@ final readonly class Media implements ShapeInterface {
       return [];
     }
 
-    $imageIds = array_map(static fn (MediaView $image): string => $image->getUuid(), $views);
+    $mediaIds = array_map(static fn (MediaView $media): string => $media->getUuid(), $views);
     $public = array_flip($publicIds);
-    $bookmarkCounts = $this->bookmarks->countByResourceIds($imageIds);
-    $bookmarked = $this->bookmarkedIds($audience->viewerId, $imageIds);
-    $collections = $this->items->getCollectionsByImageIds($this->ownedIds($views, $audience));
+    $bookmarkCounts = $this->bookmarks->countByResourceIds($mediaIds);
+    $bookmarked = $this->bookmarkedIds($audience->viewerId, $mediaIds);
+    $collections = $this->items->getCollectionsByMediaIds($this->ownedIds($views, $audience));
 
     $shapes = [];
 
-    foreach ($views as $image) {
-      $id = $image->getUuid();
+    foreach ($views as $media) {
+      $id = $media->getUuid();
       $isPublic = isset($public[$id]);
-      $isOwner = $image->isOwnedBy($audience->viewerId);
+      $isOwner = $media->isOwnedBy($audience->viewerId);
       $detailed = $options->detailed && $isOwner;
       $collectionId = $options->collectionId;
 
@@ -71,27 +71,27 @@ final readonly class Media implements ShapeInterface {
         $collectionId = null;
       }
 
-      $resource = $image->getResource();
-      $metadata = $image->getMetadata();
+      $resource = $media->getResource();
+      $metadata = $media->getMetadata();
 
       $shape = [
         'id' => $id,
         'type' => $resource->getType()->value,
-        'owner' => $this->owner($image->getOwner()),
+        'owner' => $this->owner($media->getOwner()),
         'isPublic' => $isPublic,
         'views' => $resource->getViews(),
         'createdAt' => $this->normalizer->normalize($resource->getCreatedAt()),
-        'updatedAt' => $this->normalizer->normalize($image->getAttributes()->getUpdatedAt()),
+        'updatedAt' => $this->normalizer->normalize($media->getAttributes()->getUpdatedAt()),
         'bookmarkCount' => $bookmarkCounts[$id] ?? 0,
-        'description' => $image->getDescription(),
+        'description' => $media->getDescription(),
         'media' => [
-          'url' => $this->url($image, $isPublic && $audience->opensPublic, $isOwner, $collectionId),
-          'fileName' => $image->getFileName(),
-          'alt' => $image->getAttributes()->getAlt(),
-          'mimeType' => $image->getMimeType(),
+          'url' => $this->url($media, $isPublic && $audience->opensPublic, $isOwner, $collectionId),
+          'fileName' => $media->getFileName(),
+          'alt' => $media->getAttributes()->getAlt(),
+          'mimeType' => $media->getMimeType(),
           ...$metadata?->getKind()->facts() ?? [],
           'size' => $metadata?->getSize(),
-          'license' => ($image->getLicense() ?? License::AllRightsReserved)->toArray(),
+          'license' => ($media->getLicense() ?? License::AllRightsReserved)->toArray(),
         ],
       ];
 
@@ -104,11 +104,11 @@ final readonly class Media implements ShapeInterface {
       }
 
       if ($options->withTags) {
-        $shape['tags'] = $isOwner ? $this->tags($image) : [];
+        $shape['tags'] = $isOwner ? $this->tags($media) : [];
       }
 
       if ($detailed) {
-        $shape = [...$shape, ...$this->details($image)];
+        $shape = [...$shape, ...$this->details($media)];
       }
 
       $shapes[$id] = $shape;
@@ -118,15 +118,15 @@ final readonly class Media implements ShapeInterface {
   }
 
   /**
-   * @param list<string> $imageIds
+   * @param list<string> $mediaIds
    * @return array<string, int>|null
    */
-  private function bookmarkedIds(?ID $viewerId, array $imageIds): ?array {
+  private function bookmarkedIds(?ID $viewerId, array $mediaIds): ?array {
     if ($viewerId === null) {
       return null;
     }
 
-    return array_flip($this->bookmarks->getBookmarkedResourceIds($viewerId->toString(), $imageIds));
+    return array_flip($this->bookmarks->getBookmarkedResourceIds($viewerId->toString(), $mediaIds));
   }
 
   /**
@@ -134,17 +134,17 @@ final readonly class Media implements ShapeInterface {
    * @return list<string>
    */
   private function ownedIds(array $views, Audience $audience): array {
-    $owned = array_filter($views, static fn (MediaView $image): bool => $image->isOwnedBy($audience->viewerId));
+    $owned = array_filter($views, static fn (MediaView $media): bool => $media->isOwnedBy($audience->viewerId));
 
-    return array_values(array_map(static fn (MediaView $image): string => $image->getUuid(), $owned));
+    return array_values(array_map(static fn (MediaView $media): string => $media->getUuid(), $owned));
   }
 
   /**
    * @return array{supportsResize: bool, supportsFormatConversion: bool, isAnimated: bool, src: string}
    */
-  private function details(MediaView $image): array {
-    $src = '/api/media/' . $image->getFileName();
-    $format = ImageFormat::ofMime($image->getMimeType());
+  private function details(MediaView $media): array {
+    $src = '/api/media/' . $media->getFileName();
+    $format = ImageFormat::ofMime($media->getMimeType());
 
     if ($format === null) {
       return ['supportsResize' => false, 'supportsFormatConversion' => false, 'isAnimated' => false, 'src' => $src];
@@ -153,14 +153,14 @@ final readonly class Media implements ShapeInterface {
     return [
       'supportsResize' => $format->is(Resizable::class),
       'supportsFormatConversion' => $format->is(Resizable::class),
-      'isAnimated' => $this->inspector->isAnimated($image->key(), $format),
+      'isAnimated' => $this->inspector->isAnimated($media->key(), $format),
       'src' => $src,
     ];
   }
 
-  private function url(MediaView $image, bool $opensPublic, bool $isOwner, ?string $collectionId): ?string {
-    $id = $image->getUuid();
-    $fileName = $image->getFileName();
+  private function url(MediaView $media, bool $opensPublic, bool $isOwner, ?string $collectionId): ?string {
+    $id = $media->getUuid();
+    $fileName = $media->getFileName();
 
     if ($opensPublic) {
       return $this->publicUrls->build($id, $fileName);
@@ -193,10 +193,10 @@ final readonly class Media implements ShapeInterface {
   /**
    * @return list<array<string, mixed>>
    */
-  private function tags(MediaView $image): array {
+  private function tags(MediaView $media): array {
     return array_values(array_map(
       fn (TagView $tag): array => $this->normalized($tag),
-      $image->getTags()->toArray(),
+      $media->getTags()->toArray(),
     ));
   }
 

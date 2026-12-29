@@ -59,31 +59,31 @@ final class CalculateMissingHashesCommand extends Command {
       $io->note('Running in DRY RUN mode - no changes will be made');
     }
 
-    $imagesWithoutHash = $this->mediaRepository->findWithoutSha1Hash();
-    $totalImages = count($imagesWithoutHash);
+    $missing = $this->mediaRepository->findWithoutSha1Hash();
+    $total = count($missing);
 
-    if ($totalImages === 0) {
+    if ($total === 0) {
       $io->success('All images already have SHA-1 hashes calculated');
       return Command::SUCCESS;
     }
 
-    $io->note(sprintf('Found %d images without SHA-1 hashes', $totalImages));
+    $io->note(sprintf('Found %d images without SHA-1 hashes', $total));
 
     if (!$input->getOption('no-interaction') && !$io->confirm('Do you want to continue?', true)) {
       return Command::SUCCESS;
     }
 
-    $progressBar = $io->createProgressBar($totalImages);
+    $progressBar = $io->createProgressBar($total);
     $progressBar->start();
 
     $processed = 0;
     $errors = 0;
 
-    foreach ($imagesWithoutHash as $imageView) {
+    foreach ($missing as $media) {
       try {
         if (!$isDryRun) {
-          $imageId = ID::fromString($imageView->getUuid());
-          $command = new CalculateMediaHashCommand($imageId);
+          $mediaId = ID::fromString($media->getUuid());
+          $command = new CalculateMediaHashCommand($mediaId);
           $this->commandBus->handle($command);
         }
 
@@ -92,7 +92,7 @@ final class CalculateMissingHashesCommand extends Command {
       } catch (\Exception $e) {
         $io->error(sprintf(
           'Error processing image %s: %s',
-          $imageView->getFileName(),
+          $media->getFileName(),
           $e->getMessage()
         ));
         $errors++;

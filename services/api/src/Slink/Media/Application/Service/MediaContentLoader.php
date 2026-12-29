@@ -49,6 +49,6 @@ readonly class MediaContentLoader {
    * @throws NotFoundException
    */
   private function original(MediaView $media, CachePolicy $cachePolicy): Item {
-    return Item::fromStream($this->storage->images()->stream($media->key()), $media->getMimeType(), $cachePolicy);
+    return Item::fromStream($this->storage->files()->stream($media->key()), $media->getMimeType(), $cachePolicy);
   }
 }

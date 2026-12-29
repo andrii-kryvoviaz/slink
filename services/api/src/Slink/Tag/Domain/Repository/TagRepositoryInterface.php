@@ -94,10 +94,10 @@ interface TagRepositoryInterface extends ServiceEntityRepositoryInterface {
   public function findRootTags(ID $userId): array;
 
   /**
-   * @param ID $imageId
+   * @param ID $mediaId
    * @return TagView[]
    */
-  public function findByImageId(ID $imageId): array;
+  public function findByMediaId(ID $mediaId): array;
 
   /**
    * @param list<string> $ids

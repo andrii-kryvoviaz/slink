@@ -83,7 +83,7 @@ final class AmazonS3StorageContractTest extends StorageContractTestCase {
     $this->cache()->purge($key);
 
     self::assertTrue(
-      $this->images()->has($key),
+      $this->files()->has($key),
       $this->describe('purge must leave the original ' . $key->toString() . ' in place'),
     );
     self::assertSame(

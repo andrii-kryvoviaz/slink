@@ -56,7 +56,7 @@ test.describe(
 
     test.afterEach(async () => {
       await context?.close();
-      await owner?.content.deleteCollection(id, { deleteImages: true });
+      await owner?.content.deleteCollection(id, { deleteMedia: true });
     });
 
     for (const viewer of viewers) {

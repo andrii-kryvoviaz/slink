@@ -398,7 +398,7 @@ final class ChunkedUploadTest extends HttpTestCase {
 
     self::assertTrue($first->created);
     self::assertFalse($second->created);
-    self::assertSame($first->imageId, $second->imageId);
+    self::assertSame($first->mediaId, $second->mediaId);
   }
 
   #[Test]
@@ -801,7 +801,7 @@ final class ChunkedUploadTest extends HttpTestCase {
     $this->putChunk($uploadId, $lastIndex, $chunks[$lastIndex], $token, complete: true);
 
     $chunkStorage = $this->chunkStorage();
-    self::assertNotNull($chunkStorage->findCompletedImageId($uploadId));
+    self::assertNotNull($chunkStorage->findCompletedMediaId($uploadId));
 
     $directory = $this->chunkDir() . '/slink/chunks/' . $uploadId;
     self::assertDirectoryExists($directory);
@@ -810,7 +810,7 @@ final class ChunkedUploadTest extends HttpTestCase {
     $exitCode = $this->runGarbageCollect();
     self::assertSame(0, $exitCode);
 
-    self::assertNull($chunkStorage->findCompletedImageId($uploadId));
+    self::assertNull($chunkStorage->findCompletedMediaId($uploadId));
   }
 
   #[Test]
@@ -869,7 +869,7 @@ final class ChunkedUploadTest extends HttpTestCase {
     $imageId = (string) $completionData['id'];
     self::assertNotSame('', $imageId);
 
-    self::assertNotNull($this->chunkStorage()->findCompletedImageId($freshUploadId));
+    self::assertNotNull($this->chunkStorage()->findCompletedMediaId($freshUploadId));
     self::assertSame(200, $this->apiRequest('GET', \sprintf('/api/media/%s', $imageId), $this->authToken));
   }
 

@@ -38,10 +38,10 @@ export class CollectionResource extends AbstractResource {
 
   public async remove(
     collectionId: string,
-    deleteImages: boolean = false,
+    deleteMedia: boolean = false,
   ): Promise<void> {
     await this.delete(`/collections/${collectionId}`, {
-      json: { deleteImages },
+      json: { deleteMedia },
     });
   }
 }

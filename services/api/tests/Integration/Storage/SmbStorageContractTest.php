@@ -76,8 +76,8 @@ final class SmbStorageContractTest extends StorageContractTestCase {
   #[Test]
   public function itPutsIntoAFreshUnpreparedNestedPrefix(): void {
     $freshImageDir = 'images-fresh-' . bin2hex(random_bytes(6));
-    $storage = self::createStorageWithImageDir($freshImageDir);
-    $images = $storage->store(Area::Images);
+    $storage = self::createStorageWithFileDir($freshImageDir);
+    $images = $storage->store(Area::Files);
 
     self::assertFalse(
       self::present('slink/' . $freshImageDir),
@@ -129,11 +129,11 @@ final class SmbStorageContractTest extends StorageContractTestCase {
     ]);
   }
 
-  private static function createStorageWithImageDir(string $imageDir): SmbStorage {
+  private static function createStorageWithFileDir(string $fileDir): SmbStorage {
     $storage = new SmbStorage(self::smbConfigurationProvider());
 
-    $imageDirProperty = new \ReflectionProperty(AbstractStorage::class, 'imageDir');
-    $imageDirProperty->setValue($storage, $imageDir);
+    $fileDirProperty = new \ReflectionProperty(AbstractStorage::class, 'fileDir');
+    $fileDirProperty->setValue($storage, $fileDir);
 
     return $storage;
   }

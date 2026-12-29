@@ -17,7 +17,7 @@ final readonly class FileOrphanedHandler {
   public function __invoke(FileOrphaned $message): void {
     $key = Key::parse($message->key);
 
-    $this->storage->images()->delete($key);
+    $this->storage->files()->delete($key);
     $this->storage->cache()->purge($key);
   }
 }

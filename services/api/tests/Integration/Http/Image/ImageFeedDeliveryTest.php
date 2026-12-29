@@ -277,7 +277,7 @@ final class ImageFeedDeliveryTest extends HttpTestCase {
     try {
       $status = $this->apiRequest('DELETE', \sprintf('/api/collections/%s', $collectionId), $this->token,
         ['CONTENT_TYPE' => 'application/json'],
-        json_encode(['deleteImages' => true], JSON_THROW_ON_ERROR),
+        json_encode(['deleteMedia' => true], JSON_THROW_ON_ERROR),
       );
       self::assertSame(500, $status);
       $visibleBeforeRollback = $this->visiblePending();

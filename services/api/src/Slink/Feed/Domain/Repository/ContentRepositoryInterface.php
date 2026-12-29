@@ -22,13 +22,13 @@ interface ContentRepositoryInterface {
   /**
    * @return list<string>
    */
-  public function getCollectionIdsAddedBy(string $imageId, string $userId): array;
+  public function getCollectionIdsAddedBy(string $mediaId, string $userId): array;
 
   /**
-   * @param string[] $imageIds
-   * @return array<string, CollectionView[]> Map of imageId => CollectionView[]
+   * @param string[] $mediaIds
+   * @return array<string, CollectionView[]> Map of mediaId => CollectionView[]
    */
-  public function getCollectionsByImageIds(array $imageIds): array;
+  public function getCollectionsByMediaIds(array $mediaIds): array;
 
   /**
    * @param string[] $collectionIds
@@ -39,5 +39,5 @@ interface ContentRepositoryInterface {
   /**
    * @return iterable<array{fileName: string, size: int}>
    */
-  public function getOwnedImageFiles(string $collectionId): iterable;
+  public function getOwnedFiles(string $collectionId): iterable;
 }

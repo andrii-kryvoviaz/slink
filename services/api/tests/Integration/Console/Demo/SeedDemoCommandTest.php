@@ -555,7 +555,7 @@ final class SeedDemoCommandTest extends HttpTestCase {
 
     return \array_map(
       static fn(TagView $tag): string => $tag->getPath(),
-      \array_values($this->tags()->findByImageId($imageId)),
+      \array_values($this->tags()->findByMediaId($imageId)),
     );
   }
 

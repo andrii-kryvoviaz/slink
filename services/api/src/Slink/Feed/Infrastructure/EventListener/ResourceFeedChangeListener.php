@@ -53,14 +53,14 @@ final class ResourceFeedChangeListener {
     }
   }
 
-  public function postUpdate(MediaView $image, PostUpdateEventArgs $args): void {
+  public function postUpdate(MediaView $media, PostUpdateEventArgs $args): void {
     /** @var \Doctrine\ORM\EntityManagerInterface $em */
     $em = $args->getObjectManager();
     /** @var array<string, array{0: mixed, 1: mixed}> $changeSet */
-    $changeSet = $em->getUnitOfWork()->getEntityChangeSet($image);
+    $changeSet = $em->getUnitOfWork()->getEntityChangeSet($media);
 
     if ($this->hasRelevantChanges($changeSet)) {
-      $this->enqueueForPublicId($image->getUuid(), $image->getResource()->getType(), ResourceFeedEventType::Updated);
+      $this->enqueueForPublicId($media->getUuid(), $media->getResource()->getType(), ResourceFeedEventType::Updated);
     }
   }
 
@@ -118,7 +118,7 @@ final class ResourceFeedChangeListener {
   private function collectionsChangedIn(EntityManagerInterface $em): array {
     $unitOfWork = $em->getUnitOfWork();
     $collections = [];
-    $deletedImages = [];
+    $deletedMedia = [];
 
     foreach ([...$unitOfWork->getScheduledEntityInsertions(), ...$unitOfWork->getScheduledEntityDeletions()] as $entity) {
       if ($entity instanceof Item && !$entity->isExplore() && $entity->getResource() !== null) {
@@ -126,30 +126,30 @@ final class ResourceFeedChangeListener {
       }
 
       if ($entity instanceof MediaView && $unitOfWork->isScheduledForDelete($entity)) {
-        $deletedImages[] = $entity->getUuid();
+        $deletedMedia[] = $entity->getUuid();
       }
     }
 
-    return array_values(array_unique([...$collections, ...$this->collectionsHolding($deletedImages, $em)]));
+    return array_values(array_unique([...$collections, ...$this->collectionsHolding($deletedMedia, $em)]));
   }
 
   /**
-   * @param list<string> $imageIds
+   * @param list<string> $mediaIds
    * @return list<string>
    */
-  private function collectionsHolding(array $imageIds, EntityManagerInterface $em): array {
-    if ($imageIds === []) {
+  private function collectionsHolding(array $mediaIds, EntityManagerInterface $em): array {
+    if ($mediaIds === []) {
       return [];
     }
 
     $query = $em->createQuery(\sprintf(
-      'SELECT DISTINCT root.uuid FROM %s item JOIN item.root root WHERE IDENTITY(item.resource) IN (:imageIds) AND root.type = :type',
+      'SELECT DISTINCT root.uuid FROM %s item JOIN item.root root WHERE IDENTITY(item.resource) IN (:mediaIds) AND root.type = :type',
       Item::class,
     ));
 
     return array_values(array_map(
       static fn (mixed $id): string => (string) $id,
-      $query->setParameters(['imageIds' => $imageIds, 'type' => FeedType::Collection])->getSingleColumnResult(),
+      $query->setParameters(['mediaIds' => $mediaIds, 'type' => FeedType::Collection])->getSingleColumnResult(),
     ));
   }
 

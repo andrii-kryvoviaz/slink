@@ -85,7 +85,7 @@ export class CollectionsPage extends BasePage {
     });
   }
 
-  get deleteImagesSwitch() {
+  get deleteMediaSwitch() {
     return this.page
       .locator('label', { hasText: 'Also delete images' })
       .getByRole('switch');

@@ -14,8 +14,7 @@ use Slink\Feed\Domain\Repository\ItemRepositoryInterface;
 use Slink\Media\Application\Service\MediaTagAssigner;
 use Slink\Media\Application\Service\Upload\Stage\CommitUploadStage;
 use Slink\Media\Application\Service\Upload\UploadContext;
-use Slink\Media\Domain\Exception\DuplicateImageException;
-use Slink\Media\Domain\Exception\UnauthorizedTagAccessException;
+use Slink\Media\Domain\Exception\DuplicateMediaException;
 use Slink\Media\Domain\Repository\MediaRepositoryInterface;
 use Slink\Media\Domain\Repository\MediaStoreRepositoryInterface;
 use Slink\Media\Domain\Specification\DuplicateSpecification;
@@ -32,6 +31,7 @@ use Slink\Shared\Domain\FileSystem\Storage\Key;
 use Slink\Shared\Domain\FileSystem\Storage\StorageInterface;
 use Slink\Shared\Domain\FileSystem\Storage\StoreInterface;
 use Slink\Shared\Domain\ValueObject\ID;
+use Slink\Tag\Domain\Exception\TagAccessDeniedException;
 use Symfony\Component\HttpFoundation\File\File;
 use Tests\Support\ExploreSeams;
 use Tests\Support\MemoryProvider;
@@ -43,7 +43,7 @@ class CommitUploadStageTest extends TestCase {
 
   private function storage(StoreInterface $images): StorageInterface {
     $storage = $this->createStub(StorageInterface::class);
-    $storage->method('images')->willReturn($images);
+    $storage->method('files')->willReturn($images);
 
     return $storage;
   }
@@ -163,7 +163,7 @@ class CommitUploadStageTest extends TestCase {
     $userId = ID::generate();
     $tagAssigner = $this->createMock(MediaTagAssigner::class);
     $tagAssigner->expects($this->once())->method('assign')->willThrowException(
-      new UnauthorizedTagAccessException(ID::generate(), $userId),
+      new TagAccessDeniedException(),
     );
 
     $images = $this->createMock(StoreInterface::class);
@@ -178,7 +178,7 @@ class CommitUploadStageTest extends TestCase {
 
     $stage = new CommitUploadStage($this->createStub(DuplicateSpecificationInterface::class), $tagAssigner, $storage, $mediaStore, $this->resources(), $items, $this->explore($items));
 
-    $this->expectException(UnauthorizedTagAccessException::class);
+    $this->expectException(TagAccessDeniedException::class);
 
     $stage->process($this->describedContext($userId));
   }
@@ -252,7 +252,7 @@ class CommitUploadStageTest extends TestCase {
 
     $duplicateSpec = $this->createMock(DuplicateSpecificationInterface::class);
     $context = $this->describedContext();
-    $duplicateSpec->expects($this->once())->method('ensureNoDuplicate')->with($context->metadata())->willThrowException(new DuplicateImageException($existing));
+    $duplicateSpec->expects($this->once())->method('ensureNoDuplicate')->with($context->metadata())->willThrowException(new DuplicateMediaException($existing));
 
     $tagAssigner = $this->createMock(MediaTagAssigner::class);
     $tagAssigner->expects($this->never())->method('assign');
@@ -269,7 +269,7 @@ class CommitUploadStageTest extends TestCase {
 
     $stage = new CommitUploadStage($duplicateSpec, $tagAssigner, $storage, $mediaStore, $this->resources(), $items, $this->explore($items));
 
-    $this->expectException(DuplicateImageException::class);
+    $this->expectException(DuplicateMediaException::class);
 
     $stage->process($context);
   }
@@ -300,7 +300,7 @@ class CommitUploadStageTest extends TestCase {
       $this->explore(),
     );
 
-    $this->expectException(DuplicateImageException::class);
+    $this->expectException(DuplicateMediaException::class);
 
     $stage->process($this->describedContext($userId));
   }

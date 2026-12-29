@@ -12,7 +12,7 @@ use PHPUnit\Framework\TestCase;
 use Slink\Settings\Domain\Enum\SettingCategory;
 use Slink\Settings\Domain\Exception\InvalidAllowedFormatsException;
 use Slink\Settings\Domain\Exception\InvalidChunkSizeException;
-use Slink\Settings\Domain\Exception\InvalidImageMaxSizeException;
+use Slink\Settings\Domain\Exception\InvalidMaxSizeException;
 use Slink\Settings\Domain\ValueObject\Media\MediaSettings;
 
 #[Group('sc-1227')]
@@ -57,7 +57,7 @@ final class MediaSettingsTest extends TestCase {
   #[TestWith(['1001M'])]
   #[TestWith(['1024001k'])]
   public function itRejectsAMaxSizeOverTheLimit(string $maxSize): void {
-    $this->expectException(InvalidImageMaxSizeException::class);
+    $this->expectException(InvalidMaxSizeException::class);
 
     self::media(['maxSize' => $maxSize]);
   }

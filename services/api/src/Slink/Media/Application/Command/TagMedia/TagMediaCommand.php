@@ -14,15 +14,15 @@ final readonly class TagMediaCommand implements CommandInterface {
   public function __construct(
     #[Assert\NotBlank]
     #[Assert\Uuid]
-    private string $imageId,
+    private string $mediaId,
 
     #[Assert\NotBlank]
     #[Assert\Uuid]
     private string $tagId,
   ) {}
 
-  public function getImageId(): string {
-    return $this->imageId;
+  public function getMediaId(): string {
+    return $this->mediaId;
   }
 
   public function getTagId(): string {

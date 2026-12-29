@@ -10,9 +10,9 @@ use PHPUnit\Framework\TestCase;
 use Slink\Bookmark\Domain\Bookmark;
 use Slink\Bookmark\Domain\Context\BookmarkCreationContext;
 use Slink\Bookmark\Domain\Event\BookmarkWasRemoved;
-use Slink\Bookmark\Domain\Exception\PrivateImageBookmarkException;
+use Slink\Bookmark\Domain\Exception\PrivateBookmarkException;
 use Slink\Bookmark\Domain\Exception\SelfBookmarkException;
-use Slink\Bookmark\Domain\Specification\PublicImageBookmarkSpecificationInterface;
+use Slink\Bookmark\Domain\Specification\PublicBookmarkSpecificationInterface;
 use Slink\Bookmark\Domain\Specification\SelfBookmarkSpecificationInterface;
 use Slink\Bookmark\Infrastructure\ReadModel\View\BookmarkView;
 use Slink\Resource\Infrastructure\ReadModel\View\ResourceView;
@@ -62,7 +62,7 @@ final class BookmarkTest extends TestCase {
       ->with($imageId, $userId)
       ->willThrowException(new SelfBookmarkException());
 
-    $publicSpecification = $this->createStub(PublicImageBookmarkSpecificationInterface::class);
+    $publicSpecification = $this->createStub(PublicBookmarkSpecificationInterface::class);
 
     $context = new BookmarkCreationContext($specification, $publicSpecification);
 
@@ -71,7 +71,7 @@ final class BookmarkTest extends TestCase {
 
   #[Test]
   public function itThrowsExceptionWhenBookmarkingPrivateImage(): void {
-    $this->expectException(PrivateImageBookmarkException::class);
+    $this->expectException(PrivateBookmarkException::class);
     $this->expectExceptionMessage('Cannot bookmark a private image');
 
     $id = ID::generate();
@@ -79,12 +79,12 @@ final class BookmarkTest extends TestCase {
     $userId = ID::generate();
 
     $selfBookmarkSpecification = $this->createStub(SelfBookmarkSpecificationInterface::class);
-    $publicSpecification = $this->createMock(PublicImageBookmarkSpecificationInterface::class);
+    $publicSpecification = $this->createMock(PublicBookmarkSpecificationInterface::class);
     $publicSpecification
       ->expects($this->once())
       ->method('ensureResourceIsPublic')
       ->with($imageId)
-      ->willThrowException(new PrivateImageBookmarkException());
+      ->willThrowException(new PrivateBookmarkException());
 
     $context = new BookmarkCreationContext($selfBookmarkSpecification, $publicSpecification);
 
@@ -169,7 +169,7 @@ final class BookmarkTest extends TestCase {
 
   private function createContext(): BookmarkCreationContext {
     $specification = $this->createStub(SelfBookmarkSpecificationInterface::class);
-    $publicSpecification = $this->createStub(PublicImageBookmarkSpecificationInterface::class);
+    $publicSpecification = $this->createStub(PublicBookmarkSpecificationInterface::class);
 
     return new BookmarkCreationContext($specification, $publicSpecification);
   }

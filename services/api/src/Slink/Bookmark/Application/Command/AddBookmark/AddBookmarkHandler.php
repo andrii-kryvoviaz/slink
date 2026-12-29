@@ -7,7 +7,7 @@ namespace Slink\Bookmark\Application\Command\AddBookmark;
 use Slink\Bookmark\Domain\Bookmark;
 use Slink\Bookmark\Domain\Context\BookmarkCreationContext;
 use Slink\Bookmark\Domain\Repository\BookmarkStoreRepositoryInterface;
-use Slink\Bookmark\Domain\Specification\PublicImageBookmarkSpecification;
+use Slink\Bookmark\Domain\Specification\PublicBookmarkSpecification;
 use Slink\Bookmark\Domain\Specification\SelfBookmarkSpecification;
 use Slink\Resource\Application\Guard\Capability;
 use Slink\Resource\Domain\Bookmarkable;
@@ -34,7 +34,7 @@ final readonly class AddBookmarkHandler implements CommandHandlerInterface {
 
     $context = new BookmarkCreationContext(
       new SelfBookmarkSpecification($this->resourceRepository),
-      new PublicImageBookmarkSpecification($this->visibility),
+      new PublicBookmarkSpecification($this->visibility),
     );
 
     $bookmark = Bookmark::create(

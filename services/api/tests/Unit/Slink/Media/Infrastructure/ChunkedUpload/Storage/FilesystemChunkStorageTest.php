@@ -39,7 +39,7 @@ final class FilesystemChunkStorageTest extends TestCase {
 
     $storage->markComplete('upload-1', 'image-123');
 
-    self::assertSame('image-123', $storage->findCompletedImageId('upload-1'));
+    self::assertSame('image-123', $storage->findCompletedMediaId('upload-1'));
     self::assertSame([], $storage->listChunkIndexes('upload-1'));
   }
 
@@ -49,7 +49,7 @@ final class FilesystemChunkStorageTest extends TestCase {
 
     $storage->writeChunk('upload-2', 0, 'aa');
 
-    self::assertNull($storage->findCompletedImageId('upload-2'));
+    self::assertNull($storage->findCompletedMediaId('upload-2'));
   }
 
   #[Test]
@@ -72,7 +72,7 @@ final class FilesystemChunkStorageTest extends TestCase {
 
     $storage->deleteUpload('upload-4');
 
-    self::assertNull($storage->findCompletedImageId('upload-4'));
+    self::assertNull($storage->findCompletedMediaId('upload-4'));
     self::assertSame([], $storage->listUploadIds());
   }
 

@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace Slink\Media\Application\Command\TagMedia;
 
-use Slink\Media\Domain\Exception\UnauthorizedImageAccessException;
-use Slink\Media\Domain\Exception\UnauthorizedTagAccessException;
+use Slink\Media\Domain\Exception\MediaAccessDeniedException;
 use Slink\Media\Domain\Repository\MediaStoreRepositoryInterface;
 use Slink\Resource\Domain\Enum\ResourceAccess;
 use Slink\Shared\Application\Command\CommandHandlerInterface;
 use Slink\Shared\Domain\ValueObject\ID;
 use Slink\Tag\Domain\Enum\TagAccess;
+use Slink\Tag\Domain\Exception\TagAccessDeniedException;
 use Slink\Tag\Domain\Repository\TagStoreRepositoryInterface;
 use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 
@@ -22,19 +22,19 @@ final readonly class TagMediaHandler implements CommandHandlerInterface {
   ) {}
 
   public function __invoke(TagMediaCommand $command, string $userId): void {
-    $mediaId = ID::fromString($command->getImageId());
+    $mediaId = ID::fromString($command->getMediaId());
     $tagId = ID::fromString($command->getTagId());
     $userId = ID::fromString($userId);
 
     $media = $this->mediaStore->get($mediaId);
 
     if (!$this->access->isGranted(ResourceAccess::Tag, $media->resource())) {
-      throw new UnauthorizedImageAccessException($mediaId, $userId);
+      throw new MediaAccessDeniedException();
     }
 
     $tag = $this->tagStore->get($tagId);
     if (!$this->access->isGranted(TagAccess::Use, $tag)) {
-      throw new UnauthorizedTagAccessException($tagId, $userId);
+      throw new TagAccessDeniedException();
     }
 
     $media->tagWith($tagId, $userId);

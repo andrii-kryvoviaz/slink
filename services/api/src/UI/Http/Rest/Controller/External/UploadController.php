@@ -36,7 +36,7 @@ final class UploadController {
     )] UploadMediaCommand $command,
     #[CurrentUser] ApiKeyUser $user
   ): ApiResponse {
-    $imageId = $command->getId()->toString();
+    $mediaId = $command->getId()->toString();
 
     /** @var UploadMediaResult $result */
     $result = $this->handleSync($command->withContext([
@@ -44,7 +44,7 @@ final class UploadController {
     ]));
 
     $query = new GetExternalUploadResponseQuery(
-      $imageId,
+      $mediaId,
       $result->getFileName(),
       $user->getIdentifier(),
     );

@@ -239,7 +239,7 @@ final class CollectionShareAccessTest extends HttpTestCase {
         \sprintf('/api/collections/%s', $collection),
         $this->ownerToken,
         ['CONTENT_TYPE' => 'application/json'],
-        \json_encode(['deleteImages' => true], JSON_THROW_ON_ERROR),
+        \json_encode(['deleteMedia' => true], JSON_THROW_ON_ERROR),
       ),
       'Delete failed: ' . (string) $this->client->getResponse()->getContent(),
     );
@@ -304,7 +304,7 @@ final class CollectionShareAccessTest extends HttpTestCase {
     );
     self::assertNotNull(
       $shareRepository->findByShareable($image),
-      'An independent image share must survive deletion of a collection that merely contained the image (deleteImages=false).',
+      'An independent image share must survive deletion of a collection that merely contained the image (deleteMedia=false).',
     );
   }
 

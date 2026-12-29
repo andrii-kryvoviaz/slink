@@ -118,7 +118,7 @@ final class ExploreEventTest extends AccessTestCase {
 
     match ($deletion) {
       'batch' => $this->assertSucceeded($this->sendJson('POST', '/api/media/batch/delete', $this->ownerToken, ['ids' => $images])),
-      'collection' => $this->assertSucceeded($this->sendJson('DELETE', \sprintf('/api/collections/%s', $collectionId), $this->ownerToken, ['deleteImages' => true])),
+      'collection' => $this->assertSucceeded($this->sendJson('DELETE', \sprintf('/api/collections/%s', $collectionId), $this->ownerToken, ['deleteMedia' => true])),
       'purge' => $this->assertSucceeded($this->sendJson('DELETE', '/api/user/' . $this->ownerId, $adminToken)),
       default => $this->deleteAsAdmin($adminToken, $images),
     };

@@ -94,7 +94,7 @@ final class FeedContentTest extends HttpTestCase {
     $this->database();
 
     $this->assertSucceeded($this->sendJson('DELETE', \sprintf('/api/collections/%s', $this->collection), $this->ownerToken, [
-            'deleteImages' => true,
+            'deleteMedia' => true,
     ]));
 
     self::assertSame([$theirs], $this->database()->fetchFirstColumn('SELECT uuid FROM media'));

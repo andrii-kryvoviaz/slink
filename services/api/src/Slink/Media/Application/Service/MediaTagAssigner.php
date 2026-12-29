@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Slink\Media\Application\Service;
 
-use Slink\Media\Domain\Exception\UnauthorizedTagAccessException;
 use Slink\Media\Domain\Media;
 use Slink\Shared\Domain\ValueObject\ID;
+use Slink\Tag\Domain\Exception\TagAccessDeniedException;
 use Slink\Tag\Domain\Repository\TagRepositoryInterface;
 use Slink\Tag\Infrastructure\ReadModel\View\TagView;
 
@@ -31,7 +31,7 @@ final readonly class MediaTagAssigner {
 
     foreach ($tagIds as $tagId) {
       if (!in_array($tagId, $ownedIds, true)) {
-        throw new UnauthorizedTagAccessException(ID::fromString($tagId), $userId);
+        throw new TagAccessDeniedException();
       }
 
       $media->tagWith(ID::fromString($tagId), $userId);

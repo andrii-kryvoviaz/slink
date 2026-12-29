@@ -15,7 +15,7 @@ final readonly class ShareUrlBuilder implements ShareUrlBuilderInterface {
   ) {
   }
 
-  public function buildTargetPath(string $imageId, string $fileName, Variant $variant): TargetPath {
+  public function buildTargetPath(string $mediaId, string $fileName, Variant $variant): TargetPath {
     $targetFileName = $this->applyFormat($fileName, $variant->extension);
     $params = $variant->parameters();
     $url = "/media/{$targetFileName}";
@@ -24,7 +24,7 @@ final readonly class ShareUrlBuilder implements ShareUrlBuilderInterface {
       return TargetPath::fromString($url);
     }
 
-    $signature = $this->signatureService->sign($imageId, $params);
+    $signature = $this->signatureService->sign($mediaId, $params);
     $queryParams = [...$params, 's' => $signature];
 
     return TargetPath::fromString("{$url}?" . http_build_query($queryParams));

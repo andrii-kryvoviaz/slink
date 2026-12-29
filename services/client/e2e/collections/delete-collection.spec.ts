@@ -69,7 +69,7 @@ test.describe('Delete collection', () => {
 
       await collectionsPage.openDeleteConfirmation(collectionId);
 
-      await expect(collectionsPage.deleteImagesSwitch).toHaveAttribute(
+      await expect(collectionsPage.deleteMediaSwitch).toHaveAttribute(
         'aria-checked',
         'false',
       );
@@ -96,7 +96,7 @@ test.describe('Delete collection', () => {
   }) => {
     const { collectionId, imageIds } = await seedCollection(api, 2);
 
-    await api.content.deleteCollection(collectionId, { deleteImages: true });
+    await api.content.deleteCollection(collectionId, { deleteMedia: true });
 
     await expect.poll(() => collectionStatus(api, collectionId)).toBe(404);
 

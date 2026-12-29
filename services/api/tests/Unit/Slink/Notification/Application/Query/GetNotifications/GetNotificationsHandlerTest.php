@@ -7,7 +7,7 @@ namespace Tests\Unit\Slink\Notification\Application\Query\GetNotifications;
 use Doctrine\ORM\Tools\Pagination\Paginator;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
-use Slink\Image\Domain\Service\PublicImageUrlBuilderInterface;
+use Slink\Media\Domain\Service\PublicUrlBuilderInterface;
 use Slink\Notification\Application\Query\GetNotifications\GetNotificationsHandler;
 use Slink\Notification\Application\Query\GetNotifications\GetNotificationsQuery;
 use Slink\Notification\Domain\Enum\NotificationType;
@@ -34,7 +34,7 @@ final class GetNotificationsHandlerTest extends TestCase {
       $adapters,
       $this->createStub(VisibilityInterface::class),
       $this->createStub(ShareUrlBuilderInterface::class),
-      $this->createStub(PublicImageUrlBuilderInterface::class),
+      $this->createStub(PublicUrlBuilderInterface::class),
     );
   }
 

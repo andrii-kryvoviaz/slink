@@ -10,7 +10,7 @@ use Slink\Shared\Infrastructure\FileSystem\ProviderInterface;
 use Symfony\Contracts\Service\ResetInterface;
 
 abstract class AbstractStorage implements ProviderInterface, ResetInterface {
-  protected string $imageDir = 'images';
+  protected string $fileDir = 'images';
 
   protected string $cacheDir = 'cache';
 
@@ -27,7 +27,7 @@ abstract class AbstractStorage implements ProviderInterface, ResetInterface {
 
   protected function name(Area $area): string {
     return match ($area) {
-      Area::Images => $this->imageDir,
+      Area::Files => $this->fileDir,
       Area::Cache => $this->cacheDir,
     };
   }

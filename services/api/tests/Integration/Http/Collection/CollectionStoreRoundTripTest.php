@@ -525,7 +525,7 @@ final class CollectionStoreRoundTripTest extends ViewBackedStoreRoundTripTestCas
     );
   }
 
-  private function deleteCollection(string $collectionId, bool $deleteImages = false): int {
+  private function deleteCollection(string $collectionId, bool $deleteMedia = false): int {
     $this->entityManager()->clear();
 
     return $this->apiRequest(
@@ -533,7 +533,7 @@ final class CollectionStoreRoundTripTest extends ViewBackedStoreRoundTripTestCas
       \sprintf('/api/collections/%s', $collectionId),
       $this->ownerToken,
       ['CONTENT_TYPE' => 'application/json'],
-      \json_encode(['deleteImages' => $deleteImages], JSON_THROW_ON_ERROR),
+      \json_encode(['deleteMedia' => $deleteMedia], JSON_THROW_ON_ERROR),
     );
   }
 

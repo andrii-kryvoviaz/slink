@@ -268,7 +268,7 @@ test.describe('Collection paginated loading', () => {
       if (route.request().method() !== 'PATCH') return route.fallback();
       const response = await route.fetch();
       expect(response.ok()).toBe(true);
-      await api.content.deleteCollection(id, { deleteImages: false });
+      await api.content.deleteCollection(id, { deleteMedia: false });
       await route.fulfill({
         response,
         headers: { ...response.headers(), 'x-auth-refreshed': '1' },

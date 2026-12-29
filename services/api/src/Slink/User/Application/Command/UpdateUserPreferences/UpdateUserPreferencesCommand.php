@@ -23,7 +23,7 @@ final readonly class UpdateUserPreferencesCommand implements CommandInterface {
     #[Assert\Choice(callback: [License::class, 'values'], message: 'Invalid license type.')]
     private ?string $defaultLicense = null,
     #[SerializedName('license.syncToMedia')]
-    private bool $syncLicenseToImages = false,
+    private bool $syncLicenseToMedia = false,
     #[SerializedName('navigation.landingPage')]
     #[Assert\Choice(callback: [LandingPage::class, 'values'], message: 'Invalid landing page.')]
     private ?string $defaultLandingPage = null,
@@ -72,7 +72,7 @@ final readonly class UpdateUserPreferencesCommand implements CommandInterface {
     return $this->exifMetadataPreference;
   }
 
-  public function shouldSyncLicenseToImages(): bool {
-    return $this->syncLicenseToImages;
+  public function shouldSyncLicenseToMedia(): bool {
+    return $this->syncLicenseToMedia;
   }
 }

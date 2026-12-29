@@ -11,13 +11,13 @@ final readonly class GetExternalUploadResponseQuery implements QueryInterface {
   use EnvelopedMessage;
 
   public function __construct(
-    private string $imageId,
+    private string $mediaId,
     private string $fileName,
     private string $userId,
   ) {}
 
-  public function getImageId(): string {
-    return $this->imageId;
+  public function getMediaId(): string {
+    return $this->mediaId;
   }
 
   public function getFileName(): string {

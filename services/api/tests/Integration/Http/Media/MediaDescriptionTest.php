@@ -58,7 +58,7 @@ final class MediaDescriptionTest extends HttpTestCase {
     $this->useKernel(PosterKernel::class);
     /** @var StorageInterface $storage */
     $storage = static::getContainer()->get(StorageInterface::class);
-    $storage->images()->write(Key::parse('poster-' . $fileName), $this->filled(0, 255, 0));
+    $storage->files()->write(Key::parse('poster-' . $fileName), $this->filled(0, 255, 0));
 
     self::assertSame(200, $this->apiRequest('GET', \sprintf('/api/collections/%s/cover', $collectionId), $this->token));
     $cover = VipsImage::newFromBuffer((string) $this->client->getInternalResponse()->getContent());

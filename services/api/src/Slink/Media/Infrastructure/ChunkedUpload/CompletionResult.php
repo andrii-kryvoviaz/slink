@@ -6,7 +6,7 @@ namespace Slink\Media\Infrastructure\ChunkedUpload;
 
 final readonly class CompletionResult {
   public function __construct(
-    public string $imageId,
+    public string $mediaId,
     public bool $created,
   ) {
   }

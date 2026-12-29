@@ -46,10 +46,10 @@ final readonly class MediaHashIntegrityStep implements BootStepInterface {
 
     $errors = 0;
 
-    foreach ($missing as $imageView) {
+    foreach ($missing as $media) {
       try {
         $this->commandBus->handle(
-          new CalculateMediaHashCommand(ID::fromString($imageView->getUuid())),
+          new CalculateMediaHashCommand(ID::fromString($media->getUuid())),
         );
       } catch (\Throwable) {
         $errors++;

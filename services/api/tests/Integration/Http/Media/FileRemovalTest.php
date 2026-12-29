@@ -97,7 +97,7 @@ final class FileRemovalTest extends HttpTestCase {
 
     self::assertSame(self::nothing(), $this->kept($own, $ownFile));
     self::assertSame(1, $this->countRowsByColumn('media', 'uuid', $theirs));
-    self::assertTrue($this->storage()->images()->has($theirFile));
+    self::assertTrue($this->storage()->files()->has($theirFile));
     self::assertSame(0, $this->countRowsByColumn('collection', 'uuid', $this->collectionId));
   }
 
@@ -229,7 +229,7 @@ final class FileRemovalTest extends HttpTestCase {
     [$id] = $this->images(1);
     $file = $this->file($id);
     $this->succeed('DELETE', '/api/media/' . $id, $this->ownerToken);
-    $this->storage()->images()->delete($file);
+    $this->storage()->files()->delete($file);
     $this->storage()->cache()->purge($file);
 
     $this->consume('files');
@@ -248,7 +248,7 @@ final class FileRemovalTest extends HttpTestCase {
     self::assertInstanceOf(Sqlite::class, $native);
     $modes = [];
     $storage = $this->createStub(StorageInterface::class);
-    $storage->method('images')->willReturnCallback(function () use ($native, &$modes): StoreInterface {
+    $storage->method('files')->willReturnCallback(function () use ($native, &$modes): StoreInterface {
       $modes[] = $native->getAttribute(Sqlite::ATTR_TRANSACTION_MODE);
 
       return $this->createStub(StoreInterface::class);
@@ -264,7 +264,7 @@ final class FileRemovalTest extends HttpTestCase {
   private function breakStorage(): void {
     $this->useEnv([]);
     $storage = $this->createStub(StorageInterface::class);
-    $storage->method('images')->willThrowException(new \RuntimeException('injected storage failure'));
+    $storage->method('files')->willThrowException(new \RuntimeException('injected storage failure'));
     static::getContainer()->set(StorageProxy::class, $storage);
   }
 
@@ -296,7 +296,7 @@ final class FileRemovalTest extends HttpTestCase {
    */
   private function removeAll(string $way, array $ids): int {
     if ($way === 'collection') {
-      return $this->call('DELETE', '/api/collections/' . $this->collectionId, $this->ownerToken, ['deleteImages' => true]);
+      return $this->call('DELETE', '/api/collections/' . $this->collectionId, $this->ownerToken, ['deleteMedia' => true]);
     }
 
     return $this->call('POST', '/api/media/batch/delete', $this->ownerToken, ['ids' => $ids]);

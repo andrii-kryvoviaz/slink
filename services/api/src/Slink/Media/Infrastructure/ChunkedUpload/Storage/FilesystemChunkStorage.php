@@ -111,12 +111,12 @@ final class FilesystemChunkStorage extends AbstractChunkStorage {
     return $mtime === false ? null : $mtime;
   }
 
-  public function markComplete(string $uploadId, string $imageId): void {
+  public function markComplete(string $uploadId, string $mediaId): void {
     $directory = $this->uploadDirectory($uploadId);
 
     $this->ensureDirectory($directory);
 
-    \file_put_contents($this->markerPath($uploadId), $imageId);
+    \file_put_contents($this->markerPath($uploadId), $mediaId);
 
     foreach ($this->listChunkIndexes($uploadId) as $index) {
       $path = $this->chunkPath($uploadId, $index);
@@ -127,7 +127,7 @@ final class FilesystemChunkStorage extends AbstractChunkStorage {
     }
   }
 
-  public function findCompletedImageId(string $uploadId): ?string {
+  public function findCompletedMediaId(string $uploadId): ?string {
     $path = $this->markerPath($uploadId);
 
     if (!\is_file($path)) {

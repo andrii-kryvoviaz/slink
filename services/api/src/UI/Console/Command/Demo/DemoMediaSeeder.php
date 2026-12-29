@@ -6,7 +6,7 @@ namespace UI\Console\Command\Demo;
 
 use Slink\Media\Domain\Repository\MediaRepositoryInterface;
 use Slink\Media\Application\Command\UploadMedia\UploadMediaCommand;
-use Slink\Media\Domain\Exception\DuplicateImageException;
+use Slink\Media\Domain\Exception\DuplicateMediaException;
 use Slink\Media\Infrastructure\ReadModel\View\MediaView;
 use Slink\Shared\Application\Command\CommandTrait;
 use Slink\Shared\Domain\ValueObject\ID;
@@ -64,10 +64,10 @@ final class DemoMediaSeeder {
 
     try {
       $this->handle($command->withContext(['userId' => $userId->toString()]));
-    } catch (DuplicateImageException $duplicate) {
+    } catch (DuplicateMediaException $duplicate) {
       $report->skipped($fileName);
 
-      return $this->mediaRepository->oneById($duplicate->getImageId());
+      return $this->mediaRepository->oneById($duplicate->getMediaId());
     }
 
     $report->created($fileName);

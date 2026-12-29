@@ -10,19 +10,19 @@
   interface Props {
     collection: CollectionItem['collection'];
     loading: boolean;
-    deleteImages: boolean;
+    deleteMedia: boolean;
     onConfirm: () => void;
     onCancel: () => void;
-    onDeleteImagesChange: (checked: boolean) => void;
+    onDeleteMediaChange: (checked: boolean) => void;
   }
 
   let {
     collection,
     loading,
-    deleteImages,
+    deleteMedia,
     onConfirm,
     onCancel,
-    onDeleteImagesChange,
+    onDeleteMediaChange,
   }: Props = $props();
 
   const hasImages = $derived(collection.itemCount > 0);
@@ -60,8 +60,8 @@
           </div>
         </div>
         <Switch
-          checked={deleteImages}
-          onCheckedChange={onDeleteImagesChange}
+          checked={deleteMedia}
+          onCheckedChange={onDeleteMediaChange}
           disabled={loading}
         />
       </label>

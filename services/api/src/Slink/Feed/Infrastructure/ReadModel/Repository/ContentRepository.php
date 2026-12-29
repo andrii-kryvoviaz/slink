@@ -48,16 +48,16 @@ final class ContentRepository extends AbstractRepository implements ContentRepos
     return $this->countBy($this->createQueryBuilder('i')->where('i.resource IS NOT NULL'), 'root', $collectionIds, $audience);
   }
 
-  public function getCollectionIdsAddedBy(string $imageId, string $userId): array {
+  public function getCollectionIdsAddedBy(string $mediaId, string $userId): array {
     $collectionIds = $this->createQueryBuilder('i')
       ->select('IDENTITY(i.root)')
       ->join('i.root', 'root')
       ->join('i.addedBy', 'owner')
-      ->where('IDENTITY(i.resource) = :imageId')
+      ->where('IDENTITY(i.resource) = :mediaId')
       ->andWhere('IDENTITY(i.addedBy) = :userId')
       ->andWhere('root.type = :rootType')
       ->andWhere($this->present('owner'))
-      ->setParameter('imageId', $imageId)
+      ->setParameter('mediaId', $mediaId)
       ->setParameter('userId', $userId)
       ->setParameter('rootType', FeedType::Collection)
       ->getQuery()
@@ -66,10 +66,10 @@ final class ContentRepository extends AbstractRepository implements ContentRepos
     return array_values(array_map(static fn (mixed $id): string => (string) $id, $collectionIds));
   }
 
-  public function getCollectionsByImageIds(array $imageIds): array {
-    $collectionIdsByImage = $this->getCollectionIdsByImageIds($imageIds);
+  public function getCollectionsByMediaIds(array $mediaIds): array {
+    $collectionIdsByMedia = $this->getCollectionIdsByMediaIds($mediaIds);
 
-    if ($collectionIdsByImage === []) {
+    if ($collectionIdsByMedia === []) {
       return [];
     }
 
@@ -78,7 +78,7 @@ final class ContentRepository extends AbstractRepository implements ContentRepos
       ->select('c')
       ->from(CollectionView::class, 'c')
       ->where('c.uuid IN (:collectionIds)')
-      ->setParameter('collectionIds', array_values(array_unique(array_merge(...array_values($collectionIdsByImage)))))
+      ->setParameter('collectionIds', array_values(array_unique(array_merge(...array_values($collectionIdsByMedia)))))
       ->getQuery()
       ->getResult();
 
@@ -88,10 +88,10 @@ final class ContentRepository extends AbstractRepository implements ContentRepos
     }
 
     $map = [];
-    foreach ($collectionIdsByImage as $imageId => $collectionIds) {
+    foreach ($collectionIdsByMedia as $mediaId => $collectionIds) {
       foreach ($collectionIds as $collectionId) {
         if (isset($collectionsById[$collectionId])) {
-          $map[$imageId][] = $collectionsById[$collectionId];
+          $map[$mediaId][] = $collectionsById[$collectionId];
         }
       }
     }
@@ -124,14 +124,14 @@ final class ContentRepository extends AbstractRepository implements ContentRepos
     return $grouped;
   }
 
-  public function getOwnedImageFiles(string $collectionId): iterable {
+  public function getOwnedFiles(string $collectionId): iterable {
     $qb = $this->createQueryBuilder('i')
-      ->select('img.attributes.fileName AS fileName', 'img.metadata.size AS size')
+      ->select('media.attributes.fileName AS fileName', 'media.metadata.size AS size')
       ->join('i.root', 'root')
       ->join('i.resource', 'r')
       ->join(CollectionView::class, 'c', 'WITH', 'c.uuid = root.uuid')
       ->join('c.resource', 'cr')
-      ->join(MediaView::class, 'img', 'WITH', 'img.uuid = r.uuid')
+      ->join(MediaView::class, 'media', 'WITH', 'media.uuid = r.uuid')
       ->where('root.uuid = :collectionId')
       ->andWhere('r.user = cr.user')
       ->setParameter('collectionId', $collectionId)
@@ -146,27 +146,27 @@ final class ContentRepository extends AbstractRepository implements ContentRepos
   }
 
   /**
-   * @param string[] $imageIds
+   * @param string[] $mediaIds
    * @return array<string, string[]>
    */
-  private function getCollectionIdsByImageIds(array $imageIds): array {
-    if (empty($imageIds)) {
+  private function getCollectionIdsByMediaIds(array $mediaIds): array {
+    if (empty($mediaIds)) {
       return [];
     }
 
     $results = $this->createQueryBuilder('i')
-      ->select('IDENTITY(i.resource) AS imageId, IDENTITY(i.root) AS collectionId')
+      ->select('IDENTITY(i.resource) AS mediaId, IDENTITY(i.root) AS collectionId')
       ->join('i.root', 'root')
-      ->where('IDENTITY(i.resource) IN (:imageIds)')
+      ->where('IDENTITY(i.resource) IN (:mediaIds)')
       ->andWhere('root.type = :rootType')
-      ->setParameter('imageIds', $imageIds)
+      ->setParameter('mediaIds', $mediaIds)
       ->setParameter('rootType', FeedType::Collection)
       ->getQuery()
       ->getResult();
 
     $map = [];
     foreach ($results as $row) {
-      $map[(string) $row['imageId']][] = (string) $row['collectionId'];
+      $map[(string) $row['mediaId']][] = (string) $row['collectionId'];
     }
 
     return $map;

@@ -62,7 +62,7 @@ final class SignedLinkTest extends HttpTestCase {
 
     /** @var StorageInterface $storage */
     $storage = static::getContainer()->get(StorageInterface::class);
-    $storage->images()->write(Key::parse(self::IMAGE . '.png'), $bytes);
+    $storage->files()->write(Key::parse(self::IMAGE . '.png'), $bytes);
 
     /** @var MediaStoreRepositoryInterface $media */
     $media = static::getContainer()->get(MediaStoreRepositoryInterface::class);

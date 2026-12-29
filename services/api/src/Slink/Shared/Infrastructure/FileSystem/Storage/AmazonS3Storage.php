@@ -31,7 +31,7 @@ final class AmazonS3Storage extends AbstractStorage {
 
   private function prefix(Area $area): string {
     return match ($area) {
-      Area::Images => '',
+      Area::Files => '',
       Area::Cache => $this->cacheDir,
     };
   }

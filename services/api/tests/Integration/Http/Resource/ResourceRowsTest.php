@@ -79,7 +79,7 @@ final class ResourceRowsTest extends HttpTestCase {
     self::assertContains($this->apiRequest('DELETE', '/api/media/' . $deletedImageId, $this->ownerToken), [200, 204]);
     self::assertSame(204, $this->sendJson('DELETE', \sprintf('/api/collections/%s', $deletedCollectionId), $this->ownerToken));
     self::assertSame(204, $this->sendJson('DELETE', \sprintf('/api/collections/%s', $emptiedCollectionId), $this->ownerToken, [
-            'deleteImages' => true,
+            'deleteMedia' => true,
     ]));
 
     $this->assertResources([

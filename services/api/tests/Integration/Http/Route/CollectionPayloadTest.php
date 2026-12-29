@@ -58,7 +58,7 @@ final class CollectionPayloadTest extends HttpTestCase {
     $image = $this->image();
     $collection = $this->collection($image);
 
-    $this->succeed('DELETE', '/api/collections/' . $collection, 'owner', ['deleteImages' => true]);
+    $this->succeed('DELETE', '/api/collections/' . $collection, 'owner', ['deleteMedia' => true]);
 
     self::assertSame(0, $this->countRowsByColumn('media', 'uuid', $image));
   }

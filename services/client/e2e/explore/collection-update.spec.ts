@@ -56,7 +56,7 @@ test.describe(
         });
         await expect(row).toContainText('2 items');
       } finally {
-        await api.content.deleteCollection(id, { deleteImages: true });
+        await api.content.deleteCollection(id, { deleteMedia: true });
       }
     });
   },

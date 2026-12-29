@@ -27,17 +27,17 @@ final readonly class GetExternalUploadResponseHandler implements QueryHandlerInt
    * @return array<string, string>
    */
   public function __invoke(GetExternalUploadResponseQuery $query): array {
-    $imageId = $query->getImageId();
+    $mediaId = $query->getMediaId();
     $fileName = $query->getFileName();
     $autoPublish = $this->shouldAutoPublish($query->getUserId());
 
-    $url = $this->createShareAndResolveUrl($imageId, $fileName, new Variant(), $autoPublish);
-    $thumbnailUrl = $this->createShareAndResolveUrl($imageId, $fileName, new Variant(width: 300, height: 300, crop: true), $autoPublish);
+    $url = $this->createShareAndResolveUrl($mediaId, $fileName, new Variant(), $autoPublish);
+    $thumbnailUrl = $this->createShareAndResolveUrl($mediaId, $fileName, new Variant(width: 300, height: 300, crop: true), $autoPublish);
 
     return [
       'url' => $url,
       'thumbnailUrl' => $thumbnailUrl,
-      'id' => $imageId
+      'id' => $mediaId
     ];
   }
 
@@ -52,13 +52,13 @@ final readonly class GetExternalUploadResponseHandler implements QueryHandlerInt
   }
 
   private function createShareAndResolveUrl(
-    string $imageId,
+    string $mediaId,
     string $fileName,
     Variant $variant,
     bool $autoPublish,
   ): string {
-    $targetPath = $this->shareUrlBuilder->buildTargetPath($imageId, $fileName, $variant);
-    $params = ShareParams::withTargetPath(ID::fromString($imageId), $targetPath);
+    $targetPath = $this->shareUrlBuilder->buildTargetPath($mediaId, $fileName, $variant);
+    $params = ShareParams::withTargetPath(ID::fromString($mediaId), $targetPath);
 
     $result = $this->commandBus->handleSync(new CreateShareCommand($params));
     $share = $result->getShare();

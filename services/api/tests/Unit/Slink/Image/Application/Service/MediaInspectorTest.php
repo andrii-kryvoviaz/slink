@@ -26,7 +26,7 @@ final class MediaInspectorTest extends TestCase {
     $images = $this->createStub(StoreInterface::class);
     $images->method('read')->willReturn($content);
     $storage = $this->createStub(StorageInterface::class);
-    $storage->method('images')->willReturn($images);
+    $storage->method('files')->willReturn($images);
     $inspector = $this->createStub(ImageInspectorInterface::class);
     $inspector->method('getAnimatedImageInfo')->willReturnMap([
       ['moving', AnimatedImageInfo::animated(10)],

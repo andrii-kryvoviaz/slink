@@ -89,7 +89,7 @@ final class CollectionArchiveWriterTest extends TestCase {
 
   private function storage(StoreInterface $images): StorageInterface {
     $storage = $this->createStub(StorageInterface::class);
-    $storage->method('images')->willReturn($images);
+    $storage->method('files')->willReturn($images);
 
     return $storage;
   }

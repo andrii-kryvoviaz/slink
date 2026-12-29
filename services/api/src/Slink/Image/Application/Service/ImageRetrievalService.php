@@ -20,7 +20,7 @@ final readonly class ImageRetrievalService implements ImageRetrievalInterface {
 
   public function getImage(ImageOptions $image): ?string {
     if (!$image->isModified()) {
-      return $this->storage->images()->read($image->source());
+      return $this->storage->files()->read($image->source());
     }
 
     return $this->getTransformedImage($image);
@@ -34,7 +34,7 @@ final readonly class ImageRetrievalService implements ImageRetrievalInterface {
       return $cache->read($key);
     }
 
-    $source = $this->storage->images()->source($image->source());
+    $source = $this->storage->files()->source($image->source());
 
     $bytes = $this->imageTransformer->transform($source, $image);
 

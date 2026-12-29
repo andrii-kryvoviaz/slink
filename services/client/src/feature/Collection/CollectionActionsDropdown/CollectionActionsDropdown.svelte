@@ -76,10 +76,10 @@
         <CollectionDeletePopover
           collection={collection.collection}
           loading={removal.pending}
-          deleteImages={removal.option}
+          deleteMedia={removal.option}
           onConfirm={removal.accept}
           onCancel={removal.cancel}
-          onDeleteImagesChange={(checked) => (removal.option = checked)}
+          onDeleteMediaChange={(checked) => (removal.option = checked)}
         />
       {/if}
     </DropdownSimpleGroup>

@@ -63,7 +63,7 @@ trait DrivesMedia {
   private function kept(string $id, Key $file): array {
     return [
       'media' => $this->countRowsByColumn('media', 'uuid', $id),
-      'file' => $this->storage()->images()->has($file),
+      'file' => $this->storage()->files()->has($file),
       'cache' => $this->storage()->cache()->has(self::variant($file)),
       'share' => $this->countRowsByColumn('share', 'resource_id', $id),
       'bookmark' => $this->countRowsByColumn('bookmark', 'resource_id', $id),

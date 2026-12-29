@@ -218,12 +218,12 @@ export class ContentApi {
 
   async deleteCollection(
     id: string,
-    options: { deleteImages?: boolean } = {},
+    options: { deleteMedia?: boolean } = {},
   ): Promise<void> {
-    const { deleteImages = false } = options;
+    const { deleteMedia = false } = options;
 
     await this.http.request('DELETE', `/api/collections/${id}`, {
-      deleteImages,
+      deleteMedia,
     });
   }
 

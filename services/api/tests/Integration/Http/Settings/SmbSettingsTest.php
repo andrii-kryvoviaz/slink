@@ -116,7 +116,7 @@ final class SmbSettingsTest extends HttpTestCase {
   }
 
   private function share(SmbStorage $storage): IShare {
-    $store = $storage->store(Area::Images);
+    $store = $storage->store(Area::Files);
 
     /** @var IShare $share */
     $share = new \ReflectionProperty($store, 'share')->getValue($store);

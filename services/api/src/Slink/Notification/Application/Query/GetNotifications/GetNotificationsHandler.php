@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Slink\Notification\Application\Query\GetNotifications;
 
-use Slink\Image\Domain\Service\PublicImageUrlBuilderInterface;
+use Slink\Media\Domain\Service\PublicUrlBuilderInterface;
 use Slink\Notification\Domain\Repository\NotificationRepositoryInterface;
 use Slink\Notification\Infrastructure\ReadModel\View\NotificationView;
 use Slink\Resource\Domain\Service\VisibilityInterface;
@@ -26,7 +26,7 @@ final readonly class GetNotificationsHandler implements QueryHandlerInterface {
     private ResourceAdapterLocator $adapters,
     private VisibilityInterface $visibility,
     private ShareUrlBuilderInterface $shareUrlBuilder,
-    private PublicImageUrlBuilderInterface $publicUrlBuilder,
+    private PublicUrlBuilderInterface $publicUrlBuilder,
   ) {
   }
 

@@ -15,7 +15,7 @@ final readonly class DeleteCollectionCommand implements CommandInterface {
     #[Assert\NotBlank]
     #[Assert\Uuid]
     private string $id,
-    private bool $deleteImages = false,
+    private bool $deleteMedia = false,
   ) {
   }
 
@@ -23,7 +23,7 @@ final readonly class DeleteCollectionCommand implements CommandInterface {
     return $this->id;
   }
 
-  public function shouldDeleteImages(): bool {
-    return filter_var($this->deleteImages, FILTER_VALIDATE_BOOLEAN);
+  public function shouldDeleteMedia(): bool {
+    return filter_var($this->deleteMedia, FILTER_VALIDATE_BOOLEAN);
   }
 }

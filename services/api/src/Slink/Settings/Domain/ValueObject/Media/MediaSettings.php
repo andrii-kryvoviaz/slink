@@ -9,7 +9,7 @@ use Slink\Media\Domain\Format\ImageFormat;
 use Slink\Settings\Domain\Enum\SettingCategory;
 use Slink\Settings\Domain\Exception\InvalidAllowedFormatsException;
 use Slink\Settings\Domain\Exception\InvalidChunkSizeException;
-use Slink\Settings\Domain\Exception\InvalidImageMaxSizeException;
+use Slink\Settings\Domain\Exception\InvalidMaxSizeException;
 use Slink\Settings\Domain\ValueObject\AbstractSettingsValueObject;
 use Slink\Shared\Domain\ValueObject\Size;
 
@@ -35,15 +35,15 @@ final readonly class MediaSettings extends AbstractSettingsValueObject {
     private bool $enableLicensing,
   ) {
     if (!preg_match('/^(\d+)([kM])$/', $maxSize)) {
-      throw new InvalidImageMaxSizeException();
+      throw new InvalidMaxSizeException();
     }
 
     if ((int) $maxSize < 0) {
-      throw new InvalidImageMaxSizeException('Max size cannot be less than 0');
+      throw new InvalidMaxSizeException('Max size cannot be less than 0');
     }
 
     if (Size::parse($maxSize)->bytes > self::MAX_SIZE_BYTES) {
-      throw new InvalidImageMaxSizeException('Max size cannot be greater than 1000');
+      throw new InvalidMaxSizeException('Max size cannot be greater than 1000');
     }
 
     if (!preg_match('/^(\d+)([kM])$/', $chunkSize)) {
