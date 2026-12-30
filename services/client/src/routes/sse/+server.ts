@@ -3,6 +3,7 @@ import { MERCURE_HUB_URL } from '$app/env/private';
 import { HttpException, ServerException } from '@slink/api/Exceptions';
 
 import { policies } from '@slink/lib/server/access/policies';
+import { relay } from '@slink/lib/server/relay';
 import { ready, topics } from '@slink/lib/services/mercure.service';
 
 import type { RequestHandler } from './$types';
@@ -58,7 +59,7 @@ export const GET: RequestHandler = async ({ url, locals }) => {
     });
   }
 
-  let stream = response.body;
+  let stream = relay(response);
   if (stream && topic === topics.explore) {
     stream = stream.pipeThrough(
       new TransformStream({

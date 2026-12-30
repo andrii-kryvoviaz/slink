@@ -7,6 +7,7 @@ import type { CookieManager } from '@slink/lib/auth/CookieManager';
 import { Session, persistent } from '@slink/lib/auth/Session';
 import type { TokenPair } from '@slink/lib/auth/Type/TokenPair';
 import { parseJwt } from '@slink/lib/auth/parseJwt';
+import { relay } from '@slink/lib/server/relay';
 import { reset } from '@slink/lib/settings/SettingsPolicy';
 
 type Credentials = {
@@ -213,7 +214,7 @@ export class Auth {
     headers.append('x-auth-refreshed', 'true');
     headers.set('Cache-Control', 'private, no-store');
 
-    return new Response(response.body, {
+    return new Response(relay(response), {
       status: response.status,
       headers,
     });

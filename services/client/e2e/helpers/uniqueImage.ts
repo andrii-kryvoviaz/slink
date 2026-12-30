@@ -21,9 +21,9 @@ function chunk(type: string, data: Buffer): Buffer {
   return Buffer.concat([length, typeBuffer, data, crcBuffer]);
 }
 
-export function createUniquePng(): { buffer: Buffer; name: string } {
-  const width = 2;
-  const height = 2;
+export function createUniquePng(size = 2): { buffer: Buffer; name: string } {
+  const width = size;
+  const height = size;
 
   const ihdr = Buffer.alloc(13);
   ihdr.writeUInt32BE(width, 0);

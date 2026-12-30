@@ -1,5 +1,9 @@
 import { expect, test } from '../fixtures/auth.fixture';
 import type { ApiClient } from '../helpers/api';
+import { createUniquePng } from '../helpers/uniqueImage';
+
+const limits = { side: 256, burst: 20, rounds: 10 } as const;
+const timing = { load: 10000 } as const;
 
 const views = async (api: ApiClient, imageId: string): Promise<number> => {
   const { data } = await api.content.getImage(imageId);
@@ -96,6 +100,36 @@ test.describe('Image proxy route', () => {
     expect(response.status()).toBe(200);
     expect(response.headers()['content-type']).toMatch(/^image\//);
     expect(response.headers()['access-control-allow-origin']).toBe('*');
+  });
+
+  test('serves the same whole picture to many requests at once', async ({
+    page,
+    api,
+  }) => {
+    const { buffer, name } = createUniquePng(limits.side);
+    const imageId = await api.content.uploadImage({
+      file: new Blob([Uint8Array.from(buffer)], { type: 'image/png' }),
+      fileName: name,
+    });
+    const { fileName } = await api.content.getImageDetail(imageId);
+    const load = async () => {
+      const response = await page.request.get(`/media/${fileName}`, {
+        timeout: timing.load,
+      });
+      expect(response.status()).toBe(200);
+
+      return { response, body: await response.body() };
+    };
+    const { response, body: whole } = await load();
+    expect(response.headers()['content-length']).toBe(String(whole.length));
+
+    for (let round = 0; round < limits.rounds; round++) {
+      const loads = await Promise.all(
+        Array.from({ length: limits.burst }, load),
+      );
+
+      expect(loads.every(({ body }) => body.equals(whole))).toBe(true);
+    }
   });
 
   for (const segment of ['image', 'media'] as const) {

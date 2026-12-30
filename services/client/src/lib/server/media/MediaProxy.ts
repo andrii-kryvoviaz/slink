@@ -1,6 +1,7 @@
 import { type RequestEvent, error } from '@sveltejs/kit';
 
 import { MediaType } from '@slink/lib/enum/MediaType';
+import { relay } from '@slink/lib/server/relay';
 
 export class MediaProxy {
   private static readonly _upstreamPrefix = '/api/media';
@@ -73,7 +74,7 @@ export class MediaProxy {
     headers.set('Access-Control-Allow-Origin', '*');
     headers.set('Cross-Origin-Resource-Policy', 'cross-origin');
 
-    return new Response(upstream.body, {
+    return new Response(relay(upstream), {
       status: upstream.status,
       statusText: upstream.statusText,
       headers,

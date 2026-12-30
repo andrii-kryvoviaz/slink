@@ -1,9 +1,12 @@
 import type { Page } from '@playwright/test';
 
 import { expect, test } from '../fixtures/auth.fixture';
+import { SseRecorder } from '../helpers/SseRecorder';
 import { captureListingRequests } from '../helpers/listingRequests';
 import { CommentSection } from '../pages/CommentSection';
 import { openers } from '../pages/MediaFeedPage';
+
+const limits = { images: 5, readers: 4 } as const;
 
 function subscription(page: Page, imageId: string) {
   return page.waitForResponse((response) => {
@@ -254,6 +257,53 @@ test.describe('Live comment UI', () => {
     expect((await subscribed).status()).toBe(200);
     await commenter.content.createComment(imageId, 'Reopened comment');
     await expect(comments.row('Reopened comment')).toBeVisible();
+  });
+
+  test('delivers new comments on every one of many connections open at once', async ({
+    actor,
+    browser,
+    page,
+  }) => {
+    const owner = await actor('owner');
+    const images = await Promise.all(
+      Array.from({ length: limits.images }, () =>
+        owner.content.uploadImage({ isPublic: true }),
+      ),
+    );
+    const storageState = await page.context().storageState();
+    await using contexts = new AsyncDisposableStack();
+    const recorders = await Promise.all(
+      Array.from({ length: limits.readers }, async () => {
+        const context = contexts.use(
+          await browser.newContext({ storageState }),
+        );
+        const reader = await context.newPage();
+        await reader.goto('/manifest.webmanifest');
+
+        return new SseRecorder(reader);
+      }),
+    );
+    const topic = (id: string) => `comments/resource/${id}`;
+    const connections = recorders.flatMap((recorder) =>
+      images.map((id) => ({ recorder, id })),
+    );
+    await Promise.all(
+      connections.map(({ recorder, id }) => recorder.subscribe(topic(id))),
+    );
+
+    for (const id of images) {
+      await owner.content.createComment(id, `Comment on ${id}`);
+    }
+
+    await Promise.all(
+      connections.map(({ recorder, id }) =>
+        recorder.waitForEvent(
+          topic(id),
+          ({ event, comment }) =>
+            event === 'comment_created' && comment.text === `Comment on ${id}`,
+        ),
+      ),
+    );
   });
 
   test(
