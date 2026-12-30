@@ -1,2 +1,2 @@
 #!/bin/sh
-/services/api/bin/console "$@"
+exec /services/api/bin/console "$@"
