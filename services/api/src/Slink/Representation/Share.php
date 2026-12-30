@@ -5,25 +5,25 @@ declare(strict_types=1);
 namespace Slink\Representation;
 
 use DateTimeInterface;
+use Slink\Media\Domain\Enum\ImageFilter;
 use Slink\Resource\Domain\Enum\ResourceType;
 use Slink\Resource\Domain\ValueObject\Card;
+use Slink\Share\Domain\ValueObject\TargetPath;
+use Slink\Share\Domain\ValueObject\Variant;
 use Slink\Share\Infrastructure\ReadModel\View\ShareView;
 use Slink\Shared\Domain\Contract\CursorAwareInterface;
 use Slink\Shared\Domain\ValueObject\Date\DateTime;
 use Symfony\Component\Serializer\Attribute\Groups;
 
 final class Share implements CursorAwareInterface {
-  /**
-   * @var array{width: ?int, height: ?int, filter: ?string, format: ?string}
-   */
-  private readonly array $parsedTarget;
+  private readonly Variant $target;
 
   public function __construct(
     private readonly ShareView $view,
     private readonly string $url,
     private readonly ?Card $card,
   ) {
-    $this->parsedTarget = self::parseTargetPath($this->view->getTargetPath());
+    $this->target = TargetPath::fromString($this->view->getTargetPath())->variant();
   }
 
   #[Groups(['public'])]
@@ -103,41 +103,29 @@ final class Share implements CursorAwareInterface {
   #[Groups(['public'])]
   public array $variant {
     get => [
-      'width' => $this->parsedTarget['width'] ?? $this->card?->width,
-      'height' => $this->parsedTarget['height'] ?? $this->card?->height,
-      'filter' => $this->parsedTarget['filter'],
-      'format' => $this->parsedTarget['format'] ?? $this->card?->format,
+      'width' => $this->size('width') ?? $this->card?->width,
+      'height' => $this->size('height') ?? $this->card?->height,
+      'filter' => ImageFilter::tryFrom((string) ($this->target->parameters['filter'] ?? ''))?->value,
+      'format' => $this->format() ?? $this->card?->format,
     ];
   }
 
-  /**
-   * @return array{width: ?int, height: ?int, filter: ?string, format: ?string}
-   */
-  private static function parseTargetPath(string $path): array {
-    $parts = parse_url($path);
-    $pathOnly = $parts['path'] ?? '';
-    $query = [];
+  private function size(string $name): ?int {
+    $value = $this->target->parameters[$name] ?? null;
 
-    if (isset($parts['query'])) {
-      parse_str($parts['query'], $query);
+    if (!is_int($value)) {
+      return null;
     }
 
-    $format = null;
-    if (preg_match('/\.([a-zA-Z0-9]+)$/', $pathOnly, $match) === 1) {
-      $format = strtolower($match[1]);
+    return $value;
+  }
+
+  private function format(): ?string {
+    if ($this->target->extension === null) {
+      return null;
     }
 
-    $filter = isset($query['filter']) && is_string($query['filter']) ? $query['filter'] : null;
-    if ($filter === 'none' || $filter === '') {
-      $filter = null;
-    }
-
-    return [
-      'width' => isset($query['width']) ? (int) $query['width'] : null,
-      'height' => isset($query['height']) ? (int) $query['height'] : null,
-      'filter' => $filter,
-      'format' => $format,
-    ];
+    return strtolower($this->target->extension);
   }
 
   public function getCursorId(): string {

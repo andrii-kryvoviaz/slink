@@ -13,8 +13,8 @@ enum Rendition {
 
   public function variant(): Variant {
     return match ($this) {
-      self::Preview => new Variant(width: 1920),
-      self::Thumbnail => new Variant(width: 80, height: 80, crop: true, extension: ImageFormat::WebP->value),
+      self::Preview => new Variant(parameters: ['width' => 1920]),
+      self::Thumbnail => new Variant(ImageFormat::WebP->value, ['width' => 80, 'height' => 80, 'crop' => true]),
     };
   }
 }

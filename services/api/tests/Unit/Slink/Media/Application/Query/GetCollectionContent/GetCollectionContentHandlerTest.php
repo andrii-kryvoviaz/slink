@@ -140,7 +140,7 @@ final class GetCollectionContentHandlerTest extends TestCase {
     $loader
       ->expects($this->once())
       ->method('load')
-      ->with($image, new Variant(width: 1920))
+      ->with($image, new Variant(parameters: ['width' => 1920]))
       ->willReturn(Item::fromStream(FileStream::fromString('bytes'), 'image/jpeg'));
 
     $handler = new GetCollectionContentHandler(

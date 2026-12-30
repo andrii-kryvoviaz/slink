@@ -32,7 +32,7 @@ final readonly class GetExternalUploadResponseHandler implements QueryHandlerInt
     $autoPublish = $this->shouldAutoPublish($query->getUserId());
 
     $url = $this->createShareAndResolveUrl($mediaId, $fileName, new Variant(), $autoPublish);
-    $thumbnailUrl = $this->createShareAndResolveUrl($mediaId, $fileName, new Variant(width: 300, height: 300, crop: true), $autoPublish);
+    $thumbnailUrl = $this->createShareAndResolveUrl($mediaId, $fileName, new Variant(parameters: ['width' => 300, 'height' => 300, 'crop' => true]), $autoPublish);
 
     return [
       'url' => $url,

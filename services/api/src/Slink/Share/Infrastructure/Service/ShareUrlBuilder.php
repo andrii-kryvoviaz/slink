@@ -16,8 +16,8 @@ final readonly class ShareUrlBuilder implements ShareUrlBuilderInterface {
   }
 
   public function buildTargetPath(string $mediaId, string $fileName, Variant $variant): TargetPath {
-    $targetFileName = $this->applyFormat($fileName, $variant->extension);
-    $params = $variant->parameters();
+    $targetFileName = $this->applyFormat($fileName, $variant);
+    $params = $variant->parameters;
     $url = "/media/{$targetFileName}";
 
     if (empty($params)) {
@@ -30,13 +30,13 @@ final readonly class ShareUrlBuilder implements ShareUrlBuilderInterface {
     return TargetPath::fromString("{$url}?" . http_build_query($queryParams));
   }
 
-  private function applyFormat(string $fileName, ?string $format): string {
-    if (!$format || $format === 'original') {
+  private function applyFormat(string $fileName, Variant $variant): string {
+    if (!$variant->converts()) {
       return $fileName;
     }
 
     $baseName = pathinfo($fileName, PATHINFO_FILENAME);
 
-    return "{$baseName}.{$format}";
+    return "{$baseName}.{$variant->extension}";
   }
 }

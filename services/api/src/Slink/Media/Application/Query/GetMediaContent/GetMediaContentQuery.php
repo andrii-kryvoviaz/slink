@@ -4,26 +4,35 @@ declare(strict_types=1);
 
 namespace Slink\Media\Application\Query\GetMediaContent;
 
-use Slink\Media\Domain\Enum\ImageFilter;
-use Slink\Share\Domain\ValueObject\Variant;
 use Slink\Shared\Application\Query\QueryInterface;
 use Slink\Shared\Infrastructure\MessageBus\EnvelopedMessage;
-use Symfony\Component\Validator\Constraints as Assert;
+use Symfony\Component\Serializer\Attribute\Ignore;
 
 final readonly class GetMediaContentQuery implements QueryInterface {
   use EnvelopedMessage;
 
+  /**
+   * @param array<int|string, mixed> $parameters
+   */
   public function __construct(
-    private ?int $width = null,
-    private ?int $height = null,
-    private bool $crop = false,
     private ?string $format = null,
-    #[Assert\Choice(callback: [ImageFilter::class, 'values'], message: 'Invalid filter.')]
-    private ?string $filter = null,
     private ?string $s = null,
     private ?string $mediaId = null,
     private ?string $userId = null,
+    #[Ignore]
+    private array $parameters = [],
   ) {
+  }
+
+  public function getFormat(): ?string {
+    return $this->format;
+  }
+
+  /**
+   * @return array<int|string, mixed>
+   */
+  public function getParameters(): array {
+    return $this->parameters;
   }
 
   public function getTransformSignature(): ?string {
@@ -39,45 +48,21 @@ final readonly class GetMediaContentQuery implements QueryInterface {
   }
 
   public function withMediaId(string $mediaId): self {
-    return new self(
-      $this->width,
-      $this->height,
-      $this->crop,
-      $this->format,
-      $this->filter,
-      $this->s,
-      $mediaId,
-      $this->userId,
-    );
+    return clone($this, ['mediaId' => $mediaId]);
   }
 
   public function withFormat(?string $format): self {
-    return new self(
-      $this->width,
-      $this->height,
-      $this->crop,
-      $format,
-      $this->filter,
-      $this->s,
-      $this->mediaId,
-      $this->userId,
-    );
+    return clone($this, ['format' => $format]);
   }
 
   public function withUserId(?string $userId): self {
-    return new self(
-      $this->width,
-      $this->height,
-      $this->crop,
-      $this->format,
-      $this->filter,
-      $this->s,
-      $this->mediaId,
-      $userId,
-    );
+    return clone($this, ['userId' => $userId]);
   }
 
-  public function variant(): Variant {
-    return new Variant($this->width, $this->height, $this->crop, $this->filter, $this->format);
+  /**
+   * @param array<int|string, mixed> $parameters
+   */
+  public function withParameters(array $parameters): self {
+    return clone($this, ['parameters' => $parameters]);
   }
 }

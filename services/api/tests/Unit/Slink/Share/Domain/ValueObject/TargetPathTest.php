@@ -28,4 +28,23 @@ final class TargetPathTest extends TestCase {
     self::assertSame($extension, $target->extension());
     self::assertSame($signature, $target->signature());
   }
+
+  /**
+   * @param array<string, int|string> $parameters
+   */
+  #[Test]
+  #[TestWith(['/media/photo.jpg', 'jpg', []])]
+  #[TestWith(['/media/photo.webp?width=300&height=0&crop=1&filter=cool&s=abc', 'webp', ['width' => 300, 'height' => 0, 'crop' => 1, 'filter' => 'cool']])]
+  #[TestWith(['/image/photo.JPG?s=abc&width=-5', 'JPG', ['width' => -5]])]
+  #[TestWith(['/media/photo.jpg?width=wide&filter=none&height[]=3', 'jpg', ['width' => 'wide', 'filter' => 'none']])]
+  #[TestWith(['/media/photo.a/b?width=300', null, ['width' => 300]])]
+  #[TestWith(['/media/photo.png#x', null, []])]
+  #[TestWith(["/media/photo.png\n", null, []])]
+  #[TestWith(['/collection/550e8400-e29b-41d4-a716-446655440000', null, []])]
+  public function itReadsTheVariantOfAnyStoredAddress(string $path, ?string $extension, array $parameters): void {
+    $variant = TargetPath::fromString($path)->variant();
+
+    self::assertSame($extension, $variant->extension);
+    self::assertSame($parameters, $variant->parameters);
+  }
 }

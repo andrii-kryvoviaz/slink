@@ -31,6 +31,8 @@ final class ShareMatcherTest extends TestCase {
   private const string NEWER = '11111111-1111-4111-8111-111111111111';
   private const string OLDER = '22222222-2222-4222-8222-222222222222';
   private const array PARAMS = ['width' => 300, 'filter' => 'cool'];
+  private const array VARIANT = ['width' => 300, 'filter' => 'cool'];
+
 
   private HmacUrlSignature $signature;
 
@@ -44,8 +46,8 @@ final class ShareMatcherTest extends TestCase {
   public function aPlainShareOpensThePlainFileOfItsResourceOnly(): void {
     $matcher = $this->matcher($this->share(self::NEWER, '/image/test.jpg'));
 
-    self::assertTrue($this->allows($matcher, new Variant(extension: 'jpg')));
-    self::assertFalse($this->allows($matcher, new Variant(extension: 'jpg'), self::OTHER_RESOURCE));
+    self::assertTrue($this->allows($matcher, new Variant('jpg')));
+    self::assertFalse($this->allows($matcher, new Variant('jpg'), self::OTHER_RESOURCE));
   }
 
   #[Test]
@@ -54,24 +56,24 @@ final class ShareMatcherTest extends TestCase {
   public function aPlainShareOpensNoTransform(string $target): void {
     $matcher = $this->matcher($this->share(self::NEWER, $target));
 
-    self::assertFalse($this->allows($matcher, new Variant(...self::PARAMS, extension: 'jpg')));
+    self::assertFalse($this->allows($matcher, new Variant('jpg', self::VARIANT)));
   }
 
   #[Test]
   public function aVariantShareOpensItsVariantInAnyParamOrder(): void {
     $matcher = $this->matcher($this->share(self::NEWER, $this->variant('/image/test.jpg')));
 
-    self::assertTrue($this->allows($matcher, new Variant(...self::PARAMS, extension: 'jpg')));
-    self::assertTrue($this->allows($matcher, new Variant(...\array_reverse(self::PARAMS), extension: 'jpg')));
+    self::assertTrue($this->allows($matcher, new Variant('jpg', self::VARIANT)));
+    self::assertTrue($this->allows($matcher, new Variant('jpg', \array_reverse(self::VARIANT))));
   }
 
   #[Test]
   public function aVariantShareOpensNeitherThePlainFileNorAnotherVariant(): void {
     $matcher = $this->matcher($this->share(self::NEWER, $this->variant('/image/test.jpg')));
 
-    self::assertFalse($this->allows($matcher, new Variant(extension: 'jpg')));
-    self::assertFalse($this->allows($matcher, new Variant(width: 301, filter: 'cool', extension: 'jpg')));
-    self::assertFalse($this->allows($matcher, new Variant(width: 300, extension: 'jpg')));
+    self::assertFalse($this->allows($matcher, new Variant('jpg')));
+    self::assertFalse($this->allows($matcher, new Variant('jpg', ['width' => 301, 'filter' => 'cool'])));
+    self::assertFalse($this->allows($matcher, new Variant('jpg', ['width' => 300])));
   }
 
   #[Test]
@@ -81,7 +83,7 @@ final class ShareMatcherTest extends TestCase {
       $this->share(self::OLDER, '/image/test.jpg?width=300&filter=cool&s=' . \str_repeat('0', 64)),
     );
 
-    self::assertFalse($this->allows($matcher, new Variant(...self::PARAMS, extension: 'jpg')));
+    self::assertFalse($this->allows($matcher, new Variant('jpg', self::VARIANT)));
   }
 
   #[Test]
@@ -91,8 +93,8 @@ final class ShareMatcherTest extends TestCase {
   public function aStoredVariantWithoutASignatureOpensNothing(string $target): void {
     $matcher = $this->matcher($this->share(self::NEWER, $target));
 
-    self::assertFalse($this->allows($matcher, new Variant(...self::PARAMS, extension: 'jpg')));
-    self::assertFalse($this->allows($matcher, new Variant(extension: 'jpg')));
+    self::assertFalse($this->allows($matcher, new Variant('jpg', self::VARIANT)));
+    self::assertFalse($this->allows($matcher, new Variant('jpg')));
   }
 
   #[Test]
@@ -102,32 +104,31 @@ final class ShareMatcherTest extends TestCase {
       $this->share(self::OLDER, $this->variant('/media/test.avif')),
     );
 
-    self::assertTrue($this->allows($matcher, new Variant(extension: 'webp')));
-    self::assertTrue($this->allows($matcher, new Variant(...self::PARAMS, extension: 'avif')));
-    self::assertFalse($this->allows($matcher, new Variant(extension: 'png')));
-    self::assertFalse($this->allows($matcher, new Variant(...self::PARAMS, extension: 'webp')));
-    self::assertFalse($this->allows($matcher, new Variant(extension: 'avif')));
+    self::assertTrue($this->allows($matcher, new Variant('webp')));
+    self::assertTrue($this->allows($matcher, new Variant('avif', self::VARIANT)));
+    self::assertFalse($this->allows($matcher, new Variant('png')));
+    self::assertFalse($this->allows($matcher, new Variant('webp', self::VARIANT)));
+    self::assertFalse($this->allows($matcher, new Variant('avif')));
   }
 
   #[Test]
-  #[TestWith(['jpg?width=300&filter=cool'])]
-  #[TestWith(['webp.jpg'])]
   #[TestWith(['JPG'])]
+  #[TestWith(['jpgx'])]
   public function anExtensionIsComparedAsAWhole(string $extension): void {
     $matcher = $this->matcher(
       $this->share(self::NEWER, $this->variant('/image/test.jpg')),
       $this->share(self::OLDER, '/image/test.jpg'),
     );
 
-    self::assertFalse($this->allows($matcher, new Variant(extension: $extension)));
-    self::assertFalse($this->allows($matcher, new Variant(...self::PARAMS, extension: $extension)));
+    self::assertFalse($this->allows($matcher, new Variant($extension)));
+    self::assertFalse($this->allows($matcher, new Variant($extension, self::VARIANT)));
   }
 
   #[Test]
   public function anEmptyExtensionOpensNothing(): void {
     $matcher = $this->matcher($this->share(self::NEWER, '/media/' . self::RESOURCE));
 
-    self::assertFalse($this->allows($matcher, new Variant(extension: '')));
+    self::assertFalse($this->allows($matcher, new Variant('')));
   }
 
   #[Test]
@@ -137,7 +138,7 @@ final class ShareMatcherTest extends TestCase {
       $this->share(self::OLDER, '/image/test.jpg', published: false, expired: true),
     );
 
-    self::assertFalse($this->allows($matcher, new Variant(extension: 'jpg')));
+    self::assertFalse($this->allows($matcher, new Variant('jpg')));
   }
 
   /**
@@ -153,7 +154,7 @@ final class ShareMatcherTest extends TestCase {
       $this->share(self::OLDER, '/image/test.jpg'),
     );
 
-    self::assertTrue($this->allows($matcher, new Variant(extension: 'jpg')));
+    self::assertTrue($this->allows($matcher, new Variant('jpg')));
   }
 
   #[Test]
@@ -185,7 +186,7 @@ final class ShareMatcherTest extends TestCase {
 
     $this->expectException(ShareExpiredException::class);
 
-    $this->allows($matcher, new Variant(extension: 'jpg'));
+    $this->allows($matcher, new Variant('jpg'));
   }
 
   #[Test]
@@ -195,7 +196,7 @@ final class ShareMatcherTest extends TestCase {
       $this->share(self::OLDER, $this->variant('/image/test.jpg'), expired: true),
     );
 
-    self::assertFalse($this->allows($matcher, new Variant(extension: 'jpg')));
+    self::assertFalse($this->allows($matcher, new Variant('jpg')));
   }
 
   #[Test]
@@ -221,11 +222,11 @@ final class ShareMatcherTest extends TestCase {
   private function requestTransform(?string $signature, bool $locked = false): bool {
     $matcher = $this->matcher($this->share(self::NEWER, $this->variant('/image/test.jpg'), locked: $locked));
 
-    return $matcher->allows(self::RESOURCE, new Variant(...self::PARAMS, extension: 'jpg'), $signature);
+    return $matcher->allows(self::RESOURCE, new Variant('jpg', self::VARIANT), $signature);
   }
 
   private function allows(ShareMatcher $matcher, Variant $variant, string $resourceId = self::RESOURCE): bool {
-    $parameters = $variant->parameters();
+    $parameters = $variant->parameters;
     $signature = null;
 
     if ($parameters !== []) {
@@ -237,7 +238,7 @@ final class ShareMatcherTest extends TestCase {
 
   private function lockedShare(ShareMatcher $matcher): string {
     try {
-      $this->allows($matcher, new Variant(extension: 'jpg'));
+      $this->allows($matcher, new Variant('jpg'));
     } catch (SharePasswordRequiredException $exception) {
       return $exception->getShareId();
     }

@@ -114,8 +114,8 @@ final class GetPublicContentHandlerTest extends TestCase {
   }
 
   #[Test]
-  #[TestWith([Rendition::Preview, new Variant(width: 1920)])]
-  #[TestWith([Rendition::Thumbnail, new Variant(width: 80, height: 80, crop: true, extension: 'webp')])]
+  #[TestWith([Rendition::Preview, new Variant(parameters: ['width' => 1920])])]
+  #[TestWith([Rendition::Thumbnail, new Variant('webp', ['width' => 80, 'height' => 80, 'crop' => true])])]
   public function itDelegatesContentRetrievalToLoaderWithRenditionVariant(Rendition $rendition, Variant $variant): void {
     $mediaId = 'public-media';
     $media = $this->media($mediaId);

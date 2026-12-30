@@ -91,7 +91,7 @@ final readonly class GetNotificationsHandler implements QueryHandlerInterface {
 
     if ($resource->isOwnedBy(ID::fromUnknown($userId))) {
       return $this->shareUrlBuilder
-        ->buildTargetPath($resource->getUuid(), $preview, new Variant(self::PREVIEW_SIZE, self::PREVIEW_SIZE, true, extension: 'webp'))
+        ->buildTargetPath($resource->getUuid(), $preview, new Variant('webp', ['width' => self::PREVIEW_SIZE, 'height' => self::PREVIEW_SIZE, 'crop' => true]))
         ->toString();
     }
 

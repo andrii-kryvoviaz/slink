@@ -28,13 +28,12 @@ final readonly class ShareMatcher {
       return false;
     }
 
-    $parameters = $variant->parameters();
     $expected = null;
 
-    if ($parameters !== []) {
+    if ($variant->parameters !== []) {
       $expected = (string) $signature;
 
-      if (!$this->signature->verify($resourceId, $parameters, $expected)) {
+      if (!$this->signature->verify($resourceId, $variant->parameters, $expected)) {
         return false;
       }
     }

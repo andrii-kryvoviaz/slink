@@ -8,9 +8,11 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
+use Slink\Image\Domain\ValueObject\Transformation;
 use Slink\Media\Application\Query\GetMediaContent\GetMediaContentHandler;
 use Slink\Media\Application\Query\GetMediaContent\GetMediaContentQuery;
 use Slink\Media\Application\Service\MediaContentLoader;
+use Slink\Media\Domain\Exception\UnknownVariantException;
 use Slink\Media\Domain\Repository\MediaRepositoryInterface;
 use Slink\Media\Domain\ValueObject\MediaAttributes;
 use Slink\Media\Infrastructure\ReadModel\View\MediaView;
@@ -28,6 +30,8 @@ use Tests\Support\ReadsItems;
 final class GetMediaContentHandlerTest extends TestCase {
   use ReadsItems;
 
+  private const string OWNER = '11111111-1111-1111-1111-111111111111';
+
   private MediaRepositoryInterface&Stub $repository;
   private AuthorizationCheckerInterface&Stub $access;
   private MediaContentLoader&Stub $loader;
@@ -40,6 +44,7 @@ final class GetMediaContentHandlerTest extends TestCase {
     $this->loader = $this->createStub(MediaContentLoader::class);
 
     $this->access->method('isGranted')->willReturn(true);
+    self::reads($this->loader);
     $this->loader->method('load')->willReturnCallback(
       static fn (MediaView $media, Variant $variant, CachePolicy $cachePolicy): Item => Item::fromStream(
         FileStream::fromString('bytes'),
@@ -87,10 +92,11 @@ final class GetMediaContentHandlerTest extends TestCase {
     $this->repository->method('oneById')->willReturn($image);
 
     $loader = $this->createMock(MediaContentLoader::class);
+    self::reads($loader);
     $loader
       ->expects($this->once())
       ->method('load')
-      ->with($image, new Variant(extension: 'webp'))
+      ->with($image, new Variant('webp'))
       ->willReturn(Item::fromStream(FileStream::fromString('converted'), 'image/webp'));
 
     $handler = new GetMediaContentHandler(
@@ -117,10 +123,11 @@ final class GetMediaContentHandlerTest extends TestCase {
     $this->repository->method('oneById')->willReturn($image);
 
     $loader = $this->createMock(MediaContentLoader::class);
+    self::reads($loader);
     $loader
       ->expects($this->once())
       ->method('load')
-      ->with($image, new Variant(width: 100))
+      ->with($image, new Variant(parameters: ['width' => 100]))
       ->willReturn(Item::fromStream(FileStream::fromString('bytes'), 'image/jpeg'));
 
     $handler = new GetMediaContentHandler(
@@ -129,14 +136,17 @@ final class GetMediaContentHandlerTest extends TestCase {
       $loader,
     );
 
-    $handler(new GetMediaContentQuery(width: 100, s: 'sig')->withMediaId($fileName));
+    $handler(new GetMediaContentQuery(s: 'sig')->withMediaId($fileName)->withParameters(['width' => '100']));
   }
 
+  /**
+   * @param array<string, string> $query
+   * @param array<string, int> $parameters
+   */
   #[Test]
-  #[TestWith(['jpg', null])]
-  #[TestWith(['webp', 300])]
-  #[TestWith(['jpg?width=300', null])]
-  public function itAuthorizesTheVariantItLoads(string $format, ?int $width): void {
+  #[TestWith(['jpg', [], []])]
+  #[TestWith(['webp', ['width' => '300'], ['width' => 300]])]
+  public function itAuthorizesTheVariantItLoads(string $format, array $query, array $parameters): void {
     $image = $this->createStub(MediaView::class);
     $this->repository->method('oneById')->willReturn($image);
 
@@ -155,6 +165,7 @@ final class GetMediaContentHandlerTest extends TestCase {
 
     $loaded = null;
     $this->loader = $this->createStub(MediaContentLoader::class);
+    self::reads($this->loader);
     $this->loader->method('load')->willReturnCallback(
       static function (MediaView $media, Variant $variant) use (&$loaded): Item {
         $loaded = $variant;
@@ -163,11 +174,32 @@ final class GetMediaContentHandlerTest extends TestCase {
       },
     );
 
-    $this->createHandler()(new GetMediaContentQuery(width: $width, s: 'sig')->withMediaId('variant-test')->withFormat($format));
+    $this->createHandler()(new GetMediaContentQuery(s: 'sig')->withMediaId('variant-test')->withFormat($format)->withParameters($query));
 
-    self::assertEquals(new Variant(width: $width, extension: $format), $authorized);
+    self::assertEquals(new Variant($format, $parameters), $authorized);
     self::assertEquals($loaded, $authorized);
     self::assertSame('sig', $signature);
+  }
+
+  #[Test]
+  #[TestWith(['width', 'abc'])]
+  #[TestWith(['width', '-5'])]
+  #[TestWith(['filter', 'blur'])]
+  public function aQueryItCannotReadIsNotFoundAndOnlyTheOwnerLearnsWhy(string $field, string $value): void {
+    $image = $this->createStub(MediaView::class);
+    $image->method('isOwnedBy')->willReturnCallback(static fn (?ID $userId): bool => $userId?->toString() === self::OWNER);
+    $this->repository->method('oneById')->willReturn($image);
+    $query = new GetMediaContentQuery()->withMediaId('broken')->withFormat('png')->withParameters([$field => $value]);
+
+    try {
+      $this->createHandler()($query->withUserId(self::OWNER));
+      self::fail('The query was accepted.');
+    } catch (UnknownVariantException $exception) {
+      self::assertSame($field, $exception->getProperty());
+    }
+
+    $this->expectExceptionObject(new NotFoundException());
+    $this->createHandler()($query);
   }
 
   #[Test]
@@ -210,6 +242,12 @@ final class GetMediaContentHandlerTest extends TestCase {
     );
 
     $this->assertEquals(CachePolicy::revocable(), $result->cachePolicy);
+  }
+
+  private static function reads(MediaContentLoader&Stub $loader): void {
+    $loader->method('read')->willReturnCallback(
+      static fn (MediaView $media, ?string $extension, array $query): Variant => new Variant($extension, Transformation::fromQuery($query)->parameters()),
+    );
   }
 
   private function serveForCache(

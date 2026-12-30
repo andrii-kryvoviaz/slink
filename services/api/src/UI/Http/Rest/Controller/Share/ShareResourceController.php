@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace UI\Http\Rest\Controller\Share;
 
+use Slink\Media\Application\Service\MediaContentLoader;
+use Slink\Media\Domain\Format\KnownFormats;
 use Slink\Media\Domain\Media;
 use Slink\Resource\Domain\Enum\Segment;
 use Slink\Resource\Domain\Shareable;
@@ -13,7 +15,9 @@ use Slink\Share\Domain\Service\ShareServiceInterface;
 use Slink\Share\Domain\Service\ShareUrlBuilderInterface;
 use Slink\Share\Domain\ValueObject\ShareParams;
 use Slink\Share\Domain\ValueObject\ShareResponse;
+use Slink\Share\Domain\ValueObject\Variant;
 use Slink\Shared\Application\Command\CommandTrait;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Attribute\AsController;
 use Symfony\Component\HttpKernel\Attribute\MapQueryString;
@@ -34,15 +38,18 @@ final readonly class ShareResourceController {
     private ShareUrlBuilderInterface $shareUrlBuilder,
     private ShareServiceInterface $shareService,
     private NormalizerInterface $normalizer,
+    private KnownFormats $formats,
+    private MediaContentLoader $loader,
   ) {
   }
 
   public function __invoke(
     Shareable $subject,
-    #[MapQueryString] ?ShareMediaRequest $request = null,
+    Request $request,
+    #[MapQueryString(validationFailedStatusCode: Response::HTTP_BAD_REQUEST)] ?ShareMediaRequest $share = null,
   ): ApiResponse {
     if ($subject instanceof Media) {
-      $params = $this->mediaParams($subject, $request ?? new ShareMediaRequest());
+      $params = $this->mediaParams($subject, $share?->format, $request->query->all());
     } else {
       $params = ShareParams::fromShareable($subject->resource()->id());
     }
@@ -62,13 +69,21 @@ final readonly class ShareResourceController {
     );
   }
 
-  private function mediaParams(Media $media, ShareMediaRequest $request): ShareParams {
+  /**
+   * @param array<int|string, mixed> $query
+   */
+  private function mediaParams(Media $media, ?string $format, array $query): ShareParams {
     $id = $media->resource()->id();
+    $variant = new Variant();
+
+    if ($query !== []) {
+      $variant = $this->loader->variant($this->formats->ofMime($media->getMetadata()->getMimeType()), $format, $query);
+    }
 
     $targetPath = $this->shareUrlBuilder->buildTargetPath(
       $id->toString(),
       $media->getAttributes()->getFileName(),
-      $request->variant(),
+      $variant,
     );
 
     return ShareParams::withTargetPath($id, $targetPath);
