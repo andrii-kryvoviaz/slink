@@ -6,6 +6,7 @@ namespace Slink\Media\Application\Command\UploadMedia;
 
 use Slink\Media\Application\Service\Upload\UploadContext;
 use Slink\Media\Application\Service\Upload\UploadPipeline;
+use Slink\Media\Application\Service\Workspace;
 use Slink\Media\Domain\Exception\UnsupportedMediaTypeException;
 use Slink\Media\Domain\Format\KnownFormats;
 use Slink\Shared\Application\Command\CommandHandlerInterface;
@@ -16,8 +17,6 @@ use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\HttpFoundation\File\File;
 
 final readonly class UploadMediaHandler implements CommandHandlerInterface {
-  public const string WORKSPACE = 'slink_upload_';
-
   public function __construct(
     private UploadPipeline $pipeline,
     private KnownFormats $formats,
@@ -33,13 +32,9 @@ final readonly class UploadMediaHandler implements CommandHandlerInterface {
     $file = $command->getFile();
     $format = $this->formats->ofMime($file->getMimeType());
 
-    $workspace = \sprintf('%s/%s%s', \sys_get_temp_dir(), self::WORKSPACE, ID::generate());
-    $copy = $workspace . '/' . $file->getBasename();
-    $filesystem = new Filesystem();
-
-    try {
-      $filesystem->mkdir($workspace, 0700);
-      $filesystem->copy($file->getPathname(), $copy);
+    return Workspace::within(function (string $workspace) use ($command, $userId, $file, $format): UploadMediaResult {
+      $copy = $workspace . '/' . $file->getBasename();
+      new Filesystem()->copy($file->getPathname(), $copy);
 
       $context = $this->pipeline->run(new UploadContext(
         id: $command->getId(),
@@ -53,8 +48,6 @@ final readonly class UploadMediaHandler implements CommandHandlerInterface {
       ));
 
       return new UploadMediaResult($context->key()->toString());
-    } finally {
-      $filesystem->remove($workspace);
-    }
+    });
   }
 }

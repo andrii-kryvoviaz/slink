@@ -987,13 +987,8 @@ msgstr "缩放到 {0}"
 msgid "Image"
 msgstr "图像"
 
-#: src/routes/admin/settings/image/+page.svelte
-msgid "Media"
-msgstr "媒体"
-
 #: src/feature/Image/History/Actions/DeleteAction.svelte
 #: src/feature/Share/MyShares/SharesFilterBar/SharesFilterBar.svelte
-#: src/feature/Storage/StorageUsageWidget/StorageUsageDisplay.svelte
 #: src/feature/Tag/TagDataTable/columns.svelte.ts
 msgid "Images"
 msgstr "图片"
@@ -5143,3 +5138,8 @@ msgstr "选择用户可上传的视频格式。至少需要一种格式。"
 #: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "Allowed video formats"
 msgstr "允许的视频格式"
+
+#: src/feature/Storage/StorageUsageWidget/StorageUsageDisplay.svelte
+#: src/routes/admin/settings/image/+page.svelte
+msgid "Media"
+msgstr "媒体"

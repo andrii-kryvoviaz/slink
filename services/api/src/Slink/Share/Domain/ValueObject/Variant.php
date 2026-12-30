@@ -19,6 +19,10 @@ final readonly class Variant {
     }
   }
 
+  public function withExtension(string $extension): self {
+    return clone($this, ['extension' => $extension]);
+  }
+
   /**
    * @phpstan-assert-if-true !null $this->extension
    */

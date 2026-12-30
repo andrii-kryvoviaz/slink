@@ -20,6 +20,14 @@ final readonly class Poster implements Kind {
     return 'poster-' . $file;
   }
 
+  /**
+   * @return list<string>
+   */
+  #[\Override]
+  public function files(string $file): array {
+    return $this->kind->files($file);
+  }
+
   #[\Override]
   public function facts(): array {
     return $this->kind->facts();

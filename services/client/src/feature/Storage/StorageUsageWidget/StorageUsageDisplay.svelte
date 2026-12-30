@@ -80,7 +80,7 @@
       <div class="flex items-center justify-between gap-x-2 text-xs">
         <div class="flex items-center gap-1.5 min-w-0">
           <div class="w-2 h-2 rounded-full bg-info-solid shrink-0"></div>
-          <span class="text-on-sidebar/60 truncate">Images</span>
+          <span class="text-on-sidebar/60 truncate">Media</span>
           <span class="text-on-sidebar/40 tabular-nums">
             {data.fileCount.toLocaleString()}
           </span>

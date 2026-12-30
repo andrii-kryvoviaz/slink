@@ -13,6 +13,7 @@ final readonly class Card {
     public ?string $format = null,
     public ?int $width = null,
     public ?int $height = null,
+    public ?string $poster = null,
   ) {
   }
 }

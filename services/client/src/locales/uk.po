@@ -987,13 +987,8 @@ msgstr "Масштабувати до {0}"
 msgid "Image"
 msgstr "Зображення"
 
-#: src/routes/admin/settings/image/+page.svelte
-msgid "Media"
-msgstr "Медіа"
-
 #: src/feature/Image/History/Actions/DeleteAction.svelte
 #: src/feature/Share/MyShares/SharesFilterBar/SharesFilterBar.svelte
-#: src/feature/Storage/StorageUsageWidget/StorageUsageDisplay.svelte
 #: src/feature/Tag/TagDataTable/columns.svelte.ts
 msgid "Images"
 msgstr "Зображення"
@@ -5217,3 +5212,8 @@ msgstr "Оберіть, які формати відео можуть заван
 #: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "Allowed video formats"
 msgstr "Дозволені формати відео"
+
+#: src/feature/Storage/StorageUsageWidget/StorageUsageDisplay.svelte
+#: src/routes/admin/settings/image/+page.svelte
+msgid "Media"
+msgstr "Медіа"

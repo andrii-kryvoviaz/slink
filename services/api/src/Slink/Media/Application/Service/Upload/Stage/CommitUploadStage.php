@@ -50,9 +50,8 @@ final readonly class CommitUploadStage implements UploadStageInterface {
 
     $this->tagAssigner->assign($media, $context->tagIds(), $context->userId());
 
-    $this->storage->files()->put($context->key(), $context->file());
-
     try {
+      $this->storage->files()->put($context->key(), $context->file());
       $this->persist($media, $context);
     } catch (Throwable $failure) {
       $this->storage->files()->delete($context->key());

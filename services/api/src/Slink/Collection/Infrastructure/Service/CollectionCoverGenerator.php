@@ -46,11 +46,11 @@ final class CollectionCoverGenerator implements CollectionCoverGeneratorInterfac
       return [];
     }
 
-    $firstImages = $this->items->getFirstImageIdsByCollectionIds($collectionIds, 1);
+    $firstMedia = $this->items->getFirstMediaIdsByCollectionIds($collectionIds, 1);
 
     $urls = [];
     foreach ($collectionIds as $collectionId) {
-      $urls[$collectionId] = $this->getCoverUrl($collectionId, $firstImages[$collectionId] ?? []);
+      $urls[$collectionId] = $this->getCoverUrl($collectionId, $firstMedia[$collectionId] ?? []);
     }
 
     return $urls;

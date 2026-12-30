@@ -8,6 +8,7 @@ use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
+use Slink\Media\Domain\Enum\Poster;
 use Slink\Media\Domain\Format\VideoFormat;
 use Slink\Media\Domain\ValueObject\Dimensions;
 use Slink\Media\Domain\ValueObject\Video;
@@ -34,14 +35,14 @@ final class VideoAnalyzerTest extends TestCase {
   public function aVideoIsDescribedAsItIsDisplayed(int $rotation, int $width, int $height): void {
     $this->answer([[...self::PICTURE, 'side_data_list' => [['rotation' => $rotation]]]], '1.23456');
 
-    self::assertEquals(new Video(new Dimensions($width, $height), 1.235), $this->analyze());
+    self::assertEquals(new Video(new Dimensions($width, $height), 1.235, poster: Poster::Pending), $this->analyze());
   }
 
   #[Test]
   public function aVideoThatLastsNoTimeIsAccepted(): void {
     $this->answer([self::PICTURE], '0.000000');
 
-    self::assertEquals(new Video(new Dimensions(640, 360), 0.0), $this->analyze());
+    self::assertEquals(new Video(new Dimensions(640, 360), 0.0, poster: Poster::Pending), $this->analyze());
   }
 
   #[Test]

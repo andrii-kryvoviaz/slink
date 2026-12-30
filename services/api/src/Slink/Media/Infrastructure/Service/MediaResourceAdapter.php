@@ -46,6 +46,7 @@ final readonly class MediaResourceAdapter implements ResourceAdapterInterface {
         format: strtolower($attributes->getExtension()),
         width: $facts['width'] ?? null,
         height: $facts['height'] ?? null,
+        poster: $facts['poster'] ?? null,
       );
     }
 

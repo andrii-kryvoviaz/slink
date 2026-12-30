@@ -25,6 +25,11 @@ interface ContentRepositoryInterface {
   public function getCollectionIdsAddedBy(string $mediaId, string $userId): array;
 
   /**
+   * @return list<string>
+   */
+  public function getCollectionIdsHolding(string $mediaId): array;
+
+  /**
    * @param string[] $mediaIds
    * @return array<string, CollectionView[]> Map of mediaId => CollectionView[]
    */
@@ -32,9 +37,9 @@ interface ContentRepositoryInterface {
 
   /**
    * @param string[] $collectionIds
-   * @return array<string, string[]> Map of collectionId => imageIds[]
+   * @return array<string, string[]> Map of collectionId => mediaIds[]
    */
-  public function getFirstImageIdsByCollectionIds(array $collectionIds, int $limit = 5): array;
+  public function getFirstMediaIdsByCollectionIds(array $collectionIds, int $limit = 5): array;
 
   /**
    * @return iterable<array{fileName: string, size: int}>

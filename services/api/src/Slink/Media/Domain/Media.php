@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace Slink\Media\Domain;
 
 use Slink\Media\Domain\Enum\License;
+use Slink\Media\Domain\Enum\Poster;
 use Slink\Media\Domain\Event\MediaAttributesWasUpdated;
 use Slink\Media\Domain\Event\MediaLicenseWasUpdated;
 use Slink\Media\Domain\Event\MediaMetadataWasUpdated;
+use Slink\Media\Domain\Event\MediaPosterWasUpdated;
 use Slink\Media\Domain\Event\MediaTagsWereReassigned;
 use Slink\Media\Domain\Event\MediaWasCreated;
 use Slink\Media\Domain\Event\MediaWasDeleted;
@@ -16,6 +18,7 @@ use Slink\Media\Domain\Event\MediaWasUntagged;
 use Slink\Media\Domain\ValueObject\MediaAttributes;
 use Slink\Media\Domain\ValueObject\MediaMetadata;
 use Slink\Media\Domain\ValueObject\TagSet;
+use Slink\Media\Domain\ValueObject\Video;
 use Slink\Media\Infrastructure\ReadModel\View\MediaView;
 use Slink\Resource\Domain\Bookmarkable;
 use Slink\Resource\Domain\Commentable;
@@ -144,6 +147,16 @@ final class Media extends AbstractAggregateRoot implements Commentable, Bookmark
     $this->recordThat(new MediaMetadataWasUpdated($this->aggregateRootId(), $metadata));
   }
 
+  public function updatePoster(Poster $poster): void {
+    $kind = $this->metadata->getKind();
+
+    if (!$kind instanceof Video || $kind->hasPoster()) {
+      throw new \LogicException('Only a video without a ready poster can change its poster.');
+    }
+
+    $this->recordThat(new MediaPosterWasUpdated($this->aggregateRootId(), $poster));
+  }
+
   public function delete(bool $preserveOnDisk = false): void {
     $this->recordThat(new MediaWasDeleted($this->aggregateRootId(), $preserveOnDisk));
   }
@@ -206,6 +219,10 @@ final class Media extends AbstractAggregateRoot implements Commentable, Bookmark
 
   public function applyMediaMetadataWasUpdated(MediaMetadataWasUpdated $event): void {
     $this->setMetadata($event->metadata);
+  }
+
+  public function applyMediaPosterWasUpdated(MediaPosterWasUpdated $event): void {
+    $this->setMetadata($this->metadata->withPoster($event->poster));
   }
 
   public function applyMediaWasDeleted(MediaWasDeleted $event): void {

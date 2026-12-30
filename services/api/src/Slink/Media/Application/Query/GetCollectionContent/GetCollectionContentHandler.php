@@ -36,6 +36,7 @@ final readonly class GetCollectionContentHandler implements QueryHandlerInterfac
       $media,
       Rendition::Preview->variant(),
       CachePolicy::revocable(),
+      $query->extension,
     );
   }
 }

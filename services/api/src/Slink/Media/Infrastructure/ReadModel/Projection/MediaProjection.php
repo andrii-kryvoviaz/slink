@@ -8,6 +8,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use Slink\Media\Domain\Event\MediaAttributesWasUpdated;
 use Slink\Media\Domain\Event\MediaLicenseWasUpdated;
 use Slink\Media\Domain\Event\MediaMetadataWasUpdated;
+use Slink\Media\Domain\Event\MediaPosterWasUpdated;
 use Slink\Media\Domain\Event\MediaWasCreated;
 use Slink\Media\Domain\Event\MediaWasDeleted;
 use Slink\Media\Domain\Repository\MediaRepositoryInterface;
@@ -63,6 +64,13 @@ final class MediaProjection extends AbstractProjection {
     $media = $this->repository->loaded($event->id->toString());
 
     $media->updateMetadata($event->metadata);
+  }
+
+  /**
+   * @throws NotFoundException
+   */
+  public function handleMediaPosterWasUpdated(MediaPosterWasUpdated $event): void {
+    $this->repository->updatePoster($event->id, $event->poster);
   }
 
   public function handleMediaWasDeleted(MediaWasDeleted $event): void {

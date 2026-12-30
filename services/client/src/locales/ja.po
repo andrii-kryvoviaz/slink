@@ -987,13 +987,8 @@ msgstr "{0}に拡大縮小"
 msgid "Image"
 msgstr "画像"
 
-#: src/routes/admin/settings/image/+page.svelte
-msgid "Media"
-msgstr "メディア"
-
 #: src/feature/Image/History/Actions/DeleteAction.svelte
 #: src/feature/Share/MyShares/SharesFilterBar/SharesFilterBar.svelte
-#: src/feature/Storage/StorageUsageWidget/StorageUsageDisplay.svelte
 #: src/feature/Tag/TagDataTable/columns.svelte.ts
 msgid "Images"
 msgstr "画像"
@@ -5143,3 +5138,8 @@ msgstr "ユーザーがアップロードできる動画フォーマットを選
 #: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "Allowed video formats"
 msgstr "許可する動画フォーマット"
+
+#: src/feature/Storage/StorageUsageWidget/StorageUsageDisplay.svelte
+#: src/routes/admin/settings/image/+page.svelte
+msgid "Media"
+msgstr "メディア"

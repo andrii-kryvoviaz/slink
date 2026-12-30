@@ -11,12 +11,14 @@ use Tests\Integration\Http\DrivesContracts;
 use Tests\Integration\Http\DrivesFeeds;
 use Tests\Integration\Http\HttpTestCase;
 use Tests\Integration\Http\Image\DrivesFeedDelivery;
+use Tests\Support\VideoFixtures;
 
 #[Group('feed-delivery')]
 final class CollectionItemsEventTest extends HttpTestCase {
   use DrivesContracts;
   use DrivesFeedDelivery;
   use DrivesFeeds;
+  use VideoFixtures;
 
   private string $token = '';
   private string $collection = '';
@@ -68,6 +70,15 @@ final class CollectionItemsEventTest extends HttpTestCase {
     return $this->client->getResponse()->getStatusCode();
   }
 
+  private function collectionOfOneVideo(): string {
+    $collection = $this->createCollection($this->token);
+    $this->database();
+    $this->added($this->token, $collection, $this->uploadVideo($this->token, $this->uploadedVideo('clip.mp4', 'video/mp4')));
+    self::assertSame(1, $this->queued('posters'));
+
+    return $collection;
+  }
+
   /**
    * @return list<array<string, mixed>>
    */
@@ -113,6 +124,33 @@ final class CollectionItemsEventTest extends HttpTestCase {
     $this->assertSucceeded($this->change($change));
 
     self::assertSame([], $this->delivered());
+  }
+
+  #[Test]
+  public function aCollectionOnExploreIsAnnouncedWithItsCoverOnceThePosterOfItsVideoIsReady(): void {
+    $collection = $this->collectionOfOneVideo();
+    $this->added($this->token, 'explore', $collection);
+    self::assertNull($this->delivered()[0]['resource']['collection']['coverUrl']);
+
+    $this->makePosters();
+    $events = $this->delivered();
+
+    self::assertSame(['resource_updated'], \array_column($events, 'event'));
+    self::assertSame($collection, $events[0]['resource']['id']);
+    self::assertIsString($events[0]['resource']['collection']['coverUrl']);
+  }
+
+  #[Test]
+  public function aPosterReadyInAnUnpublishedCollectionAnnouncesNothing(): void {
+    $collection = $this->collectionOfOneVideo();
+    [$video] = $this->listed($collection);
+
+    $this->makePosters();
+    $this->delivered();
+
+    self::assertNotContains('feeds/explore', \array_column($this->publisher->messages, 'topic'));
+    self::assertSame([['topic' => 'posters/' . $video, 'data' => ['id' => $video, 'poster' => 'ready'], 'private' => true]], $this->publisher->messages);
+    self::assertNotSame('', $this->coverOf($this->token, $collection));
   }
 
   #[Test]

@@ -14,6 +14,14 @@ trait VideoFixtures {
     return $bytes;
   }
 
+  private function uniqueBytes(string $fixture): string {
+    $bytes = $this->videoBytes($fixture);
+    $encoder = \strpos($bytes, 'x264 - core');
+    self::assertIsInt($encoder);
+
+    return \substr_replace($bytes, \bin2hex(\random_bytes(8)), $encoder + 12, 16);
+  }
+
   private function uploadedVideo(string $fixture, string $mimeType): UploadedFile {
     return $this->uploadedBytes($this->videoBytes($fixture), $fixture, $mimeType);
   }

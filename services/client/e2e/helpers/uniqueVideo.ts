@@ -73,7 +73,7 @@ function retime(data: Buffer): void {
   }
 }
 
-const containers = {
+export const containers = {
   '.webm': { type: 'video/webm', alter: retime },
   '.mp4': { type: 'video/mp4', alter: retag },
   '.mov': { type: 'video/quicktime', alter: retag },

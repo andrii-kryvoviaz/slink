@@ -56,13 +56,14 @@ final class MediaShapeTest extends HttpTestCase {
     $rows = array_column($this->listing('/api/media', $this->ownerToken)['data'], null, 'id');
 
     self::assertSame(['video', 'image'], [$rows[$video]['type'], $rows[$image]['type']]);
-    self::assertSame(['duration'], array_values(array_diff(array_keys($rows[$video]['media']), array_keys($rows[$image]['media']))));
+    self::assertSame(['duration', 'poster'], array_values(array_diff(array_keys($rows[$video]['media']), array_keys($rows[$image]['media']))));
     self::assertSame([], array_diff(array_keys($rows[$image]['media']), array_keys($rows[$video]['media'])));
     self::assertSame(
       ['mimeType' => 'video/webm', 'width' => 240, 'height' => 136],
       array_intersect_key($rows[$video]['media'], ['mimeType' => true, 'width' => true, 'height' => true]),
     );
     self::assertEqualsWithDelta(2.0, $rows[$video]['media']['duration'], 0.1);
+    self::assertSame('pending', $rows[$video]['media']['poster']);
   }
 
   #[Test]

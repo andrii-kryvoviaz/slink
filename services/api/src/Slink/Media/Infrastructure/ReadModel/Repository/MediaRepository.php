@@ -8,6 +8,7 @@ use Doctrine\ORM\QueryBuilder;
 use Doctrine\ORM\Tools\Pagination\Paginator;
 use Slink\Feed\Infrastructure\ReadModel\Repository\Present;
 use Slink\Media\Domain\Enum\License;
+use Slink\Media\Domain\Enum\Poster;
 use Slink\Media\Domain\Enum\Sort;
 use Slink\Media\Domain\Filter\MediaListFilter;
 use Slink\Media\Domain\Repository\MediaRepositoryInterface;
@@ -157,6 +158,17 @@ final class MediaRepository extends AbstractRepository implements MediaRepositor
       ->setParameter('userId', $userId->toString())
       ->getQuery()
       ->execute();
+  }
+
+  public function updatePoster(ID $id, Poster $poster): void {
+    $updated = $this->getEntityManager()->getConnection()->executeStatement(
+      "UPDATE media SET kind = json_set(kind, '$.poster', ?) WHERE uuid = ? AND json_extract(kind, '$.poster') NOT IN (?, ?)",
+      [$poster->value, $id->toString(), $poster->value, Poster::Ready->value],
+    );
+
+    if ($updated === 0) {
+      throw new NotFoundException();
+    }
   }
 
   private function loadingQuery(): QueryBuilder {

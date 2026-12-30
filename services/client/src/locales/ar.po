@@ -987,13 +987,8 @@ msgstr "تغيير الحجم إلى {0}"
 msgid "Image"
 msgstr "صورة"
 
-#: src/routes/admin/settings/image/+page.svelte
-msgid "Media"
-msgstr "الوسائط"
-
 #: src/feature/Image/History/Actions/DeleteAction.svelte
 #: src/feature/Share/MyShares/SharesFilterBar/SharesFilterBar.svelte
-#: src/feature/Storage/StorageUsageWidget/StorageUsageDisplay.svelte
 #: src/feature/Tag/TagDataTable/columns.svelte.ts
 msgid "Images"
 msgstr "صور"
@@ -5303,3 +5298,8 @@ msgstr "اختر صيغ الفيديو التي يمكن للمستخدمين ر
 #: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "Allowed video formats"
 msgstr "صيغ الفيديو المسموح بها"
+
+#: src/feature/Storage/StorageUsageWidget/StorageUsageDisplay.svelte
+#: src/routes/admin/settings/image/+page.svelte
+msgid "Media"
+msgstr "الوسائط"

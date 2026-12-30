@@ -248,6 +248,49 @@ class CommitUploadStageTest extends TestCase {
    * @throws DateTimeException
    */
   #[Test]
+  #[Group('sc-1023')]
+  public function itLeavesNoFileBehindWhenItFails(): void {
+    $stored = [];
+    $files = $this->createStub(StoreInterface::class);
+    $files->method('put')->willReturnCallback(static function (Key $key) use (&$stored): void {
+      $stored[$key->toString()] = true;
+    });
+    $files->method('delete')->willReturnCallback(static function (Key $key) use (&$stored): void {
+      unset($stored[$key->toString()]);
+    });
+    $mediaStore = $this->createStub(MediaStoreRepositoryInterface::class);
+    $mediaStore->method('store')->willThrowException(new \RuntimeException('database busy'));
+
+    try {
+      $this->stageWith($files, $mediaStore)->process($this->describedContext());
+      self::fail('The upload was accepted.');
+    } catch (\RuntimeException $failure) {
+      $this->assertSame('database busy', $failure->getMessage());
+    }
+
+    $this->assertSame([], $stored);
+  }
+
+  /**
+   * @throws Exception
+   */
+  private function stageWith(StoreInterface $files, MediaStoreRepositoryInterface $mediaStore): CommitUploadStage {
+    return new CommitUploadStage(
+      $this->createStub(DuplicateSpecificationInterface::class),
+      $this->createStub(MediaTagAssigner::class),
+      $this->storage($files),
+      $mediaStore,
+      $this->resources(),
+      $this->createStub(ItemRepositoryInterface::class),
+      $this->explore(),
+    );
+  }
+
+  /**
+   * @throws Exception
+   * @throws DateTimeException
+   */
+  #[Test]
   public function itAbortsBeforeAnySideEffectWhenDuplicateDetected(): void {
     $existing = $this->createStub(MediaView::class);
 

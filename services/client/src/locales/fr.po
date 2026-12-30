@@ -987,13 +987,8 @@ msgstr "Redimensionner à {0}"
 msgid "Image"
 msgstr "Image"
 
-#: src/routes/admin/settings/image/+page.svelte
-msgid "Media"
-msgstr "Médias"
-
 #: src/feature/Image/History/Actions/DeleteAction.svelte
 #: src/feature/Share/MyShares/SharesFilterBar/SharesFilterBar.svelte
-#: src/feature/Storage/StorageUsageWidget/StorageUsageDisplay.svelte
 #: src/feature/Tag/TagDataTable/columns.svelte.ts
 msgid "Images"
 msgstr "Images"
@@ -5185,3 +5180,8 @@ msgstr "Choisissez les formats vidéo que les utilisateurs peuvent téléverser.
 #: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "Allowed video formats"
 msgstr "Formats vidéo autorisés"
+
+#: src/feature/Storage/StorageUsageWidget/StorageUsageDisplay.svelte
+#: src/routes/admin/settings/image/+page.svelte
+msgid "Media"
+msgstr "Médias"

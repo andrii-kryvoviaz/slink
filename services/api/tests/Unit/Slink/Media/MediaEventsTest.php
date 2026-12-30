@@ -107,6 +107,7 @@ final class MediaEventsTest extends TestCase {
       'MediaAttributesWasUpdated',
       'MediaLicenseWasUpdated',
       'MediaMetadataWasUpdated',
+      'MediaPosterWasUpdated',
     ]];
     yield 'tags' => [TagProjection::class, ['MediaWasTagged', 'MediaWasUntagged', 'MediaTagsWereReassigned']];
     yield 'shares' => [ShareRevoker::class, ['MediaWasDeleted']];

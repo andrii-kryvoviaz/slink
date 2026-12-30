@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Slink\Media\Domain\ValueObject;
 
 use Doctrine\ORM\Mapping as ORM;
+use Slink\Media\Domain\Enum\Poster;
 use Slink\Shared\Domain\ValueObject\AbstractValueObject;
 
 #[ORM\Embeddable]
@@ -65,6 +66,14 @@ final readonly class MediaMetadata extends AbstractValueObject {
    */
   public function withHash(string $sha1Hash): self {
     return clone($this, ['sha1Hash' => $sha1Hash]);
+  }
+
+  public function withPoster(Poster $poster): self {
+    if (!$this->kind instanceof Video) {
+      throw new \LogicException('Only a video has a poster.');
+    }
+
+    return clone($this, ['kind' => $this->kind->withPoster($poster)]);
   }
 
   #[\Override]

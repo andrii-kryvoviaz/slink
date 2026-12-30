@@ -34,6 +34,10 @@ final readonly class Image implements Kind {
     return $file;
   }
 
+  public function files(string $file): array {
+    return [$file];
+  }
+
   public function facts(): array {
     return ['width' => $this->dimensions?->getWidth() ?? 0, 'height' => $this->dimensions?->getHeight() ?? 0];
   }

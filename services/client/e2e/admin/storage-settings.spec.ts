@@ -38,13 +38,13 @@ test(
   { tag: '@serial' },
   async ({ api, page }) => {
     const provider = page.getByText('Amazon S3', { exact: true });
-    const usage = page
-      .locator('[data-slot="sidebar"]')
-      .getByText('Images', { exact: true });
+    const sidebar = page.locator('[data-slot="sidebar"]');
+    const usage = sidebar.getByText('Media', { exact: true });
 
     try {
       await page.goto('/history');
       await expect(usage).toBeVisible();
+      await expect(sidebar.getByText('Images', { exact: true })).toHaveCount(0);
 
       const current = await api.settings.getSettings();
       const storage = current.storage ?? {};

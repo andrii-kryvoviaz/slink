@@ -7,6 +7,7 @@ namespace UI\Http\Rest\Response;
 use InvalidArgumentException;
 use RuntimeException;
 use Slink\Shared\Application\Http\Item;
+use Slink\Shared\Domain\Enum\ViewCount;
 use Slink\Shared\Domain\FileSystem\FileStream;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -58,7 +59,7 @@ final class MediaStreamResponse extends StreamedResponse {
       return $response;
     }
 
-    $response->view = $range->countsAsView();
+    $response->view = $item->views === ViewCount::Counted && $range->countsAsView();
     $path = self::sendfile($stream, $request);
 
     if ($path !== null) {

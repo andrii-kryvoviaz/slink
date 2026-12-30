@@ -29,10 +29,11 @@ final readonly class GetPublicContentController {
 
   public function __invoke(
     string $id,
+    string $ext,
     Request $request,
     #[CurrentUser] ?JwtUser $user = null,
   ): MediaStreamResponse {
-    $item = $this->ask(new GetPublicContentQuery($id, Rendition::Preview));
+    $item = $this->ask(new GetPublicContentQuery($id, Rendition::Preview, $ext));
 
     $response = MediaStreamResponse::fromItem($item, $request);
 

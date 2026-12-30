@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Slink\Video\Infrastructure\Ffmpeg;
 
+use Slink\Media\Domain\Enum\Poster;
 use Slink\Media\Domain\Format\Format;
 use Slink\Media\Domain\Format\VideoFormat;
 use Slink\Media\Domain\Service\MediaAnalyzerInterface;
@@ -28,6 +29,7 @@ final readonly class VideoAnalyzer implements MediaAnalyzerInterface {
       return new Video(
         $this->ffprobe->dimensions($file),
         \round($this->ffprobe->duration($file), 3),
+        Poster::Pending,
       );
     } catch (RuntimeException|\InvalidArgumentException|\JsonException) {
       throw new UnreadableVideoException();

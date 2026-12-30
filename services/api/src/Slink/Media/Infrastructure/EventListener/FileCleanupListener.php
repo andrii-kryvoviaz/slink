@@ -24,6 +24,8 @@ final readonly class FileCleanupListener {
       return;
     }
 
-    $this->messageBus->dispatch(new FileOrphaned($media->getFileName()));
+    foreach ($media->files() as $key) {
+      $this->messageBus->dispatch(new FileOrphaned($key->toString()));
+    }
   }
 }

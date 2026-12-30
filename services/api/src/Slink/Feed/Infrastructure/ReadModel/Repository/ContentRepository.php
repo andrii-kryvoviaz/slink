@@ -11,8 +11,8 @@ use Slink\Feed\Domain\Enum\FeedType;
 use Slink\Feed\Domain\Item;
 use Slink\Feed\Domain\Repository\ContentRepositoryInterface;
 use Slink\Feed\Domain\ValueObject\Audience;
+use Slink\Media\Domain\Enum\Poster;
 use Slink\Media\Infrastructure\ReadModel\View\MediaView;
-use Slink\Resource\Domain\Enum\ResourceType;
 use Slink\Shared\Infrastructure\Persistence\ReadModel\AbstractRepository;
 
 final class ContentRepository extends AbstractRepository implements ContentRepositoryInterface {
@@ -66,6 +66,10 @@ final class ContentRepository extends AbstractRepository implements ContentRepos
     return array_values(array_map(static fn (mixed $id): string => (string) $id, $collectionIds));
   }
 
+  public function getCollectionIdsHolding(string $mediaId): array {
+    return array_values($this->getCollectionIdsByMediaIds([$mediaId])[$mediaId] ?? []);
+  }
+
   public function getCollectionsByMediaIds(array $mediaIds): array {
     $collectionIdsByMedia = $this->getCollectionIdsByMediaIds($mediaIds);
 
@@ -99,7 +103,7 @@ final class ContentRepository extends AbstractRepository implements ContentRepos
     return $map;
   }
 
-  public function getFirstImageIdsByCollectionIds(array $collectionIds, int $limit = 5): array {
+  public function getFirstMediaIdsByCollectionIds(array $collectionIds, int $limit = 5): array {
     if (empty($collectionIds)) {
       return [];
     }
@@ -110,10 +114,11 @@ final class ContentRepository extends AbstractRepository implements ContentRepos
             ROW_NUMBER() OVER (PARTITION BY i.root_id ORDER BY i.position, i.uuid) AS place
           FROM item i CROSS JOIN resource r ON r.uuid = i.resource_id AND r.user_id = i.added_by
             CROSS JOIN "user" u ON u.uuid = r.user_id AND %s
-          WHERE i.root_id IN (?) AND r.type = ?
+            CROSS JOIN media m ON m.uuid = r.uuid AND COALESCE(json_extract(m.kind, \'$.poster\'), ?) = ?
+          WHERE i.root_id IN (?)
         ) WHERE place <= ? ORDER BY collection, place', $this->present('u')),
-      [$collectionIds, ResourceType::Image->value, $limit],
-      [ArrayParameterType::STRING, ParameterType::STRING, ParameterType::INTEGER],
+      [Poster::Ready->value, Poster::Ready->value, $collectionIds, $limit],
+      [ParameterType::STRING, ParameterType::STRING, ArrayParameterType::STRING, ParameterType::INTEGER],
     );
 
     $grouped = [];

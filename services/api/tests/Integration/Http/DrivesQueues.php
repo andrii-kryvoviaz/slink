@@ -21,6 +21,18 @@ trait DrivesQueues {
     $this->work($queue, $count);
   }
 
+  protected function makePosters(): void {
+    $entityManager = static::getContainer()->get(EntityManagerInterface::class);
+    self::assertInstanceOf(EntityManagerInterface::class, $entityManager);
+    $entityManager->clear();
+    $count = $this->queued('posters');
+
+    if ($count > 0) {
+      $this->work('posters', $count);
+      $entityManager->clear();
+    }
+  }
+
   protected function work(string $queue, int $limit): void {
     $this->console([
       'command' => 'messenger:consume',

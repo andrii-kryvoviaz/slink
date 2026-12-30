@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Slink\Media\Application\Service;
 
+use Slink\Media\Domain\Format\Alias;
 use Slink\Media\Domain\Format\Format;
+use Slink\Media\Domain\Format\ImageFormat;
 use Slink\Media\Domain\Service\MediaContentTransformerInterface;
 use Slink\Media\Infrastructure\ReadModel\View\MediaView;
 use Slink\Resource\Domain\Enum\ResourceType;
@@ -50,14 +52,14 @@ readonly class MediaContentLoader {
   /**
    * @throws NotFoundException
    */
-  public function load(MediaView $media, Variant $variant, CachePolicy $cachePolicy): Item {
-    $content = $this->transformer($media->type())?->transform($media, $variant);
+  public function load(MediaView $media, Variant $variant, CachePolicy $cachePolicy, ?string $extension = null): Item {
+    $content = $this->transformer($media->type())?->transform($media, $this->target($variant, $extension));
 
     if ($content === null) {
       return $this->original($media, $cachePolicy);
     }
 
-    return Item::fromStream(FileStream::fromString($content->content), $content->mimeType, $cachePolicy);
+    return Item::fromStream(FileStream::fromString($content->content), $content->mimeType, $cachePolicy, $content->views);
   }
 
   private function transformer(ResourceType $type): ?MediaContentTransformerInterface {
@@ -66,6 +68,14 @@ readonly class MediaContentLoader {
     }
 
     return $this->transformers->get($type->value);
+  }
+
+  private function target(Variant $rendition, ?string $extension): Variant {
+    if ($extension === null || Alias::find(ImageFormat::class, $extension) === null) {
+      return $rendition;
+    }
+
+    return $rendition->withExtension($extension);
   }
 
   /**

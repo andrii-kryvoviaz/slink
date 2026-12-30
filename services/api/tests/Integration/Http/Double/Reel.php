@@ -21,6 +21,14 @@ final readonly class Reel implements Kind {
   }
 
   /**
+   * @return list<string>
+   */
+  #[\Override]
+  public function files(string $file): array {
+    return [$file];
+  }
+
+  /**
    * @return array{duration: float}
    */
   #[\Override]

@@ -6,6 +6,7 @@ namespace Slink\Media\Infrastructure\Persistence\Types;
 
 use Doctrine\DBAL\Platforms\AbstractPlatform;
 use Doctrine\DBAL\Types\JsonType;
+use Slink\Media\Domain\Enum\Poster;
 use Slink\Media\Domain\ValueObject\Dimensions;
 use Slink\Media\Domain\ValueObject\Image;
 use Slink\Media\Domain\ValueObject\Kind;
@@ -48,7 +49,7 @@ final class KindType extends JsonType {
     return new Image(new Dimensions($width, $height));
   }
 
-  private function video(int $width, int $height, float $duration): Video {
-    return new Video(new Dimensions($width, $height), $duration);
+  private function video(int $width, int $height, float $duration, string $poster): Video {
+    return new Video(new Dimensions($width, $height), $duration, Poster::from($poster));
   }
 }

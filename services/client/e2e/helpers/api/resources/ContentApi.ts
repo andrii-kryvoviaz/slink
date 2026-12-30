@@ -1,5 +1,11 @@
 import type { HttpClient } from '@e2e/helpers/api/HttpClient';
+import { type Sample, sample } from '@e2e/helpers/sample';
 import { createUniquePng } from '@e2e/helpers/uniqueImage';
+import { containers, createUniqueVideo } from '@e2e/helpers/uniqueVideo';
+import { expect } from '@playwright/test';
+import path from 'path';
+
+const timing = { poster: 30_000 } as const;
 
 export interface ImageDetail {
   id: string;
@@ -10,10 +16,12 @@ export interface ImageDetail {
 export interface MediaSummary {
   id: string;
   type: string;
+  views: number;
   media: {
     mimeType: string;
     width: number;
     height: number;
+    size: number;
     duration?: number;
   };
 }
@@ -221,6 +229,51 @@ export class ContentApi {
 
     const data = await this.http.postForm('/api/media', form);
     return data.id ?? data.data?.id ?? data;
+  }
+
+  async uploadVideo(
+    fixture: Sample,
+    options: { isPublic?: boolean; pending?: boolean } = {},
+  ): Promise<string> {
+    const { buffer, name, type } = createUniqueVideo(fixture);
+
+    const id = await this.uploadImage({
+      isPublic: options.isPublic,
+      file: new Blob([Uint8Array.from(buffer)], { type }),
+      fileName: name,
+    });
+
+    if (!options.pending) {
+      await this.awaitPoster(id);
+    }
+
+    return id;
+  }
+
+  uploadSample(
+    name: Sample,
+    options: { isPublic?: boolean; fileName?: string } = {},
+  ): Promise<string> {
+    const { isPublic, fileName = name } = options;
+    const { type } = containers[path.extname(name) as keyof typeof containers];
+
+    return this.uploadImage({
+      isPublic,
+      file: new Blob([Uint8Array.from(sample(name))], { type }),
+      fileName,
+    });
+  }
+
+  async awaitPoster(videoId: string): Promise<void> {
+    await expect
+      .poll(
+        async () => {
+          const { data } = await this.getImage(videoId);
+          return (data as { media: { poster?: string } }).media.poster;
+        },
+        { timeout: timing.poster },
+      )
+      .toBe('ready');
   }
 
   async createCollection(options: {

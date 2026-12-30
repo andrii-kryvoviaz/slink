@@ -135,4 +135,20 @@ final class GetPublicContentHandlerTest extends TestCase {
 
     $this->assertSame('delegated-bytes', self::bodyOf($result));
   }
+
+  #[Test]
+  #[Group('sc-1026')]
+  public function itPassesTheExtensionOfTheAddressOn(): void {
+    $media = $this->media('public-media');
+    $this->repository->method('oneById')->willReturn($media);
+
+    $loader = $this->createMock(MediaContentLoader::class);
+    $loader
+      ->expects($this->once())
+      ->method('load')
+      ->with($media, new Variant(parameters: ['width' => 1920]), CachePolicy::revocable(), 'webp')
+      ->willReturn(Item::fromStream(FileStream::fromString('bytes'), 'image/webp'));
+
+    $this->createHandler(loader: $loader)(new GetPublicContentQuery('public-media', Rendition::Preview, 'webp'));
+  }
 }

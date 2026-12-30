@@ -987,13 +987,8 @@ msgstr "Escalar a {0}"
 msgid "Image"
 msgstr "Imagen"
 
-#: src/routes/admin/settings/image/+page.svelte
-msgid "Media"
-msgstr "Multimedia"
-
 #: src/feature/Image/History/Actions/DeleteAction.svelte
 #: src/feature/Share/MyShares/SharesFilterBar/SharesFilterBar.svelte
-#: src/feature/Storage/StorageUsageWidget/StorageUsageDisplay.svelte
 #: src/feature/Tag/TagDataTable/columns.svelte.ts
 msgid "Images"
 msgstr "Imágenes"
@@ -5185,3 +5180,8 @@ msgstr "Elija qué formatos de video pueden subir los usuarios. Se requiere al m
 #: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "Allowed video formats"
 msgstr "Formatos de video permitidos"
+
+#: src/feature/Storage/StorageUsageWidget/StorageUsageDisplay.svelte
+#: src/routes/admin/settings/image/+page.svelte
+msgid "Media"
+msgstr "Multimedia"
