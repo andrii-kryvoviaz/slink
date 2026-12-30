@@ -4,15 +4,169 @@ import { provisionUser } from '@e2e/helpers/provisioning';
 import { live } from '@e2e/helpers/ssr';
 import { ImageInfoPage } from '@e2e/pages/ImageInfoPage';
 import { VideoPlayer } from '@e2e/pages/VideoPlayer';
+import type { Browser } from '@playwright/test';
 
 const clips = { webm: 'player.webm', voiced: 'voiced.mp4' } as const;
 
 const timing = { play: 15000, failure: 60000 } as const;
+const limits = { presses: 5 } as const;
 const screens = [
   { name: 'a 16:9', width: 1280, height: 720 },
   { name: 'an ultrawide', width: 1680, height: 720 },
   { name: 'a landscape phone', width: 844, height: 390 },
 ] as const;
+
+type Clip = keyof typeof clips;
+
+async function visit(browser: Browser, clip: Clip) {
+  const owner = await provisionUser(unique('visited'));
+  const id = await owner.content.uploadSample(clips[clip]);
+  const { shareUrl } = await owner.shares.publishImageShare(id);
+  const context = await browser.newContext({ storageState: undefined });
+  const page = await context.newPage();
+  const counts = { GET: 0, HEAD: 0 };
+  let failures = 0;
+  let release = Promise.resolve();
+  let online = true;
+  let busy: number | undefined;
+
+  await page.route(
+    (url) => /\.(webm|mp4)$/.test(url.pathname) && url.pathname.includes(id),
+    async (route) => {
+      const method = route.request().method() as keyof typeof counts;
+      counts[method] += 1;
+      if (!online) {
+        await route.abort('connectionfailed');
+        return;
+      }
+      if (busy) {
+        await route.fulfill({ status: busy });
+        return;
+      }
+      if (method === 'GET' && failures > 0) {
+        failures -= 1;
+        await release;
+        await route.fulfill({ status: 503 });
+        return;
+      }
+      await route.continue();
+    },
+  );
+  await page.goto(new URL(shareUrl).pathname);
+  await live(page);
+
+  return {
+    [Symbol.asyncDispose]: () => context.close(),
+    player: new VideoPlayer(page, id),
+    counts,
+    views: async () => (await owner.content.getMedia(id)).views,
+    fail: (requests: number, after = Promise.resolve()) => {
+      failures = requests;
+      release = after;
+    },
+    connect: (state: boolean) => {
+      online = state;
+    },
+    answer: (status?: number) => {
+      busy = status;
+    },
+  };
+}
+
+test.describe('Video whose first request fails', () => {
+  test('is loaded once more and plays on from the chosen position', async ({
+    browser,
+  }) => {
+    test.setTimeout(timing.failure);
+    await using visitor = await visit(browser, 'webm');
+    const { player, counts } = visitor;
+
+    visitor.connect(false);
+    await player.play.click();
+    await expect.poll(() => counts.HEAD, { timeout: timing.play }).toBe(1);
+    await expect(player.play).toBeVisible();
+    for (let press = 0; press < limits.presses; press++) {
+      await player.seek.press('ArrowRight');
+    }
+    const target = await player.value(player.seek);
+    expect(target).toBe(limits.presses);
+
+    visitor.connect(true);
+    visitor.fail(1);
+    await player.play.click();
+
+    await expect
+      .poll(() => player.current(), { timeout: timing.play })
+      .toBeGreaterThan(target + 1);
+    await expect(player.pause).toBeVisible();
+    await expect(player.download).toHaveCount(0);
+    expect(counts.HEAD).toBe(2);
+    expect(await visitor.views()).toBe(1);
+  });
+
+  test('offers the original once the second request fails too', async ({
+    browser,
+  }) => {
+    await using visitor = await visit(browser, 'webm');
+    const { player, counts } = visitor;
+
+    visitor.fail(Infinity);
+    await player.play.click();
+
+    await expect(player.download).toBeVisible();
+    await expect(player.video).toHaveCount(0);
+    expect(counts.GET).toBe(2);
+    expect(await visitor.views()).toBe(0);
+  });
+
+  for (const status of [408, 429, 503]) {
+    test(`plays on the next press after the server answered ${status}`, async ({
+      browser,
+    }) => {
+      await using visitor = await visit(browser, 'webm');
+      const { player, counts } = visitor;
+
+      visitor.answer(status);
+      await player.play.click();
+
+      await expect.poll(() => counts.HEAD).toBe(1);
+      await expect(player.play).toBeVisible();
+      await expect(player.gone).toHaveCount(0);
+      await expect(player.download).toHaveCount(0);
+
+      visitor.answer();
+      await player.play.click();
+
+      await expect
+        .poll(() => player.current(), { timeout: timing.play })
+        .toBeGreaterThan(1);
+    });
+  }
+
+  test('stays paused when it was paused before the request failed', async ({
+    browser,
+  }) => {
+    await using visitor = await visit(browser, 'webm');
+    const { player, counts } = visitor;
+    const { promise, resolve } = Promise.withResolvers<void>();
+
+    visitor.fail(1, promise);
+    await player.play.click();
+    await expect.poll(() => counts.GET).toBe(1);
+    await player.pause.click();
+    resolve();
+    await expect(player.video).not.toHaveJSProperty('error', null);
+    await expect(player.play).toBeVisible();
+
+    await player.play.click();
+
+    await expect
+      .poll(() => player.current(), { timeout: timing.play })
+      .toBeGreaterThan(1);
+    await expect(player.download).toHaveCount(0);
+    expect(counts.HEAD).toBe(0);
+  });
+});
 
 test.describe('Video playback on the media page', { tag: '@sc-1693' }, () => {
   test('keeps every control on the screen in fullscreen', async ({
@@ -188,6 +342,52 @@ test.describe('Video playback on the media page', { tag: '@sc-1693' }, () => {
     await expect(player.video).toHaveCount(0);
     await expect(player.play.or(player.pause)).toHaveCount(0);
     await expect(player.seek).toHaveCount(0);
+    expect(errors).toEqual([]);
+  });
+
+  test('has no fullscreen button in a frame that may not enter fullscreen', async ({
+    signIn,
+  }) => {
+    const account = unique('framed');
+    const owner = await provisionUser(account);
+    const id = await owner.content.uploadSample(clips.webm);
+    const share = await owner.shares.publishImageShare(id);
+    const page = await signIn(account);
+    const errors: Error[] = [];
+    page.on('pageerror', (error) => errors.push(error));
+
+    await page.goto(new URL(share.shareUrl).pathname);
+    await page.evaluate(() => {
+      const frame = document.createElement('iframe');
+      frame.allow = "fullscreen 'none'";
+      frame.src = location.href;
+      frame.width = '800';
+      frame.height = '600';
+      document.body.replaceChildren(frame);
+    });
+    const frame = page.frameLocator('iframe');
+    const button = (name: string) =>
+      frame.getByRole('button', { name, exact: true });
+
+    await expect(frame.locator('html')).toHaveAttribute('data-ready', '', {
+      timeout: timing.play,
+    });
+    await button('Play').click();
+    await expect
+      .poll(
+        () =>
+          frame
+            .locator('video')
+            .evaluate((video: HTMLVideoElement) => video.currentTime),
+        { timeout: timing.play },
+      )
+      .toBeGreaterThan(0);
+
+    expect(
+      await frame.locator('video').evaluate(() => document.fullscreenEnabled),
+    ).toBe(false);
+    await expect(button('Mute')).toBeVisible();
+    await expect(button('Enter fullscreen')).toHaveCount(0);
     expect(errors).toEqual([]);
   });
 

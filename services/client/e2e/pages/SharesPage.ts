@@ -46,6 +46,14 @@ export class SharesPage extends BasePage {
     });
   }
 
+  thumbnail(row: Locator) {
+    return row.locator('a[aria-hidden="true"] img');
+  }
+
+  thumbnailIcon(row: Locator) {
+    return row.locator('a[aria-hidden="true"] svg');
+  }
+
   copyLinkButton(row: Locator) {
     return row.getByRole('button', { name: /Copy link/ });
   }

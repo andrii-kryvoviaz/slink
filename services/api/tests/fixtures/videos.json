@@ -32,6 +32,7 @@
   "player.mkv": "ffmpeg -v error -f lavfi -i testsrc2=s=160x120:r=5:d=4 -c:v libvpx-vp9 -bitexact player.mkv",
   "hevc.mp4": "ffmpeg -v error -f lavfi -i testsrc2=s=64x64:r=5:d=2 -c:v libx265 -pix_fmt yuv420p -tag:v hvc1 -movflags faststart -bitexact hevc.mp4",
   "voiced.mp4": "ffmpeg -v error -f lavfi -i testsrc2=s=64x64:r=5:d=2 -f lavfi -i sine=d=2 -c:v libx265 -pix_fmt yuv420p -tag:v hvc1 -c:a libopus -b:a 16k -bitexact voiced.mp4",
+  "shared.webm": "ffmpeg -v error -f lavfi -i testsrc=s=160x120:r=10:d=4.6 -c:v libvpx -bitexact shared.webm",
   "opening.mp4": "ffmpeg -v error -f lavfi -i color=blue:s=322x182:r=10:d=20 -vf \"drawbox=c=black:t=fill:enable='lt(n,20)',drawbox=c=white:t=fill:enable='eq(n,20)'\" -pix_fmt yuv420p -bitexact opening.mp4",
   "still.mp4": "ffmpeg -v error -f lavfi -i color=blue:s=322x182:r=10:d=0.1 -pix_fmt yuv420p -bitexact still.mp4",
   "soundtrack.mp4": "ffmpeg -v error -f lavfi -i color=blue:s=322x182:r=10:d=0.5 -f lavfi -i sine=r=8000:d=6 -pix_fmt yuv420p -bitexact soundtrack.mp4",

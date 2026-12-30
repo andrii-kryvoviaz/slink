@@ -39,6 +39,7 @@
 
 <SplitCopyControl
   bind:open={actions.overlays.copyFormats}
+  type={actions.type}
   showCaret={active}
   caretDisabled={copyDisabled}
   onCopy={actions.handleCopy}

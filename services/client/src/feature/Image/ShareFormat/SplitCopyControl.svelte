@@ -4,6 +4,8 @@
 
   import { page } from '$app/state';
 
+  import type { MediaItem } from '@slink/api/Response';
+
   import type { ShareFormat } from '@slink/lib/settings';
 
   import ShareFormatMenu from './ShareFormatMenu.svelte';
@@ -11,6 +13,7 @@
 
   interface Props {
     onCopy: (format: ShareFormat) => void | Promise<void>;
+    type: MediaItem['type'];
     tone?: ShareFormatMenuTone;
     open?: boolean;
     showCaret?: boolean;
@@ -23,6 +26,7 @@
 
   let {
     onCopy,
+    type,
     tone = 'default',
     open = $bindable(false),
     showCaret = true,
@@ -47,7 +51,12 @@
         {@render caret({ props })}
       {/snippet}
     </DropdownMenu.Trigger>
-    <ShareFormatMenu {tone} selected={selectedFormat} onSelect={select} />
+    <ShareFormatMenu
+      {tone}
+      {type}
+      selected={selectedFormat}
+      onSelect={select}
+    />
   </DropdownMenu.Root>
 {:else}
   {@render main({ selectedFormat, select })}

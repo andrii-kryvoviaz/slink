@@ -40,6 +40,26 @@ final class PosterFlagTest extends HttpTestCase {
   }
 
   #[Test]
+  public function aShareTellsWhetherTheVideoHasItsPoster(): void {
+    foreach (['ready', 'pending', 'image'] as $name) {
+      $this->connection();
+      $this->publishShare($this->ownerToken, $this->createImageShare($this->ownerToken, $this->ids[$name]));
+    }
+
+    $this->connection();
+    $this->publishShare($this->ownerToken, $this->createCollectionShare($this->ownerToken, $this->ids['collection']));
+    $this->connection();
+    $blocks = \array_column(\array_column($this->rows('/api/shares', $this->ownerToken), 'shareable'), null, 'id');
+
+    $media = ['id', 'name', 'previewUrl', 'format', 'width', 'height'];
+    $this->assertFlags($blocks, $media, ['id', 'name', 'previewUrl']);
+
+    foreach (['ready', 'pending'] as $name) {
+      self::assertSame(\sprintf('/media/%s.webp', $this->ids[$name]), $blocks[$this->ids[$name]]['previewUrl'], $name);
+    }
+  }
+
+  #[Test]
   public function aNotificationTellsWhetherTheVideoHasItsPoster(): void {
     $media = \array_diff_key($this->ids, ['collection' => true]);
     $this->added($this->ownerToken, 'explore', ...\array_values($media));

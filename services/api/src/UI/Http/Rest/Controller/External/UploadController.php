@@ -47,6 +47,7 @@ final class UploadController {
       $mediaId,
       $result->getFileName(),
       $user->getIdentifier(),
+      $result->getPreviewName(),
     );
     
     $response = $this->ask($query);

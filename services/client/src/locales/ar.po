@@ -5333,6 +5333,10 @@ msgstr "الخروج من ملء الشاشة"
 msgid "Enter fullscreen"
 msgstr "ملء الشاشة"
 
+#: src/feature/Share/MyShares/SharesFilterBar/SharesFilterBar.svelte
+msgid "Videos"
+msgstr "مقاطع الفيديو"
+
 #: src/feature/Video/Player/Screen.svelte
 #: src/ui/components/picture/picture-image.svelte
 msgid "Preview pending"

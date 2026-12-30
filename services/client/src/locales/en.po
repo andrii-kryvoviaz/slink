@@ -5205,6 +5205,10 @@ msgstr "Exit fullscreen"
 msgid "Enter fullscreen"
 msgstr "Enter fullscreen"
 
+#: src/feature/Share/MyShares/SharesFilterBar/SharesFilterBar.svelte
+msgid "Videos"
+msgstr "Videos"
+
 #: src/feature/Video/Player/Screen.svelte
 #: src/ui/components/picture/picture-image.svelte
 msgid "Preview pending"

@@ -47,7 +47,7 @@ final readonly class UploadMediaHandler implements CommandHandlerInterface {
         format: $format,
       ));
 
-      return new UploadMediaResult($context->key()->toString());
+      return new UploadMediaResult($context->key()->toString(), $context->preview());
     });
   }
 }

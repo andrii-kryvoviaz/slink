@@ -45,7 +45,7 @@
   };
 
   const formatCopy = use(Copy<ShareFormat>, {
-    write: (format) => copyImageWithFormat(image, format, resolve),
+    write: (format) => copyImageWithFormat(image, format, shares, resolve),
   });
 
   const isDisabled = $derived(formatCopy.copying || formatCopy.copied);
@@ -56,6 +56,7 @@
 <Toolbar.Group>
   <SplitCopyControl
     tone="dark"
+    type={image.type}
     caretDisabled={formatCopy.copying}
     onCopy={formatCopy.copy}
   >

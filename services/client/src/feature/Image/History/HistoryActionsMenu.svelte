@@ -3,7 +3,8 @@
   import {
     ImageActions,
     ImageDeletePopover,
-    shareFormats,
+    effectiveFormat,
+    offeredFormats,
   } from '@slink/feature/Image';
   import { TagPicker } from '@slink/feature/Tag';
   import {
@@ -26,6 +27,11 @@
   let { image }: Props = $props();
 
   let anchor = $state<HTMLElement>();
+
+  const formats = $derived(offeredFormats(image.type));
+  const marked = $derived(
+    effectiveFormat(page.data.settings.share.format, image.type),
+  );
 </script>
 
 <ImageActions {image}>
@@ -66,7 +72,7 @@
             {#snippet label()}
               <span>Copy link</span>
             {/snippet}
-            {#each shareFormats as format (format.id)}
+            {#each formats as format (format.id)}
               <DropdownSimpleItem
                 on={{
                   click: () => {
@@ -80,7 +86,7 @@
                 {/snippet}
                 <span class="flex items-center justify-between gap-2">
                   <span>{format.label}</span>
-                  {#if page.data.settings.share.format === format.id}
+                  {#if marked === format.id}
                     <Icon icon="lucide:check" class="h-4 w-4 shrink-0" />
                   {/if}
                 </span>

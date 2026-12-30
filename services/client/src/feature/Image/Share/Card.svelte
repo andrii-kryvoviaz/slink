@@ -77,7 +77,7 @@
     <ShareLinkCopy
       value={state.directLink}
       shareUrl={state.shareUrl}
-      imageAlt={image.id}
+      item={image}
       isLoading={state.isLoading}
       onBeforeCopy={state.ensurePublished}
     />

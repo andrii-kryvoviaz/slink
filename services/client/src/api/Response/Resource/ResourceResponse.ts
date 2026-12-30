@@ -76,6 +76,12 @@ export const unavailable = z.strictObject({ id, type: z.string() });
 export const mediaTypes = media.options.flatMap((option) => [
   ...option.shape.type.values,
 ]);
+export const resourceTypes = resource.options.flatMap((option) => [
+  ...option.shape.type.values,
+]);
+
+export type ResourceType = (typeof resourceTypes)[number];
+
 export type ResourceItem = z.infer<typeof resource>;
 export type MediaItem = z.infer<typeof media>;
 export type ImageItem = z.infer<typeof image>;

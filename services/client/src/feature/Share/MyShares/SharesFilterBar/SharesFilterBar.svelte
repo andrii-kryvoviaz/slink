@@ -44,15 +44,19 @@
     { value: 'noPassword', label: 'No password', icon: 'heroicons:lock-open' },
   ];
 
-  const typeOptions: {
-    value: NonNullable<ShareListQuery['type']>;
-    label: string;
-    icon?: string;
-  }[] = [
-    { value: 'all', label: 'All types', icon: 'heroicons:rectangle-stack' },
-    { value: 'image', label: 'Images', icon: 'heroicons:photo' },
-    { value: 'collection', label: 'Collections', icon: 'heroicons:folder' },
-  ];
+  const types: Record<
+    NonNullable<ShareListQuery['type']>,
+    { label: string; icon: string }
+  > = {
+    all: { label: 'All types', icon: 'heroicons:rectangle-stack' },
+    image: { label: 'Images', icon: 'heroicons:photo' },
+    collection: { label: 'Collections', icon: 'heroicons:folder' },
+    video: { label: 'Videos', icon: 'heroicons:film' },
+  };
+  const typeOptions = Object.entries(types).map(([value, option]) => ({
+    value,
+    ...option,
+  }));
 </script>
 
 <div class="relative">

@@ -31,7 +31,7 @@ export class PreviewUrl {
   ): string | null {
     const { previewUrl } = share.shareable;
 
-    if (share.type !== 'image' || !previewUrl) {
+    if (share.type === 'collection' || !previewUrl) {
       return previewUrl;
     }
 

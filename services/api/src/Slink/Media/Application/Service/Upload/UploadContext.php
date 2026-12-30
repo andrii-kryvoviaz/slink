@@ -168,6 +168,10 @@ final class UploadContext {
     return $this->key ?? throw new \LogicException('key not resolved');
   }
 
+  public function preview(): string {
+    return $this->metadata()->getKind()->preview($this->key()->toString());
+  }
+
   public function checksum(): ?Checksum {
     return $this->checksum;
   }

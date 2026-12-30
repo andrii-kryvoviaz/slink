@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { trait } from '@slink/feature/Resource/traits';
   import { CopyContainer } from '@slink/feature/Text';
   import { Shortcut } from '@slink/ui/components';
   import { Button } from '@slink/ui/components/button';
@@ -9,21 +10,25 @@
   import { cubicOut } from 'svelte/easing';
   import { scale } from 'svelte/transition';
 
+  import type { MediaItem } from '@slink/api/Response';
+
   import type { ShareFormat } from '@slink/lib/settings';
   import { use } from '@slink/lib/state';
   import { Copy } from '@slink/lib/state/core/copy.svelte';
+  import { Shares } from '@slink/lib/state/shares.svelte';
 
   import ShareFormatMenu from '../ShareFormat/ShareFormatMenu.svelte';
   import { copyWithFormat } from '../ShareFormat/copyWithFormat';
   import {
     type ShareFormatDescriptor,
-    getShareFormat,
+    effectiveFormat,
+    shareFormats,
   } from '../ShareFormat/shareFormats.language';
 
   interface Props {
     value: string;
     shareUrl?: string;
-    imageAlt?: string;
+    item: MediaItem;
     isLoading?: boolean;
     onBeforeCopy?: () => Promise<string | void>;
   }
@@ -31,7 +36,7 @@
   let {
     value,
     shareUrl,
-    imageAlt = 'Image',
+    item,
     isLoading = false,
     onBeforeCopy,
   }: Props = $props();
@@ -45,7 +50,7 @@
   };
 
   const getSelectedFormat = (): ShareFormatDescriptor =>
-    getShareFormat(selectedFormat);
+    shareFormats[effectiveFormat(selectedFormat, item.type)];
 
   const resolveUrl = async (): Promise<string> => {
     if (!onBeforeCopy) {
@@ -61,13 +66,14 @@
     throw new Error('Share link is not available');
   };
 
+  const shares = use(Shares);
   const formatCopy = use(Copy<ShareFormat>, {
     write: (format) =>
-      copyWithFormat(
-        format,
-        { content: () => value, share: resolveUrl },
-        imageAlt,
-      ),
+      copyWithFormat(item, format, shares, {
+        alt: trait(item).alt(item),
+        content: () => value,
+        share: resolveUrl,
+      }),
   });
 </script>
 
@@ -124,7 +130,11 @@
         {/snippet}
       </DropdownMenu.Trigger>
 
-      <ShareFormatMenu selected={selectedFormat} onSelect={setSelectedFormat} />
+      <ShareFormatMenu
+        type={item.type}
+        selected={selectedFormat}
+        onSelect={setSelectedFormat}
+      />
     </DropdownMenu.Root>
   </div>
 {/snippet}

@@ -74,7 +74,7 @@ final class Share implements CursorAwareInterface {
     get => $this->view->getCreatedAt();
   }
 
-  /** @var array{id: string, name: string, previewUrl: ?string, format?: string, width?: ?int, height?: ?int} */
+  /** @var array{id: string, name: string, previewUrl: ?string, format?: string, width?: ?int, height?: ?int, poster?: string} */
   #[Groups(['public'])]
   public array $shareable {
     get {
@@ -90,12 +90,18 @@ final class Share implements CursorAwareInterface {
         return $shareable;
       }
 
-      return [
+      $shareable = [
         ...$shareable,
         'format' => $this->card->format,
         'width' => $this->card->width,
         'height' => $this->card->height,
       ];
+
+      if ($this->card->poster === null) {
+        return $shareable;
+      }
+
+      return [...$shareable, 'poster' => $this->card->poster];
     }
   }
 

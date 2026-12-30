@@ -5269,6 +5269,10 @@ msgstr "Zamknij pełny ekran"
 msgid "Enter fullscreen"
 msgstr "Pełny ekran"
 
+#: src/feature/Share/MyShares/SharesFilterBar/SharesFilterBar.svelte
+msgid "Videos"
+msgstr "Wideo"
+
 #: src/feature/Video/Player/Screen.svelte
 #: src/ui/components/picture/picture-image.svelte
 msgid "Preview pending"

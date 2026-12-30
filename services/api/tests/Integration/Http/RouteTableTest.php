@@ -15,7 +15,7 @@ use Symfony\Component\Routing\RouterInterface;
 #[Group('sc-1226')]
 #[Group('sc-1722')]
 final class RouteTableTest extends HttpTestCase {
-  private const array Outside = ['/c/{}', '/i/{}'];
+  private const array Outside = ['/c/{}', '/i/{}', '/v/{}'];
 
   private const array Routes = [
     '/api/admin/media/{}' => ['DELETE', 'PATCH'],
@@ -104,6 +104,7 @@ final class RouteTableTest extends HttpTestCase {
     '/api/{type}/{}/tags/{}' => ['DELETE', 'POST'],
     '/c/{}' => ['GET'],
     '/i/{}' => ['GET'],
+    '/v/{}' => ['GET'],
   ];
 
   #[Test]

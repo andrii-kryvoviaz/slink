@@ -168,6 +168,15 @@ export class HistoryPage extends BasePage {
   }
 
   async copyImageContent(id: string) {
+    await this.copyAs(id, 'Image Content');
+  }
+
+  async copyAs(id: string, format: string) {
+    const item = await this.openCopyMenu(id, format);
+    await item.click();
+  }
+
+  async openCopyMenu(id: string, format: string) {
     const card = this.cardFor(id);
     await card.waitFor({ state: 'visible' });
 
@@ -175,7 +184,7 @@ export class HistoryPage extends BasePage {
       .locator('button[aria-label="Copy link options"]:visible')
       .first();
     const formatItem = this.page
-      .getByRole('menuitem', { name: 'Image Content' })
+      .getByRole('menuitem', { name: format })
       .filter({ visible: true })
       .first();
 
@@ -185,7 +194,24 @@ export class HistoryPage extends BasePage {
       await expect(formatItem).toBeVisible({ timeout: 1000 });
     }).toPass({ timeout: 15000 });
 
-    await formatItem.click();
+    return formatItem;
+  }
+
+  async openOverflowCopy(id: string, format: string) {
+    const card = this.cardFor(id);
+    await card.waitFor({ state: 'visible' });
+
+    const overflow = card
+      .locator('button[aria-label="Image actions"]:visible')
+      .first();
+    const copy = this.page.getByRole('menuitem', { name: 'Copy link' });
+    const formatItem = this.page.getByRole('menuitem', { name: format });
+
+    await expect(async () => {
+      await overflow.click({ timeout: 1000 });
+      await copy.click({ timeout: 1000 });
+      await expect(formatItem).toBeVisible({ timeout: 1000 });
+    }).toPass({ timeout: 15000 });
   }
 
   tableCopyLinkButton(id: string) {

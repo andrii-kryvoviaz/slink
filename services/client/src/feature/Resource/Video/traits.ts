@@ -7,10 +7,17 @@ import type { VideoItem } from '@slink/api/Response';
 import { formatDuration } from '@slink/utils/time/duration';
 
 import type { MediaTrait } from '../types';
+import { copies } from './copies';
 
-export const video: MediaTrait<VideoItem> = {
+type Measured = {
+  media: Pick<VideoItem['media'], 'width' | 'height' | 'duration' | 'size'>;
+};
+
+export const video = {
   icon: 'ph:video-duotone',
-  details: ({ media }) => [
+  copies,
+  alt: ({ media }) => media.fileName,
+  details: ({ media }: Measured) => [
     `${media.width}×${media.height}`,
     formatDuration(media.duration),
     bytesToSize(media.size),
@@ -21,4 +28,4 @@ export const video: MediaTrait<VideoItem> = {
     if (!stages[state].shown) return null;
     return src;
   },
-};
+} satisfies MediaTrait<VideoItem>;

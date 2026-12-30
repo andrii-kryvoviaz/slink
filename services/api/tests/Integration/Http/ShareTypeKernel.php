@@ -15,6 +15,6 @@ final class ShareTypeKernel extends HttpTestKernel {
     parent::build($container);
 
     $container->register(VideoShareAdapter::class)
-      ->addTag(ShareableMetaProviderInterface::class, [ShareableMetaProviderInterface::class => ResourceType::Video->value]);
+      ->addTag(ShareableMetaProviderInterface::class, [ShareableMetaProviderInterface::class => ResourceType::Video->value, 'priority' => -1]);
   }
 }

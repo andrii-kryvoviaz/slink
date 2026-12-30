@@ -8,7 +8,7 @@ export interface Moment {
 export interface ShareInfo {
   shareId: string;
   shareUrl: string;
-  type: 'image' | 'collection';
+  type: 'image' | 'video' | 'collection';
   created: boolean;
   expiresAt: Moment | null;
   requiresPassword: boolean;
@@ -44,7 +44,10 @@ export class SharesApi {
     await this.http.request('PUT', `/api/share/${shareId}/unpublish`);
   }
 
-  async setSharePassword(shareId: string, password: string): Promise<void> {
+  async setSharePassword(
+    shareId: string,
+    password: string | null,
+  ): Promise<void> {
     await this.http.request('PUT', `/api/share/${shareId}/password`, {
       password,
     });
@@ -69,7 +72,7 @@ export class SharesApi {
   }
 
   getShortCode(share: ShareInfo): string | null {
-    const match = share.shareUrl.match(/\/(?:i|c)\/([^/?#]+)/);
+    const match = share.shareUrl.match(/\/(?:i|c|v)\/([^/?#]+)/);
     return match ? match[1] : null;
   }
 
@@ -81,7 +84,7 @@ export class SharesApi {
     return {
       shareId: String(data.shareId),
       shareUrl: String(data.shareUrl),
-      type: data.type as 'image' | 'collection',
+      type: data.type as ShareInfo['type'],
       created: Boolean(data.created),
       expiresAt: (data.expiresAt as Moment | null) ?? null,
       requiresPassword: Boolean(data.requiresPassword),

@@ -33,6 +33,7 @@ export class ImageActionsState {
       copyImageWithFormat(
         this._config.getImage(),
         format,
+        this.shares,
         this._resolveShareUrl,
       ),
   });
@@ -63,6 +64,10 @@ export class ImageActionsState {
 
   get removing(): boolean {
     return this.item.remove.pending;
+  }
+
+  get type(): MediaItem['type'] {
+    return this._config.getImage().type;
   }
 
   get shareIsLoading(): boolean {

@@ -5173,6 +5173,10 @@ msgstr "退出全屏"
 msgid "Enter fullscreen"
 msgstr "进入全屏"
 
+#: src/feature/Share/MyShares/SharesFilterBar/SharesFilterBar.svelte
+msgid "Videos"
+msgstr "视频"
+
 #: src/feature/Video/Player/Screen.svelte
 #: src/ui/components/picture/picture-image.svelte
 msgid "Preview pending"

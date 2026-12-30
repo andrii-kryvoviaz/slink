@@ -5215,6 +5215,10 @@ msgstr "Esci da schermo intero"
 msgid "Enter fullscreen"
 msgstr "Passa a schermo intero"
 
+#: src/feature/Share/MyShares/SharesFilterBar/SharesFilterBar.svelte
+msgid "Videos"
+msgstr "Video"
+
 #: src/feature/Video/Player/Screen.svelte
 #: src/ui/components/picture/picture-image.svelte
 msgid "Preview pending"

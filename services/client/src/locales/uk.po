@@ -5247,6 +5247,10 @@ msgstr "Вийти з повноекранного режиму"
 msgid "Enter fullscreen"
 msgstr "На весь екран"
 
+#: src/feature/Share/MyShares/SharesFilterBar/SharesFilterBar.svelte
+msgid "Videos"
+msgstr "Відео"
+
 #: src/feature/Video/Player/Screen.svelte
 #: src/ui/components/picture/picture-image.svelte
 msgid "Preview pending"

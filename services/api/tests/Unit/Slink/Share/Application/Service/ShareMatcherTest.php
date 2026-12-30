@@ -17,6 +17,7 @@ use Slink\Share\Domain\AccessRule\PublishedRule;
 use Slink\Share\Domain\Exception\ShareExpiredException;
 use Slink\Share\Domain\Exception\SharePasswordRequiredException;
 use Slink\Share\Domain\Repository\ShareRepositoryInterface;
+use Slink\Share\Domain\Service\PlayableMetaProviderInterface;
 use Slink\Share\Domain\Service\ShareUnlockVerifierInterface;
 use Slink\Share\Domain\ValueObject\HashedSharePassword;
 use Slink\Share\Domain\ValueObject\Variant;
@@ -32,7 +33,8 @@ final class ShareMatcherTest extends TestCase {
   private const string OLDER = '22222222-2222-4222-8222-222222222222';
   private const array PARAMS = ['width' => 300, 'filter' => 'cool'];
   private const array VARIANT = ['width' => 300, 'filter' => 'cool'];
-
+  private const array ORIGINALS = ['mp4', 'webm'];
+  private const array PREVIEWS = ['webp', 'jpg', 'png'];
 
   private HmacUrlSignature $signature;
 
@@ -109,6 +111,55 @@ final class ShareMatcherTest extends TestCase {
     self::assertFalse($this->allows($matcher, new Variant('png')));
     self::assertFalse($this->allows($matcher, new Variant('webp', self::VARIANT)));
     self::assertFalse($this->allows($matcher, new Variant('avif')));
+  }
+
+  #[Test]
+  #[TestWith(['webp'])]
+  #[TestWith(['jpg'])]
+  public function aShareOfAnOriginalOpensItsPreviewsUnderTheSameRule(string $preview): void {
+    $plain = $this->matcher($this->share(self::NEWER, '/media/test.mp4'));
+    $signed = $this->matcher($this->share(self::NEWER, $this->variant('/media/test.mp4')));
+
+    self::assertTrue($this->allows($plain, new Variant($preview), playable: $this->playable()));
+    self::assertFalse($this->allows($plain, new Variant($preview, self::VARIANT), playable: $this->playable()));
+    self::assertTrue($this->allows($signed, new Variant($preview, self::VARIANT), playable: $this->playable()));
+    self::assertFalse($this->allows($signed, new Variant($preview), playable: $this->playable()));
+    self::assertFalse($this->allows($plain, new Variant('webm'), playable: $this->playable()));
+  }
+
+  #[Test]
+  public function aShareOfAPreviewOpensThatPreviewOnly(): void {
+    $matcher = $this->matcher($this->share(self::NEWER, '/media/test.webp'));
+
+    self::assertTrue($this->allows($matcher, new Variant('webp'), playable: $this->playable()));
+    self::assertFalse($this->allows($matcher, new Variant('jpg'), playable: $this->playable()));
+    self::assertFalse($this->allows($matcher, new Variant('mp4'), playable: $this->playable()));
+  }
+
+  #[Test]
+  public function onlyAPlainShareOfTheOriginalOpensTheResource(): void {
+    $matcher = $this->matcher(
+      $this->share(self::NEWER, '/media/test.webp'),
+      $this->share(self::OLDER, $this->variant('/media/test.mp4')),
+    );
+
+    self::assertFalse($matcher->opens(self::RESOURCE, $this->playable()));
+    self::assertTrue($this->matcher($this->share(self::NEWER, '/media/test.mp4'))->opens(self::RESOURCE, $this->playable()));
+  }
+
+  #[Test]
+  #[TestWith(['avif'])]
+  #[TestWith(['jpeg'])]
+  public function aShareOfAnyOtherTargetOpensItsOwnExtensionOnly(string $format): void {
+    $matcher = $this->matcher($this->share(self::NEWER, '/media/test.' . $format));
+
+    self::assertTrue($this->allows($matcher, new Variant($format), playable: $this->playable()));
+
+    foreach (['webp', 'jpg', 'png', 'mp4'] as $other) {
+      self::assertFalse($this->allows($matcher, new Variant($other), playable: $this->playable()), $other);
+    }
+
+    self::assertFalse($matcher->opens(self::RESOURCE, $this->playable()));
   }
 
   #[Test]
@@ -225,7 +276,12 @@ final class ShareMatcherTest extends TestCase {
     return $matcher->allows(self::RESOURCE, new Variant('jpg', self::VARIANT), $signature);
   }
 
-  private function allows(ShareMatcher $matcher, Variant $variant, string $resourceId = self::RESOURCE): bool {
+  private function allows(
+    ShareMatcher $matcher,
+    Variant $variant,
+    string $resourceId = self::RESOURCE,
+    ?PlayableMetaProviderInterface $playable = null,
+  ): bool {
     $parameters = $variant->parameters;
     $signature = null;
 
@@ -233,7 +289,15 @@ final class ShareMatcherTest extends TestCase {
       $signature = $this->signature->sign($resourceId, $parameters);
     }
 
-    return $matcher->allows($resourceId, $variant, $signature);
+    return $matcher->allows($resourceId, $variant, $signature, $playable);
+  }
+
+  private function playable(): PlayableMetaProviderInterface {
+    $playable = $this->createStub(PlayableMetaProviderInterface::class);
+    $playable->method('plays')->willReturnCallback(static fn (string $extension): bool => \in_array($extension, self::ORIGINALS, true));
+    $playable->method('previews')->willReturnCallback(static fn (string $extension): bool => \in_array($extension, self::PREVIEWS, true));
+
+    return $playable;
   }
 
   private function lockedShare(ShareMatcher $matcher): string {

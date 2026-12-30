@@ -1,11 +1,13 @@
-import { error, redirect } from '@sveltejs/kit';
+import { redirect } from '@sveltejs/kit';
 
 import { crawlerDetect } from '#lib/utils/http/CrawlerDetect.js';
 import { API_URL } from '$app/env/private';
 
-import type { ResourceItem } from '@slink/api/Response/Resource/ResourceResponse';
+import { preview } from '@slink/api/Response/Image/Preview';
 
+import { shareRoutes } from '@slink/lib/routes/share';
 import { policies } from '@slink/lib/server/access/policies';
+import * as short from '@slink/lib/server/share/short';
 
 import type { PageServerLoad } from './$types';
 
@@ -21,35 +23,6 @@ type OgMeta = {
   height: string;
 };
 
-async function resolveShortCode(
-  code: string,
-  apiUrl: string,
-  fetch: typeof globalThis.fetch,
-): Promise<string> {
-  const response = await fetch(`${apiUrl}/i/${encodeURIComponent(code)}`, {
-    redirect: 'manual',
-  });
-
-  if (response.status !== 302 && response.status !== 301) {
-    error(response.status);
-  }
-
-  const location = response.headers.get(/* @wc-ignore */ 'Location');
-  if (!location) {
-    error(502);
-  }
-
-  return location;
-}
-
-function resolveUrl(origin: string, location: string): string {
-  if (location.startsWith('/')) {
-    return `${origin}${location}`;
-  }
-
-  return location;
-}
-
 async function buildOgMeta(
   location: string,
   code: string,
@@ -59,7 +32,7 @@ async function buildOgMeta(
 ): Promise<OgMeta> {
   const match = location.match(/\/(?:image|media)\/([^.]+)\.(\w+)/);
   if (!match) {
-    redirect(302, resolveUrl(origin, location), { external: true });
+    redirect(302, short.absolute(origin, location), { external: true });
   }
 
   const [, imageId, ext] = match;
@@ -68,7 +41,7 @@ async function buildOgMeta(
     url: `${origin}/i/${code}`,
     title: code,
     description: '',
-    imageUrl: resolveUrl(origin, location),
+    imageUrl: short.absolute(origin, location),
     mimeType: `image/${ext}`,
     width: '',
     height: '',
@@ -77,15 +50,17 @@ async function buildOgMeta(
   try {
     const metaResponse = await fetch(`${apiUrl}/api/media/${imageId}`);
     if (metaResponse.ok) {
-      const data: ResourceItem = await metaResponse.json();
-      if (data.type !== 'image') return defaults;
+      const { data } = preview.safeParse(await metaResponse.json());
+      if (!data) return defaults;
+
+      const { media, description } = data;
       return {
         ...defaults,
-        title: data.media.fileName || code,
-        description: data.description || '',
-        mimeType: data.media.mimeType || defaults.mimeType,
-        width: data.media.width ? String(data.media.width) : '',
-        height: data.media.height ? String(data.media.height) : '',
+        title: media.fileName || code,
+        description: description || '',
+        mimeType: media.mimeType || defaults.mimeType,
+        width: String(media.width || ''),
+        height: String(media.height || ''),
       };
     }
   } catch {
@@ -95,14 +70,27 @@ async function buildOgMeta(
   return defaults;
 }
 
-export const load: PageServerLoad = async ({ params, fetch, request, url }) => {
+export const load: PageServerLoad = async ({
+  params,
+  fetch,
+  request,
+  url,
+  locals,
+}) => {
   const apiUrl = API_URL || 'http://localhost:8080';
-  const location = await resolveShortCode(params.code, apiUrl, fetch);
+  const location = await short.resolve('i', params.code, fetch);
+
+  const formats = locals.globalSettings?.media?.formats ?? [];
+
+  if (short.video(url.origin, location, formats)) {
+    const page = short.absolute(url.origin, shareRoutes.video(params.code));
+    redirect(302, page, { external: true });
+  }
 
   if (
     !crawlerDetect.isCrawler(request.headers.get(/* @wc-ignore */ 'User-Agent'))
   ) {
-    redirect(302, resolveUrl(url.origin, location), { external: true });
+    redirect(302, short.absolute(url.origin, location), { external: true });
   }
 
   return {
