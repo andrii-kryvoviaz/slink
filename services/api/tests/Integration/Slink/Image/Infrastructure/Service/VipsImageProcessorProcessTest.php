@@ -11,6 +11,7 @@ use Slink\Image\Domain\ValueObject\Operation\Cover;
 use Slink\Image\Domain\ValueObject\Operation\Fit;
 use Slink\Image\Infrastructure\Service\VipsImageProcessor;
 use Slink\Media\Domain\Format\ImageFormat;
+use Slink\Media\Domain\ValueObject\Dimensions;
 use Slink\Shared\Domain\FileSystem\FileSource;
 use Slink\Shared\Domain\FileSystem\FileStream;
 use Tests\Support\WiresVipsProcessor;
@@ -66,7 +67,7 @@ final class VipsImageProcessorProcessTest extends TestCase {
 
     VipsImage::black(800, 600, ['bands' => 3])->writeToFile($sourcePath);
 
-    $bytes = $this->processor->process($this->streamSource($sourcePath), [new Fit(300, 300, false)]);
+    $bytes = $this->processor->process($this->streamSource($sourcePath), [new Fit(300, 300, false)], ImageFormat::PNG);
 
     $result = $this->decode($bytes);
     $this->assertSame(300, $result->width);
@@ -79,7 +80,7 @@ final class VipsImageProcessorProcessTest extends TestCase {
 
     VipsImage::black(800, 600, ['bands' => 3])->writeToFile($sourcePath);
 
-    $bytes = $this->processor->process($this->streamSource($sourcePath), [new Fit(400, null, false)]);
+    $bytes = $this->processor->process($this->streamSource($sourcePath), [new Fit(400, null, false)], ImageFormat::PNG);
 
     $result = $this->decode($bytes);
     $this->assertSame(400, $result->width);
@@ -92,7 +93,7 @@ final class VipsImageProcessorProcessTest extends TestCase {
 
     VipsImage::black(800, 600, ['bands' => 3])->writeToFile($sourcePath);
 
-    $bytes = $this->processor->process($this->streamSource($sourcePath), [new Fit(null, 300, false)]);
+    $bytes = $this->processor->process($this->streamSource($sourcePath), [new Fit(null, 300, false)], ImageFormat::PNG);
 
     $result = $this->decode($bytes);
     $this->assertSame(400, $result->width);
@@ -105,7 +106,7 @@ final class VipsImageProcessorProcessTest extends TestCase {
 
     VipsImage::black(200, 150, ['bands' => 3])->writeToFile($sourcePath);
 
-    $bytes = $this->processor->process($this->streamSource($sourcePath), [new Fit(800, 600, false)]);
+    $bytes = $this->processor->process($this->streamSource($sourcePath), [new Fit(800, 600, false)], ImageFormat::PNG);
 
     $result = $this->decode($bytes);
     $this->assertSame(200, $result->width);
@@ -118,7 +119,7 @@ final class VipsImageProcessorProcessTest extends TestCase {
 
     VipsImage::black(200, 150, ['bands' => 3])->writeToFile($sourcePath);
 
-    $bytes = $this->processor->process($this->streamSource($sourcePath), [new Fit(800, 600, true)]);
+    $bytes = $this->processor->process($this->streamSource($sourcePath), [new Fit(800, 600, true)], ImageFormat::PNG);
 
     $result = $this->decode($bytes);
     $this->assertSame(800, $result->width);
@@ -131,7 +132,7 @@ final class VipsImageProcessorProcessTest extends TestCase {
 
     VipsImage::black(800, 600, ['bands' => 3])->writeToFile($sourcePath);
 
-    $bytes = $this->processor->process($this->streamSource($sourcePath), [new Cover(400, 400, false)]);
+    $bytes = $this->processor->process($this->streamSource($sourcePath), [new Cover(new Dimensions(400, 400), false)], ImageFormat::PNG);
 
     $result = $this->decode($bytes);
     $this->assertSame(400, $result->width);
@@ -144,7 +145,7 @@ final class VipsImageProcessorProcessTest extends TestCase {
 
     VipsImage::black(200, 150, ['bands' => 3])->writeToFile($sourcePath);
 
-    $bytes = $this->processor->process($this->streamSource($sourcePath), [new Cover(400, 400, false)]);
+    $bytes = $this->processor->process($this->streamSource($sourcePath), [new Cover(new Dimensions(400, 400), false)], ImageFormat::PNG);
 
     $result = $this->decode($bytes);
     $this->assertSame(200, $result->width);
@@ -157,7 +158,7 @@ final class VipsImageProcessorProcessTest extends TestCase {
 
     VipsImage::black(200, 150, ['bands' => 3])->writeToFile($sourcePath);
 
-    $bytes = $this->processor->process($this->streamSource($sourcePath), [new Cover(400, 400, true)]);
+    $bytes = $this->processor->process($this->streamSource($sourcePath), [new Cover(new Dimensions(400, 400), true)], ImageFormat::PNG);
 
     $result = $this->decode($bytes);
     $this->assertSame(400, $result->width);
@@ -213,12 +214,12 @@ final class VipsImageProcessorProcessTest extends TestCase {
   }
 
   #[Test]
-  public function itFallsBackToSourceFormatWhenFormatIsNull(): void {
+  public function itWritesTheGivenFormat(): void {
     $sourcePath = $this->workingDir . '/source.png';
 
     VipsImage::black(64, 48, ['bands' => 3])->writeToFile($sourcePath);
 
-    $bytes = $this->processor->process($this->streamSource($sourcePath), [new Fit(32, 24, false)]);
+    $bytes = $this->processor->process($this->streamSource($sourcePath), [new Fit(32, 24, false)], ImageFormat::PNG);
 
     $result = $this->decode($bytes);
     $this->assertSame('pngload_buffer', $result->get('vips-loader'));
@@ -235,7 +236,7 @@ final class VipsImageProcessorProcessTest extends TestCase {
     $source = VipsImage::newFromFile($sourcePath);
     $this->assertSame(3, (int) $source->get('n-pages'));
 
-    $bytes = $this->processor->process($this->streamSource($sourcePath), [new Fit(50, 40, false)]);
+    $bytes = $this->processor->process($this->streamSource($sourcePath), [new Fit(50, 40, false)], ImageFormat::GIF);
 
     $result = VipsImage::newFromBuffer($bytes, '', ['n' => -1]);
     $this->assertSame(3, (int) $result->get('n-pages'));
@@ -250,7 +251,7 @@ final class VipsImageProcessorProcessTest extends TestCase {
 
     $temporaryBefore = $this->countVipsTempCopies();
 
-    $bytes = $this->processor->process($this->pathSource($sourcePath), [new Fit(400, 300, false)]);
+    $bytes = $this->processor->process($this->pathSource($sourcePath), [new Fit(400, 300, false)], ImageFormat::PNG);
 
     $this->assertSame($temporaryBefore, $this->countVipsTempCopies());
     $result = $this->decode($bytes);

@@ -13,6 +13,7 @@ use Slink\Collection\Domain\ValueObject\CollectionDescription;
 use Slink\Collection\Domain\ValueObject\CollectionName;
 use Slink\Collection\Infrastructure\ReadModel\View\CollectionView;
 use Slink\Media\Domain\Media;
+use Slink\Media\Domain\ValueObject\Dimensions;
 use Slink\Media\Domain\ValueObject\Image;
 use Slink\Media\Domain\ValueObject\MediaAttributes;
 use Slink\Media\Domain\ValueObject\MediaMetadata;
@@ -92,7 +93,7 @@ final class ResourceTest extends TestCase {
       $uuid,
       $this->resourceRow($uuid, ResourceType::Image, $ownerId),
       MediaAttributes::create('stored.png', 'Stored'),
-      new MediaMetadata(1024, 'image/png', new Image(2, 2)),
+      new MediaMetadata(1024, 'image/png', new Image(new Dimensions(2, 2))),
     );
 
     $this->assertOwnedOnlyBy($ownerId, $view);
@@ -134,7 +135,7 @@ final class ResourceTest extends TestCase {
       ID::generate(),
       $ownerId,
       MediaAttributes::create('new.png', 'New'),
-      new MediaMetadata(1024, 'image/png', new Image(2, 2)),
+      new MediaMetadata(1024, 'image/png', new Image(new Dimensions(2, 2))),
     );
   }
 

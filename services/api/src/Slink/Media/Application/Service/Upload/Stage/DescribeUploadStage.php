@@ -8,7 +8,9 @@ use Slink\Media\Application\Service\Upload\UploadContext;
 use Slink\Media\Application\Service\Upload\UploadPhase;
 use Slink\Media\Application\Service\Upload\UploadStageInterface;
 use Slink\Media\Domain\Exception\UndeterminableExtensionException;
+use Slink\Media\Domain\Exception\UnsupportedMediaTypeException;
 use Slink\Media\Domain\Service\MediaAnalyzerInterface;
+use Slink\Media\Domain\ValueObject\MediaMetadata;
 use Slink\Shared\Domain\FileSystem\Checksum;
 use Slink\Shared\Domain\FileSystem\Storage\Key;
 use Symfony\Component\DependencyInjection\Attribute\AsTaggedItem;
@@ -40,8 +42,13 @@ final readonly class DescribeUploadStage implements UploadStageInterface {
 
     $key = Key::of((string) $context->id(), $extension);
     $checksum = $context->checksum() ?? Checksum::ofFile($file->getPathname());
-    $metadata = $this->analyzers->get($context->format()::class)->analyze($file, $checksum);
+    $format = $context->format();
 
-    return $context->withDescribed($key, $metadata);
+    return $context->withDescribed($key, new MediaMetadata(
+      $file->getSize(),
+      $file->getMimeType() ?? throw new UnsupportedMediaTypeException(null),
+      $this->analyzers->get($format::class)->analyze($file, $format),
+      $checksum->toString(),
+    ));
   }
 }

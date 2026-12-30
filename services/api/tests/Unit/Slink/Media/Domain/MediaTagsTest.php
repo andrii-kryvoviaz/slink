@@ -8,6 +8,7 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Slink\Media\Domain\Event\MediaTagsWereReassigned;
 use Slink\Media\Domain\Media;
+use Slink\Media\Domain\ValueObject\Dimensions;
 use Slink\Media\Domain\ValueObject\Image;
 use Slink\Media\Domain\ValueObject\MediaAttributes;
 use Slink\Media\Domain\ValueObject\MediaMetadata;
@@ -19,7 +20,7 @@ final class MediaTagsTest extends TestCase {
       ID::generate(),
       ID::generate(),
       MediaAttributes::create('photo.png', 'a photo'),
-      new MediaMetadata(512, 'image/png', new Image(800, 600), 'hash'),
+      new MediaMetadata(512, 'image/png', new Image(new Dimensions(800, 600)), 'hash'),
     );
     $media->changeTags([], array_values($tagIds));
     $media->releaseEvents();

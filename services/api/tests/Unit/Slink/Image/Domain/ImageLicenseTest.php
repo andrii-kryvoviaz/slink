@@ -9,6 +9,7 @@ use PHPUnit\Framework\TestCase;
 use Slink\Media\Domain\Enum\License;
 use Slink\Media\Domain\Event\MediaLicenseWasUpdated;
 use Slink\Media\Domain\Media;
+use Slink\Media\Domain\ValueObject\Dimensions;
 use Slink\Media\Domain\ValueObject\Image;
 use Slink\Media\Domain\ValueObject\MediaAttributes;
 use Slink\Media\Domain\ValueObject\MediaMetadata;
@@ -20,7 +21,7 @@ final class ImageLicenseTest extends TestCase {
         $id = ID::generate();
         $userId = ID::generate();
         $attributes = MediaAttributes::create('test.jpg', '');
-        $metadata = new MediaMetadata(1024, 'image/jpeg', new Image(800, 600));
+        $metadata = new MediaMetadata(1024, 'image/jpeg', new Image(new Dimensions(800, 600)));
         $license = License::CC_BY;
 
         $image = Media::create($id, $userId, $attributes, $metadata, $license);
@@ -58,7 +59,7 @@ final class ImageLicenseTest extends TestCase {
         $id = ID::generate();
         $userId = ID::generate();
         $attributes = MediaAttributes::create('test.jpg', '');
-        $metadata = new MediaMetadata(1024, 'image/jpeg', new Image(800, 600));
+        $metadata = new MediaMetadata(1024, 'image/jpeg', new Image(new Dimensions(800, 600)));
 
         $image = Media::create($id, $userId, $attributes, $metadata, $initialLicense);
         $image->releaseEvents();

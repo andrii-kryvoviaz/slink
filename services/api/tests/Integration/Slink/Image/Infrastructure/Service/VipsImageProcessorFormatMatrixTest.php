@@ -14,6 +14,7 @@ use Slink\Image\Domain\ValueObject\Operation\Fit;
 use Slink\Image\Infrastructure\Service\VipsImageProcessor;
 use Slink\Media\Domain\Enum\ImageFilter;
 use Slink\Media\Domain\Format\ImageFormat;
+use Slink\Media\Domain\ValueObject\Dimensions;
 use Slink\Shared\Domain\FileSystem\FileSource;
 use Slink\Shared\Domain\FileSystem\FileStream;
 use Tests\Support\ImageFormatFixtures;
@@ -22,15 +23,6 @@ use Tests\Support\WiresVipsProcessor;
 final class VipsImageProcessorFormatMatrixTest extends TestCase {
   use ImageFormatFixtures;
   use WiresVipsProcessor;
-
-  /** @var array<string, string> */
-  private const array PRESERVED_LOADERS = [
-    'jpeg' => 'jpegload_buffer',
-    'png' => 'pngload_buffer',
-    'gif' => 'gifload_buffer',
-    'webp' => 'webpload_buffer',
-    'avif' => 'heifload_buffer',
-  ];
 
   private VipsImageProcessor $processor;
   private string $workingDir;
@@ -108,7 +100,7 @@ final class VipsImageProcessorFormatMatrixTest extends TestCase {
   public function itFitResizesEachResizableFormat(string $format): void {
     $source = $this->sourceFromBytes($this->imageBytes($format, 64, 64), $format);
 
-    $bytes = $this->processor->process($source, [new Fit(16, 16, false)]);
+    $bytes = $this->processor->process($source, [new Fit(16, 16, false)], ImageFormat::from($format));
 
     $result = $this->decode($bytes);
     $this->assertLessThanOrEqual(17, $result->width, \sprintf('Width not reduced for %s', $format));
@@ -123,7 +115,7 @@ final class VipsImageProcessorFormatMatrixTest extends TestCase {
   public function itResizesBmpViaVips(): void {
     $source = $this->sourceFromBytes($this->imageBytes('bmp', 80, 60), 'bmp');
 
-    $bytes = $this->processor->process($source, [new Fit(20, 20, false)]);
+    $bytes = $this->processor->process($source, [new Fit(20, 20, false)], ImageFormat::BMP);
 
     $result = $this->decode($bytes);
     $this->assertLessThanOrEqual(21, $result->width);
@@ -152,7 +144,7 @@ final class VipsImageProcessorFormatMatrixTest extends TestCase {
     $this->assertTrue($info->isAnimated(), \sprintf('%s source not detected as animated', $format));
 
     $source = $this->sourceFromBytes($animatedBytes, $format);
-    $bytes = $this->processor->process($source, [new Fit(20, 20, false)]);
+    $bytes = $this->processor->process($source, [new Fit(20, 20, false)], ImageFormat::from($format));
 
     $result = VipsImage::newFromBuffer($bytes, '', ['n' => -1]);
     $this->assertGreaterThanOrEqual(2, (int) $result->get('n-pages'), \sprintf('Animation lost for %s', $format));
@@ -188,7 +180,7 @@ final class VipsImageProcessorFormatMatrixTest extends TestCase {
   public function itPreservesAnimationWhenCroppingAnimatedImage(): void {
     $source = $this->sourceFromBytes($this->animatedImageBytes('gif', 3, 64, 64), 'gif');
 
-    $bytes = $this->processor->process($source, [new Cover(400, 400, true)], ImageFormat::WebP);
+    $bytes = $this->processor->process($source, [new Cover(new Dimensions(400, 400), true)], ImageFormat::WebP);
 
     $result = VipsImage::newFromBuffer($bytes, '', ['n' => -1]);
     $this->assertSame('webpload_buffer', $result->get('vips-loader'), 'Cropped animation not produced as webp');
@@ -201,7 +193,7 @@ final class VipsImageProcessorFormatMatrixTest extends TestCase {
   public function itPreservesAnimationWhenCroppingAnimatedGifToGif(): void {
     $source = $this->sourceFromBytes($this->animatedImageBytes('gif', 3, 64, 64), 'gif');
 
-    $bytes = $this->processor->process($source, [new Cover(400, 400, true)], ImageFormat::GIF);
+    $bytes = $this->processor->process($source, [new Cover(new Dimensions(400, 400), true)], ImageFormat::GIF);
 
     $result = VipsImage::newFromBuffer($bytes, '', ['n' => -1]);
     $this->assertSame('gifload_buffer', $result->get('vips-loader'), 'Cropped animation not produced as gif');
@@ -260,7 +252,7 @@ final class VipsImageProcessorFormatMatrixTest extends TestCase {
   public function itAppliesEachFilter(ImageFilter $filter): void {
     $source = $this->sourceFromBytes($this->imageBytes('png', 48, 48), 'png');
 
-    $bytes = $this->processor->process($source, [new Filter($filter)]);
+    $bytes = $this->processor->process($source, [new Filter($filter)], ImageFormat::PNG);
 
     $result = $this->decode($bytes);
     $this->assertSame(48, $result->width, \sprintf('Width changed for filter %s', $filter->value));
@@ -282,11 +274,7 @@ final class VipsImageProcessorFormatMatrixTest extends TestCase {
   }
 
   private function assertCodecPreserved(string $format, VipsImage $result): void {
-    if (!isset(self::PRESERVED_LOADERS[$format])) {
-      return;
-    }
-
-    $this->assertSame(self::PRESERVED_LOADERS[$format], $result->get('vips-loader'), \sprintf('Codec changed for %s', $format));
+    $this->assertSame(self::formatLoader($format), $result->get('vips-loader'), \sprintf('Codec changed for %s', $format));
   }
 
   private function noisyAnimatedWebpBytes(int $frames, int $width, int $height): string {

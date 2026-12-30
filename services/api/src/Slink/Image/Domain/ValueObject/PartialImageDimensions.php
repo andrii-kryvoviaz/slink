@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Slink\Image\Domain\ValueObject;
 
 use InvalidArgumentException;
+use Slink\Media\Domain\ValueObject\Dimensions;
 use Slink\Shared\Domain\ValueObject\AbstractValueObject;
 
 final readonly class PartialImageDimensions extends AbstractValueObject {
@@ -39,13 +40,13 @@ final readonly class PartialImageDimensions extends AbstractValueObject {
     return $this->width !== null && $this->height !== null;
   }
 
-  public function resolveToSquareCrop(): ImageDimensions {
+  public function resolveToSquareCrop(): Dimensions {
     if ($this->hasBothDimensions()) {
-      return new ImageDimensions($this->width, $this->height);
+      return new Dimensions($this->width, $this->height);
     }
 
     $size = (int)($this->width ?? $this->height);
 
-    return new ImageDimensions($size, $size);
+    return new Dimensions($size, $size);
   }
 }

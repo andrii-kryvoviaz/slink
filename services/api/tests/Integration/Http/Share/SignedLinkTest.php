@@ -12,6 +12,7 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\TestWith;
 use Slink\Media\Domain\Media;
 use Slink\Media\Domain\Repository\MediaStoreRepositoryInterface;
+use Slink\Media\Domain\ValueObject\Dimensions;
 use Slink\Media\Domain\ValueObject\Image;
 use Slink\Media\Domain\ValueObject\MediaAttributes;
 use Slink\Media\Domain\ValueObject\MediaMetadata;
@@ -70,7 +71,7 @@ final class SignedLinkTest extends HttpTestCase {
       ID::fromString(self::IMAGE),
       ID::fromString($ownerId),
       MediaAttributes::create(self::IMAGE . '.png', ''),
-      new MediaMetadata(\strlen($bytes), 'image/png', new Image(60, 40), \sha1($bytes)),
+      new MediaMetadata(\strlen($bytes), 'image/png', new Image(new Dimensions(60, 40)), \sha1($bytes)),
     ));
     $media->flush();
   }

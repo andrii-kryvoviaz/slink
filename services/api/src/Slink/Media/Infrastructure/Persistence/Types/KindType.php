@@ -6,6 +6,7 @@ namespace Slink\Media\Infrastructure\Persistence\Types;
 
 use Doctrine\DBAL\Platforms\AbstractPlatform;
 use Doctrine\DBAL\Types\JsonType;
+use Slink\Media\Domain\ValueObject\Dimensions;
 use Slink\Media\Domain\ValueObject\Image;
 use Slink\Media\Domain\ValueObject\Kind;
 use Slink\Resource\Domain\Enum\ResourceType;
@@ -25,9 +26,17 @@ final class KindType extends JsonType {
     $facts = (array) parent::convertToPHPValue($value, $platform);
 
     return match ($facts['type'] ?? null) {
-      ResourceType::Image->value => new Image($this->number($facts, 'width'), $this->number($facts, 'height')),
+      ResourceType::Image->value => $this->image($this->number($facts, 'width'), $this->number($facts, 'height')),
       default => throw new \LogicException(\sprintf('The media kind %s has no known type.', \json_encode($facts))),
     };
+  }
+
+  private function image(int $width, int $height): Image {
+    if ($width <= 0 || $height <= 0) {
+      return new Image(null);
+    }
+
+    return new Image(new Dimensions($width, $height));
   }
 
   /**

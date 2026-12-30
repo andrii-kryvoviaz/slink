@@ -9,6 +9,7 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Slink\Media\Domain\Media;
 use Slink\Media\Domain\Repository\MediaStoreRepositoryInterface;
+use Slink\Media\Domain\ValueObject\Dimensions;
 use Slink\Media\Domain\ValueObject\Image;
 use Slink\Media\Domain\ValueObject\MediaAttributes;
 use Slink\Media\Domain\ValueObject\MediaMetadata;
@@ -26,7 +27,7 @@ final class MediaResourceAdapterTest extends TestCase {
       ID::fromString($id),
       null,
       MediaAttributes::create('stored.png', 'Stored'),
-      new MediaMetadata(1024, 'image/png', new Image(8, 6)),
+      new MediaMetadata(1024, 'image/png', new Image(new Dimensions(8, 6))),
     );
     $media = $this->createStub(MediaStoreRepositoryInterface::class);
     $media->method('getByIds')->willReturn(new HashMap([$id => $image]));

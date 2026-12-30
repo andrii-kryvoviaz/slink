@@ -8,6 +8,7 @@ use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Slink\Media\Domain\Media;
+use Slink\Media\Domain\ValueObject\Dimensions;
 use Slink\Media\Domain\ValueObject\Image;
 use Slink\Media\Domain\ValueObject\MediaAttributes;
 use Slink\Media\Domain\ValueObject\MediaMetadata;
@@ -25,7 +26,7 @@ final class ImageDetailsTest extends TestCase {
       ID::generate(),
       ID::generate(),
       MediaAttributes::create('harbour.gif', ''),
-      new MediaMetadata(1024, 'image/gif', new Image(8, 6)),
+      new MediaMetadata(1024, 'image/gif', new Image(new Dimensions(8, 6))),
     );
   }
 }

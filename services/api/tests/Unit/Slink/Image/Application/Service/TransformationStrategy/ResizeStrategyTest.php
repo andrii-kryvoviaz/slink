@@ -7,10 +7,10 @@ namespace Tests\Unit\Slink\Image\Application\Service\TransformationStrategy;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Slink\Image\Application\Service\TransformationStrategy\ResizeStrategy;
-use Slink\Image\Domain\ValueObject\ImageDimensions;
 use Slink\Image\Domain\ValueObject\ImageTransformationRequest;
 use Slink\Image\Domain\ValueObject\Operation\Fit;
 use Slink\Image\Domain\ValueObject\PartialImageDimensions;
+use Slink\Media\Domain\ValueObject\Dimensions;
 
 final class ResizeStrategyTest extends TestCase {
     private ResizeStrategy $strategy;
@@ -24,7 +24,7 @@ final class ResizeStrategyTest extends TestCase {
     #[Test]
     public function itSupportsResizeWithTargetDimensions(): void {
         $request = new ImageTransformationRequest(
-            targetDimensions: new ImageDimensions(400, 300)
+            targetDimensions: new Dimensions(400, 300)
         );
 
         $this->assertTrue($this->strategy->supports($request));
@@ -42,7 +42,7 @@ final class ResizeStrategyTest extends TestCase {
     #[Test]
     public function itDoesNotSupportCropOperations(): void {
         $request = new ImageTransformationRequest(
-            targetDimensions: new ImageDimensions(400, 300),
+            targetDimensions: new Dimensions(400, 300),
             crop: true
         );
 
@@ -58,7 +58,7 @@ final class ResizeStrategyTest extends TestCase {
 
     #[Test]
     public function itEmitsFitWithTargetDimensions(): void {
-        $request = new ImageTransformationRequest(targetDimensions: new ImageDimensions(400, 300));
+        $request = new ImageTransformationRequest(targetDimensions: new Dimensions(400, 300));
 
         $operations = $this->strategy->operations($request);
 
@@ -96,7 +96,7 @@ final class ResizeStrategyTest extends TestCase {
     #[Test]
     public function itPropagatesUpscaleFlag(): void {
         $request = new ImageTransformationRequest(
-            targetDimensions: new ImageDimensions(400, 300),
+            targetDimensions: new Dimensions(400, 300),
             upscale: true
         );
 

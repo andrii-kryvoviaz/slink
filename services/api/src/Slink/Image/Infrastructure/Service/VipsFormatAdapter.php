@@ -13,24 +13,6 @@ final class VipsFormatAdapter {
   private const int DEFAULT_ANIMATION_DELAY = 100;
   private const int DEFAULT_ANIMATION_LOOP = 0;
 
-  /** @var array<string, ImageFormat> */
-  private const array VIPS_LOADER_MAPPING = [
-    'jpegload' => ImageFormat::JPEG,
-    'jpegload_buffer' => ImageFormat::JPEG,
-    'pngload' => ImageFormat::PNG,
-    'pngload_buffer' => ImageFormat::PNG,
-    'gifload' => ImageFormat::GIF,
-    'gifload_buffer' => ImageFormat::GIF,
-    'webpload' => ImageFormat::WebP,
-    'webpload_buffer' => ImageFormat::WebP,
-    'heifload' => ImageFormat::AVIF,
-    'heifload_buffer' => ImageFormat::AVIF,
-    'tiffload' => ImageFormat::TIFF,
-    'tiffload_buffer' => ImageFormat::TIFF,
-    'ppmload' => ImageFormat::BMP,
-    'ppmload_buffer' => ImageFormat::BMP,
-  ];
-
   /**
    * @return array<string, int>
    */
@@ -41,12 +23,14 @@ final class VipsFormatAdapter {
 
     return match ($format) {
       ImageFormat::JPEG, ImageFormat::WebP, ImageFormat::AVIF, ImageFormat::TIFF => [self::QUALITY_PARAM => $quality],
-      default => [],
+      ImageFormat::PNG,
+      ImageFormat::GIF,
+      ImageFormat::SVG,
+      ImageFormat::BMP,
+      ImageFormat::ICO,
+      ImageFormat::TGA,
+      ImageFormat::HEIC => [],
     };
-  }
-
-  public function detectFormatFromLoader(string $loader): ImageFormat {
-    return self::VIPS_LOADER_MAPPING[$loader] ?? ImageFormat::JPEG;
   }
 
   public function getBufferFormat(ImageFormat $format): string {
@@ -71,7 +55,15 @@ final class VipsFormatAdapter {
     return match ($format) {
       ImageFormat::GIF => ['dither' => 1.0, 'effort' => 5],
       ImageFormat::WebP => [self::QUALITY_PARAM => $quality ?? 75, 'lossless' => false, 'effort' => 4],
-      default => null,
+      ImageFormat::PNG,
+      ImageFormat::JPEG,
+      ImageFormat::AVIF,
+      ImageFormat::SVG,
+      ImageFormat::BMP,
+      ImageFormat::ICO,
+      ImageFormat::TGA,
+      ImageFormat::HEIC,
+      ImageFormat::TIFF => null,
     };
   }
 

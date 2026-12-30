@@ -37,7 +37,7 @@ enum ImageFormat: string implements Format {
 
   #[Reference(6)]
   #[Mime('image/svg+xml', 'image/svg')]
-  #[Sanitizable]
+  #[Sanitizable, Scalable]
   case SVG = 'svg';
 
   #[Reference(7)]

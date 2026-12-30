@@ -9,6 +9,7 @@ use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Slink\Media\Domain\Enum\License;
 use Slink\Media\Domain\Repository\MediaStoreRepositoryInterface;
+use Slink\Media\Domain\ValueObject\Dimensions;
 use Slink\Media\Domain\ValueObject\Image;
 use Slink\Media\Domain\Media;
 use Slink\Shared\Domain\Service\UrlSignatureInterface;
@@ -59,7 +60,7 @@ final class MediaStoreUpgradeTest extends HttpTestCase {
     self::assertSame(self::STORED_DESCRIPTION, $image->getAttributes()->getDescription());
     self::assertSame([$this->attachedTagId], $image->getTagIds());
     self::assertSame(License::CC_BY, $image->getLicense());
-    self::assertEquals(new Image(2, 2), $image->getMetadata()->getKind());
+    self::assertEquals(new Image(new Dimensions(2, 2)), $image->getMetadata()->getKind());
   }
 
   #[Test]

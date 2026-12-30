@@ -8,6 +8,7 @@ use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Slink\Media\Domain\Exception\DuplicateMediaException;
+use Slink\Media\Domain\ValueObject\Dimensions;
 use Slink\Media\Domain\ValueObject\Image;
 use Slink\Media\Domain\ValueObject\MediaAttributes;
 use Slink\Media\Domain\ValueObject\MediaMetadata;
@@ -61,7 +62,7 @@ final class DuplicateMediaExceptionTest extends TestCase {
 
   private function createImageView(?UserView $user, string $fileName, ?string $sha1Hash = 'default_hash'): MediaView {
     $attributes = MediaAttributes::create($fileName, 'Test description');
-    $metadata = new MediaMetadata(1024, 'image/jpeg', new Image(800, 600), $sha1Hash);
+    $metadata = new MediaMetadata(1024, 'image/jpeg', new Image(new Dimensions(800, 600)), $sha1Hash);
 
     $view = $this->createStub(MediaView::class);
     $view->method('getUuid')->willReturn('test-uuid-123');

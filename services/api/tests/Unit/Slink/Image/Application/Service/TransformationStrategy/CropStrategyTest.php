@@ -7,10 +7,10 @@ namespace Tests\Unit\Slink\Image\Application\Service\TransformationStrategy;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Slink\Image\Application\Service\TransformationStrategy\CropStrategy;
-use Slink\Image\Domain\ValueObject\ImageDimensions;
 use Slink\Image\Domain\ValueObject\ImageTransformationRequest;
 use Slink\Image\Domain\ValueObject\Operation\Cover;
 use Slink\Image\Domain\ValueObject\PartialImageDimensions;
+use Slink\Media\Domain\ValueObject\Dimensions;
 
 final class CropStrategyTest extends TestCase {
     private CropStrategy $strategy;
@@ -24,7 +24,7 @@ final class CropStrategyTest extends TestCase {
     #[Test]
     public function itSupportsCropWithTargetDimensions(): void {
         $request = new ImageTransformationRequest(
-            targetDimensions: new ImageDimensions(400, 300),
+            targetDimensions: new Dimensions(400, 300),
             crop: true
         );
 
@@ -44,7 +44,7 @@ final class CropStrategyTest extends TestCase {
     #[Test]
     public function itDoesNotSupportNonCropOperations(): void {
         $request = new ImageTransformationRequest(
-            targetDimensions: new ImageDimensions(400, 300),
+            targetDimensions: new Dimensions(400, 300),
             crop: false
         );
 
@@ -61,7 +61,7 @@ final class CropStrategyTest extends TestCase {
     #[Test]
     public function itEmitsCoverWithTargetDimensions(): void {
         $request = new ImageTransformationRequest(
-            targetDimensions: new ImageDimensions(400, 400),
+            targetDimensions: new Dimensions(400, 400),
             crop: true
         );
 
@@ -69,8 +69,8 @@ final class CropStrategyTest extends TestCase {
 
         $this->assertCount(1, $operations);
         $this->assertInstanceOf(Cover::class, $operations[0]);
-        $this->assertSame(400, $operations[0]->width);
-        $this->assertSame(400, $operations[0]->height);
+        $this->assertSame(400, $operations[0]->dimensions->getWidth());
+        $this->assertSame(400, $operations[0]->dimensions->getHeight());
         $this->assertFalse($operations[0]->upscale);
     }
 
@@ -85,15 +85,15 @@ final class CropStrategyTest extends TestCase {
 
         $this->assertCount(1, $operations);
         $this->assertInstanceOf(Cover::class, $operations[0]);
-        $this->assertSame(400, $operations[0]->width);
-        $this->assertSame(400, $operations[0]->height);
+        $this->assertSame(400, $operations[0]->dimensions->getWidth());
+        $this->assertSame(400, $operations[0]->dimensions->getHeight());
         $this->assertFalse($operations[0]->upscale);
     }
 
     #[Test]
     public function itPassesUpscaleToCover(): void {
         $request = new ImageTransformationRequest(
-            targetDimensions: new ImageDimensions(400, 400),
+            targetDimensions: new Dimensions(400, 400),
             crop: true,
             upscale: true
         );

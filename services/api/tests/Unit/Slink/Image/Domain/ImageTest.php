@@ -9,6 +9,7 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Slink\Media\Domain\Event\MediaWasDeleted;
 use Slink\Media\Domain\Media;
+use Slink\Media\Domain\ValueObject\Dimensions;
 use Slink\Media\Domain\ValueObject\Image;
 use Slink\Media\Domain\ValueObject\Kind;
 use Slink\Media\Domain\ValueObject\MediaAttributes;
@@ -24,7 +25,7 @@ final class ImageTest extends TestCase {
     $id = ID::generate();
     $userId = ID::generate();
     $attributes = MediaAttributes::create('test.jpg', 'Test description');
-    $metadata = new MediaMetadata(1024, 'image/jpeg', new Image(800, 600));
+    $metadata = new MediaMetadata(1024, 'image/jpeg', new Image(new Dimensions(800, 600)));
 
     $image = Media::create($id, $userId, $attributes, $metadata);
 
@@ -47,7 +48,7 @@ final class ImageTest extends TestCase {
   #[Test]
   public function itUpdatesMetadataOfTheSameKind(): void {
     $image = $this->createTestImage();
-    $metadata = new MediaMetadata(2048, 'image/png', new Image(400, 300));
+    $metadata = new MediaMetadata(2048, 'image/png', new Image(new Dimensions(400, 300)));
 
     $image->updateMetadata($metadata);
 
@@ -107,7 +108,7 @@ final class ImageTest extends TestCase {
       ID::generate(),
       null,
       MediaAttributes::create('test.jpg', 'Test description'),
-      new MediaMetadata(1024, 'image/jpeg', new Image(800, 600)),
+      new MediaMetadata(1024, 'image/jpeg', new Image(new Dimensions(800, 600))),
     );
 
     $this->assertFalse($image->isOwnedBy(ID::generate()));
@@ -138,7 +139,7 @@ final class ImageTest extends TestCase {
     $id = ID::generate();
     $userId = $userId ?? ID::generate();
     $attributes = $attributes ?? MediaAttributes::create('test.jpg', 'Test description');
-    $metadata = $metadata ?? new MediaMetadata(1024, 'image/jpeg', new Image(800, 600));
+    $metadata = $metadata ?? new MediaMetadata(1024, 'image/jpeg', new Image(new Dimensions(800, 600)));
 
     return Media::create($id, $userId, $attributes, $metadata);
   }

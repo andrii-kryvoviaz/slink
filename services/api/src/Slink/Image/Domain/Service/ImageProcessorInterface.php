@@ -14,7 +14,7 @@ interface ImageProcessorInterface {
   public function process(
     ImageSource $source,
     array $operations,
-    ?ImageFormat $format = null,
+    ImageFormat $format,
     ?int $quality = null,
     bool $strip = false
   ): string;

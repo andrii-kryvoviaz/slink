@@ -13,6 +13,8 @@ use Slink\Collection\Domain\Service\CollageBuilderInterface;
 use Slink\Collection\Infrastructure\Service\CollectionCoverGenerator;
 use Slink\Media\Domain\Media;
 use Slink\Media\Domain\Repository\MediaStoreRepositoryInterface;
+use Slink\Media\Domain\Enum\Poster;
+use Slink\Media\Domain\ValueObject\Dimensions;
 use Slink\Media\Domain\ValueObject\Image;
 use Slink\Media\Domain\ValueObject\MediaAttributes;
 use Slink\Media\Domain\ValueObject\MediaMetadata;
@@ -308,7 +310,7 @@ final class CollectionCoverGeneratorTest extends TestCase {
       ID::generate(),
       ID::generate(),
       MediaAttributes::create($fileName, ''),
-      new MediaMetadata(1024, $mimeType, new Image(8, 6)),
+      new MediaMetadata(1024, $mimeType, new Image(new Dimensions(8, 6))),
     );
   }
 

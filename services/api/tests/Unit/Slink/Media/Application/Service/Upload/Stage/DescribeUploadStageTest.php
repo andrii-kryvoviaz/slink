@@ -11,6 +11,7 @@ use Slink\Media\Application\Service\Upload\Stage\DescribeUploadStage;
 use Slink\Media\Domain\Exception\UndeterminableExtensionException;
 use Slink\Media\Domain\Format\ImageFormat;
 use Slink\Media\Domain\Service\MediaAnalyzerInterface;
+use Slink\Media\Domain\ValueObject\Dimensions;
 use Slink\Media\Domain\ValueObject\Image;
 use Slink\Media\Domain\ValueObject\MediaMetadata;
 use Slink\Shared\Domain\FileSystem\Checksum;
@@ -38,19 +39,19 @@ class DescribeUploadStageTest extends TestCase {
     $file->method('getSize')->willReturn(512);
 
     $checksum = Checksum::ofContent('tagged');
-    $metadata = new MediaMetadata(512, 'image/webp', new Image(800, 600), $checksum->toString());
+    $image = new Image(new Dimensions(800, 600));
     $analyzer->expects($this->once())
       ->method('analyze')
-      ->with($file, $checksum)
-      ->willReturn($metadata);
+      ->with($file, ImageFormat::WebP)
+      ->willReturn($image);
 
     $id = ID::generate();
-    $context = $this->uploadContext($file, id: $id)->withChecksum($checksum);
+    $context = $this->uploadContext($file, id: $id, format: ImageFormat::WebP)->withChecksum($checksum);
 
     $result = $stage->process($context);
 
     $this->assertSame(sprintf('%s.webp', $id->toString()), $result->key()->toString());
-    $this->assertSame($metadata, $result->metadata());
+    $this->assertEquals(new MediaMetadata(512, 'image/webp', $image, $checksum->toString()), $result->metadata());
   }
 
   /**
@@ -70,19 +71,21 @@ class DescribeUploadStageTest extends TestCase {
 
     $file = $this->createStub(File::class);
     $file->method('guessExtension')->willReturn('jpg');
+    $file->method('getMimeType')->willReturn('image/jpeg');
     $file->method('getPathname')->willReturn($path);
+    $file->method('getSize')->willReturn(512);
 
-    $metadata = new MediaMetadata(512, 'image/jpeg', new Image(800, 600));
+    $image = new Image(new Dimensions(800, 600));
     $analyzer = $this->createMock(MediaAnalyzerInterface::class);
     $analyzer->expects($this->once())
       ->method('analyze')
-      ->with($file, Checksum::ofContent('current'))
-      ->willReturn($metadata);
+      ->with($file, ImageFormat::JPEG)
+      ->willReturn($image);
 
     try {
       $result = (new DescribeUploadStage($this->analyzers($analyzer)))->process($this->uploadContext($file));
 
-      $this->assertSame($metadata, $result->metadata());
+      $this->assertEquals(new MediaMetadata(512, 'image/jpeg', $image, Checksum::ofContent('current')->toString()), $result->metadata());
     } finally {
       unlink($path);
     }

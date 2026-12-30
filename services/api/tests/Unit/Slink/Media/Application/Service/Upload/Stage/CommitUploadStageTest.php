@@ -19,6 +19,7 @@ use Slink\Media\Domain\Repository\MediaRepositoryInterface;
 use Slink\Media\Domain\Repository\MediaStoreRepositoryInterface;
 use Slink\Media\Domain\Specification\DuplicateSpecification;
 use Slink\Media\Domain\Specification\DuplicateSpecificationInterface;
+use Slink\Media\Domain\ValueObject\Dimensions;
 use Slink\Media\Domain\ValueObject\Image;
 use Slink\Media\Domain\ValueObject\MediaMetadata;
 use Slink\Media\Infrastructure\ReadModel\View\MediaView;
@@ -60,7 +61,7 @@ class CommitUploadStageTest extends TestCase {
       ->uploadContext($file, userId: $userId ?? ID::generate(), description: 'desc')
       ->withDescribed(
         Key::parse('123.webp'),
-        new MediaMetadata(512, 'image/webp', new Image(800, 600), 'hash'),
+        new MediaMetadata(512, 'image/webp', new Image(new Dimensions(800, 600)), 'hash'),
       )
       ->withVisibility(true)
       ->withCollections([$this->loadedCollection()]);

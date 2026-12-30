@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace Slink\Image\Application\Service\TransformationStrategy;
 
 use Slink\Image\Domain\Service\ImageTransformationStrategyInterface;
-use Slink\Image\Domain\ValueObject\ImageDimensions;
 use Slink\Image\Domain\ValueObject\ImageTransformationRequest;
 use Slink\Image\Domain\ValueObject\Operation\Cover;
 use Slink\Image\Domain\ValueObject\Operation\ImageOperation;
+use Slink\Media\Domain\ValueObject\Dimensions;
 use Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag;
 
 #[AutoconfigureTag('image.transformation_strategy')]
@@ -26,10 +26,10 @@ final readonly class CropStrategy implements ImageTransformationStrategyInterfac
       return [];
     }
 
-    return [new Cover($targetDimensions->getWidth(), $targetDimensions->getHeight(), $request->upscale())];
+    return [new Cover($targetDimensions, $request->upscale())];
   }
 
-  private function resolveTargetDimensions(ImageTransformationRequest $request): ?ImageDimensions {
+  private function resolveTargetDimensions(ImageTransformationRequest $request): ?Dimensions {
     if ($request->getTargetDimensions() !== null) {
       return $request->getTargetDimensions();
     }
