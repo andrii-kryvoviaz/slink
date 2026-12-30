@@ -11,7 +11,6 @@ export * from './Error/GenericError';
 export * from './Error/ViolationResponse';
 export * from './Image/ImageDetailsResponse';
 export * from './Image/UploadResponse';
-export * from './Image/UploadedImageResponse';
 export * from './Notification/NotificationResponse';
 export * from './Resource/ResourceResponse';
 export * from './ResponseWithHeaders';

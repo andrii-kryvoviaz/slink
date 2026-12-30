@@ -12,6 +12,7 @@ use Slink\Media\Infrastructure\ChunkedUpload\UploadTokenCodec;
 use Slink\Settings\Domain\Provider\ConfigurationProviderInterface;
 use Slink\Shared\Domain\ValueObject\Size;
 use Symfony\Bridge\Doctrine\Middleware\Debug\DebugDataHolder;
+use Symfony\Component\Clock\ClockInterface;
 use Tests\Integration\Http\HttpTestCase;
 
 #[Group('sc-1227')]
@@ -154,6 +155,29 @@ final class ChunkedUploadTest extends HttpTestCase {
     );
 
     return $this->client->getResponse();
+  }
+
+  private function completeAfterPause(ClockInterface $clock, int $seconds): int {
+    $chunkSize = $this->chunkSize();
+    $bytes = $this->multiChunkPng($chunkSize);
+    $chunks = $this->splitIntoChunks($bytes, $chunkSize);
+    self::assertCount(2, $chunks);
+
+    [, $data] = $this->init([
+      'fileName' => 'sample.png',
+      'totalSize' => \strlen($bytes),
+      'mimeType' => 'image/png',
+    ]);
+
+    $uploadId = (string) $data['uploadId'];
+    $token = (string) $data['token'];
+
+    self::assertSame(200, $this->putChunk($uploadId, 0, $chunks[0], $token));
+
+    $clock->sleep($seconds);
+    $this->authToken = $this->login('owneruser', self::PASSWORD);
+
+    return $this->putChunk($uploadId, 1, $chunks[1], $token, complete: true);
   }
 
   private function codec(): UploadTokenCodec {
@@ -537,6 +561,16 @@ final class ChunkedUploadTest extends HttpTestCase {
     ));
 
     self::assertSame(410, $this->putChunk('0b8f3a52-6d41-4c1e-9a77-2f5d1c3e8a01', 0, 'data', $expired));
+  }
+
+  #[Test]
+  #[Group('sc-1697')]
+  public function itAcceptsAChunkWithinAnHourOfTheUploadStartAndRefusesOneAfter(): void {
+    $clock = self::mockTime();
+    $this->authToken = $this->actor('owner');
+
+    self::assertSame(201, $this->completeAfterPause($clock, 59 * 60));
+    self::assertSame(410, $this->completeAfterPause($clock, 61 * 60));
   }
 
   #[Test]

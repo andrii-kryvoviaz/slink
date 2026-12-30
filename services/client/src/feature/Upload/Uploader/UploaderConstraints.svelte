@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { features } from '@slink/lib/settings';
+
   import { formatFileSize } from '@slink/utils/string/parseFileSize';
 
   import { UploaderConstraintsTheme } from './Uploader.theme';
@@ -11,7 +13,10 @@
 
   let { allowedFormats = [], maxSize = null }: Props = $props();
 
-  const formats = useSupportedFormats(() => allowedFormats);
+  const formats = useSupportedFormats(
+    () => allowedFormats,
+    () => features.formats,
+  );
   const maxSizeLabel = $derived(formatFileSize(maxSize));
 
   const {

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace UI\Http\Rest\Controller\Media\ChunkedUpload;
 
+use Psr\Clock\ClockInterface;
 use Slink\Media\Application\Service\Upload\UploadGuard;
 use Slink\Media\Infrastructure\ChunkedUpload\UploadToken;
 use Slink\Media\Infrastructure\ChunkedUpload\UploadTokenCodec;
@@ -33,6 +34,7 @@ final readonly class InitController {
     private UploadTokenCodec $tokenCodec,
     private ConfigurationProviderInterface $configurationProvider,
     private UploadGuard $guard,
+    private ClockInterface $clock,
   ) {
   }
 
@@ -55,7 +57,7 @@ final readonly class InitController {
       tagIds: $request->tagIds,
       collectionIds: $request->collectionIds,
       chunkSize: $chunkSize,
-      expiresAt: \time() + UploadTokenCodec::TTL,
+      expiresAt: $this->clock->now()->getTimestamp() + UploadTokenCodec::TTL,
     );
 
     return ApiResponse::fromPayload([

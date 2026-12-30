@@ -16,7 +16,7 @@ export class ImageSettingsPage extends BasePage {
     'xpath=//input[contains(@name, "AllowOnlyPublic")]/preceding-sibling::*[@role="switch"][1]',
   );
   readonly onlyPublicNotice = this.page.getByText(
-    'New uploads are added to Explore automatically, and their owners cannot remove them. Images that are already private stay private until their owner publishes them.',
+    'New uploads are added to Explore automatically, and their owners cannot remove them. Media that is already private stays private until its owner publishes it.',
     { exact: true },
   );
 

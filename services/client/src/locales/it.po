@@ -356,20 +356,20 @@ msgid "Upload Successful!"
 msgstr "Caricamento riuscito!"
 
 #: src/feature/Upload/Success/Success.svelte
-msgid "Your image has been successfully uploaded to Slink."
-msgstr "La tua immagine è stata caricata con successo su Slink."
+msgid "Your file has been successfully uploaded to Slink."
+msgstr "Il tuo file è stato caricato con successo su Slink."
 
 #: src/feature/Upload/Success/Success.svelte
 msgid "Guest Upload Notice"
 msgstr "Avviso caricamento ospite"
 
 #: src/feature/Upload/Success/Success.svelte
-msgid "To manage your images and access additional features, consider creating an account."
-msgstr "Per gestire le tue immagini e accedere a funzionalità aggiuntive, considera di creare un account."
+msgid "To manage your uploads and access additional features, consider creating an account."
+msgstr "Per gestire i tuoi file e accedere a funzionalità aggiuntive, considera di creare un account."
 
 #: src/feature/Upload/Success/Success.svelte
-msgid "<0/> Upload Another Image"
-msgstr "<0/> Carica un'altra immagine"
+msgid "<0/> Upload Another File"
+msgstr "<0/> Carica un altro file"
 
 #: src/feature/Upload/Success/Success.svelte
 msgid "<0/> Create Account"
@@ -1334,8 +1334,8 @@ msgid "Automatically remove metadata from uploaded images and videos for privacy
 msgstr "Rimuovi automaticamente i metadati dalle immagini e dai video caricati per la privacy. I video perdono anche i sottotitoli e i capitoli."
 
 #: src/feature/Settings/MediaSettings/MediaSettings.svelte
-msgid "Allow Only Public Images"
-msgstr "Consenti solo immagini pubbliche"
+msgid "Allow Only Public Media"
+msgstr "Consenti solo file multimediali pubblici"
 
 #: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "Enable Deduplication"
@@ -4114,7 +4114,6 @@ msgid "Upload failed: file is too large"
 msgstr "Caricamento non riuscito: file troppo grande"
 
 #: src/feature/Upload/Progress/ProgressItem.svelte
-#: src/lib/utils/i18n/messages/toast.language.ts
 msgid "Upload cancelled"
 msgstr "Caricamento annullato"
 
@@ -5099,8 +5098,8 @@ msgid "Access wasn't granted. Please try again and allow access."
 msgstr "Autorizzazione non concessa. Riprova e consenti l'accesso."
 
 #: src/feature/Settings/MediaSettings/MediaSettings.svelte
-msgid "New uploads are added to Explore automatically, and their owners cannot remove them. Images that are already private stay private until their owner publishes them."
-msgstr "I nuovi caricamenti vengono aggiunti automaticamente a Esplora e i loro proprietari non possono rimuoverli. Le immagini già private restano private finché il proprietario non le pubblica."
+msgid "New uploads are added to Explore automatically, and their owners cannot remove them. Media that is already private stays private until its owner publishes it."
+msgstr "I nuovi caricamenti vengono aggiunti automaticamente a Esplora e i loro proprietari non possono rimuoverli. I file multimediali già privati restano privati finché il proprietario non li pubblica."
 
 #: src/feature/Image/Explore/ExploreGridView/ExploreGridView.svelte
 #: src/feature/Image/Explore/ExploreListView/ExploreListView.svelte

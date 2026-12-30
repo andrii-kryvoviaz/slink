@@ -128,9 +128,6 @@ export const messages = {
     get sessionExpired() {
       return localize('Upload failed: upload session expired');
     },
-    get cancelled() {
-      return localize('Upload cancelled');
-    },
   },
   provider: {
     get created() {

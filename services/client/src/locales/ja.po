@@ -356,20 +356,20 @@ msgid "Upload Successful!"
 msgstr "アップロード完了！"
 
 #: src/feature/Upload/Success/Success.svelte
-msgid "Your image has been successfully uploaded to Slink."
-msgstr "画像が Slink に正常にアップロードされました。"
+msgid "Your file has been successfully uploaded to Slink."
+msgstr "ファイルが Slink に正常にアップロードされました。"
 
 #: src/feature/Upload/Success/Success.svelte
 msgid "Guest Upload Notice"
 msgstr "ゲストアップロードについて"
 
 #: src/feature/Upload/Success/Success.svelte
-msgid "To manage your images and access additional features, consider creating an account."
-msgstr "画像の管理やその他の機能を利用するには、アカウントの作成をご検討ください。"
+msgid "To manage your uploads and access additional features, consider creating an account."
+msgstr "アップロードの管理やその他の機能を利用するには、アカウントの作成をご検討ください。"
 
 #: src/feature/Upload/Success/Success.svelte
-msgid "<0/> Upload Another Image"
-msgstr "<0/> 別の画像をアップロード"
+msgid "<0/> Upload Another File"
+msgstr "<0/> 別のファイルをアップロード"
 
 #: src/feature/Upload/Success/Success.svelte
 msgid "<0/> Create Account"
@@ -1334,8 +1334,8 @@ msgid "Automatically remove metadata from uploaded images and videos for privacy
 msgstr "プライバシー保護のため、アップロードされた画像と動画からメタデータを自動的に除去します。動画の字幕とチャプターも削除されます。"
 
 #: src/feature/Settings/MediaSettings/MediaSettings.svelte
-msgid "Allow Only Public Images"
-msgstr "公開画像のみ許可"
+msgid "Allow Only Public Media"
+msgstr "公開メディアのみ許可"
 
 #: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "Enable Deduplication"
@@ -4100,7 +4100,6 @@ msgid "Upload failed: file is too large"
 msgstr "アップロードに失敗しました: ファイルが大きすぎます"
 
 #: src/feature/Upload/Progress/ProgressItem.svelte
-#: src/lib/utils/i18n/messages/toast.language.ts
 msgid "Upload cancelled"
 msgstr "アップロードをキャンセルしました"
 
@@ -5063,8 +5062,8 @@ msgid "Access wasn't granted. Please try again and allow access."
 msgstr "アクセスが許可されませんでした。もう一度お試しのうえ、アクセスを許可してください。"
 
 #: src/feature/Settings/MediaSettings/MediaSettings.svelte
-msgid "New uploads are added to Explore automatically, and their owners cannot remove them. Images that are already private stay private until their owner publishes them."
-msgstr "新しいアップロードは自動的に「探索」に追加され、所有者は削除できません。すでに非公開の画像は、所有者が公開するまで非公開のままです。"
+msgid "New uploads are added to Explore automatically, and their owners cannot remove them. Media that is already private stays private until its owner publishes it."
+msgstr "新しいアップロードは自動的に「探索」に追加され、所有者は削除できません。すでに非公開のメディアは、所有者が公開するまで非公開のままです。"
 
 #: src/feature/Image/Explore/ExploreGridView/ExploreGridView.svelte
 #: src/feature/Image/Explore/ExploreListView/ExploreListView.svelte

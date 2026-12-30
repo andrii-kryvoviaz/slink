@@ -356,19 +356,19 @@ msgid "Upload Successful!"
 msgstr "上传成功！"
 
 #: src/feature/Upload/Success/Success.svelte
-msgid "Your image has been successfully uploaded to Slink."
-msgstr "你的图片已成功上传到 Slink。"
+msgid "Your file has been successfully uploaded to Slink."
+msgstr "你的文件已成功上传到 Slink。"
 
 #: src/feature/Upload/Success/Success.svelte
 msgid "Guest Upload Notice"
 msgstr "游客上传须知"
 
 #: src/feature/Upload/Success/Success.svelte
-msgid "To manage your images and access additional features, consider creating an account."
-msgstr "如需管理图片并使用更多功能，建议创建账号。"
+msgid "To manage your uploads and access additional features, consider creating an account."
+msgstr "如需管理上传内容并使用更多功能，建议创建账号。"
 
 #: src/feature/Upload/Success/Success.svelte
-msgid "<0/> Upload Another Image"
+msgid "<0/> Upload Another File"
 msgstr "<0/> 继续上传"
 
 #: src/feature/Upload/Success/Success.svelte
@@ -1334,8 +1334,8 @@ msgid "Automatically remove metadata from uploaded images and videos for privacy
 msgstr "为保护隐私，自动移除上传图片和视频中的元数据。视频的字幕和章节也会被移除。"
 
 #: src/feature/Settings/MediaSettings/MediaSettings.svelte
-msgid "Allow Only Public Images"
-msgstr "仅允许公开图片"
+msgid "Allow Only Public Media"
+msgstr "仅允许公开媒体"
 
 #: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "Enable Deduplication"
@@ -4100,7 +4100,6 @@ msgid "Upload failed: file is too large"
 msgstr "上传失败：文件过大"
 
 #: src/feature/Upload/Progress/ProgressItem.svelte
-#: src/lib/utils/i18n/messages/toast.language.ts
 msgid "Upload cancelled"
 msgstr "已取消上传"
 
@@ -5063,8 +5062,8 @@ msgid "Access wasn't granted. Please try again and allow access."
 msgstr "未授予访问权限，请重试并允许访问。"
 
 #: src/feature/Settings/MediaSettings/MediaSettings.svelte
-msgid "New uploads are added to Explore automatically, and their owners cannot remove them. Images that are already private stay private until their owner publishes them."
-msgstr "新上传的内容会自动添加到“发现”，所有者无法将其移除。已经设为私密的图片保持私密，直到所有者将其发布。"
+msgid "New uploads are added to Explore automatically, and their owners cannot remove them. Media that is already private stays private until its owner publishes it."
+msgstr "新上传的内容会自动添加到“发现”，所有者无法将其移除。已经设为私密的媒体保持私密，直到所有者将其发布。"
 
 #: src/feature/Image/Explore/ExploreGridView/ExploreGridView.svelte
 #: src/feature/Image/Explore/ExploreListView/ExploreListView.svelte

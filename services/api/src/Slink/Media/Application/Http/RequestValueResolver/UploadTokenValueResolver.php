@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Slink\Media\Application\Http\RequestValueResolver;
 
+use Psr\Clock\ClockInterface;
 use Slink\Media\Infrastructure\ChunkedUpload\Exception\InvalidUploadTokenException;
 use Slink\Media\Infrastructure\ChunkedUpload\UploadToken;
 use Slink\Media\Infrastructure\ChunkedUpload\UploadTokenCodec;
@@ -20,6 +21,7 @@ final readonly class UploadTokenValueResolver implements ValueResolverInterface 
   public function __construct(
     private UploadTokenCodec $codec,
     private Security $security,
+    private ClockInterface $clock,
   ) {
   }
 
@@ -38,7 +40,7 @@ final readonly class UploadTokenValueResolver implements ValueResolverInterface 
       throw new InvalidUploadTokenException('Missing upload token.');
     }
 
-    $token = $this->codec->decode($raw, \time());
+    $token = $this->codec->decode($raw, $this->clock->now()->getTimestamp());
 
     $uploadId = $request->attributes->get('uploadId');
 

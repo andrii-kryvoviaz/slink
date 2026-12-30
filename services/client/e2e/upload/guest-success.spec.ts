@@ -1,8 +1,11 @@
 import { expect, test } from '../fixtures/auth.fixture';
+import { CHUNK_URL } from '../helpers/chunkedUpload';
 import { createSsoProvider, deleteSsoProviders } from '../helpers/ssoProviders';
+import { createUniqueVideo } from '../helpers/uniqueVideo';
 import type { UploadPage } from '../pages/UploadPage';
 
 const PREFIX = 'e2e-guest-success';
+const VIDEO = 'sample.webm';
 
 const expectNoGuestOffer = async (uploadPage: UploadPage) => {
   await expect(uploadPage.createAccountLink).toHaveCount(0);
@@ -47,6 +50,32 @@ test.describe(
       await expect(uploadPage.viewHistoryAction).toHaveCount(0);
     });
 
+    test('does not call an uploaded video an image', async ({
+      settingsApi,
+      uploadPage,
+      page,
+    }) => {
+      await settingsApi.set('user', {
+        allowRegistration: true,
+        localAuthEnabled: true,
+      });
+      const { name, type, buffer } = createUniqueVideo(VIDEO);
+      await page.route(CHUNK_URL, (route) =>
+        route.fulfill({ status: 201, json: { id: crypto.randomUUID() } }),
+      );
+
+      await uploadPage.goto();
+      await uploadPage.uploadBuffer({ name, mimeType: type, buffer });
+      await uploadPage.waitForSuccess();
+
+      await expect(
+        page.getByText('Your file has been successfully uploaded to Slink.'),
+      ).toBeVisible();
+      await expect(uploadPage.uploadAnotherButton).toBeVisible();
+      await expect(uploadPage.guestNoticeBody).toBeVisible();
+      await expect(page.locator('main')).not.toContainText(/image/i);
+    });
+
     const signupUnavailable = [
       {
         name: 'local auth off, registration allowed',
@@ -63,7 +92,7 @@ test.describe(
     ];
 
     for (const { name, user } of signupUnavailable) {
-      test(`leaves only Upload Another Image with ${name}`, async ({
+      test(`leaves only Upload Another File with ${name}`, async ({
         settingsApi,
         uploadPage,
       }) => {

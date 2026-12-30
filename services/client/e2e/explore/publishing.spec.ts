@@ -91,7 +91,7 @@ test.describe(
 );
 
 test(
-  'the image settings explain what Allow Only Public Images does while it is on',
+  'the image settings explain what Allow Only Public Media does while it is on',
   { tag: ['@serial', '@sc-1720'] },
   async ({ page, settingsApi }) => {
     await settingsApi.set('media', { allowOnlyPublicMedia: false });

@@ -356,20 +356,20 @@ msgid "Upload Successful!"
 msgstr "Успішно завантажено!"
 
 #: src/feature/Upload/Success/Success.svelte
-msgid "Your image has been successfully uploaded to Slink."
-msgstr "Ваше зображення успішно завантажено на Slink."
+msgid "Your file has been successfully uploaded to Slink."
+msgstr "Ваш файл успішно завантажено на Slink."
 
 #: src/feature/Upload/Success/Success.svelte
 msgid "Guest Upload Notice"
 msgstr "Повідомлення для гостей"
 
 #: src/feature/Upload/Success/Success.svelte
-msgid "To manage your images and access additional features, consider creating an account."
-msgstr "Щоб керувати зображеннями та отримати доступ до додаткових функцій, створіть обліковий запис."
+msgid "To manage your uploads and access additional features, consider creating an account."
+msgstr "Щоб керувати завантаженнями та отримати доступ до додаткових функцій, створіть обліковий запис."
 
 #: src/feature/Upload/Success/Success.svelte
-msgid "<0/> Upload Another Image"
-msgstr "<0/> Завантажити ще зображення"
+msgid "<0/> Upload Another File"
+msgstr "<0/> Завантажити ще файл"
 
 #: src/feature/Upload/Success/Success.svelte
 msgid "<0/> Create Account"
@@ -1334,8 +1334,8 @@ msgid "Automatically remove metadata from uploaded images and videos for privacy
 msgstr "Автоматично видаляти метадані із завантажених зображень і відео для конфіденційності. Відео також втрачають субтитри та розділи."
 
 #: src/feature/Settings/MediaSettings/MediaSettings.svelte
-msgid "Allow Only Public Images"
-msgstr "Дозволити лише публічні зображення"
+msgid "Allow Only Public Media"
+msgstr "Дозволити лише публічні медіафайли"
 
 #: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "Enable Deduplication"
@@ -4128,7 +4128,6 @@ msgid "Upload failed: file is too large"
 msgstr "Не вдалося завантажити: файл завеликий"
 
 #: src/feature/Upload/Progress/ProgressItem.svelte
-#: src/lib/utils/i18n/messages/toast.language.ts
 msgid "Upload cancelled"
 msgstr "Завантаження скасовано"
 
@@ -5128,8 +5127,8 @@ msgid "Access wasn't granted. Please try again and allow access."
 msgstr "Доступ не надано. Спробуйте ще раз і дозвольте доступ."
 
 #: src/feature/Settings/MediaSettings/MediaSettings.svelte
-msgid "New uploads are added to Explore automatically, and their owners cannot remove them. Images that are already private stay private until their owner publishes them."
-msgstr "Нові завантаження автоматично додаються в «Огляд», і власники не можуть їх прибрати. Уже приватні зображення залишаються приватними, доки власник їх не опублікує."
+msgid "New uploads are added to Explore automatically, and their owners cannot remove them. Media that is already private stays private until its owner publishes it."
+msgstr "Нові завантаження автоматично додаються в «Огляд», і власники не можуть їх прибрати. Уже приватні медіафайли залишаються приватними, доки власник їх не опублікує."
 
 #: src/feature/Image/Explore/ExploreGridView/ExploreGridView.svelte
 #: src/feature/Image/Explore/ExploreListView/ExploreListView.svelte

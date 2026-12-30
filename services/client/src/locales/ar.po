@@ -356,20 +356,20 @@ msgid "Upload Successful!"
 msgstr "تم الرفع بنجاح!"
 
 #: src/feature/Upload/Success/Success.svelte
-msgid "Your image has been successfully uploaded to Slink."
-msgstr "رُفعت صورتك إلى Slink بنجاح."
+msgid "Your file has been successfully uploaded to Slink."
+msgstr "رُفع ملفك إلى Slink بنجاح."
 
 #: src/feature/Upload/Success/Success.svelte
 msgid "Guest Upload Notice"
 msgstr "تنبيه الرفع كضيف"
 
 #: src/feature/Upload/Success/Success.svelte
-msgid "To manage your images and access additional features, consider creating an account."
-msgstr "لإدارة صورك والوصول إلى ميزات إضافية، فكّر في إنشاء حساب."
+msgid "To manage your uploads and access additional features, consider creating an account."
+msgstr "لإدارة ملفاتك المرفوعة والوصول إلى ميزات إضافية، فكّر في إنشاء حساب."
 
 #: src/feature/Upload/Success/Success.svelte
-msgid "<0/> Upload Another Image"
-msgstr "<0/> رفع صورة أخرى"
+msgid "<0/> Upload Another File"
+msgstr "<0/> رفع ملف آخر"
 
 #: src/feature/Upload/Success/Success.svelte
 msgid "<0/> Create Account"
@@ -1334,8 +1334,8 @@ msgid "Automatically remove metadata from uploaded images and videos for privacy
 msgstr "إزالة البيانات الوصفية تلقائيًا من الصور ومقاطع الفيديو المرفوعة حفاظًا على الخصوصية. تفقد مقاطع الفيديو أيضًا ترجماتها وفصولها."
 
 #: src/feature/Settings/MediaSettings/MediaSettings.svelte
-msgid "Allow Only Public Images"
-msgstr "السماح بالصور العامة فقط"
+msgid "Allow Only Public Media"
+msgstr "السماح بالوسائط العامة فقط"
 
 #: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "Enable Deduplication"
@@ -4170,7 +4170,6 @@ msgid "Upload failed: file is too large"
 msgstr "فشل الرفع: الملف كبير جدًا"
 
 #: src/feature/Upload/Progress/ProgressItem.svelte
-#: src/lib/utils/i18n/messages/toast.language.ts
 msgid "Upload cancelled"
 msgstr "أُلغي الرفع"
 
@@ -5208,8 +5207,8 @@ msgid "Access wasn't granted. Please try again and allow access."
 msgstr "لم يُمنح الإذن بالوصول. يُرجى المحاولة مرة أخرى والسماح بالوصول."
 
 #: src/feature/Settings/MediaSettings/MediaSettings.svelte
-msgid "New uploads are added to Explore automatically, and their owners cannot remove them. Images that are already private stay private until their owner publishes them."
-msgstr "تُضاف الملفات المرفوعة الجديدة إلى «استكشاف» تلقائيًا، ولا يمكن لأصحابها إزالتها. تبقى الصور الخاصة حاليًا خاصة إلى أن ينشرها أصحابها."
+msgid "New uploads are added to Explore automatically, and their owners cannot remove them. Media that is already private stays private until its owner publishes it."
+msgstr "تُضاف الملفات المرفوعة الجديدة إلى «استكشاف» تلقائيًا، ولا يمكن لأصحابها إزالتها. تبقى الوسائط الخاصة حاليًا خاصة إلى أن ينشرها أصحابها."
 
 #: src/feature/Image/Explore/ExploreGridView/ExploreGridView.svelte
 #: src/feature/Image/Explore/ExploreListView/ExploreListView.svelte

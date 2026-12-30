@@ -55,7 +55,9 @@
   };
 
   const acceptAttribute = $derived(
-    allowedMimeTypes.length > 0 ? allowedMimeTypes.join(',') : 'image/*',
+    allowedMimeTypes.length > 0
+      ? allowedMimeTypes.join(',')
+      : 'image/*,video/*',
   );
 
   const handleReject = (reason: Dropzone.FileDropRejectReason) => {

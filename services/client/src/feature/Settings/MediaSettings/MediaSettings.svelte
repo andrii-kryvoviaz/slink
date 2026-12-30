@@ -61,7 +61,7 @@
       bind:value={model.value.allowOnlyPublicMedia}
     >
       {#snippet label()}
-        Allow Only Public Images
+        Allow Only Public Media
       {/snippet}
       <Switch
         name="mediaAllowOnlyPublicMedia"
@@ -72,8 +72,8 @@
         {#if model.value.allowOnlyPublicMedia}
           <Notice variant="info" appearance="subtle" size="sm" class="px-4">
             New uploads are added to Explore automatically, and their owners
-            cannot remove them. Images that are already private stay private
-            until their owner publishes them.
+            cannot remove them. Media that is already private stays private
+            until its owner publishes it.
           </Notice>
         {/if}
       {/snippet}

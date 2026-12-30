@@ -1,5 +1,7 @@
 import { cva } from 'class-variance-authority';
 
+import type { Status } from '@slink/lib/state/upload/Item.svelte';
+
 export const UploadProgressNumberTheme = cva('font-light tracking-tight', {
   variants: {
     size: {
@@ -23,13 +25,18 @@ export const UploadProgressNumberTheme = cva('font-light tracking-tight', {
   },
 });
 
-export const UploadProgressStatusIconTheme = cva('w-5 h-5', {
-  variants: {
-    status: {
-      completed: 'text-foreground-soft',
-      error: 'text-danger',
-      cancelled: 'text-foreground-subtle',
-      pending: 'text-border-strong',
-    },
+interface Mark {
+  icon: string;
+  class: string;
+}
+
+export const marks: Record<Status, Mark | null> = {
+  pending: { icon: 'ph:clock', class: 'w-5 h-5 text-border-strong' },
+  uploading: null,
+  completed: {
+    icon: 'ph:check-circle-fill',
+    class: 'w-5 h-5 text-foreground-soft',
   },
-});
+  failed: { icon: 'ph:x-circle-fill', class: 'w-5 h-5 text-danger' },
+  cancelled: { icon: 'ph:prohibit', class: 'w-5 h-5 text-foreground-subtle' },
+};

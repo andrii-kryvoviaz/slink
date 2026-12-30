@@ -1,29 +1,43 @@
 import { expect, test } from '@e2e/fixtures/auth.fixture';
+import {
+  CHUNK_URL,
+  INIT_URL,
+  mockInitSuccess,
+} from '@e2e/helpers/chunkedUpload';
 import { createUniquePng } from '@e2e/helpers/uniqueImage';
 import type { Page, Route } from '@playwright/test';
 
-const INIT_URL = /\/api\/upload\/chunked$/;
-const CHUNK_URL = /\/api\/upload\/chunked\/[^/]+\/\d+/;
+const limits = { small: 2 * 1024 * 1024, largest: 25 * 1024 * 1024 } as const;
+const timing = {
+  answer: 60_000,
+  margin: 5_000,
+  past: 6_000,
+} as const;
 
-async function mockInitSuccess(page: Page): Promise<void> {
-  await page.route(INIT_URL, async (route) => {
-    if (route.request().method() !== 'POST') {
-      await route.continue();
-      return;
+function createFile(size: number): {
+  name: string;
+  mimeType: string;
+  buffer: Buffer;
+} {
+  const { buffer, name } = createUniquePng();
+  const padding = Buffer.alloc(size - buffer.length);
+
+  return {
+    name,
+    mimeType: 'image/png',
+    buffer: Buffer.concat([buffer, padding]),
+  };
+}
+
+function watchAbandonedChunks(page: Page): string[] {
+  const abandoned: string[] = [];
+  page.on('requestfailed', (request) => {
+    if (CHUNK_URL.test(request.url()) && request.method() === 'PUT') {
+      abandoned.push(request.url());
     }
-
-    await route.fulfill({
-      status: 201,
-      contentType: 'application/json',
-      body: JSON.stringify({
-        data: {
-          uploadId: crypto.randomUUID(),
-          token: 'e2e-token',
-          chunkSize: 50_000_000,
-        },
-      }),
-    });
   });
+
+  return abandoned;
 }
 
 test.describe('Upload failure feedback', () => {
@@ -142,7 +156,7 @@ test.describe('Upload failure feedback', () => {
       uploadPage,
       page,
     }) => {
-      await mockInitSuccess(page);
+      await mockInitSuccess(page, 50_000_000);
       await page.route(url, answer);
 
       await uploadPage.goto();
@@ -155,36 +169,99 @@ test.describe('Upload failure feedback', () => {
     });
   }
 
-  test('single upload shows timed-out message when the chunk request hangs', async ({
-    uploadPage,
-    page,
-  }) => {
-    await page.clock.install();
-    await mockInitSuccess(page);
+  const hangs: {
+    title: string;
+    chunk: number;
+    last: boolean;
+    limit: number;
+  }[] = [
+    {
+      title:
+        'single upload shows timed-out message when the chunk request hangs',
+      chunk: limits.small,
+      last: false,
+      limit: 30_000,
+    },
+    {
+      title:
+        'single upload shows timed-out message when a 25 MiB chunk hangs for 100 seconds',
+      chunk: limits.largest,
+      last: false,
+      limit: 100_000,
+    },
+    {
+      title:
+        'single upload shows timed-out message when the last chunk hangs for 180 seconds',
+      chunk: limits.small,
+      last: true,
+      limit: 180_000,
+    },
+    {
+      title:
+        'single upload shows timed-out message when a 25 MiB last chunk hangs for 250 seconds',
+      chunk: limits.largest,
+      last: true,
+      limit: 250_000,
+    },
+  ];
 
-    await page.route(CHUNK_URL, async (route) => {
-      if (route.request().method() !== 'PUT') {
-        await route.continue();
-        return;
-      }
+  for (const { title, chunk: size, last, limit } of hangs) {
+    test(title, async ({ hold, uploadPage, page }) => {
+      await mockInitSuccess(page, size);
+      const abandoned = watchAbandonedChunks(page);
+      const chunk = await hold(CHUNK_URL, 'PUT');
 
-      await new Promise(() => {});
+      await uploadPage.gotoWithPausedClock(() => uploadPage.goto());
+      await uploadPage.uploadFilesExpectingRequest([
+        createFile(last ? size : size + 1),
+      ]);
+      const request = (await chunk.started).request();
+      expect(request.headers()['x-upload-complete'] === 'true').toBe(last);
+
+      await page.clock.runFor(limit - timing.margin);
+      expect(abandoned).toEqual([]);
+
+      await page.clock.runFor(timing.past);
+
+      await expect(uploadPage.getToast()).toContainText(/timed out/i);
+
+      await expect(uploadPage.successHeading).toBeHidden();
+      await expect(uploadPage.heading).toBeVisible();
     });
+  }
 
-    await uploadPage.goto();
-    await uploadPage.uploadSingleImage();
+  const answers: { title: string; chunk: number }[] = [
+    {
+      title: 'a 25 MiB chunk answered after 60 seconds succeeds',
+      chunk: limits.largest,
+    },
+    {
+      title: 'a 2 MiB last chunk answered after 60 seconds succeeds',
+      chunk: limits.small,
+    },
+  ];
 
-    await page.waitForRequest(
-      (request) => CHUNK_URL.test(request.url()) && request.method() === 'PUT',
-    );
+  for (const { title, chunk: size } of answers) {
+    test(title, async ({ hold, uploadPage, page, api }) => {
+      const id = await api.content.uploadImage();
+      await mockInitSuccess(page, size);
+      const abandoned = watchAbandonedChunks(page);
+      const chunk = await hold(CHUNK_URL, 'PUT');
 
-    await page.clock.runFor(31_000);
+      await uploadPage.gotoWithPausedClock(() => uploadPage.goto());
+      await uploadPage.uploadFilesExpectingRequest([createFile(size)]);
+      const request = (await chunk.started).request();
+      expect(request.headers()).toHaveProperty('x-upload-complete', 'true');
 
-    await expect(uploadPage.getToast()).toContainText(/timed out/i);
+      await page.clock.runFor(timing.answer);
+      expect(abandoned).toEqual([]);
 
-    await expect(uploadPage.successHeading).toBeHidden();
-    await expect(uploadPage.heading).toBeVisible();
-  });
+      await page.clock.resume();
+      chunk.release((route) => route.fulfill({ status: 201, json: { id } }));
+
+      await expect(page).toHaveURL(new RegExp(`/info/${id}$`));
+    });
+  }
 
   test('requires an image ID before accepting upload completion', async ({
     uploadPage,
@@ -230,6 +307,44 @@ test.describe('Upload failure feedback', () => {
     ).toBeVisible();
     await expect(failed).toBeHidden();
     expect(requests).toEqual([{ method: 'GET', path: session }]);
+  });
+
+  test('a retry starts a new upload after the session expired', async ({
+    uploadPage,
+    page,
+  }) => {
+    let session = '';
+    const gone = (route: Route) =>
+      route.fulfill({ status: 410, json: { error: { message: 'Gone' } } });
+    await page.route(
+      CHUNK_URL,
+      async (route) => {
+        const { pathname } = new URL(route.request().url());
+        session = pathname.slice(0, pathname.lastIndexOf('/'));
+        await gone(route);
+      },
+      { times: 1 },
+    );
+
+    await uploadPage.goto();
+    await uploadPage.uploadFilesExpectingRequest(
+      [createUniquePng(), createUniquePng()].map(({ name, buffer }) => ({
+        name,
+        buffer,
+        mimeType: 'image/png',
+      })),
+    );
+    const failed = page.getByText('1 failed', { exact: false });
+    await expect(failed).toBeVisible();
+    await page.route((url) => url.pathname.startsWith(session), gone);
+
+    await uploadPage.retryFailedButton.click();
+
+    await expect(
+      page.getByRole('button', { name: 'Upload more' }),
+    ).toBeVisible();
+    await expect(failed).toBeHidden();
+    await expect(uploadPage.retryFailedButton).toBeHidden();
   });
 
   test('batch upload recovers after retrying a failed file', async ({

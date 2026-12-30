@@ -1,6 +1,7 @@
 import type { Tag } from '@slink/api/Resources/TagResource';
 import type { CollectionItem } from '@slink/api/Response';
 
+import type { Format } from '@slink/lib/settings/Type/MediaFormat';
 import { use } from '@slink/lib/state';
 import { mutation } from '@slink/lib/state/core/mutation.svelte';
 import { failure, key, success } from '@slink/lib/state/core/operation';
@@ -24,6 +25,7 @@ export interface Input {
   readonly authenticated: boolean;
   readonly guests: boolean;
   readonly public: boolean;
+  readonly formats: Format[];
 }
 
 interface Collection {
@@ -66,7 +68,7 @@ export class Uploader {
     success(async (_completed, { batch }) => {
       if (this.batch !== batch) return;
       if (batch.failed.length && !this.multiple) {
-        this.report(batch.failed[0].errorDetails);
+        this.report(batch.failed[0].error);
         this.reset();
         return;
       }
@@ -143,6 +145,7 @@ export class Uploader {
     const batch = this.queue.create(files, {
       tagIds: this.tags.map((tag) => tag.id),
       collectionIds: this.collections.map((collection) => collection.id),
+      formats: this.access.formats,
     });
     this.batch = batch;
     this.created = null;
@@ -168,11 +171,7 @@ export class Uploader {
     const collection = this.created;
     const completed = await this.queue.run(batch, { retry: true });
     if (collection) {
-      await this.assign(
-        collection,
-        completed.flatMap((item) => (item.result ? [item.result.id] : [])),
-        batch,
-      );
+      await this.assign(collection, completed, batch);
     }
   }
 
@@ -220,7 +219,7 @@ export class Uploader {
       const id = batch.options.collectionIds[0];
       if (id) await navigateToUrl(routes.collection.detail(id));
     } else {
-      const id = batch.completed[0]?.result?.id;
+      const id = batch.ids[0];
       if (id) await navigateToUrl(routes.image.info(id));
     }
   }

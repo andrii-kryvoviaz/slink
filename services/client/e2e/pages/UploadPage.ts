@@ -66,7 +66,7 @@ export class UploadPage extends BasePage {
   readonly tagsPicker = this.collectionsPicker;
   readonly tagsSearchInput = this.tagsPicker.getByPlaceholder('Search');
   readonly uploadAnotherButton = this.page.getByRole('button', {
-    name: 'Upload Another Image',
+    name: 'Upload Another File',
   });
   readonly createAccountLink = this.page.getByRole('link', {
     name: 'Create Account',
@@ -84,7 +84,7 @@ export class UploadPage extends BasePage {
   }
 
   get heading() {
-    return this.page.getByRole('heading', { name: /Drop your image/ });
+    return this.page.getByRole('heading', { name: /Drop your file/ });
   }
 
   get successHeading() {
@@ -149,6 +149,21 @@ export class UploadPage extends BasePage {
       ),
       this.chooseFiles(files),
     ]);
+  }
+
+  async uploadUntyped({ name, buffer }: Omit<UploadFile, 'mimeType'>) {
+    await this.fileInput.evaluate(
+      (input: HTMLInputElement, file) => {
+        const bytes = Uint8Array.from(atob(file.content), (char) =>
+          char.charCodeAt(0),
+        );
+        const transfer = new DataTransfer();
+        transfer.items.add(new File([bytes], file.name, { type: '' }));
+        input.files = transfer.files;
+        input.dispatchEvent(new Event('change', { bubbles: true }));
+      },
+      { name, content: buffer.toString('base64') },
+    );
   }
 
   async uploadUniqueImage() {

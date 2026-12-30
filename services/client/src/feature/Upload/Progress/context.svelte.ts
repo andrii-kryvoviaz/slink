@@ -1,17 +1,17 @@
-import type { UploadItem } from '@slink/lib/services/ChunkedUpload';
+import type { Item } from '@slink/lib/state/upload/Item.svelte';
 
 type Getter<T> = () => T;
 
 export class Progress {
-  private _items: Getter<UploadItem[]>;
+  private _items: Getter<Item[]>;
 
   items = $derived.by(() => this._items());
   totalCount = $derived.by(() => this.items.length);
   completedCount = $derived.by(
-    () => this.items.filter((item) => item.status === 'completed').length,
+    () => this.items.filter((item) => item.completed).length,
   );
   failedCount = $derived.by(
-    () => this.items.filter((item) => item.status === 'error').length,
+    () => this.items.filter((item) => item.failed).length,
   );
   totalBytes = $derived.by(() =>
     this.items.reduce((sum, item) => sum + item.file.size, 0),
@@ -33,7 +33,7 @@ export class Progress {
   );
   hasErrors = $derived.by(() => this.failedCount > 0);
 
-  constructor(items: Getter<UploadItem[]>) {
+  constructor(items: Getter<Item[]>) {
     this._items = items;
   }
 }

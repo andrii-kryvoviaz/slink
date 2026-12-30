@@ -1,5 +1,6 @@
+import type { Options } from '@slink/lib/services/upload/Session';
 import { close, signal } from '@slink/lib/state';
-import { Batch, type Options } from '@slink/lib/state/upload/Batch.svelte';
+import { Batch } from '@slink/lib/state/upload/Batch.svelte';
 
 export class Queue {
   private readonly session = signal();

@@ -34,6 +34,9 @@
         get public() {
           return features.anonymous;
         },
+        get formats() {
+          return features.formats;
+        },
       },
     }}
   >

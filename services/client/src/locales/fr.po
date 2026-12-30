@@ -356,20 +356,20 @@ msgid "Upload Successful!"
 msgstr "Téléversement réussi !"
 
 #: src/feature/Upload/Success/Success.svelte
-msgid "Your image has been successfully uploaded to Slink."
-msgstr "Votre image a été téléversée avec succès sur Slink."
+msgid "Your file has been successfully uploaded to Slink."
+msgstr "Votre fichier a été téléversé avec succès sur Slink."
 
 #: src/feature/Upload/Success/Success.svelte
 msgid "Guest Upload Notice"
 msgstr "Avis de téléversement invité"
 
 #: src/feature/Upload/Success/Success.svelte
-msgid "To manage your images and access additional features, consider creating an account."
-msgstr "Pour gérer vos images et accéder à des fonctionnalités supplémentaires, pensez à créer un compte."
+msgid "To manage your uploads and access additional features, consider creating an account."
+msgstr "Pour gérer vos fichiers et accéder à des fonctionnalités supplémentaires, pensez à créer un compte."
 
 #: src/feature/Upload/Success/Success.svelte
-msgid "<0/> Upload Another Image"
-msgstr "<0/> Téléverser une autre image"
+msgid "<0/> Upload Another File"
+msgstr "<0/> Téléverser un autre fichier"
 
 #: src/feature/Upload/Success/Success.svelte
 msgid "<0/> Create Account"
@@ -1334,8 +1334,8 @@ msgid "Automatically remove metadata from uploaded images and videos for privacy
 msgstr "Supprimer automatiquement les métadonnées des images et des vidéos téléversées pour préserver la vie privée. Les vidéos perdent aussi leurs sous-titres et leurs chapitres."
 
 #: src/feature/Settings/MediaSettings/MediaSettings.svelte
-msgid "Allow Only Public Images"
-msgstr "Autoriser uniquement les images publiques"
+msgid "Allow Only Public Media"
+msgstr "Autoriser uniquement les médias publics"
 
 #: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "Enable Deduplication"
@@ -4114,7 +4114,6 @@ msgid "Upload failed: file is too large"
 msgstr "Échec de l'envoi : le fichier est trop volumineux"
 
 #: src/feature/Upload/Progress/ProgressItem.svelte
-#: src/lib/utils/i18n/messages/toast.language.ts
 msgid "Upload cancelled"
 msgstr "Envoi annulé"
 
@@ -5099,8 +5098,8 @@ msgid "Access wasn't granted. Please try again and allow access."
 msgstr "L'accès n'a pas été accordé. Veuillez réessayer et autoriser l'accès."
 
 #: src/feature/Settings/MediaSettings/MediaSettings.svelte
-msgid "New uploads are added to Explore automatically, and their owners cannot remove them. Images that are already private stay private until their owner publishes them."
-msgstr "Les nouveaux envois sont ajoutés automatiquement à Explorer, et leurs propriétaires ne peuvent pas les retirer. Les images déjà privées le restent jusqu'à ce que leur propriétaire les publie."
+msgid "New uploads are added to Explore automatically, and their owners cannot remove them. Media that is already private stays private until its owner publishes it."
+msgstr "Les nouveaux envois sont ajoutés automatiquement à Explorer, et leurs propriétaires ne peuvent pas les retirer. Les médias déjà privés le restent jusqu'à ce que leur propriétaire les publie."
 
 #: src/feature/Image/Explore/ExploreGridView/ExploreGridView.svelte
 #: src/feature/Image/Explore/ExploreListView/ExploreListView.svelte
