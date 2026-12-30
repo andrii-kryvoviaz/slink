@@ -3052,12 +3052,12 @@ msgid "File too large. Please choose a smaller file and try again."
 msgstr "File troppo grande. Scegli un file più piccolo e riprova."
 
 #: src/lib/utils/i18n/messages/api.language.ts
-msgid "Max size cannot be less than 0"
-msgstr "La dimensione massima non può essere inferiore a 0"
+msgid "Max size must be greater than 0"
+msgstr "La dimensione massima deve essere superiore a 0"
 
 #: src/lib/utils/i18n/messages/api.language.ts
-msgid "Max size cannot be greater than 1000"
-msgstr "La dimensione massima non può essere superiore a 1000"
+msgid "Max size cannot be greater than 10G"
+msgstr "La dimensione massima non può essere superiore a 10G"
 
 #: src/lib/utils/i18n/messages/api.language.ts
 msgid "Invalid tag ID format"

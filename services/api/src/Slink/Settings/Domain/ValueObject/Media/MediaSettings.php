@@ -11,10 +11,11 @@ use Slink\Settings\Domain\Exception\InvalidAllowedFormatsException;
 use Slink\Settings\Domain\Exception\InvalidChunkSizeException;
 use Slink\Settings\Domain\Exception\InvalidMaxSizeException;
 use Slink\Settings\Domain\ValueObject\AbstractSettingsValueObject;
+use Slink\Shared\Domain\Exception\InvalidValueObjectException;
 use Slink\Shared\Domain\ValueObject\Size;
 
 final readonly class MediaSettings extends AbstractSettingsValueObject {
-  private const int MAX_SIZE_BYTES = 1000 * 1024 * 1024;
+  private const int MAX_SIZE_BYTES = 10 * 1024 * 1024 * 1024;
   private const int MIN_CHUNK_SIZE_BYTES = 1 * 1024 * 1024;
   private const int MAX_CHUNK_SIZE_BYTES = 25 * 1024 * 1024;
 
@@ -38,27 +39,13 @@ final readonly class MediaSettings extends AbstractSettingsValueObject {
       throw new InvalidMaxSizeException();
     }
 
-    if ((int) $maxSize < 0) {
-      throw new InvalidMaxSizeException('Max size cannot be less than 0');
-    }
-
-    if (Size::parse($maxSize)->bytes > self::MAX_SIZE_BYTES) {
-      throw new InvalidMaxSizeException('Max size cannot be greater than 1000');
-    }
+    self::maxSize($maxSize);
 
     if (!preg_match('/^(\d+)([kM])$/', $chunkSize)) {
       throw new InvalidChunkSizeException();
     }
 
-    $chunkSizeBytes = Size::parse($chunkSize)->bytes;
-
-    if ($chunkSizeBytes < self::MIN_CHUNK_SIZE_BYTES) {
-      throw new InvalidChunkSizeException('Chunk size cannot be smaller than 1M');
-    }
-
-    if ($chunkSizeBytes > self::MAX_CHUNK_SIZE_BYTES) {
-      throw new InvalidChunkSizeException('Chunk size cannot be greater than 25M');
-    }
+    self::chunkSize($chunkSize);
   }
 
   /**
@@ -87,6 +74,42 @@ final readonly class MediaSettings extends AbstractSettingsValueObject {
       $payload['enableDeduplication'] ?? true,
       $payload['enableLicensing'] ?? false,
     );
+  }
+
+  /**
+   * @throws InvalidMaxSizeException
+   * @throws InvalidValueObjectException
+   */
+  public static function maxSize(string $value): string {
+    $size = Size::parse($value);
+
+    if ($size->bytes === 0) {
+      throw new InvalidMaxSizeException('Max size must be greater than 0');
+    }
+
+    if ($size->bytes > self::MAX_SIZE_BYTES) {
+      throw new InvalidMaxSizeException('Max size cannot be greater than 10G');
+    }
+
+    return $size->toString();
+  }
+
+  /**
+   * @throws InvalidChunkSizeException
+   * @throws InvalidValueObjectException
+   */
+  public static function chunkSize(string $value): string {
+    $size = Size::parse($value);
+
+    if ($size->bytes < self::MIN_CHUNK_SIZE_BYTES) {
+      throw new InvalidChunkSizeException('Chunk size cannot be smaller than 1M');
+    }
+
+    if ($size->bytes > self::MAX_CHUNK_SIZE_BYTES) {
+      throw new InvalidChunkSizeException('Chunk size cannot be greater than 25M');
+    }
+
+    return $size->toString();
   }
 
   /**

@@ -159,15 +159,15 @@ final class DeprecatedEnvBootTest extends HttpTestCase {
   }
 
   #[Test]
-  #[TestWith(['1G', '1024M'])]
-  #[TestWith(['20m', '20M'])]
-  #[TestWith(['20971520', '20M'])]
-  #[TestWith(['1536K', '1536k'])]
-  public function theSizesAreAnsweredInTheSpellingOfTheSettings(string $value, string $expected): void {
-    $this->installWith(['MEDIA_MAX_SIZE' => $value, 'MEDIA_CHUNK_SIZE' => $value]);
+  #[TestWith(['1G', '1024M', '20m', '20M'])]
+  #[TestWith(['20m', '20M', '20m', '20M'])]
+  #[TestWith(['20971520', '20M', '20971520', '20M'])]
+  #[TestWith(['1536K', '1536k', '1536K', '1536k'])]
+  public function theSizesAreAnsweredInTheSpellingOfTheSettings(string $maxSize, string $expectedMaxSize, string $chunkSize, string $expectedChunkSize): void {
+    $this->installWith(['MEDIA_MAX_SIZE' => $maxSize, 'MEDIA_CHUNK_SIZE' => $chunkSize]);
 
     self::assertSame(
-      ['media.maxSize' => $expected, 'media.chunkSize' => $expected],
+      ['media.maxSize' => $expectedMaxSize, 'media.chunkSize' => $expectedChunkSize],
       $this->effective(['media.maxSize', 'media.chunkSize']),
     );
   }
@@ -182,6 +182,20 @@ final class DeprecatedEnvBootTest extends HttpTestCase {
     self::assertSame([$message], $this->bootReport()->details(BootStatus::Fail));
     self::assertSame(500, $this->apiRequest('GET', '/api/settings/public'));
     self::assertSame($message, $this->responsePayload()['error']['message'] ?? null);
+  }
+
+  #[Test]
+  #[TestWith(['MEDIA_MAX_SIZE', '0', 'Max size must be greater than 0'])]
+  #[TestWith(['MEDIA_MAX_SIZE', '11G', 'Max size cannot be greater than 10G'])]
+  #[TestWith(['MEDIA_CHUNK_SIZE', '0', 'Chunk size cannot be smaller than 1M'])]
+  #[TestWith(['MEDIA_CHUNK_SIZE', '1G', 'Chunk size cannot be greater than 25M'])]
+  public function sizesOutsideTheLimitsFailLoudly(string $name, string $value, string $reason): void {
+    $this->installWith([$name => $value]);
+
+    self::assertSame(
+      [\sprintf('Invalid environment variable "%s": %s', $name, $reason)],
+      $this->bootReport()->details(BootStatus::Fail),
+    );
   }
 
   #[Test]

@@ -54,9 +54,10 @@ final class MediaSettingsTest extends TestCase {
   }
 
   #[Test]
-  #[TestWith(['1001M'])]
-  #[TestWith(['1024001k'])]
-  public function itRejectsAMaxSizeOverTheLimit(string $maxSize): void {
+  #[TestWith(['0M'])]
+  #[TestWith(['10241M'])]
+  #[TestWith(['10485761k'])]
+  public function itRejectsAMaxSizeOutsideTheLimits(string $maxSize): void {
     $this->expectException(InvalidMaxSizeException::class);
 
     self::media(['maxSize' => $maxSize]);

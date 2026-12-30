@@ -324,12 +324,12 @@ function errors(): ApiError[] {
         localize('This was changed by someone else. Reload and try again.'),
     },
     {
-      match: /* @wc-ignore */ 'Max size cannot be less than 0',
-      translate: () => localize('Max size cannot be less than 0'),
+      match: /* @wc-ignore */ 'Max size must be greater than 0',
+      translate: () => localize('Max size must be greater than 0'),
     },
     {
-      match: /* @wc-ignore */ 'Max size cannot be greater than 1000',
-      translate: () => localize('Max size cannot be greater than 1000'),
+      match: /* @wc-ignore */ 'Max size cannot be greater than 10G',
+      translate: () => localize('Max size cannot be greater than 10G'),
     },
     {
       match: /* @wc-ignore */ 'Invalid chunk size',
