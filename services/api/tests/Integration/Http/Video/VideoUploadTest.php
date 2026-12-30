@@ -49,6 +49,21 @@ final class VideoUploadTest extends HttpTestCase {
   }
 
   #[Test]
+  #[TestWith([true])]
+  #[TestWith([false])]
+  public function anM4vIsStoredAndServedAsAnMp4(bool $strip): void {
+    $this->saveSettings('image', ['stripExifMetadata' => $strip, 'compressionQuality' => 80]);
+
+    $id = $this->uploadVideo($this->token, $this->uploadedVideo('clip.m4v', 'video/x-m4v'));
+
+    self::assertSame([$id . '.mp4'], $this->filesNamedAfter($id));
+    $this->assertStoredVideo($id, 'video/mp4', 192, 108, 2.0);
+    self::assertSame(200, $this->apiRequest('GET', \sprintf('/api/media/%s.mp4', $id), $this->token));
+    self::assertSame('video/mp4', $this->client->getResponse()->headers->get('Content-Type'));
+    self::assertSame(!$strip, $this->client->getInternalResponse()->getContent() === $this->videoBytes('clip.m4v'));
+  }
+
+  #[Test]
   public function aVideoSentInChunksIsStoredWithItsProbedFacts(): void {
     $status = $this->postInChunks('clip.mp4', $this->token);
 

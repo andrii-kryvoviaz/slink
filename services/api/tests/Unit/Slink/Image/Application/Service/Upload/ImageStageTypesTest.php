@@ -11,16 +11,17 @@ use PHPUnit\Framework\TestCase;
 use Slink\Image\Application\Service\ImageConversionResolver;
 use Slink\Image\Application\Service\Upload\Stage\ExifStrippingStage;
 use Slink\Image\Application\Service\Upload\Stage\FormatConversionStage;
-use Slink\Image\Application\Service\Upload\Stage\ResolveExifPolicyStage;
 use Slink\Image\Application\Service\Upload\Stage\SanitizationStage;
 use Slink\Image\Domain\Service\ImageFileTransformerInterface;
 use Slink\Image\Domain\Service\ImageInspectorInterface;
 use Slink\Image\Domain\Service\ImageSanitizerInterface;
 use Slink\Media\Application\Service\Upload\UploadStageInterface;
 use Slink\Media\Domain\Format\ImageFormat;
+use Slink\Media\Domain\Format\VideoFormat;
+use Slink\Video\Application\Service\Upload\Stage\StrippingStage;
 use Symfony\Component\HttpFoundation\File\File;
-use Tests\Support\VideoFormat;
 use Tests\Support\MemoryProvider;
+use Tests\Support\VideoFormat as MarkedFormat;
 use Tests\Unit\Slink\Media\Application\Service\Upload\UploadContextFactoryTrait;
 
 #[Group('sc-1228')]
@@ -31,7 +32,6 @@ final class ImageStageTypesTest extends TestCase {
    * @return iterable<string, array{class-string<UploadStageInterface>, ImageFormat}>
    */
   public static function stages(): iterable {
-    yield 'exif policy' => [ResolveExifPolicyStage::class, ImageFormat::JPEG];
     yield 'sanitization' => [SanitizationStage::class, ImageFormat::SVG];
     yield 'conversion' => [FormatConversionStage::class, ImageFormat::HEIC];
     yield 'stripping' => [ExifStrippingStage::class, ImageFormat::JPEG];
@@ -47,7 +47,16 @@ final class ImageStageTypesTest extends TestCase {
     $stage = $this->stage($class);
 
     self::assertTrue($stage->appliesTo($this->contextWithStripExifMetadata($file, true, $format)));
-    self::assertFalse($stage->appliesTo($this->contextWithStripExifMetadata($file, true, VideoFormat::MP4)));
+    self::assertFalse($stage->appliesTo($this->contextWithStripExifMetadata($file, true, MarkedFormat::MP4)));
+  }
+
+  #[Test]
+  public function theVideoStrippingStageAppliesToVideosOnly(): void {
+    $file = $this->createStub(File::class);
+    $stage = $this->stage(StrippingStage::class);
+
+    self::assertTrue($stage->appliesTo($this->contextWithStripExifMetadata($file, true, VideoFormat::MP4)));
+    self::assertFalse($stage->appliesTo($this->contextWithStripExifMetadata($file, true, ImageFormat::JPEG)));
   }
 
   /**

@@ -2,13 +2,15 @@
 
 declare(strict_types=1);
 
-namespace Tests\Unit\Slink\Image\Application\Service\Upload\Stage;
+namespace Tests\Unit\Slink\Media\Application\Service\Upload\Stage;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\MockObject\Exception;
 use PHPUnit\Framework\TestCase;
-use Slink\Image\Application\Service\Upload\Stage\ResolveExifPolicyStage;
+use Slink\Media\Application\Service\Upload\Stage\ResolveExifPolicyStage;
+use Slink\Media\Domain\Format\ImageFormat;
+use Slink\Media\Domain\Format\VideoFormat;
 use Slink\User\Domain\Enum\ExifMetadataPreference;
 use Slink\User\Domain\ValueObject\UserPreferences;
 use Symfony\Component\HttpFoundation\File\File;
@@ -49,5 +51,14 @@ class ResolveExifPolicyStageTest extends TestCase {
     $result = $stage->process($context);
 
     $this->assertSame($expected, $result->stripExifMetadata());
+  }
+
+  #[Test]
+  public function itAppliesToImagesAndVideos(): void {
+    $file = $this->createStub(File::class);
+    $stage = new ResolveExifPolicyStage(new MemoryProvider());
+
+    $this->assertTrue($stage->appliesTo($this->contextWithStripExifMetadata($file, true, ImageFormat::JPEG)));
+    $this->assertTrue($stage->appliesTo($this->contextWithStripExifMetadata($file, true, VideoFormat::MP4)));
   }
 }

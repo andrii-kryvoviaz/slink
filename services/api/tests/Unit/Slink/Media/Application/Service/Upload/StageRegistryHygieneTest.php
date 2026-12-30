@@ -15,6 +15,7 @@ use Slink\Media\Application\Service\Upload\Stage\ResolveLicenseStage;
 use Slink\Media\Application\Service\Upload\Stage\ResolveVisibilityStage;
 use Slink\Image\Application\Service\Upload\Stage\SanitizationStage;
 use Slink\Media\Application\Service\Upload\UploadStageInterface;
+use Slink\Video\Application\Service\Upload\Stage\StrippingStage;
 use Symfony\Component\DependencyInjection\Attribute\AsTaggedItem;
 
 class StageRegistryHygieneTest extends TestCase {
@@ -27,6 +28,7 @@ class StageRegistryHygieneTest extends TestCase {
       SanitizationStage::class,
       FormatConversionStage::class,
       ExifStrippingStage::class,
+      StrippingStage::class,
       DescribeUploadStage::class,
       ResolveVisibilityStage::class,
       ResolveLicenseStage::class,
@@ -82,10 +84,19 @@ class StageRegistryHygieneTest extends TestCase {
       'SanitizationStage',
       'FormatConversionStage',
       'ExifStrippingStage',
+      'StrippingStage',
       'DescribeUploadStage',
       'ResolveVisibilityStage',
       'ResolveLicenseStage',
       'CommitUploadStage',
     ], $shortNames);
+  }
+
+  #[Test]
+  public function theVideoStrippingStageRunsBeforeTheUploadIsMeasured(): void {
+    $priority = self::priorityOf(StrippingStage::class);
+
+    $this->assertLessThan(self::priorityOf(LoadPreferencesStage::class), $priority);
+    $this->assertGreaterThan(self::priorityOf(DescribeUploadStage::class), $priority);
   }
 }

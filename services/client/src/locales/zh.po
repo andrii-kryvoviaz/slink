@@ -1338,8 +1338,8 @@ msgid "Strip EXIF Metadata"
 msgstr "移除 EXIF 元数据"
 
 #: src/feature/Settings/ImageSettings/ImageSettings.svelte
-msgid "Automatically remove metadata from uploaded images for privacy"
-msgstr "为保护隐私，自动移除上传图片中的元数据"
+msgid "Automatically remove metadata from uploaded images and videos for privacy. Videos also lose their subtitles and chapters."
+msgstr "为保护隐私，自动移除上传图片和视频中的元数据。视频的字幕和章节也会被移除。"
 
 #: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "Allow Only Public Images"

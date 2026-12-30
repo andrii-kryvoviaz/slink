@@ -11,15 +11,19 @@ use Slink\Shared\Domain\Attribute\Marks;
 enum VideoFormat: string implements Format {
   #[Mime('video/mp4', 'video/x-m4v')]
   #[Alias('m4v')]
+  #[Strippable]
   case MP4 = 'mp4';
 
   #[Mime('video/webm')]
+  #[Strippable]
   case WebM = 'webm';
 
   #[Mime('video/quicktime')]
+  #[Strippable]
   case MOV = 'mov';
 
   #[Mime('video/x-matroska', 'video/matroska')]
+  #[Strippable]
   case MKV = 'mkv';
 
   public static function ofMime(?string $mimeType): ?static {

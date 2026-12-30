@@ -6,6 +6,8 @@ namespace Slink\Video\Infrastructure\Ffmpeg;
 
 final readonly class Input {
   private const int PIXELS = 8192 * 4352;
+  private const int RATE = 20 * 1024 * 1024;
+  private const int TIMEOUT = 60;
 
   /**
    * @param list<string> $options
@@ -36,6 +38,10 @@ final readonly class Input {
    */
   public function arguments(): array {
     return [...$this->options, '-i', $this->path];
+  }
+
+  public function timeout(): int {
+    return \max(self::TIMEOUT, \intdiv((int) \filesize($this->path), self::RATE));
   }
 
   private function with(string $option, string $value): self {

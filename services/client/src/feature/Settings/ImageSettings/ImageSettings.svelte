@@ -36,7 +36,8 @@
         Strip EXIF Metadata
       {/snippet}
       {#snippet hint()}
-        Automatically remove metadata from uploaded images for privacy
+        Automatically remove metadata from uploaded images and videos for
+        privacy. Videos also lose their subtitles and chapters.
       {/snippet}
       <Switch
         name="imageStripExifMetadata"

@@ -1338,8 +1338,8 @@ msgid "Strip EXIF Metadata"
 msgstr "Usuń metadane EXIF"
 
 #: src/feature/Settings/ImageSettings/ImageSettings.svelte
-msgid "Automatically remove metadata from uploaded images for privacy"
-msgstr "Automatycznie usuwa metadane z przesyłanych obrazów w celu ochrony prywatności"
+msgid "Automatically remove metadata from uploaded images and videos for privacy. Videos also lose their subtitles and chapters."
+msgstr "Automatycznie usuwa metadane z przesyłanych obrazów i filmów w celu ochrony prywatności. Filmy tracą też napisy i rozdziały."
 
 #: src/feature/Settings/MediaSettings/MediaSettings.svelte
 msgid "Allow Only Public Images"
