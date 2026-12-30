@@ -4,48 +4,45 @@
 
   import Icon from '@iconify/svelte';
 
-  import {
-    FORMAT_OPTIONS,
-    type ImageOutputFormat,
-    isSameFormat,
-  } from './FormatPicker.types';
+  import { features } from '@slink/lib/settings';
+
+  import { formatOptions } from './FormatPicker.types';
 
   interface Props {
-    value: ImageOutputFormat;
+    value: string;
     originalFormat?: string;
     isAnimated?: boolean;
     on?: {
-      change: (format: ImageOutputFormat) => void;
+      change: (format: string) => void;
     };
   }
 
   let { value, originalFormat = '', isAnimated = false, on }: Props = $props();
 
-  const options = $derived.by(() => {
-    return FORMAT_OPTIONS.filter((opt) => {
-      if (opt.value === 'original') return true;
-      if (!originalFormat) return true;
-      return !isSameFormat(opt.extension, originalFormat);
-    }).map((opt): ToggleGroupOption<ImageOutputFormat> => ({
-      value: opt.value,
-      label:
-        opt.value === 'original' && originalFormat
-          ? `${opt.label} (${originalFormat.toUpperCase()})`
-          : opt.label,
-    }));
-  });
+  const known = $derived(formatOptions(features.formats));
+  const options = $derived(
+    known
+      .filter((opt) => !opt.extensions.includes(originalFormat.toLowerCase()))
+      .map((opt): ToggleGroupOption<string> => ({
+        value: opt.value,
+        label:
+          opt.value === 'original' && originalFormat
+            ? `${opt.label} (${originalFormat.toUpperCase()})`
+            : opt.label,
+      })),
+  );
 
   const showAnimationWarning = $derived.by(() => {
     if (!isAnimated) {
       return false;
     }
 
-    const option = FORMAT_OPTIONS.find((opt) => opt.value === value);
+    const option = known.find((opt) => opt.value === value);
 
     return !(option?.supportsAnimation ?? false);
   });
 
-  const handleValueChange = (format: ImageOutputFormat) => {
+  const handleValueChange = (format: string) => {
     on?.change(format);
   };
 </script>

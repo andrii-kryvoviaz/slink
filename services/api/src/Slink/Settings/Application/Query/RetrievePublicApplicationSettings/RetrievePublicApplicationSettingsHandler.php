@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Slink\Settings\Application\Query\RetrievePublicApplicationSettings;
 
+use Slink\Media\Domain\Format\KnownFormats;
 use Slink\Media\Domain\Policy\FormatPolicy;
 use Slink\Settings\Application\Service\SettingsService;
 use Slink\Settings\Domain\ValueObject\Public\PublicApplicationSettings;
@@ -14,6 +15,7 @@ final readonly class RetrievePublicApplicationSettingsHandler implements QueryHa
   public function __construct(
     private SettingsService $settingsService,
     private FormatPolicy $formatPolicy,
+    private KnownFormats $knownFormats,
   ) {
   }
   
@@ -24,7 +26,7 @@ final readonly class RetrievePublicApplicationSettingsHandler implements QueryHa
    */
   public function __invoke(RetrievePublicApplicationSettingsQuery $query, array $groups = ['public']): Item {
     $allSettings = $this->settingsService->all();
-    $publicSettings = PublicApplicationSettings::fromArray($allSettings, $this->formatPolicy->allowed());
+    $publicSettings = PublicApplicationSettings::fromArray($allSettings, $this->formatPolicy->allowed(), $this->knownFormats->all());
     
     return Item::fromEntity($publicSettings, groups: $groups);
   }

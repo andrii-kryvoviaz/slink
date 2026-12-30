@@ -12,6 +12,9 @@ export const features = {
   get publicOnly() {
     return Boolean(settings()?.media?.allowOnlyPublicMedia);
   },
+  get formats() {
+    return settings()?.media?.formats ?? [];
+  },
   get guestUploads() {
     return Boolean(settings()?.access?.allowGuestUploads);
   },

@@ -5,6 +5,9 @@
 
   import type { ImageItem } from '@slink/api/Response';
 
+  import { features } from '@slink/lib/settings/features.svelte';
+  import { label } from '@slink/lib/settings/formats';
+
   let { media }: { media: ImageItem['media'] } = $props();
 </script>
 
@@ -26,8 +29,8 @@
           icon="heroicons:document"
           class="w-3 h-3 text-on-surface-inverse/70 shrink-0"
         />
-        <span class="uppercase font-medium">
-          {media.mimeType.split('/')[1] || media.mimeType}
+        <span class="font-medium">
+          {label(features.formats, media.mimeType)}
         </span>
       </div>
     {/if}

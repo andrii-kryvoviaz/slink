@@ -5,18 +5,30 @@
   import { Select } from '@slink/ui/components/select';
   import { Switch } from '@slink/ui/components/switch';
 
+  import { features } from '@slink/lib/settings';
+  import { find, rank, targets } from '@slink/lib/settings/formats';
   import { use } from '@slink/lib/state';
   import { Settings } from '@slink/lib/state/SettingsPage.svelte';
 
   const model = use(Settings).image;
 
-  const targetFormatOptions = [
-    { value: 'webp', label: 'WEBP (Recommended)' },
-    { value: 'avif', label: 'AVIF' },
-    { value: 'jpg', label: 'JPEG' },
-  ];
+  const labels: Record<string, string> = { webp: 'WEBP (Recommended)' };
+  const order = ['webp', 'avif'];
+
+  const targetFormatOptions = $derived(
+    targets(features.formats)
+      .filter(({ target }) => target.lossy)
+      .sort((a, b) => rank(order, a.value) - rank(order, b.value))
+      .map(({ value, label, extensions }) => ({
+        value: extensions[0],
+        label: labels[value] ?? label,
+      })),
+  );
 
   let targetFormat = $derived.by(() => model.value.targetFormat ?? 'webp');
+  const animated = $derived(
+    find(features.formats, targetFormat)?.target?.animated ?? true,
+  );
 </script>
 
 <SettingsPane {model}>
@@ -124,7 +136,7 @@
             uploads.
           </Notice>
           {#if model.value.convertAnimatedImages}
-            {#if model.value.targetFormat !== 'webp'}
+            {#if !animated}
               <Notice
                 variant="warning"
                 appearance="subtle"

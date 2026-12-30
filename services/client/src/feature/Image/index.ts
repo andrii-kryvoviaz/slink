@@ -73,4 +73,3 @@ export { default as ViewCountBadge } from './ViewCountBadge/ViewCountBadge.svelt
 export * from './ViewCountBadge/ViewCountBadge.theme';
 export { default as VisibilityBadge } from './VisibilityBadge/VisibilityBadge.svelte';
 export * from './VisibilityBadge/VisibilityBadge.theme';
-export * from './utils/formatMimeType';

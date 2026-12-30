@@ -1,11 +1,13 @@
 <script lang="ts">
-  import { formatMimeType } from '@slink/feature/Image/utils/formatMimeType';
   import { trait } from '@slink/feature/Resource/traits';
   import { FormattedDate } from '@slink/feature/Text';
 
   import { plural } from '#lib/utils/i18n/index.js';
 
   import type { MediaItem } from '@slink/api/Response';
+
+  import { features } from '@slink/lib/settings/features.svelte';
+  import { label } from '@slink/lib/settings/formats';
 
   import { metadataContainerTheme } from './ImageMetadata.theme';
 
@@ -22,7 +24,7 @@
 
 <div class={metadataContainerTheme({ gap })}>
   <span class="font-semibold text-foreground-muted">
-    {formatMimeType(item.media.mimeType)}
+    {label(features.formats, item.media.mimeType)}
   </span>
   {#each trait(item).details(item) as detail}
     <span>{detail}</span>

@@ -1,8 +1,4 @@
-import type {
-  ImageFilter,
-  ImageOutputFormat,
-  ImageParams,
-} from '@slink/feature/Image';
+import type { ImageFilter, ImageParams } from '@slink/feature/Image';
 import { Share } from '@slink/feature/Share';
 
 import { printErrorsAsToastMessage } from '#lib/utils/ui/printErrorsAsToastMessage.js';
@@ -29,10 +25,7 @@ export interface ShareCardConfig {
   onPublished?: (shareId: string) => void | Promise<void>;
 }
 
-const applyFormatToFileName = (
-  fileName: string,
-  format: ImageOutputFormat,
-): string => {
+const applyFormatToFileName = (fileName: string, format: string): string => {
   if (format === 'original') {
     return fileName;
   }
@@ -106,7 +99,7 @@ export class ShareCardState {
     debounce(timing.load),
   );
 
-  private _selectedFormat: ImageOutputFormat = $state('original');
+  private _selectedFormat: string = $state('original');
   private _published = $state.raw<Published | null>(null);
 
   private _activeLoad: Promise<boolean> | null = null;
@@ -204,7 +197,7 @@ export class ShareCardState {
     );
   }
 
-  get selectedFormat(): ImageOutputFormat {
+  get selectedFormat(): string {
     return this._selectedFormat;
   }
 
@@ -220,7 +213,7 @@ export class ShareCardState {
     return this._share;
   }
 
-  setFormat = (format: ImageOutputFormat): void => {
+  setFormat = (format: string): void => {
     this._selectedFormat = format;
   };
 

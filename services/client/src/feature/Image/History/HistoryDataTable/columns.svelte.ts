@@ -1,6 +1,5 @@
 import { ImageCollectionList } from '@slink/feature/Collection';
 import { ViewCountBadge, VisibilityBadge } from '@slink/feature/Image';
-import { formatMimeType } from '@slink/feature/Image/utils/formatMimeType';
 import { ImageTagList } from '@slink/feature/Tag';
 import { FormattedDate } from '@slink/feature/Text';
 import {
@@ -13,6 +12,8 @@ import { bytesToSize } from '#lib/utils/bytesConverter.js';
 
 import type { MediaItem } from '@slink/api/Response';
 
+import { features } from '@slink/lib/settings/features.svelte';
+import { label } from '@slink/lib/settings/formats';
 import type { Selection } from '@slink/lib/state/core/selection.svelte';
 
 import HistoryItemActions from '../HistoryItemActions.svelte';
@@ -82,7 +83,7 @@ export function createHistoryColumns(
         className: 'w-[80px] @max-6xl:hidden',
       },
       cell: ({ row }) => {
-        return formatMimeType(row.original.media.mimeType);
+        return label(features.formats, row.original.media.mimeType);
       },
     },
     {
