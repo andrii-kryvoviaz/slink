@@ -46,7 +46,7 @@
       href={imageUrl}
       download={fileName}
       class={downloadButtonTheme({ size: toolbar ? null : size, variant })}
-      aria-label="Download image"
+      aria-label="Download"
     >
       <span class="relative flex items-center justify-center">
         <Icon

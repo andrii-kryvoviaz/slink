@@ -23,7 +23,7 @@
   download={context.image.media.fileName}
   class={capsule.download()}
   onclick={context.actions.download}
-  aria-label="Download image"
+  aria-label="Download"
   tooltip={context.showLabels ? undefined : 'Download'}
 >
   <Icon

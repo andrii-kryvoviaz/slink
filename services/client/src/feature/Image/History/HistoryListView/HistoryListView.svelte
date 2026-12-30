@@ -55,9 +55,8 @@
                 crop: true,
                 format: 'webp',
               })}
-              keepAspectRatio={false}
-              objectFit="cover"
-              class="h-full w-full transition-transform duration-300 group-hover:scale-105 motion-reduce:transform-none motion-reduce:transition-none"
+              fit="cover"
+              class="transition-transform duration-300 group-hover:scale-105 motion-reduce:transform-none motion-reduce:transition-none"
             />
           </div>
 

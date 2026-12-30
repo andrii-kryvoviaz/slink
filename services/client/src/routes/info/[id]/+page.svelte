@@ -19,6 +19,7 @@
   import { LicenseCard } from '@slink/feature/Image';
   import { Title } from '@slink/feature/Layout';
   import { Tile } from '@slink/feature/Resource';
+  import Caption from '@slink/feature/Resource/Image/Caption.svelte';
   import { ImageTagList } from '@slink/feature/Tag';
 
   import { goto } from '$app/navigation';
@@ -69,9 +70,10 @@
           item={state.image}
           src={state.displayPreview}
           fetchpriority="high"
-          showMetadata
-          rounded
-        />
+          class="rounded-md border"
+        >
+          <Caption media={state.image.media} />
+        </Tile>
         <div
           class="absolute top-4 left-4 flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity duration-200"
         >

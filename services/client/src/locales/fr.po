@@ -840,12 +840,9 @@ msgid "Image will remain in your library"
 msgstr "L'image restera dans votre bibliothèque"
 
 #: src/feature/Image/Actions/DownloadZoneAction/DownloadZoneAction.svelte
+#: src/feature/Image/Actions/DownloadZoneAction/DownloadZoneAction.svelte
+#: src/feature/Image/Actions/DownloadZoneAction/DownloadZoneAction.svelte
 #: src/feature/Image/DownloadButton/DownloadButton.svelte
-msgid "Download image"
-msgstr "Télécharger l'image"
-
-#: src/feature/Image/Actions/DownloadZoneAction/DownloadZoneAction.svelte
-#: src/feature/Image/Actions/DownloadZoneAction/DownloadZoneAction.svelte
 #: src/feature/Image/DownloadButton/DownloadButton.svelte
 #: src/feature/Image/History/Actions/DownloadAction.svelte
 #: src/feature/Image/History/HistoryActionsMenu.svelte
@@ -1044,16 +1041,16 @@ msgstr "Supprimer définitivement le fichier du stockage"
 msgid "Licensed under <0/>"
 msgstr "Sous licence <0/>"
 
-#: src/feature/Image/Placeholder/ImagePlaceholder.svelte
 #: src/feature/Image/PostViewer/PostViewer.svelte
+#: src/ui/components/picture/picture-image.svelte
 msgid "Image unavailable"
 msgstr "Image indisponible"
 
-#: src/feature/Image/Placeholder/ImagePlaceholder.svelte
+#: src/ui/components/picture/picture-image.svelte
 msgid "This image may have been removed or is temporarily inaccessible"
 msgstr "Cette image a peut-être été supprimée ou est temporairement inaccessible"
 
-#: src/feature/Image/Placeholder/ImagePlaceholder.svelte
+#: src/feature/Resource/Image/Open.svelte
 msgid "Open in new tab"
 msgstr "Ouvrir dans un nouvel onglet"
 
@@ -5181,7 +5178,31 @@ msgstr "Choisissez les formats vidéo que les utilisateurs peuvent téléverser.
 msgid "Allowed video formats"
 msgstr "Formats vidéo autorisés"
 
+#: src/feature/Resource/Video/Mark.svelte
+msgid "Video"
+msgstr "Vidéo"
+
 #: src/feature/Storage/StorageUsageWidget/StorageUsageDisplay.svelte
 #: src/routes/admin/settings/image/+page.svelte
 msgid "Media"
 msgstr "Médias"
+
+#: src/ui/components/picture/picture-image.svelte
+msgid "Preview pending"
+msgstr "Aperçu en attente"
+
+#: src/feature/Upload/Uploader/UploaderIdle.svelte
+msgid "Drop your files here"
+msgstr "Déposez vos fichiers ici"
+
+#: src/feature/Upload/Uploader/UploaderIdle.svelte
+msgid "Drop your file here"
+msgstr "Déposez votre fichier ici"
+
+#: src/feature/Video/Player/Notice.svelte
+msgid "This video is no longer available."
+msgstr "Cette vidéo n'est plus disponible."
+
+#: src/ui/components/sonner/toasts/UnsupportedFormatToast.svelte
+msgid "The file you're trying to upload is not supported. Please use one of the supported formats."
+msgstr "Le fichier que vous essayez de téléverser n'est pas pris en charge. Veuillez utiliser l'un des formats supportés."

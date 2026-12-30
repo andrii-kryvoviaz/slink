@@ -1,5 +1,6 @@
 <script lang="ts">
   import { Tile } from '@slink/feature/Resource';
+  import Open from '@slink/feature/Resource/Image/Open.svelte';
 
   import type { Attachment } from 'svelte/attachments';
 
@@ -32,12 +33,11 @@
       >
         <Tile
           item={image}
-          showOpenInNewTab
-          rounded
-          keepAspectRatio={false}
-          objectFit="contain"
-          class="shadow-2xl max-h-full max-w-full"
-        />
+          fit="contain"
+          class="max-h-full max-w-full rounded-md border shadow-2xl"
+        >
+          <Open href={image.media.url} />
+        </Tile>
       </div>
 
       <div class="flex-1 lg:w-96 lg:flex-none min-h-0 overflow-hidden">

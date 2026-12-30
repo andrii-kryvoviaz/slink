@@ -840,12 +840,9 @@ msgid "Image will remain in your library"
 msgstr "ستبقى الصورة في مكتبتك"
 
 #: src/feature/Image/Actions/DownloadZoneAction/DownloadZoneAction.svelte
+#: src/feature/Image/Actions/DownloadZoneAction/DownloadZoneAction.svelte
+#: src/feature/Image/Actions/DownloadZoneAction/DownloadZoneAction.svelte
 #: src/feature/Image/DownloadButton/DownloadButton.svelte
-msgid "Download image"
-msgstr "تنزيل الصورة"
-
-#: src/feature/Image/Actions/DownloadZoneAction/DownloadZoneAction.svelte
-#: src/feature/Image/Actions/DownloadZoneAction/DownloadZoneAction.svelte
 #: src/feature/Image/DownloadButton/DownloadButton.svelte
 #: src/feature/Image/History/Actions/DownloadAction.svelte
 #: src/feature/Image/History/HistoryActionsMenu.svelte
@@ -1044,16 +1041,16 @@ msgstr "حذف الملف نهائيًا من التخزين"
 msgid "Licensed under <0/>"
 msgstr "مرخّصة بموجب <0/>"
 
-#: src/feature/Image/Placeholder/ImagePlaceholder.svelte
 #: src/feature/Image/PostViewer/PostViewer.svelte
+#: src/ui/components/picture/picture-image.svelte
 msgid "Image unavailable"
 msgstr "الصورة غير متاحة"
 
-#: src/feature/Image/Placeholder/ImagePlaceholder.svelte
+#: src/ui/components/picture/picture-image.svelte
 msgid "This image may have been removed or is temporarily inaccessible"
 msgstr "ربما أُزيلت هذه الصورة أو يتعذر الوصول إليها مؤقتًا"
 
-#: src/feature/Image/Placeholder/ImagePlaceholder.svelte
+#: src/feature/Resource/Image/Open.svelte
 msgid "Open in new tab"
 msgstr "فتح في علامة تبويب جديدة"
 
@@ -5299,7 +5296,31 @@ msgstr "اختر صيغ الفيديو التي يمكن للمستخدمين ر
 msgid "Allowed video formats"
 msgstr "صيغ الفيديو المسموح بها"
 
+#: src/feature/Resource/Video/Mark.svelte
+msgid "Video"
+msgstr "فيديو"
+
 #: src/feature/Storage/StorageUsageWidget/StorageUsageDisplay.svelte
 #: src/routes/admin/settings/image/+page.svelte
 msgid "Media"
 msgstr "الوسائط"
+
+#: src/ui/components/picture/picture-image.svelte
+msgid "Preview pending"
+msgstr "المعاينة قيد الانتظار"
+
+#: src/feature/Upload/Uploader/UploaderIdle.svelte
+msgid "Drop your files here"
+msgstr "أفلت ملفاتك هنا"
+
+#: src/feature/Upload/Uploader/UploaderIdle.svelte
+msgid "Drop your file here"
+msgstr "أفلت ملفك هنا"
+
+#: src/feature/Video/Player/Notice.svelte
+msgid "This video is no longer available."
+msgstr "لم يعد هذا الفيديو متاحًا."
+
+#: src/ui/components/sonner/toasts/UnsupportedFormatToast.svelte
+msgid "The file you're trying to upload is not supported. Please use one of the supported formats."
+msgstr "الملف الذي تحاول رفعه غير مدعوم. يُرجى استخدام إحدى الصيغ المدعومة."

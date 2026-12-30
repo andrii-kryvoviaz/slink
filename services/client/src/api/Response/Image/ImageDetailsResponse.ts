@@ -1,12 +1,17 @@
 import { z } from 'zod';
 
-import { media } from '@slink/api/Response/Resource/ResourceResponse';
+import { image, video } from '@slink/api/Response/Resource/ResourceResponse';
 
-export const details = media.extend({
+const detail = {
   src: z.string(),
   supportsResize: z.boolean(),
   supportsFormatConversion: z.boolean(),
   isAnimated: z.boolean(),
-});
+};
+
+export const details = z.discriminatedUnion('type', [
+  image.extend(detail),
+  video.extend(detail),
+]);
 
 export type ImageDetailsResponse = z.infer<typeof details>;

@@ -840,12 +840,9 @@ msgid "Image will remain in your library"
 msgstr "图片仍会保留在你的库中"
 
 #: src/feature/Image/Actions/DownloadZoneAction/DownloadZoneAction.svelte
+#: src/feature/Image/Actions/DownloadZoneAction/DownloadZoneAction.svelte
+#: src/feature/Image/Actions/DownloadZoneAction/DownloadZoneAction.svelte
 #: src/feature/Image/DownloadButton/DownloadButton.svelte
-msgid "Download image"
-msgstr "下载图片"
-
-#: src/feature/Image/Actions/DownloadZoneAction/DownloadZoneAction.svelte
-#: src/feature/Image/Actions/DownloadZoneAction/DownloadZoneAction.svelte
 #: src/feature/Image/DownloadButton/DownloadButton.svelte
 #: src/feature/Image/History/Actions/DownloadAction.svelte
 #: src/feature/Image/History/HistoryActionsMenu.svelte
@@ -1044,16 +1041,16 @@ msgstr "从存储中永久删除该文件"
 msgid "Licensed under <0/>"
 msgstr "基于 <0/> 许可"
 
-#: src/feature/Image/Placeholder/ImagePlaceholder.svelte
 #: src/feature/Image/PostViewer/PostViewer.svelte
+#: src/ui/components/picture/picture-image.svelte
 msgid "Image unavailable"
 msgstr "图片不可用"
 
-#: src/feature/Image/Placeholder/ImagePlaceholder.svelte
+#: src/ui/components/picture/picture-image.svelte
 msgid "This image may have been removed or is temporarily inaccessible"
 msgstr "这张图片可能已被移除，或暂时无法访问"
 
-#: src/feature/Image/Placeholder/ImagePlaceholder.svelte
+#: src/feature/Resource/Image/Open.svelte
 msgid "Open in new tab"
 msgstr "在新标签页中打开"
 
@@ -5139,7 +5136,31 @@ msgstr "选择用户可上传的视频格式。至少需要一种格式。"
 msgid "Allowed video formats"
 msgstr "允许的视频格式"
 
+#: src/feature/Resource/Video/Mark.svelte
+msgid "Video"
+msgstr "视频"
+
 #: src/feature/Storage/StorageUsageWidget/StorageUsageDisplay.svelte
 #: src/routes/admin/settings/image/+page.svelte
 msgid "Media"
 msgstr "媒体"
+
+#: src/ui/components/picture/picture-image.svelte
+msgid "Preview pending"
+msgstr "预览待生成"
+
+#: src/feature/Upload/Uploader/UploaderIdle.svelte
+msgid "Drop your files here"
+msgstr "将文件拖拽到这里"
+
+#: src/feature/Upload/Uploader/UploaderIdle.svelte
+msgid "Drop your file here"
+msgstr "将文件拖拽到这里"
+
+#: src/feature/Video/Player/Notice.svelte
+msgid "This video is no longer available."
+msgstr "此视频已不可用。"
+
+#: src/ui/components/sonner/toasts/UnsupportedFormatToast.svelte
+msgid "The file you're trying to upload is not supported. Please use one of the supported formats."
+msgstr "不支持该文件格式，请上传支持的格式。"

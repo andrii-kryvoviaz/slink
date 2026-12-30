@@ -21,6 +21,10 @@ export class PreviewUrl {
     return this._resize(imageRoutes.view(fileName, options), params);
   }
 
+  static poster(url: string, params: PreviewParams): string {
+    return this._resize(url, { ...params, format: 'webp' });
+  }
+
   static shareable(
     share: ShareListItemResponse,
     params: PreviewParams,

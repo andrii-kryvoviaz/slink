@@ -25,8 +25,6 @@
       crop: true,
       format: 'webp',
     })}
-    keepAspectRatio={false}
-    objectFit="cover"
-    class="h-full w-full"
+    fit="cover"
   />
 </Link>

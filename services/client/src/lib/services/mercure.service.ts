@@ -1,13 +1,16 @@
 import type { ZodType } from 'zod';
 
 export const ready = 'ready';
-export const topics = { explore: 'feeds/explore' } as const;
+export const topics = {
+  explore: 'feeds/explore',
+  posters: 'posters/',
+} as const;
 
 const connections = new Map<string, ReturnType<typeof connect>>();
 
-function connect(topic: string) {
+function connect(requested: string[]) {
   const url = new URL('/sse', window.location.origin);
-  url.searchParams.set('topic', topic);
+  for (const topic of requested) url.searchParams.append('topic', topic);
   const source = new EventSource(url, { withCredentials: true });
   const listeners = new Set<(payload: unknown) => void>();
 
@@ -24,17 +27,22 @@ function connect(topic: string) {
   return { source, listeners };
 }
 
+function find(topic: string | string[]) {
+  const connection = connections.get(String(topic));
+  if (connection?.source.readyState !== EventSource.CLOSED) return connection;
+}
+
+export const connected = (topic: string | string[]) => Boolean(find(topic));
+
 export function subscribe<T extends object>(
-  topic: string,
+  topic: string | string[],
   schema: ZodType<T>,
   receive: (message: T) => void,
   onReady?: () => void,
 ) {
-  let connection = connections.get(topic);
-  if (!connection) {
-    connection = connect(topic);
-    connections.set(topic, connection);
-  }
+  const key = String(topic);
+  const connection = find(topic) ?? connect([topic].flat());
+  connections.set(key, connection);
 
   const { source, listeners } = connection;
   const handle = (payload: unknown) => {
@@ -48,6 +56,6 @@ export function subscribe<T extends object>(
     if (onReady) source.removeEventListener(ready, onReady);
     if (!listeners.delete(handle) || listeners.size) return;
     source.close();
-    connections.delete(topic);
+    if (connections.get(key) === connection) connections.delete(key);
   };
 }

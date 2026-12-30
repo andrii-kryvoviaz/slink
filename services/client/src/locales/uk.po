@@ -840,12 +840,9 @@ msgid "Image will remain in your library"
 msgstr "Зображення залишиться у вашій бібліотеці"
 
 #: src/feature/Image/Actions/DownloadZoneAction/DownloadZoneAction.svelte
+#: src/feature/Image/Actions/DownloadZoneAction/DownloadZoneAction.svelte
+#: src/feature/Image/Actions/DownloadZoneAction/DownloadZoneAction.svelte
 #: src/feature/Image/DownloadButton/DownloadButton.svelte
-msgid "Download image"
-msgstr "Завантажити зображення"
-
-#: src/feature/Image/Actions/DownloadZoneAction/DownloadZoneAction.svelte
-#: src/feature/Image/Actions/DownloadZoneAction/DownloadZoneAction.svelte
 #: src/feature/Image/DownloadButton/DownloadButton.svelte
 #: src/feature/Image/History/Actions/DownloadAction.svelte
 #: src/feature/Image/History/HistoryActionsMenu.svelte
@@ -1044,16 +1041,16 @@ msgstr "Назавжди видалити файл зі сховища"
 msgid "Licensed under <0/>"
 msgstr "Ліцензія <0/>"
 
-#: src/feature/Image/Placeholder/ImagePlaceholder.svelte
 #: src/feature/Image/PostViewer/PostViewer.svelte
+#: src/ui/components/picture/picture-image.svelte
 msgid "Image unavailable"
 msgstr "Зображення недоступне"
 
-#: src/feature/Image/Placeholder/ImagePlaceholder.svelte
+#: src/ui/components/picture/picture-image.svelte
 msgid "This image may have been removed or is temporarily inaccessible"
 msgstr "Це зображення могло бути видалене або тимчасово недоступне"
 
-#: src/feature/Image/Placeholder/ImagePlaceholder.svelte
+#: src/feature/Resource/Image/Open.svelte
 msgid "Open in new tab"
 msgstr "Відкрити в новій вкладці"
 
@@ -5213,7 +5210,31 @@ msgstr "Оберіть, які формати відео можуть заван
 msgid "Allowed video formats"
 msgstr "Дозволені формати відео"
 
+#: src/feature/Resource/Video/Mark.svelte
+msgid "Video"
+msgstr "Відео"
+
 #: src/feature/Storage/StorageUsageWidget/StorageUsageDisplay.svelte
 #: src/routes/admin/settings/image/+page.svelte
 msgid "Media"
 msgstr "Медіа"
+
+#: src/ui/components/picture/picture-image.svelte
+msgid "Preview pending"
+msgstr "Попередній перегляд очікується"
+
+#: src/feature/Upload/Uploader/UploaderIdle.svelte
+msgid "Drop your files here"
+msgstr "Перетягніть файли сюди"
+
+#: src/feature/Upload/Uploader/UploaderIdle.svelte
+msgid "Drop your file here"
+msgstr "Перетягніть файл сюди"
+
+#: src/feature/Video/Player/Notice.svelte
+msgid "This video is no longer available."
+msgstr "Це відео більше недоступне."
+
+#: src/ui/components/sonner/toasts/UnsupportedFormatToast.svelte
+msgid "The file you're trying to upload is not supported. Please use one of the supported formats."
+msgstr "Файл, який ви намагаєтесь завантажити, не підтримується. Використовуйте один із підтримуваних форматів."

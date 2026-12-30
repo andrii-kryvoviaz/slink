@@ -35,6 +35,8 @@
     onkeydown: handleKeydown,
     role: 'button' as const,
     tabindex: 0,
+    'data-selectable': true,
+    'data-selecting': selection?.selecting || undefined,
   });
 </script>
 

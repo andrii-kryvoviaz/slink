@@ -1,10 +1,14 @@
 import { z } from 'zod';
 
-import { actor, date, id } from '@slink/api/Response/Common/Fields';
+import { actor, date, id, poster } from '@slink/api/Response/Common/Fields';
 import { page } from '@slink/api/Response/Common/ListingMetadata';
 
 const type = z.enum(['comment', 'comment_reply', 'added_to_bookmarks']);
-const reference = z.object({ id, previewUrl: z.string().nullable() });
+const reference = z.object({
+  id,
+  previewUrl: z.string().nullable(),
+  poster: poster.default('ready'),
+});
 const comment = z.object({ id, text: z.string() });
 const related = comment.extend({
   isDeleted: z.boolean(),

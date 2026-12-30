@@ -5,7 +5,7 @@ import { basename } from 'node:path';
 export async function download(card: Locator, path: string) {
   const page = card.page();
   const fileName = basename(path);
-  const link = card.getByRole('link', { name: 'Download image' });
+  const link = card.getByRole('link', { name: 'Download' });
   await card.hover();
   await expect(link).toHaveAttribute('download', fileName);
   const [file] = await Promise.all([

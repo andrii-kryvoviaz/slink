@@ -840,12 +840,9 @@ msgid "Image will remain in your library"
 msgstr "L'immagine rimarrà nella tua libreria"
 
 #: src/feature/Image/Actions/DownloadZoneAction/DownloadZoneAction.svelte
+#: src/feature/Image/Actions/DownloadZoneAction/DownloadZoneAction.svelte
+#: src/feature/Image/Actions/DownloadZoneAction/DownloadZoneAction.svelte
 #: src/feature/Image/DownloadButton/DownloadButton.svelte
-msgid "Download image"
-msgstr "Scarica immagine"
-
-#: src/feature/Image/Actions/DownloadZoneAction/DownloadZoneAction.svelte
-#: src/feature/Image/Actions/DownloadZoneAction/DownloadZoneAction.svelte
 #: src/feature/Image/DownloadButton/DownloadButton.svelte
 #: src/feature/Image/History/Actions/DownloadAction.svelte
 #: src/feature/Image/History/HistoryActionsMenu.svelte
@@ -1044,16 +1041,16 @@ msgstr "Elimina definitivamente il file dall'archivio"
 msgid "Licensed under <0/>"
 msgstr "Concesso in licenza con <0/>"
 
-#: src/feature/Image/Placeholder/ImagePlaceholder.svelte
 #: src/feature/Image/PostViewer/PostViewer.svelte
+#: src/ui/components/picture/picture-image.svelte
 msgid "Image unavailable"
 msgstr "Immagine non disponibile"
 
-#: src/feature/Image/Placeholder/ImagePlaceholder.svelte
+#: src/ui/components/picture/picture-image.svelte
 msgid "This image may have been removed or is temporarily inaccessible"
 msgstr "Questa immagine potrebbe essere stata rimossa o è temporaneamente inaccessibile"
 
-#: src/feature/Image/Placeholder/ImagePlaceholder.svelte
+#: src/feature/Resource/Image/Open.svelte
 msgid "Open in new tab"
 msgstr "Apri in una nuova scheda"
 
@@ -5181,7 +5178,31 @@ msgstr "Scegli quali formati video gli utenti possono caricare. È richiesto alm
 msgid "Allowed video formats"
 msgstr "Formati video consentiti"
 
+#: src/feature/Resource/Video/Mark.svelte
+msgid "Video"
+msgstr "Video"
+
 #: src/feature/Storage/StorageUsageWidget/StorageUsageDisplay.svelte
 #: src/routes/admin/settings/image/+page.svelte
 msgid "Media"
 msgstr "File multimediali"
+
+#: src/ui/components/picture/picture-image.svelte
+msgid "Preview pending"
+msgstr "Anteprima in attesa"
+
+#: src/feature/Upload/Uploader/UploaderIdle.svelte
+msgid "Drop your files here"
+msgstr "Trascina i tuoi file qui"
+
+#: src/feature/Upload/Uploader/UploaderIdle.svelte
+msgid "Drop your file here"
+msgstr "Trascina il tuo file qui"
+
+#: src/feature/Video/Player/Notice.svelte
+msgid "This video is no longer available."
+msgstr "Questo video non è più disponibile."
+
+#: src/ui/components/sonner/toasts/UnsupportedFormatToast.svelte
+msgid "The file you're trying to upload is not supported. Please use one of the supported formats."
+msgstr "Il file che stai cercando di caricare non è supportato. Utilizza uno dei formati supportati."

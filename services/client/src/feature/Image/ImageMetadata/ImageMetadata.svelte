@@ -1,8 +1,8 @@
 <script lang="ts">
   import { formatMimeType } from '@slink/feature/Image/utils/formatMimeType';
+  import { trait } from '@slink/feature/Resource/traits';
   import { FormattedDate } from '@slink/feature/Text';
 
-  import { bytesToSize } from '#lib/utils/bytesConverter.js';
   import { plural } from '#lib/utils/i18n/index.js';
 
   import type { MediaItem } from '@slink/api/Response';
@@ -24,8 +24,9 @@
   <span class="font-semibold text-foreground-muted">
     {formatMimeType(item.media.mimeType)}
   </span>
-  <span>{item.media.width}×{item.media.height}</span>
-  <span>{bytesToSize(item.media.size)}</span>
+  {#each trait(item).details(item) as detail}
+    <span>{detail}</span>
+  {/each}
   {#if showBookmarkCount && item.bookmarkCount > 0}
     <span>{plural(item.bookmarkCount, ['# bookmark', '# bookmarks'])}</span>
   {/if}

@@ -7,5 +7,6 @@ export const date = z.object({
   formattedDate: z.string(),
   timestamp: z.number(),
 });
+export const poster = z.enum(['none', 'pending', 'ready']);
 
 export type Moment = z.infer<typeof date>;

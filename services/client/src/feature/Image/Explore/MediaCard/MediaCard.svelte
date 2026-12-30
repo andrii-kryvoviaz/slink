@@ -7,6 +7,7 @@
   } from '@slink/feature/Image';
   import MediaTrigger from '@slink/feature/Image/Trigger.svelte';
   import { Tile } from '@slink/feature/Resource';
+  import { trait } from '@slink/feature/Resource/traits';
   import { ExpandableText, FormattedDate } from '@slink/feature/Text';
   import { UserAvatar } from '@slink/feature/User';
   import type { Snippet } from 'svelte';
@@ -31,6 +32,7 @@
     $props();
 
   const theme = $derived(exploreCardTheme({ clickThrough }));
+  const { hint } = $derived(trait(media));
 </script>
 
 <div
@@ -44,11 +46,13 @@
 
     <div class={theme.overlay()}></div>
 
-    <div class={theme.expandOverlay()}>
-      <div class={theme.expandCircle()}>
-        <Icon icon="ph:arrows-out" class="w-7 h-7 text-on-surface-inverse" />
+    {#if hint}
+      <div class={theme.expandOverlay()}>
+        <div class={theme.expandCircle()}>
+          <Icon icon={hint.icon} class="w-7 h-7 text-on-surface-inverse" />
+        </div>
       </div>
-    </div>
+    {/if}
 
     <div class={theme.badges()}>
       <ViewCountBadge count={media.views} variant="overlay" />
