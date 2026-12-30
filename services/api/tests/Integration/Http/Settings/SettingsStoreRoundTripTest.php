@@ -243,7 +243,7 @@ final class SettingsStoreRoundTripTest extends HttpTestCase {
   #[Test]
   public function staleRowsOfOneCategoryDoNotBlockLaterSavesAndARepairSaveSucceeds(): void {
     $this->seedRowsOfAnEarlierRelease();
-    $this->saveSettings('storage', ['provider' => 's3']);
+    $this->seedRows(['storage.provider' => 's3'], SettingCategory::Storage);
 
     $this->saveSettings('share', ['enableUrlShortening' => true, 'shortUrlLength' => 12]);
     self::assertSame(12, $this->reloadSettings()->get('share.shortUrlLength'));
@@ -339,6 +339,139 @@ final class SettingsStoreRoundTripTest extends HttpTestCase {
       ['property' => 'media.allowedFormats', 'message' => $message],
       $this->responsePayload()['error']['violations'][0] ?? null,
     );
+  }
+
+  /**
+   * @return iterable<string, array{string, array<string, mixed>, array<string, mixed>, array<string, mixed>}>
+   */
+  public static function partialSaveProvider(): iterable {
+    yield 'media' => [
+      'media',
+      ['maxSize' => '7M', 'chunkSize' => '4M', 'allowedFormats' => 'png', 'allowOnlyPublicMedia' => true, 'enableDeduplication' => false, 'enableLicensing' => false],
+      ['enableLicensing' => true],
+      ['enableLicensing' => true],
+    ];
+
+    yield 'user with part of the password policy' => [
+      'user',
+      ['allowRegistration' => false, 'approvalRequired' => false, 'localAuthEnabled' => true, 'password' => ['minLength' => 11, 'requirements' => 3], 'autoRedirectProviderId' => '0b8f3a52-6d41-4c1e-9a77-2f5d1c3e8a01'],
+      ['password' => ['minLength' => 12]],
+      ['password' => ['minLength' => 12, 'requirements' => 3]],
+    ];
+
+    yield 'user with the redirect cleared' => [
+      'user',
+      ['allowRegistration' => false, 'approvalRequired' => false, 'localAuthEnabled' => true, 'password' => ['minLength' => 11, 'requirements' => 3], 'autoRedirectProviderId' => '0b8f3a52-6d41-4c1e-9a77-2f5d1c3e8a01'],
+      ['autoRedirectProviderId' => null],
+      ['autoRedirectProviderId' => null],
+    ];
+
+    yield 'image with the target format cleared' => [
+      'image',
+      ['stripExifMetadata' => false, 'compressionQuality' => 66, 'targetFormat' => 'png', 'forceFormatConversion' => true, 'convertAnimatedImages' => true],
+      ['targetFormat' => null],
+      ['targetFormat' => null],
+    ];
+
+    yield 'access' => [
+      'access',
+      ['allowGuestUploads' => true, 'allowUnauthenticatedAccess' => true, 'requireSsl' => false, 'requireAuthForMediaShares' => true, 'requireAuthForCollectionShares' => true],
+      ['allowGuestUploads' => false],
+      ['allowGuestUploads' => false],
+    ];
+
+    yield 'share' => [
+      'share',
+      ['enableUrlShortening' => false, 'shortUrlLength' => 12],
+      ['shortUrlLength' => 14],
+      ['shortUrlLength' => 14],
+    ];
+
+    yield 'customization' => [
+      'customization',
+      ['siteName' => 'Kept', 'siteDescription' => 'Kept as well', 'logoUrl' => '/logo.png'],
+      ['siteName' => 'Changed'],
+      ['siteName' => 'Changed'],
+    ];
+  }
+
+  /**
+   * @param array<string, mixed> $saved
+   * @param array<string, mixed> $sent
+   * @param array<string, mixed> $changed
+   */
+  #[Test]
+  #[DataProvider('partialSaveProvider')]
+  public function aSaveKeepsWhatItLeavesOut(string $category, array $saved, array $sent, array $changed): void {
+    $token = $this->bootAdmin();
+    $this->postSettings($token, $category, $saved);
+
+    $this->postSettings($token, $category, $sent);
+
+    self::assertEquals([...$saved, ...$changed], $this->globalSettings($token)[$category] ?? null);
+  }
+
+  #[Test]
+  public function theFirstSaveKeepsTheDefaultsItLeavesOut(): void {
+    $token = $this->bootAdmin();
+    $defaults = $this->globalSettings($token)['media'] ?? null;
+    self::assertIsArray($defaults);
+
+    $this->postSettings($token, 'media', ['enableLicensing' => true]);
+
+    self::assertEquals([...$defaults, 'enableLicensing' => true], $this->globalSettings($token)['media'] ?? null);
+  }
+
+  #[Test]
+  public function aStorageSaveKeepsTheCredentialsItLeavesOut(): void {
+    $this->saveS3Credentials();
+
+    $this->postSettings($this->bootAdmin(), 'storage', ['provider' => 's3', 'adapter' => ['s3' => ['bucket' => 'moved']]]);
+
+    $this->assertCredentialRowsHoldCiphertextOfThePlaintext();
+    self::assertSame('moved', $this->reloadedS3Settings()->getBucket());
+    self::assertSame('us-east-1', $this->reloadedS3Settings()->getRegion());
+  }
+
+  #[Test]
+  #[TestWith(['maxSize', '0M', 'Max size must be greater than 0'])]
+  #[TestWith(['maxSize', '10241M', 'Max size cannot be greater than 10G'])]
+  #[TestWith(['chunkSize', '0M', 'Chunk size cannot be smaller than 1M'])]
+  #[TestWith(['chunkSize', '26M', 'Chunk size cannot be greater than 25M'])]
+  public function sizesOutsideTheLimitsAreRefused(string $name, string $sent, string $message): void {
+    $status = $this->sendJson('POST', '/api/settings', $this->bootAdmin(), [
+      'category' => 'media',
+      'settings' => ['maxSize' => '7M', $name => $sent],
+    ]);
+
+    self::assertSame(400, $status);
+    self::assertSame(
+      ['property' => 'media.' . $name, 'message' => $message],
+      $this->responsePayload()['error']['violations'][0] ?? null,
+    );
+  }
+
+  #[Test]
+  public function theLargestMaxSizeIsAccepted(): void {
+    $this->postSettings($this->bootAdmin(), 'media', ['maxSize' => '10240M']);
+
+    self::assertSame('10240M', $this->rawRow('media.maxSize'));
+  }
+
+  #[Test]
+  public function aStoredMaxSizeThatIsRefusedTodayStillLoadsAndCanBeRepaired(): void {
+    $token = $this->bootAdmin();
+    $this->seedRows(['media.maxSize' => '0M', 'media.allowedFormats' => 'png'], SettingCategory::Media);
+
+    self::assertSame(200, $this->sendJson('GET', '/api/settings/public'));
+    self::assertSame('0M', $this->globalSettings($token)['media']['maxSize'] ?? null);
+    $this->postSettings($token, 'share', ['shortUrlLength' => 12]);
+
+    $this->postSettings($token, 'media', ['maxSize' => '7M']);
+
+    $media = $this->globalSettings($token)['media'] ?? null;
+    self::assertIsArray($media);
+    self::assertSame(['7M', 'png'], [$media['maxSize'] ?? null, $media['allowedFormats'] ?? null]);
   }
 
   #[Test]

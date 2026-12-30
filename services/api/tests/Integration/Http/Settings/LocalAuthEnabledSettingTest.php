@@ -133,7 +133,7 @@ final class LocalAuthEnabledSettingTest extends HttpTestCase {
   }
 
   #[Test]
-  public function itStillDefaultsOtherUserFlagsWhenTheyAreOmittedFromSave(): void {
+  public function itKeepsOtherUserFlagsWhenTheyAreOmittedFromSave(): void {
     $token = $this->bootAdmin();
     $this->useEnvDefault('true');
 
@@ -146,7 +146,7 @@ final class LocalAuthEnabledSettingTest extends HttpTestCase {
     $user = $payload['data']['user'] ?? $payload['user'] ?? null;
 
     self::assertIsArray($user);
-    self::assertTrue($user['allowRegistration'] ?? null);
+    self::assertFalse($user['allowRegistration'] ?? null);
   }
 
   #[Test]

@@ -64,16 +64,17 @@ final class AutoRedirectProviderSettingTest extends HttpTestCase {
   }
 
   #[Test]
-  public function itResetsAutoRedirectProviderIdWhenOmittedFromSave(): void {
+  public function itKeepsAutoRedirectProviderIdWhenOmittedFromSave(): void {
     $token = $this->bootAdmin();
+    $providerId = Uuid::uuid4()->toString();
 
-    self::assertSame(204, $this->saveUserSettings($token, $this->userPayload(Uuid::uuid4()->toString())));
+    self::assertSame(204, $this->saveUserSettings($token, $this->userPayload($providerId)));
 
     $payload = $this->userPayload(null);
     unset($payload['autoRedirectProviderId']);
     self::assertSame(204, $this->saveUserSettings($token, $payload));
 
-    self::assertNull($this->requestPublicUserSettings()['autoRedirectProviderId']);
+    self::assertSame($providerId, $this->requestPublicUserSettings()['autoRedirectProviderId']);
   }
 
   #[Test]
