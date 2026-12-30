@@ -468,6 +468,56 @@ final class ChunkedUploadTest extends HttpTestCase {
     self::assertSame(401, $this->putChunk((string) $data['uploadId'], 0, $bytes, (string) $data['token'] . 'tampered'));
   }
 
+  /**
+   * @return iterable<string, array{string, string, int, int}>
+   */
+  public static function changedChunkSizes(): iterable {
+    yield 'lowered' => ['4M', '1M', 4 * 1024 * 1024, 200];
+    yield 'raised' => ['1M', '4M', 1024 * 1024 + 1, 413];
+  }
+
+  #[Test]
+  #[DataProvider('changedChunkSizes')]
+  public function anUploadKeepsTheChunkSizeItStartedWith(string $started, string $changed, int $bytes, int $status): void {
+    $this->authToken = $this->actor('owner');
+    $this->saveSettings('media', ['maxSize' => '15M', 'chunkSize' => $started]);
+
+    [, $data] = $this->init([
+      'fileName' => 'sample.png',
+      'totalSize' => 5 * 1024 * 1024,
+      'mimeType' => 'image/png',
+    ]);
+
+    $this->saveSettings('media', ['maxSize' => '15M', 'chunkSize' => $changed]);
+
+    self::assertSame($status, $this->putChunk((string) $data['uploadId'], 0, \str_repeat('a', $bytes), (string) $data['token']));
+  }
+
+  #[Test]
+  public function itRejectsATokenWithoutAChunkSize(): void {
+    $this->authToken = $this->actor('owner');
+
+    [, $data] = $this->init([
+      'fileName' => 'sample.png',
+      'totalSize' => 1024,
+      'mimeType' => 'image/png',
+    ]);
+
+    /** @var array<string, mixed> $payload */
+    $payload = \json_decode((string) \base64_decode(\strtr(\explode('.', (string) $data['token'])[0], '-_', '+/')), true, 512, JSON_THROW_ON_ERROR);
+    unset($payload['chunkSize']);
+    $old = \json_encode([...$payload, 'isGuest' => false, 'totalChunks' => 1], JSON_THROW_ON_ERROR);
+    $secret = static::getContainer()->getParameter('kernel.secret');
+    self::assertIsString($secret);
+    $token = \implode('.', \array_map(
+      static fn (string $part): string => \rtrim(\strtr(\base64_encode($part), '+/', '-_'), '='),
+      [$old, \hash_hmac('sha256', $old, $secret, true)],
+    ));
+
+    self::assertSame(401, $this->putChunk((string) $data['uploadId'], 0, 'data', $token));
+    self::assertSame('Invalid upload token.', $this->responsePayload()['error']['message'] ?? null);
+  }
+
   #[Test]
   public function itReturnsGoneForExpiredToken(): void {
     $this->authToken = $this->actor('owner');
@@ -475,7 +525,6 @@ final class ChunkedUploadTest extends HttpTestCase {
     $expired = $this->codec()->encode(UploadToken::create(
       uploadId: '0b8f3a52-6d41-4c1e-9a77-2f5d1c3e8a01',
       ownerId: 'owner',
-      isGuest: false,
       fileName: 'sample.png',
       totalSize: 1024,
       mimeType: 'image/png',
@@ -483,7 +532,7 @@ final class ChunkedUploadTest extends HttpTestCase {
       description: '',
       tagIds: [],
       collectionIds: [],
-      totalChunks: 1,
+      chunkSize: 1024,
       expiresAt: \time() - 10,
     ));
 
@@ -497,7 +546,6 @@ final class ChunkedUploadTest extends HttpTestCase {
     $foreign = $this->codec()->encode(UploadToken::create(
       uploadId: '5c2d7e19-83a4-4f60-b1d2-7a9e4c06f312',
       ownerId: 'someone-else',
-      isGuest: false,
       fileName: 'sample.png',
       totalSize: 1024,
       mimeType: 'image/png',
@@ -505,7 +553,7 @@ final class ChunkedUploadTest extends HttpTestCase {
       description: '',
       tagIds: [],
       collectionIds: [],
-      totalChunks: 1,
+      chunkSize: 1024,
       expiresAt: \time() + UploadTokenCodec::TTL,
     ));
 
@@ -519,7 +567,6 @@ final class ChunkedUploadTest extends HttpTestCase {
     $owned = $this->codec()->encode(UploadToken::create(
       uploadId: 'a41e9c07-2b58-4d93-8e6f-13c7d5b2a940',
       ownerId: 'owner',
-      isGuest: false,
       fileName: 'sample.png',
       totalSize: 1024,
       mimeType: 'image/png',
@@ -527,7 +574,7 @@ final class ChunkedUploadTest extends HttpTestCase {
       description: '',
       tagIds: [],
       collectionIds: [],
-      totalChunks: 1,
+      chunkSize: 1024,
       expiresAt: \time() + UploadTokenCodec::TTL,
     ));
 
