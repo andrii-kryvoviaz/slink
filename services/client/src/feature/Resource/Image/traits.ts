@@ -11,4 +11,5 @@ export const image: MediaTrait<ImageItem> = {
     bytesToSize(media.size),
   ],
   hint: { icon: 'ph:arrows-out' },
+  preload: ({ media }) => media.url,
 };

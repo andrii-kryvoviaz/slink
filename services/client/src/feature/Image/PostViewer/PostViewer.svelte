@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { trait } from '@slink/feature/Resource/traits';
   import { Button } from '@slink/ui/components/button';
   import { Dialog } from 'bits-ui';
   import { tick } from 'svelte';
@@ -32,6 +33,10 @@
     close?.focus({ preventScroll: true });
   }
 
+  function keepOpen(event: KeyboardEvent) {
+    if (document.fullscreenElement) event.preventDefault();
+  }
+
   async function restore(event: FocusEvent) {
     const { target, relatedTarget } = event;
     if (
@@ -55,6 +60,7 @@
   }
 
   function move(direction: keyboard.Direction) {
+    if (document.fullscreenElement) return false;
     if (!active || active.getAnimations().length || !viewer.move(direction))
       return false;
     active = undefined;
@@ -64,8 +70,9 @@
 
 <svelte:head>
   {#each viewer.adjacent as item (item.id)}
-    {#if item.type === 'image'}
-      <link rel="preload" as="image" href={item.media.url} />
+    {const href = $derived(trait(item).preload(item))}
+    {#if href}
+      <link rel="preload" as="image" {href} />
     {/if}
   {/each}
 </svelte:head>
@@ -98,6 +105,7 @@
         onOpenAutoFocus={focus}
         onfocusout={restore}
         onkeydown={keyboard.arrows(move)}
+        onEscapeKeydown={keepOpen}
       >
         {#snippet child({ props, open })}
           <div

@@ -232,4 +232,9 @@ export const themeIcons: string[] = [
   'lucide:bookmark',
   'ph:play-fill',
   'ph:video-duotone',
+  'ph:pause-fill',
+  'ph:speaker-slash-fill',
+  'ph:speaker-high-fill',
+  'ph:corners-in',
+  'ph:corners-out',
 ];

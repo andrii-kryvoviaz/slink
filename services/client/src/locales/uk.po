@@ -1144,10 +1144,6 @@ msgstr "Додати теги..."
 msgid "Unsupported file format"
 msgstr "Непідтримуваний формат файлу"
 
-#: src/ui/components/sonner/toasts/UnsupportedFormatToast.svelte
-msgid "The file you're trying to upload is not supported. Please use one of the supported image formats."
-msgstr "Файл, який ви намагаєтесь завантажити, не підтримується. Використовуйте один із підтримуваних форматів."
-
 #: src/ui/components/sonner/toasts/BaseToast.svelte
 #: src/ui/components/sonner/toasts/ErrorToast.svelte
 #: src/ui/components/sonner/toasts/InfoToast.svelte
@@ -3129,14 +3125,6 @@ msgstr "Невірна початкова сторінка."
 #: src/lib/utils/i18n/messages/api.language.ts
 msgid "Invalid default visibility."
 msgstr "Невірна видимість за замовчуванням."
-
-#: src/feature/Upload/Uploader/UploaderIdle.svelte
-msgid "Drop your images here"
-msgstr "Перетягніть зображення сюди"
-
-#: src/feature/Upload/Uploader/UploaderIdle.svelte
-msgid "Drop your image here"
-msgstr "Перетягніть зображення сюди"
 
 #: src/feature/Collection/CreateCollectionForm.svelte
 msgid "Edit Collection"
@@ -5218,6 +5206,48 @@ msgstr "Відео"
 msgid "Media"
 msgstr "Медіа"
 
+#: src/feature/Video/Player/Notice.svelte
+msgid "This video can't be played in your browser."
+msgstr "Це відео неможливо відтворити у вашому браузері."
+
+#: src/feature/Video/Player/Notice.svelte
+msgid "Download original"
+msgstr "Завантажити оригінал"
+
+#: src/feature/Video/Player/Play.svelte
+#: src/feature/Video/Player/Start.svelte
+msgid "Play"
+msgstr "Відтворити"
+
+#: src/feature/Video/Player/Play.svelte
+msgid "Pause"
+msgstr "Призупинити"
+
+#: src/feature/Video/Player/Seek.svelte
+msgid "Seek"
+msgstr "Позиція відтворення"
+
+#: src/feature/Video/Player/Volume.svelte
+msgid "Unmute"
+msgstr "Увімкнути звук"
+
+#: src/feature/Video/Player/Volume.svelte
+msgid "Mute"
+msgstr "Вимкнути звук"
+
+#: src/feature/Video/Player/Volume.svelte
+msgid "Volume"
+msgstr "Гучність"
+
+#: src/feature/Video/Player/Fullscreen.svelte
+msgid "Exit fullscreen"
+msgstr "Вийти з повноекранного режиму"
+
+#: src/feature/Video/Player/Fullscreen.svelte
+msgid "Enter fullscreen"
+msgstr "На весь екран"
+
+#: src/feature/Video/Player/Screen.svelte
 #: src/ui/components/picture/picture-image.svelte
 msgid "Preview pending"
 msgstr "Попередній перегляд очікується"

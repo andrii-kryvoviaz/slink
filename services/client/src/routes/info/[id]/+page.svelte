@@ -18,8 +18,7 @@
   import { getCssFilter } from '@slink/feature/Image';
   import { LicenseCard } from '@slink/feature/Image';
   import { Title } from '@slink/feature/Layout';
-  import { Tile } from '@slink/feature/Resource';
-  import Caption from '@slink/feature/Resource/Image/Caption.svelte';
+  import { view } from '@slink/feature/Resource';
   import { ImageTagList } from '@slink/feature/Tag';
 
   import { goto } from '$app/navigation';
@@ -39,6 +38,8 @@
   const state = use(ImageInfoPageState, {
     getData: () => data,
   });
+
+  const { Hero } = $derived(view(state.image));
 
   watch(
     () => state.removed,
@@ -62,25 +63,25 @@
         state.maxWidthClass,
       )}
     >
-      <div
-        class="relative transition-[filter] duration-300"
-        style:filter={getCssFilter(state.selectedFilter)}
-      >
-        <Tile
-          item={state.image}
-          src={state.displayPreview}
-          fetchpriority="high"
-          class="rounded-md border"
-        >
-          <Caption media={state.image.media} />
-        </Tile>
-        <div
-          class="absolute top-4 left-4 flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity duration-200"
-        >
-          <VisibilityBadge isPublic={state.image.isPublic} variant="overlay" />
-          <ViewCountBadge count={state.image.views} variant="overlay" />
-        </div>
-      </div>
+      <Hero item={state.image}>
+        {#snippet frame(content)}
+          <div
+            class="relative transition-[filter] duration-300"
+            style:filter={getCssFilter(state.selectedFilter)}
+          >
+            {@render content()}
+            <div
+              class="absolute top-4 left-4 flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity duration-200"
+            >
+              <VisibilityBadge
+                isPublic={state.image.isPublic}
+                variant="overlay"
+              />
+              <ViewCountBadge count={state.image.views} variant="overlay" />
+            </div>
+          </div>
+        {/snippet}
+      </Hero>
       <div class="mt-4">
         <ImageActions image={state.image} layout="hero">
           <div

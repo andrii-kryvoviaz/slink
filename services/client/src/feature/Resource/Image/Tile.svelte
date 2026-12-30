@@ -1,6 +1,6 @@
 <script lang="ts">
   import * as Picture from '@slink/ui/components/picture';
-  import type { ComponentProps } from 'svelte';
+  import type { ComponentProps, Snippet } from 'svelte';
 
   import type { ImageItem } from '@slink/api/Response';
 
@@ -8,8 +8,12 @@
 
   type Image = ComponentProps<typeof Picture.Image>;
 
-  let { item, src, fetchpriority, children, ...rest }: TileProps<ImageItem> =
-    $props();
+  interface Props extends TileProps<ImageItem> {
+    fetchpriority?: Image['fetchpriority'];
+    children?: Snippet;
+  }
+
+  let { item, src, fetchpriority, children, ...rest }: Props = $props();
 
   const stored = $derived(item.media.width / item.media.height);
   let ratio = $derived(stored);

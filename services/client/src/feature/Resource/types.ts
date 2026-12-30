@@ -1,10 +1,9 @@
 import type { Fit } from '@slink/ui/components/picture';
 import type { Snippet } from 'svelte';
 
-import type { HTMLImgAttributes } from 'svelte/elements';
+import type { MediaItem, ResourceItem } from '@slink/api/Response';
 
-import type { ResourceItem } from '@slink/api/Response';
-
+export type Media = { [Item in MediaItem as Item['type']]: Item };
 export type Resources = { [Item in ResourceItem as Item['type']]: Item };
 
 export interface TileProps<Item> {
@@ -12,8 +11,16 @@ export interface TileProps<Item> {
   src?: string;
   fit?: Fit;
   class?: string;
-  fetchpriority?: HTMLImgAttributes['fetchpriority'];
-  children?: Snippet;
+}
+
+export interface SlideProps<Item> {
+  item: Item;
+  active: boolean;
+}
+
+export interface HeroProps<Item> {
+  item: Item;
+  frame: Snippet<[content: Snippet]>;
 }
 
 export interface Trait {
@@ -23,4 +30,5 @@ export interface Trait {
 export interface MediaTrait<Item> extends Trait {
   details(item: Item): string[];
   hint: Trait | null;
+  preload(item: Item): string | null;
 }

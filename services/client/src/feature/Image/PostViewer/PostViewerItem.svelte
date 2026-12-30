@@ -1,6 +1,5 @@
 <script lang="ts">
-  import { Tile } from '@slink/feature/Resource';
-  import Open from '@slink/feature/Resource/Image/Open.svelte';
+  import { view } from '@slink/feature/Resource';
 
   import type { Attachment } from 'svelte/attachments';
 
@@ -15,6 +14,8 @@
   }
 
   let { image, isActive, activate }: Props = $props();
+
+  const { Slide } = $derived(view(image));
 </script>
 
 <div
@@ -31,13 +32,7 @@
       <div
         class="shrink-0 lg:flex-1 lg:h-full flex items-center justify-center min-w-0 overflow-hidden h-[35%] lg:max-h-none lg:min-h-0 lg:@container-[size]"
       >
-        <Tile
-          item={image}
-          fit="contain"
-          class="max-h-full max-w-full rounded-md border shadow-2xl"
-        >
-          <Open href={image.media.url} />
-        </Tile>
+        <Slide item={image} active={isActive} />
       </div>
 
       <div class="flex-1 lg:w-96 lg:flex-none min-h-0 overflow-hidden">

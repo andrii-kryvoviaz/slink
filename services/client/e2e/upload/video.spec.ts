@@ -12,6 +12,7 @@ import { live } from '@e2e/helpers/ssr';
 import { createUniqueVideo } from '@e2e/helpers/uniqueVideo';
 import { HistoryPage } from '@e2e/pages/HistoryPage';
 import { UploadPage } from '@e2e/pages/UploadPage';
+import { VideoPlayer } from '@e2e/pages/VideoPlayer';
 import type { Request } from '@playwright/test';
 import { randomBytes } from 'crypto';
 
@@ -87,12 +88,9 @@ test.describe('Video upload', { tag: '@sc-1697' }, () => {
     await expect(page).toHaveURL(new RegExp(`/info/${id}`));
     await api.content.awaitPoster(id!);
     await page.reload();
-    await expect(
-      page
-        .locator(`main img[src*="${id}"], main video[poster*="${id}"]`)
-        .filter({ visible: true })
-        .first(),
-    ).toBeVisible();
+    const { poster } = new VideoPlayer(page, id!);
+    await expect(poster).toBeVisible();
+    await expect(poster).not.toHaveJSProperty('naturalWidth', 0);
 
     await history.useGridView();
     await history.goto();

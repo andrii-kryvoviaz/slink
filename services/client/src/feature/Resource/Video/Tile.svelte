@@ -12,8 +12,7 @@
   import Duration from './Duration.svelte';
   import Mark from './Mark.svelte';
 
-  let { item, src, fetchpriority, children, ...rest }: TileProps<VideoItem> =
-    $props();
+  let { item, src, ...rest }: TileProps<VideoItem> = $props();
 
   const poster = use(Posters).wait(() => ({
     id: item.id,
@@ -28,8 +27,7 @@
   ratio={Math.min(item.media.width / item.media.height, 16 / 9)}
   {...rest}
 >
-  <Picture.Image alt={item.media.alt} {fetchpriority} aside />
+  <Picture.Image alt={item.media.alt} aside />
   <Mark />
   <Duration seconds={item.media.duration} />
-  {@render children?.()}
 </Picture.Root>

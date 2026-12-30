@@ -78,13 +78,6 @@ export class ImageInfoPageState {
     );
   }
 
-  get displayPreview(): string {
-    return PreviewUrl.image(this._image.media.fileName, {
-      width: 1600,
-      format: 'webp',
-    });
-  }
-
   get thumbnailPreview(): string {
     return PreviewUrl.image(this._image.media.fileName, {
       width: 320,

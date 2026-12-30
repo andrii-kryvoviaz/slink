@@ -1144,10 +1144,6 @@ msgstr "Ajouter des tags..."
 msgid "Unsupported file format"
 msgstr "Format de fichier non pris en charge"
 
-#: src/ui/components/sonner/toasts/UnsupportedFormatToast.svelte
-msgid "The file you're trying to upload is not supported. Please use one of the supported image formats."
-msgstr "Le fichier que vous essayez de téléverser n'est pas pris en charge. Veuillez utiliser l'un des formats d'image supportés."
-
 #: src/ui/components/sonner/toasts/BaseToast.svelte
 #: src/ui/components/sonner/toasts/ErrorToast.svelte
 #: src/ui/components/sonner/toasts/InfoToast.svelte
@@ -3129,14 +3125,6 @@ msgstr "Page d'accueil invalide."
 #: src/lib/utils/i18n/messages/api.language.ts
 msgid "Invalid default visibility."
 msgstr "Visibilité par défaut invalide."
-
-#: src/feature/Upload/Uploader/UploaderIdle.svelte
-msgid "Drop your images here"
-msgstr "Déposez vos images ici"
-
-#: src/feature/Upload/Uploader/UploaderIdle.svelte
-msgid "Drop your image here"
-msgstr "Déposez votre image ici"
 
 #: src/feature/Collection/CreateCollectionForm.svelte
 msgid "Edit Collection"
@@ -5186,6 +5174,48 @@ msgstr "Vidéo"
 msgid "Media"
 msgstr "Médias"
 
+#: src/feature/Video/Player/Notice.svelte
+msgid "This video can't be played in your browser."
+msgstr "Cette vidéo ne peut pas être lue dans votre navigateur."
+
+#: src/feature/Video/Player/Notice.svelte
+msgid "Download original"
+msgstr "Télécharger l'original"
+
+#: src/feature/Video/Player/Play.svelte
+#: src/feature/Video/Player/Start.svelte
+msgid "Play"
+msgstr "Lire"
+
+#: src/feature/Video/Player/Play.svelte
+msgid "Pause"
+msgstr "Pause"
+
+#: src/feature/Video/Player/Seek.svelte
+msgid "Seek"
+msgstr "Position de lecture"
+
+#: src/feature/Video/Player/Volume.svelte
+msgid "Unmute"
+msgstr "Réactiver le son"
+
+#: src/feature/Video/Player/Volume.svelte
+msgid "Mute"
+msgstr "Couper le son"
+
+#: src/feature/Video/Player/Volume.svelte
+msgid "Volume"
+msgstr "Volume"
+
+#: src/feature/Video/Player/Fullscreen.svelte
+msgid "Exit fullscreen"
+msgstr "Quitter le plein écran"
+
+#: src/feature/Video/Player/Fullscreen.svelte
+msgid "Enter fullscreen"
+msgstr "Passer en plein écran"
+
+#: src/feature/Video/Player/Screen.svelte
 #: src/ui/components/picture/picture-image.svelte
 msgid "Preview pending"
 msgstr "Aperçu en attente"

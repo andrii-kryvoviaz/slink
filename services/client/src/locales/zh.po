@@ -1144,10 +1144,6 @@ msgstr "继续添加标签..."
 msgid "Unsupported file format"
 msgstr "不支持的文件格式"
 
-#: src/ui/components/sonner/toasts/UnsupportedFormatToast.svelte
-msgid "The file you're trying to upload is not supported. Please use one of the supported image formats."
-msgstr "不支持该文件格式，请上传支持的图片格式。"
-
 #: src/ui/components/sonner/toasts/BaseToast.svelte
 #: src/ui/components/sonner/toasts/ErrorToast.svelte
 #: src/ui/components/sonner/toasts/InfoToast.svelte
@@ -3129,14 +3125,6 @@ msgstr "页面无效。"
 #: src/lib/utils/i18n/messages/api.language.ts
 msgid "Invalid default visibility."
 msgstr "默认可见性无效。"
-
-#: src/feature/Upload/Uploader/UploaderIdle.svelte
-msgid "Drop your images here"
-msgstr "将图片拖拽到这里"
-
-#: src/feature/Upload/Uploader/UploaderIdle.svelte
-msgid "Drop your image here"
-msgstr "将图片拖拽到这里"
 
 #: src/feature/Collection/CreateCollectionForm.svelte
 msgid "Edit Collection"
@@ -5144,6 +5132,48 @@ msgstr "视频"
 msgid "Media"
 msgstr "媒体"
 
+#: src/feature/Video/Player/Notice.svelte
+msgid "This video can't be played in your browser."
+msgstr "你的浏览器无法播放此视频。"
+
+#: src/feature/Video/Player/Notice.svelte
+msgid "Download original"
+msgstr "下载原始文件"
+
+#: src/feature/Video/Player/Play.svelte
+#: src/feature/Video/Player/Start.svelte
+msgid "Play"
+msgstr "播放"
+
+#: src/feature/Video/Player/Play.svelte
+msgid "Pause"
+msgstr "暂停"
+
+#: src/feature/Video/Player/Seek.svelte
+msgid "Seek"
+msgstr "播放进度"
+
+#: src/feature/Video/Player/Volume.svelte
+msgid "Unmute"
+msgstr "取消静音"
+
+#: src/feature/Video/Player/Volume.svelte
+msgid "Mute"
+msgstr "静音"
+
+#: src/feature/Video/Player/Volume.svelte
+msgid "Volume"
+msgstr "音量"
+
+#: src/feature/Video/Player/Fullscreen.svelte
+msgid "Exit fullscreen"
+msgstr "退出全屏"
+
+#: src/feature/Video/Player/Fullscreen.svelte
+msgid "Enter fullscreen"
+msgstr "进入全屏"
+
+#: src/feature/Video/Player/Screen.svelte
 #: src/ui/components/picture/picture-image.svelte
 msgid "Preview pending"
 msgstr "预览待生成"

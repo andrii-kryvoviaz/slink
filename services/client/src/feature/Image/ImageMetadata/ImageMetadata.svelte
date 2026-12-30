@@ -17,9 +17,15 @@
     item: MediaItem;
     gap?: Gap;
     showBookmarkCount?: boolean;
+    showDate?: boolean;
   }
 
-  let { item, gap = 'sm', showBookmarkCount = true }: Props = $props();
+  let {
+    item,
+    gap = 'sm',
+    showBookmarkCount = true,
+    showDate = true,
+  }: Props = $props();
 </script>
 
 <div class={metadataContainerTheme({ gap })}>
@@ -32,5 +38,7 @@
   {#if showBookmarkCount && item.bookmarkCount > 0}
     <span>{plural(item.bookmarkCount, ['# bookmark', '# bookmarks'])}</span>
   {/if}
-  <FormattedDate date={item.createdAt.timestamp} />
+  {#if showDate}
+    <FormattedDate date={item.createdAt.timestamp} />
+  {/if}
 </div>

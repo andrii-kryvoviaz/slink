@@ -1,3 +1,5 @@
+import { clip, stages } from '@slink/feature/Video/clip';
+
 import { bytesToSize } from '#lib/utils/bytesConverter.js';
 
 import type { VideoItem } from '@slink/api/Response';
@@ -14,4 +16,9 @@ export const video: MediaTrait<VideoItem> = {
     bytesToSize(media.size),
   ],
   hint: null,
+  preload: (item) => {
+    const { src, state } = clip(item).poster;
+    if (!stages[state].shown) return null;
+    return src;
+  },
 };
