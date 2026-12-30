@@ -167,17 +167,17 @@ export class AdminUsersPage extends BasePage {
   }
 
   private async goToFirstPage() {
-    for (let visited = 0; visited < MAX_PAGES_TO_WALK; visited++) {
-      const current = (await this.currentPageButton.innerText()).trim();
-      if (current === '1') {
-        return;
-      }
+    await expect(async () => {
+      for (let visited = 0; visited < MAX_PAGES_TO_WALK; visited++) {
+        const current = (await this.currentPageButton.innerText()).trim();
+        if (current === '1') {
+          return;
+        }
 
-      await this.previousPageButton.click();
-      await expect(this.currentPageButton).not.toHaveText(current, {
-        timeout: 15000,
-      });
-    }
+        await this.previousPageButton.click({ timeout: 1000 });
+        await expect(this.currentPageButton).not.toHaveText(current);
+      }
+    }).toPass({ timeout: 15000 });
   }
 
   private async goToNextPage() {
