@@ -18,7 +18,7 @@ final class DuplicateMediaException extends SpecificationException {
     $this->uploadedAt = $existing->getResource()->getCreatedAt()->format('c'); // ISO 8601 format
     
     $message = sprintf(
-      'Image already exists: %s',
+      'Media already exists: %s',
       $this->mediaId
     );
     
@@ -34,7 +34,7 @@ final class DuplicateMediaException extends SpecificationException {
   }
 
   public function getProperty(): string {
-    return 'duplicate_image';
+    return 'duplicate_media';
   }
 
   /**
@@ -43,9 +43,9 @@ final class DuplicateMediaException extends SpecificationException {
    */
   public function toPayload(): array {
     return [
-      'imageId' => $this->mediaId,
+      'id' => $this->mediaId,
       'uploadedAt' => $this->uploadedAt,
-      'existingImageUrl' => "/info/{$this->mediaId}",
+      'url' => "/info/{$this->mediaId}",
     ];
   }
 }

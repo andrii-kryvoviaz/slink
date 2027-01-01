@@ -23,6 +23,6 @@
   type="button"
   data-slot="media-trigger"
   class="absolute inset-0 z-10 h-full w-full rounded-[inherit] enabled:cursor-pointer focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
-  aria-label={['View image', label].join(' ')}
+  aria-label={['View media', label].join(' ')}
   onclick={() => viewer.open(image.id)}
 ></button>

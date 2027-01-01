@@ -28,7 +28,7 @@
   const icon = $derived(isPublic ? 'lucide:globe' : 'lucide:lock');
   const label = $derived(isPublic ? 'Public' : 'Private');
   const title = $derived(
-    isPublic ? 'This image is publicly visible' : 'This image is private',
+    isPublic ? 'This media is publicly visible' : 'This media is private',
   );
 </script>
 

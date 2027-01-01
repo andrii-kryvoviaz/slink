@@ -29,7 +29,7 @@ final class DuplicateMediaExceptionTest extends TestCase {
     $message = $exception->getMessage();
     
     $this->assertStringContainsString('test-uuid-123', $message);
-    $this->assertStringContainsString('Image already exists', $message);
+    $this->assertStringContainsString('Media already exists', $message);
     
     $uploadedAt = $exception->getUploadedAt();
     $this->assertNotEmpty($uploadedAt);
@@ -43,7 +43,7 @@ final class DuplicateMediaExceptionTest extends TestCase {
 
     $exception = new DuplicateMediaException($imageView);
 
-    $this->assertEquals('duplicate_image', $exception->getProperty());
+    $this->assertEquals('duplicate_media', $exception->getProperty());
   }
 
   #[Test]
@@ -53,11 +53,11 @@ final class DuplicateMediaExceptionTest extends TestCase {
     
     $customData = $exception->toPayload();
     
-    $this->assertArrayHasKey('imageId', $customData);
+    $this->assertArrayHasKey('id', $customData);
     $this->assertArrayHasKey('uploadedAt', $customData);
-    $this->assertArrayHasKey('existingImageUrl', $customData);
-    $this->assertEquals($imageView->getUuid(), $customData['imageId']);
-    $this->assertStringContainsString('/info/', $customData['existingImageUrl']);
+    $this->assertArrayHasKey('url', $customData);
+    $this->assertEquals($imageView->getUuid(), $customData['id']);
+    $this->assertStringContainsString('/info/', $customData['url']);
   }
 
   private function createImageView(?UserView $user, string $fileName, ?string $sha1Hash = 'default_hash'): MediaView {

@@ -42,9 +42,7 @@
     >
       {#snippet title()}Delete{/snippet}
       {#snippet description()}This action cannot be undone{/snippet}
-      {#snippet confirmText()}Delete {batch.selectedItemCount === 1
-          ? 'Image'
-          : 'Images'}{/snippet}
+      {#snippet confirmText()}Delete Media{/snippet}
       <div class="bg-muted/50 rounded-xl p-4 border border-border/50">
         <label class="flex items-center justify-between cursor-pointer">
           <div class="flex items-center gap-3">

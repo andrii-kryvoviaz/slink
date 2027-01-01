@@ -50,7 +50,7 @@
   );
 </script>
 
-<Title name="Image Details" />
+<Title name="Media Details" />
 <main
   in:fly={{ y: 20, duration: 400, delay: 100 }}
   class="container mx-auto px-4 sm:px-6 lg:px-8 py-8"
@@ -87,7 +87,7 @@
           <div
             class="flex items-center gap-3"
             role="toolbar"
-            aria-label="Image actions"
+            aria-label="Media actions"
           >
             <ShareCapsule>
               <DownloadZoneAction />

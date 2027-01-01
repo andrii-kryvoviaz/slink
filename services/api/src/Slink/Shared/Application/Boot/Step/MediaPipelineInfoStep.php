@@ -14,14 +14,14 @@ use Slink\Shared\Application\Boot\BootStepInterface;
 use Symfony\Component\DependencyInjection\Attribute\AsTaggedItem;
 
 #[AsTaggedItem(priority: 80)]
-final readonly class ImagePipelineInfoStep implements BootStepInterface {
+final readonly class MediaPipelineInfoStep implements BootStepInterface {
   public function __construct(
     private ConfigurationProviderInterface $config,
     private ExplorePolicy $explore,
   ) {}
 
   public function label(): string {
-    return 'image pipeline';
+    return 'media pipeline';
   }
 
   public function category(): BootCategory {
@@ -43,9 +43,9 @@ final readonly class ImagePipelineInfoStep implements BootStepInterface {
       $rows[] = ['Convert Animated Images', $this->boolLabel('image.convertAnimatedImages')];
     }
 
-    $rows[] = ['Image Deduplication', $this->boolLabel('media.enableDeduplication')];
-    $rows[] = ['Image Licensing', $this->boolLabel('media.enableLicensing')];
-    $rows[] = ['Restrict to Public Images', $this->toggleLabel($this->explore->admission() === Admission::Automatic)];
+    $rows[] = ['Media Deduplication', $this->boolLabel('media.enableDeduplication')];
+    $rows[] = ['Media Licensing', $this->boolLabel('media.enableLicensing')];
+    $rows[] = ['Restrict to Public Media', $this->toggleLabel($this->explore->admission() === Admission::Automatic)];
 
     return BootResult::settings($rows);
   }

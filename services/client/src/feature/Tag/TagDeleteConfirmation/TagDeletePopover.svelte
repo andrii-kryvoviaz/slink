@@ -24,8 +24,8 @@
   );
   const imagesText = $derived(
     plural(tag.resourceCount, [
-      'Remove tag from # image',
-      'Remove tag from # images',
+      'Remove tag from # item',
+      'Remove tag from # items',
     ]),
   );
 </script>

@@ -76,7 +76,7 @@ test(
       const explore = new ExplorePage(page);
       await explore
         .cardFor(publicImage)
-        .getByRole('button', { name: /^View image / })
+        .getByRole('button', { name: /^View media / })
         .click();
       const bookmark = explore.viewer
         .locator(`[data-post-id="${publicImage}"]`)

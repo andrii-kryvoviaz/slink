@@ -66,7 +66,7 @@
     <EmptyState
       kind="first-use"
       title="No tags yet"
-      description="Label your images with tags to filter and find them fast."
+      description="Label your media with tags to filter and find it fast."
     >
       {#snippet preview()}
         <GhostChips />
@@ -92,7 +92,7 @@
       <div in:fade={{ duration: 400, delay: 100 }}>
         <PageHeader>
           {#snippet title()}My Tags{/snippet}
-          {#snippet subtitle()}Create and organize tags for your images{/snippet}
+          {#snippet subtitle()}Create and organize tags for your media{/snippet}
           {#snippet actions()}
             <ViewModeToggle
               value={data.settings.tags.viewMode}

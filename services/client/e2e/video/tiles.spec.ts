@@ -212,8 +212,8 @@ test.describe('Video tiles', { tag: '@sc-1689' }, () => {
     await posters.started;
     posters.release();
 
-    await expect(plain.getByText('Image unavailable')).toBeVisible();
-    await expect(tile.getByText('Image unavailable')).toBeVisible();
+    await expect(plain.getByText('Media unavailable')).toBeVisible();
+    await expect(tile.getByText('Media unavailable')).toBeVisible();
     await expect.poll(badges(tile, area, duration)).toBe(1);
     await expect.poll(added).toBeGreaterThan(0);
   });

@@ -29,18 +29,18 @@ final class MediaAnalyticsRepository extends AbstractRepository implements Media
    * @throws NonUniqueResultException
    */
   public function origin(): ?DateTime {
-    $image = $this->createQueryBuilder('i')
+    $first = $this->createQueryBuilder('i')
       ->join('i.resource', 'r')
       ->orderBy('r.createdAt', 'ASC')
       ->setMaxResults(1)
       ->getQuery()
       ->getOneOrNullResult();
     
-    if (!$image instanceof MediaView) {
+    if (!$first instanceof MediaView) {
       return null;
     }
     
-    return $image->getResource()->getCreatedAt();
+    return $first->getResource()->getCreatedAt();
   }
   
   /**

@@ -89,7 +89,7 @@ test.describe('Video tile overlay', { tag: ['@serial', '@sc-1689'] }, () => {
       await test.step(viewMode, async () => {
         await layout.setSettingCookie('history', JSON.stringify({ viewMode }));
         await history.goto();
-        await expect(card.getByText('Image unavailable')).toBeAttached();
+        await expect(card.getByText('Media unavailable')).toBeAttached();
         await page.mouse.move(0, 0);
         await expect.poll(() => clashes(card, mark)).toEqual([]);
       });

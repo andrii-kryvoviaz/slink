@@ -68,7 +68,7 @@
 
   const tooltipText = $derived(
     isOwnImage
-      ? "Can't bookmark own image"
+      ? "Can't bookmark own media"
       : active
         ? 'Remove bookmark'
         : 'Save',

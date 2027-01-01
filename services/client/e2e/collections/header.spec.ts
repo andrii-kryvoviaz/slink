@@ -23,7 +23,7 @@ for (const viewport of viewports) {
       await collection.goto(id);
 
       const actions = [
-        page.getByRole('link', { name: 'Add images', exact: true }),
+        page.getByRole('link', { name: 'Add media', exact: true }),
         collection.publishButton,
         page.getByRole('button', { name: 'Share collection', exact: true }),
         page.getByRole('link', { name: 'Download all', exact: true }),

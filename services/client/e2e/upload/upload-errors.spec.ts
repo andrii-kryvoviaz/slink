@@ -1,4 +1,5 @@
 import { expect, test } from '../fixtures/auth.fixture';
+import { live } from '../helpers/ssr';
 
 test.describe('Upload errors', () => {
   test('rejects a non-image file and does not start an upload', async ({
@@ -37,14 +38,14 @@ test.describe('Upload errors', () => {
     await uploadPage.goto();
     await expect(uploadPage.heading).toBeVisible();
 
-    await expect(async () => {
-      const requestPromise = page.waitForRequest(
+    await live(page);
+    await Promise.all([
+      page.waitForRequest(
         (request) =>
           request.url().endsWith('/api/upload/chunked') &&
           request.method() === 'POST',
-        { timeout: 1500 },
-      );
-      await uploadPage.fileInput.evaluate((input: HTMLInputElement) => {
+      ),
+      uploadPage.fileInput.evaluate((input: HTMLInputElement) => {
         const file = new File(['icns-like binary payload'], 'chatflow.icns', {
           type: '',
         });
@@ -52,9 +53,8 @@ test.describe('Upload errors', () => {
         dataTransfer.items.add(file);
         input.files = dataTransfer.files;
         input.dispatchEvent(new Event('change', { bubbles: true }));
-      });
-      await requestPromise;
-    }).toPass({ timeout: 15000 });
+      }),
+    ]);
 
     const toast = await uploadPage.waitForToast();
     await expect(toast).toContainText(/not supported/i);

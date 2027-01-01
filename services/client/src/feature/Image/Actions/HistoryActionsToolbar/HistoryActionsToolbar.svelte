@@ -38,7 +38,7 @@
     padding="sm"
     class="rounded-full"
     role="toolbar"
-    aria-label="Image actions"
+    aria-label="Media actions"
   >
     <ShareCapsule>
       <DownloadZoneAction />
@@ -60,7 +60,7 @@
     padding="sm"
     class="rounded-full"
     role="toolbar"
-    aria-label="Image actions"
+    aria-label="Media actions"
   >
     <ShareCapsule>
       <DownloadZoneAction />

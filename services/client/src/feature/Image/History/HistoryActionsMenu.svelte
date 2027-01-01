@@ -40,7 +40,7 @@
       <ActionsMenu
         bind:open={actions.overlays.overflow}
         tone="surface"
-        label="Image actions"
+        label="Media actions"
       >
         <DropdownSimpleGroup>
           <DropdownSimpleItem on={{ click: actions.handleDownload }}>
@@ -112,7 +112,7 @@
             {#snippet icon()}
               <Icon icon="lucide:trash-2" class="h-4 w-4" />
             {/snippet}
-            <span>Delete image</span>
+            <span>Delete media</span>
           </DropdownSimpleItem>
         </DropdownSimpleGroup>
       </ActionsMenu>

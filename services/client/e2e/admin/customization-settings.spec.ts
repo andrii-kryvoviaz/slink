@@ -139,19 +139,17 @@ test.describe('Admin customization settings', { tag: '@serial' }, () => {
   }) => {
     await gotoCustomization(page);
 
-    await expect(async () => {
-      await logoUrlInput(page).fill('not a url');
-      const saved = page.waitForResponse(
+    await logoUrlInput(page).fill('not a url');
+    await Promise.all([
+      page.waitForResponse(
         (response) =>
           response.url().endsWith('/api/settings') &&
           response.request().method() === 'POST',
-        { timeout: 2000 },
-      );
-      await customizationForm(page)
+      ),
+      customizationForm(page)
         .getByRole('button', { name: 'Save Changes' })
-        .click();
-      await saved;
-    }).toPass({ timeout: 15000 });
+        .click(),
+    ]);
 
     await expect(adminSettingsPage.fieldError(logoUrlInput(page))).toHaveText(
       'Invalid logo URL',
@@ -169,17 +167,15 @@ test.describe('Admin customization settings', { tag: '@serial' }, () => {
 
     const fileInput = customizationForm(page).locator('input[type="file"]');
 
-    await expect(async () => {
-      const uploaded = page.waitForResponse(
+    const [uploaded] = await Promise.all([
+      page.waitForResponse(
         (response) =>
           response.url().includes('/api/settings/customization/logo') &&
           response.request().method() === 'POST',
-        { timeout: 2000 },
-      );
-      await fileInput.setInputFiles([]);
-      await fileInput.setInputFiles(PIXEL_PNG);
-      expect((await uploaded).ok()).toBe(true);
-    }).toPass({ timeout: 15000 });
+      ),
+      fileInput.setInputFiles(PIXEL_PNG),
+    ]);
+    expect(uploaded.ok()).toBe(true);
 
     await expect(logoUrlInput(page)).toHaveValue(BRANDING_LOGO_URL);
 

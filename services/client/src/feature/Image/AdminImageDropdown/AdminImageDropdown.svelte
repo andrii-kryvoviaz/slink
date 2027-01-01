@@ -34,7 +34,7 @@
 </script>
 
 <div class="relative -mr-1.5">
-  <ActionsMenu tone="ghost" label="Image actions">
+  <ActionsMenu tone="ghost" label="Media actions">
     <DropdownSimpleGroup>
       {#if !removal.open && publicity}
         <DropdownSimpleItem

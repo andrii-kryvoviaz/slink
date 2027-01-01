@@ -19,7 +19,7 @@
     {#snippet content()}
       <BannerContent
         title="Guest Upload"
-        description="You can upload images without an account, but consider signing in to manage them"
+        description="You can upload images and videos without an account, but consider signing in to manage them"
       />
     {/snippet}
     {#snippet action()}
@@ -34,7 +34,7 @@
     {#snippet content()}
       <BannerContent
         title="Sign in to continue"
-        description="Upload and manage your images securely"
+        description="Upload and manage your media securely"
       />
     {/snippet}
     {#snippet action()}

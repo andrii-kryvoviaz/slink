@@ -107,13 +107,13 @@
       options={model.formats}
       defaultValue={model.defaults?.allowedFormats}
       bind:value={model.value.allowedFormats}
-      name="Allowed upload formats"
+      name="Allowed image formats"
     >
       {#snippet label()}
-        Allowed Upload Formats
+        Allowed Image Formats
       {/snippet}
       {#snippet hint()}
-        Choose which media formats users may upload. At least one format is
+        Choose which image formats users may upload. At least one format is
         required.
       {/snippet}
     </Formats>

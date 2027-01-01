@@ -88,7 +88,7 @@ class Feed {
       return;
     }
 
-    throw new InvalidArgumentException('Only images can be added to a collection.', 'resourceIds');
+    throw new InvalidArgumentException('Only images and videos can be added to a collection.', 'resourceIds');
   }
 
   public function rename(Name $name): void {

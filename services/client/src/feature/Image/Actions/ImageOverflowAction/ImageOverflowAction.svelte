@@ -34,7 +34,7 @@
       variant="default"
       size="md"
       class={actionButtonVariants({ layout: context.layout })}
-      aria-label="Image actions"
+      aria-label="Media actions"
     >
       <Icon icon="lucide:ellipsis" class={iconClass} />
     </ButtonGroupItem>

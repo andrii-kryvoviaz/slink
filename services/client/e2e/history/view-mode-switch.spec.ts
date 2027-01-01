@@ -60,7 +60,7 @@ test.describe('History view mode pagination', () => {
     if (!later) throw new Error('Missing second page');
     const card = historyPage.cardFor(later);
     await card.hover();
-    await card.getByRole('button', { name: 'Select image' }).click();
+    await card.getByRole('button', { name: 'Select media' }).click();
     await expect(historyPage.deleteButton).toBeVisible();
     await historyPage.switchViewMode('Table');
 

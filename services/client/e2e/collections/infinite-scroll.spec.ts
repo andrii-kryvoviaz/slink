@@ -468,7 +468,7 @@ test.describe('Collection paginated loading', () => {
     await retry.click();
     await expect(page.getByRole('button', { name })).toBeVisible();
     await expect(
-      page.getByRole('link', { name: 'Add images', exact: true }),
+      page.getByRole('link', { name: 'Add media', exact: true }),
     ).toBeVisible();
     await expect(openers(page)).toHaveCount(1);
     await expect(retry).toBeHidden();

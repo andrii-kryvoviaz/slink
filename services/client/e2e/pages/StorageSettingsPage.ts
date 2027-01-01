@@ -66,21 +66,13 @@ export class StorageSettingsPage extends BasePage {
   }
 
   async save() {
-    const pane = this.page
-      .locator('form')
-      .filter({ has: this.page.getByRole('button', { name: 'Save Changes' }) })
-      .first();
-    const saveButton = pane.getByRole('button', { name: 'Save Changes' });
-
-    await expect(async () => {
-      const responsePromise = this.page.waitForResponse(
-        (response) =>
-          response.url().includes('/api/settings') &&
-          response.request().method() === 'POST',
-        { timeout: 1000 },
-      );
-      await saveButton.click();
-      await responsePromise;
-    }).toPass({ timeout: 15000 });
+    await this.saveSettingsPane(
+      this.page
+        .locator('form')
+        .filter({
+          has: this.page.getByRole('button', { name: 'Save Changes' }),
+        })
+        .first(),
+    );
   }
 }

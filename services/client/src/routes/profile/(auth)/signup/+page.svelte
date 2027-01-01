@@ -63,7 +63,7 @@
         Create Account
       </h1>
       <p class="text-foreground-muted text-sm mt-0.5">
-        Join {customization.siteName} to start sharing your images
+        Join {customization.siteName} to start sharing
       </p>
     </div>
   </div>
@@ -184,7 +184,7 @@
       {#snippet content()}
         <BannerContent
           title="Already have an account?"
-          description="Sign in to access your images"
+          description="Sign in to access your media"
         />
       {/snippet}
       {#snippet action()}

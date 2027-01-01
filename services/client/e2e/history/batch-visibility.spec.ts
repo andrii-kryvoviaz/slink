@@ -100,7 +100,7 @@ test.describe('History batch visibility', { tag: '@sc-1720' }, () => {
     await historyPage.setVisibility('private');
 
     await expect(
-      page.getByText('Successfully updated 3 images', { exact: true }),
+      page.getByText('Successfully updated 3 items', { exact: true }),
     ).toBeVisible();
     await expect(page.getByText(/^Failed to update/)).toHaveCount(0);
     await expect(historyPage.actionBar).toBeHidden();
@@ -112,10 +112,10 @@ test.describe('History batch visibility', { tag: '@sc-1720' }, () => {
     for (const id of [first, stale, second]) {
       await historyPage.cardFor(id).getByRole('status').hover();
       await expect(
-        page.getByText('This image is private', { exact: true }),
+        page.getByText('This media is private', { exact: true }),
       ).toBeVisible();
       await page.mouse.move(0, 0);
-      await expect(page.getByText('This image is private')).toBeHidden();
+      await expect(page.getByText('This media is private')).toBeHidden();
     }
   });
 
@@ -128,7 +128,7 @@ test.describe('History batch visibility', { tag: '@sc-1720' }, () => {
     await historyPage.setVisibility('private');
 
     await expect(
-      page.getByText('Successfully updated 2 images', { exact: true }),
+      page.getByText('Successfully updated 2 items', { exact: true }),
     ).toBeVisible();
     expect(await published([stale, shown])).toEqual([false, false]);
   });
@@ -142,7 +142,7 @@ test.describe('History batch visibility', { tag: '@sc-1720' }, () => {
     await historyPage.setVisibility('private');
 
     await expect(
-      page.getByText('Successfully updated 1 image', { exact: true }),
+      page.getByText('Successfully updated 1 item', { exact: true }),
     ).toBeVisible();
     expect(await published([stale])).toEqual([false]);
   });
@@ -156,17 +156,17 @@ test.describe('History batch visibility', { tag: '@sc-1720' }, () => {
     await historyPage.setVisibility('public');
 
     await expect(
-      page.getByText('Successfully updated 1 image', { exact: true }),
+      page.getByText('Successfully updated 1 item', { exact: true }),
     ).toBeVisible();
     await expect(
-      page.getByText('Failed to update 1 image', { exact: true }),
+      page.getByText('Failed to update 1 item', { exact: true }),
     ).toBeVisible();
     expect(await published([kept])).toEqual([true]);
     await expect(historyPage.cardFor(gone)).toBeHidden();
     await expect(historyPage.actionBar).toBeHidden();
     await historyPage.cardFor(kept).getByRole('status').hover();
     await expect(
-      page.getByText('This image is publicly visible', { exact: true }),
+      page.getByText('This media is publicly visible', { exact: true }),
     ).toBeVisible();
   });
 
@@ -179,7 +179,7 @@ test.describe('History batch visibility', { tag: '@sc-1720' }, () => {
     await historyPage.setVisibility('private');
 
     await expect(
-      page.getByText('Failed to update 1 image', { exact: true }),
+      page.getByText('Failed to update 1 item', { exact: true }),
     ).toBeVisible();
     await expect(page.getByText(/^Successfully updated/)).toHaveCount(0);
     await expect(historyPage.cardFor(gone)).toBeHidden();
@@ -216,10 +216,10 @@ test.describe('History batch visibility', { tag: '@sc-1720' }, () => {
     for (const id of images) {
       await historyPage.cardFor(id).getByRole('status').hover();
       await expect(
-        page.getByText('This image is private', { exact: true }),
+        page.getByText('This media is private', { exact: true }),
       ).toBeVisible();
       await page.mouse.move(0, 0);
-      await expect(page.getByText('This image is private')).toBeHidden();
+      await expect(page.getByText('This media is private')).toBeHidden();
     }
   });
 });

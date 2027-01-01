@@ -43,7 +43,7 @@
         <SelectionCheckbox
           {item}
           {selection}
-          labels={{ select: 'Select image', deselect: 'Deselect image' }}
+          labels={{ select: 'Select media', deselect: 'Deselect media' }}
         />
         <div class="block overflow-hidden">
           <Tile

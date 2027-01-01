@@ -8,6 +8,6 @@ use Slink\Shared\Domain\Exception\InvalidArgumentException;
 
 final class InvalidReferenceException extends InvalidArgumentException {
   public function __construct() {
-    parent::__construct('Referenced comment does not belong to this image', 'referencedCommentId');
+    parent::__construct('Referenced comment does not belong to this media', 'referencedCommentId');
   }
 }

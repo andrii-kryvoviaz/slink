@@ -159,7 +159,7 @@ test.describe(
         await live(page);
         await restored;
         const tile = historyPage.cardFor(ready);
-        await expect(tile.getByText('Image unavailable')).toBeVisible();
+        await expect(tile.getByText('Media unavailable')).toBeVisible();
         const before = failed();
         expect(before).toBeGreaterThan(0);
 
@@ -710,7 +710,7 @@ test.describe(
       const expectSettled = async () => {
         const tile = historyPage.cardFor(id);
         await expect(waiting(tile)).toHaveCount(0);
-        await expect(tile.getByText('Image unavailable')).toHaveCount(0);
+        await expect(tile.getByText('Media unavailable')).toHaveCount(0);
         await expect(
           tile.getByRole('img', { name: 'Video', exact: true }),
         ).toBeVisible();

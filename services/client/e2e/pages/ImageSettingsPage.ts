@@ -1,10 +1,5 @@
 import { live } from '@e2e/helpers/ssr';
-import {
-  type Locator,
-  type Page,
-  type Response,
-  expect,
-} from '@playwright/test';
+import { type Locator, type Page, expect } from '@playwright/test';
 
 import { BasePage } from './BasePage';
 
@@ -57,7 +52,7 @@ export class ImageSettingsPage extends BasePage {
 
   formatPill(name: string): Locator {
     return this.page
-      .getByLabel('Allowed upload formats')
+      .getByLabel('Allowed image formats')
       .getByRole('button', { name, exact: true });
   }
 
@@ -76,19 +71,8 @@ export class ImageSettingsPage extends BasePage {
   }
 
   async save() {
-    let saved: Response | undefined;
+    const response = await this.saveSettingsPane(this.form);
 
-    await expect(async () => {
-      const response = this.page.waitForResponse(
-        (candidate) =>
-          candidate.url().includes('/api/settings') &&
-          candidate.request().method() === 'POST',
-        { timeout: 2000 },
-      );
-      await this.saveButton.click();
-      saved = await response;
-    }).toPass({ timeout: 15000 });
-
-    expect(saved?.ok()).toBe(true);
+    expect(response.ok()).toBe(true);
   }
 }

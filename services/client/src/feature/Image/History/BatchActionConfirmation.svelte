@@ -66,7 +66,7 @@
     </div>
     <div>
       <h3 class="text-sm font-semibold text-foreground">
-        {@render title()} ({plural(count, ['# image', '# images'])})
+        {@render title()} ({plural(count, ['# item', '# items'])})
       </h3>
       {#if description}
         <p class="text-xs text-foreground-muted">

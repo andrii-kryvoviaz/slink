@@ -73,9 +73,9 @@
       </span>
       <span class="text-[11px] leading-relaxed text-foreground-muted">
         {#if requireAllTags}
-          Images must have every selected tag to appear in results.
+          Media must have every selected tag to appear in results.
         {:else}
-          Images with at least one selected tag will appear in results.
+          Media with at least one selected tag will appear in results.
         {/if}
       </span>
       <span class="text-[10px] text-foreground-subtle italic">

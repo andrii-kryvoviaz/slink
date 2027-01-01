@@ -43,7 +43,7 @@
           <SelectionCheckbox
             {item}
             {selection}
-            labels={{ select: 'Select image', deselect: 'Deselect image' }}
+            labels={{ select: 'Select media', deselect: 'Deselect media' }}
             class="pointer-events-auto"
           />
           <div class="aspect-4/3 @xl:aspect-square w-full h-full">

@@ -6,6 +6,6 @@ namespace Slink\Media\Domain\Exception;
 
 final class UndeterminableExtensionException extends \RuntimeException {
   public function __construct() {
-    parent::__construct('Unable to determine image file extension.');
+    parent::__construct('Unable to determine the file extension.');
   }
 }

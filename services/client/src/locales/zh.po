@@ -208,8 +208,8 @@ msgid "Update your collection details"
 msgstr "更新合集详情"
 
 #: src/feature/Collection/CreateCollectionForm.svelte
-msgid "Organize your images into a shareable collection"
-msgstr "将你的图片整理至可分享的合集中"
+msgid "Organize your media into a shareable collection"
+msgstr "将你的媒体整理至可分享的合集中"
 
 #: src/feature/Collection/CreateCollectionForm.svelte
 msgid "Collection Name"
@@ -387,16 +387,16 @@ msgid "Bookmarks"
 msgstr "书签"
 
 #: src/routes/bookmarks/+page.svelte
-msgid "Your saved images from the community"
-msgstr "你收藏的社区图片"
+msgid "Your saved media from the community"
+msgstr "你收藏的社区内容"
 
 #: src/routes/bookmarks/+page.svelte
 msgid "No bookmarks yet"
 msgstr "还没有收藏"
 
 #: src/routes/bookmarks/+page.svelte
-msgid "Image no longer available"
-msgstr "图片已不可用"
+msgid "Media no longer available"
+msgstr "媒体已不可用"
 
 #: src/feature/Image/BookmarkButton/BookmarkButton.svelte
 #: src/routes/bookmarks/+page.svelte
@@ -404,8 +404,8 @@ msgid "Remove bookmark"
 msgstr "移除收藏"
 
 #: src/routes/explore/+page.svelte
-msgid "No images found"
-msgstr "未找到图片"
+msgid "No media found"
+msgstr "未找到媒体"
 
 #: src/routes/integrations/+page.svelte
 #: src/routes/integrations/+page.svelte
@@ -444,8 +444,8 @@ msgid "Collections"
 msgstr "合集"
 
 #: src/routes/collections/+page.svelte
-msgid "Organize your images into albums"
-msgstr "将图片整理到合集中"
+msgid "Organize your media into albums"
+msgstr "将媒体整理到合集中"
 
 #: src/routes/collections/+page.svelte
 msgid "Search collections..."
@@ -566,6 +566,7 @@ msgstr "私密"
 msgid "Explore"
 msgstr "发现"
 
+#: src/feature/Navigation/Navbar/Navbar.svelte
 #: src/feature/Navigation/Sidebar/config.ts
 #: src/routes/preferences/+page.svelte
 #: src/routes/upload/+page.svelte
@@ -654,8 +655,8 @@ msgid "Guest Upload"
 msgstr "游客上传"
 
 #: src/feature/Upload/GuestBanner/GuestBanner.svelte
-msgid "You can upload images without an account, but consider signing in to manage them"
-msgstr "无需账号也可上传图片，但建议登录以便管理图片"
+msgid "You can upload images and videos without an account, but consider signing in to manage them"
+msgstr "无需账号也可上传图片和视频，但建议登录以便管理"
 
 #: src/feature/Navigation/Navbar/Navbar.svelte
 #: src/feature/Upload/GuestBanner/GuestBanner.svelte
@@ -671,8 +672,8 @@ msgid "Sign in to continue"
 msgstr "请先登录"
 
 #: src/feature/Upload/GuestBanner/GuestBanner.svelte
-msgid "Upload and manage your images securely"
-msgstr "登录后可安全上传并管理你的图片"
+msgid "Upload and manage your media securely"
+msgstr "登录后可安全上传并管理你的媒体"
 
 #: src/feature/Upload/GuestBanner/GuestBanner.svelte
 msgid "Get Started"
@@ -684,8 +685,8 @@ msgid "My Tags"
 msgstr "我的标签"
 
 #: src/routes/tags/+page.svelte
-msgid "Create and organize tags for your images"
-msgstr "为你的图片创建并管理标签"
+msgid "Create and organize tags for your media"
+msgstr "为你的媒体创建并管理标签"
 
 #: src/feature/Tag/TagSelector/TagSelector.svelte
 #: src/routes/tags/+page.svelte
@@ -702,8 +703,8 @@ msgid "Upload History"
 msgstr "上传历史"
 
 #: src/routes/history/+page.svelte
-msgid "View and manage your uploaded images"
-msgstr "查看并管理你上传的图片"
+msgid "View and manage your uploads"
+msgstr "查看并管理你上传的内容"
 
 #: src/routes/history/+page.svelte
 msgid "View More"
@@ -787,12 +788,12 @@ msgid "Refresh"
 msgstr "刷新"
 
 #: src/lib/utils/i18n/messages/toast.language.ts
-msgid "Sign in to add images to collections"
-msgstr "登录后可将图片添加到合集"
+msgid "Sign in to add media to collections"
+msgstr "登录后可将媒体添加到合集"
 
 #: src/lib/utils/i18n/messages/toast.language.ts
-msgid "You can only add your own images to collections"
-msgstr "你只能将自己的图片添加到合集"
+msgid "You can only add your own media to collections"
+msgstr "你只能将自己上传的内容添加到合集"
 
 #: src/feature/Image/Actions/ImageCollectionAction/ImageCollectionAction.svelte
 #: src/feature/Image/Actions/ImageCollectionAction/ImageCollectionAction.svelte
@@ -807,8 +808,8 @@ msgid "Delete Collection"
 msgstr "删除合集"
 
 #: src/feature/Collection/CollectionDeletePopover/CollectionDeletePopover.svelte
-msgid "Also delete images"
-msgstr "同时删除图片"
+msgid "Also delete media"
+msgstr "同时删除媒体"
 
 #: src/feature/Collection/CollectionItemDropdown/CollectionItemDropdown.svelte
 #: src/feature/Collection/RemoveFromCollectionPopover/RemoveFromCollectionPopover.svelte
@@ -836,8 +837,8 @@ msgid "Confirm"
 msgstr "确认"
 
 #: src/feature/Collection/RemoveFromCollectionPopover/RemoveFromCollectionPopover.svelte
-msgid "Image will remain in your library"
-msgstr "图片仍会保留在你的库中"
+msgid "Media will remain in your library"
+msgstr "媒体仍会保留在你的库中"
 
 #: src/feature/Image/Actions/DownloadZoneAction/DownloadZoneAction.svelte
 #: src/feature/Image/Actions/DownloadZoneAction/DownloadZoneAction.svelte
@@ -851,8 +852,8 @@ msgstr "下载"
 
 #: src/feature/Image/Actions/ImageDeleteAction/ImageDeleteAction.svelte
 #: src/feature/Image/History/HistoryActionsMenu.svelte
-msgid "Delete image"
-msgstr "删除图片"
+msgid "Delete media"
+msgstr "删除媒体"
 
 #: src/feature/Image/Actions/ImageTagAction/ImageTagAction.svelte
 #: src/feature/Image/Actions/ImageTagAction/ImageTagAction.svelte
@@ -868,8 +869,8 @@ msgstr "管理标签"
 #: src/feature/Image/AdminImageDropdown/AdminImageDropdown.svelte
 #: src/feature/Image/History/HistoryActionsMenu.svelte
 #: src/routes/info/[id]/+page.svelte
-msgid "Image actions"
-msgstr "图片操作"
+msgid "Media actions"
+msgstr "媒体操作"
 
 #: src/feature/Image/Actions/CopyZoneAction/CopyZoneAction.svelte
 msgid "Generating..."
@@ -906,28 +907,29 @@ msgid "Failed to generate share link. Please try again later."
 msgstr "生成分享链接失败，请稍后再试。"
 
 #: src/lib/utils/i18n/messages/toast.language.ts
-msgid "Failed to delete image. Please try again later."
-msgstr "删除图片失败，请稍后再试。"
+#: src/lib/utils/i18n/messages/toast.language.ts
+msgid "Failed to delete media. Please try again later."
+msgstr "删除失败，请稍后再试。"
 
 #: src/lib/utils/i18n/messages/toast.language.ts
-msgid "Sign in to bookmark images"
-msgstr "登录后可收藏图片"
+msgid "Sign in to bookmark media"
+msgstr "登录后可收藏媒体"
 
 #: src/lib/utils/i18n/messages/toast.language.ts
-msgid "You can't bookmark your own images"
-msgstr "你不能收藏自己的图片"
+msgid "You can't bookmark your own media"
+msgstr "你不能收藏自己上传的内容"
 
 #: src/lib/utils/i18n/messages/toast.language.ts
-msgid "Image bookmarked"
-msgstr "图片已收藏"
+msgid "Bookmark added"
+msgstr "已添加收藏"
 
 #: src/lib/utils/i18n/messages/toast.language.ts
 msgid "Failed to update bookmark"
 msgstr "更新收藏失败"
 
 #: src/feature/Image/BookmarkButton/BookmarkButton.svelte
-msgid "Can't bookmark own image"
-msgstr "不能收藏自己的图片"
+msgid "Can't bookmark own media"
+msgstr "不能收藏自己上传的内容"
 
 #: src/feature/Image/BookmarkButton/BookmarkButton.svelte
 #: src/feature/Text/EditableText/EditableText.svelte
@@ -979,14 +981,11 @@ msgstr "缩放比例选择"
 msgid "Scale to {0}"
 msgstr "缩放到 {0}"
 
-#: src/feature/Image/History/Actions/DeleteAction.svelte
 #: src/feature/Image/ShareFormat/shareFormats.language.ts
 msgid "Image"
 msgstr "图像"
 
-#: src/feature/Image/History/Actions/DeleteAction.svelte
 #: src/feature/Share/MyShares/SharesFilterBar/SharesFilterBar.svelte
-#: src/feature/Tag/TagDataTable/columns.svelte.ts
 msgid "Images"
 msgstr "图片"
 
@@ -1017,20 +1016,21 @@ msgstr "已选择 {0} 项"
 
 #: src/feature/Image/History/HistoryGridView/HistoryGridView.svelte
 #: src/feature/Image/History/HistoryListView/HistoryListView.svelte
-msgid "Deselect image"
-msgstr "取消选择图片"
+msgid "Deselect media"
+msgstr "取消选择媒体"
 
 #: src/feature/Image/History/HistoryGridView/HistoryGridView.svelte
 #: src/feature/Image/History/HistoryListView/HistoryListView.svelte
-msgid "Select image"
-msgstr "选择图片"
+msgid "Select media"
+msgstr "选择媒体"
 
+#: src/feature/Image/History/Actions/DeleteAction.svelte
 #: src/feature/Image/ImageDeleteConfirmation/ImageDeleteConfirmation.svelte
 #: src/feature/Image/ImageDeleteConfirmation/ImageDeleteConfirmation.svelte
 #: src/feature/Image/ImageDeleteConfirmation/ImageDeletePopover.svelte
 #: src/feature/Image/ImageDeleteConfirmation/ImageDeletePopover.svelte
-msgid "Delete Image"
-msgstr "删除图片"
+msgid "Delete Media"
+msgstr "删除媒体"
 
 #: src/feature/Image/ImageDeleteConfirmation/ImageDeleteConfirmation.svelte
 #: src/feature/Image/ImageDeleteConfirmation/ImageDeletePopover.svelte
@@ -1043,12 +1043,12 @@ msgstr "基于 <0/> 许可"
 
 #: src/feature/Image/PostViewer/PostViewer.svelte
 #: src/ui/components/picture/picture-image.svelte
-msgid "Image unavailable"
-msgstr "图片不可用"
+msgid "Media unavailable"
+msgstr "媒体不可用"
 
 #: src/ui/components/picture/picture-image.svelte
-msgid "This image may have been removed or is temporarily inaccessible"
-msgstr "这张图片可能已被移除，或暂时无法访问"
+msgid "This media may have been removed or is temporarily inaccessible"
+msgstr "此内容可能已被移除，或暂时无法访问"
 
 #: src/feature/Resource/Image/Open.svelte
 msgid "Open in new tab"
@@ -1172,12 +1172,12 @@ msgid "Views"
 msgstr "查看次数"
 
 #: src/feature/Image/VisibilityBadge/VisibilityBadge.svelte
-msgid "This image is publicly visible"
-msgstr "该图片公开可见"
+msgid "This media is publicly visible"
+msgstr "此内容公开可见"
 
 #: src/feature/Image/VisibilityBadge/VisibilityBadge.svelte
-msgid "This image is private"
-msgstr "该图片为私密"
+msgid "This media is private"
+msgstr "此内容为私密状态"
 
 #: src/lib/settings/Customization.svelte.ts
 msgid "Slink"
@@ -1187,10 +1187,6 @@ msgstr "Slink"
 #: src/feature/Settings/CustomizationSettings/CustomizationSettings.svelte
 msgid "<0/> Upload"
 msgstr "<0/> 上传"
-
-#: src/feature/Navigation/Navbar/Navbar.svelte
-msgid "Upload Image"
-msgstr "上传图片"
 
 #: src/feature/Navigation/Navbar/Navbar.svelte
 msgid "Share your media with others by uploading them and organizing them into collections."
@@ -1868,12 +1864,12 @@ msgid "Match Any"
 msgstr "匹配任一"
 
 #: src/feature/Tag/TagMatchModeToggle/TagMatchModeToggle.svelte
-msgid "Images must have every selected tag to appear in results."
-msgstr "结果中仅显示包含所有已选标签的图片。"
+msgid "Media must have every selected tag to appear in results."
+msgstr "结果中仅显示包含所有已选标签的媒体。"
 
 #: src/feature/Tag/TagMatchModeToggle/TagMatchModeToggle.svelte
-msgid "Images with at least one selected tag will appear in results."
-msgstr "结果中显示至少包含一个已选标签的图片。"
+msgid "Media with at least one selected tag will appear in results."
+msgstr "结果中显示至少包含一个已选标签的媒体。"
 
 #: src/feature/Tag/TagMatchModeToggle/TagMatchModeToggle.svelte
 msgid "Click to switch to match any"
@@ -1913,11 +1909,6 @@ msgstr "标签操作"
 msgid "Move"
 msgstr "移动"
 
-#. 0: batch.selectedItemCount === 1 ? 'Image' \\: 'Images'
-#: src/feature/Image/History/Actions/DeleteAction.svelte
-msgid "Delete {0}"
-msgstr "删除 {0}"
-
 #: src/feature/Tag/TagDeleteConfirmation/TagDeletePopover.svelte
 msgid "Delete Tag"
 msgstr "删除标签"
@@ -1941,8 +1932,8 @@ msgid "Create Tag"
 msgstr "创建标签"
 
 #: src/feature/Tag/CreateTagForm/CreateTagForm.svelte
-msgid "Add a new tag to organize your images"
-msgstr "添加新标签以更好地组织你的图片"
+msgid "Add a new tag to organize your media"
+msgstr "添加新标签以更好地组织你的媒体"
 
 #: src/feature/Tag/CreateTagForm/CreateTagForm.svelte
 msgid "Tag Name"
@@ -2225,8 +2216,8 @@ msgstr "添加名称..."
 
 #: src/routes/collection/[id]/Collection.svelte
 #: src/routes/collection/[id]/Collection.svelte
-msgid "<0/> Add images"
-msgstr "<0/> 添加图片"
+msgid "<0/> Add media"
+msgstr "<0/> 添加媒体"
 
 #: src/routes/collection/[id]/Collection.svelte
 msgid "Collection not found"
@@ -2249,8 +2240,8 @@ msgid "Frequently Asked Questions"
 msgstr "常见问题"
 
 #: src/routes/help/faq/+page.svelte
-msgid "Find answers to common questions about using Slink for image sharing and management"
-msgstr "查找使用 Slink 进行图片分享与管理的常见问题解答"
+msgid "Find answers to common questions about using Slink for media sharing and management"
+msgstr "查找使用 Slink 进行媒体分享与管理的常见问题解答"
 
 #: src/routes/help/faq/+page.svelte
 msgid "Still have questions?"
@@ -2273,8 +2264,8 @@ msgid "License"
 msgstr "授权"
 
 #: src/feature/Image/License/LicenseCard.svelte
-msgid "Choose how others can use this image"
-msgstr "选择他人如何使用这张图片"
+msgid "Choose how others can use this media"
+msgstr "选择他人如何使用此内容"
 
 #: src/routes/info/[id]/+page.svelte
 msgid "Resize"
@@ -2460,8 +2451,8 @@ msgid "Change Visibility"
 msgstr "修改可见性"
 
 #: src/feature/Image/History/Actions/VisibilityAction.svelte
-msgid "Set visibility for selected images"
-msgstr "为所选图片设置可见性"
+msgid "Set visibility for selected media"
+msgstr "为所选媒体设置可见性"
 
 #: src/feature/Image/History/Actions/VisibilityAction.svelte
 msgid "<0/> Make Public"
@@ -2663,8 +2654,8 @@ msgid "Need an account?"
 msgstr "还没有账号？"
 
 #: src/routes/profile/(auth)/login/+page.svelte
-msgid "Create one to start sharing images"
-msgstr "创建账号以开始分享图片"
+msgid "Create one to start sharing"
+msgstr "创建账号以开始分享"
 
 #: src/routes/profile/(auth)/login/+page.svelte
 msgid "Sign Up"
@@ -2701,16 +2692,12 @@ msgid "Already have an account?"
 msgstr "已有账号？"
 
 #: src/routes/profile/(auth)/signup/+page.svelte
-msgid "Sign in to access your images"
-msgstr "登录以访问你的图片"
+msgid "Sign in to access your media"
+msgstr "登录以访问你的媒体"
 
-#: src/ui/components/sonner/toasts/DuplicateImageToast.svelte
-msgid "Image Already Exists"
-msgstr "图片已存在"
-
-#: src/ui/components/sonner/toasts/DuplicateImageToast.svelte
-msgid "Duplicate"
-msgstr "重复"
+#: src/ui/components/sonner/toasts/DuplicateToast.svelte
+msgid "Already uploaded"
+msgstr "已上传过"
 
 #: src/routes/admin/settings/sso/new/+page.svelte
 msgid "Select an identity provider to configure"
@@ -2903,8 +2890,8 @@ msgid "Invalid password min length"
 msgstr "密码最小长度无效"
 
 #: src/lib/utils/i18n/messages/api.language.ts
-msgid "Invalid image max size"
-msgstr "图片最大值无效"
+msgid "Invalid maximum file size"
+msgstr "文件最大大小无效"
 
 #: src/lib/utils/i18n/messages/api.language.ts
 msgid "Your account is pending approval."
@@ -2959,12 +2946,12 @@ msgid "Specification Error"
 msgstr "规范错误"
 
 #: src/lib/utils/i18n/messages/api.language.ts
-msgid "You cannot bookmark your own image"
-msgstr "你不能收藏自己的图片"
+msgid "You cannot bookmark your own media"
+msgstr "你不能收藏自己上传的内容"
 
 #: src/lib/utils/i18n/messages/api.language.ts
-msgid "Cannot bookmark a private image"
-msgstr "不能收藏私密图片"
+msgid "Cannot bookmark private media"
+msgstr "不能收藏私密内容"
 
 #: src/lib/utils/i18n/messages/api.language.ts
 msgid "Comment edit window has expired. Comments can only be edited within 24 hours of creation."
@@ -3138,11 +3125,6 @@ msgstr "更少"
 msgid "more"
 msgstr "更多"
 
-#: src/feature/Image/History/BatchActionConfirmation.svelte
-msgid "# image"
-msgid_plural "# images"
-msgstr[0] "# 张图片"
-
 #: src/routes/help/faq/+page.svelte
 msgid "I found an issue, how can I report it?"
 msgstr "我发现了问题，怎么反馈？"
@@ -3225,9 +3207,9 @@ msgstr "标签 / 合集"
 
 #: src/feature/Image/History/BulkDeleteConfirmation.svelte
 #: src/feature/Image/History/BulkDeleteConfirmation.svelte
-msgid "Delete # image"
-msgid_plural "Delete # images"
-msgstr[0] "删除 # 张图片"
+msgid "Delete # item"
+msgid_plural "Delete # items"
+msgstr[0] "删除 # 项"
 
 #: src/lib/utils/i18n/messages/api.language.ts
 msgid "Tag \"{name}\" already exists"
@@ -3266,10 +3248,6 @@ msgid "Something went wrong"
 msgstr "出了点问题"
 
 #: src/lib/utils/i18n/messages/toast.language.ts
-msgid "Failed to delete images. Please try again later."
-msgstr "删除图片失败。请稍后重试。"
-
-#: src/lib/utils/i18n/messages/toast.language.ts
 msgid "Successfully deleted {count} from history"
 msgstr "成功从历史记录中删除了 {count} 项"
 
@@ -3291,8 +3269,8 @@ msgid "No uploads yet"
 msgstr "暂无上传"
 
 #: src/feature/Analytics/ImageAnalytics.svelte
-msgid "Upload data will appear here once images are added"
-msgstr "添加图片后，上传数据将显示在此处"
+msgid "Upload data will appear here once media is added"
+msgstr "添加媒体后，上传数据将显示在此处"
 
 #: src/feature/Comment/CommentDeleteConfirmation.svelte
 msgid "Comment will be permanently removed"
@@ -3309,13 +3287,13 @@ msgid "Remove"
 msgstr "移除"
 
 #: src/feature/Image/History/BulkDeleteConfirmation.svelte
-msgid "Selected images will be permanently removed"
-msgstr "所选图片将被永久删除"
+msgid "Selected media will be permanently removed"
+msgstr "所选媒体将被永久删除"
 
 #: src/feature/Image/ImageDeleteConfirmation/ImageDeleteConfirmation.svelte
 #: src/feature/Image/ImageDeleteConfirmation/ImageDeletePopover.svelte
-msgid "Image record will be permanently removed"
-msgstr "图片记录将被永久删除"
+msgid "Media record will be permanently removed"
+msgstr "媒体记录将被永久删除"
 
 #: src/feature/Settings/OAuthSettings/OAuthProviderDeleteConfirmation.svelte
 msgid "Provider and its configuration will be removed"
@@ -3338,14 +3316,14 @@ msgid "Download ShareX Config"
 msgstr "下载 ShareX 配置"
 
 #: src/feature/Image/History/Batch.svelte.ts
-msgid "Successfully updated # image"
-msgid_plural "Successfully updated # images"
-msgstr[0] "成功更新 # 张图片"
+msgid "Successfully updated # item"
+msgid_plural "Successfully updated # items"
+msgstr[0] "成功更新 # 项"
 
 #: src/feature/Image/History/Batch.svelte.ts
-msgid "Failed to update # image"
-msgid_plural "Failed to update # images"
-msgstr[0] "更新 # 张图片失败"
+msgid "Failed to update # item"
+msgid_plural "Failed to update # items"
+msgstr[0] "更新 # 项失败"
 
 #: src/feature/Tag/TagDeleteConfirmation/TagDeletePopover.svelte
 msgid "Delete # child tag"
@@ -3353,9 +3331,9 @@ msgid_plural "Delete # child tags"
 msgstr[0] "删除 # 个子标签"
 
 #: src/feature/Tag/TagDeleteConfirmation/TagDeletePopover.svelte
-msgid "Remove tag from # image"
-msgid_plural "Remove tag from # images"
-msgstr[0] "从 # 张图片中移除标签"
+msgid "Remove tag from # item"
+msgid_plural "Remove tag from # items"
+msgstr[0] "从 # 项中移除标签"
 
 #: src/feature/Collection/ImageCollectionList/ImageCollectionList.svelte
 msgid "# more collection"
@@ -3599,8 +3577,8 @@ msgid "My Shares"
 msgstr "我的发布"
 
 #: src/routes/shares/+page.svelte
-msgid "Manage links you have shared from images and collections"
-msgstr "管理您从图像和收藏中发布的链接"
+msgid "Manage links you have shared from media and collections"
+msgstr "管理你从媒体和合集中发布的链接"
 
 #: src/feature/Share/MyShares/SharesFilterBar/SharesFilterBar.svelte
 msgid "Search shares..."
@@ -3643,6 +3621,7 @@ msgstr "发布"
 msgid "Share actions"
 msgstr "发布操作"
 
+#: src/feature/Image/Actions/CopyZoneAction/CopyZoneAction.svelte
 #: src/feature/Image/Actions/CopyZoneAction/CopyZoneAction.svelte
 #: src/feature/Image/CopyLinkButton/CopyLinkButton.svelte
 #: src/feature/Image/CopyLinkButton/CopyLinkButton.svelte
@@ -3690,8 +3669,8 @@ msgstr "管理"
 
 #. 0: plural(count, ['# active link', '# active links'])
 #: src/feature/Image/ImageSharesPanel/ImageSharesPanel.svelte
-msgid "{0} for this image"
-msgstr "此图像的 {0}"
+msgid "{0} for this media"
+msgstr "此内容的 {0}"
 
 #: src/feature/Image/ImageSharesPanel/ImageSharesPanel.svelte
 msgid "# active link"
@@ -3703,8 +3682,8 @@ msgid "Published Links"
 msgstr "已发布链接"
 
 #: src/routes/help/faq/+page.svelte
-msgid "Every image you upload has a visibility setting. You can toggle it from the upload screen or later on the image itself."
-msgstr "你上传的每张图片都有可见性设置。你可以在上传界面切换，也可以稍后在图片上更改。"
+msgid "Every image or video you upload has a visibility setting. You can toggle it from the upload screen or later on its own page."
+msgstr "你上传的每张图片和每个视频都有可见性设置。你可以在上传界面切换，也可以稍后在其页面上更改。"
 
 #: src/routes/help/faq/+page.svelte
 msgid "Shown on the <0>explore page</0>. Anyone with the direct link can open it."
@@ -3715,12 +3694,12 @@ msgid "Hidden from the explore page. The direct link only works for you, unless 
 msgstr "从探索页面隐藏。直接链接只对你自己有效，除非你通过已发布的分享链接分享。"
 
 #: src/routes/help/faq/+page.svelte
-msgid "Sharing creates a separate link on top of your image or collection. The original stays untouched, and you can revoke access at any time. Manage every link from the <0>Publications</0> page."
-msgstr "分享会在图片或合集之上创建一个独立链接。原件保持不变，你可以随时撤销访问权限。在<0>发布</0>页面管理所有链接。"
+msgid "Sharing creates a separate link on top of your image, video or collection. The original stays untouched, and you can revoke access at any time. Manage every link from the <0>Publications</0> page."
+msgstr "分享会在图片、视频或合集之上创建一个独立链接。原件保持不变，你可以随时撤销访问权限。在<0>发布</0>页面管理所有链接。"
 
 #: src/routes/help/faq/+page.svelte
-msgid "Share a single image or a whole collection"
-msgstr "分享单张图片或整个合集"
+msgid "Share a single image or video, or a whole collection"
+msgstr "分享单张图片、单个视频或整个合集"
 
 #: src/routes/help/faq/+page.svelte
 msgid "Protect the link with a password"
@@ -3735,8 +3714,8 @@ msgid "Optionally list the share on the explore page so others can discover it"
 msgstr "可选择将分享列在探索页面，方便他人发现"
 
 #: src/routes/help/faq/+page.svelte
-msgid "Unpublish at any time to revoke access, without changing the original image"
-msgstr "随时取消发布即可撤销访问权限，不会影响原始图片"
+msgid "Unpublish at any time to revoke access, without changing the original"
+msgstr "随时取消发布即可撤销访问权限，不会影响原件"
 
 #: src/routes/help/faq/+page.svelte
 msgid "Collections are share-only"
@@ -3751,32 +3730,32 @@ msgid "Side by side"
 msgstr "对比"
 
 #: src/routes/help/faq/+page.svelte
-msgid "Public image"
-msgstr "公开图片"
+msgid "Public media"
+msgstr "公开媒体"
 
 #: src/routes/help/faq/+page.svelte
 msgid "Shared link"
 msgstr "分享链接"
 
 #: src/routes/help/faq/+page.svelte
-msgid "A private image can still be shared"
-msgstr "私密图片同样可以分享"
+msgid "Private media can still be shared"
+msgstr "私密媒体同样可以分享"
 
 #: src/routes/help/faq/+page.svelte
-msgid "Publishing a share link for a private image lets the recipients open it through that link only. The image stays hidden everywhere else."
-msgstr "为私密图片发布分享链接后，收件人只能通过该链接打开图片。在其他地方图片仍保持隐藏。"
+msgid "Publishing a share link for private media lets the recipients open it through that link only. It stays hidden everywhere else."
+msgstr "为私密媒体发布分享链接后，收件人只能通过该链接打开。在其他地方，它仍保持隐藏。"
 
 #: src/routes/help/faq/+page.svelte
-msgid "Who can see my images?"
-msgstr "谁可以看到我的图片？"
+msgid "Who can see my media?"
+msgstr "谁可以看到我上传的内容？"
 
 #: src/routes/help/faq/+page.svelte
-msgid "How do I share an image or collection?"
-msgstr "如何分享图片或合集？"
+msgid "How do I share media or a collection?"
+msgstr "如何分享媒体或合集？"
 
 #: src/routes/help/faq/+page.svelte
-msgid "What's the difference between making an image public and sharing it?"
-msgstr "把图片设为公开和分享图片有什么区别？"
+msgid "What's the difference between making media public and sharing it?"
+msgstr "把媒体设为公开和分享媒体有什么区别？"
 
 #: src/routes/help/faq/+page.svelte
 msgid "What you can do"
@@ -3795,12 +3774,12 @@ msgid "Each time you tweak the image parameters like size, format, or filters, a
 msgstr "每当你调整图片参数（如尺寸、格式或滤镜）时，都会生成一个新的分享链接。这样一张图片可以拥有多个分享链接（每个变体一个），并可以独立管理。复制链接时会自动发布，可以直接发送。"
 
 #: src/routes/help/faq/+page.svelte
-msgid "Open access on the image itself. It appears on the explore page, and the direct URL works for anyone. Use it when you want the image out in the open."
-msgstr "对图片本身开放访问。它会显示在探索页面，且直接链接对任何人都有效。当你希望图片公开可见时使用。"
+msgid "Open access on the media itself. It appears on the explore page, and the direct URL works for anyone. Use it when you want it out in the open."
+msgstr "对媒体本身开放访问。它会显示在探索页面，且直接链接对任何人都有效。当你希望它公开可见时使用。"
 
 #: src/routes/help/faq/+page.svelte
-msgid "A separate, controlled link generated on top of any image, public or private. Add a password, set an expiration, or revoke it at any time without affecting the image. Use it when you want to hand someone a specific link you can pull back later."
-msgstr "在任何图片（公开或私密）之上生成的独立、可控链接。可以添加密码、设置有效期，也可以随时撤销，且不会影响图片本身。当你希望给某人一个特定链接并保留收回能力时使用。"
+msgid "A separate, controlled link generated on top of any media, public or private. Add a password, set an expiration, or revoke it at any time without affecting the original. Use it when you want to hand someone a specific link you can pull back later."
+msgstr "在任何媒体（公开或私密）之上生成的独立、可控链接。可以添加密码、设置有效期，也可以随时撤销，且不会影响原件。当你希望给某人一个特定链接并保留收回能力时使用。"
 
 #: src/feature/Analytics/analytics.language.ts
 #: src/feature/Share/Chips/ShareAttributeChips.svelte
@@ -3911,10 +3890,6 @@ msgstr[0] "# 个标签"
 msgid "Tag name cannot contain a slash"
 msgstr "标签名不能包含斜杠"
 
-#: src/feature/Image/Actions/CopyZoneAction/CopyZoneAction.svelte
-msgid "Copy image link"
-msgstr "复制图片链接"
-
 #: src/feature/Share/Controls/List.svelte
 msgid "Copy the share link"
 msgstr "复制分享链接"
@@ -3937,12 +3912,12 @@ msgid "Current"
 msgstr "当前"
 
 #: src/feature/Upload/Options/Visibility.svelte
-msgid "Image visibility"
-msgstr "图片可见性"
+msgid "Media visibility"
+msgstr "媒体可见性"
 
 #: src/feature/Upload/Options/Visibility.svelte
-msgid "Choose who can find this image. You can change it any time from the image page."
-msgstr "选择谁能找到此图片。您可以随时从图片页面更改。"
+msgid "Choose who can find this media. You can change it any time from its own page."
+msgstr "选择谁能找到此内容。你可以随时从其页面更改。"
 
 #: src/feature/Upload/Options/Visibility.svelte
 msgid "Listed on the explore page. Anyone with the direct link can open it."
@@ -4063,9 +4038,11 @@ msgstr "加载子标签失败，请重试。"
 msgid "Tree"
 msgstr "树形"
 
+#: src/feature/Image/Trigger.svelte
 #: src/feature/Tag/TagTreeView/TagTreeRowMeta.svelte
-msgid "View images"
-msgstr "查看图片"
+#: src/ui/components/sonner/toasts/DuplicateToast.svelte
+msgid "View media"
+msgstr "查看媒体"
 
 #: src/feature/Collection/CollectionItemDropdown/CollectionItemDropdown.svelte
 msgid "Collection item actions"
@@ -4153,9 +4130,9 @@ msgid "<0/> Create collection"
 msgstr "<0/> 创建合集"
 
 #: src/feature/Upload/CollectionPrompt/CollectionPrompt.svelte
-msgid "Optionally group this # image into a collection to view and share them as one."
-msgid_plural "Optionally group these # images into a collection to view and share them as one."
-msgstr[0] "可将这 # 张图片归入一个合集，作为整体查看和分享（可选）。"
+msgid "Optionally group this # item into a collection to view and share them as one."
+msgid_plural "Optionally group these # items into a collection to view and share them as one."
+msgstr[0] "可将这 # 项归入一个合集，作为整体查看和分享（可选）。"
 
 #: src/feature/Upload/CollectionPrompt/CollectionPrompt.svelte
 msgid "Anyone with this link can view the collection."
@@ -4171,8 +4148,8 @@ msgid "<0/> Unpublish"
 msgstr "<0/> 取消发布"
 
 #: src/feature/Upload/CollectionPrompt/CollectionPrompt.svelte
-msgid "Create a collection from these images"
-msgstr "用这些图片创建合集"
+msgid "Create a collection from these uploads"
+msgstr "用这些上传内容创建合集"
 
 #: src/feature/Upload/CollectionPrompt/CollectionPrompt.svelte
 msgid "Ready to share"
@@ -4195,8 +4172,8 @@ msgid "<0/> Create publication"
 msgstr "<0/> 创建发布"
 
 #: src/lib/utils/i18n/messages/toast.language.ts
-msgid "Some images could not be added to the collection"
-msgstr "部分图片无法添加到合集"
+msgid "Some media could not be added to the collection"
+msgstr "部分媒体无法添加到合集"
 
 #: src/routes/preferences/+page.svelte
 msgid "Use server default"
@@ -4351,14 +4328,9 @@ msgid "{0} items selected"
 msgstr "已选择 {0} 项"
 
 #. 0: uploadedDate
-#: src/ui/components/sonner/toasts/DuplicateImageToast.svelte
-msgid "This image was already uploaded {0}."
-msgstr "此图片{0}已上传。"
-
-#: src/feature/Image/Trigger.svelte
-#: src/ui/components/sonner/toasts/DuplicateImageToast.svelte
-msgid "View image"
-msgstr "查看图片"
+#: src/ui/components/sonner/toasts/DuplicateToast.svelte
+msgid "This file was already uploaded {0}."
+msgstr "此文件{0}已上传。"
 
 #: src/lib/utils/i18n/messages/api.language.ts
 msgid "SMB host is required."
@@ -4381,16 +4353,16 @@ msgid "Copy link options"
 msgstr "复制链接选项"
 
 #: src/feature/Settings/MediaSettings/MediaSettings.svelte
-msgid "Allowed Upload Formats"
-msgstr "允许的上传格式"
+msgid "Allowed Image Formats"
+msgstr "允许的图片格式"
 
 #: src/feature/Settings/MediaSettings/MediaSettings.svelte
-msgid "Choose which media formats users may upload. At least one format is required."
-msgstr "选择用户可上传的媒体格式。至少需要一种格式。"
+msgid "Choose which image formats users may upload. At least one format is required."
+msgstr "选择用户可上传的图片格式。至少需要一种格式。"
 
 #: src/feature/Settings/MediaSettings/MediaSettings.svelte
-msgid "Allowed upload formats"
-msgstr "允许的上传格式"
+msgid "Allowed image formats"
+msgstr "允许的图片格式"
 
 #: src/feature/Upload/Uploader/UploaderConstraints.svelte
 msgid "Supported formats"
@@ -4414,29 +4386,29 @@ msgid "Max size"
 msgstr "最大大小"
 
 #: src/routes/bookmarks/+page.svelte
-msgid "Images you bookmark are collected here, ready when you need them."
-msgstr "你收藏的图片都会汇集在这里，随时可以查看。"
+msgid "Media you bookmark is collected here, ready when you need it."
+msgstr "你收藏的内容都会汇集在这里，随时可以查看。"
 
 #: src/routes/bookmarks/+page.svelte
-msgid "<0/> Explore images"
-msgstr "<0/> 去发现图片"
+msgid "<0/> Explore media"
+msgstr "<0/> 去发现图片和视频"
 
 #: src/routes/bookmarks/+page.svelte
-msgid "<0/> Tap the bookmark on any image to save it here"
-msgstr "<0/> 点击图片上的收藏图标即可保存至此"
+msgid "<0/> Tap the bookmark on any image or video to save it here"
+msgstr "<0/> 点击图片或视频上的收藏图标即可保存至此"
 
 #: src/routes/explore/+page.svelte
 msgid "Nothing shared yet"
 msgstr "暂无分享内容"
 
 #: src/routes/explore/+page.svelte
-msgid "Public images from everyone on this instance show up here. Yours could be first."
-msgstr "此实例上所有人的公开图片都会显示在这里，不如从你开始。"
+msgid "Public media from everyone on this instance shows up here. Yours could be first."
+msgstr "此实例上所有人的公开媒体都会显示在这里，不如从你开始。"
 
 #: src/routes/explore/+page.svelte
 #: src/routes/history/+page.svelte
-msgid "<0/> Upload an image"
-msgstr "<0/> 上传图片"
+msgid "<0/> Upload an image or video"
+msgstr "<0/> 上传图片或视频"
 
 #: src/routes/explore/+page.svelte
 msgid "Uploads are private until you make them public"
@@ -4453,16 +4425,16 @@ msgid "Try a different search term."
 msgstr "请尝试其他搜索词。"
 
 #: src/routes/collections/+page.svelte
-msgid "Group related images and share them as one link."
-msgstr "将相关图片归为一组，通过单个链接分享。"
+msgid "Group related media and share it as one link."
+msgstr "将相关媒体归为一组，通过单个链接分享。"
 
 #: src/routes/collections/+page.svelte
 msgid "<0/> New collection"
 msgstr "<0/> 新建合集"
 
 #: src/routes/history/+page.svelte
-msgid "No images match these tags"
-msgstr "没有符合这些标签的图片"
+msgid "No media matches these tags"
+msgstr "没有符合这些标签的媒体"
 
 #: src/routes/history/+page.svelte
 msgid "Try removing a tag, or clear all filters."
@@ -4474,32 +4446,32 @@ msgid "Clear filters"
 msgstr "清空筛选"
 
 #: src/routes/history/+page.svelte
-msgid "Every image you upload lands here, with links ready to share and full control over visibility."
-msgstr "你上传的每张图片都会出现在这里，自带可分享链接，可见范围任你掌控。"
+msgid "Everything you upload lands here, with links ready to share and full control over visibility."
+msgstr "你上传的所有内容都会出现在这里，自带可分享链接，可见范围任你掌控。"
 
 #: src/routes/shares/+page.svelte
 msgid "No shares match these filters"
 msgstr "没有符合这些筛选条件的分享"
 
 #: src/routes/shares/+page.svelte
-msgid "Publish a link from any image or collection to track it here."
-msgstr "为图片或合集发布分享链接后，即可在此查看和管理。"
+msgid "Publish a link from any image, video or collection to track it here."
+msgstr "为图片、视频或合集发布分享链接后，即可在此查看和管理。"
 
 #: src/routes/shares/+page.svelte
-msgid "Go to my images"
-msgstr "前往我的图片"
+msgid "Go to my uploads"
+msgstr "前往我的上传"
 
 #: src/routes/tags/+page.svelte
-msgid "Label your images with tags to filter and find them fast."
-msgstr "为图片添加标签，以便快速筛选和查找。"
+msgid "Label your media with tags to filter and find it fast."
+msgstr "为媒体添加标签，以便快速筛选和查找。"
 
 #: src/routes/tags/+page.svelte
 msgid "<0/> New tag"
 msgstr "<0/> 新建标签"
 
 #: src/routes/collection/[id]/Collection.svelte
-msgid "Add images to fill this collection."
-msgstr "添加图片，丰富这个合集。"
+msgid "Add media to fill this collection."
+msgstr "添加媒体，丰富这个合集。"
 
 #: src/feature/Image/ImageMetadata/ImageMetadata.svelte
 msgid "# bookmark"
@@ -4507,8 +4479,8 @@ msgid_plural "# bookmarks"
 msgstr[0] "# 个收藏"
 
 #: src/routes/notifications/+page.svelte
-msgid "Activity on your images will show up here."
-msgstr "你的图片相关动态会显示在这里。"
+msgid "Activity on your media will show up here."
+msgstr "你上传内容的相关动态会显示在这里。"
 
 #: src/feature/Image/BookmarkersPanel/BookmarkersPanel.svelte
 msgid "By # person"
@@ -4574,8 +4546,8 @@ msgid "Your items will appear here"
 msgstr "你的项目将显示在这里"
 
 #: src/feature/Collection/CreateCollectionForm.svelte
-msgid "Share the whole collection with one link. Add or remove images at any time."
-msgstr "通过单个链接分享整个合集。你可随时添加或移除图片。"
+msgid "Share the whole collection with one link. Add or remove media at any time."
+msgstr "通过单个链接分享整个合集。你可随时添加或移除媒体。"
 
 #: src/feature/Tag/CreateTagForm/CreateTagForm.svelte
 msgid "Parent tags create a hierarchy. You can move tags or create sub-tags later."
@@ -4644,8 +4616,8 @@ msgstr "登录以继续使用 {0}"
 
 #. 0: customization.siteName
 #: src/routes/profile/(auth)/signup/+page.svelte
-msgid "Join {0} to start sharing your images"
-msgstr "加入 {0}，开始分享你的图片"
+msgid "Join {0} to start sharing"
+msgstr "加入 {0}，开始分享"
 
 #: src/feature/Settings/CustomizationSettings/CustomizationSettings.svelte
 msgid "Logo URL"
@@ -4712,8 +4684,8 @@ msgid "Disable and delete content"
 msgstr "禁用账号并删除内容"
 
 #: src/feature/User/UserDeleteConfirmation/UserDeleteConfirmation.svelte
-msgid "Deletes their images, collections, and bookmarks by others. Comments stay, shown as deleted."
-msgstr "删除该用户的图片、合集，以及其他用户对这些图片的收藏。评论会保留，显示为已删除。"
+msgid "Deletes their media, collections, and bookmarks by others. Comments stay, shown as deleted."
+msgstr "删除该用户的媒体、合集，以及其他用户对这些媒体的收藏。评论会保留，显示为已删除。"
 
 #: src/feature/Layout/ModeSwitch/ModeSwitchHoverCard.svelte
 #: src/routes/preferences/+page.svelte
@@ -4988,16 +4960,16 @@ msgid "Failed to reassign collections. Please try again later."
 msgstr "重新分配合集失败，请稍后再试。"
 
 #: src/feature/Image/PostViewer/PostViewer.svelte
-msgid "Image viewer"
-msgstr "图片查看器"
+msgid "Media viewer"
+msgstr "媒体查看器"
 
 #: src/routes/collection/[id]/Collection.svelte
 msgid "Could not load collection"
 msgstr "加载合集失败"
 
 #: src/routes/info/[id]/+page.svelte
-msgid "Image Details"
-msgstr "图片详情"
+msgid "Media Details"
+msgstr "媒体详情"
 
 #: src/feature/Image/History/Actions/Picker.svelte
 msgid "Unable to apply changes. Please try again."
@@ -5055,6 +5027,7 @@ msgstr "新上传的内容会自动添加到“发现”，所有者无法将其
 
 #: src/feature/Image/Explore/ExploreGridView/ExploreGridView.svelte
 #: src/feature/Image/Explore/ExploreListView/ExploreListView.svelte
+#: src/feature/Image/History/BatchActionConfirmation.svelte
 #: src/routes/collection/[id]/Collection.svelte
 msgid "# item"
 msgid_plural "# items"
@@ -5102,9 +5075,9 @@ msgid "Configure upload limits, allowed formats and licensing for media"
 msgstr "配置媒体的上传限制、允许的格式和许可"
 
 #: src/feature/Collection/CollectionDeletePopover/CollectionDeletePopover.svelte
-msgid "Delete # image in this collection"
-msgid_plural "Delete all # images in this collection"
-msgstr[0] "删除此合集中的全部 # 张图片"
+msgid "Delete # item in this collection"
+msgid_plural "Delete all # items in this collection"
+msgstr[0] "删除此合集中的全部 # 项"
 
 #: src/feature/Image/PostViewer/PostViewerSidebar.svelte
 msgid "# view"
@@ -5128,6 +5101,7 @@ msgid "Video"
 msgstr "视频"
 
 #: src/feature/Storage/StorageUsageWidget/StorageUsageDisplay.svelte
+#: src/feature/Tag/TagDataTable/columns.svelte.ts
 #: src/routes/admin/settings/image/+page.svelte
 msgid "Media"
 msgstr "媒体"

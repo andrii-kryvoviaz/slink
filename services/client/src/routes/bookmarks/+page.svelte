@@ -53,7 +53,7 @@
 {#snippet unavailableCard(image: Pick<ResourceItem, 'id'>)}
   <Card class="break-inside-avoid p-8 text-center">
     <Icon icon="ph:image-broken" class="w-12 h-12 mx-auto text-ring mb-3" />
-    <p class="text-foreground-muted text-sm">Image no longer available</p>
+    <p class="text-foreground-muted text-sm">Media no longer available</p>
     <Button
       variant="outline-danger"
       size="sm"
@@ -71,7 +71,7 @@
     <div class="flex flex-col px-4 py-6 sm:px-6 w-full">
       <PageHeader>
         {#snippet title()}Bookmarks{/snippet}
-        {#snippet subtitle()}Your saved images from the community{/snippet}
+        {#snippet subtitle()}Your saved media from the community{/snippet}
         {#snippet actions()}
           <ViewModeToggle
             value={data.settings.bookmarks.viewMode}
@@ -115,7 +115,7 @@
               <EmptyState
                 kind="first-use"
                 title="No bookmarks yet"
-                description="Images you bookmark are collected here, ready when you need them."
+                description="Media you bookmark is collected here, ready when you need it."
               >
                 {#snippet preview()}
                   <GhostPreview mode={data.settings.bookmarks.viewMode} />
@@ -128,14 +128,14 @@
                     href="/explore"
                   >
                     <Icon icon="lucide:search" class="h-4 w-4" />
-                    Explore images
+                    Explore media
                   </Button>
                 {/snippet}
                 {#snippet hint()}
                   <span class={hintIconVariants()}>
                     <Icon icon="ph:bookmark-simple" class="h-3 w-3" />
                   </span>
-                  Tap the bookmark on any image to save it here
+                  Tap the bookmark on any image or video to save it here
                 {/snippet}
               </EmptyState>
             </div>

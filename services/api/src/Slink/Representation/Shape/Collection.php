@@ -77,16 +77,16 @@ final readonly class Collection implements ShapeInterface {
   }
 
   /**
-   * @param string[] $imageIds
+   * @param string[] $mediaIds
    */
-  private function cover(string $id, array $imageIds): ?string {
-    $url = $this->covers->getCoverUrl($id, $imageIds);
+  private function cover(string $id, array $mediaIds): ?string {
+    $url = $this->covers->getCoverUrl($id, $mediaIds);
 
     if ($url === null) {
       return null;
     }
 
-    return sprintf('%s?v=%s', $url, hash('xxh128', implode(',', $imageIds)));
+    return sprintf('%s?v=%s', $url, hash('xxh128', implode(',', $mediaIds)));
   }
 
   /**

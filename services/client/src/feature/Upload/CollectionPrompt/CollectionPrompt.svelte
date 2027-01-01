@@ -97,8 +97,8 @@
           </span>
           <span class="block text-sm leading-snug text-foreground-muted">
             {plural(count, [
-              'Optionally group this # image into a collection to view and share them as one.',
-              'Optionally group these # images into a collection to view and share them as one.',
+              'Optionally group this # item into a collection to view and share them as one.',
+              'Optionally group these # items into a collection to view and share them as one.',
             ])}
           </span>
         {:else if step === 'created'}
@@ -139,7 +139,7 @@
               size="md"
               fluid
               role="group"
-              aria-label="Create a collection from these images"
+              aria-label="Create a collection from these uploads"
             >
               <BaseInput
                 bind:value={name}

@@ -71,9 +71,9 @@
           </div>
         </div>
         <div class={theme.notice()}>
-          <p class={theme.title()}>Image unavailable</p>
+          <p class={theme.title()}>Media unavailable</p>
           <p class={theme.hint()}>
-            This image may have been removed or is temporarily inaccessible
+            This media may have been removed or is temporarily inaccessible
           </p>
         </div>
       </div>

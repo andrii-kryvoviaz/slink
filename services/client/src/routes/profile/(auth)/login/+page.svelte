@@ -228,7 +228,7 @@
         {#snippet content()}
           <BannerContent
             title="Need an account?"
-            description="Create one to start sharing images"
+            description="Create one to start sharing"
           />
         {/snippet}
         {#snippet action()}

@@ -28,9 +28,9 @@ const uploads = [
 async function imageIdFromCompletion(completion: Response): Promise<string> {
   const payload = await completion.json();
   const duplicateId = payload?.error?.violations?.find(
-    (violation: { property?: string; data?: { imageId?: string } }) =>
-      violation.property === 'duplicate_image',
-  )?.data?.imageId;
+    (violation: { property?: string; data?: { id?: string } }) =>
+      violation.property === 'duplicate_media',
+  )?.data?.id;
 
   return String(payload?.data?.id ?? payload?.id ?? duplicateId);
 }

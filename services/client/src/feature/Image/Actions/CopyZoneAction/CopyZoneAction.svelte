@@ -51,7 +51,7 @@
       class={capsule.copy()}
       onclick={() => actions.handleCopy(selectedFormat)}
       disabled={copyDisabled}
-      aria-label="Copy image link"
+      aria-label="Copy link"
       tooltip={copyTooltip}
     >
       {#if actions.shareIsLoading}

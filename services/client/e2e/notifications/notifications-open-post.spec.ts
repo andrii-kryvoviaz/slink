@@ -226,7 +226,7 @@ test.describe('Notifications open post', () => {
       .click();
 
     const notice = page.getByRole('alert');
-    await expect(notice).toHaveText('Image unavailable');
+    await expect(notice).toHaveText('Media unavailable');
     await expectCleanExploreFallback(page, errors);
     await expect(notice).toBeVisible();
 

@@ -72,7 +72,7 @@
       {#if mode === 'edit'}
         Update your collection details
       {:else}
-        Organize your images into a shareable collection
+        Organize your media into a shareable collection
       {/if}
     {/snippet}
   </Modal.Header>
@@ -124,7 +124,7 @@
           <Icon icon="lucide:info" />
         {/snippet}
         {#snippet message()}
-          Share the whole collection with one link. Add or remove images at any
+          Share the whole collection with one link. Add or remove media at any
           time.
         {/snippet}
       </Modal.Notice>

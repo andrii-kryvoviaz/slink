@@ -49,12 +49,12 @@
         <div class="flex items-center gap-3">
           <div>
             <span class="text-sm font-medium text-foreground">
-              Also delete images
+              Also delete media
             </span>
             <p class="text-xs text-foreground-muted">
               {plural(collection.itemCount, [
-                'Delete # image in this collection',
-                'Delete all # images in this collection',
+                'Delete # item in this collection',
+                'Delete all # items in this collection',
               ])}
             </p>
           </div>

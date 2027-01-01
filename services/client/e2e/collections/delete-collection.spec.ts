@@ -75,7 +75,7 @@ test.describe('Delete collection', () => {
       );
       await expect(
         page.getByText(
-          `Delete all ${imageIds.length} images in this collection`,
+          `Delete all ${imageIds.length} items in this collection`,
         ),
       ).toBeVisible();
 

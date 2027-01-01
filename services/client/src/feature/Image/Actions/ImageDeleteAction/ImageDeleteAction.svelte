@@ -17,7 +17,7 @@
 <OverlayAction
   {display}
   icon="lucide:trash-2"
-  label="Delete image"
+  label="Delete media"
   overlayKey="delete"
   variant="destructive"
   disabled={actions.removing}

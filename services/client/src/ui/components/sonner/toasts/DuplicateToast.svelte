@@ -13,9 +13,9 @@
     'focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/30',
   ]);
 
-  interface DuplicateImageData {
+  interface Duplicate {
     uploadedAt: string;
-    existingImageUrl?: string;
+    url?: string;
   }
 
   interface Props {
@@ -26,46 +26,31 @@
 
   let { message = '', data, oncloseToast }: Props = $props();
 
-  let duplicateImageData = $derived(data as DuplicateImageData | undefined);
+  let duplicate = $derived(data as Duplicate | undefined);
 
   let uploadedDate = $derived(
-    duplicateImageData
-      ? formatDate(duplicateImageData.uploadedAt).toLowerCase()
-      : '',
+    duplicate ? formatDate(duplicate.uploadedAt).toLowerCase() : '',
   );
 
-  const viewExistingImage = () => {
-    if (duplicateImageData?.existingImageUrl) {
-      navigateToUrl(duplicateImageData.existingImageUrl);
+  const view = () => {
+    if (duplicate?.url) {
+      navigateToUrl(duplicate.url);
     }
   };
 </script>
 
 <BaseToast variant="accent" icon="heroicons:document-duplicate" {oncloseToast}>
   <div class="flex flex-col gap-3">
-    <div class="flex items-center gap-2">
-      <span class="text-sm font-medium text-accent-text">
-        Image Already Exists
-      </span>
-      <span
-        class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-accent-wash text-accent-text dark:bg-accent-wash/60"
-      >
-        Duplicate
-      </span>
-    </div>
+    <span class="text-sm font-medium text-accent-text">Already uploaded</span>
 
-    {#if duplicateImageData}
+    {#if duplicate}
       <div
         class="flex flex-wrap items-center gap-x-2 gap-y-1.5 text-sm text-accent-text"
       >
-        <span>This image was already uploaded {uploadedDate}.</span>
-        {#if duplicateImageData.existingImageUrl}
-          <button
-            type="button"
-            onclick={viewExistingImage}
-            class={viewButton()}
-          >
-            <span>View image</span>
+        <span>This file was already uploaded {uploadedDate}.</span>
+        {#if duplicate.url}
+          <button type="button" onclick={view} class={viewButton()}>
+            <span>View media</span>
             <Icon
               icon="ph:arrow-right"
               class="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5"

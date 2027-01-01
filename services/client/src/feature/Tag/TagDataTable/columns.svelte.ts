@@ -27,7 +27,7 @@ export function createTagColumns(): ColumnDef<DataTableFeatures, Tag>[] {
     {
       accessorKey: 'resourceCount',
       enableSorting: false,
-      header: 'Images',
+      header: 'Media',
       meta: {
         className: 'text-center',
       },

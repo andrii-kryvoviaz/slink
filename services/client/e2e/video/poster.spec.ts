@@ -47,7 +47,7 @@ async function expectPlaceholder(
   await expect(scope.getByText(duration, { exact: true }).first()).toBeVisible({
     visible,
   });
-  await expect(scope.getByText('Image unavailable')).toHaveCount(0);
+  await expect(scope.getByText('Media unavailable')).toHaveCount(0);
 }
 
 test.describe(

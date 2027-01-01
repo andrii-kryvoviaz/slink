@@ -80,7 +80,7 @@ test('keeps the application frame when an expired session refreshes the current 
   await bookmark.click();
   await expect(bookmark).toHaveAttribute('aria-pressed', 'true');
   const notification = page.locator('[data-sonner-toast]').filter({
-    hasText: /image bookmarked/i,
+    hasText: /bookmark added/i,
   });
   await expect(notification).toBeVisible();
   const header = await page

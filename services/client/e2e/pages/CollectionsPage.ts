@@ -87,7 +87,7 @@ export class CollectionsPage extends BasePage {
 
   get deleteMediaSwitch() {
     return this.page
-      .locator('label', { hasText: 'Also delete images' })
+      .locator('label', { hasText: 'Also delete media' })
       .getByRole('switch');
   }
 

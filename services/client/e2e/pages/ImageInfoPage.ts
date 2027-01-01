@@ -1,6 +1,7 @@
 import { type Page, expect } from '@playwright/test';
 
 import { changes } from '../helpers/explore';
+import { live } from '../helpers/ssr';
 import { BasePage } from './BasePage';
 
 export class ImageInfoPage extends BasePage {
@@ -8,10 +9,10 @@ export class ImageInfoPage extends BasePage {
     'button[aria-label="Make public"], button[aria-label="Make private"]',
   );
   readonly deleteTrigger = this.page.locator(
-    'button[aria-label="Delete image"]',
+    'button[aria-label="Delete media"]',
   );
   readonly confirmDeleteButton = this.page.getByRole('button', {
-    name: 'Delete Image',
+    name: 'Delete Media',
     exact: true,
   });
   readonly collectionTrigger = this.page.locator(
@@ -63,20 +64,15 @@ export class ImageInfoPage extends BasePage {
   }
 
   async toggleVisibility(imageId: string) {
-    await this.visibilityButton.waitFor({ state: 'visible' });
+    await live(this.page, this.visibilityButton);
     const before = await this.visibilityButton.getAttribute('aria-pressed');
     const method = before === 'true' ? 'DELETE' : 'POST';
 
-    await expect(async () => {
-      const changed = this.page.waitForRequest(
-        (request) => changes(request, method),
-        { timeout: 1000 },
-      );
-      await this.visibilityButton.click();
-      expect((await changed).postDataJSON()).toEqual({
-        resourceIds: [imageId],
-      });
-    }).toPass({ timeout: 15000 });
+    const [request] = await Promise.all([
+      this.page.waitForRequest((request) => changes(request, method)),
+      this.visibilityButton.click(),
+    ]);
+    expect(request.postDataJSON()).toEqual({ resourceIds: [imageId] });
 
     await expect(this.visibilityButton).not.toHaveAttribute(
       'aria-pressed',

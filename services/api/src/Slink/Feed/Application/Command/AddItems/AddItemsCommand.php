@@ -13,7 +13,7 @@ final readonly class AddItemsCommand implements CommandInterface {
    */
   public function __construct(
     private string $feedId,
-    #[Assert\NotBlank(message: 'Select at least one image.')]
+    #[Assert\NotBlank(message: 'Select at least one item.')]
     #[Assert\All([new Assert\NotBlank(), new Assert\Uuid()])]
     private array $resourceIds,
   ) {

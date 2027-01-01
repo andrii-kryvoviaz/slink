@@ -35,9 +35,9 @@
       <Icon icon="ph:image" class="h-5 w-5 text-danger" />
     </div>
     <div>
-      <h3 class="text-sm font-semibold text-foreground">Delete Image</h3>
+      <h3 class="text-sm font-semibold text-foreground">Delete Media</h3>
       <p class="text-xs text-foreground-muted">
-        Image record will be permanently removed
+        Media record will be permanently removed
       </p>
     </div>
   </div>
@@ -85,7 +85,7 @@
       {#snippet leftIcon()}
         <Icon icon="heroicons:trash" class="h-4 w-4" />
       {/snippet}
-      Delete Image
+      Delete Media
     </Button>
   </div>
 </div>

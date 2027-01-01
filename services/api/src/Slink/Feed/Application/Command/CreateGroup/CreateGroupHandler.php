@@ -52,7 +52,7 @@ final readonly class CreateGroupHandler implements CommandHandlerInterface {
    */
   private function assertComplete(int $count, array $itemIds): void {
     if ($count !== count($itemIds)) {
-      throw new InvalidArgumentException('Only images of this feed can be grouped.', 'itemIds');
+      throw new InvalidArgumentException('Only items of this feed can be grouped.', 'itemIds');
     }
   }
 }

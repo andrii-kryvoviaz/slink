@@ -20,7 +20,7 @@ use Throwable;
 #[AsAlias(CollectionCoverGeneratorInterface::class)]
 final class CollectionCoverGenerator implements CollectionCoverGeneratorInterface {
   private const string COVER_FORMAT = 'avif';
-  private const int MAX_IMAGES = 5;
+  private const int MAX_ITEMS = 5;
 
   public function __construct(
     private readonly StorageInterface $storage,
@@ -31,10 +31,10 @@ final class CollectionCoverGenerator implements CollectionCoverGeneratorInterfac
   }
 
   /**
-   * @param string[] $imageIds
+   * @param string[] $mediaIds
    */
-  public function getCoverUrl(string $collectionId, array $imageIds): ?string {
-    if (empty($imageIds)) {
+  public function getCoverUrl(string $collectionId, array $mediaIds): ?string {
+    if (empty($mediaIds)) {
       return null;
     }
 
@@ -57,20 +57,20 @@ final class CollectionCoverGenerator implements CollectionCoverGeneratorInterfac
   }
 
   /**
-   * @param string[] $imageIds
+   * @param string[] $mediaIds
    */
-  public function getCoverContent(string $collectionId, array $imageIds): ?string {
-    if (empty($imageIds)) {
+  public function getCoverContent(string $collectionId, array $mediaIds): ?string {
+    if (empty($mediaIds)) {
       return null;
     }
 
-    $imageIds = array_slice($imageIds, 0, self::MAX_IMAGES);
-    $complete = $this->key($collectionId)->variant(hash('xxh128', implode(',', $imageIds)));
+    $mediaIds = array_slice($mediaIds, 0, self::MAX_ITEMS);
+    $complete = $this->key($collectionId)->variant(hash('xxh128', implode(',', $mediaIds)));
     $incomplete = $complete->variant(Clock::get()->now()->format('YmdH'));
 
     return $this->storage->cache()->read($complete)
       ?? $this->storage->cache()->read($incomplete)
-      ?? $this->generateAndCache($collectionId, $imageIds, $complete, $incomplete);
+      ?? $this->generateAndCache($collectionId, $mediaIds, $complete, $incomplete);
   }
 
   public function invalidateCover(string $collectionId): void {
@@ -85,10 +85,10 @@ final class CollectionCoverGenerator implements CollectionCoverGeneratorInterfac
   }
 
   /**
-   * @param string[] $imageIds
+   * @param string[] $mediaIds
    */
-  private function generateAndCache(string $collectionId, array $imageIds, Key $complete, Key $incomplete): ?string {
-    $files = $this->readFiles($imageIds);
+  private function generateAndCache(string $collectionId, array $mediaIds, Key $complete, Key $incomplete): ?string {
+    $files = $this->readFiles($mediaIds);
     $content = $this->collageBuilder->build($this->decodeImages($files));
 
     if ($content === null) {
@@ -111,19 +111,19 @@ final class CollectionCoverGenerator implements CollectionCoverGeneratorInterfac
   }
 
   /**
-   * @param string[] $imageIds
+   * @param string[] $mediaIds
    * @return list<?string>
    */
-  private function readFiles(array $imageIds): array {
-    $media = $this->mediaStore->getByIds(array_values($imageIds));
+  private function readFiles(array $mediaIds): array {
+    $media = $this->mediaStore->getByIds(array_values($mediaIds));
     $files = [];
 
-    foreach ($imageIds as $imageId) {
-      if (!$media->has($imageId)) {
+    foreach ($mediaIds as $mediaId) {
+      if (!$media->has($mediaId)) {
         continue;
       }
 
-      $item = $media->get($imageId);
+      $item = $media->get($mediaId);
 
       if (ImageFormat::ofMime($item->getMetadata()->getMimeType()) === ImageFormat::SVG) {
         continue;

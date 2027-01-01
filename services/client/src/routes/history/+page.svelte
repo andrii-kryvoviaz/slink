@@ -73,7 +73,7 @@
       <div in:fade={{ duration: 300 }}>
         <PageHeader size="md">
           {#snippet title()}Upload History{/snippet}
-          {#snippet subtitle()}View and manage your uploaded images{/snippet}
+          {#snippet subtitle()}View and manage your uploads{/snippet}
           {#snippet actions()}
             <ViewModeToggle
               value={data.settings.history.viewMode}
@@ -148,7 +148,7 @@
               <EmptyState
                 kind="no-results"
                 icon="heroicons:funnel"
-                title="No images match these tags"
+                title="No media matches these tags"
                 description="Try removing a tag, or clear all filters."
               >
                 {#snippet action()}
@@ -166,7 +166,7 @@
               <EmptyState
                 kind="first-use"
                 title="No uploads yet"
-                description="Every image you upload lands here, with links ready to share and full control over visibility."
+                description="Everything you upload lands here, with links ready to share and full control over visibility."
               >
                 {#snippet preview()}
                   <GhostPreview mode={data.settings.history.viewMode} />
@@ -179,7 +179,7 @@
                     href="/upload"
                   >
                     <Icon icon="ph:upload-simple" class="h-4 w-4" />
-                    Upload an image
+                    Upload an image or video
                   </Button>
                 {/snippet}
               </EmptyState>

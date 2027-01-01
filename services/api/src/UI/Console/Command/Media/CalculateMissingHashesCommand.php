@@ -18,7 +18,7 @@ use Symfony\Component\Console\Style\SymfonyStyle;
 #[AsCommand(
   name: 'media:calculate-missing-hashes',
   aliases: ['image:calculate-missing-hashes'],
-  description: 'Calculate SHA-1 hashes for existing images without hashes'
+  description: 'Calculate SHA-1 hashes for existing media without hashes'
 )]
 final class CalculateMissingHashesCommand extends Command {
   public function __construct(
@@ -33,7 +33,7 @@ final class CalculateMissingHashesCommand extends Command {
       'batch-size',
       'b',
       InputOption::VALUE_OPTIONAL,
-      'Number of images to process in each batch',
+      'Number of files to process in each batch',
       100
     );
 
@@ -63,11 +63,11 @@ final class CalculateMissingHashesCommand extends Command {
     $total = count($missing);
 
     if ($total === 0) {
-      $io->success('All images already have SHA-1 hashes calculated');
+      $io->success('All media already has SHA-1 hashes calculated');
       return Command::SUCCESS;
     }
 
-    $io->note(sprintf('Found %d images without SHA-1 hashes', $total));
+    $io->note(sprintf('Found %d files without SHA-1 hashes', $total));
 
     if (!$input->getOption('no-interaction') && !$io->confirm('Do you want to continue?', true)) {
       return Command::SUCCESS;
@@ -91,7 +91,7 @@ final class CalculateMissingHashesCommand extends Command {
 
       } catch (\Exception $e) {
         $io->error(sprintf(
-          'Error processing image %s: %s',
+          'Error processing file %s: %s',
           $media->getFileName(),
           $e->getMessage()
         ));
@@ -101,7 +101,7 @@ final class CalculateMissingHashesCommand extends Command {
       $progressBar->advance();
 
       if ($processed % $batchSize === 0) {
-        $io->writeln(sprintf(' Processed %d images...', $processed));
+        $io->writeln(sprintf(' Processed %d files...', $processed));
       }
     }
 
@@ -109,10 +109,10 @@ final class CalculateMissingHashesCommand extends Command {
     $io->newLine(2);
 
     if ($isDryRun) {
-      $io->info(sprintf('DRY RUN: Would process %d images', $processed));
+      $io->info(sprintf('DRY RUN: Would process %d files', $processed));
     } else {
       $io->success(sprintf(
-        'Successfully processed %d images with %d errors',
+        'Successfully processed %d files with %d errors',
         $processed,
         $errors
       ));

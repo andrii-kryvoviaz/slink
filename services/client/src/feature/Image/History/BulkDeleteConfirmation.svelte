@@ -30,10 +30,10 @@
     </div>
     <div>
       <h3 class="text-sm font-semibold text-foreground">
-        {plural(count, ['Delete # image', 'Delete # images'])}
+        {plural(count, ['Delete # item', 'Delete # items'])}
       </h3>
       <p class="text-xs text-foreground-muted">
-        Selected images will be permanently removed
+        Selected media will be permanently removed
       </p>
     </div>
   </div>
@@ -81,7 +81,7 @@
       {#snippet leftIcon()}
         <Icon icon="heroicons:trash" class="h-4 w-4" />
       {/snippet}
-      {plural(count, ['Delete # image', 'Delete # images'])}
+      {plural(count, ['Delete # item', 'Delete # items'])}
     </Button>
   </div>
 </div>

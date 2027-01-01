@@ -52,14 +52,14 @@ async function wider(element: Locator) {
 }
 
 const notices = [
-  { language: 'ja', text: '画像を利用できません', name: '動画' },
-  { language: 'zh', text: '图片不可用', name: '视频' },
-  { language: 'uk', text: 'Зображення недоступне', name: 'Відео' },
-  { language: 'de', text: 'Bild nicht verfügbar', name: 'Video' },
-  { language: 'es', text: 'Imagen no disponible', name: 'Vídeo' },
-  { language: 'fr', text: 'Image indisponible', name: 'Vidéo' },
-  { language: 'it', text: 'Immagine non disponibile', name: 'Video' },
-  { language: 'pl', text: 'Obraz niedostępny', name: 'Wideo' },
+  { language: 'ja', text: 'メディアを利用できません', name: '動画' },
+  { language: 'zh', text: '媒体不可用', name: '视频' },
+  { language: 'uk', text: 'Файл недоступний', name: 'Відео' },
+  { language: 'de', text: 'Datei nicht verfügbar', name: 'Video' },
+  { language: 'es', text: 'Archivo no disponible', name: 'Vídeo' },
+  { language: 'fr', text: 'Média indisponible', name: 'Vidéo' },
+  { language: 'it', text: 'Contenuto non disponibile', name: 'Video' },
+  { language: 'pl', text: 'Plik niedostępny', name: 'Wideo' },
 ];
 
 test.describe('Video tile corner', { tag: ['@serial', '@sc-1689'] }, () => {
@@ -82,7 +82,7 @@ test.describe('Video tile corner', { tag: ['@serial', '@sc-1689'] }, () => {
     await page.goto(`${ExplorePage.URL}?search=${displayName}&searchBy=user`);
 
     const card = new ExplorePage(page).cardFor(id);
-    const notice = card.getByText('Image unavailable');
+    const notice = card.getByText('Media unavailable');
     const license = card.getByText('All Rights Reserved').first();
     await expect(notice).toBeVisible();
     await expect(license).toBeVisible();
@@ -142,7 +142,7 @@ test.describe('Video tile corner', { tag: ['@serial', '@sc-1689'] }, () => {
     await page.goto(`${ExplorePage.URL}?search=${displayName}&searchBy=user`);
 
     const card = new ExplorePage(page).cardFor(id);
-    const notice = card.getByText('Image unavailable');
+    const notice = card.getByText('Media unavailable');
     const license = card.getByText('All Rights Reserved').first();
     const dimensions = card.getByText('128×36').first();
     const mark = card.getByRole('img', { name: 'Video' });
@@ -175,7 +175,7 @@ test.describe('Video tile corner', { tag: ['@serial', '@sc-1689'] }, () => {
       await page.goto(`${ExplorePage.URL}?search=${displayName}&searchBy=user`);
 
       const card = new ExplorePage(page).cardFor(id);
-      const notice = card.getByText('Image unavailable');
+      const notice = card.getByText('Media unavailable');
       await expect(notice).toBeVisible();
       await card.hover();
 
@@ -195,8 +195,8 @@ test.describe('Video tile corner', { tag: ['@serial', '@sc-1689'] }, () => {
       await history.goto();
 
       const card = history.cardFor(id);
-      const notice = card.getByText('Image unavailable');
-      const toolbar = card.getByRole('toolbar', { name: 'Image actions' });
+      const notice = card.getByText('Media unavailable');
+      const toolbar = card.getByRole('toolbar', { name: 'Media actions' });
       await expect(notice).toBeVisible();
       await card.hover();
       await expect(toolbar).toBeVisible();

@@ -36,7 +36,7 @@
       <div>
         <h2 class={theme.title()}>Published Links</h2>
         <p class={theme.subtitle()}>
-          {plural(count, ['# active link', '# active links'])} for this image
+          {plural(count, ['# active link', '# active links'])} for this media
         </p>
       </div>
 

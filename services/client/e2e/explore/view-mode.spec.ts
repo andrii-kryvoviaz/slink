@@ -201,7 +201,7 @@ test.describe('Explore view mode', () => {
         ),
       )
       .toBe(true);
-    await expect(row.getByText('Image unavailable')).toHaveCount(0);
+    await expect(row.getByText('Media unavailable')).toHaveCount(0);
   });
 
   test('a list cookie paints rows without a click and a row opens the viewer', async ({

@@ -195,7 +195,7 @@ test.describe('History collection picker search', { tag: '@sc-1000' }, () => {
 
     await historyPage.useTableView();
     const tableRow = historyPage.tableRowFor(imageId);
-    const actions = tableRow.getByRole('button', { name: 'Image actions' });
+    const actions = tableRow.getByRole('button', { name: 'Media actions' });
     await beforeMount(page, '/history', async () => {
       await tableRow.hover();
       await inert(page, actions);

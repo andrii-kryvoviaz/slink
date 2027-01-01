@@ -183,7 +183,7 @@
                     class="flex flex-row gap-2"
                   >
                     <Icon icon="ph:plus" class="h-4 w-4" />
-                    Add images
+                    Add media
                   </Button>
                   <Button
                     variant="glass"
@@ -325,7 +325,7 @@
                 kind="first-use"
                 title="No items yet"
                 description={isOwner
-                  ? 'Add images to fill this collection.'
+                  ? 'Add media to fill this collection.'
                   : 'No items in this collection yet.'}
               >
                 {#snippet preview()}
@@ -342,7 +342,7 @@
                       )}
                     >
                       <Icon icon="ph:plus" class="h-4 w-4" />
-                      Add images
+                      Add media
                     </Button>
                   {/if}
                 {/snippet}

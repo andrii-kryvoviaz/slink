@@ -40,7 +40,7 @@
       {/if}
     </div>
     <p class="text-xs text-foreground-muted mb-3">
-      Choose how others can use this image
+      Choose how others can use this media
     </p>
     <Select
       class="w-full"

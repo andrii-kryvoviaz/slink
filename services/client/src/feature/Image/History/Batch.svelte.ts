@@ -147,8 +147,8 @@ export class Batch {
     if (result.processed.length > 0) {
       toast.success(
         plural(result.processed.length, [
-          'Successfully updated # image',
-          'Successfully updated # images',
+          'Successfully updated # item',
+          'Successfully updated # items',
         ]),
       );
     }
@@ -156,8 +156,8 @@ export class Batch {
     if (result.failed.length > 0) {
       toast.error(
         plural(result.failed.length, [
-          'Failed to update # image',
-          'Failed to update # images',
+          'Failed to update # item',
+          'Failed to update # items',
         ]),
       );
     }

@@ -39,7 +39,7 @@ final class BookmarkResourceTest extends HttpTestCase {
       'error' => [
         'title' => 'Slink.Bookmark.Domain.Exception.' . $exception,
         'message' => 'Specification Error',
-        'violations' => [['property' => 'imageId', 'message' => $message]],
+        'violations' => [['property' => 'mediaId', 'message' => $message]],
       ],
     ];
   }
@@ -74,7 +74,7 @@ final class BookmarkResourceTest extends HttpTestCase {
 
     self::assertSame(400, $this->sendJson('POST', $this->path($imageId), $this->ownerToken));
     self::assertSame(
-      $this->specificationError('SelfBookmarkException', 'You cannot bookmark your own image'),
+      $this->specificationError('SelfBookmarkException', 'You cannot bookmark your own media'),
       $this->responsePayload(),
     );
     self::assertSame(0, $this->countRowsByColumn('bookmark', 'resource_id', $imageId));
@@ -95,7 +95,7 @@ final class BookmarkResourceTest extends HttpTestCase {
 
     self::assertSame(400, $this->sendJson('POST', $this->path($imageId), $this->nonOwnerToken));
     self::assertSame(
-      $this->specificationError('PrivateBookmarkException', 'Cannot bookmark a private image'),
+      $this->specificationError('PrivateBookmarkException', 'Cannot bookmark private media'),
       $this->responsePayload(),
     );
     self::assertSame(0, $this->countRowsByColumn('bookmark', 'resource_id', $imageId));

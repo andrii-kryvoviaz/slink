@@ -50,7 +50,7 @@
           Disable and delete content
         {/snippet}
         {#snippet description()}
-          Deletes their images, collections, and bookmarks by others. Comments
+          Deletes their media, collections, and bookmarks by others. Comments
           stay, shown as deleted.
         {/snippet}
       </RadioGroupCard>

@@ -131,7 +131,7 @@ test.describe('Image info page actions', () => {
 
     await row.hover();
     await row
-      .getByRole('button', { name: 'Image actions', exact: true })
+      .getByRole('button', { name: 'Media actions', exact: true })
       .click();
     await page
       .getByRole('menuitem', { name: 'Make private', exact: true })
@@ -150,7 +150,7 @@ test.describe('Image info page actions', () => {
       .toBe(false);
     await card.getByRole('status').hover();
     await expect(
-      page.getByText('This image is private', { exact: true }),
+      page.getByText('This media is private', { exact: true }),
     ).toBeVisible();
   });
 
@@ -481,16 +481,8 @@ test.describe('Image info page actions', () => {
             : ['PATCH', `/api/media/${imageId}`];
         const update = await hold(`**${path}`, method, { every: true });
         if (setting === 'visibility') {
-          await expect(async () => {
-            const request = page.waitForRequest(
-              (request) =>
-                request.method() === method &&
-                new URL(request.url()).pathname === path,
-              { timeout: 1000 },
-            );
-            await imageInfoPage.visibilityButton.click();
-            await request;
-          }).toPass({ timeout: 15000 });
+          await live(page, imageInfoPage.visibilityButton);
+          await imageInfoPage.visibilityButton.click();
         } else {
           await imageInfoPage.selectLicense('CC BY-SA');
         }

@@ -37,7 +37,7 @@
       onCancel={close}
     >
       {#snippet title()}Change Visibility{/snippet}
-      {#snippet description()}Set visibility for selected images{/snippet}
+      {#snippet description()}Set visibility for selected media{/snippet}
       {#snippet actions()}
         <Button
           variant="glass"

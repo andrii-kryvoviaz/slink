@@ -85,7 +85,7 @@
       <span role="alert">{messages.general.somethingWentWrong}</span>
       <Button size="sm" onclick={viewer.retryLink}>Retry</Button>
     {:else}
-      <span role="alert">Image unavailable</span>
+      <span role="alert">Media unavailable</span>
     {/if}
     <Button size="icon" aria-label="Dismiss" onclick={viewer.dismiss}>
       <Icon icon="heroicons:x-mark" class="h-4 w-4" />
@@ -115,7 +115,7 @@
             inert={!open}
             class="fixed inset-0 z-50 bg-scrim overflow-hidden motion-safe:transition-opacity motion-safe:duration-200 ease-linear motion-safe:data-starting-style:opacity-0 motion-safe:data-ending-style:opacity-0"
           >
-            <Dialog.Title class="sr-only">Image viewer</Dialog.Title>
+            <Dialog.Title class="sr-only">Media viewer</Dialog.Title>
             <Dialog.Close bind:ref={close}>
               {#snippet child({ props })}
                 <Button

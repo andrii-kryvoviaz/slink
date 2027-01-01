@@ -248,7 +248,7 @@ test('removing a shared tag preserves each image’s other assignments', async (
   const cards = [historyPage.cardFor(first), historyPage.cardFor(second)];
   for (const card of cards) {
     await card
-      .getByRole('button', { name: 'Select image', exact: true })
+      .getByRole('button', { name: 'Select media', exact: true })
       .click();
   }
   await historyPage.searchTagPicker(shared);
@@ -463,7 +463,7 @@ test.describe('History batch picker drafts', () => {
     await page.locator('#svelte-announcer').waitFor({ state: 'attached' });
     const card = historyPage.cardFor(image);
     await card
-      .getByRole('button', { name: 'Select image', exact: true })
+      .getByRole('button', { name: 'Select media', exact: true })
       .click();
 
     const tagOption = historyPage.tagPickerItem(name);
@@ -551,9 +551,9 @@ test.describe('History batch picker drafts', () => {
       const card = historyPage.cardFor(image);
       await page.locator('#svelte-announcer').waitFor({ state: 'attached' });
       await card
-        .getByRole('button', { name: 'Select image', exact: true })
+        .getByRole('button', { name: 'Select media', exact: true })
         .click();
-      const selected = card.getByRole('button', { name: 'Deselect image' });
+      const selected = card.getByRole('button', { name: 'Deselect media' });
       await expect(selected).toBeVisible();
       await open();
       const option = {

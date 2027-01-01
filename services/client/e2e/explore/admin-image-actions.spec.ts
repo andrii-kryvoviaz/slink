@@ -52,7 +52,7 @@ test.describe('Explore admin image actions', { tag: '@sc-1720' }, () => {
     const action = page.getByRole('menuitem', { name: 'Make Private' });
     const submit = async () => {
       await explorePage.clickUntil(
-        explorePage.rowFor(image).getByLabel('Image actions'),
+        explorePage.rowFor(image).getByLabel('Media actions'),
         action,
       );
       await action.click();
@@ -96,10 +96,10 @@ test.describe('Explore admin image actions', { tag: '@sc-1720' }, () => {
     await explorePage.switchViewMode('List');
     const row = explorePage.rowFor(image);
     const remove = page.getByRole('menuitem', { name: 'Delete', exact: true });
-    await explorePage.clickUntil(row.getByLabel('Image actions'), remove);
+    await explorePage.clickUntil(row.getByLabel('Media actions'), remove);
     await remove.click();
     const confirm = page.getByRole('button', {
-      name: 'Delete Image',
+      name: 'Delete Media',
       exact: true,
     });
 
@@ -128,7 +128,7 @@ test.describe('Explore admin image actions', { tag: '@sc-1720' }, () => {
     expect(await owner.content.listHistoryIds()).not.toContain(image);
 
     const remaining = explorePage.rowFor(sibling);
-    await explorePage.clickUntil(remaining.getByLabel('Image actions'), remove);
+    await explorePage.clickUntil(remaining.getByLabel('Media actions'), remove);
     await expect(confirm).toBeHidden();
   });
 
@@ -152,10 +152,10 @@ test.describe('Explore admin image actions', { tag: '@sc-1720' }, () => {
     await explorePage.switchViewMode('List');
     const row = explorePage.rowFor(image);
     const remove = page.getByRole('menuitem', { name: 'Delete', exact: true });
-    await explorePage.clickUntil(row.getByLabel('Image actions'), remove);
+    await explorePage.clickUntil(row.getByLabel('Media actions'), remove);
     await remove.click();
     const confirm = page.getByRole('button', {
-      name: 'Delete Image',
+      name: 'Delete Media',
       exact: true,
     });
     const erase = page
@@ -200,7 +200,7 @@ test.describe('Explore admin image actions', { tag: '@sc-1720' }, () => {
     await explorePage.switchViewMode('List');
     const row = explorePage.rowFor(imageId);
     const makePrivate = page.getByRole('menuitem', { name: 'Make Private' });
-    await explorePage.clickUntil(row.getByLabel('Image actions'), makePrivate);
+    await explorePage.clickUntil(row.getByLabel('Media actions'), makePrivate);
 
     await owner.content.setMediaVisibility([imageId], false);
     const answered = page.waitForResponse((response) =>
@@ -229,7 +229,7 @@ test.describe('Explore admin image actions', { tag: '@sc-1720' }, () => {
 
     const row = explorePage.rowFor(imageId);
     const makePrivate = page.getByRole('menuitem', { name: 'Make Private' });
-    await explorePage.clickUntil(row.getByLabel('Image actions'), makePrivate);
+    await explorePage.clickUntil(row.getByLabel('Media actions'), makePrivate);
 
     const removed = page.waitForResponse((response) =>
       changes(response.request(), 'DELETE'),

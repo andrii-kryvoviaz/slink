@@ -51,18 +51,18 @@ export class BasePage {
   }
 
   protected async saveSettingsPane(pane: Locator) {
-    const saveButton = pane.getByRole('button', { name: 'Save Changes' });
+    const button = pane.getByRole('button', { name: 'Save Changes' });
 
-    await expect(async () => {
-      const responsePromise = this.page.waitForResponse(
+    await live(this.page, button);
+    const [response] = await Promise.all([
+      this.page.waitForResponse(
         (response) =>
           response.url().includes('/api/settings') &&
           response.request().method() === 'POST',
-        { timeout: 1000 },
-      );
-      await saveButton.click();
-      await responsePromise;
-    }).toPass({ timeout: 15000 });
+      ),
+      button.click(),
+    ]);
+    return response;
   }
 
   protected pickerOverlay(title: string) {

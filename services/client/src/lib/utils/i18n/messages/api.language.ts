@@ -157,8 +157,8 @@ function errors(): ApiError[] {
       translate: () => localize('Invalid password min length'),
     },
     {
-      match: /* @wc-ignore */ 'Invalid image max size',
-      translate: () => localize('Invalid image max size'),
+      match: /* @wc-ignore */ 'Invalid maximum file size',
+      translate: () => localize('Invalid maximum file size'),
     },
     {
       match: /* @wc-ignore */ 'Your account is pending approval.',
@@ -218,12 +218,12 @@ function errors(): ApiError[] {
       translate: () => localize('Specification Error'),
     },
     {
-      match: /* @wc-ignore */ 'You cannot bookmark your own image',
-      translate: () => localize('You cannot bookmark your own image'),
+      match: /* @wc-ignore */ 'You cannot bookmark your own media',
+      translate: () => localize('You cannot bookmark your own media'),
     },
     {
-      match: /* @wc-ignore */ 'Cannot bookmark a private image',
-      translate: () => localize('Cannot bookmark a private image'),
+      match: /* @wc-ignore */ 'Cannot bookmark private media',
+      translate: () => localize('Cannot bookmark private media'),
     },
     {
       match:
