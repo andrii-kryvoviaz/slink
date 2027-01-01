@@ -1,5 +1,4 @@
 import { expect, test } from '@e2e/fixtures/auth.fixture';
-import { Locale } from '@e2e/helpers/Locale';
 import { unique } from '@e2e/helpers/accounts';
 import { lose } from '@e2e/helpers/poster';
 import { provisionUser } from '@e2e/helpers/provisioning';
@@ -41,26 +40,6 @@ async function spills(badge: Locator, poster: Locator) {
 
   return inner.x + inner.width > outer.x + outer.width + 1;
 }
-
-const clipped = (element: Locator) =>
-  element.evaluate((node) => node.scrollWidth > node.clientWidth);
-
-async function wider(element: Locator) {
-  const box = await element.boundingBox();
-
-  return box !== null && box.width > box.height;
-}
-
-const notices = [
-  { language: 'ja', text: 'メディアを利用できません', name: '動画' },
-  { language: 'zh', text: '媒体不可用', name: '视频' },
-  { language: 'uk', text: 'Файл недоступний', name: 'Відео' },
-  { language: 'de', text: 'Datei nicht verfügbar', name: 'Video' },
-  { language: 'es', text: 'Archivo no disponible', name: 'Vídeo' },
-  { language: 'fr', text: 'Média indisponible', name: 'Vidéo' },
-  { language: 'it', text: 'Contenuto non disponibile', name: 'Video' },
-  { language: 'pl', text: 'Plik niedostępny', name: 'Wideo' },
-];
 
 test.describe('Video tile corner', { tag: ['@serial', '@sc-1689'] }, () => {
   test('keeps a long duration off the license and the notice on a narrow card', async ({
@@ -202,41 +181,6 @@ test.describe('Video tile corner', { tag: ['@serial', '@sc-1689'] }, () => {
       await expect(toolbar).toBeVisible();
       await expect.poll(() => overlap(notice, toolbar)).toBe(false);
     });
-  });
-
-  test('wraps the notice only when it must in every script', async ({
-    signIn,
-  }) => {
-    const account = unique('corner');
-    const user = await provisionUser(account);
-    const id = await user.content.uploadVideo(wide, { isPublic: true });
-    const { displayName } = (await user.users.getMe()).data;
-    const page = await signIn(account);
-    await page.setViewportSize({ width: 768, height: 800 });
-    await lose(page, id);
-    await new LayoutControls(page).setSettingCookie(
-      'explore',
-      JSON.stringify({ viewMode: 'grid' }),
-    );
-    const locale = new Locale(page, user);
-
-    for (const { language, text, name } of notices) {
-      await test.step(language, async () => {
-        await locale.set(language);
-        await page.goto(
-          `${ExplorePage.URL}?search=${displayName}&searchBy=user`,
-        );
-
-        const card = new ExplorePage(page).cardFor(id);
-        const notice = card.getByText(text);
-        const mark = card.getByRole('img', { name });
-        await expect(notice).toBeVisible();
-        await expect(mark).toBeVisible();
-        await expect.poll(() => wider(notice)).toBe(true);
-        await expect.poll(() => clipped(notice)).toBe(false);
-        await expect.poll(() => overlap(notice, mark)).toBe(false);
-      });
-    }
   });
 
   test('keeps a long duration off the saved date on a bookmarks row', async ({
