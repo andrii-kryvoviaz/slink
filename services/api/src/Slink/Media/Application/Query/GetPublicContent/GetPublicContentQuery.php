@@ -14,6 +14,7 @@ final readonly class GetPublicContentQuery implements QueryInterface {
   public function __construct(
     public string $mediaId,
     public Rendition $rendition,
+    public ?string $extension = null,
   ) {
   }
 }

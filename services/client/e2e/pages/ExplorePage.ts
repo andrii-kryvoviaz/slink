@@ -4,7 +4,7 @@ import { items, topic } from '../helpers/explore';
 import { MediaFeedPage, openers } from './MediaFeedPage';
 
 const EMPTY_STATE_HEADINGS = {
-  'no-results': 'No images found',
+  'no-results': 'No media found',
   'nothing-shared': 'Nothing shared yet',
 } as const;
 

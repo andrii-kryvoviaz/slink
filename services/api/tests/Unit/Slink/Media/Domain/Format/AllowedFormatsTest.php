@@ -9,7 +9,7 @@ use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use Slink\Media\Domain\Format\AllowedFormats;
 use Slink\Media\Domain\Format\ImageFormat;
-use Tests\Support\VideoFormat;
+use Slink\Media\Domain\Format\VideoFormat;
 
 final class AllowedFormatsTest extends TestCase {
   private const array BITS = [
@@ -40,7 +40,7 @@ final class AllowedFormatsTest extends TestCase {
   #[TestWith(['all'])]
   public function everythingIsAllowedIncludingFormatsThatCameLater(string $value): void {
     self::assertSame(\array_keys(self::BITS), $this->allowed($value));
-    self::assertSame([VideoFormat::MP4], VideoFormat::allowedBy(AllowedFormats::of($value)));
+    self::assertSame(VideoFormat::cases(), VideoFormat::allowedBy(AllowedFormats::of($value)));
     self::assertSame('all', AllowedFormats::of($value)->toString());
   }
 
@@ -59,6 +59,7 @@ final class AllowedFormatsTest extends TestCase {
     self::assertSame(['png', 'webp'], $this->allowed('webp,png'));
     self::assertSame([], $this->allowed(''));
     self::assertSame([VideoFormat::MP4], VideoFormat::allowedBy(AllowedFormats::of('png,mp4')));
+    self::assertSame([VideoFormat::MP4, VideoFormat::MKV], VideoFormat::allowedBy(AllowedFormats::of('mkv,mp4')));
   }
 
   /**

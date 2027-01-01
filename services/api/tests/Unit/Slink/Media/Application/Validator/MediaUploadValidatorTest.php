@@ -7,6 +7,7 @@ namespace Tests\Unit\Slink\Media\Application\Validator;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\TestWith;
 use Slink\Image\Application\Service\ImageAnalyzer;
+use Slink\Image\Domain\Service\ImageInspectorInterface;
 use Slink\Media\Application\Service\Upload\UploadGuard;
 use Slink\Media\Application\Validator\MediaUpload;
 use Slink\Media\Application\Validator\MediaUploadValidator;
@@ -54,7 +55,7 @@ final class MediaUploadValidatorTest extends ConstraintValidatorTestCase {
     $provider = $this->createStub(ConfigurationProviderInterface::class);
     $provider->method('get')->willReturnCallback(fn (string $key): string|int => $this->settings[$key]);
 
-    $analyzers = new ServiceLocator([ImageFormat::class => static fn (): ImageAnalyzer => new ImageAnalyzer()]);
+    $analyzers = new ServiceLocator([ImageFormat::class => fn (): ImageAnalyzer => new ImageAnalyzer($this->createStub(ImageInspectorInterface::class))]);
     $formats = new KnownFormats($analyzers);
     $policies = [new FormatPolicy($formats, $provider), new SizePolicy($provider)];
 

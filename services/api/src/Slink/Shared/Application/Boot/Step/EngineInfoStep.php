@@ -41,6 +41,11 @@ final readonly class EngineInfoStep implements BootStepInterface {
       $rows[] = ['Node', $node];
     }
 
+    $ffmpeg = $this->readRuntimeFile('ffmpeg');
+    if ($ffmpeg !== null) {
+      $rows[] = ['FFmpeg', $ffmpeg];
+    }
+
     return BootResult::settings($rows);
   }
 

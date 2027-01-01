@@ -67,7 +67,7 @@
   <HoverCard.Content variant="glass" width="md" rounded="xl" size="sm">
     <div class="space-y-3">
       <div class="flex items-center justify-between gap-2">
-        <h4 class="text-sm font-semibold text-foreground">Image visibility</h4>
+        <h4 class="text-sm font-semibold text-foreground">Media visibility</h4>
         <span
           class="text-[10px] font-semibold uppercase tracking-wider text-foreground-muted"
         >
@@ -76,8 +76,8 @@
       </div>
 
       <p class="text-xs leading-relaxed text-foreground-muted">
-        Choose who can find this image. You can change it any time from the
-        image page.
+        Choose who can find this media. You can change it any time from its own
+        page.
       </p>
 
       <div class="space-y-1">

@@ -10,16 +10,16 @@ import {
 export type BookmarkToggleResponse = BookmarkStatusResponse;
 
 export class BookmarkResource extends AbstractResource {
-  public addBookmark(imageId: string) {
-    return this.post(`/media/${imageId}/bookmark`, { response: bookmarked });
+  public addBookmark(id: string) {
+    return this.post(`/media/${id}/bookmark`, { response: bookmarked });
   }
 
-  public removeBookmark(imageId: string) {
-    return this.delete(`/media/${imageId}/bookmark`, { response: removed });
+  public removeBookmark(id: string) {
+    return this.delete(`/media/${id}/bookmark`, { response: removed });
   }
 
-  public getBookmarkStatus(imageId: string) {
-    return this.get(`/media/${imageId}/bookmark/status`, {
+  public getBookmarkStatus(id: string) {
+    return this.get(`/media/${id}/bookmark/status`, {
       response: bookmarked,
     });
   }
@@ -28,7 +28,7 @@ export class BookmarkResource extends AbstractResource {
     return this.page('/bookmarks', page, bookmarks);
   }
 
-  public getImageBookmarkers(imageId: string, page: Page) {
-    return this.page(`/media/${imageId}/bookmarkers`, page, bookmarkers);
+  public getMediaBookmarkers(id: string, page: Page) {
+    return this.page(`/media/${id}/bookmarkers`, page, bookmarkers);
   }
 }

@@ -18,15 +18,15 @@ test('History downloads work while other image actions wait for hydration', asyn
     card.getByLabel(name, { exact: true }).filter({ visible: true });
   const tags = button('Manage tags');
   const actions = [
-    button('Copy image link'),
+    button('Copy link'),
     button('Copy link options'),
     button('Make public'),
     button('Add to collection'),
     tags,
-    button('Delete image'),
+    button('Delete media'),
   ];
 
-  const { fileName } = await api.content.getImageDetail(imageId);
+  const { fileName } = await api.content.getMediaDetail(imageId);
   const path = `/media/${fileName}`;
   await beforeMount(page, '/history', async () => {
     await card.hover();
@@ -88,7 +88,7 @@ test.describe('History copy image link', () => {
     historyPage,
   }) => {
     const imageId = await api.content.uploadImage({ isPublic: false });
-    const share = await api.shares.publishImageShare(imageId);
+    const share = await api.shares.publishMediaShare(imageId);
     const copyButton = historyPage.tableCopyLinkButton(imageId);
 
     await historyPage.useTableView();

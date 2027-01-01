@@ -8,6 +8,7 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\MockObject\Exception;
 use PHPUnit\Framework\TestCase;
 use Slink\Image\Application\Service\ImageAnalyzer;
+use Slink\Image\Domain\Service\ImageInspectorInterface;
 use Slink\Media\Application\Command\UploadMedia\UploadMediaCommand;
 use Slink\Media\Application\Command\UploadMedia\UploadMediaHandler;
 use Slink\Media\Application\Command\UploadMedia\UploadMediaResult;
@@ -38,7 +39,7 @@ class UploadMediaHandlerTest extends TestCase {
   }
 
   private function formats(): KnownFormats {
-    return new KnownFormats(new ServiceLocator([ImageFormat::class => static fn (): ImageAnalyzer => new ImageAnalyzer()]));
+    return new KnownFormats(new ServiceLocator([ImageFormat::class => fn (): ImageAnalyzer => new ImageAnalyzer($this->createStub(ImageInspectorInterface::class))]));
   }
 
   private function picture(): File {

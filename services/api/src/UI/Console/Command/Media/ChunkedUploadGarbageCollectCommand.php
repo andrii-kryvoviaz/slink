@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace UI\Console\Command\Media;
 
 use Ramsey\Uuid\Uuid;
-use Slink\Media\Application\Command\UploadMedia\UploadMediaHandler;
+use Slink\Media\Application\Service\Workspace;
 use Slink\Media\Infrastructure\ChunkedUpload\Storage\ChunkStorageInterface;
 use Slink\Media\Infrastructure\ChunkedUpload\UploadTokenCodec;
 use Symfony\Component\Console\Attribute\AsCommand;
@@ -64,7 +64,7 @@ final class ChunkedUploadGarbageCollectCommand extends Command {
 
   private function removeWorkspaces(int $cutoff): void {
     $filesystem = new Filesystem();
-    $prefix = \sys_get_temp_dir() . '/' . UploadMediaHandler::WORKSPACE;
+    $prefix = \sys_get_temp_dir() . '/' . Workspace::PREFIX;
 
     foreach (\glob($prefix . '*', GLOB_ONLYDIR) ?: [] as $directory) {
       if (\is_link($directory) || !Uuid::isValid(\substr($directory, \strlen($prefix)))) {

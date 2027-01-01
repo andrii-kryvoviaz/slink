@@ -11,8 +11,8 @@ test.describe('Share actions popover copy link', () => {
     sharesPage,
   }) => {
     const imageId = await api.content.uploadImage({ isPublic: true });
-    const share = await api.shares.publishImageShare(imageId);
-    const row = sharesPage.rowForImage(imageId);
+    const share = await api.shares.publishMediaShare(imageId);
+    const row = sharesPage.rowForMedia(imageId);
     const copiedLabel = sharesPage.copyLinkMenuItem.getByText(
       'Copied to clipboard',
     );

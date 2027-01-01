@@ -37,6 +37,6 @@ final class StorageSettingsTest extends HttpTestCase {
    * @return list<string>
    */
   private function stored(string $directory): array {
-    return \glob($directory . '/slink/images/*') ?: [];
+    return \glob($directory . '/slink/media/*') ?: [];
   }
 }

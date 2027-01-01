@@ -7,23 +7,23 @@
   import List from './List.svelte';
 
   let {
-    imageId,
+    mediaId,
     owner,
     onClose,
   }: {
-    imageId: string;
+    mediaId: string;
     owner: string;
     onClose?: () => void;
   } = $props();
 </script>
 
-{#key imageId}
+{#key mediaId}
   <StateProvider
     slices={{ Comments }}
     input={{
       Comments: {
-        get image() {
-          return imageId;
+        get mediaId() {
+          return mediaId;
         },
         get owner() {
           return owner;

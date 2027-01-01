@@ -1,4 +1,4 @@
-export * from './Analytics/ImageAnalyticsResponse';
+export * from './Analytics/MediaAnalyticsResponse';
 export * from './Analytics/UserAnalyticsResponse';
 export * from './Auth/LoginResponse';
 export * from './Auth/SignupResponse';
@@ -9,9 +9,8 @@ export * from './Feed/FeedResponse';
 export * from './EmptyResponse';
 export * from './Error/GenericError';
 export * from './Error/ViolationResponse';
-export * from './Image/ImageDetailsResponse';
-export * from './Image/UploadResponse';
-export * from './Image/UploadedImageResponse';
+export * from './Media/MediaDetailsResponse';
+export * from './Media/UploadResponse';
 export * from './Notification/NotificationResponse';
 export * from './Resource/ResourceResponse';
 export * from './ResponseWithHeaders';

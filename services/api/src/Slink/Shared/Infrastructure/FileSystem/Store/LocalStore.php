@@ -22,7 +22,7 @@ final class LocalStore extends AbstractStore {
   public function write(Key $key, string $content): void {
     $this->ensure();
 
-    file_put_contents($this->resolve($key), $content);
+    new Filesystem()->dumpFile($this->resolve($key), $content);
   }
 
   public function read(Key $key): ?string {
@@ -58,9 +58,9 @@ final class LocalStore extends AbstractStore {
       throw new NotFoundException();
     }
 
-    $size = fstat($resource)['size'] ?? throw new NotFoundException();
+    $stat = fstat($resource) ?: throw new NotFoundException();
 
-    return new FileStream($resource, $size);
+    return new FileStream($resource, $stat['size'], path: $path, version: $this->version($stat['mtime'], $stat['size']));
   }
 
   #[\Override]

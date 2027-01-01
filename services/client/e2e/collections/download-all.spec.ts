@@ -33,7 +33,7 @@ const seedCollection = async (
 
   for (let index = 0; index < 2; index++) {
     const imageId = await api.content.uploadImage({ isPublic: false });
-    await api.content.addImageToCollection(collectionId, imageId);
+    await api.content.addMediaToCollection(collectionId, imageId);
   }
 
   return collectionId;

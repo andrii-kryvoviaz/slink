@@ -37,8 +37,8 @@ msgstr "Provider non trovato"
 msgid "Take me Home"
 msgstr "Portami alla home"
 
-#: src/feature/Analytics/ImageAnalytics.svelte
-#: src/feature/Analytics/ImageAnalytics.svelte
+#: src/feature/Analytics/Uploads.svelte
+#: src/feature/Analytics/Uploads.svelte
 msgid "Uploads"
 msgstr "Caricamenti"
 
@@ -131,20 +131,18 @@ msgstr "Usa **grassetto** e *corsivo* per la formattazione • ⌘+Invio per inv
 msgid "Delete Comment"
 msgstr "Elimina commento"
 
-#: src/feature/Image/History/Actions/DeleteAction.svelte
+#: src/feature/Media/Bulk/Delete.svelte
 msgid "This action cannot be undone"
 msgstr "Questa azione non può essere annullata"
 
 #: src/feature/Collection/CollectionDeletePopover/CollectionDeletePopover.svelte
 #: src/feature/Collection/RemoveFromCollectionPopover/RemoveFromCollectionPopover.svelte
 #: src/feature/Comment/CommentDeleteConfirmation.svelte
-#: src/feature/Image/History/Actions/Picker.svelte
-#: src/feature/Image/History/BatchActionConfirmation.svelte
-#: src/feature/Image/History/BatchActionConfirmation.svelte
-#: src/feature/Image/History/BulkDeleteConfirmation.svelte
-#: src/feature/Image/History/SelectionActionBar.svelte
-#: src/feature/Image/ImageDeleteConfirmation/ImageDeleteConfirmation.svelte
-#: src/feature/Image/ImageDeleteConfirmation/ImageDeletePopover.svelte
+#: src/feature/Media/Bulk/Bar.svelte
+#: src/feature/Media/Bulk/Confirmation.svelte
+#: src/feature/Media/Bulk/Confirmation.svelte
+#: src/feature/Media/Bulk/Picker.svelte
+#: src/feature/Media/Removal/Removal.svelte
 #: src/feature/Settings/CacheSettings/CacheSettings.svelte
 #: src/feature/Settings/OAuthSettings/OAuthProviderDeleteConfirmation.svelte
 #: src/feature/Settings/OAuthSettings/OAuthProviderForm.svelte
@@ -178,9 +176,9 @@ msgstr "Modifica"
 #: src/feature/Collection/CollectionDeletePopover/CollectionDeletePopover.svelte
 #: src/feature/Comment/CommentDeleteConfirmation.svelte
 #: src/feature/Comment/CommentListItem.svelte
-#: src/feature/Image/AdminImageDropdown/AdminImageDropdown.svelte
-#: src/feature/Image/History/Actions/DeleteAction.svelte
-#: src/feature/Image/History/Actions/DeleteAction.svelte
+#: src/feature/Media/Bulk/Delete.svelte
+#: src/feature/Media/Bulk/Delete.svelte
+#: src/feature/Media/Moderation/Moderation.svelte
 #: src/feature/Settings/OAuthSettings/OAuthProviderList.svelte
 #: src/feature/Tag/TagDataTable/TagActionsCell.svelte
 #: src/feature/Tag/TagDeleteConfirmation/TagDeletePopover.svelte
@@ -208,8 +206,8 @@ msgid "Update your collection details"
 msgstr "Aggiorna i dettagli della raccolta"
 
 #: src/feature/Collection/CreateCollectionForm.svelte
-msgid "Organize your images into a shareable collection"
-msgstr "Organizza le tue immagini in una raccolta condivisibile"
+msgid "Organize your media into a shareable collection"
+msgstr "Organizza i tuoi contenuti in una raccolta condivisibile"
 
 #: src/feature/Collection/CreateCollectionForm.svelte
 msgid "Collection Name"
@@ -275,7 +273,7 @@ msgid "Search options"
 msgstr "Opzioni di ricerca"
 
 #: src/feature/Comment/List.svelte
-#: src/feature/Image/PostViewer/CommentsSkeleton.svelte
+#: src/feature/Media/Viewer/Comments.svelte
 #: src/lib/utils/notification/NotificationFilters.language.ts
 msgid "Comments"
 msgstr "Commenti"
@@ -356,20 +354,20 @@ msgid "Upload Successful!"
 msgstr "Caricamento riuscito!"
 
 #: src/feature/Upload/Success/Success.svelte
-msgid "Your image has been successfully uploaded to Slink."
-msgstr "La tua immagine è stata caricata con successo su Slink."
+msgid "Your file has been successfully uploaded to Slink."
+msgstr "Il tuo file è stato caricato con successo su Slink."
 
 #: src/feature/Upload/Success/Success.svelte
 msgid "Guest Upload Notice"
 msgstr "Avviso caricamento ospite"
 
 #: src/feature/Upload/Success/Success.svelte
-msgid "To manage your images and access additional features, consider creating an account."
-msgstr "Per gestire le tue immagini e accedere a funzionalità aggiuntive, considera di creare un account."
+msgid "To manage your uploads and access additional features, consider creating an account."
+msgstr "Per gestire i tuoi file e accedere a funzionalità aggiuntive, considera di creare un account."
 
 #: src/feature/Upload/Success/Success.svelte
-msgid "<0/> Upload Another Image"
-msgstr "<0/> Carica un'altra immagine"
+msgid "<0/> Upload Another File"
+msgstr "<0/> Carica un altro file"
 
 #: src/feature/Upload/Success/Success.svelte
 msgid "<0/> Create Account"
@@ -387,25 +385,25 @@ msgid "Bookmarks"
 msgstr "Preferiti"
 
 #: src/routes/bookmarks/+page.svelte
-msgid "Your saved images from the community"
-msgstr "Le tue immagini salvate dalla community"
+msgid "Your saved media from the community"
+msgstr "I tuoi contenuti salvati dalla community"
 
 #: src/routes/bookmarks/+page.svelte
 msgid "No bookmarks yet"
 msgstr "Ancora nessun preferito"
 
 #: src/routes/bookmarks/+page.svelte
-msgid "Image no longer available"
-msgstr "Immagine non più disponibile"
+msgid "Media no longer available"
+msgstr "Contenuto non più disponibile"
 
-#: src/feature/Image/BookmarkButton/BookmarkButton.svelte
+#: src/feature/Media/Actions/Bookmark.svelte
 #: src/routes/bookmarks/+page.svelte
 msgid "Remove bookmark"
 msgstr "Rimuovi dai preferiti"
 
 #: src/routes/explore/+page.svelte
-msgid "No images found"
-msgstr "Nessuna immagine trovata"
+msgid "No media found"
+msgstr "Nessun contenuto trovato"
 
 #: src/routes/integrations/+page.svelte
 #: src/routes/integrations/+page.svelte
@@ -444,8 +442,8 @@ msgid "Collections"
 msgstr "Raccolte"
 
 #: src/routes/collections/+page.svelte
-msgid "Organize your images into albums"
-msgstr "Organizza le tue immagini in album"
+msgid "Organize your media into albums"
+msgstr "Organizza i tuoi contenuti in album"
 
 #: src/routes/collections/+page.svelte
 msgid "Search collections..."
@@ -483,7 +481,7 @@ msgstr "Nome visualizzato"
 msgid "This is how your name will appear across the platform"
 msgstr "Questo è il nome che apparirà su tutta la piattaforma"
 
-#: src/feature/Image/License/LicenseCard.svelte
+#: src/feature/Media/Details/License.svelte
 #: src/feature/Settings/OAuthSettings/OAuthProviderForm.svelte
 #: src/feature/Settings/SettingsPane/SettingsPane.svelte
 #: src/routes/preferences/+page.svelte
@@ -541,7 +539,7 @@ msgstr "Aggiornamento in corso..."
 msgid "Update Password"
 msgstr "Aggiorna password"
 
-#: src/feature/Image/VisibilityBadge/VisibilityBadge.svelte
+#: src/feature/Media/VisibilityBadge/VisibilityBadge.svelte
 #: src/feature/Upload/Options/Visibility.svelte
 #: src/feature/Upload/Options/Visibility.svelte
 #: src/feature/Upload/Options/Visibility.svelte
@@ -550,7 +548,7 @@ msgstr "Aggiorna password"
 msgid "Public"
 msgstr "Pubblica"
 
-#: src/feature/Image/VisibilityBadge/VisibilityBadge.svelte
+#: src/feature/Media/VisibilityBadge/VisibilityBadge.svelte
 #: src/feature/Upload/Options/Visibility.svelte
 #: src/feature/Upload/Options/Visibility.svelte
 #: src/feature/Upload/Options/Visibility.svelte
@@ -566,6 +564,7 @@ msgstr "Privata"
 msgid "Explore"
 msgstr "Esplora"
 
+#: src/feature/Navigation/Navbar/Navbar.svelte
 #: src/feature/Navigation/Sidebar/config.ts
 #: src/routes/preferences/+page.svelte
 #: src/routes/upload/+page.svelte
@@ -603,8 +602,8 @@ msgid "Select a landing page..."
 msgstr "Seleziona una pagina iniziale..."
 
 #: src/routes/preferences/+page.svelte
-msgid "Image Uploads"
-msgstr "Caricamenti immagini"
+msgid "Media Uploads"
+msgstr "Caricamenti di contenuti"
 
 #: src/routes/preferences/+page.svelte
 msgid "Default Visibility"
@@ -619,8 +618,8 @@ msgid "Select visibility..."
 msgstr "Seleziona visibilità..."
 
 #: src/routes/preferences/+page.svelte
-msgid "Image Licensing"
-msgstr "Licenze immagini"
+msgid "Media Licensing"
+msgstr "Licenze dei contenuti"
 
 #: src/routes/preferences/+page.svelte
 msgid "Default License"
@@ -630,23 +629,23 @@ msgstr "Licenza predefinita"
 msgid "This license will be automatically applied to new uploads"
 msgstr "Questa licenza verrà applicata automaticamente ai nuovi caricamenti"
 
-#: src/feature/Image/License/LicenseInfo.svelte
+#: src/feature/Media/License/LicenseInfo.svelte
 #: src/routes/preferences/+page.svelte
 msgid "Learn more"
 msgstr "Scopri di più"
 
-#: src/feature/Image/License/LicenseCard.svelte
+#: src/feature/Media/Details/License.svelte
 #: src/routes/preferences/+page.svelte
 msgid "Select a license..."
 msgstr "Seleziona una licenza..."
 
 #: src/routes/preferences/+page.svelte
-msgid "Sync to existing images"
-msgstr "Sincronizza con le immagini esistenti"
+msgid "Sync to existing media"
+msgstr "Sincronizza con i contenuti esistenti"
 
 #: src/routes/preferences/+page.svelte
-msgid "Apply this license to all your existing images"
-msgstr "Applica questa licenza a tutte le tue immagini esistenti"
+msgid "Apply this license to all your existing images and videos"
+msgstr "Applica questa licenza a tutte le tue immagini e a tutti i tuoi video esistenti"
 
 #: src/feature/Settings/AccessSettings/AccessSettings.svelte
 #: src/feature/Upload/GuestBanner/GuestBanner.svelte
@@ -654,8 +653,8 @@ msgid "Guest Upload"
 msgstr "Caricamento ospite"
 
 #: src/feature/Upload/GuestBanner/GuestBanner.svelte
-msgid "You can upload images without an account, but consider signing in to manage them"
-msgstr "Puoi caricare immagini senza un account, ma valuta di accedere per gestirle"
+msgid "You can upload images and videos without an account, but consider signing in to manage them"
+msgstr "Puoi caricare immagini e video senza un account, ma valuta di accedere per gestirli"
 
 #: src/feature/Navigation/Navbar/Navbar.svelte
 #: src/feature/Upload/GuestBanner/GuestBanner.svelte
@@ -671,8 +670,8 @@ msgid "Sign in to continue"
 msgstr "Accedi per continuare"
 
 #: src/feature/Upload/GuestBanner/GuestBanner.svelte
-msgid "Upload and manage your images securely"
-msgstr "Carica e gestisci le tue immagini in modo sicuro"
+msgid "Upload and manage your media securely"
+msgstr "Carica e gestisci i tuoi contenuti in modo sicuro"
 
 #: src/feature/Upload/GuestBanner/GuestBanner.svelte
 msgid "Get Started"
@@ -684,8 +683,8 @@ msgid "My Tags"
 msgstr "I miei tag"
 
 #: src/routes/tags/+page.svelte
-msgid "Create and organize tags for your images"
-msgstr "Crea e organizza i tag per le tue immagini"
+msgid "Create and organize tags for your media"
+msgstr "Crea e organizza i tag per i tuoi contenuti"
 
 #: src/feature/Tag/TagSelector/TagSelector.svelte
 #: src/routes/tags/+page.svelte
@@ -702,29 +701,29 @@ msgid "Upload History"
 msgstr "Cronologia caricamenti"
 
 #: src/routes/history/+page.svelte
-msgid "View and manage your uploaded images"
-msgstr "Visualizza e gestisci le tue immagini caricate"
+msgid "View and manage your uploads"
+msgstr "Visualizza e gestisci i tuoi caricamenti"
 
 #: src/routes/history/+page.svelte
 msgid "View More"
 msgstr "Mostra altro"
 
-#: src/feature/Image/History/Actions/Collection.svelte
+#: src/feature/Media/Bulk/Collection.svelte
 #: src/routes/collection/[id]/Collection.svelte
 #: src/routes/collection/[id]/Collection.svelte
 #: src/routes/collection/[id]/Collection.svelte
 msgid "Collection"
 msgstr "Raccolta"
 
-#: src/feature/Image/History/Actions/Collection.svelte
+#: src/feature/Media/Bulk/Collection.svelte
 msgid "Add to Collection"
 msgstr "Aggiungi alla raccolta"
 
-#: src/feature/Image/History/Actions/Tag.svelte
+#: src/feature/Media/Bulk/Tag.svelte
 msgid "Tag"
 msgstr "Tag"
 
-#: src/feature/Image/History/Actions/Tag.svelte
+#: src/feature/Media/Bulk/Tag.svelte
 msgid "Assign Tags"
 msgstr "Assegna tag"
 
@@ -787,18 +786,15 @@ msgid "Refresh"
 msgstr "Aggiorna"
 
 #: src/lib/utils/i18n/messages/toast.language.ts
-msgid "Sign in to add images to collections"
-msgstr "Accedi per aggiungere immagini alle raccolte"
+msgid "Sign in to add media to collections"
+msgstr "Accedi per aggiungere contenuti alle raccolte"
 
 #: src/lib/utils/i18n/messages/toast.language.ts
-msgid "You can only add your own images to collections"
-msgstr "Puoi aggiungere alle raccolte solo le tue immagini"
+msgid "You can only add your own media to collections"
+msgstr "Puoi aggiungere alle raccolte solo i tuoi contenuti"
 
-#: src/feature/Image/Actions/ImageCollectionAction/ImageCollectionAction.svelte
-#: src/feature/Image/Actions/ImageCollectionAction/ImageCollectionAction.svelte
-#: src/feature/Image/Actions/ImageCollectionAction/ImageCollectionAction.svelte
-#: src/feature/Image/History/HistoryActionsMenu.svelte
-#: src/feature/Image/History/HistoryActionsMenu.svelte
+#: src/feature/Media/Actions/Collection.svelte
+#: src/feature/Media/Actions/Panels.svelte
 msgid "Add to collection"
 msgstr "Aggiungi alla raccolta"
 
@@ -807,8 +803,8 @@ msgid "Delete Collection"
 msgstr "Elimina raccolta"
 
 #: src/feature/Collection/CollectionDeletePopover/CollectionDeletePopover.svelte
-msgid "Also delete images"
-msgstr "Elimina anche le immagini"
+msgid "Also delete media"
+msgstr "Elimina anche i contenuti"
 
 #: src/feature/Collection/CollectionItemDropdown/CollectionItemDropdown.svelte
 #: src/feature/Collection/RemoveFromCollectionPopover/RemoveFromCollectionPopover.svelte
@@ -836,65 +832,44 @@ msgid "Confirm"
 msgstr "Conferma"
 
 #: src/feature/Collection/RemoveFromCollectionPopover/RemoveFromCollectionPopover.svelte
-msgid "Image will remain in your library"
-msgstr "L'immagine rimarrà nella tua libreria"
+msgid "Media will remain in your library"
+msgstr "Il contenuto rimarrà nella tua libreria"
 
-#: src/feature/Image/Actions/DownloadZoneAction/DownloadZoneAction.svelte
-#: src/feature/Image/DownloadButton/DownloadButton.svelte
-msgid "Download image"
-msgstr "Scarica immagine"
-
-#: src/feature/Image/Actions/DownloadZoneAction/DownloadZoneAction.svelte
-#: src/feature/Image/Actions/DownloadZoneAction/DownloadZoneAction.svelte
-#: src/feature/Image/DownloadButton/DownloadButton.svelte
-#: src/feature/Image/History/Actions/DownloadAction.svelte
-#: src/feature/Image/History/HistoryActionsMenu.svelte
+#: src/feature/Media/Actions/Download.svelte
+#: src/feature/Media/Bulk/Download.svelte
 msgid "Download"
 msgstr "Scarica"
 
-#: src/feature/Image/Actions/ImageDeleteAction/ImageDeleteAction.svelte
-#: src/feature/Image/History/HistoryActionsMenu.svelte
-msgid "Delete image"
-msgstr "Elimina immagine"
+#: src/feature/Media/Actions/Delete.svelte
+msgid "Delete media"
+msgstr "Elimina contenuto"
 
-#: src/feature/Image/Actions/ImageTagAction/ImageTagAction.svelte
-#: src/feature/Image/Actions/ImageTagAction/ImageTagAction.svelte
-#: src/feature/Image/Actions/ImageTagAction/ImageTagAction.svelte
-#: src/feature/Image/History/HistoryActionsMenu.svelte
-#: src/feature/Image/History/HistoryActionsMenu.svelte
+#: src/feature/Media/Actions/Panels.svelte
+#: src/feature/Media/Actions/Tag.svelte
 msgid "Manage tags"
 msgstr "Gestisci tag"
 
-#: src/feature/Image/Actions/HistoryActionsToolbar/HistoryActionsToolbar.svelte
-#: src/feature/Image/Actions/HistoryActionsToolbar/HistoryActionsToolbar.svelte
-#: src/feature/Image/Actions/ImageOverflowAction/ImageOverflowAction.svelte
-#: src/feature/Image/AdminImageDropdown/AdminImageDropdown.svelte
-#: src/feature/Image/History/HistoryActionsMenu.svelte
+#: src/feature/Media/History/HistoryItemActions.svelte
+#: src/feature/Media/History/Toolbar.svelte
+#: src/feature/Media/History/Toolbar.svelte
+#: src/feature/Media/History/Toolbar.svelte
+#: src/feature/Media/Moderation/Moderation.svelte
 #: src/routes/info/[id]/+page.svelte
-msgid "Image actions"
-msgstr "Azioni immagine"
+msgid "Media actions"
+msgstr "Azioni contenuto"
 
-#: src/feature/Image/Actions/CopyZoneAction/CopyZoneAction.svelte
-msgid "Generating..."
-msgstr "Generazione in corso..."
-
-#: src/feature/Image/Actions/CopyZoneAction/CopyZoneAction.svelte
 #: src/feature/Text/CopyableText/CopyableText.svelte
 #: src/feature/Text/CopyableText/CopyableText.svelte
 msgid "Copied!"
 msgstr "Copiato!"
 
-#: src/feature/Image/Actions/ImageVisibilityAction/ImageVisibilityAction.svelte
-#: src/feature/Image/Actions/ImageVisibilityAction/ImageVisibilityAction.svelte
-#: src/feature/Image/History/HistoryActionsMenu.svelte
+#: src/feature/Media/Actions/Visibility.svelte
 #: src/routes/collection/[id]/Collection.svelte
 #: src/routes/collection/[id]/Collection.svelte
 msgid "Make private"
 msgstr "Rendi privata"
 
-#: src/feature/Image/Actions/ImageVisibilityAction/ImageVisibilityAction.svelte
-#: src/feature/Image/Actions/ImageVisibilityAction/ImageVisibilityAction.svelte
-#: src/feature/Image/History/HistoryActionsMenu.svelte
+#: src/feature/Media/Actions/Visibility.svelte
 #: src/routes/collection/[id]/Collection.svelte
 #: src/routes/collection/[id]/Collection.svelte
 msgid "Make public"
@@ -909,53 +884,46 @@ msgid "Failed to generate share link. Please try again later."
 msgstr "Generazione del link di condivisione non riuscita. Riprova più tardi."
 
 #: src/lib/utils/i18n/messages/toast.language.ts
-msgid "Failed to delete image. Please try again later."
-msgstr "Eliminazione dell'immagine non riuscita. Riprova più tardi."
+#: src/lib/utils/i18n/messages/toast.language.ts
+msgid "Failed to delete media. Please try again later."
+msgstr "Eliminazione non riuscita. Riprova più tardi."
 
 #: src/lib/utils/i18n/messages/toast.language.ts
-msgid "Sign in to bookmark images"
-msgstr "Accedi per aggiungere immagini ai preferiti"
+msgid "Sign in to bookmark media"
+msgstr "Accedi per aggiungere contenuti ai preferiti"
 
 #: src/lib/utils/i18n/messages/toast.language.ts
-msgid "You can't bookmark your own images"
-msgstr "Non puoi aggiungere le tue immagini ai preferiti"
-
-#: src/lib/utils/i18n/messages/toast.language.ts
-msgid "Image bookmarked"
-msgstr "Immagine aggiunta ai preferiti"
+msgid "Bookmark added"
+msgstr "Aggiunto ai preferiti"
 
 #: src/lib/utils/i18n/messages/toast.language.ts
 msgid "Failed to update bookmark"
 msgstr "Aggiornamento del preferito non riuscito"
 
-#: src/feature/Image/BookmarkButton/BookmarkButton.svelte
-msgid "Can't bookmark own image"
-msgstr "Non puoi salvare la tua immagine nei preferiti"
-
-#: src/feature/Image/BookmarkButton/BookmarkButton.svelte
+#: src/feature/Media/Actions/Bookmark.svelte
 #: src/feature/Text/EditableText/EditableText.svelte
 msgid "Save"
 msgstr "Salva"
 
-#: src/feature/Image/BookmarkersPanel/BookmarkersPanel.svelte
+#: src/feature/Media/BookmarkersPanel/BookmarkersPanel.svelte
 #: src/feature/Notification/NotificationActorCard/NotificationActorCard.svelte
 msgid "Bookmarked"
 msgstr "Nei preferiti"
 
-#: src/feature/Image/Description/ImageDescription.svelte
+#: src/feature/Media/Details/Description.svelte
 #: src/routes/collection/[id]/Collection.svelte
 msgid "Add a description..."
 msgstr "Aggiungi una descrizione..."
 
-#: src/feature/Image/Description/ImageDescription.svelte
+#: src/feature/Media/Details/Description.svelte
 #: src/routes/collection/[id]/Collection.svelte
 msgid "Click to add a description..."
 msgstr "Clicca per aggiungere una descrizione..."
 
 #: src/feature/Collection/CollectionViews/CollectionDataTable/columns.svelte.ts
 #: src/feature/Collection/CreateCollectionForm.svelte
-#: src/feature/Image/Description/ImageDescription.svelte
-#: src/feature/Image/PostViewer/PostViewerSidebar.svelte
+#: src/feature/Media/Details/Description.svelte
+#: src/feature/Media/Viewer/Sidebar.svelte
 #: src/feature/Search/SearchBar.svelte
 msgid "Description"
 msgstr "Descrizione"
@@ -982,130 +950,117 @@ msgstr "Selezione scala"
 msgid "Scale to {0}"
 msgstr "Scala a {0}"
 
-#: src/feature/Image/History/Actions/DeleteAction.svelte
-#: src/feature/Image/ShareFormat/shareFormats.language.ts
-#: src/feature/Image/ShareLinkCopy/ShareLinkCopy.svelte
-#: src/routes/admin/settings/image/+page.svelte
+#: src/feature/Media/ShareFormat/shareFormats.language.ts
 msgid "Image"
 msgstr "Immagine"
 
-#: src/feature/Image/History/Actions/DeleteAction.svelte
 #: src/feature/Share/MyShares/SharesFilterBar/SharesFilterBar.svelte
-#: src/feature/Storage/StorageUsageWidget/StorageUsageDisplay.svelte
-#: src/feature/Tag/TagDataTable/columns.svelte.ts
 msgid "Images"
 msgstr "Immagini"
 
-#: src/feature/Image/History/Actions/DeleteAction.svelte
-#: src/feature/Image/History/BulkDeleteConfirmation.svelte
-#: src/feature/Image/ImageDeleteConfirmation/ImageDeleteConfirmation.svelte
-#: src/feature/Image/ImageDeleteConfirmation/ImageDeletePopover.svelte
+#: src/feature/Media/Bulk/Delete.svelte
+#: src/feature/Media/Removal/Removal.svelte
 msgid "Remove from storage"
 msgstr "Rimuovi dall'archivio"
 
-#: src/feature/Image/History/Actions/DeleteAction.svelte
-#: src/feature/Image/History/BulkDeleteConfirmation.svelte
+#: src/feature/Media/Bulk/Delete.svelte
 msgid "Permanently delete the files from storage"
 msgstr "Elimina definitivamente i file dall'archivio"
 
-#: src/feature/Image/History/SelectionActionBar.svelte
+#: src/feature/Media/Bulk/Bar.svelte
 msgid "Deselect all"
 msgstr "Deseleziona tutto"
 
-#: src/feature/Image/History/SelectionActionBar.svelte
+#: src/feature/Media/Bulk/Bar.svelte
 msgid "Select all"
 msgstr "Seleziona tutto"
 
 #. 0: selectedCount
-#: src/feature/Image/History/SelectionActionBar.svelte
+#: src/feature/Media/Bulk/Bar.svelte
 msgid "{0} selected"
 msgstr "{0} selezionati"
 
-#: src/feature/Image/History/HistoryGridView/HistoryGridView.svelte
-#: src/feature/Image/History/HistoryListView/HistoryListView.svelte
-msgid "Deselect image"
-msgstr "Deseleziona immagine"
+#: src/feature/Media/History/HistoryGridView/HistoryGridView.svelte
+#: src/feature/Media/History/HistoryListView/HistoryListView.svelte
+msgid "Deselect media"
+msgstr "Deseleziona contenuto"
 
-#: src/feature/Image/History/HistoryGridView/HistoryGridView.svelte
-#: src/feature/Image/History/HistoryListView/HistoryListView.svelte
-msgid "Select image"
-msgstr "Seleziona immagine"
+#: src/feature/Media/History/HistoryGridView/HistoryGridView.svelte
+#: src/feature/Media/History/HistoryListView/HistoryListView.svelte
+msgid "Select media"
+msgstr "Seleziona contenuto"
 
-#: src/feature/Image/ImageDeleteConfirmation/ImageDeleteConfirmation.svelte
-#: src/feature/Image/ImageDeleteConfirmation/ImageDeleteConfirmation.svelte
-#: src/feature/Image/ImageDeleteConfirmation/ImageDeletePopover.svelte
-#: src/feature/Image/ImageDeleteConfirmation/ImageDeletePopover.svelte
-msgid "Delete Image"
-msgstr "Elimina immagine"
+#: src/feature/Media/Bulk/Delete.svelte
+#: src/feature/Media/Removal/Removal.svelte
+#: src/feature/Media/Removal/Removal.svelte
+msgid "Delete Media"
+msgstr "Elimina contenuto"
 
-#: src/feature/Image/ImageDeleteConfirmation/ImageDeleteConfirmation.svelte
-#: src/feature/Image/ImageDeleteConfirmation/ImageDeletePopover.svelte
+#: src/feature/Media/Removal/Removal.svelte
 msgid "Permanently delete the file from storage"
 msgstr "Elimina definitivamente il file dall'archivio"
 
-#: src/feature/Image/License/LicenseInfo.svelte
+#: src/feature/Media/License/LicenseInfo.svelte
 msgid "Licensed under <0/>"
 msgstr "Concesso in licenza con <0/>"
 
-#: src/feature/Image/Placeholder/ImagePlaceholder.svelte
-#: src/feature/Image/PostViewer/PostViewer.svelte
-msgid "Image unavailable"
-msgstr "Immagine non disponibile"
+#: src/feature/Media/Viewer/Viewer.svelte
+#: src/ui/components/picture/picture-image.svelte
+msgid "Media unavailable"
+msgstr "Contenuto non disponibile"
 
-#: src/feature/Image/Placeholder/ImagePlaceholder.svelte
-msgid "This image may have been removed or is temporarily inaccessible"
-msgstr "Questa immagine potrebbe essere stata rimossa o è temporaneamente inaccessibile"
+#: src/ui/components/picture/picture-image.svelte
+msgid "This media may have been removed or is temporarily inaccessible"
+msgstr "Questo contenuto potrebbe essere stato rimosso o essere temporaneamente inaccessibile"
 
-#: src/feature/Image/Placeholder/ImagePlaceholder.svelte
+#: src/feature/Resource/Image/Open.svelte
 msgid "Open in new tab"
 msgstr "Apri in una nuova scheda"
 
-#: src/feature/Image/PostViewer/PostViewer.svelte
+#: src/feature/Media/Viewer/Viewer.svelte
 msgid "Close viewer"
 msgstr "Chiudi visualizzatore"
 
-#: src/feature/Image/PostViewer/PostViewerNavigation.svelte
+#: src/feature/Media/Viewer/Navigation.svelte
 msgid "Previous post"
 msgstr "Post precedente"
 
-#: src/feature/Image/PostViewer/PostViewerNavigation.svelte
+#: src/feature/Media/Viewer/Navigation.svelte
 msgid "Next post"
 msgstr "Post successivo"
 
-#: src/feature/Image/ShareFormat/shareFormats.language.ts
+#: src/feature/Media/ShareFormat/shareFormats.language.ts
 msgid "Direct Link"
 msgstr "Link diretto"
 
-#: src/feature/Image/ShareFormat/shareFormats.language.ts
+#: src/feature/Media/ShareFormat/shareFormats.language.ts
 msgid "Link"
 msgstr "Link"
 
-#: src/feature/Image/ShareFormat/shareFormats.language.ts
+#: src/feature/Media/ShareFormat/shareFormats.language.ts
 msgid "Markdown"
 msgstr "Markdown"
 
-#: src/feature/Image/ShareFormat/shareFormats.language.ts
+#: src/feature/Media/ShareFormat/shareFormats.language.ts
 msgid "Image Content"
 msgstr "Contenuto immagine"
 
-#: src/feature/Image/ShareLinkCopy/ShareLinkCopy.svelte
+#: src/feature/Media/ShareLinkCopy/ShareLinkCopy.svelte
 msgid "Copying..."
 msgstr "Copia in corso..."
 
-#: src/feature/Image/ShareLinkCopy/ShareLinkCopy.svelte
+#: src/feature/Media/ShareLinkCopy/ShareLinkCopy.svelte
 #: src/feature/Text/CopyContainer/CopyContainer.svelte
 msgid "Signing..."
 msgstr "Firma in corso..."
 
-#: src/feature/Image/CopyLinkButton/CopyLinkButton.svelte
-#: src/feature/Image/CopyLinkButton/CopyLinkButton.svelte
-#: src/feature/Image/ShareLinkCopy/ShareLinkCopy.svelte
+#: src/feature/Media/Actions/Copy.svelte
+#: src/feature/Media/ShareLinkCopy/ShareLinkCopy.svelte
 #: src/feature/Text/CopyContainer/CopyContainer.svelte
 msgid "Copied"
 msgstr "Copiato"
 
-#: src/feature/Image/Actions/CopyZoneAction/CopyZoneAction.svelte
-#: src/feature/Image/ShareLinkCopy/ShareLinkCopy.svelte
+#: src/feature/Media/ShareLinkCopy/ShareLinkCopy.svelte
 #: src/feature/Text/CopyContainer/CopyContainer.svelte
 msgid "Copy"
 msgstr "Copia"
@@ -1150,10 +1105,6 @@ msgstr "Aggiungi altri tag..."
 msgid "Unsupported file format"
 msgstr "Formato file non supportato"
 
-#: src/ui/components/sonner/toasts/UnsupportedFormatToast.svelte
-msgid "The file you're trying to upload is not supported. Please use one of the supported image formats."
-msgstr "Il file che stai cercando di caricare non è supportato. Utilizza uno dei formati immagine supportati."
-
 #: src/ui/components/sonner/toasts/BaseToast.svelte
 #: src/ui/components/sonner/toasts/ErrorToast.svelte
 #: src/ui/components/sonner/toasts/InfoToast.svelte
@@ -1176,18 +1127,18 @@ msgstr "Chiudi notifica"
 msgid "Close"
 msgstr "Chiudi"
 
-#: src/feature/Image/History/HistoryDataTable/columns.svelte.ts
-#: src/feature/Image/ViewCountBadge/ViewCountBadge.svelte
+#: src/feature/Media/History/HistoryDataTable/columns.svelte.ts
+#: src/feature/Media/ViewCountBadge/ViewCountBadge.svelte
 msgid "Views"
 msgstr "Visualizzazioni"
 
-#: src/feature/Image/VisibilityBadge/VisibilityBadge.svelte
-msgid "This image is publicly visible"
-msgstr "Questa immagine è visibile pubblicamente"
+#: src/feature/Media/VisibilityBadge/VisibilityBadge.svelte
+msgid "This media is publicly visible"
+msgstr "Questo contenuto è visibile pubblicamente"
 
-#: src/feature/Image/VisibilityBadge/VisibilityBadge.svelte
-msgid "This image is private"
-msgstr "Questa immagine è privata"
+#: src/feature/Media/VisibilityBadge/VisibilityBadge.svelte
+msgid "This media is private"
+msgstr "Questo contenuto è privato"
 
 #: src/lib/settings/Customization.svelte.ts
 msgid "Slink"
@@ -1197,10 +1148,6 @@ msgstr "Slink"
 #: src/feature/Settings/CustomizationSettings/CustomizationSettings.svelte
 msgid "<0/> Upload"
 msgstr "<0/> Carica"
-
-#: src/feature/Navigation/Navbar/Navbar.svelte
-msgid "Upload Image"
-msgstr "Carica immagine"
 
 #: src/feature/Navigation/Navbar/Navbar.svelte
 msgid "Share your media with others by uploading them and organizing them into collections."
@@ -1261,11 +1208,11 @@ msgstr "Caricamento utilizzo spazio non riuscito"
 msgid "Demo instance - uploads and state changes are disabled"
 msgstr "Istanza demo - caricamenti e modifiche allo stato sono disabilitati"
 
-#: src/feature/Image/AdminImageDropdown/AdminImageDropdown.svelte
+#: src/feature/Media/Moderation/Moderation.svelte
 msgid "Make Private"
 msgstr "Rendi privata"
 
-#: src/feature/Image/AdminImageDropdown/AdminImageDropdown.svelte
+#: src/feature/Media/Moderation/Moderation.svelte
 msgid "Make Public"
 msgstr "Rendi pubblica"
 
@@ -1319,44 +1266,41 @@ msgstr "Nessun dato di archiviazione disponibile"
 msgid "WEBP (Recommended)"
 msgstr "WEBP (Consigliato)"
 
-#: src/feature/Navigation/Sidebar/config.ts
 #: src/feature/Settings/ImageSettings/ImageSettings.svelte
-#: src/routes/admin/settings/+page.svelte
-#: src/routes/admin/settings/image/+page.svelte
 msgid "Image Settings"
 msgstr "Impostazioni immagine"
 
 #: src/feature/Settings/MediaSettings/MediaSettings.svelte
-msgid "Maximum Image Size"
-msgstr "Dimensione massima immagine"
+msgid "Maximum File Size"
+msgstr "Dimensione massima del file"
 
 #: src/feature/Settings/MediaSettings/MediaSettings.svelte
-msgid "Set the maximum size limit for image uploads"
-msgstr "Imposta il limite massimo di dimensione per i caricamenti di immagini"
+msgid "Set the maximum size limit for image and video uploads"
+msgstr "Imposta il limite massimo di dimensione per i caricamenti di immagini e video"
 
 #: src/feature/Settings/ImageSettings/ImageSettings.svelte
 msgid "Strip EXIF Metadata"
 msgstr "Rimuovi metadati EXIF"
 
 #: src/feature/Settings/ImageSettings/ImageSettings.svelte
-msgid "Automatically remove metadata from uploaded images for privacy"
-msgstr "Rimuovi automaticamente i metadati dalle immagini caricate per la privacy"
+msgid "Automatically remove metadata from uploaded images and videos for privacy. Videos also lose their subtitles and chapters."
+msgstr "Rimuovi automaticamente i metadati dalle immagini e dai video caricati per la privacy. I video perdono anche i sottotitoli e i capitoli."
 
 #: src/feature/Settings/MediaSettings/MediaSettings.svelte
-msgid "Allow Only Public Images"
-msgstr "Consenti solo immagini pubbliche"
+msgid "Allow Only Public Media"
+msgstr "Consenti solo file multimediali pubblici"
 
 #: src/feature/Settings/MediaSettings/MediaSettings.svelte
-msgid "Enable Image Deduplication"
-msgstr "Abilita deduplicazione immagini"
+msgid "Enable Deduplication"
+msgstr "Abilita deduplicazione"
 
 #: src/feature/Settings/MediaSettings/MediaSettings.svelte
-msgid "Detect and reject duplicate images during upload"
-msgstr "Rileva e rifiuta le immagini duplicate durante il caricamento"
+msgid "Detect and reject duplicate images and videos during upload"
+msgstr "Rileva e rifiuta immagini e video duplicati durante il caricamento"
 
 #: src/feature/Settings/MediaSettings/MediaSettings.svelte
-msgid "Only applies to new uploads. Existing images are not affected."
-msgstr "Si applica solo ai nuovi caricamenti. Le immagini esistenti non sono interessate."
+msgid "Only applies to new uploads. Existing media is not affected."
+msgstr "Si applica solo ai nuovi caricamenti. I contenuti esistenti non sono interessati."
 
 #: src/feature/Settings/ImageSettings/ImageSettings.svelte
 msgid "Compression Quality"
@@ -1408,8 +1352,8 @@ msgid "Enable Licensing"
 msgstr "Abilita licenze"
 
 #: src/feature/Settings/MediaSettings/MediaSettings.svelte
-msgid "Allow users to set licenses on their images (Creative Commons, etc.)"
-msgstr "Consenti agli utenti di impostare licenze sulle proprie immagini (Creative Commons, ecc.)"
+msgid "Allow users to set licenses on their images and videos (Creative Commons, etc.)"
+msgstr "Consenti agli utenti di impostare licenze sulle proprie immagini e sui propri video (Creative Commons, ecc.)"
 
 #: src/feature/Settings/CacheSettings/CacheSettings.svelte
 msgid "Cache Management"
@@ -1588,7 +1532,7 @@ msgstr "Ripristina a {0}"
 msgid "Reset to <0/>"
 msgstr "Ripristina a <0/>"
 
-#: src/feature/Image/Share/Card.svelte
+#: src/feature/Media/Share/Card.svelte
 #: src/feature/Settings/ShareSettings/ShareSettings.svelte
 #: src/routes/collection/[id]/Collection.svelte
 msgid "Share"
@@ -1603,8 +1547,8 @@ msgid "URL Shortening"
 msgstr "Abbreviazione URL"
 
 #: src/feature/Settings/ShareSettings/ShareSettings.svelte
-msgid "Generate short URLs when copying image links"
-msgstr "Genera URL brevi quando si copiano i link delle immagini"
+msgid "Generate short URLs when copying links"
+msgstr "Genera URL brevi quando si copiano i link"
 
 #: src/feature/Navigation/Sidebar/config.ts
 #: src/feature/Settings/StorageSettings/StorageSettings.svelte
@@ -1881,12 +1825,12 @@ msgid "Match Any"
 msgstr "Qualsiasi tag"
 
 #: src/feature/Tag/TagMatchModeToggle/TagMatchModeToggle.svelte
-msgid "Images must have every selected tag to appear in results."
-msgstr "Le immagini devono avere ogni tag selezionato per apparire nei risultati."
+msgid "Media must have every selected tag to appear in results."
+msgstr "I contenuti devono avere ogni tag selezionato per apparire nei risultati."
 
 #: src/feature/Tag/TagMatchModeToggle/TagMatchModeToggle.svelte
-msgid "Images with at least one selected tag will appear in results."
-msgstr "Le immagini con almeno un tag selezionato appariranno nei risultati."
+msgid "Media with at least one selected tag will appear in results."
+msgstr "I contenuti con almeno un tag selezionato appariranno nei risultati."
 
 #: src/feature/Tag/TagMatchModeToggle/TagMatchModeToggle.svelte
 msgid "Click to switch to match any"
@@ -1926,11 +1870,6 @@ msgstr "Azioni tag"
 msgid "Move"
 msgstr "Sposta"
 
-#. 0: batch.selectedItemCount === 1 ? 'Image' \\: 'Images'
-#: src/feature/Image/History/Actions/DeleteAction.svelte
-msgid "Delete {0}"
-msgstr "Elimina {0}"
-
 #: src/feature/Tag/TagDeleteConfirmation/TagDeletePopover.svelte
 msgid "Delete Tag"
 msgstr "Elimina tag"
@@ -1954,8 +1893,8 @@ msgid "Create Tag"
 msgstr "Crea tag"
 
 #: src/feature/Tag/CreateTagForm/CreateTagForm.svelte
-msgid "Add a new tag to organize your images"
-msgstr "Aggiungi un nuovo tag per organizzare le tue immagini"
+msgid "Add a new tag to organize your media"
+msgstr "Aggiungi un nuovo tag per organizzare i tuoi contenuti"
 
 #: src/feature/Tag/CreateTagForm/CreateTagForm.svelte
 msgid "Tag Name"
@@ -2049,7 +1988,7 @@ msgid "Add more"
 msgstr "Aggiungi altro"
 
 #: src/feature/Collection/CollectionViews/CollectionDataTable/columns.svelte.ts
-#: src/feature/Image/History/HistoryDataTable/columns.svelte.ts
+#: src/feature/Media/History/HistoryDataTable/columns.svelte.ts
 #: src/feature/Share/MyShares/SharesDataTable/columns.svelte.ts
 #: src/feature/Tag/TagDataTable/columns.svelte.ts
 #: src/feature/User/UserActions/UserActions.svelte
@@ -2110,8 +2049,8 @@ msgid "Dashboard"
 msgstr "Dashboard"
 
 #: src/routes/admin/settings/+page.svelte
-msgid "Configure image uploads, processing options, and URL sharing preferences"
-msgstr "Configura i caricamenti delle immagini, le opzioni di elaborazione e le preferenze di condivisione URL"
+msgid "Configure image and video uploads, processing options, and URL sharing preferences"
+msgstr "Configura i caricamenti di immagini e video, le opzioni di elaborazione e le preferenze di condivisione URL"
 
 #: src/routes/admin/settings/+page.svelte
 msgid "Configure storage providers, cache settings, and data management"
@@ -2238,8 +2177,8 @@ msgstr "Aggiungi un nome..."
 
 #: src/routes/collection/[id]/Collection.svelte
 #: src/routes/collection/[id]/Collection.svelte
-msgid "<0/> Add images"
-msgstr "<0/> Aggiungi immagini"
+msgid "<0/> Add media"
+msgstr "<0/> Aggiungi contenuti"
 
 #: src/routes/collection/[id]/Collection.svelte
 msgid "Collection not found"
@@ -2262,8 +2201,8 @@ msgid "Frequently Asked Questions"
 msgstr "Domande frequenti"
 
 #: src/routes/help/faq/+page.svelte
-msgid "Find answers to common questions about using Slink for image sharing and management"
-msgstr "Trova risposte alle domande più comuni sull'utilizzo di Slink per la condivisione e la gestione delle immagini"
+msgid "Find answers to common questions about using Slink for media sharing and management"
+msgstr "Trova risposte alle domande più comuni sull'utilizzo di Slink per la condivisione e la gestione dei contenuti"
 
 #: src/routes/help/faq/+page.svelte
 msgid "Still have questions?"
@@ -2281,13 +2220,13 @@ msgstr "<0/> Segnala un problema"
 msgid "<0/> View Documentation"
 msgstr "<0/> Visualizza la documentazione"
 
-#: src/feature/Image/License/LicenseCard.svelte
+#: src/feature/Media/Details/License.svelte
 msgid "License"
 msgstr "Licenza"
 
-#: src/feature/Image/License/LicenseCard.svelte
-msgid "Choose how others can use this image"
-msgstr "Scegli come gli altri possono utilizzare questa immagine"
+#: src/feature/Media/Details/License.svelte
+msgid "Choose how others can use this media"
+msgstr "Scegli come gli altri possono utilizzare questo contenuto"
 
 #: src/routes/info/[id]/+page.svelte
 msgid "Resize"
@@ -2301,11 +2240,11 @@ msgstr "Modifica le dimensioni per questo link"
 msgid "Filter"
 msgstr "Filtro"
 
-#: src/feature/Image/Share/Card.svelte
+#: src/feature/Media/Share/Card.svelte
 msgid "Select option to copy"
 msgstr "Seleziona l'opzione da copiare"
 
-#: src/feature/Image/Share/Card.svelte
+#: src/feature/Media/Share/Card.svelte
 msgid "Quick"
 msgstr "Rapido"
 
@@ -2450,37 +2389,37 @@ msgid "Items"
 msgstr "Elementi"
 
 #: src/feature/Collection/CollectionViews/CollectionDataTable/columns.svelte.ts
-#: src/feature/Image/History/HistoryDataTable/columns.svelte.ts
+#: src/feature/Media/History/HistoryDataTable/columns.svelte.ts
 #: src/feature/Share/MyShares/SharesDataTable/columns.svelte.ts
 msgid "Created"
 msgstr "Creato"
 
-#: src/feature/Image/History/Actions/Picker.svelte
+#: src/feature/Media/Bulk/Picker.svelte
 msgid "Select items to apply"
 msgstr "Seleziona gli elementi da applicare"
 
-#: src/feature/Image/History/Actions/Picker.svelte
+#: src/feature/Media/Bulk/Picker.svelte
 msgid "<0/> Apply"
 msgstr "<0/> Applica"
 
-#: src/feature/Image/History/Actions/VisibilityAction.svelte
-#: src/feature/Image/History/HistoryDataTable/columns.svelte.ts
+#: src/feature/Media/Bulk/Visibility.svelte
+#: src/feature/Media/History/HistoryDataTable/columns.svelte.ts
 msgid "Visibility"
 msgstr "Visibilità"
 
-#: src/feature/Image/History/Actions/VisibilityAction.svelte
+#: src/feature/Media/Bulk/Visibility.svelte
 msgid "Change Visibility"
 msgstr "Modifica visibilità"
 
-#: src/feature/Image/History/Actions/VisibilityAction.svelte
-msgid "Set visibility for selected images"
-msgstr "Imposta la visibilità per le immagini selezionate"
+#: src/feature/Media/Bulk/Visibility.svelte
+msgid "Set visibility for selected media"
+msgstr "Imposta la visibilità per i contenuti selezionati"
 
-#: src/feature/Image/History/Actions/VisibilityAction.svelte
+#: src/feature/Media/Bulk/Visibility.svelte
 msgid "<0/> Make Public"
 msgstr "<0/> Rendi pubblico"
 
-#: src/feature/Image/History/Actions/VisibilityAction.svelte
+#: src/feature/Media/Bulk/Visibility.svelte
 msgid "<0/> Make Private"
 msgstr "<0/> Rendi privato"
 
@@ -2500,7 +2439,7 @@ msgstr "Configura i provider di archiviazione e la gestione della cache"
 msgid "Visibility Options"
 msgstr "Opzioni di visibilità"
 
-#: src/feature/Settings/MediaSettings/MediaSettings.svelte
+#: src/feature/Settings/MediaSettings/Formats.svelte
 #: src/lib/settings/themes.svelte.ts
 #: src/routes/help/faq/+page.svelte
 msgid "Default"
@@ -2515,8 +2454,8 @@ msgid "Failed to load SSO providers."
 msgstr "Caricamento dei provider SSO non riuscito."
 
 #: src/routes/admin/settings/image/+page.svelte
-msgid "Configure image handling and sharing preferences"
-msgstr "Configura le preferenze di gestione e condivisione delle immagini"
+msgid "Configure media handling and sharing preferences"
+msgstr "Configura le preferenze di gestione e condivisione dei contenuti"
 
 #: src/routes/help/faq/+page.svelte
 msgid "I appreciate your help in making Slink better! If you've encountered a bug or have suggestions for improvement, here's how you can help:"
@@ -2676,8 +2615,8 @@ msgid "Need an account?"
 msgstr "Non hai un account?"
 
 #: src/routes/profile/(auth)/login/+page.svelte
-msgid "Create one to start sharing images"
-msgstr "Creane uno per iniziare a condividere immagini"
+msgid "Create one to start sharing"
+msgstr "Creane uno per iniziare a condividere"
 
 #: src/routes/profile/(auth)/login/+page.svelte
 msgid "Sign Up"
@@ -2714,16 +2653,12 @@ msgid "Already have an account?"
 msgstr "Hai già un account?"
 
 #: src/routes/profile/(auth)/signup/+page.svelte
-msgid "Sign in to access your images"
-msgstr "Accedi per visualizzare le tue immagini"
+msgid "Sign in to access your media"
+msgstr "Accedi per visualizzare i tuoi contenuti"
 
-#: src/ui/components/sonner/toasts/DuplicateImageToast.svelte
-msgid "Image Already Exists"
-msgstr "Immagine già esistente"
-
-#: src/ui/components/sonner/toasts/DuplicateImageToast.svelte
-msgid "Duplicate"
-msgstr "Duplicato"
+#: src/ui/components/sonner/toasts/DuplicateToast.svelte
+msgid "Already uploaded"
+msgstr "Già caricato"
 
 #: src/routes/admin/settings/sso/new/+page.svelte
 msgid "Select an identity provider to configure"
@@ -2916,8 +2851,8 @@ msgid "Invalid password min length"
 msgstr "Lunghezza minima della password non valida"
 
 #: src/lib/utils/i18n/messages/api.language.ts
-msgid "Invalid image max size"
-msgstr "Dimensione massima dell'immagine non valida"
+msgid "Invalid maximum file size"
+msgstr "Dimensione massima del file non valida"
 
 #: src/lib/utils/i18n/messages/api.language.ts
 msgid "Your account is pending approval."
@@ -2972,12 +2907,12 @@ msgid "Specification Error"
 msgstr "Errore di specifica"
 
 #: src/lib/utils/i18n/messages/api.language.ts
-msgid "You cannot bookmark your own image"
-msgstr "Non puoi aggiungere ai preferiti la tua stessa immagine"
+msgid "You cannot bookmark your own media"
+msgstr "Non puoi aggiungere ai preferiti un tuo contenuto"
 
 #: src/lib/utils/i18n/messages/api.language.ts
-msgid "Cannot bookmark a private image"
-msgstr "Non è possibile aggiungere ai preferiti un'immagine privata"
+msgid "Cannot bookmark private media"
+msgstr "Non è possibile aggiungere ai preferiti un contenuto privato"
 
 #: src/lib/utils/i18n/messages/api.language.ts
 msgid "Comment edit window has expired. Comments can only be edited within 24 hours of creation."
@@ -3052,12 +2987,12 @@ msgid "File too large. Please choose a smaller file and try again."
 msgstr "File troppo grande. Scegli un file più piccolo e riprova."
 
 #: src/lib/utils/i18n/messages/api.language.ts
-msgid "Max size cannot be less than 0"
-msgstr "La dimensione massima non può essere inferiore a 0"
+msgid "Max size must be greater than 0"
+msgstr "La dimensione massima deve essere superiore a 0"
 
 #: src/lib/utils/i18n/messages/api.language.ts
-msgid "Max size cannot be greater than 1000"
-msgstr "La dimensione massima non può essere superiore a 1000"
+msgid "Max size cannot be greater than 10G"
+msgstr "La dimensione massima non può essere superiore a 10G"
 
 #: src/lib/utils/i18n/messages/api.language.ts
 msgid "Invalid tag ID format"
@@ -3139,14 +3074,6 @@ msgstr "Pagina di destinazione non valida."
 msgid "Invalid default visibility."
 msgstr "Visibilità predefinita non valida."
 
-#: src/feature/Upload/Uploader/UploaderIdle.svelte
-msgid "Drop your images here"
-msgstr "Trascina le tue immagini qui"
-
-#: src/feature/Upload/Uploader/UploaderIdle.svelte
-msgid "Drop your image here"
-msgstr "Trascina la tua immagine qui"
-
 #: src/feature/Collection/CreateCollectionForm.svelte
 msgid "Edit Collection"
 msgstr "Modifica raccolta"
@@ -3158,12 +3085,6 @@ msgstr "meno"
 #: src/feature/Text/ExpandableText/ExpandableText.svelte
 msgid "more"
 msgstr "altro"
-
-#: src/feature/Image/History/BatchActionConfirmation.svelte
-msgid "# image"
-msgid_plural "# images"
-msgstr[0] "# immagine"
-msgstr[1] "# immagini"
 
 #: src/routes/help/faq/+page.svelte
 msgid "I found an issue, how can I report it?"
@@ -3225,32 +3146,25 @@ msgstr "Tabella"
 msgid "Children"
 msgstr "Sottotag"
 
-#: src/feature/Image/History/HistoryDataTable/columns.svelte.ts
+#: src/feature/Media/History/HistoryDataTable/columns.svelte.ts
 msgid "File Name"
 msgstr "Nome file"
 
-#: src/feature/Image/History/HistoryDataTable/columns.svelte.ts
+#: src/feature/Media/History/HistoryDataTable/columns.svelte.ts
 msgid "Type"
 msgstr "Tipo"
 
-#: src/feature/Image/History/HistoryDataTable/columns.svelte.ts
+#: src/feature/Media/History/HistoryDataTable/columns.svelte.ts
 msgid "Dimensions"
 msgstr "Dimensioni"
 
-#: src/feature/Image/History/HistoryDataTable/columns.svelte.ts
+#: src/feature/Media/History/HistoryDataTable/columns.svelte.ts
 msgid "Size"
 msgstr "Dimensione"
 
-#: src/feature/Image/History/HistoryDataTable/columns.svelte.ts
+#: src/feature/Media/History/HistoryDataTable/columns.svelte.ts
 msgid "Tags / Collections"
 msgstr "Tag / Raccolte"
-
-#: src/feature/Image/History/BulkDeleteConfirmation.svelte
-#: src/feature/Image/History/BulkDeleteConfirmation.svelte
-msgid "Delete # image"
-msgid_plural "Delete # images"
-msgstr[0] "Elimina # immagine"
-msgstr[1] "Elimina # immagini"
 
 #: src/lib/utils/i18n/messages/api.language.ts
 msgid "Tag \"{name}\" already exists"
@@ -3289,10 +3203,6 @@ msgid "Something went wrong"
 msgstr "Qualcosa è andato storto"
 
 #: src/lib/utils/i18n/messages/toast.language.ts
-msgid "Failed to delete images. Please try again later."
-msgstr "Impossibile eliminare le immagini. Riprova più tardi."
-
-#: src/lib/utils/i18n/messages/toast.language.ts
 msgid "Successfully deleted {count} from history"
 msgstr "{count} eliminati dalla cronologia con successo"
 
@@ -3308,14 +3218,14 @@ msgstr "Scegli la lingua preferita per l'interfaccia"
 msgid "Hashtag"
 msgstr "Hashtag"
 
-#: src/feature/Analytics/ImageAnalytics.svelte
+#: src/feature/Analytics/Uploads.svelte
 #: src/routes/history/+page.svelte
 msgid "No uploads yet"
 msgstr "Nessun caricamento ancora"
 
-#: src/feature/Analytics/ImageAnalytics.svelte
-msgid "Upload data will appear here once images are added"
-msgstr "I dati di caricamento appariranno qui una volta aggiunte le immagini"
+#: src/feature/Analytics/Uploads.svelte
+msgid "Upload data will appear here once media is added"
+msgstr "I dati di caricamento appariranno qui una volta aggiunti i contenuti"
 
 #: src/feature/Comment/CommentDeleteConfirmation.svelte
 msgid "Comment will be permanently removed"
@@ -3331,14 +3241,9 @@ msgstr "La collezione e le sue impostazioni verranno rimosse definitivamente"
 msgid "Remove"
 msgstr "Rimuovi"
 
-#: src/feature/Image/History/BulkDeleteConfirmation.svelte
-msgid "Selected images will be permanently removed"
-msgstr "Le immagini selezionate verranno rimosse definitivamente"
-
-#: src/feature/Image/ImageDeleteConfirmation/ImageDeleteConfirmation.svelte
-#: src/feature/Image/ImageDeleteConfirmation/ImageDeletePopover.svelte
-msgid "Image record will be permanently removed"
-msgstr "Il record dell'immagine verrà rimosso definitivamente"
+#: src/feature/Media/Removal/Removal.svelte
+msgid "Media record will be permanently removed"
+msgstr "Il record del contenuto verrà rimosso definitivamente"
 
 #: src/feature/Settings/OAuthSettings/OAuthProviderDeleteConfirmation.svelte
 msgid "Provider and its configuration will be removed"
@@ -3360,17 +3265,19 @@ msgstr "Revoca chiave"
 msgid "Download ShareX Config"
 msgstr "Scarica configurazione ShareX"
 
-#: src/feature/Image/History/Batch.svelte.ts
-msgid "Successfully updated # image"
-msgid_plural "Successfully updated # images"
-msgstr[0] "# immagine aggiornata con successo"
-msgstr[1] "# immagini aggiornate con successo"
+#: src/feature/Media/Bulk/Batch.svelte.ts
+msgid "Successfully updated # item"
+msgid_plural "Successfully updated # items"
+msgstr[0] "# elemento aggiornato con successo"
+msgstr[1] "# elementi aggiornati con successo"
+msgstr[2] "# elementi aggiornati con successo"
 
-#: src/feature/Image/History/Batch.svelte.ts
-msgid "Failed to update # image"
-msgid_plural "Failed to update # images"
-msgstr[0] "Impossibile aggiornare # immagine"
-msgstr[1] "Impossibile aggiornare # immagini"
+#: src/feature/Media/Bulk/Batch.svelte.ts
+msgid "Failed to update # item"
+msgid_plural "Failed to update # items"
+msgstr[0] "Impossibile aggiornare # elemento"
+msgstr[1] "Impossibile aggiornare # elementi"
+msgstr[2] "Impossibile aggiornare # elementi"
 
 #: src/feature/Tag/TagDeleteConfirmation/TagDeletePopover.svelte
 msgid "Delete # child tag"
@@ -3379,97 +3286,98 @@ msgstr[0] "Elimina # tag secondario"
 msgstr[1] "Elimina # tag secondari"
 
 #: src/feature/Tag/TagDeleteConfirmation/TagDeletePopover.svelte
-msgid "Remove tag from # image"
-msgid_plural "Remove tag from # images"
-msgstr[0] "Rimuovi il tag da # immagine"
-msgstr[1] "Rimuovi il tag da # immagini"
+msgid "Remove tag from # item"
+msgid_plural "Remove tag from # items"
+msgstr[0] "Rimuovi il tag da # elemento"
+msgstr[1] "Rimuovi il tag da # elementi"
+msgstr[2] "Rimuovi il tag da # elementi"
 
-#: src/feature/Collection/ImageCollectionList/ImageCollectionList.svelte
+#: src/feature/Collection/Chips/Chips.svelte
 msgid "# more collection"
 msgid_plural "# more collections"
 msgstr[0] "# altra collezione"
 msgstr[1] "# altre collezioni"
 
-#: src/feature/Tag/ImageTagList/ImageTagList.svelte
+#: src/feature/Tag/Chips/Chips.svelte
 msgid "# more tag"
 msgid_plural "# more tags"
 msgstr[0] "# altro tag"
 msgstr[1] "# altri tag"
 
-#: src/feature/Image/License/license.language.ts
-#: src/feature/Image/License/license.language.ts
+#: src/feature/Media/License/license.language.ts
+#: src/feature/Media/License/license.language.ts
 msgid "All Rights Reserved"
 msgstr "Tutti i diritti riservati"
 
-#: src/feature/Image/License/license.language.ts
+#: src/feature/Media/License/license.language.ts
 msgid "All rights are reserved by the copyright holder. You may not use, copy, or distribute this work without explicit permission."
 msgstr "Tutti i diritti sono riservati al titolare del copyright. Non puoi utilizzare, copiare o distribuire quest'opera senza autorizzazione esplicita."
 
-#: src/feature/Image/License/license.language.ts
+#: src/feature/Media/License/license.language.ts
 msgid "Public Domain"
 msgstr "Pubblico dominio"
 
-#: src/feature/Image/License/license.language.ts
+#: src/feature/Media/License/license.language.ts
 msgid "Public Domain Work"
 msgstr "Opera di pubblico dominio"
 
-#: src/feature/Image/License/license.language.ts
+#: src/feature/Media/License/license.language.ts
 msgid "This work is free of known copyright restrictions and can be used without permission."
 msgstr "Quest'opera è libera da restrizioni note sul diritto d'autore e può essere utilizzata senza autorizzazione."
 
-#: src/feature/Image/License/license.language.ts
+#: src/feature/Media/License/license.language.ts
 msgid "Public Domain Dedication (CC0)"
 msgstr "Dedica al pubblico dominio (CC0)"
 
-#: src/feature/Image/License/license.language.ts
+#: src/feature/Media/License/license.language.ts
 msgid "The creator has waived all rights and dedicated this work to the public domain. You can use it for any purpose without restriction."
 msgstr "Il creatore ha rinunciato a tutti i diritti e ha dedicato quest'opera al pubblico dominio. Puoi usarla per qualsiasi scopo senza restrizioni."
 
-#: src/feature/Image/License/license.language.ts
+#: src/feature/Media/License/license.language.ts
 msgid "Attribution"
 msgstr "Attribuzione"
 
-#: src/feature/Image/License/license.language.ts
+#: src/feature/Media/License/license.language.ts
 msgid "You may distribute, remix, adapt, and build upon this work, even commercially, as long as you credit the creator."
 msgstr "Puoi distribuire, remixare, adattare e basarti su quest'opera, anche commercialmente, purché citi l'autore."
 
-#: src/feature/Image/License/license.language.ts
+#: src/feature/Media/License/license.language.ts
 msgid "Attribution-ShareAlike"
 msgstr "Attribuzione-Condividi allo stesso modo"
 
-#: src/feature/Image/License/license.language.ts
+#: src/feature/Media/License/license.language.ts
 msgid "You may remix, adapt, and build upon this work even commercially, as long as you credit the creator and license new creations under identical terms."
 msgstr "Puoi remixare, adattare e basarti su quest'opera, anche commercialmente, purché citi l'autore e distribuisca le nuove creazioni con la stessa licenza."
 
-#: src/feature/Image/License/license.language.ts
+#: src/feature/Media/License/license.language.ts
 msgid "Attribution-NonCommercial"
 msgstr "Attribuzione-Non commerciale"
 
-#: src/feature/Image/License/license.language.ts
+#: src/feature/Media/License/license.language.ts
 msgid "You may remix, adapt, and build upon this work non-commercially, as long as you credit the creator."
 msgstr "Puoi remixare, adattare e basarti su quest'opera non commercialmente, purché citi l'autore."
 
-#: src/feature/Image/License/license.language.ts
+#: src/feature/Media/License/license.language.ts
 msgid "Attribution-NonCommercial-ShareAlike"
 msgstr "Attribuzione-Non commerciale-Condividi allo stesso modo"
 
-#: src/feature/Image/License/license.language.ts
+#: src/feature/Media/License/license.language.ts
 msgid "You may remix, adapt, and build upon this work non-commercially, as long as you credit the creator and license new creations under identical terms."
 msgstr "Puoi remixare, adattare e basarti su quest'opera non commercialmente, purché citi l'autore e distribuisca le nuove creazioni con la stessa licenza."
 
-#: src/feature/Image/License/license.language.ts
+#: src/feature/Media/License/license.language.ts
 msgid "Attribution-NoDerivs"
 msgstr "Attribuzione-Non opere derivate"
 
-#: src/feature/Image/License/license.language.ts
+#: src/feature/Media/License/license.language.ts
 msgid "You may copy and distribute this work, but not adapt it, as long as you credit the creator."
 msgstr "Puoi copiare e distribuire quest'opera, ma non adattarla, purché citi l'autore."
 
-#: src/feature/Image/License/license.language.ts
+#: src/feature/Media/License/license.language.ts
 msgid "Attribution-NonCommercial-NoDerivs"
 msgstr "Attribuzione-Non commerciale-Non opere derivate"
 
-#: src/feature/Image/License/license.language.ts
+#: src/feature/Media/License/license.language.ts
 msgid "You may copy and distribute this work non-commercially, but not adapt it, as long as you credit the creator."
 msgstr "Puoi copiare e distribuire quest'opera non commercialmente, ma non adattarla, purché citi l'autore."
 
@@ -3547,7 +3455,7 @@ msgstr "Crea link di condivisione"
 msgid "Expires today"
 msgstr "Scade oggi"
 
-#: src/feature/Image/Share/Card.svelte
+#: src/feature/Media/Share/Card.svelte
 msgid "Format"
 msgstr "Formato"
 
@@ -3630,8 +3538,8 @@ msgid "My Shares"
 msgstr "Le mie pubblicazioni"
 
 #: src/routes/shares/+page.svelte
-msgid "Manage links you have shared from images and collections"
-msgstr "Gestisci i link che hai pubblicato da immagini e raccolte"
+msgid "Manage links you have shared from media and collections"
+msgstr "Gestisci i link che hai pubblicato da contenuti e raccolte"
 
 #: src/feature/Share/MyShares/SharesFilterBar/SharesFilterBar.svelte
 msgid "Search shares..."
@@ -3667,17 +3575,15 @@ msgstr "Annulla pubblicazione"
 msgid "Shares"
 msgstr "Pubblicazioni"
 
-#: src/feature/Image/ImageSharesPanel/PublishedLinkItem.svelte
-#: src/feature/Image/ImageSharesPanel/PublishedLinkItem.svelte
+#: src/feature/Media/Shares/Item.svelte
+#: src/feature/Media/Shares/Item.svelte
 #: src/feature/Share/MyShares/SharesDataTable/cells/ActionsCell.svelte
 #: src/feature/Share/MyShares/SharesDataTable/cells/ActionsCell.svelte
 msgid "Share actions"
 msgstr "Azioni di pubblicazione"
 
-#: src/feature/Image/Actions/CopyZoneAction/CopyZoneAction.svelte
-#: src/feature/Image/CopyLinkButton/CopyLinkButton.svelte
-#: src/feature/Image/CopyLinkButton/CopyLinkButton.svelte
-#: src/feature/Image/History/HistoryActionsMenu.svelte
+#: src/feature/Media/Actions/Copy.svelte
+#: src/feature/Media/Actions/Formats.svelte
 #: src/feature/Share/Controls/List.svelte
 #: src/feature/Share/ShortLink/ShortLink.svelte
 msgid "Copy link"
@@ -3720,23 +3626,23 @@ msgid "Manage"
 msgstr "Gestisci"
 
 #. 0: plural(count, ['# active link', '# active links'])
-#: src/feature/Image/ImageSharesPanel/ImageSharesPanel.svelte
-msgid "{0} for this image"
-msgstr "{0} per questa immagine"
+#: src/feature/Media/Shares/Shares.svelte
+msgid "{0} for this media"
+msgstr "{0} per questo contenuto"
 
-#: src/feature/Image/ImageSharesPanel/ImageSharesPanel.svelte
+#: src/feature/Media/Shares/Shares.svelte
 msgid "# active link"
 msgid_plural "# active links"
 msgstr[0] "# link attivo"
 msgstr[1] "# link attivi"
 
-#: src/feature/Image/ImageSharesPanel/ImageSharesPanel.svelte
+#: src/feature/Media/Shares/Shares.svelte
 msgid "Published Links"
 msgstr "Link pubblicati"
 
 #: src/routes/help/faq/+page.svelte
-msgid "Every image you upload has a visibility setting. You can toggle it from the upload screen or later on the image itself."
-msgstr "Ogni immagine che carichi ha un'impostazione di visibilità. Puoi cambiarla dalla schermata di caricamento o successivamente sull'immagine stessa."
+msgid "Every image or video you upload has a visibility setting. You can toggle it from the upload screen or later on its own page."
+msgstr "Ogni immagine o video che carichi ha un'impostazione di visibilità. Puoi cambiarla dalla schermata di caricamento o successivamente dalla relativa pagina."
 
 #: src/routes/help/faq/+page.svelte
 msgid "Shown on the <0>explore page</0>. Anyone with the direct link can open it."
@@ -3747,12 +3653,12 @@ msgid "Hidden from the explore page. The direct link only works for you, unless 
 msgstr "Nascosta dalla pagina di esplorazione. Il link diretto funziona solo per te, a meno che tu non lo condivida tramite un link pubblicato."
 
 #: src/routes/help/faq/+page.svelte
-msgid "Sharing creates a separate link on top of your image or collection. The original stays untouched, and you can revoke access at any time. Manage every link from the <0>Publications</0> page."
-msgstr "La condivisione crea un link separato sopra l'immagine o la raccolta. L'originale rimane invariato e puoi revocare l'accesso in qualsiasi momento. Gestisci ogni link dalla pagina <0>Pubblicazioni</0>."
+msgid "Sharing creates a separate link on top of your image, video or collection. The original stays untouched, and you can revoke access at any time. Manage every link from the <0>Publications</0> page."
+msgstr "La condivisione crea un link separato sopra l'immagine, il video o la raccolta. L'originale rimane invariato e puoi revocare l'accesso in qualsiasi momento. Gestisci ogni link dalla pagina <0>Pubblicazioni</0>."
 
 #: src/routes/help/faq/+page.svelte
-msgid "Share a single image or a whole collection"
-msgstr "Condividi una singola immagine o un'intera raccolta"
+msgid "Share a single image or video, or a whole collection"
+msgstr "Condividi una singola immagine o un singolo video, oppure un'intera raccolta"
 
 #: src/routes/help/faq/+page.svelte
 msgid "Protect the link with a password"
@@ -3767,8 +3673,8 @@ msgid "Optionally list the share on the explore page so others can discover it"
 msgstr "Facoltativamente, elenca la condivisione nella pagina di esplorazione affinché altri possano scoprirla"
 
 #: src/routes/help/faq/+page.svelte
-msgid "Unpublish at any time to revoke access, without changing the original image"
-msgstr "Annulla la pubblicazione in qualsiasi momento per revocare l'accesso, senza modificare l'immagine originale"
+msgid "Unpublish at any time to revoke access, without changing the original"
+msgstr "Annulla la pubblicazione in qualsiasi momento per revocare l'accesso, senza modificare l'originale"
 
 #: src/routes/help/faq/+page.svelte
 msgid "Collections are share-only"
@@ -3783,32 +3689,32 @@ msgid "Side by side"
 msgstr "A confronto"
 
 #: src/routes/help/faq/+page.svelte
-msgid "Public image"
-msgstr "Immagine pubblica"
+msgid "Public media"
+msgstr "Contenuto pubblico"
 
 #: src/routes/help/faq/+page.svelte
 msgid "Shared link"
 msgstr "Link di condivisione"
 
 #: src/routes/help/faq/+page.svelte
-msgid "A private image can still be shared"
-msgstr "Anche un'immagine privata può essere condivisa"
+msgid "Private media can still be shared"
+msgstr "Anche un contenuto privato può essere condiviso"
 
 #: src/routes/help/faq/+page.svelte
-msgid "Publishing a share link for a private image lets the recipients open it through that link only. The image stays hidden everywhere else."
-msgstr "Pubblicando un link di condivisione per un'immagine privata, i destinatari possono aprirla solo tramite quel link. Altrove l'immagine resta nascosta."
+msgid "Publishing a share link for private media lets the recipients open it through that link only. It stays hidden everywhere else."
+msgstr "Pubblicando un link di condivisione per un contenuto privato, i destinatari possono aprirlo solo tramite quel link. Altrove resta nascosto."
 
 #: src/routes/help/faq/+page.svelte
-msgid "Who can see my images?"
-msgstr "Chi può vedere le mie immagini?"
+msgid "Who can see my media?"
+msgstr "Chi può vedere i miei contenuti?"
 
 #: src/routes/help/faq/+page.svelte
-msgid "How do I share an image or collection?"
-msgstr "Come condivido un'immagine o una raccolta?"
+msgid "How do I share media or a collection?"
+msgstr "Come condivido un contenuto o una raccolta?"
 
 #: src/routes/help/faq/+page.svelte
-msgid "What's the difference between making an image public and sharing it?"
-msgstr "Qual è la differenza tra rendere pubblica un'immagine e condividerla?"
+msgid "What's the difference between making media public and sharing it?"
+msgstr "Qual è la differenza tra rendere pubblico un contenuto e condividerlo?"
 
 #: src/routes/help/faq/+page.svelte
 msgid "What you can do"
@@ -3827,12 +3733,12 @@ msgid "Each time you tweak the image parameters like size, format, or filters, a
 msgstr "Ogni volta che modifichi parametri dell'immagine come dimensione, formato o filtri, viene creato un nuovo link di condivisione. Così una stessa immagine può avere più link, uno per variante, gestibili in modo indipendente. Copiare un link lo pubblica automaticamente, pronto da inviare."
 
 #: src/routes/help/faq/+page.svelte
-msgid "Open access on the image itself. It appears on the explore page, and the direct URL works for anyone. Use it when you want the image out in the open."
-msgstr "Accesso aperto all'immagine stessa. Appare nella pagina di esplorazione e l'URL diretto funziona per chiunque. Usala quando vuoi che l'immagine sia accessibile a tutti."
+msgid "Open access on the media itself. It appears on the explore page, and the direct URL works for anyone. Use it when you want it out in the open."
+msgstr "Accesso aperto al contenuto stesso. Appare nella pagina di esplorazione e l'URL diretto funziona per chiunque. Usalo quando vuoi che sia accessibile a tutti."
 
 #: src/routes/help/faq/+page.svelte
-msgid "A separate, controlled link generated on top of any image, public or private. Add a password, set an expiration, or revoke it at any time without affecting the image. Use it when you want to hand someone a specific link you can pull back later."
-msgstr "Un link separato e controllato, generato sopra qualsiasi immagine, pubblica o privata. Aggiungi una password, imposta una scadenza o revocalo in qualsiasi momento senza modificare l'immagine. Usalo quando vuoi dare a qualcuno un link specifico che potrai ritirare in seguito."
+msgid "A separate, controlled link generated on top of any media, public or private. Add a password, set an expiration, or revoke it at any time without affecting the original. Use it when you want to hand someone a specific link you can pull back later."
+msgstr "Un link separato e controllato, generato sopra qualsiasi contenuto, pubblico o privato. Aggiungi una password, imposta una scadenza o revocalo in qualsiasi momento senza modificare l'originale. Usalo quando vuoi dare a qualcuno un link specifico che potrai ritirare in seguito."
 
 #: src/feature/Analytics/analytics.language.ts
 #: src/feature/Share/Chips/ShareAttributeChips.svelte
@@ -3946,10 +3852,6 @@ msgstr[1] "# tag"
 msgid "Tag name cannot contain a slash"
 msgstr "Il nome dell'etichetta non può contenere una barra"
 
-#: src/feature/Image/Actions/CopyZoneAction/CopyZoneAction.svelte
-msgid "Copy image link"
-msgstr "Copia link immagine"
-
 #: src/feature/Share/Controls/List.svelte
 msgid "Copy the share link"
 msgstr "Copia link di condivisione"
@@ -3972,12 +3874,12 @@ msgid "Current"
 msgstr "Attuale"
 
 #: src/feature/Upload/Options/Visibility.svelte
-msgid "Image visibility"
-msgstr "Visibilità immagine"
+msgid "Media visibility"
+msgstr "Visibilità contenuto"
 
 #: src/feature/Upload/Options/Visibility.svelte
-msgid "Choose who can find this image. You can change it any time from the image page."
-msgstr "Scegli chi può trovare questa immagine. Puoi modificarlo in qualsiasi momento dalla pagina dell'immagine."
+msgid "Choose who can find this media. You can change it any time from its own page."
+msgstr "Scegli chi può trovare questo contenuto. Puoi modificarlo in qualsiasi momento dalla relativa pagina."
 
 #: src/feature/Upload/Options/Visibility.svelte
 msgid "Listed on the explore page. Anyone with the direct link can open it."
@@ -4028,8 +3930,8 @@ msgid "Number of characters in generated short codes (4 to 32)"
 msgstr "Numero di caratteri nei codici brevi generati (da 4 a 32)"
 
 #: src/feature/Settings/AccessSettings/AccessSettings.svelte
-msgid "Allow unauthenticated users to browse the public gallery and open images marked as public."
-msgstr "Consenti agli utenti non autenticati di sfogliare la galleria pubblica e aprire le immagini contrassegnate come pubbliche."
+msgid "Allow unauthenticated users to browse the public gallery and open images and videos marked as public."
+msgstr "Consenti agli utenti non autenticati di sfogliare la galleria pubblica e aprire le immagini e i video contrassegnati come pubblici."
 
 #: src/feature/Settings/AccessSettings/AccessSettings.svelte
 msgid "Require users to log in before opening shared collections."
@@ -4052,8 +3954,8 @@ msgid "Collection Share Access"
 msgstr "Accesso alle condivisioni di raccolte"
 
 #: src/feature/Settings/AccessSettings/AccessSettings.svelte
-msgid "Allow unauthenticated users to upload images without creating an account."
-msgstr "Consenti agli utenti non autenticati di caricare immagini senza creare un account."
+msgid "Allow unauthenticated users to upload images and videos without creating an account."
+msgstr "Consenti agli utenti non autenticati di caricare immagini e video senza creare un account."
 
 #: src/feature/Settings/AccessSettings/AccessSettings.svelte
 msgid "Anyone can upload without identifying themselves. This can lead to uncontrolled storage growth and exposure to illegal or abusive content."
@@ -4098,9 +4000,11 @@ msgstr "Caricamento dei tag figli non riuscito. Riprova."
 msgid "Tree"
 msgstr "Albero"
 
+#: src/feature/Media/Trigger.svelte
 #: src/feature/Tag/TagTreeView/TagTreeRowMeta.svelte
-msgid "View images"
-msgstr "Visualizza immagini"
+#: src/ui/components/sonner/toasts/DuplicateToast.svelte
+msgid "View media"
+msgstr "Visualizza contenuto"
 
 #: src/feature/Collection/CollectionItemDropdown/CollectionItemDropdown.svelte
 msgid "Collection item actions"
@@ -4123,7 +4027,6 @@ msgid "Upload failed: file is too large"
 msgstr "Caricamento non riuscito: file troppo grande"
 
 #: src/feature/Upload/Progress/ProgressItem.svelte
-#: src/lib/utils/i18n/messages/toast.language.ts
 msgid "Upload cancelled"
 msgstr "Caricamento annullato"
 
@@ -4189,10 +4092,11 @@ msgid "<0/> Create collection"
 msgstr "<0/> Crea raccolta"
 
 #: src/feature/Upload/CollectionPrompt/CollectionPrompt.svelte
-msgid "Optionally group this # image into a collection to view and share them as one."
-msgid_plural "Optionally group these # images into a collection to view and share them as one."
-msgstr[0] "Raggruppa facoltativamente questa # immagine in una raccolta per visualizzarle e condividerle come una sola."
-msgstr[1] "Raggruppa facoltativamente queste # immagini in una raccolta per visualizzarle e condividerle come una sola."
+msgid "Optionally group this # item into a collection to view and share them as one."
+msgid_plural "Optionally group these # items into a collection to view and share them as one."
+msgstr[0] "Raggruppa facoltativamente questo # elemento in una raccolta per visualizzarlo e condividerlo come un tutt'uno."
+msgstr[1] "Raggruppa facoltativamente questi # elementi in una raccolta per visualizzarli e condividerli come un tutt'uno."
+msgstr[2] "Raggruppa facoltativamente questi # elementi in una raccolta per visualizzarli e condividerli come un tutt'uno."
 
 #: src/feature/Upload/CollectionPrompt/CollectionPrompt.svelte
 msgid "Anyone with this link can view the collection."
@@ -4208,8 +4112,8 @@ msgid "<0/> Unpublish"
 msgstr "<0/> Annulla pubblicazione"
 
 #: src/feature/Upload/CollectionPrompt/CollectionPrompt.svelte
-msgid "Create a collection from these images"
-msgstr "Crea una raccolta da queste immagini"
+msgid "Create a collection from these uploads"
+msgstr "Crea una raccolta da questi caricamenti"
 
 #: src/feature/Upload/CollectionPrompt/CollectionPrompt.svelte
 msgid "Ready to share"
@@ -4232,8 +4136,8 @@ msgid "<0/> Create publication"
 msgstr "<0/> Crea pubblicazione"
 
 #: src/lib/utils/i18n/messages/toast.language.ts
-msgid "Some images could not be added to the collection"
-msgstr "Impossibile aggiungere alcune immagini alla raccolta"
+msgid "Some media could not be added to the collection"
+msgstr "Impossibile aggiungere alcuni contenuti alla raccolta"
 
 #: src/routes/preferences/+page.svelte
 msgid "Use server default"
@@ -4267,8 +4171,8 @@ msgstr "I metadati vengono mantenuti"
 msgid "Don't show again"
 msgstr "Non mostrare più"
 
-#: src/feature/Image/PostViewer/PostViewer.svelte
 #: src/feature/Layout/Banner/Banner.svelte
+#: src/feature/Media/Viewer/Viewer.svelte
 msgid "Dismiss"
 msgstr "Ignora"
 
@@ -4388,14 +4292,9 @@ msgid "{0} items selected"
 msgstr "{0} elementi selezionati"
 
 #. 0: uploadedDate
-#: src/ui/components/sonner/toasts/DuplicateImageToast.svelte
-msgid "This image was already uploaded {0}."
-msgstr "Questa immagine è già stata caricata {0}."
-
-#: src/feature/Image/Trigger.svelte
-#: src/ui/components/sonner/toasts/DuplicateImageToast.svelte
-msgid "View image"
-msgstr "Visualizza immagine"
+#: src/ui/components/sonner/toasts/DuplicateToast.svelte
+msgid "This file was already uploaded {0}."
+msgstr "Questo file è già stato caricato {0}."
 
 #: src/lib/utils/i18n/messages/api.language.ts
 msgid "SMB host is required."
@@ -4413,21 +4312,21 @@ msgstr "Crea <0/>"
 msgid "Failed to create collection"
 msgstr "Creazione della raccolta non riuscita"
 
-#: src/feature/Image/Actions/CopyZoneAction/CopyZoneAction.svelte
+#: src/feature/Media/Actions/Copy.svelte
 msgid "Copy link options"
 msgstr "Opzioni di copia del link"
 
 #: src/feature/Settings/MediaSettings/MediaSettings.svelte
-msgid "Allowed Upload Formats"
-msgstr "Formati di caricamento consentiti"
+msgid "Allowed Image Formats"
+msgstr "Formati immagine consentiti"
 
 #: src/feature/Settings/MediaSettings/MediaSettings.svelte
-msgid "Choose which media formats users may upload. At least one format is required."
-msgstr "Scegli quali formati multimediali gli utenti possono caricare. È richiesto almeno un formato."
+msgid "Choose which image formats users may upload. At least one format is required."
+msgstr "Scegli quali formati immagine gli utenti possono caricare. È richiesto almeno un formato."
 
 #: src/feature/Settings/MediaSettings/MediaSettings.svelte
-msgid "Allowed upload formats"
-msgstr "Formati di caricamento consentiti"
+msgid "Allowed image formats"
+msgstr "Formati immagine consentiti"
 
 #: src/feature/Upload/Uploader/UploaderConstraints.svelte
 msgid "Supported formats"
@@ -4451,29 +4350,29 @@ msgid "Max size"
 msgstr "Dimensione massima"
 
 #: src/routes/bookmarks/+page.svelte
-msgid "Images you bookmark are collected here, ready when you need them."
-msgstr "Le immagini che salvi tra i preferiti sono raccolte qui, pronte per quando ti servono."
+msgid "Media you bookmark is collected here, ready when you need it."
+msgstr "I contenuti che salvi tra i preferiti sono raccolti qui, pronti per quando ti servono."
 
 #: src/routes/bookmarks/+page.svelte
-msgid "<0/> Explore images"
-msgstr "<0/> Esplora immagini"
+msgid "<0/> Explore media"
+msgstr "<0/> Esplora contenuti"
 
 #: src/routes/bookmarks/+page.svelte
-msgid "<0/> Tap the bookmark on any image to save it here"
-msgstr "<0/> Clicca sull'icona dei preferiti di un'immagine per salvarla qui"
+msgid "<0/> Tap the bookmark on any image or video to save it here"
+msgstr "<0/> Clicca sull'icona dei preferiti di un'immagine o di un video per salvarlo qui"
 
 #: src/routes/explore/+page.svelte
 msgid "Nothing shared yet"
 msgstr "Ancora nessuna condivisione"
 
 #: src/routes/explore/+page.svelte
-msgid "Public images from everyone on this instance show up here. Yours could be first."
-msgstr "Le immagini pubbliche di tutti su questa istanza compaiono qui. La tua potrebbe essere la prima."
+msgid "Public media from everyone on this instance shows up here. Yours could be first."
+msgstr "I contenuti pubblici di tutti su questa istanza compaiono qui. I tuoi potrebbero essere i primi."
 
 #: src/routes/explore/+page.svelte
 #: src/routes/history/+page.svelte
-msgid "<0/> Upload an image"
-msgstr "<0/> Carica un'immagine"
+msgid "<0/> Upload an image or video"
+msgstr "<0/> Carica un'immagine o un video"
 
 #: src/routes/explore/+page.svelte
 msgid "Uploads are private until you make them public"
@@ -4490,16 +4389,16 @@ msgid "Try a different search term."
 msgstr "Prova un altro termine di ricerca."
 
 #: src/routes/collections/+page.svelte
-msgid "Group related images and share them as one link."
-msgstr "Raggruppa immagini correlate e condividile con un unico link."
+msgid "Group related media and share it as one link."
+msgstr "Raggruppa contenuti correlati e condividili con un unico link."
 
 #: src/routes/collections/+page.svelte
 msgid "<0/> New collection"
 msgstr "<0/> Nuova raccolta"
 
 #: src/routes/history/+page.svelte
-msgid "No images match these tags"
-msgstr "Nessuna immagine corrisponde a questi tag"
+msgid "No media matches these tags"
+msgstr "Nessun contenuto corrisponde a questi tag"
 
 #: src/routes/history/+page.svelte
 msgid "Try removing a tag, or clear all filters."
@@ -4511,51 +4410,51 @@ msgid "Clear filters"
 msgstr "Cancella filtri"
 
 #: src/routes/history/+page.svelte
-msgid "Every image you upload lands here, with links ready to share and full control over visibility."
-msgstr "Ogni immagine che carichi arriva qui, con link pronti da condividere e pieno controllo sulla visibilità."
+msgid "Everything you upload lands here, with links ready to share and full control over visibility."
+msgstr "Tutto ciò che carichi arriva qui, con link pronti da condividere e pieno controllo sulla visibilità."
 
 #: src/routes/shares/+page.svelte
 msgid "No shares match these filters"
 msgstr "Nessuna condivisione corrisponde a questi filtri"
 
 #: src/routes/shares/+page.svelte
-msgid "Publish a link from any image or collection to track it here."
-msgstr "Pubblica un link da un'immagine o una raccolta per tracciarlo qui."
+msgid "Publish a link from any image, video or collection to track it here."
+msgstr "Pubblica un link da un'immagine, un video o una raccolta per tracciarlo qui."
 
 #: src/routes/shares/+page.svelte
-msgid "Go to my images"
-msgstr "Vai alle mie immagini"
+msgid "Go to my uploads"
+msgstr "Vai ai miei caricamenti"
 
 #: src/routes/tags/+page.svelte
-msgid "Label your images with tags to filter and find them fast."
-msgstr "Etichetta le tue immagini con i tag per filtrarle e trovarle velocemente."
+msgid "Label your media with tags to filter and find it fast."
+msgstr "Etichetta i tuoi contenuti con i tag per filtrarli e trovarli velocemente."
 
 #: src/routes/tags/+page.svelte
 msgid "<0/> New tag"
 msgstr "<0/> Nuovo tag"
 
 #: src/routes/collection/[id]/Collection.svelte
-msgid "Add images to fill this collection."
-msgstr "Aggiungi immagini per riempire questa raccolta."
+msgid "Add media to fill this collection."
+msgstr "Aggiungi contenuti per riempire questa raccolta."
 
-#: src/feature/Image/ImageMetadata/ImageMetadata.svelte
+#: src/feature/Media/Summary/Summary.svelte
 msgid "# bookmark"
 msgid_plural "# bookmarks"
 msgstr[0] "# preferito"
 msgstr[1] "# preferiti"
 
 #: src/routes/notifications/+page.svelte
-msgid "Activity on your images will show up here."
-msgstr "Le attività sulle tue immagini compariranno qui."
+msgid "Activity on your media will show up here."
+msgstr "Le attività sui tuoi contenuti compariranno qui."
 
-#: src/feature/Image/BookmarkersPanel/BookmarkersPanel.svelte
+#: src/feature/Media/BookmarkersPanel/BookmarkersPanel.svelte
 msgid "By # person"
 msgid_plural "By # people"
 msgstr[0] "Di # persona"
 msgstr[1] "Di # persone"
 
 #. 0: feed.pages.total - feed.items.length
-#: src/feature/Image/BookmarkersPanel/BookmarkersPanel.svelte
+#: src/feature/Media/BookmarkersPanel/BookmarkersPanel.svelte
 msgid "Show {0} more"
 msgstr "Mostra altri {0}"
 
@@ -4613,8 +4512,8 @@ msgid "Your items will appear here"
 msgstr "I tuoi elementi appariranno qui"
 
 #: src/feature/Collection/CreateCollectionForm.svelte
-msgid "Share the whole collection with one link. Add or remove images at any time."
-msgstr "Condividi l'intera raccolta con un unico link. Aggiungi o rimuovi immagini in qualsiasi momento."
+msgid "Share the whole collection with one link. Add or remove media at any time."
+msgstr "Condividi l'intera raccolta con un unico link. Aggiungi o rimuovi contenuti in qualsiasi momento."
 
 #: src/feature/Tag/CreateTagForm/CreateTagForm.svelte
 msgid "Parent tags create a hierarchy. You can move tags or create sub-tags later."
@@ -4684,8 +4583,8 @@ msgstr "Accedi per continuare su {0}"
 
 #. 0: customization.siteName
 #: src/routes/profile/(auth)/signup/+page.svelte
-msgid "Join {0} to start sharing your images"
-msgstr "Unisciti a {0} per iniziare a condividere le tue immagini"
+msgid "Join {0} to start sharing"
+msgstr "Unisciti a {0} per iniziare a condividere"
 
 #: src/feature/Settings/CustomizationSettings/CustomizationSettings.svelte
 msgid "Logo URL"
@@ -4727,10 +4626,6 @@ msgstr "Il file è troppo grande. La dimensione massima consentita è {limit}."
 msgid "An empty file is not allowed."
 msgstr "Un file vuoto non è consentito."
 
-#: src/feature/Image/CopyLinkButton/CopyLinkButton.svelte
-msgid "Copy link format"
-msgstr "Scegli formato del link"
-
 #: src/feature/Comment/CommentInput.svelte
 msgid "Reply..."
 msgstr "Rispondi..."
@@ -4752,8 +4647,8 @@ msgid "Disable and delete content"
 msgstr "Disabilita ed elimina i contenuti"
 
 #: src/feature/User/UserDeleteConfirmation/UserDeleteConfirmation.svelte
-msgid "Deletes their images, collections, and bookmarks by others. Comments stay, shown as deleted."
-msgstr "Elimina le sue immagini, le sue raccolte e i preferiti che altri hanno aggiunto alle sue immagini. I commenti restano, mostrati come eliminati."
+msgid "Deletes their media, collections, and bookmarks by others. Comments stay, shown as deleted."
+msgstr "Elimina i suoi contenuti, le sue raccolte e i preferiti che altri hanno aggiunto ai suoi contenuti. I commenti restano, mostrati come eliminati."
 
 #: src/feature/Layout/ModeSwitch/ModeSwitchHoverCard.svelte
 #: src/routes/preferences/+page.svelte
@@ -4789,7 +4684,7 @@ msgstr "Scadenza"
 msgid "This SVG could not be processed. It may be malformed or nested too deeply."
 msgstr "Impossibile elaborare questo SVG. Potrebbe essere malformato o annidato troppo in profondità."
 
-#: src/feature/Image/Explore/ExploreListView/ExploreListView.svelte
+#: src/feature/Media/Explore/ExploreListView/ExploreListView.svelte
 msgid "No description"
 msgstr "Nessuna descrizione"
 
@@ -4914,7 +4809,7 @@ msgstr[1] "e # visitatori"
 msgstr[2] "e # visitatori"
 
 #. 0: formatShortDate(saved)
-#: src/feature/Image/SavedDateBadge/SavedDateBadge.svelte
+#: src/feature/Media/SavedDateBadge/SavedDateBadge.svelte
 msgid "Saved on {0}"
 msgstr "Salvato il {0}"
 
@@ -4971,32 +4866,32 @@ msgstr "Scarica tutto come archivio"
 msgid "Download all"
 msgstr "Scarica tutto"
 
-#: src/feature/Image/AltText/ImageAltText.svelte
+#: src/feature/Media/Details/AltText.svelte
 msgid "Add alt text..."
 msgstr "Aggiungi testo alternativo..."
 
-#: src/feature/Image/AltText/ImageAltText.svelte
+#: src/feature/Media/Details/AltText.svelte
 msgid "Click to add alt text..."
 msgstr "Clicca per aggiungere un testo alternativo..."
 
-#: src/feature/Image/AltText/ImageAltText.svelte
+#: src/feature/Media/Details/AltText.svelte
 msgid "Alt text"
 msgstr "Testo alternativo"
 
-#: src/feature/Image/AltText/ImageAltText.svelte
-#: src/feature/Image/AltText/ImageAltText.svelte
+#: src/feature/Media/Details/AltText.svelte
+#: src/feature/Media/Details/AltText.svelte
 msgid "What is alt text?"
 msgstr "Cos'è il testo alternativo?"
 
-#: src/feature/Image/AltText/ImageAltText.svelte
+#: src/feature/Media/Details/AltText.svelte
 msgid "Alt text is a short written description of an image. Screen readers read it aloud to people who can't see the image, and browsers show it when the image fails to load."
 msgstr "Il testo alternativo è una breve descrizione scritta di un'immagine. Gli screen reader lo leggono ad alta voce a chi non può vedere l'immagine, e i browser lo mostrano quando l'immagine non si carica."
 
-#: src/feature/Image/AltText/ImageAltText.svelte
+#: src/feature/Media/Details/AltText.svelte
 msgid "For good alt text: describe what the image shows in a sentence or two, starting with the most important detail. Include any important text that appears in the image, and skip “image of” or “picture of”, because screen readers already announce that it's an image."
 msgstr "Per un buon testo alternativo: descrivi cosa mostra l'immagine in una o due frasi, partendo dal dettaglio più importante. Includi eventuali testi importanti presenti nell'immagine ed evita «immagine di» o «foto di», perché gli screen reader annunciano già che si tratta di un'immagine."
 
-#: src/feature/Analytics/ImageAnalytics.svelte
+#: src/feature/Analytics/Uploads.svelte
 #: src/feature/Analytics/UserAnalytics.svelte
 msgid "Could not load analytics"
 msgstr "Impossibile caricare le statistiche"
@@ -5018,8 +4913,8 @@ msgstr "Questa raccolta non è disponibile."
 msgid "Could not load items"
 msgstr "Impossibile caricare gli elementi"
 
-#: src/feature/Image/PostViewer/PostViewer.svelte
-#: src/feature/Image/PostViewer/PostViewerNavigation.svelte
+#: src/feature/Media/Viewer/Navigation.svelte
+#: src/feature/Media/Viewer/Viewer.svelte
 #: src/feeds/core/layout/Failure.svelte
 #: src/routes/collection/[id]/Collection.svelte
 msgid "Retry"
@@ -5033,31 +4928,31 @@ msgstr "Carica altri"
 msgid "Infinite"
 msgstr "Infinito"
 
-#: src/feature/Image/BookmarkersPanel/BookmarkersPanel.svelte
+#: src/feature/Media/BookmarkersPanel/BookmarkersPanel.svelte
 msgid "Failed to load bookmarks <0>Retry</0>"
 msgstr "Caricamento dei preferiti non riuscito <0>Riprova</0>"
 
-#: src/feature/Image/History/Batch.svelte.ts
+#: src/feature/Media/Bulk/Batch.svelte.ts
 msgid "Failed to reassign tags. Please try again later."
 msgstr "Riassegnazione dei tag non riuscita. Riprova più tardi."
 
-#: src/feature/Image/History/Batch.svelte.ts
+#: src/feature/Media/Bulk/Batch.svelte.ts
 msgid "Failed to reassign collections. Please try again later."
 msgstr "Riassegnazione delle raccolte non riuscita. Riprova più tardi."
 
-#: src/feature/Image/PostViewer/PostViewer.svelte
-msgid "Image viewer"
-msgstr "Visualizzatore immagini"
+#: src/feature/Media/Viewer/Viewer.svelte
+msgid "Media viewer"
+msgstr "Visualizzatore contenuti"
 
 #: src/routes/collection/[id]/Collection.svelte
 msgid "Could not load collection"
 msgstr "Impossibile caricare la raccolta"
 
 #: src/routes/info/[id]/+page.svelte
-msgid "Image Details"
-msgstr "Dettagli immagine"
+msgid "Media Details"
+msgstr "Dettagli contenuto"
 
-#: src/feature/Image/History/Actions/Picker.svelte
+#: src/feature/Media/Bulk/Picker.svelte
 msgid "Unable to apply changes. Please try again."
 msgstr "Impossibile applicare le modifiche. Riprova."
 
@@ -5108,11 +5003,12 @@ msgid "Access wasn't granted. Please try again and allow access."
 msgstr "Autorizzazione non concessa. Riprova e consenti l'accesso."
 
 #: src/feature/Settings/MediaSettings/MediaSettings.svelte
-msgid "New uploads are added to Explore automatically, and their owners cannot remove them. Images that are already private stay private until their owner publishes them."
-msgstr "I nuovi caricamenti vengono aggiunti automaticamente a Esplora e i loro proprietari non possono rimuoverli. Le immagini già private restano private finché il proprietario non le pubblica."
+msgid "New uploads are added to Explore automatically, and their owners cannot remove them. Media that is already private stays private until its owner publishes it."
+msgstr "I nuovi caricamenti vengono aggiunti automaticamente a Esplora e i loro proprietari non possono rimuoverli. I file multimediali già privati restano privati finché il proprietario non li pubblica."
 
-#: src/feature/Image/Explore/ExploreGridView/ExploreGridView.svelte
-#: src/feature/Image/Explore/ExploreListView/ExploreListView.svelte
+#: src/feature/Media/Bulk/Confirmation.svelte
+#: src/feature/Media/Explore/ExploreGridView/ExploreGridView.svelte
+#: src/feature/Media/Explore/ExploreListView/ExploreListView.svelte
 #: src/routes/collection/[id]/Collection.svelte
 msgid "# item"
 msgid_plural "# items"
@@ -5150,7 +5046,10 @@ msgstr "Se non la conosci, chiedi a un amministratore di reimpostarla."
 msgid "Configure image processing options"
 msgstr "Configura le opzioni di elaborazione delle immagini"
 
+#: src/feature/Navigation/Sidebar/config.ts
 #: src/feature/Settings/MediaSettings/MediaSettings.svelte
+#: src/routes/admin/settings/+page.svelte
+#: src/routes/admin/settings/image/+page.svelte
 msgid "Media Settings"
 msgstr "Impostazioni contenuti"
 
@@ -5159,15 +5058,103 @@ msgid "Configure upload limits, allowed formats and licensing for media"
 msgstr "Configura i limiti di caricamento, i formati consentiti e le licenze dei contenuti"
 
 #: src/feature/Collection/CollectionDeletePopover/CollectionDeletePopover.svelte
-msgid "Delete # image in this collection"
-msgid_plural "Delete all # images in this collection"
-msgstr[0] "Elimina # immagine in questa raccolta"
-msgstr[1] "Elimina tutte le # immagini in questa raccolta"
-msgstr[2] "Elimina tutte le # immagini in questa raccolta"
+msgid "Delete # item in this collection"
+msgid_plural "Delete all # items in this collection"
+msgstr[0] "Elimina # elemento in questa raccolta"
+msgstr[1] "Elimina tutti i # elementi in questa raccolta"
+msgstr[2] "Elimina tutti i # elementi in questa raccolta"
 
-#: src/feature/Image/PostViewer/PostViewerSidebar.svelte
+#: src/feature/Media/Viewer/Sidebar.svelte
 msgid "# view"
 msgid_plural "# views"
 msgstr[0] "# visualizzazione"
 msgstr[1] "# visualizzazioni"
 msgstr[2] "# visualizzazioni"
+
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
+msgid "Allowed Video Formats"
+msgstr "Formati video consentiti"
+
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
+msgid "Choose which video formats users may upload. At least one format is required."
+msgstr "Scegli quali formati video gli utenti possono caricare. È richiesto almeno un formato."
+
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
+msgid "Allowed video formats"
+msgstr "Formati video consentiti"
+
+#: src/feature/Resource/Video/Mark.svelte
+msgid "Video"
+msgstr "Video"
+
+#: src/feature/Storage/StorageUsageWidget/StorageUsageDisplay.svelte
+#: src/feature/Tag/TagDataTable/columns.svelte.ts
+#: src/routes/admin/settings/image/+page.svelte
+msgid "Media"
+msgstr "File multimediali"
+
+#: src/feature/Video/Player/Notice.svelte
+msgid "This video can't be played in your browser."
+msgstr "Questo video non può essere riprodotto nel tuo browser."
+
+#: src/feature/Video/Player/Notice.svelte
+msgid "Download original"
+msgstr "Scarica originale"
+
+#: src/feature/Video/Player/Play.svelte
+#: src/feature/Video/Player/Start.svelte
+msgid "Play"
+msgstr "Riproduci"
+
+#: src/feature/Video/Player/Play.svelte
+msgid "Pause"
+msgstr "Pausa"
+
+#: src/feature/Video/Player/Seek.svelte
+msgid "Seek"
+msgstr "Posizione di riproduzione"
+
+#: src/feature/Video/Player/Volume.svelte
+msgid "Unmute"
+msgstr "Riattiva audio"
+
+#: src/feature/Video/Player/Volume.svelte
+msgid "Mute"
+msgstr "Disattiva audio"
+
+#: src/feature/Video/Player/Volume.svelte
+msgid "Volume"
+msgstr "Volume"
+
+#: src/feature/Video/Player/Fullscreen.svelte
+msgid "Exit fullscreen"
+msgstr "Esci da schermo intero"
+
+#: src/feature/Video/Player/Fullscreen.svelte
+msgid "Enter fullscreen"
+msgstr "Passa a schermo intero"
+
+#: src/feature/Share/MyShares/SharesFilterBar/SharesFilterBar.svelte
+msgid "Videos"
+msgstr "Video"
+
+#: src/feature/Video/Player/Screen.svelte
+#: src/ui/components/picture/picture-image.svelte
+msgid "Preview pending"
+msgstr "Anteprima in attesa"
+
+#: src/feature/Upload/Uploader/UploaderIdle.svelte
+msgid "Drop your files here"
+msgstr "Trascina i tuoi file qui"
+
+#: src/feature/Upload/Uploader/UploaderIdle.svelte
+msgid "Drop your file here"
+msgstr "Trascina il tuo file qui"
+
+#: src/feature/Video/Player/Notice.svelte
+msgid "This video is no longer available."
+msgstr "Questo video non è più disponibile."
+
+#: src/ui/components/sonner/toasts/UnsupportedFormatToast.svelte
+msgid "The file you're trying to upload is not supported. Please use one of the supported formats."
+msgstr "Il file che stai cercando di caricare non è supportato. Utilizza uno dei formati supportati."

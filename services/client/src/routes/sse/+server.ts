@@ -3,6 +3,7 @@ import { MERCURE_HUB_URL } from '$app/env/private';
 import { HttpException, ServerException } from '@slink/api/Exceptions';
 
 import { policies } from '@slink/lib/server/access/policies';
+import { relay } from '@slink/lib/server/relay';
 import { ready, topics } from '@slink/lib/services/mercure.service';
 
 import type { RequestHandler } from './$types';
@@ -11,46 +12,57 @@ export const _access = policies.open;
 
 const timing = { retry: 5000 } as const;
 
+const later = () =>
+  new Response(`retry: ${timing.retry}\n\n`, {
+    headers: {
+      'Content-Type': 'text/event-stream',
+      'Cache-Control': 'no-cache',
+    },
+  });
+
 export const GET: RequestHandler = async ({ url, locals }) => {
   const mercureUrl =
     MERCURE_HUB_URL || 'http://localhost:3333/.well-known/mercure';
 
-  const topic = url.searchParams.get('topic');
+  const requested = url.searchParams.getAll('topic').filter(Boolean);
 
-  if (!topic) {
+  if (!requested.length) {
     return new Response('Missing topic parameter', { status: 400 });
   }
 
-  let token: string;
+  const targetUrl = new URL(mercureUrl);
+  for (const topic of requested) {
+    targetUrl.searchParams.append('match', topic);
+  }
+  if (requested.every((topic) => topic.startsWith(topics.posters))) {
+    targetUrl.searchParams.append('last_event_id', 'earliest');
+  }
+
+  let response: Response;
 
   try {
-    ({ token } = await locals.api.sse.token(topic));
+    const { token } = await locals.api.sse.token(requested);
+    response = await fetch(targetUrl.toString(), {
+      headers: {
+        Accept: 'text/event-stream',
+        Authorization: `Bearer ${token}`,
+      },
+    });
   } catch (e: unknown) {
     if (e instanceof HttpException) {
       return new Response(null, { status: e.status });
     }
 
     if (e instanceof ServerException || e instanceof TypeError) {
-      return new Response(`retry: ${timing.retry}\n\n`, {
-        headers: {
-          'Content-Type': 'text/event-stream',
-          'Cache-Control': 'no-cache',
-        },
-      });
+      return later();
     }
 
     throw e;
   }
 
-  const targetUrl = new URL(mercureUrl);
-  targetUrl.searchParams.append('match', topic);
-
-  const response = await fetch(targetUrl.toString(), {
-    headers: {
-      Accept: 'text/event-stream',
-      Authorization: `Bearer ${token}`,
-    },
-  });
+  if (response.status >= 500) {
+    return later();
+  }
 
   if (!response.ok) {
     return new Response('Failed to connect to Mercure hub', {
@@ -58,8 +70,8 @@ export const GET: RequestHandler = async ({ url, locals }) => {
     });
   }
 
-  let stream = response.body;
-  if (stream && topic === topics.explore) {
+  let stream = relay(response);
+  if (stream && requested.includes(topics.explore)) {
     stream = stream.pipeThrough(
       new TransformStream({
         start(controller) {

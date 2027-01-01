@@ -49,7 +49,7 @@ final class BookmarkTest extends TestCase {
   #[Test]
   public function itThrowsExceptionWhenBookmarkingOwnImage(): void {
     $this->expectException(SelfBookmarkException::class);
-    $this->expectExceptionMessage('You cannot bookmark your own image');
+    $this->expectExceptionMessage('You cannot bookmark your own media');
 
     $id = ID::generate();
     $imageId = ID::generate();
@@ -72,7 +72,7 @@ final class BookmarkTest extends TestCase {
   #[Test]
   public function itThrowsExceptionWhenBookmarkingPrivateImage(): void {
     $this->expectException(PrivateBookmarkException::class);
-    $this->expectExceptionMessage('Cannot bookmark a private image');
+    $this->expectExceptionMessage('Cannot bookmark private media');
 
     $id = ID::generate();
     $imageId = ID::generate();

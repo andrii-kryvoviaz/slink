@@ -64,7 +64,7 @@ test.describe('Media paths', { tag: '@sc-1226' }, () => {
 
   test('the image page tags and shares by the media paths', async ({
     api,
-    imageInfoPage,
+    mediaInfoPage,
     page,
   }) => {
     const imageId = await api.content.uploadImage({ isPublic: false });
@@ -77,16 +77,16 @@ test.describe('Media paths', { tag: '@sc-1226' }, () => {
         new URL(response.url()).pathname === `/api/media/${imageId}/shares`,
       { timeout: timing.request },
     );
-    await imageInfoPage.goto(imageId);
+    await mediaInfoPage.goto(imageId);
     expect((await shared).ok()).toBe(true);
 
-    await imageInfoPage.searchTags(name);
+    await mediaInfoPage.searchTags(name);
     const tagged = sent(page, 'POST', `/api/media/${imageId}/tags/${tagId}`);
-    await imageInfoPage.tagPickerItem(name).click();
+    await mediaInfoPage.tagPickerItem(name).click();
     await tagged;
 
     await expect
-      .poll(() => api.content.getImageTagIds(imageId))
+      .poll(() => api.content.getMediaTagIds(imageId))
       .toContain(tagId);
   });
 
@@ -98,7 +98,7 @@ test.describe('Media paths', { tag: '@sc-1226' }, () => {
     const imageId = await api.content.uploadImage({ isPublic: false });
     const { username: name } = unique('held');
     const collectionId = await api.content.createCollection({ name });
-    await api.content.addImageToCollection(collectionId, imageId);
+    await api.content.addMediaToCollection(collectionId, imageId);
 
     await collectionsPage.goto();
     await loaded(page, `img[src*="/api/collections/${collectionId}/cover"]`);
@@ -113,7 +113,7 @@ test.describe('Media paths', { tag: '@sc-1226' }, () => {
     page,
   }) => {
     const imageId = await api.content.uploadImage({ isPublic: false });
-    const { fileName } = await api.content.getImageDetail(imageId);
+    const { fileName } = await api.content.getMediaDetail(imageId);
 
     const old = await page.request.get(`/image/${fileName}`);
     const current = await page.request.get(`/media/${fileName}`);
@@ -136,7 +136,7 @@ test.describe('Media paths', { tag: '@sc-1226' }, () => {
       { tag: '@anonymous' },
       async ({ api, page, sharePage }) => {
         const imageId = await api.content.uploadImage({ isPublic: false });
-        const { shareId } = await api.shares.createImageShare(imageId);
+        const { shareId } = await api.shares.createMediaShare(imageId);
         await api.shares.setSharePassword(shareId, password);
         await api.shares.publishShare(shareId);
         const url = `/${segment}/${imageId}.png`;

@@ -9,7 +9,7 @@ test('a failed collection item removal can be retried from the same confirmation
     api.content.createCollection({ name: `Retry ${crypto.randomUUID()}` }),
     api.content.uploadImage(),
   ]);
-  await api.content.addImageToCollection(collection, image);
+  await api.content.addMediaToCollection(collection, image);
   await page.goto(`/collection/${collection}`);
   await expect(page.locator('html')).toHaveAttribute('data-ready', '');
   const card = page.locator('[data-slot="media-card"]');
@@ -43,7 +43,7 @@ test('a failed collection item removal can be retried from the same confirmation
   await expect(confirm).toBeHidden();
   await expect(card).toBeHidden();
   expect(await api.content.getCollectionItems(collection)).toEqual([]);
-  expect((await api.content.getImage(image)).status).toBe(200);
+  expect((await api.content.getMediaResponse(image)).status).toBe(200);
 });
 
 test('a collection item removal succeeds when the follow-up image read fails', async ({
@@ -54,7 +54,7 @@ test('a collection item removal succeeds when the follow-up image read fails', a
     api.content.createCollection({ name: `Detail ${crypto.randomUUID()}` }),
     api.content.uploadImage(),
   ]);
-  await api.content.addImageToCollection(collection, image);
+  await api.content.addMediaToCollection(collection, image);
   await page.route(`**/api/media/${image}`, (route) =>
     route.fulfill({ status: 500, json: { message: 'Temporary read failure' } }),
   );

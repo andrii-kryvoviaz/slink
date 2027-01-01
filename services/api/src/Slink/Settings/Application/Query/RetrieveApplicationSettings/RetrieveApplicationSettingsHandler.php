@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Slink\Settings\Application\Query\RetrieveApplicationSettings;
 
+use Slink\Media\Domain\Format\Format;
 use Slink\Media\Domain\Format\ImageFormat;
+use Slink\Media\Domain\Format\VideoFormat;
 use Slink\Settings\Application\Service\SettingsService;
 use Slink\Shared\Application\Query\QueryHandlerInterface;
 
@@ -25,7 +27,8 @@ final readonly class RetrieveApplicationSettingsHandler implements QueryHandlerI
       return [
         ...$this->settingsService->all(),
         'meta' => [
-          'mediaFormats' => $this->mediaFormatRegistry(),
+          'mediaFormats' => $this->formatRegistry(ImageFormat::cases()),
+          'videoFormats' => $this->formatRegistry(VideoFormat::cases()),
         ],
       ];
     }
@@ -56,15 +59,16 @@ final readonly class RetrieveApplicationSettingsHandler implements QueryHandlerI
   }
 
   /**
+   * @param list<Format> $formats
    * @return list<array{value: string, label: string}>
    */
-  private function mediaFormatRegistry(): array {
+  private function formatRegistry(array $formats): array {
     return array_map(
-      static fn (ImageFormat $format): array => [
-        'value' => $format->value,
+      static fn (Format $format): array => [
+        'value' => (string) $format->value,
         'label' => $format->label(),
       ],
-      ImageFormat::cases(),
+      $formats,
     );
   }
 }

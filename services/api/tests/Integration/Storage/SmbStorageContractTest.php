@@ -18,8 +18,8 @@ use Slink\Shared\Domain\FileSystem\Storage\Area;
 use Slink\Shared\Domain\FileSystem\Storage\Key;
 use Slink\Shared\Infrastructure\Encryption\EncryptionRegistry;
 use Slink\Shared\Infrastructure\Encryption\EncryptionService;
-use Slink\Shared\Infrastructure\FileSystem\Storage\AbstractStorage;
 use Slink\Shared\Infrastructure\FileSystem\Storage\SmbStorage;
+use Slink\Shared\Infrastructure\FileSystem\Store\SmbStore;
 use Symfony\Component\HttpFoundation\File\File;
 
 #[Group('storage-integration')]
@@ -48,13 +48,13 @@ final class SmbStorageContractTest extends StorageContractTestCase {
   }
 
   #[\Override]
-  protected static function createStorage(): AbstractStorage {
+  protected static function createStorage(): SmbStorage {
     return new SmbStorage(self::smbConfigurationProvider(StorageTestEnvironment::smbWorkgroup()));
   }
 
   #[\Override]
-  protected static function imageRoot(): string {
-    return 'slink/images';
+  protected static function mediaRoot(): string {
+    return 'slink/media';
   }
 
   #[\Override]
@@ -75,33 +75,32 @@ final class SmbStorageContractTest extends StorageContractTestCase {
 
   #[Test]
   public function itPutsIntoAFreshUnpreparedNestedPrefix(): void {
-    $freshImageDir = 'images-fresh-' . bin2hex(random_bytes(6));
-    $storage = self::createStorageWithFileDir($freshImageDir);
-    $images = $storage->store(Area::Files);
+    $freshDir = 'media-fresh-' . bin2hex(random_bytes(6));
+    $media = new SmbStore(self::share(), 'slink/' . $freshDir);
 
     self::assertFalse(
-      self::present('slink/' . $freshImageDir),
-      'precondition: the fresh nested prefix slink/' . $freshImageDir . ' must not exist before put',
+      self::present('slink/' . $freshDir),
+      'precondition: the fresh nested prefix slink/' . $freshDir . ' must not exist before put',
     );
 
     $key = Key::of('fresh-prefix-' . bin2hex(random_bytes(4)), 'jpg');
-    $imagePath = 'slink/' . $freshImageDir . '/' . $key->toString();
+    $mediaPath = 'slink/' . $freshDir . '/' . $key->toString();
 
     try {
-      $images->put($key, new File(self::sampleFixturePath()));
+      $media->put($key, new File(self::sampleFixturePath()));
 
       self::assertTrue(
-        self::present($imagePath),
-        'put() must create the fresh nested prefix and store the file at ' . $imagePath,
+        self::present($mediaPath),
+        'put() must create the fresh nested prefix and store the file at ' . $mediaPath,
       );
       self::assertSame(
         (string) file_get_contents(self::sampleFixturePath()),
-        $images->read($key),
+        $media->read($key),
         'read() must return the exact fixture bytes stored under the fresh prefix',
       );
     } finally {
       try {
-        $images->delete($key);
+        $media->delete($key);
       } catch (\Throwable) {
       }
     }
@@ -109,16 +108,64 @@ final class SmbStorageContractTest extends StorageContractTestCase {
 
   #[Test]
   public function itStoresFilesWhenTheWorkgroupIsEmpty(): void {
-    $images = new SmbStorage(self::smbConfigurationProvider(''))->store(Area::Files);
+    $media = new SmbStorage(self::smbConfigurationProvider(''))->store(Area::Media);
     $key = Key::of('empty-workgroup-' . bin2hex(random_bytes(4)), 'txt');
 
     try {
-      $images->write($key, 'content');
+      $media->write($key, 'content');
 
-      self::assertSame('content', $images->read($key));
+      self::assertSame('content', $media->read($key));
     } finally {
       try {
-        $images->delete($key);
+        $media->delete($key);
+      } catch (\Throwable) {
+      }
+    }
+  }
+
+  #[Test]
+  public function itReadsALaterPartFromItsOffset(): void {
+    $media = self::createStorage()->store(Area::Media);
+    $key = Key::of('later-part-' . bin2hex(random_bytes(4)), 'bin');
+    $content = random_bytes(3 * 1_048_576);
+    $offset = 2 * 1_048_576;
+    $length = 65_536;
+
+    try {
+      $media->write($key, $content);
+
+      $stream = $media->stream($key);
+      $output = fopen('php://temp', 'r+b');
+      self::assertIsResource($output);
+
+      $stream->seek($offset, $length);
+      $stream->copyTo($output, $offset, $length);
+      $stream->close();
+
+      self::assertTrue(substr($content, $offset, $length) === stream_get_contents($output, offset: 0));
+    } finally {
+      try {
+        $media->delete($key);
+      } catch (\Throwable) {
+      }
+    }
+  }
+
+  #[Test]
+  public function itFailsWhenTheFileEndsBeforeThePart(): void {
+    $media = self::createStorage()->store(Area::Media);
+    $key = Key::of('short-part-' . bin2hex(random_bytes(4)), 'bin');
+
+    try {
+      $media->write($key, random_bytes(4096));
+      $stream = $media->stream($key);
+
+      $this->expectException(\RuntimeException::class);
+
+      $stream->seek(1024, 8192);
+    } finally {
+      try {
+        $media->delete($key);
       } catch (\Throwable) {
       }
     }
@@ -144,15 +191,6 @@ final class SmbStorageContractTest extends StorageContractTestCase {
       'storage.adapter.smb.password' => StorageTestEnvironment::smbPassword(),
       'storage.adapter.smb.workgroup' => $workgroup,
     ]);
-  }
-
-  private static function createStorageWithFileDir(string $fileDir): SmbStorage {
-    $storage = new SmbStorage(self::smbConfigurationProvider(StorageTestEnvironment::smbWorkgroup()));
-
-    $fileDirProperty = new \ReflectionProperty(AbstractStorage::class, 'fileDir');
-    $fileDirProperty->setValue($storage, $fileDir);
-
-    return $storage;
   }
 
   private static function sampleFixturePath(): string {

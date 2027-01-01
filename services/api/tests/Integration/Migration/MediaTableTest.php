@@ -137,7 +137,7 @@ final class MediaTableTest extends HttpTestCase {
     $stored = $this->migrate()->fetchOne('SELECT kind FROM media WHERE uuid = ?', [self::LICENSED_IMAGE]);
 
     self::assertSame('{"type":"image","width":0,"height":800}', $stored);
-    self::assertEquals(new Image(0, 800), new KindType()->convertToPHPValue($stored, new SQLitePlatform()));
+    self::assertEquals(new Image(null), new KindType()->convertToPHPValue($stored, new SQLitePlatform()));
   }
 
   #[Test]

@@ -17,7 +17,7 @@ final class ImageFilterValidationTest extends HttpTestCase {
   }
 
   private function storedOriginal(string $imageId): string {
-    $files = \glob($this->storageRoot() . '/images/' . $imageId . '.*') ?: [];
+    $files = \glob($this->storageRoot() . '/media/' . $imageId . '.*') ?: [];
     self::assertCount(1, $files, 'Expected exactly one stored original for ' . $imageId);
 
     return $files[0];

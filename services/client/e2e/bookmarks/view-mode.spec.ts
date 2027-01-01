@@ -20,7 +20,7 @@ test.describe('Bookmarks view mode', () => {
   }) => {
     const owner = await actor('owner');
     const imageId = await owner.content.uploadImage({ isPublic: true });
-    await api.content.bookmarkImage(imageId);
+    await api.content.bookmarkMedia(imageId);
 
     await bookmarksPage.goto();
     await expect(bookmarksPage.cardFor(imageId)).toBeVisible();
@@ -57,7 +57,7 @@ test.describe('Bookmarks view mode', () => {
   }) => {
     const owner = await actor('owner');
     const imageId = await owner.content.uploadImage({ isPublic: true });
-    await api.content.bookmarkImage(imageId);
+    await api.content.bookmarkMedia(imageId);
 
     await bookmarksPage.goto();
     await expect(bookmarksPage.cardFor(imageId)).toBeVisible();
@@ -98,7 +98,7 @@ test.describe('Bookmarks view mode', () => {
   }) => {
     const owner = await actor('owner');
     const imageId = await owner.content.uploadImage({ isPublic: true });
-    await api.content.bookmarkImage(imageId);
+    await api.content.bookmarkMedia(imageId);
 
     await layoutControls.setSettingCookie(
       'bookmarks',
@@ -141,7 +141,7 @@ test.describe('Bookmarks view mode', () => {
   }) => {
     const owner = await actor('owner');
     const imageId = await owner.content.uploadImage({ isPublic: true });
-    await api.content.bookmarkImage(imageId);
+    await api.content.bookmarkMedia(imageId);
 
     const listings = captureListingRequests(page, BOOKMARKS_ENDPOINT);
 

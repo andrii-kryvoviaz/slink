@@ -1,8 +1,12 @@
 import { expect, test } from '../fixtures/auth.fixture';
 import type { ApiClient } from '../helpers/api';
+import { createUniquePng } from '../helpers/uniqueImage';
+
+const limits = { side: 256, burst: 20, rounds: 10 } as const;
+const timing = { load: 10000 } as const;
 
 const views = async (api: ApiClient, imageId: string): Promise<number> => {
-  const { data } = await api.content.getImage(imageId);
+  const { data } = await api.content.getMediaResponse(imageId);
 
   return (data as { views: number }).views;
 };
@@ -54,7 +58,7 @@ test.describe('Image proxy route', () => {
       { tag: ['@anonymous', '@sc-1231'] },
       async ({ page, api }) => {
         const imageId = await api.content.uploadImage({ isPublic: false });
-        const share = await api.shares.createImageShare(imageId, {
+        const share = await api.shares.createMediaShare(imageId, {
           width: '1',
         });
         await api.shares.publishShare(share.shareId);
@@ -89,7 +93,7 @@ test.describe('Image proxy route', () => {
     api,
   }) => {
     const imageId = await api.content.uploadImage();
-    const detail = await api.content.getImageDetail(imageId);
+    const detail = await api.content.getMediaDetail(imageId);
 
     const response = await page.request.get(`/image/${detail.fileName}`);
 
@@ -98,13 +102,43 @@ test.describe('Image proxy route', () => {
     expect(response.headers()['access-control-allow-origin']).toBe('*');
   });
 
+  test('serves the same whole picture to many requests at once', async ({
+    page,
+    api,
+  }) => {
+    const { buffer, name } = createUniquePng(limits.side);
+    const imageId = await api.content.uploadImage({
+      file: new Blob([Uint8Array.from(buffer)], { type: 'image/png' }),
+      fileName: name,
+    });
+    const { fileName } = await api.content.getMediaDetail(imageId);
+    const load = async () => {
+      const response = await page.request.get(`/media/${fileName}`, {
+        timeout: timing.load,
+      });
+      expect(response.status()).toBe(200);
+
+      return { response, body: await response.body() };
+    };
+    const { response, body: whole } = await load();
+    expect(response.headers()['content-length']).toBe(String(whole.length));
+
+    for (let round = 0; round < limits.rounds; round++) {
+      const loads = await Promise.all(
+        Array.from({ length: limits.burst }, load),
+      );
+
+      expect(loads.every(({ body }) => body.equals(whole))).toBe(true);
+    }
+  });
+
   for (const segment of ['image', 'media'] as const) {
     test(
       `passes byte ranges through /${segment}`,
       { tag: '@sc-1230' },
       async ({ page, api }) => {
         const imageId = await api.content.uploadImage();
-        const { fileName } = await api.content.getImageDetail(imageId);
+        const { fileName } = await api.content.getMediaDetail(imageId);
         const path = `/${segment}/${fileName}`;
 
         const full = await page.request.get(path);
@@ -150,7 +184,7 @@ test.describe('Image proxy route', () => {
     { tag: '@sc-1230' },
     async ({ page, api, playwright, baseURL }) => {
       const imageId = await api.content.uploadImage({ isPublic: true });
-      const { fileName } = await api.content.getImageDetail(imageId);
+      const { fileName } = await api.content.getMediaDetail(imageId);
       const path = `/media/${fileName}`;
       const full = await page.request.get(path);
 
@@ -190,8 +224,8 @@ test.describe('Image proxy route', () => {
       { tag: ['@anonymous', '@sc-1230'] },
       async ({ page, api }) => {
         const imageId = await api.content.uploadImage({ isPublic });
-        await api.shares.publishImageShare(imageId);
-        const { fileName } = await api.content.getImageDetail(imageId);
+        await api.shares.publishMediaShare(imageId);
+        const { fileName } = await api.content.getMediaDetail(imageId);
         const url = `${path}/${fileName}`;
 
         expect((await page.request.head(url)).status()).toBe(200);
@@ -223,7 +257,7 @@ test.describe('Image proxy route', () => {
     const collectionId = await api.content.createCollection({
       name: `Media proxy ${Date.now()}`,
     });
-    await api.content.addImageToCollection(collectionId, imageId);
+    await api.content.addMediaToCollection(collectionId, imageId);
 
     const [item] = await api.content.getCollectionItems(collectionId);
 

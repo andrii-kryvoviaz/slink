@@ -31,7 +31,7 @@
 
   <div class="space-y-1.5">
     <h2 class={cardTitleTheme()}>
-      {#if allowMultiple}Drop your images here{:else}Drop your image here{/if}
+      {#if allowMultiple}Drop your files here{:else}Drop your file here{/if}
     </h2>
     <p
       class="text-foreground-muted text-base sm:text-lg font-light max-w-xs sm:max-w-md mx-auto"

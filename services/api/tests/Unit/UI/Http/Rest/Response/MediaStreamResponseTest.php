@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace Tests\Unit\UI\Http\Rest\Response;
 
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Slink\Shared\Application\Http\CachePolicy;
 use Slink\Shared\Application\Http\Item;
+use Slink\Shared\Domain\Enum\ViewCount;
 use Slink\Shared\Domain\FileSystem\FileStream;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -111,11 +113,65 @@ final class MediaStreamResponseTest extends TestCase {
     self::assertSame('no-cache, private', $response->headers->get('Cache-Control'));
   }
 
+  /**
+   * @return iterable<string, array{ViewCount, ?string, bool}>
+   */
+  public static function views(): iterable {
+    yield 'counted, whole' => [ViewCount::Counted, null, true];
+    yield 'counted, from the start' => [ViewCount::Counted, 'bytes=0-99', true];
+    yield 'counted, later part' => [ViewCount::Counted, 'bytes=100-199', false];
+    yield 'skipped, whole' => [ViewCount::Skipped, null, false];
+    yield 'skipped, from the start' => [ViewCount::Skipped, 'bytes=0-99', false];
+  }
+
+  #[Test]
+  #[Group('sc-1026')]
+  #[DataProvider('views')]
+  public function itCountsAViewOnlyForContentThatCounts(ViewCount $views, ?string $range, bool $counts): void {
+    $response = MediaStreamResponse::fromItem(
+      Item::fromStream(FileStream::fromString(\str_repeat('x', 1000)), 'image/webp', views: $views),
+      self::request('GET', $range),
+    );
+
+    self::assertSame($counts, $response->countsAsView());
+  }
+
   #[Test]
   public function itRejectsAnItemWithoutAStream(): void {
     $this->expectException(\InvalidArgumentException::class);
 
     MediaStreamResponse::fromItem(Item::fromContent('content', 'image/png'), self::request('GET', null));
+  }
+
+  /**
+   * @return iterable<string, array{array<string, string>, ?string}>
+   */
+  public static function servers(): iterable {
+    yield 'web server that sends files' => [['SLINK_SENDFILE' => '1'], '/' . \basename(__FILE__)];
+    yield 'no web server' => [[], null];
+    yield 'header of a visitor' => [['HTTP_SLINK_SENDFILE' => '1'], null];
+  }
+
+  /**
+   * @param array<string, string> $server
+   */
+  #[Test]
+  #[DataProvider('servers')]
+  public function itLeavesALocalFileToAWebServerThatCanSendIt(array $server, ?string $redirect): void {
+    $resource = \fopen(__FILE__, 'rb');
+    self::assertNotFalse($resource);
+    $stream = new FileStream($resource, (int) \filesize(__FILE__), path: __FILE__);
+    $request = Request::create('/', server: $server);
+    $request->headers->set('Range', 'bytes=0-9');
+
+    $response = MediaStreamResponse::fromItem(Item::fromStream($stream, 'image/png'), $request)->prepare($request);
+
+    \ob_start();
+    $response->sendContent();
+    $body = (string) \ob_get_clean();
+
+    self::assertSame($redirect, $response->headers->get('X-Accel-Redirect'));
+    self::assertSame($redirect === null ? '<?php' : '', \substr($body, 0, 5));
   }
 
   private static function request(string $method, ?string $range): Request {

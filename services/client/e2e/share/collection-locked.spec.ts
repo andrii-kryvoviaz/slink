@@ -14,7 +14,7 @@ test.describe(
       const imageId = await api.content.uploadImage({ isPublic: false });
       const name = `Locked collection ${Date.now()}`;
       const collectionId = await api.content.createCollection({ name });
-      await api.content.addImageToCollection(collectionId, imageId);
+      await api.content.addMediaToCollection(collectionId, imageId);
 
       const share = await api.shares.createCollectionShare(collectionId);
       await api.shares.setSharePassword(share.shareId, password);

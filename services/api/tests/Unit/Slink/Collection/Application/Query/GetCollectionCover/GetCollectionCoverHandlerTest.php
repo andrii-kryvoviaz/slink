@@ -104,7 +104,7 @@ final class GetCollectionCoverHandlerTest extends TestCase {
       ]);
 
     $this->collectionItemRepository
-      ->method('getFirstImageIdsByCollectionIds')
+      ->method('getFirstMediaIdsByCollectionIds')
       ->willReturnMap([
         [[$collectionId], 5, []],
       ]);
@@ -135,7 +135,7 @@ final class GetCollectionCoverHandlerTest extends TestCase {
 
     $collectionItemRepository = $this->createStub(ContentRepositoryInterface::class);
     $collectionItemRepository
-      ->method('getFirstImageIdsByCollectionIds')
+      ->method('getFirstMediaIdsByCollectionIds')
       ->willReturnMap([
         [[$collectionId], 5, [$collectionId => $imageIds]],
       ]);

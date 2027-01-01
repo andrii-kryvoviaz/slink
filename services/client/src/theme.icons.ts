@@ -230,4 +230,12 @@ export const themeIcons: string[] = [
   'lucide:message-circle',
   'ph:arrow-bend-up-left-bold',
   'lucide:bookmark',
+  'ph:play-fill',
+  'ph:video-duotone',
+  'heroicons:film',
+  'ph:pause-fill',
+  'ph:speaker-slash-fill',
+  'ph:speaker-high-fill',
+  'ph:corners-in',
+  'ph:corners-out',
 ];

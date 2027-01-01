@@ -8,11 +8,11 @@
   } from '@slink/feature/Settings';
 </script>
 
-<Title name="Image Settings" />
+<Title name="Media Settings" />
 
 <SettingsPageLayout
-  title="Image"
-  description="Configure image handling and sharing preferences"
+  title="Media"
+  description="Configure media handling and sharing preferences"
 >
   <MediaSettings />
 

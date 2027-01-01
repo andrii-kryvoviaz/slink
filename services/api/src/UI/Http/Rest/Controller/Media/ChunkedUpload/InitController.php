@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace UI\Http\Rest\Controller\Media\ChunkedUpload;
 
+use Psr\Clock\ClockInterface;
 use Slink\Media\Application\Service\Upload\UploadGuard;
 use Slink\Media\Infrastructure\ChunkedUpload\UploadToken;
 use Slink\Media\Infrastructure\ChunkedUpload\UploadTokenCodec;
@@ -33,6 +34,7 @@ final readonly class InitController {
     private UploadTokenCodec $tokenCodec,
     private ConfigurationProviderInterface $configurationProvider,
     private UploadGuard $guard,
+    private ClockInterface $clock,
   ) {
   }
 
@@ -43,12 +45,10 @@ final readonly class InitController {
     $this->guard->check($request->mimeType, $request->totalSize);
 
     $chunkSize = Size::parse($this->configurationProvider->get('media.chunkSize'))->bytes;
-    $totalChunks = \max(1, (int) \ceil($request->totalSize / $chunkSize));
 
     $token = UploadToken::create(
       uploadId: ID::generate()->toString(),
       ownerId: $user?->getIdentifier(),
-      isGuest: $user === null,
       fileName: $request->fileName,
       totalSize: $request->totalSize,
       mimeType: $request->mimeType,
@@ -56,8 +56,8 @@ final readonly class InitController {
       description: $request->description,
       tagIds: $request->tagIds,
       collectionIds: $request->collectionIds,
-      totalChunks: $totalChunks,
-      expiresAt: \time() + UploadTokenCodec::TTL,
+      chunkSize: $chunkSize,
+      expiresAt: $this->clock->now()->getTimestamp() + UploadTokenCodec::TTL,
     );
 
     return ApiResponse::fromPayload([

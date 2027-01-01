@@ -7,7 +7,9 @@ namespace Tests\Integration\Http\Settings;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
+use Slink\Media\Domain\Format\Format;
 use Slink\Media\Domain\Format\ImageFormat;
+use Slink\Media\Domain\Format\VideoFormat;
 use Slink\Settings\Domain\Enum\SettingCategory;
 use Slink\Settings\Domain\Repository\SettingsRepositoryInterface;
 use Symfony\Bridge\Doctrine\Middleware\Debug\DebugDataHolder;
@@ -21,8 +23,11 @@ final class RetrievePublicSettingsTest extends HttpTestCase {
 
     $media = $this->requestPublicSettings('media');
 
-    self::assertSame(['PNG', 'JPEG'], $media['allowedFormatLabels'] ?? null);
-    self::assertSame(['image/png', 'image/jpeg', 'image/jpg'], $media['allowedMimeTypes'] ?? null);
+    self::assertSame(['PNG', 'JPEG', 'MP4', 'WebM', 'MOV', 'MKV'], $media['allowedFormatLabels'] ?? null);
+    self::assertSame(
+      ['image/png', 'image/jpeg', 'image/jpg', 'video/mp4', 'video/x-m4v', 'video/webm', 'video/quicktime', 'video/x-matroska', 'video/matroska'],
+      $media['allowedMimeTypes'] ?? null,
+    );
   }
 
   #[Test]
@@ -30,13 +35,56 @@ final class RetrievePublicSettingsTest extends HttpTestCase {
     $media = $this->requestPublicSettings('media');
 
     $expectedLabels = array_map(
-      static fn (ImageFormat $format): string => $format->label(),
-      ImageFormat::cases(),
+      static fn (Format $format): string => $format->label(),
+      [...ImageFormat::cases(), ...VideoFormat::cases()],
     );
 
     self::assertSame($expectedLabels, $media['allowedFormatLabels'] ?? null);
     self::assertArrayNotHasKey('allowedFormats', $media);
     self::assertMatchesRegularExpression('/^\d+[kM]$/', $media['maxSize'] ?? '');
+  }
+
+  #[Test]
+  public function itDescribesEveryKnownFormatAllowedOrNot(): void {
+    $this->seedAllowedFormats('png');
+
+    /** @var list<array{value: string, target: array<string, mixed>|null}> $formats */
+    $formats = $this->requestPublicSettings('media')['formats'] ?? [];
+    $described = \array_column($formats, null, 'value');
+
+    self::assertSame(\array_column([...ImageFormat::cases(), ...VideoFormat::cases()], 'value'), \array_keys($described));
+    self::assertSame(
+      [
+        'value' => 'jpeg',
+        'label' => 'JPEG',
+        'type' => 'image',
+        'extensions' => ['jpg', 'jpeg'],
+        'mimeTypes' => ['image/jpeg', 'image/jpg'],
+        'target' => ['label' => 'JPG', 'lossy' => true, 'animated' => false],
+      ],
+      $described['jpeg'],
+    );
+    self::assertSame(
+      ['value' => 'mov', 'label' => 'MOV', 'type' => 'video', 'extensions' => ['mov'], 'mimeTypes' => ['video/quicktime'], 'target' => null],
+      $described['mov'],
+    );
+    self::assertSame(
+      ['value' => 'mp4', 'label' => 'MP4', 'type' => 'video', 'extensions' => ['m4v', 'mp4'], 'mimeTypes' => ['video/mp4', 'video/x-m4v'], 'target' => null],
+      $described['mp4'],
+    );
+    self::assertSame(
+      ['value' => 'mkv', 'label' => 'MKV', 'type' => 'video', 'extensions' => ['mkv'], 'mimeTypes' => ['video/x-matroska', 'video/matroska'], 'target' => null],
+      $described['mkv'],
+    );
+    self::assertSame(
+      [
+        'png' => ['label' => 'PNG', 'lossy' => false, 'animated' => false],
+        'jpeg' => ['label' => 'JPG', 'lossy' => true, 'animated' => false],
+        'webp' => ['label' => 'WebP', 'lossy' => true, 'animated' => true],
+        'avif' => ['label' => 'AVIF', 'lossy' => true, 'animated' => false],
+      ],
+      \array_filter(\array_column($formats, 'target', 'value')),
+    );
   }
 
   #[Test]

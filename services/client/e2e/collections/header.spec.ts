@@ -18,12 +18,12 @@ for (const viewport of viewports) {
         name: `Header ${Date.now()}`,
       });
       const image = await api.content.uploadImage({ isPublic: false });
-      await api.content.addImageToCollection(id, image);
+      await api.content.addMediaToCollection(id, image);
       const collection = new CollectionPage(page);
       await collection.goto(id);
 
       const actions = [
-        page.getByRole('link', { name: 'Add images', exact: true }),
+        page.getByRole('link', { name: 'Add media', exact: true }),
         collection.publishButton,
         page.getByRole('button', { name: 'Share collection', exact: true }),
         page.getByRole('link', { name: 'Download all', exact: true }),

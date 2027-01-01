@@ -10,10 +10,10 @@ export class HistoryPage extends BasePage {
     .locator('article')
     .filter({ has: this.page.locator('a[href^="/info/"]') });
   readonly selectCheckboxes = this.page.getByRole('button', {
-    name: 'Select image',
+    name: 'Select media',
   });
   readonly deselectCheckboxes = this.page.getByRole('button', {
-    name: 'Deselect image',
+    name: 'Deselect media',
   });
   readonly columnsSelect = this.page
     .getByRole('combobox')
@@ -68,19 +68,19 @@ export class HistoryPage extends BasePage {
     );
   }
 
-  async selectImages(count: number) {
+  async selectItems(count: number) {
     await this.gridCards.first().waitFor({ state: 'visible' });
     for (let index = 0; index < count; index++) {
       const card = this.gridCards.nth(index);
       const checkbox = card
         .getByRole('button', {
-          name: /^(Select image|Deselect image)$/,
+          name: /^(Select media|Deselect media)$/,
         })
         .first();
 
       await expect(async () => {
         await checkbox.click();
-        await expect(checkbox).toHaveAttribute('aria-label', 'Deselect image', {
+        await expect(checkbox).toHaveAttribute('aria-label', 'Deselect media', {
           timeout: 1000,
         });
       }).toPass({ timeout: 15000 });
@@ -88,8 +88,16 @@ export class HistoryPage extends BasePage {
   }
 
   confirmDeleteButton(count: number) {
-    const label = count === 1 ? 'Delete Image' : 'Delete Images';
-    return this.page.getByRole('button', { name: label });
+    const items = count === 1 ? 'item' : 'items';
+    return this.page
+      .locator('[data-slot="popover-content"]')
+      .filter({
+        has: this.page.getByRole('heading', {
+          name: `Delete (${count} ${items})`,
+          exact: true,
+        }),
+      })
+      .getByRole('button', { name: 'Delete Media', exact: true });
   }
 
   async selectCards(...ids: string[]) {
@@ -97,10 +105,10 @@ export class HistoryPage extends BasePage {
     for (const id of ids) {
       const card = this.cardFor(id);
       await card
-        .getByRole('button', { name: 'Select image', exact: true })
+        .getByRole('button', { name: 'Select media', exact: true })
         .click();
       await expect(
-        card.getByRole('button', { name: 'Deselect image', exact: true }),
+        card.getByRole('button', { name: 'Deselect media', exact: true }),
       ).toBeVisible();
     }
   }
@@ -112,7 +120,7 @@ export class HistoryPage extends BasePage {
     await confirm.click();
   }
 
-  async visibleImageIds(): Promise<string[]> {
+  async visibleIds(): Promise<string[]> {
     const hrefs = await this.gridCards
       .locator('a[href^="/info/"]')
       .evaluateAll((links) =>
@@ -135,7 +143,7 @@ export class HistoryPage extends BasePage {
     await card.waitFor({ state: 'visible' });
 
     const confirm = this.page
-      .getByRole('button', { name: 'Delete Image', exact: true })
+      .getByRole('button', { name: 'Delete Media', exact: true })
       .last();
 
     await expect(async () => {
@@ -150,7 +158,7 @@ export class HistoryPage extends BasePage {
     await card.hover();
 
     const directDelete = card.locator(
-      'button[aria-label="Delete image"]:visible',
+      'button[aria-label="Delete media"]:visible',
     );
     if ((await directDelete.count()) > 0) {
       await directDelete.first().click();
@@ -158,16 +166,25 @@ export class HistoryPage extends BasePage {
     }
 
     await card
-      .locator('button[aria-label="Image actions"]:visible')
+      .locator('button[aria-label="Media actions"]:visible')
       .first()
       .click();
     await this.page
-      .getByRole('menuitem', { name: 'Delete image' })
+      .getByRole('menuitem', { name: 'Delete media' })
       .first()
       .click();
   }
 
   async copyImageContent(id: string) {
+    await this.copyAs(id, 'Image Content');
+  }
+
+  async copyAs(id: string, format: string) {
+    const item = await this.openCopyMenu(id, format);
+    await item.click();
+  }
+
+  async openCopyMenu(id: string, format: string) {
     const card = this.cardFor(id);
     await card.waitFor({ state: 'visible' });
 
@@ -175,7 +192,7 @@ export class HistoryPage extends BasePage {
       .locator('button[aria-label="Copy link options"]:visible')
       .first();
     const formatItem = this.page
-      .getByRole('menuitem', { name: 'Image Content' })
+      .getByRole('menuitem', { name: format })
       .filter({ visible: true })
       .first();
 
@@ -185,12 +202,29 @@ export class HistoryPage extends BasePage {
       await expect(formatItem).toBeVisible({ timeout: 1000 });
     }).toPass({ timeout: 15000 });
 
-    await formatItem.click();
+    return formatItem;
+  }
+
+  async openOverflowCopy(id: string, format: string) {
+    const card = this.cardFor(id);
+    await card.waitFor({ state: 'visible' });
+
+    const overflow = card
+      .locator('button[aria-label="Media actions"]:visible')
+      .first();
+    const copy = this.page.getByRole('menuitem', { name: 'Copy link' });
+    const formatItem = this.page.getByRole('menuitem', { name: format });
+
+    await expect(async () => {
+      await overflow.click({ timeout: 1000 });
+      await copy.click({ timeout: 1000 });
+      await expect(formatItem).toBeVisible({ timeout: 1000 });
+    }).toPass({ timeout: 15000 });
   }
 
   tableCopyLinkButton(id: string) {
     return this.tableRowFor(id)
-      .getByLabel('Copy image link', { exact: true })
+      .getByRole('button', { name: /^(Copy link|Copied)$/ })
       .filter({ visible: true });
   }
 
@@ -211,7 +245,7 @@ export class HistoryPage extends BasePage {
     });
   }
 
-  async visibleTableImageIds(): Promise<string[]> {
+  async visibleTableIds(): Promise<string[]> {
     const hrefs = await this.tableRows.evaluateAll((rows) =>
       rows.map(
         (row) =>
@@ -227,7 +261,7 @@ export class HistoryPage extends BasePage {
     await row.waitFor({ state: 'visible' });
 
     const confirm = this.page
-      .getByRole('button', { name: 'Delete Image', exact: true })
+      .getByRole('button', { name: 'Delete Media', exact: true })
       .last();
 
     await expect(async () => {
@@ -280,10 +314,10 @@ export class HistoryPage extends BasePage {
   }
 
   private async turnTablePage(button: Locator) {
-    const [firstBefore] = await this.visibleTableImageIds();
+    const [firstBefore] = await this.visibleTableIds();
     await button.click();
     await expect
-      .poll(async () => (await this.visibleTableImageIds())[0], {
+      .poll(async () => (await this.visibleTableIds())[0], {
         timeout: 15000,
       })
       .not.toBe(firstBefore);
@@ -379,7 +413,7 @@ export class HistoryPage extends BasePage {
     await expect(async () => {
       await row.hover();
       await row
-        .locator('button[aria-label="Image actions"]:visible')
+        .locator('button[aria-label="Media actions"]:visible')
         .first()
         .click();
       await this.page.getByRole('menuitem', { name: 'Manage tags' }).click();
@@ -446,7 +480,7 @@ export class HistoryPage extends BasePage {
     await expect(async () => {
       await row.hover();
       await row
-        .locator('button[aria-label="Image actions"]:visible')
+        .locator('button[aria-label="Media actions"]:visible')
         .first()
         .click();
       await this.page

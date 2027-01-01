@@ -54,9 +54,10 @@ final class MediaSettingsTest extends TestCase {
   }
 
   #[Test]
-  #[TestWith(['1001M'])]
-  #[TestWith(['1024001k'])]
-  public function itRejectsAMaxSizeOverTheLimit(string $maxSize): void {
+  #[TestWith(['0M'])]
+  #[TestWith(['10241M'])]
+  #[TestWith(['10485761k'])]
+  public function itRejectsAMaxSizeOutsideTheLimits(string $maxSize): void {
     $this->expectException(InvalidMaxSizeException::class);
 
     self::media(['maxSize' => $maxSize]);
@@ -274,7 +275,7 @@ final class MediaSettingsTest extends TestCase {
 
     $settings = self::media([...$rules, 'compressionQuality' => 66]);
 
-    $this->assertEquals($rules, $settings->toPayload());
+    $this->assertEquals([...$rules, 'allowedVideoFormats' => 'all'], $settings->toPayload());
     $this->assertSame(SettingCategory::from('media'), $settings->getSettingsCategory());
   }
 

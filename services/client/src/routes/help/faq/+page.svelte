@@ -81,7 +81,7 @@
         Frequently Asked Questions
       </Title>
       <Subtitle size="lg" class="max-w-2xl mx-auto">
-        Find answers to common questions about using Slink for image sharing and
+        Find answers to common questions about using Slink for media sharing and
         management
       </Subtitle>
     </div>
@@ -90,8 +90,8 @@
       {#snippet visibilityContent()}
         <div class="space-y-6">
           <p class="text-foreground-soft">
-            Every image you upload has a visibility setting. You can toggle it
-            from the upload screen or later on the image itself.
+            Every image or video you upload has a visibility setting. You can
+            toggle it from the upload screen or later on its own page.
           </p>
 
           <InfoCard variant="neutral" title="Visibility Options">
@@ -154,9 +154,9 @@
       {#snippet shareContent()}
         <div class="space-y-6">
           <p class="text-foreground-soft">
-            Sharing creates a separate link on top of your image or collection.
-            The original stays untouched, and you can revoke access at any time.
-            Manage every link from the
+            Sharing creates a separate link on top of your image, video or
+            collection. The original stays untouched, and you can revoke access
+            at any time. Manage every link from the
             <a
               href="/shares"
               class="text-accent hover:text-accent-text underline underline-offset-2 font-medium transition-colors"
@@ -173,7 +173,9 @@
                   icon="ph:paper-plane-tilt-duotone"
                   class="w-4 h-4 text-foreground-subtle flex-shrink-0 mt-0.5"
                 />
-                <span>Share a single image or a whole collection</span>
+                <span>
+                  Share a single image or video, or a whole collection
+                </span>
               </li>
               <li class="flex items-start gap-2">
                 <Icon
@@ -206,7 +208,7 @@
                 />
                 <span>
                   Unpublish at any time to revoke access, without changing the
-                  original image
+                  original
                 </span>
               </li>
             </ul>
@@ -254,13 +256,13 @@
                 <div class="flex-1 min-w-0">
                   <div class="flex items-center gap-2 mb-1">
                     <span class="text-sm font-semibold text-foreground">
-                      Public image
+                      Public media
                     </span>
                   </div>
                   <p class="text-sm text-foreground-muted">
-                    Open access on the image itself. It appears on the explore
+                    Open access on the media itself. It appears on the explore
                     page, and the direct URL works for anyone. Use it when you
-                    want the image out in the open.
+                    want it out in the open.
                   </p>
                 </div>
               </div>
@@ -279,9 +281,9 @@
                     </span>
                   </div>
                   <p class="text-sm text-foreground-muted">
-                    A separate, controlled link generated on top of any image,
+                    A separate, controlled link generated on top of any media,
                     public or private. Add a password, set an expiration, or
-                    revoke it at any time without affecting the image. Use it
+                    revoke it at any time without affecting the original. Use it
                     when you want to hand someone a specific link you can pull
                     back later.
                   </p>
@@ -293,12 +295,11 @@
           <InfoCard
             variant="info"
             icon="ph:info"
-            title="A private image can still be shared"
+            title="Private media can still be shared"
           >
             <p>
-              Publishing a share link for a private image lets the recipients
-              open it through that link only. The image stays hidden everywhere
-              else.
+              Publishing a share link for private media lets the recipients open
+              it through that link only. It stays hidden everywhere else.
             </p>
           </InfoCard>
         </div>
@@ -377,17 +378,17 @@
 
       {@render faqItem(
         'image-visibility',
-        'Who can see my images?',
+        'Who can see my media?',
         visibilityContent,
       )}
       {@render faqItem(
         'share-feature',
-        'How do I share an image or collection?',
+        'How do I share media or a collection?',
         shareContent,
       )}
       {@render faqItem(
         'public-vs-shared',
-        "What's the difference between making an image public and sharing it?",
+        "What's the difference between making media public and sharing it?",
         publicVsSharedContent,
       )}
       {@render faqItem(

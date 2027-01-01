@@ -11,6 +11,8 @@ use PHPUnit\Framework\Attributes\Test;
 use Slink\Resource\Domain\Enum\ResourceAccess;
 use Slink\Resource\Domain\Enum\ResourceType;
 use Slink\Resource\Domain\Resource;
+use Slink\Resource\Domain\Service\ResourceAdapterInterface;
+use Slink\Resource\Infrastructure\Service\ResourceAdapterLocator;
 use Slink\Share\Application\Command\CreateShare\CreateShareCommand;
 use Slink\Share\Application\Command\CreateShare\CreateShareResult;
 use Slink\Share\Domain\ValueObject\ShareParams;
@@ -19,6 +21,7 @@ use Slink\Share\Infrastructure\Security\Voter\SharedResourceVoter;
 use Slink\Shared\Domain\Exception\NotFoundException;
 use Slink\Shared\Domain\ValueObject\Date\DateTime;
 use Slink\Shared\Domain\ValueObject\ID;
+use Symfony\Component\DependencyInjection\ServiceLocator;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 use Tests\Integration\Http\Double\Clip;
 use Tests\Integration\Http\Double\VideoResourceAdapter;
@@ -116,7 +119,11 @@ final class ShareableTypeTest extends AccessTestCase {
    * @param class-string $resourceClass
    */
   private function register(string $resourceClass, Resource $video): void {
-    static::getContainer()->set(ShareTypeKernel::RESOURCE_ADAPTER, new VideoResourceAdapter($resourceClass, $video));
+    $adapter = new VideoResourceAdapter($resourceClass, $video);
+
+    static::getContainer()->set(ResourceAdapterLocator::class, new ResourceAdapterLocator(
+      new ServiceLocator([ResourceType::Video->value => static fn (): ResourceAdapterInterface => $adapter]),
+    ));
   }
 
   private function video(): Resource {

@@ -55,7 +55,7 @@ final readonly class FileSource implements ImageSource {
     $bytes = \file_get_contents($localPath);
 
     if ($bytes === false) {
-      throw new RuntimeException('Failed to read image source from local path');
+      throw new RuntimeException('Failed to read source file from local path');
     }
 
     return $bytes;
@@ -65,7 +65,7 @@ final readonly class FileSource implements ImageSource {
     $bytes = \stream_get_contents($this->getStream()->resource());
 
     if ($bytes === false) {
-      throw new RuntimeException('Failed to read image source from stream');
+      throw new RuntimeException('Failed to read source file from stream');
     }
 
     return $bytes;

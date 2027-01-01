@@ -46,7 +46,7 @@ async function fill(api: ApiClient, page: Page) {
   const images: string[] = [];
   for (let index = 0; index < limits.images; index++) {
     const image = await api.content.uploadImage({ isPublic: false });
-    await api.content.addImageToCollection(collectionId, image);
+    await api.content.addMediaToCollection(collectionId, image);
     images.push(image);
   }
   return { collectionId, oldest: images[0] };
@@ -59,7 +59,7 @@ test.describe('Standalone post', { tag: '@sc-1223' }, () => {
   }) => {
     const { collectionId, oldest } = await fill(api, page);
     const description = `Standalone description ${Date.now()}`;
-    await api.content.updateImage(oldest, { description });
+    await api.content.updateMedia(oldest, { description });
 
     const post = await open(
       page,

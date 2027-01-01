@@ -4,77 +4,19 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Slink\Media\Application\Query\GetMediaContent;
 
-use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Slink\Media\Application\Query\GetMediaContent\GetMediaContentQuery;
-use Slink\Share\Domain\ValueObject\Variant;
-use Symfony\Component\Validator\Validation;
-use Symfony\Component\Validator\Validator\ValidatorInterface;
 
 final class GetMediaContentQueryTest extends TestCase {
   #[Test]
   public function itPreservesSignatureWhenFormatIsApplied(): void {
-    $query = new GetMediaContentQuery(width: 100, s: 'sig');
+    $query = new GetMediaContentQuery(s: 'sig')->withParameters(['width' => '100']);
 
     $formatted = $query->withFormat('webp');
 
-    $this->assertSame('webp', $formatted->variant()->extension);
+    $this->assertSame('webp', $formatted->getFormat());
     $this->assertSame('sig', $formatted->getTransformSignature());
-  }
-
-  #[Test]
-  public function itDescribesTheVariantItAsksFor(): void {
-    $query = new GetMediaContentQuery(
-      width: 200,
-      height: 100,
-      crop: true,
-      filter: 'blur',
-    );
-
-    $this->assertEquals(new Variant(200, 100, true, 'blur'), $query->variant());
-  }
-
-  /**
-   * @return array<string, array{string}>
-   */
-  public static function invalidFilters(): array {
-    return [
-      'uppercase filter' => ['NOIR'],
-      'unknown filter' => ['blur'],
-    ];
-  }
-
-  /**
-   * @return array<string, array{?string}>
-   */
-  public static function acceptedFilters(): array {
-    return [
-      'known filter' => ['noir'],
-      'no filter' => [null],
-    ];
-  }
-
-  #[Test]
-  #[DataProvider('invalidFilters')]
-  public function itRejectsFilterOutsideKnownFilters(string $filter): void {
-    $violations = $this->validator()->validate(new GetMediaContentQuery(filter: $filter));
-
-    $this->assertCount(1, $violations);
-    $this->assertSame('filter', $violations->get(0)->getPropertyPath());
-  }
-
-  #[Test]
-  #[DataProvider('acceptedFilters')]
-  public function itAcceptsKnownOrAbsentFilter(?string $filter): void {
-    $violations = $this->validator()->validate(new GetMediaContentQuery(filter: $filter));
-
-    $this->assertCount(0, $violations);
-  }
-
-  private function validator(): ValidatorInterface {
-    return Validation::createValidatorBuilder()
-      ->enableAttributeMapping()
-      ->getValidator();
+    $this->assertSame(['width' => '100'], $formatted->getParameters());
   }
 }

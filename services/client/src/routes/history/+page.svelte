@@ -1,13 +1,5 @@
 <script lang="ts">
   import {
-    Actions,
-    Batch,
-    HistoryGridView,
-    HistoryListView,
-    SelectionActionBar,
-  } from '@slink/feature/Image';
-  import { createHistoryColumns } from '@slink/feature/Image/History/HistoryDataTable/columns.svelte';
-  import {
     EmptyState,
     GhostPreview,
     HistorySkeleton,
@@ -15,6 +7,8 @@
     Title,
     ViewModeToggle,
   } from '@slink/feature/Layout';
+  import { Bulk, HistoryGridView, HistoryListView } from '@slink/feature/Media';
+  import { createHistoryColumns } from '@slink/feature/Media/History/HistoryDataTable/columns.svelte';
   import { TagFilter, TagMatchModeToggle } from '@slink/feature/Tag';
   import * as Feed from '@slink/feeds/core';
   import { Button } from '@slink/ui/components/button';
@@ -37,7 +31,7 @@
   let { data }: PageProps = $props();
 
   const { feed, filter, selection } = listings.history.open(data);
-  use(Batch, selection);
+  use(Bulk.Batch, selection);
   const columns = createHistoryColumns(selection, () => feed.items);
 
   let picked = $state.raw(data.selectedTags);
@@ -73,7 +67,7 @@
       <div in:fade={{ duration: 300 }}>
         <PageHeader size="md">
           {#snippet title()}Upload History{/snippet}
-          {#snippet subtitle()}View and manage your uploaded images{/snippet}
+          {#snippet subtitle()}View and manage your uploads{/snippet}
           {#snippet actions()}
             <ViewModeToggle
               value={data.settings.history.viewMode}
@@ -148,7 +142,7 @@
               <EmptyState
                 kind="no-results"
                 icon="heroicons:funnel"
-                title="No images match these tags"
+                title="No media matches these tags"
                 description="Try removing a tag, or clear all filters."
               >
                 {#snippet action()}
@@ -166,7 +160,7 @@
               <EmptyState
                 kind="first-use"
                 title="No uploads yet"
-                description="Every image you upload lands here, with links ready to share and full control over visibility."
+                description="Everything you upload lands here, with links ready to share and full control over visibility."
               >
                 {#snippet preview()}
                   <GhostPreview mode={data.settings.history.viewMode} />
@@ -179,7 +173,7 @@
                     href="/upload"
                   >
                     <Icon icon="ph:upload-simple" class="h-4 w-4" />
-                    Upload an image
+                    Upload an image or video
                   </Button>
                 {/snippet}
               </EmptyState>
@@ -196,21 +190,19 @@
   </section>
 
   {#if selection.count > 0 && !feed.replacing}
-    <SelectionActionBar
+    <Bulk.Bar
       selectedCount={selection.count}
       totalCount={feed.items.length}
       onSelectAll={() => selection.all(feed.items.map((item) => item.id))}
       onDeselectAll={() => selection.clear()}
       onCancel={() => selection.exit()}
     >
-      {#snippet actions()}
-        <Actions.Visibility />
-        <Actions.Collection />
-        <Actions.Tag />
-        <Actions.Download />
-        <div class="h-6 w-px bg-border"></div>
-        <Actions.Delete />
-      {/snippet}
-    </SelectionActionBar>
+      <Bulk.Visibility />
+      <Bulk.Collection />
+      <Bulk.Tag />
+      <Bulk.Download />
+      <div class="h-6 w-px bg-border"></div>
+      <Bulk.Delete />
+    </Bulk.Bar>
   {/if}
 </Feed.Root>

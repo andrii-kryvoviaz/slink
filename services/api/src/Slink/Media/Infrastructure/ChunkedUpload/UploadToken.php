@@ -4,13 +4,15 @@ declare(strict_types=1);
 
 namespace Slink\Media\Infrastructure\ChunkedUpload;
 
+use Slink\Media\Infrastructure\ChunkedUpload\Exception\ChunkIndexOutOfRangeException;
+use Slink\Media\Infrastructure\ChunkedUpload\Exception\ChunkTooLargeException;
+use Slink\Media\Infrastructure\ChunkedUpload\Exception\InvalidUploadTokenException;
 use Slink\Shared\Domain\ValueObject\AbstractCompoundValueObject;
 
 final readonly class UploadToken extends AbstractCompoundValueObject {
   /**
    * @param string $uploadId
    * @param string|null $ownerId
-   * @param bool $isGuest
    * @param string $fileName
    * @param int $totalSize
    * @param string $mimeType
@@ -18,13 +20,12 @@ final readonly class UploadToken extends AbstractCompoundValueObject {
    * @param string $description
    * @param array<string> $tagIds
    * @param array<string> $collectionIds
-   * @param int $totalChunks
+   * @param int $chunkSize
    * @param int $expiresAt
    */
   private function __construct(
     private string $uploadId,
     private ?string $ownerId,
-    private bool $isGuest,
     private string $fileName,
     private int $totalSize,
     private string $mimeType,
@@ -32,7 +33,7 @@ final readonly class UploadToken extends AbstractCompoundValueObject {
     private string $description,
     private array $tagIds,
     private array $collectionIds,
-    private int $totalChunks,
+    private int $chunkSize,
     private int $expiresAt,
   ) {
   }
@@ -40,7 +41,6 @@ final readonly class UploadToken extends AbstractCompoundValueObject {
   /**
    * @param string $uploadId
    * @param string|null $ownerId
-   * @param bool $isGuest
    * @param string $fileName
    * @param int $totalSize
    * @param string $mimeType
@@ -48,14 +48,13 @@ final readonly class UploadToken extends AbstractCompoundValueObject {
    * @param string $description
    * @param array<string> $tagIds
    * @param array<string> $collectionIds
-   * @param int $totalChunks
+   * @param int $chunkSize
    * @param int $expiresAt
    * @return self
    */
   public static function create(
     string $uploadId,
     ?string $ownerId,
-    bool $isGuest,
     string $fileName,
     int $totalSize,
     string $mimeType,
@@ -63,13 +62,12 @@ final readonly class UploadToken extends AbstractCompoundValueObject {
     string $description,
     array $tagIds,
     array $collectionIds,
-    int $totalChunks,
+    int $chunkSize,
     int $expiresAt,
   ): self {
     return new self(
       $uploadId,
       $ownerId,
-      $isGuest,
       $fileName,
       $totalSize,
       $mimeType,
@@ -77,7 +75,7 @@ final readonly class UploadToken extends AbstractCompoundValueObject {
       $description,
       $tagIds,
       $collectionIds,
-      $totalChunks,
+      $chunkSize,
       $expiresAt,
     );
   }
@@ -94,13 +92,6 @@ final readonly class UploadToken extends AbstractCompoundValueObject {
    */
   public function getOwnerId(): ?string {
     return $this->ownerId;
-  }
-
-  /**
-   * @return bool
-   */
-  public function isGuest(): bool {
-    return $this->isGuest;
   }
 
   /**
@@ -156,7 +147,7 @@ final readonly class UploadToken extends AbstractCompoundValueObject {
    * @return int
    */
   public function getTotalChunks(): int {
-    return $this->totalChunks;
+    return \max(1, (int) \ceil($this->totalSize / $this->chunkSize));
   }
 
   /**
@@ -170,11 +161,24 @@ final readonly class UploadToken extends AbstractCompoundValueObject {
     return $this->expiresAt <= $now;
   }
 
+  /**
+   * @throws ChunkIndexOutOfRangeException
+   * @throws ChunkTooLargeException
+   */
+  public function admit(int $index, int $bytes): void {
+    if ($index < 0 || $index >= $this->getTotalChunks()) {
+      throw new ChunkIndexOutOfRangeException();
+    }
+
+    if ($bytes > $this->chunkSize) {
+      throw new ChunkTooLargeException();
+    }
+  }
+
   public function toPayload(): array {
     return [
       'uploadId' => $this->uploadId,
       'ownerId' => $this->ownerId,
-      'isGuest' => $this->isGuest,
       'fileName' => $this->fileName,
       'totalSize' => $this->totalSize,
       'mimeType' => $this->mimeType,
@@ -182,7 +186,7 @@ final readonly class UploadToken extends AbstractCompoundValueObject {
       'description' => $this->description,
       'tagIds' => $this->tagIds,
       'collectionIds' => $this->collectionIds,
-      'totalChunks' => $this->totalChunks,
+      'chunkSize' => $this->chunkSize,
       'expiresAt' => $this->expiresAt,
     ];
   }
@@ -197,7 +201,6 @@ final readonly class UploadToken extends AbstractCompoundValueObject {
     return new self(
       (string) $payload['uploadId'],
       $payload['ownerId'] !== null ? (string) $payload['ownerId'] : null,
-      (bool) $payload['isGuest'],
       (string) $payload['fileName'],
       (int) $payload['totalSize'],
       (string) $payload['mimeType'],
@@ -205,7 +208,7 @@ final readonly class UploadToken extends AbstractCompoundValueObject {
       (string) $payload['description'],
       $tagIds,
       $collectionIds,
-      (int) $payload['totalChunks'],
+      (int) ($payload['chunkSize'] ?? throw new InvalidUploadTokenException()),
       (int) $payload['expiresAt'],
     );
   }

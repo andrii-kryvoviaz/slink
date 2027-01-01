@@ -8,10 +8,10 @@ use Slink\Shared\Domain\Exception\SpecificationException;
 
 final class PrivateBookmarkException extends SpecificationException {
   public function __construct() {
-    parent::__construct('Cannot bookmark a private image');
+    parent::__construct('Cannot bookmark private media');
   }
 
   public function getProperty(): string {
-    return 'imageId';
+    return 'mediaId';
   }
 }

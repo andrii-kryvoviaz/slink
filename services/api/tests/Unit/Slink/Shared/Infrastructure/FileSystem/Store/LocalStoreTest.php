@@ -82,6 +82,26 @@ final class LocalStoreTest extends TestCase {
   }
 
   #[Test]
+  public function itReplacesAFileWithoutChangingWhatItsReadersSee(): void {
+    $key = Key::parse('abc-w350.jpg');
+    $path = $this->cacheDir . '/abc-w350.jpg';
+
+    $this->cache->write($key, 'first');
+    $rights = fileperms($path);
+    $reader = fopen($path, 'rb');
+    $this->assertNotFalse($reader);
+
+    $this->cache->write($key, 'second');
+
+    $this->assertSame('first', stream_get_contents($reader));
+    fclose($reader);
+
+    clearstatcache();
+    $this->assertSame('second', $this->cache->read($key));
+    $this->assertSame($rights, fileperms($path));
+  }
+
+  #[Test]
   public function itReadsNullForMissingFile(): void {
     $this->assertNull($this->images->read(Key::parse('missing.jpg')));
     $this->assertFalse($this->images->has(Key::parse('missing.jpg')));

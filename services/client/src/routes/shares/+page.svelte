@@ -43,7 +43,7 @@
       <header in:fade={{ duration: 400, delay: 100 }} class="min-w-0">
         <Title>My Shares</Title>
         <Subtitle>
-          Manage links you have shared from images and collections
+          Manage links you have shared from media and collections
         </Subtitle>
       </header>
 
@@ -92,7 +92,7 @@
               <EmptyState
                 kind="first-use"
                 title="No shares yet"
-                description="Publish a link from any image or collection to track it here."
+                description="Publish a link from any image, video or collection to track it here."
               >
                 {#snippet preview()}
                   <GhostRows />
@@ -104,7 +104,7 @@
                     rounded="lg"
                     href="/history"
                   >
-                    Go to my images
+                    Go to my uploads
                   </Button>
                 {/snippet}
               </EmptyState>

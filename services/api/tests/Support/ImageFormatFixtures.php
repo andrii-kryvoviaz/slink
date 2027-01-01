@@ -6,29 +6,17 @@ namespace Tests\Support;
 
 use Jcupitt\Vips\FFI;
 use Jcupitt\Vips\Image as VipsImage;
+use Slink\Media\Domain\Format\Ability;
+use Slink\Media\Domain\Format\Alias;
+use Slink\Media\Domain\Format\ImageFormat;
+use Slink\Media\Domain\Format\Resizable;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
+use Symfony\Component\Process\Process;
 
 trait ImageFormatFixtures {
-  /**
-   * @var array<string, array{ext: string, mime: string}>
-   */
-  private const array FORMAT_MAP = [
-    'jpeg' => ['ext' => 'jpg', 'mime' => 'image/jpeg'],
-    'png' => ['ext' => 'png', 'mime' => 'image/png'],
-    'gif' => ['ext' => 'gif', 'mime' => 'image/gif'],
-    'webp' => ['ext' => 'webp', 'mime' => 'image/webp'],
-    'avif' => ['ext' => 'avif', 'mime' => 'image/avif'],
-    'bmp' => ['ext' => 'bmp', 'mime' => 'image/bmp'],
-    'tiff' => ['ext' => 'tiff', 'mime' => 'image/tiff'],
-    'heic' => ['ext' => 'heic', 'mime' => 'image/heic'],
-    'svg' => ['ext' => 'svg', 'mime' => 'image/svg+xml'],
-    'ico' => ['ext' => 'ico', 'mime' => 'image/x-icon'],
-    'tga' => ['ext' => 'tga', 'mime' => 'image/x-tga'],
-  ];
-
-  private const array RESIZABLE_FORMATS = ['jpeg', 'png', 'gif', 'webp', 'avif', 'bmp'];
-
   private const array ANIMATED_FORMATS = ['gif', 'webp'];
+
+  private const int PALETTE_BYTES = 72_000;
 
   private const array CONVERT_FORMATS = ['ico', 'tga'];
 
@@ -63,11 +51,62 @@ trait ImageFormatFixtures {
   }
 
   protected function animatedImageBytes(string $format, int $frames = 3, int $width = 32, int $height = 32): string {
-    if (!\in_array($format, self::ANIMATED_FORMATS, true)) {
-      throw new \InvalidArgumentException(\sprintf('Animated bytes are only supported for: %s.', \implode(', ', self::ANIMATED_FORMATS)));
+    return match ($format) {
+      'gif', 'webp' => $this->animatedPages($format, $frames, $width, $height),
+      'png' => $this->animatedPng($frames, $width, $height),
+      'avif' => (string) \file_get_contents(\dirname(__DIR__) . '/fixtures/sequence.avif'),
+      default => throw new \InvalidArgumentException(\sprintf('There are no animated bytes for "%s".', $format)),
+    };
+  }
+
+  protected function imageFrames(string $bytes): int {
+    if (\str_starts_with($bytes, "\x89PNG")) {
+      return \count(\array_keys(self::pngChunkTypes($bytes), 'fcTL', true));
     }
 
+    if (\str_starts_with($bytes, 'RIFF')) {
+      return (int) VipsImage::newFromBuffer($bytes)->get('n-pages');
+    }
+
+    $path = (string) \tempnam(\sys_get_temp_dir(), 'slink_frames_');
+    \file_put_contents($path, $bytes);
+    $this->registerTempFile($path);
+
+    $process = new Process(['ffprobe', '-v', 'error', '-count_packets', '-show_entries', 'stream=nb_read_packets', '-of', 'csv=p=0', $path]);
+
+    return \max(\array_map(\intval(...), \explode("\n", \trim($process->mustRun()->getOutput()))));
+  }
+
+  private function animatedPng(int $frames, int $width, int $height): string {
+    $sequence = 0;
+    $png = "\x89PNG\r\n\x1a\n"
+      . self::pngPart('IHDR', \pack('NNCCCCC', $width, $height, 8, 2, 0, 0, 0))
+      . self::pngPart('sPLT', "slink\0\x08" . \str_repeat("\x01", self::PALETTE_BYTES))
+      . self::pngPart('acTL', \pack('NN', $frames, 0));
+
+    for ($i = 0; $i < $frames; $i++) {
+      $pixels = (string) \gzcompress(\str_repeat("\0" . \str_repeat(\pack('C', 40 * ($i + 1)), $width * 3), $height));
+      $png .= self::pngPart('fcTL', \pack('NNNNNnnCC', $sequence++, $width, $height, 0, 0, 1, 10, 0, 0));
+
+      if ($i === 0) {
+        $png .= self::pngPart('IDAT', $pixels);
+        continue;
+      }
+
+      $png .= self::pngPart('fdAT', \pack('N', $sequence++) . $pixels);
+    }
+
+    return $png . self::pngPart('IEND', '');
+  }
+
+  private static function pngPart(string $type, string $data): string {
+    return \pack('N', \strlen($data)) . $type . $data . \pack('N', \crc32($type . $data));
+  }
+
+  private function animatedPages(string $format, int $frames, int $width, int $height): string {
+
     $pages = [];
+
     for ($i = 0; $i < $frames; $i++) {
       $pages[] = VipsImage::black($width, $height, ['bands' => 3])->add(40 * ($i + 1))->cast('uchar');
     }
@@ -190,27 +229,54 @@ trait ImageFormatFixtures {
   public static function formatExtension(string $format): string {
     self::assertKnownFormat($format);
 
-    return self::FORMAT_MAP[$format]['ext'];
+    return Alias::names(ImageFormat::from($format))[0];
   }
 
   public static function formatMimeType(string $format): string {
     self::assertKnownFormat($format);
 
-    return self::FORMAT_MAP[$format]['mime'];
+    return ImageFormat::from($format)->mimeTypes()[0];
   }
 
   /**
    * @return array<int, string>
    */
   public static function allFormatKeys(): array {
-    return \array_keys(self::FORMAT_MAP);
+    return \array_column(ImageFormat::cases(), 'value');
   }
 
   /**
    * @return array<int, string>
    */
   public static function resizableFormatKeys(): array {
-    return self::RESIZABLE_FORMATS;
+    return self::formatKeys(Resizable::class);
+  }
+
+  /**
+   * @param class-string<Ability> ...$abilities
+   * @return list<string>
+   */
+  protected static function formatKeys(string ...$abilities): array {
+    return \array_column(
+      \array_filter(
+        ImageFormat::cases(),
+        static fn (ImageFormat $format): bool => \array_all($abilities, static fn (string $ability): bool => $format->is($ability)),
+      ),
+      'value',
+    );
+  }
+
+  public static function formatLoader(string $format): string {
+    return match (ImageFormat::from($format)) {
+      ImageFormat::PNG => 'pngload_buffer',
+      ImageFormat::JPEG => 'jpegload_buffer',
+      ImageFormat::GIF => 'gifload_buffer',
+      ImageFormat::WebP => 'webpload_buffer',
+      ImageFormat::AVIF, ImageFormat::HEIC => 'heifload_buffer',
+      ImageFormat::SVG => 'svgload_buffer',
+      ImageFormat::BMP, ImageFormat::ICO, ImageFormat::TGA => 'magickload_buffer',
+      ImageFormat::TIFF => 'tiffload_buffer',
+    };
   }
 
   /**
@@ -290,7 +356,7 @@ trait ImageFormatFixtures {
   }
 
   private static function assertKnownFormat(string $format): void {
-    if (!isset(self::FORMAT_MAP[$format])) {
+    if (ImageFormat::tryFrom($format) === null) {
       throw new \InvalidArgumentException(\sprintf('Unknown image format key "%s".', $format));
     }
   }

@@ -8,6 +8,9 @@ use Jcupitt\Vips\Image as VipsImage;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\TestWith;
+use Slink\Media\Domain\Format\Animatable;
+use Slink\Media\Domain\Format\ImageFormat;
+use Slink\Media\Domain\Format\Strippable;
 use Slink\Media\Domain\Repository\MediaRepositoryInterface;
 use Slink\Image\Domain\Service\ImageFileTransformerInterface;
 use Slink\Shared\Domain\Service\UrlSignatureInterface;
@@ -278,22 +281,13 @@ final class FormatRoundTripTest extends HttpTestCase {
     self::assertLessThanOrEqual(17, $decoded->width, \sprintf('Resize not applied for %s.', $format));
     self::assertGreaterThan(0, $decoded->width);
 
-    if ($format === 'bmp') {
-      self::assertSame('image/bmp', $contentType, 'BMP content type changed unexpectedly.');
-      self::assertSame(
-        'jpegload_buffer',
-        $decoded->get('vips-loader'),
-        'BMP body codec no longer mismatches the content type; update the documented finding.',
-      );
-
-      return;
-    }
-
     self::assertSame(
       self::formatMimeType($format),
       $contentType,
       \sprintf('Content type mismatch for %s.', $format),
     );
+    self::assertSame(self::formatLoader($format), $decoded->get('vips-loader'), \sprintf('Served %s bytes have another codec.', $format));
+    self::assertContains(new \finfo(FILEINFO_MIME_TYPE)->buffer($body), ImageFormat::from($format)->mimeTypes(), \sprintf('Served bytes are not %s.', $format));
   }
 
   #[Test]
@@ -623,6 +617,27 @@ final class FormatRoundTripTest extends HttpTestCase {
       self::assertSame(self::TAGGED_LOOP, $served->get('loop'), 'Loop count changed.');
       $this->assertSameAnimation($source, $served);
     }
+  }
+
+  /**
+   * @return iterable<string, array{string}>
+   */
+  public static function strippedAnimationProvider(): iterable {
+    foreach (self::formatKeys(Strippable::class, Animatable::class) as $format) {
+      yield $format => [$format];
+    }
+  }
+
+  #[Test]
+  #[DataProvider('strippedAnimationProvider')]
+  public function itKeepsEveryFrameOfAStrippedAnimation(string $format): void {
+    $this->ownerToken = $this->actor('owner');
+    $this->saveStripping(true);
+
+    $bytes = $this->animatedImageBytes($format);
+    self::assertSame(3, $this->imageFrames($bytes));
+
+    self::assertSame(3, $this->imageFrames($this->uploadAndFetchOriginal($format, $bytes)));
   }
 
   #[Test]

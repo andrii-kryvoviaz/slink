@@ -16,6 +16,7 @@ use UI\Http\Rest\Response\ApiResponse;
 #[AsController]
 #[Route(path: '/i/{code}', name: 'short_url_redirect', methods: ['GET'])]
 #[Route(path: '/c/{code}', name: 'short_url_collection_redirect', methods: ['GET'])]
+#[Route(path: '/v/{code}', name: 'short_url_video_redirect', methods: ['GET'])]
 final readonly class ShortUrlController {
   use QueryTrait;
 

@@ -27,7 +27,7 @@ export function createTagColumns(): ColumnDef<DataTableFeatures, Tag>[] {
     {
       accessorKey: 'resourceCount',
       enableSorting: false,
-      header: 'Images',
+      header: 'Media',
       meta: {
         className: 'text-center',
       },
@@ -35,7 +35,7 @@ export function createTagColumns(): ColumnDef<DataTableFeatures, Tag>[] {
         const tag = row.original;
         return renderComponent(TagCountCell, {
           count: tag.resourceCount,
-          type: 'images',
+          type: 'items',
           tag,
         });
       },

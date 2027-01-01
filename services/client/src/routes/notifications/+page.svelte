@@ -116,7 +116,7 @@
               <EmptyState
                 kind="first-use"
                 title="All caught up"
-                description="Activity on your images will show up here."
+                description="Activity on your media will show up here."
               >
                 {#snippet preview()}
                   <GhostRows />

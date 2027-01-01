@@ -19,7 +19,7 @@
         {message}
       {:else}
         The file you're trying to upload is not supported. Please use one of the
-        supported image formats.
+        supported formats.
       {/if}
     </p>
   </div>

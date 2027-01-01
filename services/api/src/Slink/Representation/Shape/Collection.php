@@ -38,7 +38,7 @@ final readonly class Collection implements ShapeInterface {
 
     $collectionIds = array_values(array_map(static fn (CollectionView $collection): string => $collection->getUuid(), $views));
     $public = array_flip($publicIds);
-    $coverImages = $this->items->getFirstImageIdsByCollectionIds($collectionIds);
+    $coverMedia = $this->items->getFirstMediaIdsByCollectionIds($collectionIds);
     $itemCounts = [];
 
     if ($options->counted) {
@@ -53,7 +53,7 @@ final readonly class Collection implements ShapeInterface {
 
       $card = [
         'name' => $collection->getName(),
-        'coverUrl' => $this->cover($id, $coverImages[$id] ?? []),
+        'coverUrl' => $this->cover($id, $coverMedia[$id] ?? []),
       ];
 
       if ($options->counted) {
@@ -77,16 +77,16 @@ final readonly class Collection implements ShapeInterface {
   }
 
   /**
-   * @param string[] $imageIds
+   * @param string[] $mediaIds
    */
-  private function cover(string $id, array $imageIds): ?string {
-    $url = $this->covers->getCoverUrl($id, $imageIds);
+  private function cover(string $id, array $mediaIds): ?string {
+    $url = $this->covers->getCoverUrl($id, $mediaIds);
 
     if ($url === null) {
       return null;
     }
 
-    return sprintf('%s?v=%s', $url, hash('xxh128', implode(',', $imageIds)));
+    return sprintf('%s?v=%s', $url, hash('xxh128', implode(',', $mediaIds)));
   }
 
   /**

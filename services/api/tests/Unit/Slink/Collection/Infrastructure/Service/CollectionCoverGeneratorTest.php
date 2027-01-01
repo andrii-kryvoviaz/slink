@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Slink\Collection\Infrastructure\Service;
 
+use Jcupitt\Vips\Image as VipsImage;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\TestWith;
@@ -13,9 +14,12 @@ use Slink\Collection\Domain\Service\CollageBuilderInterface;
 use Slink\Collection\Infrastructure\Service\CollectionCoverGenerator;
 use Slink\Media\Domain\Media;
 use Slink\Media\Domain\Repository\MediaStoreRepositoryInterface;
+use Slink\Media\Domain\Enum\Poster;
+use Slink\Media\Domain\ValueObject\Dimensions;
 use Slink\Media\Domain\ValueObject\Image;
 use Slink\Media\Domain\ValueObject\MediaAttributes;
 use Slink\Media\Domain\ValueObject\MediaMetadata;
+use Slink\Media\Domain\ValueObject\Video;
 use Slink\Shared\Domain\DataStructures\HashMap;
 use Slink\Shared\Domain\FileSystem\Storage\Key;
 use Slink\Shared\Domain\FileSystem\Storage\StorageInterface;
@@ -68,7 +72,7 @@ final class CollectionCoverGeneratorTest extends TestCase {
     $collectionItemRepository = $this->createMock(ContentRepositoryInterface::class);
     $collectionItemRepository
       ->expects($this->once())
-      ->method('getFirstImageIdsByCollectionIds')
+      ->method('getFirstMediaIdsByCollectionIds')
       ->with(['c1', 'c2', 'c3'], 1)
       ->willReturn([
         'c1' => ['img-1'],
@@ -190,6 +194,37 @@ final class CollectionCoverGeneratorTest extends TestCase {
   }
 
   #[Test]
+  #[Group('sc-1026')]
+  public function itDrawsAVideoFromItsPoster(): void {
+    $poster = VipsImage::black(40, 30)->writeToBuffer('.png');
+    $this->images
+      ->method('read')
+      ->willReturnCallback(static fn (Key $key): ?string => $key == Key::parse('clip.webp') ? $poster : null);
+    $this->cache->method('read')->willReturn(null);
+    $this->mediaStore->method('getByIds')->willReturn(new HashMap(['clip' => $this->video('clip.mp4')]));
+    $this->collageBuilder->method('build')->willReturnCallback($this->sizes(...));
+
+    $this->assertSame('40x30', $this->generator->getCoverContent('collection-id', ['clip']));
+  }
+
+  #[Test]
+  #[Group('sc-1026')]
+  public function itLeavesOutAVideoWithoutItsPoster(): void {
+    $picture = VipsImage::black(8, 6)->writeToBuffer('.png');
+    $this->images
+      ->method('read')
+      ->willReturnCallback(static fn (Key $key): ?string => $key == Key::parse('image-1.jpg') ? $picture : null);
+    $this->cache->method('read')->willReturn(null);
+    $this->mediaStore->method('getByIds')->willReturn(new HashMap([
+      'clip' => $this->video('clip.mp4'),
+      'image-1' => $this->image('image-1.jpg', 'image/jpeg'),
+    ]));
+    $this->collageBuilder->method('build')->willReturnCallback($this->sizes(...));
+
+    $this->assertSame('8x6', $this->generator->getCoverContent('collection-id', ['clip', 'image-1']));
+  }
+
+  #[Test]
   public function itDeletesCacheOnInvalidate(): void {
     $collectionId = 'collection-id';
 
@@ -308,8 +343,28 @@ final class CollectionCoverGeneratorTest extends TestCase {
       ID::generate(),
       ID::generate(),
       MediaAttributes::create($fileName, ''),
-      new MediaMetadata(1024, $mimeType, new Image(8, 6)),
+      new MediaMetadata(1024, $mimeType, new Image(new Dimensions(8, 6))),
     );
+  }
+
+  private function video(string $fileName): Media {
+    return Media::create(
+      ID::generate(),
+      ID::generate(),
+      MediaAttributes::create($fileName, ''),
+      new MediaMetadata(1024, 'video/mp4', new Video(new Dimensions(40, 30), 1.5, Poster::Ready)),
+    );
+  }
+
+  /**
+   * @param list<VipsImage> $pictures
+   */
+  private function sizes(array $pictures): ?string {
+    if ($pictures === []) {
+      return null;
+    }
+
+    return \implode(',', \array_map(static fn (VipsImage $picture): string => $picture->width . 'x' . $picture->height, $pictures));
   }
 
   private function coverKey(string ...$imageIds): Key {
@@ -318,7 +373,7 @@ final class CollectionCoverGeneratorTest extends TestCase {
 
   private function storage(StoreInterface $images, StoreInterface $cache): StorageInterface {
     $storage = $this->createStub(StorageInterface::class);
-    $storage->method('files')->willReturn($images);
+    $storage->method('media')->willReturn($images);
     $storage->method('cache')->willReturn($cache);
 
     return $storage;

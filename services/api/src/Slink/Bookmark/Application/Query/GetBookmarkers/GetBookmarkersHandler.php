@@ -35,7 +35,7 @@ final readonly class GetBookmarkersHandler implements QueryHandlerInterface {
     }
 
     if (!$resource->isOwnedBy(ID::fromString($userId))) {
-      throw new ForbiddenException('You can only view bookmarkers for your own images');
+      throw new ForbiddenException('You can only view bookmarkers for your own media');
     }
 
     $bookmarks = $this->bookmarkRepository->findByResourceId(

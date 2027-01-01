@@ -66,10 +66,10 @@ test.describe('Bundled public feed worker', { tag: '@serial' }, () => {
       const privateId = await owner.content.uploadImage({ isPublic: true });
       await owner.content.setMediaVisibility([privateId], false);
       const deletedId = await owner.content.uploadImage({ isPublic: true });
-      await owner.content.deleteImage(deletedId);
+      await owner.content.deleteMedia(deletedId);
       const publicId = await owner.content.uploadImage({ isPublic: true });
       const description = `Recovered current description ${Date.now()}`;
-      await owner.content.updateImage(publicId, { description });
+      await owner.content.updateMedia(publicId, { description });
 
       inContainer('s6-svc', '-u', WORKER);
 

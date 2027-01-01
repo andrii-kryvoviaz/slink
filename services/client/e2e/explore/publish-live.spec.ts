@@ -65,7 +65,7 @@ test.describe(
           await owner.content.setMediaVisibility([older], true);
           await leads(explorePage, [older, newer]);
 
-          await owner.content.deleteImage(older);
+          await owner.content.deleteMedia(older);
           await expect(explorePage.rowFor(older)).toHaveCount(0);
           await leads(explorePage, [newer]);
           expect(loads).toEqual([]);

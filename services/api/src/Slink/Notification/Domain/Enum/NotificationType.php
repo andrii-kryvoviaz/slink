@@ -11,9 +11,9 @@ enum NotificationType: string {
 
   public function getLabel(): string {
     return match ($this) {
-      self::COMMENT => 'New comment on your image',
+      self::COMMENT => 'New comment on your media',
       self::COMMENT_REPLY => 'Someone replied to your comment',
-      self::ADDED_TO_BOOKMARKS => 'Your image was bookmarked',
+      self::ADDED_TO_BOOKMARKS => 'Your media was bookmarked',
     };
   }
 }

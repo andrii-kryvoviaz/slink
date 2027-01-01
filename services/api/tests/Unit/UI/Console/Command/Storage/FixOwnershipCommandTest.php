@@ -46,7 +46,7 @@ final class FixOwnershipCommandTest extends TestCase {
     ]);
 
     self::assertSame(Command::SUCCESS, $exitCode);
-    self::assertTrue($this->planTargets($applier->plan, $this->appDir() . '/slink/images'));
+    self::assertTrue($this->planTargets($applier->plan, $this->appDir() . '/slink/media'));
     self::assertTrue($this->planTargets($applier->plan, $this->appDir() . '/var/data/keys'));
   }
 
@@ -84,7 +84,7 @@ final class FixOwnershipCommandTest extends TestCase {
     $exitCode = $tester->execute([]);
 
     self::assertSame(Command::SUCCESS, $exitCode);
-    self::assertTrue($this->planTargets($applier->plan, $this->appDir() . '/slink/images'));
+    self::assertTrue($this->planTargets($applier->plan, $this->appDir() . '/slink/media'));
   }
 
   private function appDir(): string {
@@ -94,7 +94,7 @@ final class FixOwnershipCommandTest extends TestCase {
   private function buildTree(): void {
     $directories = [
       $this->appDir() . '/var/data/keys',
-      $this->appDir() . '/slink/images',
+      $this->appDir() . '/slink/media',
       $this->appDir() . '/slink/cache',
       $this->_scratch . '/services/api/var',
       $this->_scratch . '/data/caddy',
@@ -136,7 +136,7 @@ final class FixOwnershipCommandTest extends TestCase {
     );
 
     foreach ($iterator as $item) {
-      $this->removeNode($item->getPathname(), $item->isDir());
+      $this->removeNode($item->getPathname(), $item->isDir() && !$item->isLink());
     }
 
     \rmdir($path);

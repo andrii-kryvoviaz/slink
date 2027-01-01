@@ -98,7 +98,7 @@ test('an expired account cancels its background upload without replacing the app
   const explore = new ExplorePage(page);
   await explore
     .cardFor(image)
-    .getByRole('button', { name: /^View image / })
+    .getByRole('button', { name: /^View media / })
     .click();
   await expect(explore.viewer).toBeVisible();
   const bookmark = explore.viewer

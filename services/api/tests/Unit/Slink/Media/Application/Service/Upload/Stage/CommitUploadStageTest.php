@@ -19,6 +19,7 @@ use Slink\Media\Domain\Repository\MediaRepositoryInterface;
 use Slink\Media\Domain\Repository\MediaStoreRepositoryInterface;
 use Slink\Media\Domain\Specification\DuplicateSpecification;
 use Slink\Media\Domain\Specification\DuplicateSpecificationInterface;
+use Slink\Media\Domain\ValueObject\Dimensions;
 use Slink\Media\Domain\ValueObject\Image;
 use Slink\Media\Domain\ValueObject\MediaMetadata;
 use Slink\Media\Infrastructure\ReadModel\View\MediaView;
@@ -43,7 +44,7 @@ class CommitUploadStageTest extends TestCase {
 
   private function storage(StoreInterface $images): StorageInterface {
     $storage = $this->createStub(StorageInterface::class);
-    $storage->method('files')->willReturn($images);
+    $storage->method('media')->willReturn($images);
 
     return $storage;
   }
@@ -60,7 +61,7 @@ class CommitUploadStageTest extends TestCase {
       ->uploadContext($file, userId: $userId ?? ID::generate(), description: 'desc')
       ->withDescribed(
         Key::parse('123.webp'),
-        new MediaMetadata(512, 'image/webp', new Image(800, 600), 'hash'),
+        new MediaMetadata(512, 'image/webp', new Image(new Dimensions(800, 600)), 'hash'),
       )
       ->withVisibility(true)
       ->withCollections([$this->loadedCollection()]);
@@ -240,6 +241,49 @@ class CommitUploadStageTest extends TestCase {
     $this->expectExceptionMessage('database busy');
 
     $stage->process($this->describedContext());
+  }
+
+  /**
+   * @throws Exception
+   * @throws DateTimeException
+   */
+  #[Test]
+  #[Group('sc-1023')]
+  public function itLeavesNoFileBehindWhenItFails(): void {
+    $stored = [];
+    $files = $this->createStub(StoreInterface::class);
+    $files->method('put')->willReturnCallback(static function (Key $key) use (&$stored): void {
+      $stored[$key->toString()] = true;
+    });
+    $files->method('delete')->willReturnCallback(static function (Key $key) use (&$stored): void {
+      unset($stored[$key->toString()]);
+    });
+    $mediaStore = $this->createStub(MediaStoreRepositoryInterface::class);
+    $mediaStore->method('store')->willThrowException(new \RuntimeException('database busy'));
+
+    try {
+      $this->stageWith($files, $mediaStore)->process($this->describedContext());
+      self::fail('The upload was accepted.');
+    } catch (\RuntimeException $failure) {
+      $this->assertSame('database busy', $failure->getMessage());
+    }
+
+    $this->assertSame([], $stored);
+  }
+
+  /**
+   * @throws Exception
+   */
+  private function stageWith(StoreInterface $files, MediaStoreRepositoryInterface $mediaStore): CommitUploadStage {
+    return new CommitUploadStage(
+      $this->createStub(DuplicateSpecificationInterface::class),
+      $this->createStub(MediaTagAssigner::class),
+      $this->storage($files),
+      $mediaStore,
+      $this->resources(),
+      $this->createStub(ItemRepositoryInterface::class),
+      $this->explore(),
+    );
   }
 
   /**

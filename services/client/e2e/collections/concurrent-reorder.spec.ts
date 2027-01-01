@@ -57,7 +57,7 @@ test.describe('Concurrent collection reorder', () => {
 
     for (let index = 0; index < ITEM_COUNT; index++) {
       const imageId = await api.content.uploadImage();
-      await api.content.addImageToCollection(collectionId, imageId);
+      await api.content.addMediaToCollection(collectionId, imageId);
     }
     let order = (await listItems(api.token, collectionId)).map(({ id }) => id);
 

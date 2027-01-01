@@ -33,7 +33,7 @@ final readonly class GetBrandingLogoHandler implements QueryHandlerInterface {
 
   private function readContent(BrandingLogoFormat $format): ?string {
     try {
-      return $this->storage->files()->read($format->key());
+      return $this->storage->media()->read($format->key());
     } catch (NotFoundException) {
       return null;
     }

@@ -1,4 +1,5 @@
 parameters:
+  env(MEDIA_ALLOWED_VIDEO_FORMATS): 'all'
   storage:
     provider: '%env(string:STORAGE_PROVIDER)%'
     adapter:
@@ -28,9 +29,10 @@ parameters:
       minLength: '%env(int:USER_PASSWORD_MIN_LENGTH)%'
       requirements: '%env(int:USER_PASSWORD_REQUIREMENTS)%'
   media:
-    maxSize: '%env(size:MEDIA_MAX_SIZE)%'
-    chunkSize: '%env(size:MEDIA_CHUNK_SIZE)%'
+    maxSize: '%env(maxSize:MEDIA_MAX_SIZE)%'
+    chunkSize: '%env(chunkSize:MEDIA_CHUNK_SIZE)%'
     allowedFormats: '%env(formats:MEDIA_ALLOWED_FORMATS)%'
+    allowedVideoFormats: '%env(videoFormats:MEDIA_ALLOWED_VIDEO_FORMATS)%'
     allowOnlyPublicMedia: '%env(bool:MEDIA_ALLOW_ONLY_PUBLIC_MEDIA)%'
     enableDeduplication: '%env(bool:MEDIA_ENABLE_DEDUPLICATION)%'
     enableLicensing: '%env(bool:MEDIA_ENABLE_LICENSING)%'

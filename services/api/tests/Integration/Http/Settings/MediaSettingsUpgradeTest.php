@@ -17,12 +17,14 @@ use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Tests\Integration\Console\Boot\RollsBackToPreviousRelease;
 use Tests\Integration\Http\DrivesExplore;
 use Tests\Integration\Http\HttpTestCase;
+use Tests\Support\VideoFixtures;
 
 #[Group('sc-1227')]
 final class MediaSettingsUpgradeTest extends HttpTestCase {
   use DrivesExplore;
   use ReloadsSettings;
   use RollsBackToPreviousRelease;
+  use VideoFixtures;
 
   private const array MOVED = [
     'image.maxSize' => '1M',
@@ -198,7 +200,7 @@ final class MediaSettingsUpgradeTest extends HttpTestCase {
     self::assertIsArray($media);
     self::assertSame('1M', $media['maxSize'] ?? null);
     self::assertSame('1M', $media['chunkSize'] ?? null);
-    self::assertSame(['PNG'], $media['allowedFormatLabels'] ?? null);
+    self::assertSame(['PNG', 'MP4', 'WebM', 'MOV', 'MKV'], $media['allowedFormatLabels'] ?? null);
     self::assertTrue($media['allowOnlyPublicMedia'] ?? null);
     self::assertTrue($media['enableLicensing'] ?? null);
 
@@ -228,6 +230,25 @@ final class MediaSettingsUpgradeTest extends HttpTestCase {
     $uploaded = $this->acceptedUpload($this->sampleImage());
 
     self::assertContains($uploaded, $this->explored());
+  }
+
+  #[Test]
+  #[Group('sc-1022')]
+  public function limitedImageFormatsStayAndEveryVideoFormatIsAccepted(): void {
+    $settings = static::getContainer()->get(SettingsRepositoryInterface::class);
+    self::assertInstanceOf(SettingsRepositoryInterface::class, $settings);
+    $settings->set('media.allowedFormats', 'png,jpeg', SettingCategory::Image);
+    $this->entityManager()->flush();
+
+    $this->upgrade();
+
+    self::assertSame('png,jpeg', $this->rows()['media.allowedFormats']['value'] ?? null);
+    self::assertSame(422, $this->uploadStatus($this->gif()));
+    $this->acceptedUpload($this->sampleImage());
+    $this->acceptedUpload($this->uploadedVideo('clip.mp4', 'video/mp4'));
+    $this->acceptedUpload($this->uploadedVideo('clip.webm', 'video/webm'));
+    $this->acceptedUpload($this->uploadedVideo('clip.mov', 'video/quicktime'));
+    $this->acceptedUpload($this->uploadedVideo('clip.mkv', 'video/x-matroska'));
   }
 
   private function upgrade(): void {

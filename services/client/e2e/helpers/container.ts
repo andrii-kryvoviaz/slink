@@ -2,10 +2,16 @@ import { execFileSync } from 'child_process';
 
 import { COMPOSE_PROJECT } from './slink';
 
-export function container(...args: string[]): string {
+export function output(...args: string[]): Buffer {
   return execFileSync(
     'docker',
     ['compose', '-p', COMPOSE_PROJECT, 'exec', '-T', 'slink', ...args],
-    { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] },
-  ).trim();
+    { stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: Infinity },
+  );
+}
+
+export function container(...args: string[]): string {
+  return output(...args)
+    .toString()
+    .trim();
 }

@@ -173,7 +173,7 @@ test.describe('Admin image analytics', () => {
     api,
   }) => {
     const imageId = await api.content.uploadImage();
-    const { data: image } = (await api.content.getImage(imageId)) as {
+    const { data: image } = (await api.content.getMediaResponse(imageId)) as {
       data: { createdAt: { formattedDate: string } };
     };
     const bounds = expectedBounds(

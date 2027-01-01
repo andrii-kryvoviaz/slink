@@ -1,15 +1,11 @@
 import {
-  DuplicateImageToast,
+  DuplicateToast,
   UnsupportedFormatToast,
 } from '@slink/ui/components/sonner/toasts/index.js';
 
 import { toastComponentService } from './ToastComponentService.js';
 
-toastComponentService.registerWithData(
-  'duplicate_image',
-  DuplicateImageToast,
-  8000,
-);
+toastComponentService.registerWithData('duplicate_media', DuplicateToast, 8000);
 
 toastComponentService.register('unsupported_format', {
   component: UnsupportedFormatToast,

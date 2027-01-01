@@ -35,6 +35,7 @@ final readonly class GetPublicContentHandler implements QueryHandlerInterface {
       $media,
       $query->rendition->variant(),
       CachePolicy::revocable(),
+      $query->extension,
     );
   }
 }

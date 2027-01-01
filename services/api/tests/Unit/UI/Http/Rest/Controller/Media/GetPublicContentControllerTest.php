@@ -37,7 +37,7 @@ final class GetPublicContentControllerTest extends TestCase {
 
     $controller = $this->controller($queryBus);
 
-    $response = $controller('image-id', new Request());
+    $response = $controller('image-id', 'webp', new Request());
 
     $this->assertInstanceOf(MediaStreamResponse::class, $response);
     $this->assertSame(Response::HTTP_OK, $response->getStatusCode());
@@ -58,7 +58,7 @@ final class GetPublicContentControllerTest extends TestCase {
 
     $controller = $this->controller($queryBus);
 
-    $response = $controller('image-id', new Request());
+    $response = $controller('image-id', 'webp', new Request());
 
     $this->assertInstanceOf(MediaStreamResponse::class, $response);
   }

@@ -48,16 +48,16 @@ export const messages = {
       return localize('Failed to load collections');
     },
     get signInToAdd() {
-      return localize('Sign in to add images to collections');
+      return localize('Sign in to add media to collections');
     },
-    get onlyOwnImages() {
-      return localize('You can only add your own images to collections');
+    get onlyOwnMedia() {
+      return localize('You can only add your own media to collections');
     },
-    get failedToAddImages() {
-      return localize('Some images could not be added to the collection');
+    get failedToAddMedia() {
+      return localize('Some media could not be added to the collection');
     },
   },
-  image: {
+  media: {
     get failedToUpdateVisibility() {
       return localize('Failed to update visibility. Please try again later.');
     },
@@ -65,10 +65,7 @@ export const messages = {
       return localize('Failed to generate share link. Please try again later.');
     },
     get failedToDelete() {
-      return localize('Failed to delete image. Please try again later.');
-    },
-    get failedToDeleteBatch() {
-      return localize('Failed to delete images. Please try again later.');
+      return localize('Failed to delete media. Please try again later.');
     },
     deletedFromHistory: (count: string) =>
       localize('Successfully deleted {count} from history', { count }),
@@ -77,16 +74,13 @@ export const messages = {
   },
   bookmark: {
     get added() {
-      return localize('Image bookmarked');
+      return localize('Bookmark added');
     },
     get failedToUpdate() {
       return localize('Failed to update bookmark');
     },
     get signInRequired() {
-      return localize('Sign in to bookmark images');
-    },
-    get cantBookmarkOwn() {
-      return localize("You can't bookmark your own images");
+      return localize('Sign in to bookmark media');
     },
   },
   apiKey: {
@@ -127,9 +121,6 @@ export const messages = {
     },
     get sessionExpired() {
       return localize('Upload failed: upload session expired');
-    },
-    get cancelled() {
-      return localize('Upload cancelled');
     },
   },
   provider: {

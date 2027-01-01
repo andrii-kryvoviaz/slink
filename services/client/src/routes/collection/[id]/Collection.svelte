@@ -5,9 +5,9 @@
     CollectionItemDropdown,
     CollectionViewPreferences,
   } from '@slink/feature/Collection';
-  import { MediaCard, PostViewer } from '@slink/feature/Image';
   import { EmptyState, GhostGrid, Masonry, Title } from '@slink/feature/Layout';
   import { ExploreSkeleton } from '@slink/feature/Layout';
+  import { MediaCard, MediaViewer } from '@slink/feature/Media';
   import * as Share from '@slink/feature/Share';
   import { Share as Sharing } from '@slink/feature/Share/State/State.svelte';
   import { EditableText, FormattedDate } from '@slink/feature/Text';
@@ -183,7 +183,7 @@
                     class="flex flex-row gap-2"
                   >
                     <Icon icon="ph:plus" class="h-4 w-4" />
-                    Add images
+                    Add media
                   </Button>
                   <Button
                     variant="glass"
@@ -325,7 +325,7 @@
                 kind="first-use"
                 title="No items yet"
                 description={isOwner
-                  ? 'Add images to fill this collection.'
+                  ? 'Add media to fill this collection.'
                   : 'No items in this collection yet.'}
               >
                 {#snippet preview()}
@@ -342,7 +342,7 @@
                       )}
                     >
                       <Icon icon="ph:plus" class="h-4 w-4" />
-                      Add images
+                      Add media
                     </Button>
                   {/if}
                 {/snippet}
@@ -351,10 +351,10 @@
           {/snippet}
           <div class="contents" inert={feed.replacing}>
             <Masonry items={tiles}>
-              {#snippet itemTemplate(image)}
-                {#if hasMedia(image)}
+              {#snippet itemTemplate(item)}
+                {#if hasMedia(item)}
                   <MediaCard
-                    media={image}
+                    {item}
                     showLicense={!isOwner && features.licensing}
                     showBookmark={false}
                     clickThrough={false}
@@ -363,8 +363,8 @@
                       {#if isOwner}
                         <div class="relative z-20">
                           <CollectionItemDropdown
-                            loading={state.removing.has(image.id)}
-                            onRemove={() => state.remove(image.id)}
+                            loading={state.removing.has(item.id)}
+                            onRemove={() => state.remove(item.id)}
                           />
                         </div>
                       {/if}
@@ -378,6 +378,6 @@
       </div>
     </main>
 
-    <PostViewer />
+    <MediaViewer />
   {/if}
 </Feed.Viewer>

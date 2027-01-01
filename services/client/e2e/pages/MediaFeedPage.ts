@@ -3,7 +3,7 @@ import { type Locator, type Page, expect } from '@playwright/test';
 import { BasePage } from './BasePage';
 
 export function openers(scope: Page | Locator) {
-  return scope.getByRole('button', { name: /^View image / });
+  return scope.getByRole('button', { name: /^View media / });
 }
 
 export class MediaFeedPage extends BasePage {

@@ -35,6 +35,13 @@ final readonly class KnownFormats {
   }
 
   /**
+   * @return list<Format>
+   */
+  public function all(): array {
+    return array_merge(...array_map(static fn (string $family): array => $family::cases(), $this->families()));
+  }
+
+  /**
    * @return list<class-string<Format>>
    */
   public function families(): array {

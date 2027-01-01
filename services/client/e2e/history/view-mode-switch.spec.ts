@@ -48,19 +48,19 @@ test.describe('History view mode pagination', () => {
     await historyPage.gridCards.first().waitFor({ state: 'visible' });
     await expect(historyPage.gridCards).toHaveCount(limits.page);
 
-    const first = await historyPage.visibleImageIds();
+    const first = await historyPage.visibleIds();
     await historyPage.loadMoreButton.click();
     await expect
       .poll(() => historyPage.gridCards.count(), { timeout: 15000 })
       .toBeGreaterThan(limits.page);
 
-    const later = (await historyPage.visibleImageIds()).find(
+    const later = (await historyPage.visibleIds()).find(
       (id) => !first.includes(id),
     );
     if (!later) throw new Error('Missing second page');
     const card = historyPage.cardFor(later);
     await card.hover();
-    await card.getByRole('button', { name: 'Select image' }).click();
+    await card.getByRole('button', { name: 'Select media' }).click();
     await expect(historyPage.deleteButton).toBeVisible();
     await historyPage.switchViewMode('Table');
 
@@ -71,7 +71,7 @@ test.describe('History view mode pagination', () => {
       'aria-label',
       'Current page 1',
     );
-    expect(await historyPage.visibleTableImageIds()).not.toContain(later);
+    expect(await historyPage.visibleTableIds()).not.toContain(later);
     await expect(historyPage.actionBar).toBeVisible();
     await expect(
       historyPage.actionBar.getByText('1 selected', { exact: true }),
@@ -88,7 +88,7 @@ test.describe('History view mode pagination', () => {
       .waitFor({ state: 'visible' });
     await expect(historyPage.tableRows).toHaveCount(limits.page);
 
-    const [firstPageFirstId] = await historyPage.visibleTableImageIds();
+    const [firstPageFirstId] = await historyPage.visibleTableIds();
 
     await historyPage.goToNextTablePage();
     expect(await historyPage.tableCurrentPageNumber()).toBe(2);
@@ -97,7 +97,7 @@ test.describe('History view mode pagination', () => {
 
     await historyPage.gridCards.first().waitFor({ state: 'visible' });
     await expect
-      .poll(async () => (await historyPage.visibleImageIds())[0], {
+      .poll(async () => (await historyPage.visibleIds())[0], {
         timeout: 15000,
       })
       .toBe(firstPageFirstId);
@@ -109,16 +109,16 @@ test.describe('History view mode pagination', () => {
     const release = await refresh(page, '/api/media');
     await historyPage.goToNextTablePage();
     expect(await historyPage.tableCurrentPageNumber()).toBe(limits.pages);
-    const ids = await historyPage.visibleTableImageIds();
+    const ids = await historyPage.visibleTableIds();
 
     await release();
     await page.evaluate(() => new Promise<number>(requestAnimationFrame));
     expect(await historyPage.tableCurrentPageNumber()).toBe(limits.pages);
-    expect(await historyPage.visibleTableImageIds()).toEqual(ids);
+    expect(await historyPage.visibleTableIds()).toEqual(ids);
     await historyPage.goToNextTablePage();
     expect(await historyPage.tableCurrentPageNumber()).toBe(limits.pages + 1);
     await expect(historyPage.tableRows).toHaveCount(1);
-    expect(ids).not.toContain((await historyPage.visibleTableImageIds())[0]);
+    expect(ids).not.toContain((await historyPage.visibleTableIds())[0]);
   });
 
   test('grid and list keep the loaded rows and cursor without reloading', async () => {
@@ -127,17 +127,17 @@ test.describe('History view mode pagination', () => {
     const requests = captureListingRequests(page, '/api/media');
     await historyPage.loadMoreButton.click();
     await expect(historyPage.gridCards).toHaveCount(uploads - 1);
-    const ids = (await historyPage.visibleImageIds()).sort();
+    const ids = (await historyPage.visibleIds()).sort();
     const loaded = [...requests];
 
     await historyPage.switchViewMode('List');
     const rows = page.locator('main ul[role="list"] > li');
     await expect(rows).toHaveCount(ids.length);
-    expect((await historyPage.visibleImageIds()).sort()).toEqual(ids);
+    expect((await historyPage.visibleIds()).sort()).toEqual(ids);
     await historyPage.switchViewMode('Grid');
     await expect(rows).toHaveCount(0);
     await expect(historyPage.gridCards).toHaveCount(ids.length);
-    expect((await historyPage.visibleImageIds()).sort()).toEqual(ids);
+    expect((await historyPage.visibleIds()).sort()).toEqual(ids);
     expect(requests).toEqual(loaded);
 
     await historyPage.loadMoreButton.click();

@@ -1,16 +1,16 @@
 <script lang="ts">
   import {
-    ExploreGridView,
-    ExploreListView,
-    PostViewer,
-  } from '@slink/feature/Image';
-  import {
     EmptyState,
     ExploreSkeleton,
     GhostPreview,
     Title,
     ViewModeToggle,
   } from '@slink/feature/Layout';
+  import {
+    ExploreGridView,
+    ExploreListView,
+    MediaViewer,
+  } from '@slink/feature/Media';
   import { SearchBar } from '@slink/feature/Search';
   import * as Feed from '@slink/feeds/core';
   import { Button } from '@slink/ui/components/button';
@@ -84,7 +84,7 @@
                 <EmptyState
                   kind="first-use"
                   title="Nothing shared yet"
-                  description="Public images from everyone on this instance show up here. Yours could be first."
+                  description="Public media from everyone on this instance shows up here. Yours could be first."
                 >
                   {#snippet preview()}
                     <GhostPreview mode={data.settings.explore.viewMode} />
@@ -97,7 +97,7 @@
                       href="/upload"
                     >
                       <Icon icon="ph:upload-simple" class="h-4 w-4" />
-                      Upload an image
+                      Upload an image or video
                     </Button>
                   {/snippet}
                   {#snippet hint()}
@@ -108,7 +108,7 @@
                 <EmptyState
                   kind="no-results"
                   icon="ph:magnifying-glass"
-                  title="No images found"
+                  title="No media found"
                   description={`Nothing matches "${filter.current.searchTerm}". Try a different search term.`}
                 >
                   {#snippet action()}
@@ -130,5 +130,5 @@
     </div>
   </main>
 
-  <PostViewer />
+  <MediaViewer />
 </Feed.Viewer>

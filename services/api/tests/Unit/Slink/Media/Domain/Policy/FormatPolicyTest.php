@@ -11,11 +11,11 @@ use Slink\Media\Domain\Exception\UnsupportedMediaTypeException;
 use Slink\Media\Domain\Format\ImageFormat;
 use Slink\Media\Domain\Format\KnownFormats;
 use Slink\Media\Domain\Policy\FormatPolicy;
+use Slink\Media\Domain\Format\VideoFormat;
 use Slink\Media\Domain\Service\MediaAnalyzerInterface;
 use Slink\Media\Domain\ValueObject\Upload;
 use Symfony\Component\DependencyInjection\ServiceLocator;
 use Tests\Support\MemoryProvider;
-use Tests\Support\VideoFormat;
 
 final class FormatPolicyTest extends TestCase {
   #[Test]

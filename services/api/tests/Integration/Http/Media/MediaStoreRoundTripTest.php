@@ -12,6 +12,7 @@ use Slink\Media\Domain\Enum\License;
 use Slink\Media\Domain\Event\MediaMetadataWasUpdated;
 use Slink\Media\Domain\Event\MediaWasCreated;
 use Slink\Media\Domain\Repository\MediaStoreRepositoryInterface;
+use Slink\Media\Domain\ValueObject\Dimensions;
 use Slink\Media\Domain\ValueObject\Image;
 use Slink\Media\Domain\Media;
 use Slink\Shared\Domain\Exception\NotFoundException;
@@ -128,7 +129,7 @@ final class MediaStoreRoundTripTest extends ViewBackedStoreRoundTripTestCase {
     self::assertTrue($this->isListed($id->toString()));
     self::assertSame(0, $image->resource()->views());
     self::assertSame('image/png', $image->getMetadata()->getMimeType());
-    self::assertEquals(new Image(2, 2), $image->getMetadata()->getKind());
+    self::assertEquals(new Image(new Dimensions(2, 2)), $image->getMetadata()->getKind());
     self::assertSame([$this->attachedTagId], $image->getTagIds());
     self::assertSame(License::CC_BY, $image->getLicense());
   }
@@ -403,7 +404,7 @@ final class MediaStoreRoundTripTest extends ViewBackedStoreRoundTripTestCase {
     $this->entityManager()->clear();
 
     $this->expectException(\LogicException::class);
-    $this->expectExceptionMessage('The media kind {"type":"image","width":2} has no valid height.');
+    $this->expectExceptionMessage('The media kind {"type":"image","width":2} is damaged');
 
     $this->mediaStore()->getByIds([$first, $second]);
   }

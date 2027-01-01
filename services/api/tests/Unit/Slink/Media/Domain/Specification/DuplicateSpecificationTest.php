@@ -10,6 +10,7 @@ use PHPUnit\Framework\TestCase;
 use Slink\Media\Domain\Exception\DuplicateMediaException;
 use Slink\Media\Domain\Repository\MediaRepositoryInterface;
 use Slink\Media\Domain\Specification\DuplicateSpecification;
+use Slink\Media\Domain\ValueObject\Dimensions;
 use Slink\Media\Domain\ValueObject\Image;
 use Slink\Media\Domain\ValueObject\MediaAttributes;
 use Slink\Media\Domain\ValueObject\MediaMetadata;
@@ -138,6 +139,6 @@ final class DuplicateSpecificationTest extends TestCase {
   }
 
   private function metadata(?string $sha1Hash): MediaMetadata {
-    return new MediaMetadata(1024, 'image/jpeg', new Image(800, 600), $sha1Hash);
+    return new MediaMetadata(1024, 'image/jpeg', new Image(new Dimensions(800, 600)), $sha1Hash);
   }
 }

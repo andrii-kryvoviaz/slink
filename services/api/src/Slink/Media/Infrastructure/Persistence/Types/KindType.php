@@ -6,8 +6,11 @@ namespace Slink\Media\Infrastructure\Persistence\Types;
 
 use Doctrine\DBAL\Platforms\AbstractPlatform;
 use Doctrine\DBAL\Types\JsonType;
+use Slink\Media\Domain\Enum\Poster;
+use Slink\Media\Domain\ValueObject\Dimensions;
 use Slink\Media\Domain\ValueObject\Image;
 use Slink\Media\Domain\ValueObject\Kind;
+use Slink\Media\Domain\ValueObject\Video;
 use Slink\Resource\Domain\Enum\ResourceType;
 
 final class KindType extends JsonType {
@@ -22,24 +25,31 @@ final class KindType extends JsonType {
 
   #[\Override]
   public function convertToPHPValue(mixed $value, AbstractPlatform $platform): Kind {
-    $facts = (array) parent::convertToPHPValue($value, $platform);
+    $stored = (array) parent::convertToPHPValue($value, $platform);
+    $facts = \array_diff_key($stored, ['type' => null]);
 
-    return match ($facts['type'] ?? null) {
-      ResourceType::Image->value => new Image($this->number($facts, 'width'), $this->number($facts, 'height')),
-      default => throw new \LogicException(\sprintf('The media kind %s has no known type.', \json_encode($facts))),
+    $create = match (ResourceType::tryFrom((string) ($stored['type'] ?? ''))) {
+      ResourceType::Image => $this->image(...),
+      ResourceType::Video => $this->video(...),
+      ResourceType::Collection, null => throw new \LogicException(\sprintf('The media kind %s has no known type.', \json_encode($stored))),
     };
+
+    try {
+      return $create(...$facts);
+    } catch (\Error|\InvalidArgumentException $error) {
+      throw new \LogicException(\sprintf('The media kind %s is damaged: %s', \json_encode($stored), $error->getMessage()), previous: $error);
+    }
   }
 
-  /**
-   * @param array<mixed> $facts
-   */
-  private function number(array $facts, string $name): int {
-    $number = $facts[$name] ?? null;
-
-    if (!\is_int($number)) {
-      throw new \LogicException(\sprintf('The media kind %s has no valid %s.', \json_encode($facts), $name));
+  private function image(int $width, int $height): Image {
+    if ($width <= 0 || $height <= 0) {
+      return new Image(null);
     }
 
-    return $number;
+    return new Image(new Dimensions($width, $height));
+  }
+
+  private function video(int $width, int $height, float $duration, string $poster): Video {
+    return new Video(new Dimensions($width, $height), $duration, Poster::from($poster));
   }
 }

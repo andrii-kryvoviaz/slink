@@ -2,7 +2,7 @@ import type { ShareListItemResponse } from '@slink/api/Response/Share/ShareListI
 
 import { type RouteOptions, buildQueryString } from '@slink/utils/url/routing';
 
-import { imageRoutes } from '../routes/image';
+import { mediaRoutes } from '../routes/media';
 
 export type PreviewParams = {
   width?: number;
@@ -18,7 +18,11 @@ export class PreviewUrl {
     params: PreviewParams,
     options?: RouteOptions,
   ): string {
-    return this._resize(imageRoutes.view(fileName, options), params);
+    return this._resize(mediaRoutes.view(fileName, options), params);
+  }
+
+  static poster(url: string, params: PreviewParams): string {
+    return this._resize(url, { ...params, format: 'webp' });
   }
 
   static shareable(
@@ -27,7 +31,7 @@ export class PreviewUrl {
   ): string | null {
     const { previewUrl } = share.shareable;
 
-    if (share.type !== 'image' || !previewUrl) {
+    if (share.type === 'collection' || !previewUrl) {
       return previewUrl;
     }
 

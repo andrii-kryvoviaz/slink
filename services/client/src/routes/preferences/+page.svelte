@@ -1,11 +1,11 @@
 <script lang="ts">
-  import { getLicenseLabels } from '@slink/feature/Image';
   import {
     Loader,
     Title as PageTitle,
     ThemePicker,
     ThemePreview,
   } from '@slink/feature/Layout';
+  import { getLicenseLabels } from '@slink/feature/Media';
   import { SettingItem, SettingsSection } from '@slink/feature/Settings';
   import { Notice, Subtitle, Title } from '@slink/feature/Text';
   import { Select } from '@slink/ui/components';
@@ -185,7 +185,7 @@
 
       <SettingsSection>
         {#snippet title()}
-          Image Uploads
+          Media Uploads
         {/snippet}
         {#if !data.uploadPolicy.allowOnlyPublicMedia}
           <SettingItem>
@@ -236,7 +236,7 @@
       {#if features.licensing}
         <SettingsSection>
           {#snippet title()}
-            Image Licensing
+            Media Licensing
           {/snippet}
           <SettingItem>
             {#snippet label()}
@@ -289,10 +289,10 @@
 
           <SettingItem>
             {#snippet label()}
-              Sync to existing images
+              Sync to existing media
             {/snippet}
             {#snippet hint()}
-              Apply this license to all your existing images
+              Apply this license to all your existing images and videos
             {/snippet}
             <Switch
               name="license.syncToMedia"

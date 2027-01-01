@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\Integration\Storage;
 
-use Slink\Shared\Infrastructure\FileSystem\Storage\AbstractStorage;
 use Slink\Shared\Infrastructure\FileSystem\Storage\LocalStorage;
 use Symfony\Component\Filesystem\Filesystem;
 
@@ -34,13 +33,18 @@ final class LocalStorageContractTest extends StorageContractTestCase {
   }
 
   #[\Override]
-  protected static function createStorage(): AbstractStorage {
+  protected static function createStorage(): LocalStorage {
     return new LocalStorage(self::createConfigurationProvider(['storage.adapter.local.dir' => self::$root]));
   }
 
   #[\Override]
-  protected static function imageRoot(): string {
-    return self::$root . '/slink/images';
+  protected static function openRangeLength(): int {
+    return self::BEYOND_LIMIT;
+  }
+
+  #[\Override]
+  protected static function mediaRoot(): string {
+    return self::$root . '/slink/media';
   }
 
   #[\Override]

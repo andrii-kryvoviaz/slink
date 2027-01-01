@@ -1,6 +1,6 @@
+export { default as TagChips } from './Chips/Chips.svelte';
 export { default as CreateTagDialog } from './CreateTagDialog/CreateTagDialog.svelte';
 export { default as CreateTagForm } from './CreateTagForm/CreateTagForm.svelte';
-export { default as ImageTagList } from './ImageTagList/ImageTagList.svelte';
 export { default as TagBadge } from './TagBadge/TagBadge.svelte';
 export * from './TagBadge/TagBadge.theme';
 export { default as TagActionsCell } from './TagDataTable/TagActionsCell.svelte';

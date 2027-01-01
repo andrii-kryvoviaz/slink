@@ -16,6 +16,7 @@ final readonly class GetCollectionContentQuery implements QueryInterface {
   public function __construct(
     public string $collectionId,
     public string $itemId,
+    public ?string $extension = null,
   ) {
   }
 

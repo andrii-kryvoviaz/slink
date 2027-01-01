@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Support;
 
 use Slink\Collection\Domain\ValueObject\ItemAccessContext;
+use Slink\Image\Domain\ValueObject\Transformation;
 use Slink\Resource\Domain\Enum\ResourceAccess;
 use Slink\Resource\Domain\Enum\ResourceType;
 use Slink\Resource\Domain\Resource;
@@ -29,11 +30,8 @@ trait AccessSeams {
     return new ShareAccessContext(
       $resource,
       new Variant(
-        width: \filter_var($query['width'] ?? null, FILTER_VALIDATE_INT, FILTER_NULL_ON_FAILURE),
-        height: \filter_var($query['height'] ?? null, FILTER_VALIDATE_INT, FILTER_NULL_ON_FAILURE),
-        crop: \filter_var($query['crop'] ?? null, FILTER_VALIDATE_BOOL),
-        filter: \is_string($query['filter'] ?? null) ? $query['filter'] : null,
-        extension: \pathinfo((string) \parse_url($targetPath, PHP_URL_PATH), PATHINFO_EXTENSION),
+        \pathinfo((string) \parse_url($targetPath, PHP_URL_PATH), PATHINFO_EXTENSION),
+        Transformation::fromQuery($query)->parameters(),
       ),
       \is_string($query['s'] ?? null) ? $query['s'] : null,
     );

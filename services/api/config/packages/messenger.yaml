@@ -69,6 +69,17 @@ framework:
                      table_name: message_queue
                      queue_name: files_failed
                      auto_setup: false
+             posters:
+                 dsn: 'doctrine://read_model'
+                 options:
+                     table_name: message_queue
+                     queue_name: posters
+                     auto_setup: false
+                     redeliver_timeout: 300
+                 retry_strategy:
+                     max_retries: 2
+                     delay: 60000
+                     multiplier: 10
 
         routing:
             Slink\Feed\Infrastructure\Message\ResourceFeedChanged: feed

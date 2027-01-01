@@ -11,6 +11,8 @@ use PHPUnit\Framework\TestCase;
 use Slink\Image\Application\Service\ImageContentTransformer;
 use Slink\Media\Application\Service\MediaContentLoader;
 use Slink\Resource\Domain\Enum\ResourceType;
+use Slink\Media\Domain\Format\ImageFormat;
+use Slink\Media\Domain\Format\VideoFormat;
 use Slink\Media\Domain\Service\MediaContentTransformerInterface;
 use Slink\Image\Domain\Service\ImageRetrievalInterface;
 use Slink\Image\Domain\Service\ImageSanitizerInterface;
@@ -42,7 +44,7 @@ final class MediaContentLoaderTest extends TestCase {
 
     $this->images = $this->createStub(StoreInterface::class);
     $this->storage = $this->createStub(StorageInterface::class);
-    $this->storage->method('files')->willReturn($this->images);
+    $this->storage->method('media')->willReturn($this->images);
   }
 
   private function imageView(string $fileName, string $mimeType, ResourceType $type = ResourceType::Image): MediaView&Stub {
@@ -103,7 +105,7 @@ final class MediaContentLoaderTest extends TestCase {
     $this->imageRetrieval->method('getImage')->willReturn('transformed');
     $policy = CachePolicy::privateImmutable();
 
-    foreach ([new Variant(), new Variant(width: 200)] as $variant) {
+    foreach ([new Variant(), new Variant(parameters: ['width' => 200])] as $variant) {
       $item = $this->createLoader()->load($this->imageView('img.png', 'image/png'), $variant, $policy);
 
       $this->assertSame($policy, $item->cachePolicy);
@@ -118,7 +120,7 @@ final class MediaContentLoaderTest extends TestCase {
 
     $this->createLoader()->load(
       $this->imageView('missing.jpg', 'image/jpeg'),
-      new Variant(width: 200),
+      new Variant(parameters: ['width' => 200]),
       CachePolicy::revocable(),
     );
   }
@@ -130,12 +132,30 @@ final class MediaContentLoaderTest extends TestCase {
 
     $item = $this->createLoader()->load(
       $this->imageView('clip.mp4', 'video/mp4', ResourceType::Video),
-      new Variant(width: 200, extension: 'webp'),
+      new Variant('webp', ['width' => 200]),
       CachePolicy::revocable(),
     );
 
     $this->assertSame('clip-bytes', self::bodyOf($item));
     $this->assertSame('video/mp4', $item->type);
+  }
+
+  #[Test]
+  public function aTypeWithoutATransformerKnowsNoParameters(): void {
+    $loader = $this->createLoader();
+    $query = ['width' => 'abc'];
+
+    $this->assertEquals(new Variant('mp4'), $loader->read($this->imageView('clip.mp4', 'video/mp4', ResourceType::Video), 'mp4', $query));
+    $this->assertEquals(new Variant('mp4'), $loader->variant(VideoFormat::MP4, 'mp4', $query));
+  }
+
+  #[Test]
+  public function aTypeReadsItsOwnParameters(): void {
+    $loader = $this->createLoader();
+    $query = ['width' => '30', 'bitrate' => '128', 's' => 'sig'];
+
+    $this->assertEquals(new Variant('mp3', ['width' => 30]), $loader->read($this->imageView('img.png', 'image/png'), 'mp3', $query));
+    $this->assertEquals(new Variant('webp', ['width' => 30]), $loader->variant(ImageFormat::PNG, 'webp', $query));
   }
 
   #[Test]
@@ -151,7 +171,7 @@ final class MediaContentLoaderTest extends TestCase {
 
     $item = $loader->load(
       $this->imageView('clip.mp4', 'video/mp4', ResourceType::Video),
-      new Variant(width: 1920),
+      new Variant(parameters: ['width' => 1920]),
       CachePolicy::revocable(),
     );
 
@@ -174,7 +194,7 @@ final class MediaContentLoaderTest extends TestCase {
 
     $loader->load(
       $this->imageView('img.jpg', 'image/jpeg'),
-      new Variant(width: 200, height: 100),
+      new Variant(parameters: ['width' => 200, 'height' => 100]),
       CachePolicy::revocable(),
     );
 
@@ -189,7 +209,7 @@ final class MediaContentLoaderTest extends TestCase {
 
     $item = $this->createLoader()->load(
       $this->imageView('img.png', 'image/png'),
-      new Variant(extension: 'webp'),
+      new Variant('webp'),
       CachePolicy::revocable(),
     );
 
@@ -203,7 +223,7 @@ final class MediaContentLoaderTest extends TestCase {
 
     $item = $this->createLoader()->load(
       $this->imageView('img.gif', 'image/gif'),
-      new Variant(extension: 'gif'),
+      new Variant('gif'),
       CachePolicy::revocable(),
     );
 
@@ -216,7 +236,7 @@ final class MediaContentLoaderTest extends TestCase {
 
     $item = $this->createLoader()->load(
       $this->imageView('img.jpeg', 'image/jpeg'),
-      new Variant(extension: 'jpg'),
+      new Variant('jpg'),
       CachePolicy::revocable(),
     );
 
@@ -272,7 +292,7 @@ final class MediaContentLoaderTest extends TestCase {
 
     $loader->load(
       $this->imageView('img.svg', 'image/svg+xml'),
-      new Variant(width: 200, height: 100),
+      new Variant(parameters: ['width' => 200, 'height' => 100]),
       CachePolicy::revocable(),
     );
 
@@ -287,7 +307,7 @@ final class MediaContentLoaderTest extends TestCase {
 
     $item = $this->createLoader()->load(
       $this->imageView('img.jxl', 'image/jxl'),
-      new Variant(extension: 'webp'),
+      new Variant('webp'),
       CachePolicy::revocable(),
     );
 
@@ -306,7 +326,7 @@ final class MediaContentLoaderTest extends TestCase {
 
     $item = $this->createLoader()->load(
       $this->imageView('img.' . $extension, $mimeType),
-      new Variant(extension: 'jpg'),
+      new Variant('jpg'),
       CachePolicy::revocable(),
     );
 

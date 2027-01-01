@@ -17,8 +17,8 @@ final class CoverApplier implements VipsOperationApplier {
   public function apply(VipsContext $context, ImageOperation $operation): void {
     \assert($operation instanceof Cover);
 
-    $context->resize($operation->width, [
-      'height' => $operation->height,
+    $context->resize($operation->dimensions->getWidth(), [
+      'height' => $operation->dimensions->getHeight(),
       'crop' => 'centre',
       'size' => $operation->upscale ? 'both' : 'down',
     ]);

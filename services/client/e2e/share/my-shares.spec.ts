@@ -18,7 +18,7 @@ test.describe('My shares management', () => {
       const links = new Map<string, string>();
       for (let i = 0; i < limits.total; i++) {
         const id = await api.content.uploadImage({ isPublic: false });
-        const { shareId } = await api.shares.publishImageShare(id);
+        const { shareId } = await api.shares.publishMediaShare(id);
         links.set(`/info/${id}`, shareId);
       }
 
@@ -79,7 +79,7 @@ test.describe('My shares management', () => {
     const links = new Map<string, string>();
     for (let i = 0; i < limits.total; i++) {
       const id = await api.content.uploadImage({ isPublic: false });
-      const { shareId } = await api.shares.publishImageShare(id);
+      const { shareId } = await api.shares.publishMediaShare(id);
       links.set(`/info/${id}`, shareId);
     }
 
@@ -139,7 +139,7 @@ test.describe('My shares management', () => {
     const pageSize = limits.size;
     for (let i = 0; i < pageSize + 2; i++) {
       const id = await api.content.uploadImage({ isPublic: false });
-      await api.shares.publishImageShare(id);
+      await api.shares.publishMediaShare(id);
     }
 
     const page = await signIn(owner);

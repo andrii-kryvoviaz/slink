@@ -26,7 +26,7 @@
         URL Shortening
       {/snippet}
       {#snippet hint()}
-        Generate short URLs when copying image links
+        Generate short URLs when copying links
       {/snippet}
       <Switch
         name="shareEnableUrlShortening"

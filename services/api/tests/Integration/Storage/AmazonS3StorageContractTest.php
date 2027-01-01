@@ -11,7 +11,6 @@ use Slink\Settings\Domain\ValueObject\Storage\AmazonS3StorageSettings;
 use Slink\Shared\Domain\FileSystem\Storage\Key;
 use Slink\Shared\Infrastructure\Encryption\EncryptionRegistry;
 use Slink\Shared\Infrastructure\Encryption\EncryptionService;
-use Slink\Shared\Infrastructure\FileSystem\Storage\AbstractStorage;
 use Slink\Shared\Infrastructure\FileSystem\Storage\AmazonS3Storage;
 
 #[Group('storage-integration')]
@@ -29,14 +28,14 @@ final class AmazonS3StorageContractTest extends StorageContractTestCase {
   }
 
   #[\Override]
-  protected static function createStorage(): AbstractStorage {
+  protected static function createStorage(): AmazonS3Storage {
     EncryptionRegistry::setService(new EncryptionService('storage-integration-test-secret'));
 
     return new AmazonS3Storage(self::createConfigurationProvider(self::configuration()));
   }
 
   #[\Override]
-  protected static function imageRoot(): string {
+  protected static function mediaRoot(): string {
     return '';
   }
 
@@ -83,7 +82,7 @@ final class AmazonS3StorageContractTest extends StorageContractTestCase {
     $this->cache()->purge($key);
 
     self::assertTrue(
-      $this->files()->has($key),
+      $this->media()->has($key),
       $this->describe('purge must leave the original ' . $key->toString() . ' in place'),
     );
     self::assertSame(

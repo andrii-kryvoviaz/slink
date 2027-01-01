@@ -8,6 +8,7 @@ use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Slink\Media\Domain\Exception\DuplicateMediaException;
+use Slink\Media\Domain\ValueObject\Dimensions;
 use Slink\Media\Domain\ValueObject\Image;
 use Slink\Media\Domain\ValueObject\MediaAttributes;
 use Slink\Media\Domain\ValueObject\MediaMetadata;
@@ -28,7 +29,7 @@ final class DuplicateMediaExceptionTest extends TestCase {
     $message = $exception->getMessage();
     
     $this->assertStringContainsString('test-uuid-123', $message);
-    $this->assertStringContainsString('Image already exists', $message);
+    $this->assertStringContainsString('Media already exists', $message);
     
     $uploadedAt = $exception->getUploadedAt();
     $this->assertNotEmpty($uploadedAt);
@@ -42,7 +43,7 @@ final class DuplicateMediaExceptionTest extends TestCase {
 
     $exception = new DuplicateMediaException($imageView);
 
-    $this->assertEquals('duplicate_image', $exception->getProperty());
+    $this->assertEquals('duplicate_media', $exception->getProperty());
   }
 
   #[Test]
@@ -52,16 +53,16 @@ final class DuplicateMediaExceptionTest extends TestCase {
     
     $customData = $exception->toPayload();
     
-    $this->assertArrayHasKey('imageId', $customData);
+    $this->assertArrayHasKey('id', $customData);
     $this->assertArrayHasKey('uploadedAt', $customData);
-    $this->assertArrayHasKey('existingImageUrl', $customData);
-    $this->assertEquals($imageView->getUuid(), $customData['imageId']);
-    $this->assertStringContainsString('/info/', $customData['existingImageUrl']);
+    $this->assertArrayHasKey('url', $customData);
+    $this->assertEquals($imageView->getUuid(), $customData['id']);
+    $this->assertStringContainsString('/info/', $customData['url']);
   }
 
   private function createImageView(?UserView $user, string $fileName, ?string $sha1Hash = 'default_hash'): MediaView {
     $attributes = MediaAttributes::create($fileName, 'Test description');
-    $metadata = new MediaMetadata(1024, 'image/jpeg', new Image(800, 600), $sha1Hash);
+    $metadata = new MediaMetadata(1024, 'image/jpeg', new Image(new Dimensions(800, 600)), $sha1Hash);
 
     $view = $this->createStub(MediaView::class);
     $view->method('getUuid')->willReturn('test-uuid-123');

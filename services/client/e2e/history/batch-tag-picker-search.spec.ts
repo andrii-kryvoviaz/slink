@@ -97,9 +97,9 @@ test.describe('History batch tag picker search', { tag: '@sc-997' }, () => {
   const selectOwnImage = async ({ historyPage, imageId }: Scene) => {
     await historyPage.goto();
     await expect
-      .poll(async () => (await historyPage.visibleImageIds())[0])
+      .poll(async () => (await historyPage.visibleIds())[0])
       .toBe(imageId);
-    await historyPage.selectImages(1);
+    await historyPage.selectItems(1);
     await expect(historyPage.actionBar).toBeVisible();
   };
 
@@ -155,7 +155,7 @@ test.describe('History batch tag picker search', { tag: '@sc-997' }, () => {
     await historyPage.applyTagPicker();
     expect((await reassign).ok()).toBe(true);
 
-    expect(await api.content.getImageTagIds(imageId)).toContain(targetTagId);
+    expect(await api.content.getMediaTagIds(imageId)).toContain(targetTagId);
   });
 
   test('shows a late tag already on the image as checked', async ({
@@ -163,8 +163,8 @@ test.describe('History batch tag picker search', { tag: '@sc-997' }, () => {
   }) => {
     const scene = await openScene(signIn, manyTags);
     const { api, page, historyPage, imageId, targetTagId } = scene;
-    await api.content.tagImage(imageId, targetTagId);
-    expect(await api.content.getImageTagIds(imageId)).toContain(targetTagId);
+    await api.content.tagMedia(imageId, targetTagId);
+    expect(await api.content.getMediaTagIds(imageId)).toContain(targetTagId);
     await selectOwnImage(scene);
 
     await historyPage.searchTagPicker(TARGET_TAG);
@@ -178,7 +178,7 @@ test.describe('History batch tag picker search', { tag: '@sc-997' }, () => {
     await historyPage.applyTagPicker();
     expect((await reassign).ok()).toBe(true);
 
-    expect(await api.content.getImageTagIds(imageId)).not.toContain(
+    expect(await api.content.getMediaTagIds(imageId)).not.toContain(
       targetTagId,
     );
   });

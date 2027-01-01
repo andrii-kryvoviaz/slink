@@ -20,6 +20,7 @@ use Slink\Image\Infrastructure\Service\Metadata\MetadataScrubberRegistry;
 use Slink\Image\Infrastructure\Service\Operation\VipsContext;
 use Slink\Image\Infrastructure\Service\Operation\VipsOperationApplierRegistry;
 use Slink\Media\Domain\Format\ImageFormat;
+use Slink\Media\Domain\ValueObject\Dimensions;
 use Slink\Shared\Domain\FileSystem\Checksum;
 use Symfony\Component\DependencyInjection\Attribute\AsAlias;
 use Throwable;
@@ -39,7 +40,7 @@ final class VipsImageProcessor implements ImageProcessorInterface, ImageFileProc
   public function process(
     ImageSource    $source,
     array          $operations,
-    ?ImageFormat $format = null,
+    ImageFormat $format,
     ?int           $quality = null,
     bool           $strip = false
   ): string {
@@ -48,23 +49,22 @@ final class VipsImageProcessor implements ImageProcessorInterface, ImageFileProc
 
       $probe = $vipsSource->load();
       $pages = $this->getImagePages($probe);
-      $resolvedFormat = $format ?? $this->formatAdapter->detectFormatFromLoader($probe->get('vips-loader'));
-      $animation = $this->formatAdapter->animation($resolvedFormat, $quality);
+      $animation = $this->formatAdapter->animation($format, $quality);
 
       if ($pages > 1 && $animation !== null) {
         $image = $vipsSource->load(['access' => 'sequential', 'n' => -1]);
 
-        return $this->processAnimated($image, $operations, $resolvedFormat, $pages, $animation);
+        return $this->processAnimated($image, $operations, $format, $pages, $animation);
       }
 
       $context = VipsContext::forSource($vipsSource);
       $this->applyOperations($context, $operations);
       $image = $context->result();
 
-      $options = $this->formatAdapter->buildFormatOptions($resolvedFormat, $quality)
+      $options = $this->formatAdapter->buildFormatOptions($format, $quality)
         + ($strip ? ['strip' => true] : []);
 
-      return $this->formatAdapter->writeToBuffer($image, $resolvedFormat, $options);
+      return $this->formatAdapter->writeToBuffer($image, $format, $options);
     } catch (Throwable $e) {
       throw new RuntimeException('Failed to process image: ' . $e->getMessage(), 0, $e);
     }
@@ -199,6 +199,22 @@ final class VipsImageProcessor implements ImageProcessorInterface, ImageFileProc
     } catch (Throwable $e) {
       throw new RuntimeException('Failed to get animated image info: ' . $e->getMessage(), 0, $e);
     }
+  }
+
+  public function dimensions(string $path): ?Dimensions {
+    [$width, $height] = @getimagesize($path) ?: [0, 0];
+
+    if ($width > 0 && $height > 0) {
+      return new Dimensions($width, $height);
+    }
+
+    try {
+      $image = VipsImage::newFromFile($path, ['access' => 'sequential']);
+    } catch (VipsException) {
+      return null;
+    }
+
+    return new Dimensions($image->width, $image->height);
   }
 
   /**

@@ -158,7 +158,7 @@ final class ImageTransformerTest extends TestCase {
                         && $operations[0]->height === 300
                         && $operations[0]->upscale === false;
                 }),
-                null,
+                ImageFormat::JPEG,
                 null,
                 false
             )
@@ -191,10 +191,10 @@ final class ImageTransformerTest extends TestCase {
                 $this->callback(static function (array $operations): bool {
                     return count($operations) === 1
                         && $operations[0] instanceof Cover
-                        && $operations[0]->width === 400
-                        && $operations[0]->height === 400;
+                        && $operations[0]->dimensions->getWidth() === 400
+                        && $operations[0]->dimensions->getHeight() === 400;
                 }),
-                null,
+                ImageFormat::JPEG,
                 null,
                 false
             )
@@ -227,7 +227,7 @@ final class ImageTransformerTest extends TestCase {
                         && $operations[0] instanceof Filter
                         && $operations[0]->getFilter() === ImageFilter::Sepia;
                 }),
-                null,
+                ImageFormat::JPEG,
                 null,
                 false
             )
@@ -265,7 +265,7 @@ final class ImageTransformerTest extends TestCase {
                         && $operations[1] instanceof Filter
                         && $operations[1]->getFilter() === ImageFilter::Sepia;
                 }),
-                null,
+                ImageFormat::JPEG,
                 null,
                 false
             )
@@ -332,7 +332,7 @@ final class ImageTransformerTest extends TestCase {
             ->with(
                 $this->anything(),
                 [],
-                null,
+                ImageFormat::JPEG,
                 60,
                 false
             )
@@ -366,7 +366,7 @@ final class ImageTransformerTest extends TestCase {
                         && $operations[0]->width === 400
                         && $operations[0]->height === null;
                 }),
-                null,
+                ImageFormat::JPEG,
                 null,
                 false
             )

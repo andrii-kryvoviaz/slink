@@ -20,8 +20,8 @@ test('batch download saves the selected images and keeps them selected', async (
     api.content.uploadImage(),
   ]);
   const details = await Promise.all([
-    api.content.getImageDetail(first),
-    api.content.getImageDetail(second),
+    api.content.getMediaDetail(first),
+    api.content.getMediaDetail(second),
   ]);
   const filenames = details.map((detail) => detail.fileName).sort();
 
@@ -78,12 +78,12 @@ test('a selection survives paging and batch visibility applies to all of it', as
   await historyPage.goto();
   await page.locator('#svelte-announcer').waitFor({ state: 'attached' });
   await expect(historyPage.tableRows).toHaveCount(PAGE_SIZE);
-  const first = (await historyPage.visibleTableImageIds()).slice(0, 2);
+  const first = (await historyPage.visibleTableIds()).slice(0, 2);
   await historyPage.selectTableRows(first);
 
   await historyPage.goToNextTablePage();
   expect(await historyPage.tableCurrentPageNumber()).toBe(2);
-  const [second] = await historyPage.visibleTableImageIds();
+  const [second] = await historyPage.visibleTableIds();
   await historyPage.tableRowFor(second).getByRole('checkbox').click();
   await expect(selected).toBeVisible();
 
@@ -96,15 +96,15 @@ test('a selection survives paging and batch visibility applies to all of it', as
   }
   await expect(selected).toBeVisible();
 
-  const shown = await historyPage.visibleTableImageIds();
+  const shown = await historyPage.visibleTableIds();
   const updated = answer(page, 'visibility');
   await historyPage.setVisibility('public');
   expect((await updated).ok()).toBe(true);
 
   for (const id of [...first, second]) {
     await expect
-      .poll(() => api.content.getImageVisibility(id), { timeout: 15000 })
+      .poll(() => api.content.getMediaVisibility(id), { timeout: 15000 })
       .toBe(true);
   }
-  expect(await historyPage.visibleTableImageIds()).toEqual(shown);
+  expect(await historyPage.visibleTableIds()).toEqual(shown);
 });

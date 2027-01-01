@@ -6,7 +6,7 @@ import type { ApiClient } from '../helpers/api';
 import { provisionUser } from '../helpers/provisioning';
 import { fillerTagName, seedTags } from '../helpers/tags';
 import { HistoryPage } from '../pages/HistoryPage';
-import { ImageInfoPage } from '../pages/ImageInfoPage';
+import { MediaInfoPage } from '../pages/MediaInfoPage';
 
 const TARGET_TAG = 'tv';
 const FEW_FILLERS = 3;
@@ -62,22 +62,22 @@ test.describe('Single-image tag picker search', { tag: '@sc-998' }, () => {
       signIn,
       manyTags,
     );
-    const imageInfoPage = new ImageInfoPage(page);
-    await imageInfoPage.goto(imageId);
+    const mediaInfoPage = new MediaInfoPage(page);
+    await mediaInfoPage.goto(imageId);
 
-    await imageInfoPage.searchTags(TARGET_TAG);
+    await mediaInfoPage.searchTags(TARGET_TAG);
 
-    const row = imageInfoPage.tagPickerItem(TARGET_TAG);
+    const row = mediaInfoPage.tagPickerItem(TARGET_TAG);
     await expect(row).toBeVisible();
     await expect(row).toHaveAttribute('aria-pressed', 'false');
     await expect(
-      imageInfoPage.tagPicker.getByText('No matches found'),
+      mediaInfoPage.tagPicker.getByText('No matches found'),
     ).toHaveCount(0);
 
     await row.click();
 
     await expect
-      .poll(() => api.content.getImageTagIds(imageId), { timeout: 15000 })
+      .poll(() => api.content.getMediaTagIds(imageId), { timeout: 15000 })
       .toContain(targetTagId);
   });
 
@@ -85,13 +85,13 @@ test.describe('Single-image tag picker search', { tag: '@sc-998' }, () => {
     signIn,
   }) => {
     const { page, imageId } = await openScene(signIn, fewTags);
-    const imageInfoPage = new ImageInfoPage(page);
-    await imageInfoPage.goto(imageId);
+    const mediaInfoPage = new MediaInfoPage(page);
+    await mediaInfoPage.goto(imageId);
 
-    await imageInfoPage.openTagPicker();
+    await mediaInfoPage.openTagPicker();
 
-    await expect(imageInfoPage.tagPickerItem(TARGET_TAG)).toBeVisible();
-    await expect(imageInfoPage.tagSearchInput).toBeVisible();
+    await expect(mediaInfoPage.tagPickerItem(TARGET_TAG)).toBeVisible();
+    await expect(mediaInfoPage.tagSearchInput).toBeVisible();
   });
 
   test('accepts a second tag selection while the first assignment is pending', async ({
@@ -102,21 +102,21 @@ test.describe('Single-image tag picker search', { tag: '@sc-998' }, () => {
       signIn,
       fewTags,
     );
-    const imageInfoPage = new ImageInfoPage(page);
+    const mediaInfoPage = new MediaInfoPage(page);
     const assignment = await hold(
       `**/api/media/${imageId}/tags/${targetTagId}`,
       'POST',
       { page },
     );
 
-    await imageInfoPage.goto(imageId);
-    await imageInfoPage.openTagPicker();
-    await imageInfoPage.tagPickerItem(TARGET_TAG).click();
+    await mediaInfoPage.goto(imageId);
+    await mediaInfoPage.openTagPicker();
+    await mediaInfoPage.tagPickerItem(TARGET_TAG).click();
     await assignment.started;
-    await imageInfoPage.tagPickerItem(fillerTagName(1)).click();
+    await mediaInfoPage.tagPickerItem(fillerTagName(1)).click();
     assignment.release();
     await expect
-      .poll(() => api.content.getImageTagIds(imageId))
+      .poll(() => api.content.getMediaTagIds(imageId))
       .toHaveLength(2);
   });
 
@@ -128,26 +128,26 @@ test.describe('Single-image tag picker search', { tag: '@sc-998' }, () => {
       signIn,
       fewTags,
     );
-    const imageInfoPage = new ImageInfoPage(page);
+    const mediaInfoPage = new MediaInfoPage(page);
     const assignment = await hold(
       `**/api/media/${imageId}/tags/${targetTagId}`,
       'POST',
       { page },
     );
 
-    await imageInfoPage.goto(imageId);
+    await mediaInfoPage.goto(imageId);
     const origin = await page.evaluate(() => performance.timeOrigin);
-    await imageInfoPage.openTagPicker();
-    await imageInfoPage.tagPickerItem(TARGET_TAG).click();
+    await mediaInfoPage.openTagPicker();
+    await mediaInfoPage.tagPickerItem(TARGET_TAG).click();
     await assignment.started;
-    await imageInfoPage.tagPickerItem(fillerTagName(1)).click();
+    await mediaInfoPage.tagPickerItem(fillerTagName(1)).click();
     await page.keyboard.press('Escape');
     await page.getByRole('link', { name: 'History', exact: true }).click();
     await expect(page).toHaveURL(/\/history$/);
     expect(await page.evaluate(() => performance.timeOrigin)).toBe(origin);
     assignment.release();
     await expect
-      .poll(() => api.content.getImageTagIds(imageId), { timeout: 15000 })
+      .poll(() => api.content.getMediaTagIds(imageId), { timeout: 15000 })
       .toHaveLength(2);
   });
 
@@ -183,7 +183,7 @@ test.describe('Single-image tag picker search', { tag: '@sc-998' }, () => {
           signIn,
           manyTags,
         );
-        await api.content.tagImage(imageId, targetTagId);
+        await api.content.tagMedia(imageId, targetTagId);
         const historyPage = new HistoryPage(page);
         await historyPage.useTableView();
         await historyPage.goto();
@@ -195,7 +195,7 @@ test.describe('Single-image tag picker search', { tag: '@sc-998' }, () => {
         await historyPage.rowTagPickerItem('a01').click();
 
         await expect
-          .poll(() => api.content.getImageTagIds(imageId), { timeout: 15000 })
+          .poll(() => api.content.getMediaTagIds(imageId), { timeout: 15000 })
           .toHaveLength(2);
         await expect(historyPage.tableRowTagLink(imageId, 'a01')).toBeVisible();
         await expect(
@@ -210,23 +210,23 @@ test.describe('Single-image tag picker search', { tag: '@sc-998' }, () => {
           signIn,
           manyTags,
         );
-        await api.content.tagImage(imageId, targetTagId);
-        const imageInfoPage = new ImageInfoPage(page);
-        await imageInfoPage.goto(imageId);
-        await expect(imageInfoPage.tagLink(TARGET_TAG)).toBeVisible();
+        await api.content.tagMedia(imageId, targetTagId);
+        const mediaInfoPage = new MediaInfoPage(page);
+        await mediaInfoPage.goto(imageId);
+        await expect(mediaInfoPage.tagLink(TARGET_TAG)).toBeVisible();
 
-        await imageInfoPage.searchTags('a01');
-        await imageInfoPage.tagPickerItem('a01').click();
+        await mediaInfoPage.searchTags('a01');
+        await mediaInfoPage.tagPickerItem('a01').click();
 
         await expect
-          .poll(() => api.content.getImageTagIds(imageId), { timeout: 15000 })
+          .poll(() => api.content.getMediaTagIds(imageId), { timeout: 15000 })
           .toHaveLength(2);
-        await expect(imageInfoPage.tagLink('a01')).toBeVisible();
-        await expect(imageInfoPage.tagLink(TARGET_TAG)).toBeVisible();
+        await expect(mediaInfoPage.tagLink('a01')).toBeVisible();
+        await expect(mediaInfoPage.tagLink(TARGET_TAG)).toBeVisible();
 
         await page.reload();
-        await expect(imageInfoPage.tagLink('a01')).toBeVisible();
-        await expect(imageInfoPage.tagLink(TARGET_TAG)).toBeVisible();
+        await expect(mediaInfoPage.tagLink('a01')).toBeVisible();
+        await expect(mediaInfoPage.tagLink(TARGET_TAG)).toBeVisible();
       });
 
       test('keeps a never-fetched tag in the history row after removing a default-list tag', async ({
@@ -236,8 +236,8 @@ test.describe('Single-image tag picker search', { tag: '@sc-998' }, () => {
           signIn,
           manyTags,
         );
-        await api.content.tagImage(imageId, removableTagId);
-        await api.content.tagImage(imageId, targetTagId);
+        await api.content.tagMedia(imageId, removableTagId);
+        await api.content.tagMedia(imageId, targetTagId);
         const historyPage = new HistoryPage(page);
         await historyPage.useTableView();
         await historyPage.goto();
@@ -252,7 +252,7 @@ test.describe('Single-image tag picker search', { tag: '@sc-998' }, () => {
         await historyPage.rowTagPickerItem(REMOVABLE_TAG).click();
 
         await expect
-          .poll(() => api.content.getImageTagIds(imageId), { timeout: 15000 })
+          .poll(() => api.content.getMediaTagIds(imageId), { timeout: 15000 })
           .toEqual([targetTagId]);
         await expect(
           historyPage.tableRowTagLink(imageId, TARGET_TAG),

@@ -37,8 +37,8 @@ msgstr "プロバイダーが見つかりません"
 msgid "Take me Home"
 msgstr "ホームへ戻る"
 
-#: src/feature/Analytics/ImageAnalytics.svelte
-#: src/feature/Analytics/ImageAnalytics.svelte
+#: src/feature/Analytics/Uploads.svelte
+#: src/feature/Analytics/Uploads.svelte
 msgid "Uploads"
 msgstr "アップロード"
 
@@ -131,20 +131,18 @@ msgstr "**太字** や *斜体* で装飾できます・⌘+Enterで送信"
 msgid "Delete Comment"
 msgstr "コメントを削除"
 
-#: src/feature/Image/History/Actions/DeleteAction.svelte
+#: src/feature/Media/Bulk/Delete.svelte
 msgid "This action cannot be undone"
 msgstr "この操作は取り消せません"
 
 #: src/feature/Collection/CollectionDeletePopover/CollectionDeletePopover.svelte
 #: src/feature/Collection/RemoveFromCollectionPopover/RemoveFromCollectionPopover.svelte
 #: src/feature/Comment/CommentDeleteConfirmation.svelte
-#: src/feature/Image/History/Actions/Picker.svelte
-#: src/feature/Image/History/BatchActionConfirmation.svelte
-#: src/feature/Image/History/BatchActionConfirmation.svelte
-#: src/feature/Image/History/BulkDeleteConfirmation.svelte
-#: src/feature/Image/History/SelectionActionBar.svelte
-#: src/feature/Image/ImageDeleteConfirmation/ImageDeleteConfirmation.svelte
-#: src/feature/Image/ImageDeleteConfirmation/ImageDeletePopover.svelte
+#: src/feature/Media/Bulk/Bar.svelte
+#: src/feature/Media/Bulk/Confirmation.svelte
+#: src/feature/Media/Bulk/Confirmation.svelte
+#: src/feature/Media/Bulk/Picker.svelte
+#: src/feature/Media/Removal/Removal.svelte
 #: src/feature/Settings/CacheSettings/CacheSettings.svelte
 #: src/feature/Settings/OAuthSettings/OAuthProviderDeleteConfirmation.svelte
 #: src/feature/Settings/OAuthSettings/OAuthProviderForm.svelte
@@ -178,9 +176,9 @@ msgstr "編集"
 #: src/feature/Collection/CollectionDeletePopover/CollectionDeletePopover.svelte
 #: src/feature/Comment/CommentDeleteConfirmation.svelte
 #: src/feature/Comment/CommentListItem.svelte
-#: src/feature/Image/AdminImageDropdown/AdminImageDropdown.svelte
-#: src/feature/Image/History/Actions/DeleteAction.svelte
-#: src/feature/Image/History/Actions/DeleteAction.svelte
+#: src/feature/Media/Bulk/Delete.svelte
+#: src/feature/Media/Bulk/Delete.svelte
+#: src/feature/Media/Moderation/Moderation.svelte
 #: src/feature/Settings/OAuthSettings/OAuthProviderList.svelte
 #: src/feature/Tag/TagDataTable/TagActionsCell.svelte
 #: src/feature/Tag/TagDeleteConfirmation/TagDeletePopover.svelte
@@ -208,8 +206,8 @@ msgid "Update your collection details"
 msgstr "コレクションの詳細を更新"
 
 #: src/feature/Collection/CreateCollectionForm.svelte
-msgid "Organize your images into a shareable collection"
-msgstr "画像を共有可能なコレクションにまとめましょう"
+msgid "Organize your media into a shareable collection"
+msgstr "メディアを共有可能なコレクションにまとめましょう"
 
 #: src/feature/Collection/CreateCollectionForm.svelte
 msgid "Collection Name"
@@ -275,7 +273,7 @@ msgid "Search options"
 msgstr "検索オプション"
 
 #: src/feature/Comment/List.svelte
-#: src/feature/Image/PostViewer/CommentsSkeleton.svelte
+#: src/feature/Media/Viewer/Comments.svelte
 #: src/lib/utils/notification/NotificationFilters.language.ts
 msgid "Comments"
 msgstr "コメント"
@@ -356,20 +354,20 @@ msgid "Upload Successful!"
 msgstr "アップロード完了！"
 
 #: src/feature/Upload/Success/Success.svelte
-msgid "Your image has been successfully uploaded to Slink."
-msgstr "画像が Slink に正常にアップロードされました。"
+msgid "Your file has been successfully uploaded to Slink."
+msgstr "ファイルが Slink に正常にアップロードされました。"
 
 #: src/feature/Upload/Success/Success.svelte
 msgid "Guest Upload Notice"
 msgstr "ゲストアップロードについて"
 
 #: src/feature/Upload/Success/Success.svelte
-msgid "To manage your images and access additional features, consider creating an account."
-msgstr "画像の管理やその他の機能を利用するには、アカウントの作成をご検討ください。"
+msgid "To manage your uploads and access additional features, consider creating an account."
+msgstr "アップロードの管理やその他の機能を利用するには、アカウントの作成をご検討ください。"
 
 #: src/feature/Upload/Success/Success.svelte
-msgid "<0/> Upload Another Image"
-msgstr "<0/> 別の画像をアップロード"
+msgid "<0/> Upload Another File"
+msgstr "<0/> 別のファイルをアップロード"
 
 #: src/feature/Upload/Success/Success.svelte
 msgid "<0/> Create Account"
@@ -387,25 +385,25 @@ msgid "Bookmarks"
 msgstr "ブックマーク"
 
 #: src/routes/bookmarks/+page.svelte
-msgid "Your saved images from the community"
-msgstr "コミュニティから保存した画像"
+msgid "Your saved media from the community"
+msgstr "コミュニティから保存したメディア"
 
 #: src/routes/bookmarks/+page.svelte
 msgid "No bookmarks yet"
 msgstr "まだブックマークはありません"
 
 #: src/routes/bookmarks/+page.svelte
-msgid "Image no longer available"
-msgstr "この画像は利用できなくなりました"
+msgid "Media no longer available"
+msgstr "このメディアは利用できなくなりました"
 
-#: src/feature/Image/BookmarkButton/BookmarkButton.svelte
+#: src/feature/Media/Actions/Bookmark.svelte
 #: src/routes/bookmarks/+page.svelte
 msgid "Remove bookmark"
 msgstr "ブックマークを解除"
 
 #: src/routes/explore/+page.svelte
-msgid "No images found"
-msgstr "画像が見つかりません"
+msgid "No media found"
+msgstr "メディアが見つかりません"
 
 #: src/routes/integrations/+page.svelte
 #: src/routes/integrations/+page.svelte
@@ -444,8 +442,8 @@ msgid "Collections"
 msgstr "コレクション"
 
 #: src/routes/collections/+page.svelte
-msgid "Organize your images into albums"
-msgstr "画像をアルバムにまとめましょう"
+msgid "Organize your media into albums"
+msgstr "メディアをアルバムにまとめましょう"
 
 #: src/routes/collections/+page.svelte
 msgid "Search collections..."
@@ -483,7 +481,7 @@ msgstr "表示名"
 msgid "This is how your name will appear across the platform"
 msgstr "プラットフォーム上で表示される名前です"
 
-#: src/feature/Image/License/LicenseCard.svelte
+#: src/feature/Media/Details/License.svelte
 #: src/feature/Settings/OAuthSettings/OAuthProviderForm.svelte
 #: src/feature/Settings/SettingsPane/SettingsPane.svelte
 #: src/routes/preferences/+page.svelte
@@ -541,7 +539,7 @@ msgstr "更新中..."
 msgid "Update Password"
 msgstr "パスワードを更新"
 
-#: src/feature/Image/VisibilityBadge/VisibilityBadge.svelte
+#: src/feature/Media/VisibilityBadge/VisibilityBadge.svelte
 #: src/feature/Upload/Options/Visibility.svelte
 #: src/feature/Upload/Options/Visibility.svelte
 #: src/feature/Upload/Options/Visibility.svelte
@@ -550,7 +548,7 @@ msgstr "パスワードを更新"
 msgid "Public"
 msgstr "公開"
 
-#: src/feature/Image/VisibilityBadge/VisibilityBadge.svelte
+#: src/feature/Media/VisibilityBadge/VisibilityBadge.svelte
 #: src/feature/Upload/Options/Visibility.svelte
 #: src/feature/Upload/Options/Visibility.svelte
 #: src/feature/Upload/Options/Visibility.svelte
@@ -566,6 +564,7 @@ msgstr "非公開"
 msgid "Explore"
 msgstr "探索"
 
+#: src/feature/Navigation/Navbar/Navbar.svelte
 #: src/feature/Navigation/Sidebar/config.ts
 #: src/routes/preferences/+page.svelte
 #: src/routes/upload/+page.svelte
@@ -603,8 +602,8 @@ msgid "Select a landing page..."
 msgstr "ランディングページを選択..."
 
 #: src/routes/preferences/+page.svelte
-msgid "Image Uploads"
-msgstr "画像アップロード"
+msgid "Media Uploads"
+msgstr "メディアのアップロード"
 
 #: src/routes/preferences/+page.svelte
 msgid "Default Visibility"
@@ -619,8 +618,8 @@ msgid "Select visibility..."
 msgstr "公開設定を選択..."
 
 #: src/routes/preferences/+page.svelte
-msgid "Image Licensing"
-msgstr "画像ライセンス"
+msgid "Media Licensing"
+msgstr "メディアのライセンス"
 
 #: src/routes/preferences/+page.svelte
 msgid "Default License"
@@ -630,23 +629,23 @@ msgstr "デフォルトライセンス"
 msgid "This license will be automatically applied to new uploads"
 msgstr "このライセンスは新しいアップロードに自動的に適用されます"
 
-#: src/feature/Image/License/LicenseInfo.svelte
+#: src/feature/Media/License/LicenseInfo.svelte
 #: src/routes/preferences/+page.svelte
 msgid "Learn more"
 msgstr "詳しく見る"
 
-#: src/feature/Image/License/LicenseCard.svelte
+#: src/feature/Media/Details/License.svelte
 #: src/routes/preferences/+page.svelte
 msgid "Select a license..."
 msgstr "ライセンスを選択..."
 
 #: src/routes/preferences/+page.svelte
-msgid "Sync to existing images"
-msgstr "既存の画像に同期"
+msgid "Sync to existing media"
+msgstr "既存のメディアに同期"
 
 #: src/routes/preferences/+page.svelte
-msgid "Apply this license to all your existing images"
-msgstr "このライセンスをすべての既存画像に適用する"
+msgid "Apply this license to all your existing images and videos"
+msgstr "このライセンスをすべての既存の画像と動画に適用する"
 
 #: src/feature/Settings/AccessSettings/AccessSettings.svelte
 #: src/feature/Upload/GuestBanner/GuestBanner.svelte
@@ -654,8 +653,8 @@ msgid "Guest Upload"
 msgstr "ゲストアップロード"
 
 #: src/feature/Upload/GuestBanner/GuestBanner.svelte
-msgid "You can upload images without an account, but consider signing in to manage them"
-msgstr "アカウントなしでも画像をアップロードできますが、管理するにはサインインをおすすめします"
+msgid "You can upload images and videos without an account, but consider signing in to manage them"
+msgstr "アカウントなしでも画像と動画をアップロードできますが、管理するにはサインインをおすすめします"
 
 #: src/feature/Navigation/Navbar/Navbar.svelte
 #: src/feature/Upload/GuestBanner/GuestBanner.svelte
@@ -671,8 +670,8 @@ msgid "Sign in to continue"
 msgstr "続けるにはサインインしてください"
 
 #: src/feature/Upload/GuestBanner/GuestBanner.svelte
-msgid "Upload and manage your images securely"
-msgstr "画像を安全にアップロード・管理"
+msgid "Upload and manage your media securely"
+msgstr "メディアを安全にアップロード・管理"
 
 #: src/feature/Upload/GuestBanner/GuestBanner.svelte
 msgid "Get Started"
@@ -684,8 +683,8 @@ msgid "My Tags"
 msgstr "マイタグ"
 
 #: src/routes/tags/+page.svelte
-msgid "Create and organize tags for your images"
-msgstr "画像用のタグを作成・整理"
+msgid "Create and organize tags for your media"
+msgstr "メディア用のタグを作成・整理"
 
 #: src/feature/Tag/TagSelector/TagSelector.svelte
 #: src/routes/tags/+page.svelte
@@ -702,29 +701,29 @@ msgid "Upload History"
 msgstr "アップロード履歴"
 
 #: src/routes/history/+page.svelte
-msgid "View and manage your uploaded images"
-msgstr "アップロード済みの画像を表示・管理"
+msgid "View and manage your uploads"
+msgstr "アップロード済みのファイルを表示・管理"
 
 #: src/routes/history/+page.svelte
 msgid "View More"
 msgstr "もっと見る"
 
-#: src/feature/Image/History/Actions/Collection.svelte
+#: src/feature/Media/Bulk/Collection.svelte
 #: src/routes/collection/[id]/Collection.svelte
 #: src/routes/collection/[id]/Collection.svelte
 #: src/routes/collection/[id]/Collection.svelte
 msgid "Collection"
 msgstr "コレクション"
 
-#: src/feature/Image/History/Actions/Collection.svelte
+#: src/feature/Media/Bulk/Collection.svelte
 msgid "Add to Collection"
 msgstr "コレクションに追加"
 
-#: src/feature/Image/History/Actions/Tag.svelte
+#: src/feature/Media/Bulk/Tag.svelte
 msgid "Tag"
 msgstr "タグ"
 
-#: src/feature/Image/History/Actions/Tag.svelte
+#: src/feature/Media/Bulk/Tag.svelte
 msgid "Assign Tags"
 msgstr "タグを割り当て"
 
@@ -787,18 +786,15 @@ msgid "Refresh"
 msgstr "更新"
 
 #: src/lib/utils/i18n/messages/toast.language.ts
-msgid "Sign in to add images to collections"
-msgstr "コレクションに画像を追加するにはサインインしてください"
+msgid "Sign in to add media to collections"
+msgstr "コレクションにメディアを追加するにはサインインしてください"
 
 #: src/lib/utils/i18n/messages/toast.language.ts
-msgid "You can only add your own images to collections"
-msgstr "コレクションに追加できるのは自分の画像のみです"
+msgid "You can only add your own media to collections"
+msgstr "コレクションに追加できるのは自分のメディアのみです"
 
-#: src/feature/Image/Actions/ImageCollectionAction/ImageCollectionAction.svelte
-#: src/feature/Image/Actions/ImageCollectionAction/ImageCollectionAction.svelte
-#: src/feature/Image/Actions/ImageCollectionAction/ImageCollectionAction.svelte
-#: src/feature/Image/History/HistoryActionsMenu.svelte
-#: src/feature/Image/History/HistoryActionsMenu.svelte
+#: src/feature/Media/Actions/Collection.svelte
+#: src/feature/Media/Actions/Panels.svelte
 msgid "Add to collection"
 msgstr "コレクションに追加"
 
@@ -807,8 +803,8 @@ msgid "Delete Collection"
 msgstr "コレクションを削除"
 
 #: src/feature/Collection/CollectionDeletePopover/CollectionDeletePopover.svelte
-msgid "Also delete images"
-msgstr "画像も削除する"
+msgid "Also delete media"
+msgstr "メディアも削除する"
 
 #: src/feature/Collection/CollectionItemDropdown/CollectionItemDropdown.svelte
 #: src/feature/Collection/RemoveFromCollectionPopover/RemoveFromCollectionPopover.svelte
@@ -836,65 +832,44 @@ msgid "Confirm"
 msgstr "確認"
 
 #: src/feature/Collection/RemoveFromCollectionPopover/RemoveFromCollectionPopover.svelte
-msgid "Image will remain in your library"
-msgstr "画像はライブラリに残ります"
+msgid "Media will remain in your library"
+msgstr "メディアはライブラリに残ります"
 
-#: src/feature/Image/Actions/DownloadZoneAction/DownloadZoneAction.svelte
-#: src/feature/Image/DownloadButton/DownloadButton.svelte
-msgid "Download image"
-msgstr "画像をダウンロード"
-
-#: src/feature/Image/Actions/DownloadZoneAction/DownloadZoneAction.svelte
-#: src/feature/Image/Actions/DownloadZoneAction/DownloadZoneAction.svelte
-#: src/feature/Image/DownloadButton/DownloadButton.svelte
-#: src/feature/Image/History/Actions/DownloadAction.svelte
-#: src/feature/Image/History/HistoryActionsMenu.svelte
+#: src/feature/Media/Actions/Download.svelte
+#: src/feature/Media/Bulk/Download.svelte
 msgid "Download"
 msgstr "ダウンロード"
 
-#: src/feature/Image/Actions/ImageDeleteAction/ImageDeleteAction.svelte
-#: src/feature/Image/History/HistoryActionsMenu.svelte
-msgid "Delete image"
-msgstr "画像を削除"
+#: src/feature/Media/Actions/Delete.svelte
+msgid "Delete media"
+msgstr "メディアを削除"
 
-#: src/feature/Image/Actions/ImageTagAction/ImageTagAction.svelte
-#: src/feature/Image/Actions/ImageTagAction/ImageTagAction.svelte
-#: src/feature/Image/Actions/ImageTagAction/ImageTagAction.svelte
-#: src/feature/Image/History/HistoryActionsMenu.svelte
-#: src/feature/Image/History/HistoryActionsMenu.svelte
+#: src/feature/Media/Actions/Panels.svelte
+#: src/feature/Media/Actions/Tag.svelte
 msgid "Manage tags"
 msgstr "タグを管理"
 
-#: src/feature/Image/Actions/HistoryActionsToolbar/HistoryActionsToolbar.svelte
-#: src/feature/Image/Actions/HistoryActionsToolbar/HistoryActionsToolbar.svelte
-#: src/feature/Image/Actions/ImageOverflowAction/ImageOverflowAction.svelte
-#: src/feature/Image/AdminImageDropdown/AdminImageDropdown.svelte
-#: src/feature/Image/History/HistoryActionsMenu.svelte
+#: src/feature/Media/History/HistoryItemActions.svelte
+#: src/feature/Media/History/Toolbar.svelte
+#: src/feature/Media/History/Toolbar.svelte
+#: src/feature/Media/History/Toolbar.svelte
+#: src/feature/Media/Moderation/Moderation.svelte
 #: src/routes/info/[id]/+page.svelte
-msgid "Image actions"
-msgstr "画像の操作"
+msgid "Media actions"
+msgstr "メディアの操作"
 
-#: src/feature/Image/Actions/CopyZoneAction/CopyZoneAction.svelte
-msgid "Generating..."
-msgstr "生成中..."
-
-#: src/feature/Image/Actions/CopyZoneAction/CopyZoneAction.svelte
 #: src/feature/Text/CopyableText/CopyableText.svelte
 #: src/feature/Text/CopyableText/CopyableText.svelte
 msgid "Copied!"
 msgstr "コピーしました！"
 
-#: src/feature/Image/Actions/ImageVisibilityAction/ImageVisibilityAction.svelte
-#: src/feature/Image/Actions/ImageVisibilityAction/ImageVisibilityAction.svelte
-#: src/feature/Image/History/HistoryActionsMenu.svelte
+#: src/feature/Media/Actions/Visibility.svelte
 #: src/routes/collection/[id]/Collection.svelte
 #: src/routes/collection/[id]/Collection.svelte
 msgid "Make private"
 msgstr "非公開にする"
 
-#: src/feature/Image/Actions/ImageVisibilityAction/ImageVisibilityAction.svelte
-#: src/feature/Image/Actions/ImageVisibilityAction/ImageVisibilityAction.svelte
-#: src/feature/Image/History/HistoryActionsMenu.svelte
+#: src/feature/Media/Actions/Visibility.svelte
 #: src/routes/collection/[id]/Collection.svelte
 #: src/routes/collection/[id]/Collection.svelte
 msgid "Make public"
@@ -909,53 +884,46 @@ msgid "Failed to generate share link. Please try again later."
 msgstr "共有リンクの生成に失敗しました。しばらくしてからもう一度お試しください。"
 
 #: src/lib/utils/i18n/messages/toast.language.ts
-msgid "Failed to delete image. Please try again later."
-msgstr "画像の削除に失敗しました。しばらくしてからもう一度お試しください。"
+#: src/lib/utils/i18n/messages/toast.language.ts
+msgid "Failed to delete media. Please try again later."
+msgstr "メディアの削除に失敗しました。しばらくしてからもう一度お試しください。"
 
 #: src/lib/utils/i18n/messages/toast.language.ts
-msgid "Sign in to bookmark images"
-msgstr "画像をブックマークするにはサインインしてください"
+msgid "Sign in to bookmark media"
+msgstr "メディアをブックマークするにはサインインしてください"
 
 #: src/lib/utils/i18n/messages/toast.language.ts
-msgid "You can't bookmark your own images"
-msgstr "自分の画像はブックマークできません"
-
-#: src/lib/utils/i18n/messages/toast.language.ts
-msgid "Image bookmarked"
-msgstr "画像をブックマークしました"
+msgid "Bookmark added"
+msgstr "ブックマークに追加しました"
 
 #: src/lib/utils/i18n/messages/toast.language.ts
 msgid "Failed to update bookmark"
 msgstr "ブックマークの更新に失敗しました"
 
-#: src/feature/Image/BookmarkButton/BookmarkButton.svelte
-msgid "Can't bookmark own image"
-msgstr "自分の画像はブックマークできません"
-
-#: src/feature/Image/BookmarkButton/BookmarkButton.svelte
+#: src/feature/Media/Actions/Bookmark.svelte
 #: src/feature/Text/EditableText/EditableText.svelte
 msgid "Save"
 msgstr "保存"
 
-#: src/feature/Image/BookmarkersPanel/BookmarkersPanel.svelte
+#: src/feature/Media/BookmarkersPanel/BookmarkersPanel.svelte
 #: src/feature/Notification/NotificationActorCard/NotificationActorCard.svelte
 msgid "Bookmarked"
 msgstr "ブックマーク済み"
 
-#: src/feature/Image/Description/ImageDescription.svelte
+#: src/feature/Media/Details/Description.svelte
 #: src/routes/collection/[id]/Collection.svelte
 msgid "Add a description..."
 msgstr "説明を追加..."
 
-#: src/feature/Image/Description/ImageDescription.svelte
+#: src/feature/Media/Details/Description.svelte
 #: src/routes/collection/[id]/Collection.svelte
 msgid "Click to add a description..."
 msgstr "クリックして説明を追加..."
 
 #: src/feature/Collection/CollectionViews/CollectionDataTable/columns.svelte.ts
 #: src/feature/Collection/CreateCollectionForm.svelte
-#: src/feature/Image/Description/ImageDescription.svelte
-#: src/feature/Image/PostViewer/PostViewerSidebar.svelte
+#: src/feature/Media/Details/Description.svelte
+#: src/feature/Media/Viewer/Sidebar.svelte
 #: src/feature/Search/SearchBar.svelte
 msgid "Description"
 msgstr "説明"
@@ -982,130 +950,117 @@ msgstr "倍率の選択"
 msgid "Scale to {0}"
 msgstr "{0}に拡大縮小"
 
-#: src/feature/Image/History/Actions/DeleteAction.svelte
-#: src/feature/Image/ShareFormat/shareFormats.language.ts
-#: src/feature/Image/ShareLinkCopy/ShareLinkCopy.svelte
-#: src/routes/admin/settings/image/+page.svelte
+#: src/feature/Media/ShareFormat/shareFormats.language.ts
 msgid "Image"
 msgstr "画像"
 
-#: src/feature/Image/History/Actions/DeleteAction.svelte
 #: src/feature/Share/MyShares/SharesFilterBar/SharesFilterBar.svelte
-#: src/feature/Storage/StorageUsageWidget/StorageUsageDisplay.svelte
-#: src/feature/Tag/TagDataTable/columns.svelte.ts
 msgid "Images"
 msgstr "画像"
 
-#: src/feature/Image/History/Actions/DeleteAction.svelte
-#: src/feature/Image/History/BulkDeleteConfirmation.svelte
-#: src/feature/Image/ImageDeleteConfirmation/ImageDeleteConfirmation.svelte
-#: src/feature/Image/ImageDeleteConfirmation/ImageDeletePopover.svelte
+#: src/feature/Media/Bulk/Delete.svelte
+#: src/feature/Media/Removal/Removal.svelte
 msgid "Remove from storage"
 msgstr "ストレージから削除"
 
-#: src/feature/Image/History/Actions/DeleteAction.svelte
-#: src/feature/Image/History/BulkDeleteConfirmation.svelte
+#: src/feature/Media/Bulk/Delete.svelte
 msgid "Permanently delete the files from storage"
 msgstr "ファイルをストレージから完全に削除する"
 
-#: src/feature/Image/History/SelectionActionBar.svelte
+#: src/feature/Media/Bulk/Bar.svelte
 msgid "Deselect all"
 msgstr "すべて選択解除"
 
-#: src/feature/Image/History/SelectionActionBar.svelte
+#: src/feature/Media/Bulk/Bar.svelte
 msgid "Select all"
 msgstr "すべて選択"
 
 #. 0: selectedCount
-#: src/feature/Image/History/SelectionActionBar.svelte
+#: src/feature/Media/Bulk/Bar.svelte
 msgid "{0} selected"
 msgstr "{0}件選択中"
 
-#: src/feature/Image/History/HistoryGridView/HistoryGridView.svelte
-#: src/feature/Image/History/HistoryListView/HistoryListView.svelte
-msgid "Deselect image"
-msgstr "画像の選択を解除"
+#: src/feature/Media/History/HistoryGridView/HistoryGridView.svelte
+#: src/feature/Media/History/HistoryListView/HistoryListView.svelte
+msgid "Deselect media"
+msgstr "メディアの選択を解除"
 
-#: src/feature/Image/History/HistoryGridView/HistoryGridView.svelte
-#: src/feature/Image/History/HistoryListView/HistoryListView.svelte
-msgid "Select image"
-msgstr "画像を選択"
+#: src/feature/Media/History/HistoryGridView/HistoryGridView.svelte
+#: src/feature/Media/History/HistoryListView/HistoryListView.svelte
+msgid "Select media"
+msgstr "メディアを選択"
 
-#: src/feature/Image/ImageDeleteConfirmation/ImageDeleteConfirmation.svelte
-#: src/feature/Image/ImageDeleteConfirmation/ImageDeleteConfirmation.svelte
-#: src/feature/Image/ImageDeleteConfirmation/ImageDeletePopover.svelte
-#: src/feature/Image/ImageDeleteConfirmation/ImageDeletePopover.svelte
-msgid "Delete Image"
-msgstr "画像を削除"
+#: src/feature/Media/Bulk/Delete.svelte
+#: src/feature/Media/Removal/Removal.svelte
+#: src/feature/Media/Removal/Removal.svelte
+msgid "Delete Media"
+msgstr "メディアを削除"
 
-#: src/feature/Image/ImageDeleteConfirmation/ImageDeleteConfirmation.svelte
-#: src/feature/Image/ImageDeleteConfirmation/ImageDeletePopover.svelte
+#: src/feature/Media/Removal/Removal.svelte
 msgid "Permanently delete the file from storage"
 msgstr "ファイルをストレージから完全に削除する"
 
-#: src/feature/Image/License/LicenseInfo.svelte
+#: src/feature/Media/License/LicenseInfo.svelte
 msgid "Licensed under <0/>"
 msgstr "<0/>の下でライセンス"
 
-#: src/feature/Image/Placeholder/ImagePlaceholder.svelte
-#: src/feature/Image/PostViewer/PostViewer.svelte
-msgid "Image unavailable"
-msgstr "画像を利用できません"
+#: src/feature/Media/Viewer/Viewer.svelte
+#: src/ui/components/picture/picture-image.svelte
+msgid "Media unavailable"
+msgstr "メディアを利用できません"
 
-#: src/feature/Image/Placeholder/ImagePlaceholder.svelte
-msgid "This image may have been removed or is temporarily inaccessible"
-msgstr "この画像は削除されたか、一時的にアクセスできない状態です"
+#: src/ui/components/picture/picture-image.svelte
+msgid "This media may have been removed or is temporarily inaccessible"
+msgstr "このメディアは削除されたか、一時的にアクセスできない状態です"
 
-#: src/feature/Image/Placeholder/ImagePlaceholder.svelte
+#: src/feature/Resource/Image/Open.svelte
 msgid "Open in new tab"
 msgstr "新しいタブで開く"
 
-#: src/feature/Image/PostViewer/PostViewer.svelte
+#: src/feature/Media/Viewer/Viewer.svelte
 msgid "Close viewer"
 msgstr "ビューアーを閉じる"
 
-#: src/feature/Image/PostViewer/PostViewerNavigation.svelte
+#: src/feature/Media/Viewer/Navigation.svelte
 msgid "Previous post"
 msgstr "前の投稿"
 
-#: src/feature/Image/PostViewer/PostViewerNavigation.svelte
+#: src/feature/Media/Viewer/Navigation.svelte
 msgid "Next post"
 msgstr "次の投稿"
 
-#: src/feature/Image/ShareFormat/shareFormats.language.ts
+#: src/feature/Media/ShareFormat/shareFormats.language.ts
 msgid "Direct Link"
 msgstr "直接リンク"
 
-#: src/feature/Image/ShareFormat/shareFormats.language.ts
+#: src/feature/Media/ShareFormat/shareFormats.language.ts
 msgid "Link"
 msgstr "リンク"
 
-#: src/feature/Image/ShareFormat/shareFormats.language.ts
+#: src/feature/Media/ShareFormat/shareFormats.language.ts
 msgid "Markdown"
 msgstr "Markdown"
 
-#: src/feature/Image/ShareFormat/shareFormats.language.ts
+#: src/feature/Media/ShareFormat/shareFormats.language.ts
 msgid "Image Content"
 msgstr "画像コンテンツ"
 
-#: src/feature/Image/ShareLinkCopy/ShareLinkCopy.svelte
+#: src/feature/Media/ShareLinkCopy/ShareLinkCopy.svelte
 msgid "Copying..."
 msgstr "コピー中..."
 
-#: src/feature/Image/ShareLinkCopy/ShareLinkCopy.svelte
+#: src/feature/Media/ShareLinkCopy/ShareLinkCopy.svelte
 #: src/feature/Text/CopyContainer/CopyContainer.svelte
 msgid "Signing..."
 msgstr "署名中..."
 
-#: src/feature/Image/CopyLinkButton/CopyLinkButton.svelte
-#: src/feature/Image/CopyLinkButton/CopyLinkButton.svelte
-#: src/feature/Image/ShareLinkCopy/ShareLinkCopy.svelte
+#: src/feature/Media/Actions/Copy.svelte
+#: src/feature/Media/ShareLinkCopy/ShareLinkCopy.svelte
 #: src/feature/Text/CopyContainer/CopyContainer.svelte
 msgid "Copied"
 msgstr "コピー済み"
 
-#: src/feature/Image/Actions/CopyZoneAction/CopyZoneAction.svelte
-#: src/feature/Image/ShareLinkCopy/ShareLinkCopy.svelte
+#: src/feature/Media/ShareLinkCopy/ShareLinkCopy.svelte
 #: src/feature/Text/CopyContainer/CopyContainer.svelte
 msgid "Copy"
 msgstr "コピー"
@@ -1150,10 +1105,6 @@ msgstr "タグを追加..."
 msgid "Unsupported file format"
 msgstr "サポートされていないファイル形式"
 
-#: src/ui/components/sonner/toasts/UnsupportedFormatToast.svelte
-msgid "The file you're trying to upload is not supported. Please use one of the supported image formats."
-msgstr "アップロードしようとしているファイルはサポートされていません。対応している画像形式をご利用ください。"
-
 #: src/ui/components/sonner/toasts/BaseToast.svelte
 #: src/ui/components/sonner/toasts/ErrorToast.svelte
 #: src/ui/components/sonner/toasts/InfoToast.svelte
@@ -1176,18 +1127,18 @@ msgstr "通知を閉じる"
 msgid "Close"
 msgstr "閉じる"
 
-#: src/feature/Image/History/HistoryDataTable/columns.svelte.ts
-#: src/feature/Image/ViewCountBadge/ViewCountBadge.svelte
+#: src/feature/Media/History/HistoryDataTable/columns.svelte.ts
+#: src/feature/Media/ViewCountBadge/ViewCountBadge.svelte
 msgid "Views"
 msgstr "閲覧数"
 
-#: src/feature/Image/VisibilityBadge/VisibilityBadge.svelte
-msgid "This image is publicly visible"
-msgstr "この画像は公開されています"
+#: src/feature/Media/VisibilityBadge/VisibilityBadge.svelte
+msgid "This media is publicly visible"
+msgstr "このメディアは公開されています"
 
-#: src/feature/Image/VisibilityBadge/VisibilityBadge.svelte
-msgid "This image is private"
-msgstr "この画像は非公開です"
+#: src/feature/Media/VisibilityBadge/VisibilityBadge.svelte
+msgid "This media is private"
+msgstr "このメディアは非公開です"
 
 #: src/lib/settings/Customization.svelte.ts
 msgid "Slink"
@@ -1197,10 +1148,6 @@ msgstr "Slink"
 #: src/feature/Settings/CustomizationSettings/CustomizationSettings.svelte
 msgid "<0/> Upload"
 msgstr "<0/> アップロード"
-
-#: src/feature/Navigation/Navbar/Navbar.svelte
-msgid "Upload Image"
-msgstr "画像をアップロード"
 
 #: src/feature/Navigation/Navbar/Navbar.svelte
 msgid "Share your media with others by uploading them and organizing them into collections."
@@ -1261,11 +1208,11 @@ msgstr "ストレージ使用量の読み込みに失敗しました"
 msgid "Demo instance - uploads and state changes are disabled"
 msgstr "デモインスタンス - アップロードと状態変更は無効です"
 
-#: src/feature/Image/AdminImageDropdown/AdminImageDropdown.svelte
+#: src/feature/Media/Moderation/Moderation.svelte
 msgid "Make Private"
 msgstr "非公開にする"
 
-#: src/feature/Image/AdminImageDropdown/AdminImageDropdown.svelte
+#: src/feature/Media/Moderation/Moderation.svelte
 msgid "Make Public"
 msgstr "公開にする"
 
@@ -1319,44 +1266,41 @@ msgstr "ストレージデータがありません"
 msgid "WEBP (Recommended)"
 msgstr "WEBP（推奨）"
 
-#: src/feature/Navigation/Sidebar/config.ts
 #: src/feature/Settings/ImageSettings/ImageSettings.svelte
-#: src/routes/admin/settings/+page.svelte
-#: src/routes/admin/settings/image/+page.svelte
 msgid "Image Settings"
 msgstr "画像設定"
 
 #: src/feature/Settings/MediaSettings/MediaSettings.svelte
-msgid "Maximum Image Size"
-msgstr "画像の最大サイズ"
+msgid "Maximum File Size"
+msgstr "ファイルの最大サイズ"
 
 #: src/feature/Settings/MediaSettings/MediaSettings.svelte
-msgid "Set the maximum size limit for image uploads"
-msgstr "画像アップロードの最大サイズ制限を設定"
+msgid "Set the maximum size limit for image and video uploads"
+msgstr "画像と動画のアップロードの最大サイズ制限を設定"
 
 #: src/feature/Settings/ImageSettings/ImageSettings.svelte
 msgid "Strip EXIF Metadata"
 msgstr "EXIFメタデータを除去"
 
 #: src/feature/Settings/ImageSettings/ImageSettings.svelte
-msgid "Automatically remove metadata from uploaded images for privacy"
-msgstr "プライバシー保護のため、アップロードされた画像からメタデータを自動的に除去します"
+msgid "Automatically remove metadata from uploaded images and videos for privacy. Videos also lose their subtitles and chapters."
+msgstr "プライバシー保護のため、アップロードされた画像と動画からメタデータを自動的に除去します。動画の字幕とチャプターも削除されます。"
 
 #: src/feature/Settings/MediaSettings/MediaSettings.svelte
-msgid "Allow Only Public Images"
-msgstr "公開画像のみ許可"
+msgid "Allow Only Public Media"
+msgstr "公開メディアのみ許可"
 
 #: src/feature/Settings/MediaSettings/MediaSettings.svelte
-msgid "Enable Image Deduplication"
-msgstr "画像の重複排除を有効化"
+msgid "Enable Deduplication"
+msgstr "重複排除を有効化"
 
 #: src/feature/Settings/MediaSettings/MediaSettings.svelte
-msgid "Detect and reject duplicate images during upload"
-msgstr "アップロード時に重複画像を検出して拒否します"
+msgid "Detect and reject duplicate images and videos during upload"
+msgstr "アップロード時に重複する画像と動画を検出して拒否します"
 
 #: src/feature/Settings/MediaSettings/MediaSettings.svelte
-msgid "Only applies to new uploads. Existing images are not affected."
-msgstr "新規アップロードにのみ適用されます。既存の画像には影響しません。"
+msgid "Only applies to new uploads. Existing media is not affected."
+msgstr "新規アップロードにのみ適用されます。既存のメディアには影響しません。"
 
 #: src/feature/Settings/ImageSettings/ImageSettings.svelte
 msgid "Compression Quality"
@@ -1408,8 +1352,8 @@ msgid "Enable Licensing"
 msgstr "ライセンス機能を有効化"
 
 #: src/feature/Settings/MediaSettings/MediaSettings.svelte
-msgid "Allow users to set licenses on their images (Creative Commons, etc.)"
-msgstr "ユーザーが画像にライセンス（Creative Commonsなど）を設定できるようにする"
+msgid "Allow users to set licenses on their images and videos (Creative Commons, etc.)"
+msgstr "ユーザーが画像と動画にライセンス（Creative Commonsなど）を設定できるようにする"
 
 #: src/feature/Settings/CacheSettings/CacheSettings.svelte
 msgid "Cache Management"
@@ -1588,7 +1532,7 @@ msgstr "{0}にリセット"
 msgid "Reset to <0/>"
 msgstr "<0/>にリセット"
 
-#: src/feature/Image/Share/Card.svelte
+#: src/feature/Media/Share/Card.svelte
 #: src/feature/Settings/ShareSettings/ShareSettings.svelte
 #: src/routes/collection/[id]/Collection.svelte
 msgid "Share"
@@ -1603,8 +1547,8 @@ msgid "URL Shortening"
 msgstr "URL短縮"
 
 #: src/feature/Settings/ShareSettings/ShareSettings.svelte
-msgid "Generate short URLs when copying image links"
-msgstr "画像リンクのコピー時に短縮URLを生成する"
+msgid "Generate short URLs when copying links"
+msgstr "リンクのコピー時に短縮URLを生成する"
 
 #: src/feature/Navigation/Sidebar/config.ts
 #: src/feature/Settings/StorageSettings/StorageSettings.svelte
@@ -1881,12 +1825,12 @@ msgid "Match Any"
 msgstr "いずれかに一致"
 
 #: src/feature/Tag/TagMatchModeToggle/TagMatchModeToggle.svelte
-msgid "Images must have every selected tag to appear in results."
-msgstr "選択したすべてのタグを持つ画像のみが結果に表示されます。"
+msgid "Media must have every selected tag to appear in results."
+msgstr "選択したすべてのタグを持つメディアのみが結果に表示されます。"
 
 #: src/feature/Tag/TagMatchModeToggle/TagMatchModeToggle.svelte
-msgid "Images with at least one selected tag will appear in results."
-msgstr "選択したタグのいずれかを持つ画像が結果に表示されます。"
+msgid "Media with at least one selected tag will appear in results."
+msgstr "選択したタグのいずれかを持つメディアが結果に表示されます。"
 
 #: src/feature/Tag/TagMatchModeToggle/TagMatchModeToggle.svelte
 msgid "Click to switch to match any"
@@ -1926,11 +1870,6 @@ msgstr "タグ操作"
 msgid "Move"
 msgstr "移動"
 
-#. 0: batch.selectedItemCount === 1 ? 'Image' \\: 'Images'
-#: src/feature/Image/History/Actions/DeleteAction.svelte
-msgid "Delete {0}"
-msgstr "{0}を削除"
-
 #: src/feature/Tag/TagDeleteConfirmation/TagDeletePopover.svelte
 msgid "Delete Tag"
 msgstr "タグを削除"
@@ -1954,8 +1893,8 @@ msgid "Create Tag"
 msgstr "タグを作成"
 
 #: src/feature/Tag/CreateTagForm/CreateTagForm.svelte
-msgid "Add a new tag to organize your images"
-msgstr "画像を整理するための新しいタグを追加"
+msgid "Add a new tag to organize your media"
+msgstr "メディアを整理するための新しいタグを追加"
 
 #: src/feature/Tag/CreateTagForm/CreateTagForm.svelte
 msgid "Tag Name"
@@ -2049,7 +1988,7 @@ msgid "Add more"
 msgstr "さらに追加"
 
 #: src/feature/Collection/CollectionViews/CollectionDataTable/columns.svelte.ts
-#: src/feature/Image/History/HistoryDataTable/columns.svelte.ts
+#: src/feature/Media/History/HistoryDataTable/columns.svelte.ts
 #: src/feature/Share/MyShares/SharesDataTable/columns.svelte.ts
 #: src/feature/Tag/TagDataTable/columns.svelte.ts
 #: src/feature/User/UserActions/UserActions.svelte
@@ -2110,8 +2049,8 @@ msgid "Dashboard"
 msgstr "ダッシュボード"
 
 #: src/routes/admin/settings/+page.svelte
-msgid "Configure image uploads, processing options, and URL sharing preferences"
-msgstr "画像のアップロード、処理オプション、URL共有設定を構成"
+msgid "Configure image and video uploads, processing options, and URL sharing preferences"
+msgstr "画像と動画のアップロード、処理オプション、URL共有設定を構成"
 
 #: src/routes/admin/settings/+page.svelte
 msgid "Configure storage providers, cache settings, and data management"
@@ -2238,8 +2177,8 @@ msgstr "名前を追加..."
 
 #: src/routes/collection/[id]/Collection.svelte
 #: src/routes/collection/[id]/Collection.svelte
-msgid "<0/> Add images"
-msgstr "<0/> 画像を追加"
+msgid "<0/> Add media"
+msgstr "<0/> メディアを追加"
 
 #: src/routes/collection/[id]/Collection.svelte
 msgid "Collection not found"
@@ -2262,8 +2201,8 @@ msgid "Frequently Asked Questions"
 msgstr "よくある質問"
 
 #: src/routes/help/faq/+page.svelte
-msgid "Find answers to common questions about using Slink for image sharing and management"
-msgstr "Slinkでの画像共有と管理に関するよくある質問と回答"
+msgid "Find answers to common questions about using Slink for media sharing and management"
+msgstr "Slinkでのメディア共有と管理に関するよくある質問と回答"
 
 #: src/routes/help/faq/+page.svelte
 msgid "Still have questions?"
@@ -2281,13 +2220,13 @@ msgstr "<0/> 問題を報告"
 msgid "<0/> View Documentation"
 msgstr "<0/> ドキュメントを見る"
 
-#: src/feature/Image/License/LicenseCard.svelte
+#: src/feature/Media/Details/License.svelte
 msgid "License"
 msgstr "ライセンス"
 
-#: src/feature/Image/License/LicenseCard.svelte
-msgid "Choose how others can use this image"
-msgstr "この画像の利用条件を選択"
+#: src/feature/Media/Details/License.svelte
+msgid "Choose how others can use this media"
+msgstr "このメディアの利用条件を選択"
 
 #: src/routes/info/[id]/+page.svelte
 msgid "Resize"
@@ -2301,11 +2240,11 @@ msgstr "このリンクのサイズを調整"
 msgid "Filter"
 msgstr "フィルター"
 
-#: src/feature/Image/Share/Card.svelte
+#: src/feature/Media/Share/Card.svelte
 msgid "Select option to copy"
 msgstr "コピーするオプションを選択"
 
-#: src/feature/Image/Share/Card.svelte
+#: src/feature/Media/Share/Card.svelte
 msgid "Quick"
 msgstr "クイック"
 
@@ -2450,37 +2389,37 @@ msgid "Items"
 msgstr "項目数"
 
 #: src/feature/Collection/CollectionViews/CollectionDataTable/columns.svelte.ts
-#: src/feature/Image/History/HistoryDataTable/columns.svelte.ts
+#: src/feature/Media/History/HistoryDataTable/columns.svelte.ts
 #: src/feature/Share/MyShares/SharesDataTable/columns.svelte.ts
 msgid "Created"
 msgstr "作成日"
 
-#: src/feature/Image/History/Actions/Picker.svelte
+#: src/feature/Media/Bulk/Picker.svelte
 msgid "Select items to apply"
 msgstr "適用する項目を選択"
 
-#: src/feature/Image/History/Actions/Picker.svelte
+#: src/feature/Media/Bulk/Picker.svelte
 msgid "<0/> Apply"
 msgstr "<0/> 適用"
 
-#: src/feature/Image/History/Actions/VisibilityAction.svelte
-#: src/feature/Image/History/HistoryDataTable/columns.svelte.ts
+#: src/feature/Media/Bulk/Visibility.svelte
+#: src/feature/Media/History/HistoryDataTable/columns.svelte.ts
 msgid "Visibility"
 msgstr "公開設定"
 
-#: src/feature/Image/History/Actions/VisibilityAction.svelte
+#: src/feature/Media/Bulk/Visibility.svelte
 msgid "Change Visibility"
 msgstr "公開設定の変更"
 
-#: src/feature/Image/History/Actions/VisibilityAction.svelte
-msgid "Set visibility for selected images"
-msgstr "選択した画像の公開設定を変更"
+#: src/feature/Media/Bulk/Visibility.svelte
+msgid "Set visibility for selected media"
+msgstr "選択したメディアの公開設定を変更"
 
-#: src/feature/Image/History/Actions/VisibilityAction.svelte
+#: src/feature/Media/Bulk/Visibility.svelte
 msgid "<0/> Make Public"
 msgstr "<0/> 公開にする"
 
-#: src/feature/Image/History/Actions/VisibilityAction.svelte
+#: src/feature/Media/Bulk/Visibility.svelte
 msgid "<0/> Make Private"
 msgstr "<0/> 非公開にする"
 
@@ -2500,7 +2439,7 @@ msgstr "ストレージプロバイダーとキャッシュ管理を設定"
 msgid "Visibility Options"
 msgstr "公開設定オプション"
 
-#: src/feature/Settings/MediaSettings/MediaSettings.svelte
+#: src/feature/Settings/MediaSettings/Formats.svelte
 #: src/lib/settings/themes.svelte.ts
 #: src/routes/help/faq/+page.svelte
 msgid "Default"
@@ -2515,8 +2454,8 @@ msgid "Failed to load SSO providers."
 msgstr "SSOプロバイダーの読み込みに失敗しました。"
 
 #: src/routes/admin/settings/image/+page.svelte
-msgid "Configure image handling and sharing preferences"
-msgstr "画像の処理と共有設定を構成"
+msgid "Configure media handling and sharing preferences"
+msgstr "メディアの処理と共有設定を構成"
 
 #: src/routes/help/faq/+page.svelte
 msgid "I appreciate your help in making Slink better! If you've encountered a bug or have suggestions for improvement, here's how you can help:"
@@ -2676,8 +2615,8 @@ msgid "Need an account?"
 msgstr "アカウントをお持ちでないですか？"
 
 #: src/routes/profile/(auth)/login/+page.svelte
-msgid "Create one to start sharing images"
-msgstr "アカウントを作成して画像の共有を始めましょう"
+msgid "Create one to start sharing"
+msgstr "アカウントを作成して共有を始めましょう"
 
 #: src/routes/profile/(auth)/login/+page.svelte
 msgid "Sign Up"
@@ -2714,16 +2653,12 @@ msgid "Already have an account?"
 msgstr "すでにアカウントをお持ちですか？"
 
 #: src/routes/profile/(auth)/signup/+page.svelte
-msgid "Sign in to access your images"
-msgstr "サインインして画像にアクセス"
+msgid "Sign in to access your media"
+msgstr "サインインしてメディアにアクセス"
 
-#: src/ui/components/sonner/toasts/DuplicateImageToast.svelte
-msgid "Image Already Exists"
-msgstr "画像は既に存在します"
-
-#: src/ui/components/sonner/toasts/DuplicateImageToast.svelte
-msgid "Duplicate"
-msgstr "重複"
+#: src/ui/components/sonner/toasts/DuplicateToast.svelte
+msgid "Already uploaded"
+msgstr "アップロード済み"
 
 #: src/routes/admin/settings/sso/new/+page.svelte
 msgid "Select an identity provider to configure"
@@ -2916,8 +2851,8 @@ msgid "Invalid password min length"
 msgstr "無効なパスワード最小文字数"
 
 #: src/lib/utils/i18n/messages/api.language.ts
-msgid "Invalid image max size"
-msgstr "無効な画像最大サイズ"
+msgid "Invalid maximum file size"
+msgstr "ファイルの最大サイズが無効です"
 
 #: src/lib/utils/i18n/messages/api.language.ts
 msgid "Your account is pending approval."
@@ -2972,12 +2907,12 @@ msgid "Specification Error"
 msgstr "仕様エラー"
 
 #: src/lib/utils/i18n/messages/api.language.ts
-msgid "You cannot bookmark your own image"
-msgstr "自分の画像はブックマークできません"
+msgid "You cannot bookmark your own media"
+msgstr "自分のメディアはブックマークできません"
 
 #: src/lib/utils/i18n/messages/api.language.ts
-msgid "Cannot bookmark a private image"
-msgstr "非公開の画像はブックマークできません"
+msgid "Cannot bookmark private media"
+msgstr "非公開のメディアはブックマークできません"
 
 #: src/lib/utils/i18n/messages/api.language.ts
 msgid "Comment edit window has expired. Comments can only be edited within 24 hours of creation."
@@ -3052,12 +2987,12 @@ msgid "File too large. Please choose a smaller file and try again."
 msgstr "ファイルが大きすぎます。より小さいファイルを選択して、もう一度お試しください。"
 
 #: src/lib/utils/i18n/messages/api.language.ts
-msgid "Max size cannot be less than 0"
-msgstr "最大サイズは0未満にできません"
+msgid "Max size must be greater than 0"
+msgstr "最大サイズは0より大きくする必要があります"
 
 #: src/lib/utils/i18n/messages/api.language.ts
-msgid "Max size cannot be greater than 1000"
-msgstr "最大サイズは1000を超えることはできません"
+msgid "Max size cannot be greater than 10G"
+msgstr "最大サイズは10Gを超えることはできません"
 
 #: src/lib/utils/i18n/messages/api.language.ts
 msgid "Invalid tag ID format"
@@ -3139,14 +3074,6 @@ msgstr "無効なランディングページです。"
 msgid "Invalid default visibility."
 msgstr "無効なデフォルト公開設定です。"
 
-#: src/feature/Upload/Uploader/UploaderIdle.svelte
-msgid "Drop your images here"
-msgstr "ここに画像をドロップ"
-
-#: src/feature/Upload/Uploader/UploaderIdle.svelte
-msgid "Drop your image here"
-msgstr "ここに画像をドロップ"
-
 #: src/feature/Collection/CreateCollectionForm.svelte
 msgid "Edit Collection"
 msgstr "コレクションを編集"
@@ -3158,11 +3085,6 @@ msgstr "閉じる"
 #: src/feature/Text/ExpandableText/ExpandableText.svelte
 msgid "more"
 msgstr "もっと見る"
-
-#: src/feature/Image/History/BatchActionConfirmation.svelte
-msgid "# image"
-msgid_plural "# images"
-msgstr[0] "#件の画像"
 
 #: src/routes/help/faq/+page.svelte
 msgid "I found an issue, how can I report it?"
@@ -3224,31 +3146,25 @@ msgstr "テーブル"
 msgid "Children"
 msgstr "子タグ"
 
-#: src/feature/Image/History/HistoryDataTable/columns.svelte.ts
+#: src/feature/Media/History/HistoryDataTable/columns.svelte.ts
 msgid "File Name"
 msgstr "ファイル名"
 
-#: src/feature/Image/History/HistoryDataTable/columns.svelte.ts
+#: src/feature/Media/History/HistoryDataTable/columns.svelte.ts
 msgid "Type"
 msgstr "種類"
 
-#: src/feature/Image/History/HistoryDataTable/columns.svelte.ts
+#: src/feature/Media/History/HistoryDataTable/columns.svelte.ts
 msgid "Dimensions"
 msgstr "サイズ"
 
-#: src/feature/Image/History/HistoryDataTable/columns.svelte.ts
+#: src/feature/Media/History/HistoryDataTable/columns.svelte.ts
 msgid "Size"
 msgstr "容量"
 
-#: src/feature/Image/History/HistoryDataTable/columns.svelte.ts
+#: src/feature/Media/History/HistoryDataTable/columns.svelte.ts
 msgid "Tags / Collections"
 msgstr "タグ / コレクション"
-
-#: src/feature/Image/History/BulkDeleteConfirmation.svelte
-#: src/feature/Image/History/BulkDeleteConfirmation.svelte
-msgid "Delete # image"
-msgid_plural "Delete # images"
-msgstr[0] "#件の画像を削除"
 
 #: src/lib/utils/i18n/messages/api.language.ts
 msgid "Tag \"{name}\" already exists"
@@ -3287,10 +3203,6 @@ msgid "Something went wrong"
 msgstr "エラーが発生しました"
 
 #: src/lib/utils/i18n/messages/toast.language.ts
-msgid "Failed to delete images. Please try again later."
-msgstr "画像の削除に失敗しました。しばらくしてからもう一度お試しください。"
-
-#: src/lib/utils/i18n/messages/toast.language.ts
 msgid "Successfully deleted {count} from history"
 msgstr "履歴から{count}を削除しました"
 
@@ -3306,14 +3218,14 @@ msgstr "インターフェースの表示言語を選択してください"
 msgid "Hashtag"
 msgstr "ハッシュタグ"
 
-#: src/feature/Analytics/ImageAnalytics.svelte
+#: src/feature/Analytics/Uploads.svelte
 #: src/routes/history/+page.svelte
 msgid "No uploads yet"
 msgstr "アップロードはまだありません"
 
-#: src/feature/Analytics/ImageAnalytics.svelte
-msgid "Upload data will appear here once images are added"
-msgstr "画像が追加されると、ここにアップロードデータが表示されます"
+#: src/feature/Analytics/Uploads.svelte
+msgid "Upload data will appear here once media is added"
+msgstr "メディアが追加されると、ここにアップロードデータが表示されます"
 
 #: src/feature/Comment/CommentDeleteConfirmation.svelte
 msgid "Comment will be permanently removed"
@@ -3329,14 +3241,9 @@ msgstr "コレクションとその設定は完全に削除されます"
 msgid "Remove"
 msgstr "削除"
 
-#: src/feature/Image/History/BulkDeleteConfirmation.svelte
-msgid "Selected images will be permanently removed"
-msgstr "選択した画像は完全に削除されます"
-
-#: src/feature/Image/ImageDeleteConfirmation/ImageDeleteConfirmation.svelte
-#: src/feature/Image/ImageDeleteConfirmation/ImageDeletePopover.svelte
-msgid "Image record will be permanently removed"
-msgstr "画像レコードは完全に削除されます"
+#: src/feature/Media/Removal/Removal.svelte
+msgid "Media record will be permanently removed"
+msgstr "メディアレコードは完全に削除されます"
 
 #: src/feature/Settings/OAuthSettings/OAuthProviderDeleteConfirmation.svelte
 msgid "Provider and its configuration will be removed"
@@ -3358,15 +3265,15 @@ msgstr "キーを無効化"
 msgid "Download ShareX Config"
 msgstr "ShareX設定をダウンロード"
 
-#: src/feature/Image/History/Batch.svelte.ts
-msgid "Successfully updated # image"
-msgid_plural "Successfully updated # images"
-msgstr[0] "#件の画像を更新しました"
+#: src/feature/Media/Bulk/Batch.svelte.ts
+msgid "Successfully updated # item"
+msgid_plural "Successfully updated # items"
+msgstr[0] "#件を更新しました"
 
-#: src/feature/Image/History/Batch.svelte.ts
-msgid "Failed to update # image"
-msgid_plural "Failed to update # images"
-msgstr[0] "#件の画像の更新に失敗しました"
+#: src/feature/Media/Bulk/Batch.svelte.ts
+msgid "Failed to update # item"
+msgid_plural "Failed to update # items"
+msgstr[0] "#件の更新に失敗しました"
 
 #: src/feature/Tag/TagDeleteConfirmation/TagDeletePopover.svelte
 msgid "Delete # child tag"
@@ -3374,94 +3281,94 @@ msgid_plural "Delete # child tags"
 msgstr[0] "#件の子タグを削除"
 
 #: src/feature/Tag/TagDeleteConfirmation/TagDeletePopover.svelte
-msgid "Remove tag from # image"
-msgid_plural "Remove tag from # images"
-msgstr[0] "#件の画像からタグを削除"
+msgid "Remove tag from # item"
+msgid_plural "Remove tag from # items"
+msgstr[0] "#件のアイテムからタグを削除"
 
-#: src/feature/Collection/ImageCollectionList/ImageCollectionList.svelte
+#: src/feature/Collection/Chips/Chips.svelte
 msgid "# more collection"
 msgid_plural "# more collections"
 msgstr[0] "他#件のコレクション"
 
-#: src/feature/Tag/ImageTagList/ImageTagList.svelte
+#: src/feature/Tag/Chips/Chips.svelte
 msgid "# more tag"
 msgid_plural "# more tags"
 msgstr[0] "他#件のタグ"
 
-#: src/feature/Image/License/license.language.ts
-#: src/feature/Image/License/license.language.ts
+#: src/feature/Media/License/license.language.ts
+#: src/feature/Media/License/license.language.ts
 msgid "All Rights Reserved"
 msgstr "無断転載禁止"
 
-#: src/feature/Image/License/license.language.ts
+#: src/feature/Media/License/license.language.ts
 msgid "All rights are reserved by the copyright holder. You may not use, copy, or distribute this work without explicit permission."
 msgstr "すべての権利は著作権者によって留保されています。明示的な許可なしにこの作品を使用、複製、配布することはできません。"
 
-#: src/feature/Image/License/license.language.ts
+#: src/feature/Media/License/license.language.ts
 msgid "Public Domain"
 msgstr "パブリックドメイン"
 
-#: src/feature/Image/License/license.language.ts
+#: src/feature/Media/License/license.language.ts
 msgid "Public Domain Work"
 msgstr "パブリックドメイン作品"
 
-#: src/feature/Image/License/license.language.ts
+#: src/feature/Media/License/license.language.ts
 msgid "This work is free of known copyright restrictions and can be used without permission."
 msgstr "この作品は既知の著作権制限から解放されており、許可なしに使用できます。"
 
-#: src/feature/Image/License/license.language.ts
+#: src/feature/Media/License/license.language.ts
 msgid "Public Domain Dedication (CC0)"
 msgstr "パブリックドメイン提供 (CC0)"
 
-#: src/feature/Image/License/license.language.ts
+#: src/feature/Media/License/license.language.ts
 msgid "The creator has waived all rights and dedicated this work to the public domain. You can use it for any purpose without restriction."
 msgstr "作成者はすべての権利を放棄し、この作品をパブリックドメインに提供しました。制限なしに任意の目的で使用できます。"
 
-#: src/feature/Image/License/license.language.ts
+#: src/feature/Media/License/license.language.ts
 msgid "Attribution"
 msgstr "表示"
 
-#: src/feature/Image/License/license.language.ts
+#: src/feature/Media/License/license.language.ts
 msgid "You may distribute, remix, adapt, and build upon this work, even commercially, as long as you credit the creator."
 msgstr "作成者のクレジットを表示する限り、商用利用を含め、この作品を配布、リミックス、改変、派生作品の作成ができます。"
 
-#: src/feature/Image/License/license.language.ts
+#: src/feature/Media/License/license.language.ts
 msgid "Attribution-ShareAlike"
 msgstr "表示-継承"
 
-#: src/feature/Image/License/license.language.ts
+#: src/feature/Media/License/license.language.ts
 msgid "You may remix, adapt, and build upon this work even commercially, as long as you credit the creator and license new creations under identical terms."
 msgstr "作成者のクレジットを表示し、新しい作品を同一条件で提供する限り、商用利用を含め、この作品をリミックス、改変、派生作品の作成ができます。"
 
-#: src/feature/Image/License/license.language.ts
+#: src/feature/Media/License/license.language.ts
 msgid "Attribution-NonCommercial"
 msgstr "表示-非営利"
 
-#: src/feature/Image/License/license.language.ts
+#: src/feature/Media/License/license.language.ts
 msgid "You may remix, adapt, and build upon this work non-commercially, as long as you credit the creator."
 msgstr "作成者のクレジットを表示する限り、非営利目的でこの作品をリミックス、改変、派生作品の作成ができます。"
 
-#: src/feature/Image/License/license.language.ts
+#: src/feature/Media/License/license.language.ts
 msgid "Attribution-NonCommercial-ShareAlike"
 msgstr "表示-非営利-継承"
 
-#: src/feature/Image/License/license.language.ts
+#: src/feature/Media/License/license.language.ts
 msgid "You may remix, adapt, and build upon this work non-commercially, as long as you credit the creator and license new creations under identical terms."
 msgstr "作成者のクレジットを表示し、新しい作品を同一条件で提供する限り、非営利目的でこの作品をリミックス、改変、派生作品の作成ができます。"
 
-#: src/feature/Image/License/license.language.ts
+#: src/feature/Media/License/license.language.ts
 msgid "Attribution-NoDerivs"
 msgstr "表示-改変禁止"
 
-#: src/feature/Image/License/license.language.ts
+#: src/feature/Media/License/license.language.ts
 msgid "You may copy and distribute this work, but not adapt it, as long as you credit the creator."
 msgstr "作成者のクレジットを表示する限り、この作品をコピーして配布できますが、改変することはできません。"
 
-#: src/feature/Image/License/license.language.ts
+#: src/feature/Media/License/license.language.ts
 msgid "Attribution-NonCommercial-NoDerivs"
 msgstr "表示-非営利-改変禁止"
 
-#: src/feature/Image/License/license.language.ts
+#: src/feature/Media/License/license.language.ts
 msgid "You may copy and distribute this work non-commercially, but not adapt it, as long as you credit the creator."
 msgstr "作成者のクレジットを表示する限り、非営利目的でこの作品をコピーして配布できますが、改変することはできません。"
 
@@ -3539,7 +3446,7 @@ msgstr "共有リンクを作成"
 msgid "Expires today"
 msgstr "今日で期限切れ"
 
-#: src/feature/Image/Share/Card.svelte
+#: src/feature/Media/Share/Card.svelte
 msgid "Format"
 msgstr "フォーマット"
 
@@ -3620,8 +3527,8 @@ msgid "My Shares"
 msgstr "公開一覧"
 
 #: src/routes/shares/+page.svelte
-msgid "Manage links you have shared from images and collections"
-msgstr "画像やコレクションから公開したリンクを管理します"
+msgid "Manage links you have shared from media and collections"
+msgstr "メディアやコレクションから公開したリンクを管理します"
 
 #: src/feature/Share/MyShares/SharesFilterBar/SharesFilterBar.svelte
 msgid "Search shares..."
@@ -3657,17 +3564,15 @@ msgstr "公開を取り消す"
 msgid "Shares"
 msgstr "公開"
 
-#: src/feature/Image/ImageSharesPanel/PublishedLinkItem.svelte
-#: src/feature/Image/ImageSharesPanel/PublishedLinkItem.svelte
+#: src/feature/Media/Shares/Item.svelte
+#: src/feature/Media/Shares/Item.svelte
 #: src/feature/Share/MyShares/SharesDataTable/cells/ActionsCell.svelte
 #: src/feature/Share/MyShares/SharesDataTable/cells/ActionsCell.svelte
 msgid "Share actions"
 msgstr "公開アクション"
 
-#: src/feature/Image/Actions/CopyZoneAction/CopyZoneAction.svelte
-#: src/feature/Image/CopyLinkButton/CopyLinkButton.svelte
-#: src/feature/Image/CopyLinkButton/CopyLinkButton.svelte
-#: src/feature/Image/History/HistoryActionsMenu.svelte
+#: src/feature/Media/Actions/Copy.svelte
+#: src/feature/Media/Actions/Formats.svelte
 #: src/feature/Share/Controls/List.svelte
 #: src/feature/Share/ShortLink/ShortLink.svelte
 msgid "Copy link"
@@ -3710,22 +3615,22 @@ msgid "Manage"
 msgstr "管理"
 
 #. 0: plural(count, ['# active link', '# active links'])
-#: src/feature/Image/ImageSharesPanel/ImageSharesPanel.svelte
-msgid "{0} for this image"
-msgstr "この画像の{0}"
+#: src/feature/Media/Shares/Shares.svelte
+msgid "{0} for this media"
+msgstr "このメディアの{0}"
 
-#: src/feature/Image/ImageSharesPanel/ImageSharesPanel.svelte
+#: src/feature/Media/Shares/Shares.svelte
 msgid "# active link"
 msgid_plural "# active links"
 msgstr[0] "# 個のアクティブなリンク"
 
-#: src/feature/Image/ImageSharesPanel/ImageSharesPanel.svelte
+#: src/feature/Media/Shares/Shares.svelte
 msgid "Published Links"
 msgstr "公開リンク"
 
 #: src/routes/help/faq/+page.svelte
-msgid "Every image you upload has a visibility setting. You can toggle it from the upload screen or later on the image itself."
-msgstr "アップロードした画像にはそれぞれ公開設定があります。アップロード画面、または後から画像ごとに切り替えられます。"
+msgid "Every image or video you upload has a visibility setting. You can toggle it from the upload screen or later on its own page."
+msgstr "アップロードした画像や動画にはそれぞれ公開設定があります。アップロード画面、または後からそれぞれのページで切り替えられます。"
 
 #: src/routes/help/faq/+page.svelte
 msgid "Shown on the <0>explore page</0>. Anyone with the direct link can open it."
@@ -3736,12 +3641,12 @@ msgid "Hidden from the explore page. The direct link only works for you, unless 
 msgstr "エクスプローラーページには表示されません。公開された共有リンクを発行しない限り、直接リンクはあなたにしか機能しません。"
 
 #: src/routes/help/faq/+page.svelte
-msgid "Sharing creates a separate link on top of your image or collection. The original stays untouched, and you can revoke access at any time. Manage every link from the <0>Publications</0> page."
-msgstr "共有すると、画像やコレクションとは別のリンクが作成されます。元のデータはそのままで、アクセスはいつでも取り消せます。すべてのリンクは<0>公開管理</0>ページから管理できます。"
+msgid "Sharing creates a separate link on top of your image, video or collection. The original stays untouched, and you can revoke access at any time. Manage every link from the <0>Publications</0> page."
+msgstr "共有すると、画像、動画、コレクションとは別のリンクが作成されます。元のデータはそのままで、アクセスはいつでも取り消せます。すべてのリンクは<0>公開管理</0>ページから管理できます。"
 
 #: src/routes/help/faq/+page.svelte
-msgid "Share a single image or a whole collection"
-msgstr "1枚の画像またはコレクション全体を共有"
+msgid "Share a single image or video, or a whole collection"
+msgstr "1点の画像や動画、またはコレクション全体を共有"
 
 #: src/routes/help/faq/+page.svelte
 msgid "Protect the link with a password"
@@ -3756,8 +3661,8 @@ msgid "Optionally list the share on the explore page so others can discover it"
 msgstr "必要に応じてエクスプローラーページに表示し、他のユーザーに見つけてもらう"
 
 #: src/routes/help/faq/+page.svelte
-msgid "Unpublish at any time to revoke access, without changing the original image"
-msgstr "いつでも公開を解除してアクセスを取り消せます。元の画像には影響しません"
+msgid "Unpublish at any time to revoke access, without changing the original"
+msgstr "いつでも公開を解除してアクセスを取り消せます。元のデータには影響しません"
 
 #: src/routes/help/faq/+page.svelte
 msgid "Collections are share-only"
@@ -3772,32 +3677,32 @@ msgid "Side by side"
 msgstr "比較"
 
 #: src/routes/help/faq/+page.svelte
-msgid "Public image"
-msgstr "公開画像"
+msgid "Public media"
+msgstr "公開メディア"
 
 #: src/routes/help/faq/+page.svelte
 msgid "Shared link"
 msgstr "共有リンク"
 
 #: src/routes/help/faq/+page.svelte
-msgid "A private image can still be shared"
-msgstr "非公開の画像でも共有できます"
+msgid "Private media can still be shared"
+msgstr "非公開のメディアでも共有できます"
 
 #: src/routes/help/faq/+page.svelte
-msgid "Publishing a share link for a private image lets the recipients open it through that link only. The image stays hidden everywhere else."
-msgstr "非公開画像に共有リンクを公開すると、受信者はそのリンク経由でのみ画像を開けます。それ以外の場所では画像は非表示のままです。"
+msgid "Publishing a share link for private media lets the recipients open it through that link only. It stays hidden everywhere else."
+msgstr "非公開メディアに共有リンクを公開すると、受信者はそのリンク経由でのみ開けます。それ以外の場所では非表示のままです。"
 
 #: src/routes/help/faq/+page.svelte
-msgid "Who can see my images?"
-msgstr "誰が私の画像を見られますか？"
+msgid "Who can see my media?"
+msgstr "誰が私のメディアを見られますか？"
 
 #: src/routes/help/faq/+page.svelte
-msgid "How do I share an image or collection?"
-msgstr "画像やコレクションを共有するにはどうすればよいですか？"
+msgid "How do I share media or a collection?"
+msgstr "メディアやコレクションを共有するにはどうすればよいですか？"
 
 #: src/routes/help/faq/+page.svelte
-msgid "What's the difference between making an image public and sharing it?"
-msgstr "画像を公開することと共有することの違いは何ですか？"
+msgid "What's the difference between making media public and sharing it?"
+msgstr "メディアを公開することと共有することの違いは何ですか？"
 
 #: src/routes/help/faq/+page.svelte
 msgid "What you can do"
@@ -3816,12 +3721,12 @@ msgid "Each time you tweak the image parameters like size, format, or filters, a
 msgstr "サイズ、フォーマット、フィルターなど画像のパラメータを変えるたびに、新しい共有リンクが作成されます。そのため、1枚の画像にバリエーションごとの複数のリンクが存在し、それぞれ個別に管理できます。リンクをコピーすると自動的に公開されるので、そのまま送信できます。"
 
 #: src/routes/help/faq/+page.svelte
-msgid "Open access on the image itself. It appears on the explore page, and the direct URL works for anyone. Use it when you want the image out in the open."
-msgstr "画像そのものを公開状態にします。エクスプローラーページに表示され、直接URLは誰からでも開けます。画像を誰にでも公開したいときに使います。"
+msgid "Open access on the media itself. It appears on the explore page, and the direct URL works for anyone. Use it when you want it out in the open."
+msgstr "メディアそのものを公開状態にします。エクスプローラーページに表示され、直接URLは誰からでも開けます。誰にでも公開したいときに使います。"
 
 #: src/routes/help/faq/+page.svelte
-msgid "A separate, controlled link generated on top of any image, public or private. Add a password, set an expiration, or revoke it at any time without affecting the image. Use it when you want to hand someone a specific link you can pull back later."
-msgstr "公開・非公開を問わず、どんな画像にも作成できる、個別に管理できる専用リンクです。パスワードを付けたり、有効期限を設けたり、いつでも取り消したりできますが、元の画像には影響しません。特定のリンクを相手に渡し、あとで取り消せるようにしたいときに使います。"
+msgid "A separate, controlled link generated on top of any media, public or private. Add a password, set an expiration, or revoke it at any time without affecting the original. Use it when you want to hand someone a specific link you can pull back later."
+msgstr "公開・非公開を問わず、どんなメディアにも作成できる、個別に管理できる専用リンクです。パスワードを付けたり、有効期限を設けたり、いつでも取り消したりできますが、元のデータには影響しません。特定のリンクを相手に渡し、あとで取り消せるようにしたいときに使います。"
 
 #: src/feature/Analytics/analytics.language.ts
 #: src/feature/Share/Chips/ShareAttributeChips.svelte
@@ -3932,10 +3837,6 @@ msgstr[0] "# 件のタグ"
 msgid "Tag name cannot contain a slash"
 msgstr "タグ名にスラッシュは使えません"
 
-#: src/feature/Image/Actions/CopyZoneAction/CopyZoneAction.svelte
-msgid "Copy image link"
-msgstr "画像リンクをコピー"
-
 #: src/feature/Share/Controls/List.svelte
 msgid "Copy the share link"
 msgstr "共有リンクをコピー"
@@ -3958,12 +3859,12 @@ msgid "Current"
 msgstr "現在"
 
 #: src/feature/Upload/Options/Visibility.svelte
-msgid "Image visibility"
-msgstr "画像の公開設定"
+msgid "Media visibility"
+msgstr "メディアの公開設定"
 
 #: src/feature/Upload/Options/Visibility.svelte
-msgid "Choose who can find this image. You can change it any time from the image page."
-msgstr "この画像を見つけられる人を選択してください。画像ページからいつでも変更できます。"
+msgid "Choose who can find this media. You can change it any time from its own page."
+msgstr "このメディアを見つけられる人を選択してください。メディアのページからいつでも変更できます。"
 
 #: src/feature/Upload/Options/Visibility.svelte
 msgid "Listed on the explore page. Anyone with the direct link can open it."
@@ -4014,8 +3915,8 @@ msgid "Number of characters in generated short codes (4 to 32)"
 msgstr "生成される短縮コードの文字数（4〜32）"
 
 #: src/feature/Settings/AccessSettings/AccessSettings.svelte
-msgid "Allow unauthenticated users to browse the public gallery and open images marked as public."
-msgstr "未認証のユーザーが公開ギャラリーを閲覧し、公開設定の画像を開けるようにします。"
+msgid "Allow unauthenticated users to browse the public gallery and open images and videos marked as public."
+msgstr "未認証のユーザーが公開ギャラリーを閲覧し、公開設定の画像と動画を開けるようにします。"
 
 #: src/feature/Settings/AccessSettings/AccessSettings.svelte
 msgid "Require users to log in before opening shared collections."
@@ -4038,8 +3939,8 @@ msgid "Collection Share Access"
 msgstr "コレクション共有アクセス"
 
 #: src/feature/Settings/AccessSettings/AccessSettings.svelte
-msgid "Allow unauthenticated users to upload images without creating an account."
-msgstr "未認証のユーザーがアカウントを作成せずに画像をアップロードできるようにします。"
+msgid "Allow unauthenticated users to upload images and videos without creating an account."
+msgstr "未認証のユーザーがアカウントを作成せずに画像と動画をアップロードできるようにします。"
 
 #: src/feature/Settings/AccessSettings/AccessSettings.svelte
 msgid "Anyone can upload without identifying themselves. This can lead to uncontrolled storage growth and exposure to illegal or abusive content."
@@ -4084,9 +3985,11 @@ msgstr "子タグの読み込みに失敗しました。もう一度お試しく
 msgid "Tree"
 msgstr "ツリー"
 
+#: src/feature/Media/Trigger.svelte
 #: src/feature/Tag/TagTreeView/TagTreeRowMeta.svelte
-msgid "View images"
-msgstr "画像を表示"
+#: src/ui/components/sonner/toasts/DuplicateToast.svelte
+msgid "View media"
+msgstr "メディアを表示"
 
 #: src/feature/Collection/CollectionItemDropdown/CollectionItemDropdown.svelte
 msgid "Collection item actions"
@@ -4109,7 +4012,6 @@ msgid "Upload failed: file is too large"
 msgstr "アップロードに失敗しました: ファイルが大きすぎます"
 
 #: src/feature/Upload/Progress/ProgressItem.svelte
-#: src/lib/utils/i18n/messages/toast.language.ts
 msgid "Upload cancelled"
 msgstr "アップロードをキャンセルしました"
 
@@ -4175,9 +4077,9 @@ msgid "<0/> Create collection"
 msgstr "<0/> コレクションを作成"
 
 #: src/feature/Upload/CollectionPrompt/CollectionPrompt.svelte
-msgid "Optionally group this # image into a collection to view and share them as one."
-msgid_plural "Optionally group these # images into a collection to view and share them as one."
-msgstr[0] "こちらの # 枚の画像をコレクションにまとめて、ひとつとして表示・共有することもできます。"
+msgid "Optionally group this # item into a collection to view and share them as one."
+msgid_plural "Optionally group these # items into a collection to view and share them as one."
+msgstr[0] "こちらの # 件のアイテムをコレクションにまとめて、ひとつとして表示・共有することもできます。"
 
 #: src/feature/Upload/CollectionPrompt/CollectionPrompt.svelte
 msgid "Anyone with this link can view the collection."
@@ -4193,8 +4095,8 @@ msgid "<0/> Unpublish"
 msgstr "<0/> 公開を取り消す"
 
 #: src/feature/Upload/CollectionPrompt/CollectionPrompt.svelte
-msgid "Create a collection from these images"
-msgstr "これらの画像からコレクションを作成"
+msgid "Create a collection from these uploads"
+msgstr "アップロードしたこれらのファイルからコレクションを作成"
 
 #: src/feature/Upload/CollectionPrompt/CollectionPrompt.svelte
 msgid "Ready to share"
@@ -4217,8 +4119,8 @@ msgid "<0/> Create publication"
 msgstr "<0/> 公開する"
 
 #: src/lib/utils/i18n/messages/toast.language.ts
-msgid "Some images could not be added to the collection"
-msgstr "一部の画像をコレクションに追加できませんでした"
+msgid "Some media could not be added to the collection"
+msgstr "一部のメディアをコレクションに追加できませんでした"
 
 #: src/routes/preferences/+page.svelte
 msgid "Use server default"
@@ -4252,8 +4154,8 @@ msgstr "メタデータは保持されます"
 msgid "Don't show again"
 msgstr "今後表示しない"
 
-#: src/feature/Image/PostViewer/PostViewer.svelte
 #: src/feature/Layout/Banner/Banner.svelte
+#: src/feature/Media/Viewer/Viewer.svelte
 msgid "Dismiss"
 msgstr "閉じる"
 
@@ -4373,14 +4275,9 @@ msgid "{0} items selected"
 msgstr "{0} 件選択中"
 
 #. 0: uploadedDate
-#: src/ui/components/sonner/toasts/DuplicateImageToast.svelte
-msgid "This image was already uploaded {0}."
-msgstr "この画像は{0}すでにアップロードされました。"
-
-#: src/feature/Image/Trigger.svelte
-#: src/ui/components/sonner/toasts/DuplicateImageToast.svelte
-msgid "View image"
-msgstr "画像を表示"
+#: src/ui/components/sonner/toasts/DuplicateToast.svelte
+msgid "This file was already uploaded {0}."
+msgstr "このファイルは{0}すでにアップロードされました。"
 
 #: src/lib/utils/i18n/messages/api.language.ts
 msgid "SMB host is required."
@@ -4398,21 +4295,21 @@ msgstr "<0/>を作成"
 msgid "Failed to create collection"
 msgstr "コレクションの作成に失敗しました"
 
-#: src/feature/Image/Actions/CopyZoneAction/CopyZoneAction.svelte
+#: src/feature/Media/Actions/Copy.svelte
 msgid "Copy link options"
 msgstr "リンクコピーのオプション"
 
 #: src/feature/Settings/MediaSettings/MediaSettings.svelte
-msgid "Allowed Upload Formats"
-msgstr "許可するアップロードフォーマット"
+msgid "Allowed Image Formats"
+msgstr "許可する画像フォーマット"
 
 #: src/feature/Settings/MediaSettings/MediaSettings.svelte
-msgid "Choose which media formats users may upload. At least one format is required."
-msgstr "ユーザーがアップロードできるメディアフォーマットを選択してください。少なくとも1つのフォーマットが必要です。"
+msgid "Choose which image formats users may upload. At least one format is required."
+msgstr "ユーザーがアップロードできる画像フォーマットを選択してください。少なくとも1つのフォーマットが必要です。"
 
 #: src/feature/Settings/MediaSettings/MediaSettings.svelte
-msgid "Allowed upload formats"
-msgstr "許可されたアップロード形式"
+msgid "Allowed image formats"
+msgstr "許可する画像フォーマット"
 
 #: src/feature/Upload/Uploader/UploaderConstraints.svelte
 msgid "Supported formats"
@@ -4436,29 +4333,29 @@ msgid "Max size"
 msgstr "最大サイズ"
 
 #: src/routes/bookmarks/+page.svelte
-msgid "Images you bookmark are collected here, ready when you need them."
-msgstr "ブックマークした画像はここに集まり、いつでも見返せます。"
+msgid "Media you bookmark is collected here, ready when you need it."
+msgstr "ブックマークしたメディアはここに集まり、いつでも見返せます。"
 
 #: src/routes/bookmarks/+page.svelte
-msgid "<0/> Explore images"
-msgstr "<0/> 画像を探索"
+msgid "<0/> Explore media"
+msgstr "<0/> メディアを探索"
 
 #: src/routes/bookmarks/+page.svelte
-msgid "<0/> Tap the bookmark on any image to save it here"
-msgstr "<0/> 画像のブックマークをタップして保存"
+msgid "<0/> Tap the bookmark on any image or video to save it here"
+msgstr "<0/> 画像や動画のブックマークをタップして保存"
 
 #: src/routes/explore/+page.svelte
 msgid "Nothing shared yet"
 msgstr "まだ共有された画像はありません"
 
 #: src/routes/explore/+page.svelte
-msgid "Public images from everyone on this instance show up here. Yours could be first."
-msgstr "このインスタンスの全ユーザーの公開画像がここに表示されます。最初の1枚はあなたかもしれません。"
+msgid "Public media from everyone on this instance shows up here. Yours could be first."
+msgstr "このインスタンスの全ユーザーの公開メディアがここに表示されます。最初の投稿はあなたかもしれません。"
 
 #: src/routes/explore/+page.svelte
 #: src/routes/history/+page.svelte
-msgid "<0/> Upload an image"
-msgstr "<0/> 画像をアップロード"
+msgid "<0/> Upload an image or video"
+msgstr "<0/> 画像や動画をアップロード"
 
 #: src/routes/explore/+page.svelte
 msgid "Uploads are private until you make them public"
@@ -4475,16 +4372,16 @@ msgid "Try a different search term."
 msgstr "別のキーワードでお試しください。"
 
 #: src/routes/collections/+page.svelte
-msgid "Group related images and share them as one link."
-msgstr "関連する画像をまとめて、1つのリンクとして共有できます。"
+msgid "Group related media and share it as one link."
+msgstr "関連するメディアをまとめて、1つのリンクとして共有できます。"
 
 #: src/routes/collections/+page.svelte
 msgid "<0/> New collection"
 msgstr "<0/> 新しいコレクション"
 
 #: src/routes/history/+page.svelte
-msgid "No images match these tags"
-msgstr "これらのタグに一致する画像がありません"
+msgid "No media matches these tags"
+msgstr "これらのタグに一致するメディアがありません"
 
 #: src/routes/history/+page.svelte
 msgid "Try removing a tag, or clear all filters."
@@ -4496,49 +4393,49 @@ msgid "Clear filters"
 msgstr "フィルタを解除"
 
 #: src/routes/history/+page.svelte
-msgid "Every image you upload lands here, with links ready to share and full control over visibility."
-msgstr "アップロードした画像はすべてここに集まり、共有用のリンクや公開設定をいつでも管理できます。"
+msgid "Everything you upload lands here, with links ready to share and full control over visibility."
+msgstr "アップロードしたものはすべてここに集まり、共有用のリンクや公開設定をいつでも管理できます。"
 
 #: src/routes/shares/+page.svelte
 msgid "No shares match these filters"
 msgstr "これらのフィルタに一致する共有がありません"
 
 #: src/routes/shares/+page.svelte
-msgid "Publish a link from any image or collection to track it here."
-msgstr "画像やコレクションからリンクを公開すると、ここで確認できます。"
+msgid "Publish a link from any image, video or collection to track it here."
+msgstr "画像、動画、コレクションからリンクを公開すると、ここで確認できます。"
 
 #: src/routes/shares/+page.svelte
-msgid "Go to my images"
-msgstr "マイ画像へ移動"
+msgid "Go to my uploads"
+msgstr "マイアップロードへ移動"
 
 #: src/routes/tags/+page.svelte
-msgid "Label your images with tags to filter and find them fast."
-msgstr "タグを付けると、画像をすばやく絞り込んで見つけられます。"
+msgid "Label your media with tags to filter and find it fast."
+msgstr "タグを付けると、メディアをすばやく絞り込んで見つけられます。"
 
 #: src/routes/tags/+page.svelte
 msgid "<0/> New tag"
 msgstr "<0/> 新しいタグ"
 
 #: src/routes/collection/[id]/Collection.svelte
-msgid "Add images to fill this collection."
-msgstr "画像を追加して、このコレクションを充実させましょう。"
+msgid "Add media to fill this collection."
+msgstr "メディアを追加して、このコレクションを充実させましょう。"
 
-#: src/feature/Image/ImageMetadata/ImageMetadata.svelte
+#: src/feature/Media/Summary/Summary.svelte
 msgid "# bookmark"
 msgid_plural "# bookmarks"
 msgstr[0] "# 件のブックマーク"
 
 #: src/routes/notifications/+page.svelte
-msgid "Activity on your images will show up here."
-msgstr "画像に関するアクティビティがここに表示されます。"
+msgid "Activity on your media will show up here."
+msgstr "メディアに関するアクティビティがここに表示されます。"
 
-#: src/feature/Image/BookmarkersPanel/BookmarkersPanel.svelte
+#: src/feature/Media/BookmarkersPanel/BookmarkersPanel.svelte
 msgid "By # person"
 msgid_plural "By # people"
 msgstr[0] "#人がブックマーク"
 
 #. 0: feed.pages.total - feed.items.length
-#: src/feature/Image/BookmarkersPanel/BookmarkersPanel.svelte
+#: src/feature/Media/BookmarkersPanel/BookmarkersPanel.svelte
 msgid "Show {0} more"
 msgstr "あと{0}人を表示"
 
@@ -4596,8 +4493,8 @@ msgid "Your items will appear here"
 msgstr "アイテムがここに表示されます"
 
 #: src/feature/Collection/CreateCollectionForm.svelte
-msgid "Share the whole collection with one link. Add or remove images at any time."
-msgstr "コレクション全体を1つのリンクで共有できます。画像の追加や削除はいつでも可能です。"
+msgid "Share the whole collection with one link. Add or remove media at any time."
+msgstr "コレクション全体を1つのリンクで共有できます。メディアの追加や削除はいつでも可能です。"
 
 #: src/feature/Tag/CreateTagForm/CreateTagForm.svelte
 msgid "Parent tags create a hierarchy. You can move tags or create sub-tags later."
@@ -4666,8 +4563,8 @@ msgstr "{0}にサインインして続ける"
 
 #. 0: customization.siteName
 #: src/routes/profile/(auth)/signup/+page.svelte
-msgid "Join {0} to start sharing your images"
-msgstr "{0}に参加して画像の共有を始めましょう"
+msgid "Join {0} to start sharing"
+msgstr "{0}に参加して共有を始めましょう"
 
 #: src/feature/Settings/CustomizationSettings/CustomizationSettings.svelte
 msgid "Logo URL"
@@ -4709,10 +4606,6 @@ msgstr "ファイルが大きすぎます。許可される最大サイズは{li
 msgid "An empty file is not allowed."
 msgstr "空のファイルは許可されていません。"
 
-#: src/feature/Image/CopyLinkButton/CopyLinkButton.svelte
-msgid "Copy link format"
-msgstr "リンク形式を選択"
-
 #: src/feature/Comment/CommentInput.svelte
 msgid "Reply..."
 msgstr "返信..."
@@ -4734,8 +4627,8 @@ msgid "Disable and delete content"
 msgstr "無効化してコンテンツを削除"
 
 #: src/feature/User/UserDeleteConfirmation/UserDeleteConfirmation.svelte
-msgid "Deletes their images, collections, and bookmarks by others. Comments stay, shown as deleted."
-msgstr "このユーザーの画像とコレクション、および他のユーザーがそれらの画像に付けたブックマークを削除します。コメントは残り、削除済みとして表示されます。"
+msgid "Deletes their media, collections, and bookmarks by others. Comments stay, shown as deleted."
+msgstr "このユーザーのメディアとコレクション、および他のユーザーがそれらのメディアに付けたブックマークを削除します。コメントは残り、削除済みとして表示されます。"
 
 #: src/feature/Layout/ModeSwitch/ModeSwitchHoverCard.svelte
 #: src/routes/preferences/+page.svelte
@@ -4771,7 +4664,7 @@ msgstr "有効期限"
 msgid "This SVG could not be processed. It may be malformed or nested too deeply."
 msgstr "このSVGを処理できませんでした。形式が正しくないか、入れ子が深すぎる可能性があります。"
 
-#: src/feature/Image/Explore/ExploreListView/ExploreListView.svelte
+#: src/feature/Media/Explore/ExploreListView/ExploreListView.svelte
 msgid "No description"
 msgstr "説明なし"
 
@@ -4878,7 +4771,7 @@ msgid_plural "and # visitors"
 msgstr[0] "ほか訪問者#人"
 
 #. 0: formatShortDate(saved)
-#: src/feature/Image/SavedDateBadge/SavedDateBadge.svelte
+#: src/feature/Media/SavedDateBadge/SavedDateBadge.svelte
 msgid "Saved on {0}"
 msgstr "{0}に保存"
 
@@ -4935,32 +4828,32 @@ msgstr "すべてをアーカイブとしてダウンロード"
 msgid "Download all"
 msgstr "すべてダウンロード"
 
-#: src/feature/Image/AltText/ImageAltText.svelte
+#: src/feature/Media/Details/AltText.svelte
 msgid "Add alt text..."
 msgstr "代替テキストを追加..."
 
-#: src/feature/Image/AltText/ImageAltText.svelte
+#: src/feature/Media/Details/AltText.svelte
 msgid "Click to add alt text..."
 msgstr "クリックして代替テキストを追加..."
 
-#: src/feature/Image/AltText/ImageAltText.svelte
+#: src/feature/Media/Details/AltText.svelte
 msgid "Alt text"
 msgstr "代替テキスト"
 
-#: src/feature/Image/AltText/ImageAltText.svelte
-#: src/feature/Image/AltText/ImageAltText.svelte
+#: src/feature/Media/Details/AltText.svelte
+#: src/feature/Media/Details/AltText.svelte
 msgid "What is alt text?"
 msgstr "代替テキストとは？"
 
-#: src/feature/Image/AltText/ImageAltText.svelte
+#: src/feature/Media/Details/AltText.svelte
 msgid "Alt text is a short written description of an image. Screen readers read it aloud to people who can't see the image, and browsers show it when the image fails to load."
 msgstr "代替テキストは、画像の内容を短く説明する文章です。スクリーンリーダーが画像を見られない人に読み上げ、画像が読み込めないときにはブラウザに表示されます。"
 
-#: src/feature/Image/AltText/ImageAltText.svelte
+#: src/feature/Media/Details/AltText.svelte
 msgid "For good alt text: describe what the image shows in a sentence or two, starting with the most important detail. Include any important text that appears in the image, and skip “image of” or “picture of”, because screen readers already announce that it's an image."
 msgstr "良い代替テキストのコツ：画像に何が写っているかを1〜2文で、最も重要な点から説明してください。画像内に重要な文字があれば含め、「〜の画像」「〜の写真」といった表現は省きましょう。スクリーンリーダーが画像であることをすでに読み上げるためです。"
 
-#: src/feature/Analytics/ImageAnalytics.svelte
+#: src/feature/Analytics/Uploads.svelte
 #: src/feature/Analytics/UserAnalytics.svelte
 msgid "Could not load analytics"
 msgstr "分析データの読み込みに失敗しました"
@@ -4982,8 +4875,8 @@ msgstr "このコレクションは利用できません。"
 msgid "Could not load items"
 msgstr "項目の読み込みに失敗しました"
 
-#: src/feature/Image/PostViewer/PostViewer.svelte
-#: src/feature/Image/PostViewer/PostViewerNavigation.svelte
+#: src/feature/Media/Viewer/Navigation.svelte
+#: src/feature/Media/Viewer/Viewer.svelte
 #: src/feeds/core/layout/Failure.svelte
 #: src/routes/collection/[id]/Collection.svelte
 msgid "Retry"
@@ -4997,31 +4890,31 @@ msgstr "もっと読み込む"
 msgid "Infinite"
 msgstr "無限"
 
-#: src/feature/Image/BookmarkersPanel/BookmarkersPanel.svelte
+#: src/feature/Media/BookmarkersPanel/BookmarkersPanel.svelte
 msgid "Failed to load bookmarks <0>Retry</0>"
 msgstr "ブックマークの読み込みに失敗しました <0>再試行</0>"
 
-#: src/feature/Image/History/Batch.svelte.ts
+#: src/feature/Media/Bulk/Batch.svelte.ts
 msgid "Failed to reassign tags. Please try again later."
 msgstr "タグの再割り当てに失敗しました。しばらくしてからもう一度お試しください。"
 
-#: src/feature/Image/History/Batch.svelte.ts
+#: src/feature/Media/Bulk/Batch.svelte.ts
 msgid "Failed to reassign collections. Please try again later."
 msgstr "コレクションの再割り当てに失敗しました。しばらくしてからもう一度お試しください。"
 
-#: src/feature/Image/PostViewer/PostViewer.svelte
-msgid "Image viewer"
-msgstr "画像ビューアー"
+#: src/feature/Media/Viewer/Viewer.svelte
+msgid "Media viewer"
+msgstr "メディアビューアー"
 
 #: src/routes/collection/[id]/Collection.svelte
 msgid "Could not load collection"
 msgstr "コレクションの読み込みに失敗しました"
 
 #: src/routes/info/[id]/+page.svelte
-msgid "Image Details"
-msgstr "画像の詳細"
+msgid "Media Details"
+msgstr "メディアの詳細"
 
-#: src/feature/Image/History/Actions/Picker.svelte
+#: src/feature/Media/Bulk/Picker.svelte
 msgid "Unable to apply changes. Please try again."
 msgstr "変更を適用できませんでした。もう一度お試しください。"
 
@@ -5072,11 +4965,12 @@ msgid "Access wasn't granted. Please try again and allow access."
 msgstr "アクセスが許可されませんでした。もう一度お試しのうえ、アクセスを許可してください。"
 
 #: src/feature/Settings/MediaSettings/MediaSettings.svelte
-msgid "New uploads are added to Explore automatically, and their owners cannot remove them. Images that are already private stay private until their owner publishes them."
-msgstr "新しいアップロードは自動的に「探索」に追加され、所有者は削除できません。すでに非公開の画像は、所有者が公開するまで非公開のままです。"
+msgid "New uploads are added to Explore automatically, and their owners cannot remove them. Media that is already private stays private until its owner publishes it."
+msgstr "新しいアップロードは自動的に「探索」に追加され、所有者は削除できません。すでに非公開のメディアは、所有者が公開するまで非公開のままです。"
 
-#: src/feature/Image/Explore/ExploreGridView/ExploreGridView.svelte
-#: src/feature/Image/Explore/ExploreListView/ExploreListView.svelte
+#: src/feature/Media/Bulk/Confirmation.svelte
+#: src/feature/Media/Explore/ExploreGridView/ExploreGridView.svelte
+#: src/feature/Media/Explore/ExploreListView/ExploreListView.svelte
 #: src/routes/collection/[id]/Collection.svelte
 msgid "# item"
 msgid_plural "# items"
@@ -5112,7 +5006,10 @@ msgstr "パスワードがわからない場合は、管理者にリセットを
 msgid "Configure image processing options"
 msgstr "画像の処理オプションを設定"
 
+#: src/feature/Navigation/Sidebar/config.ts
 #: src/feature/Settings/MediaSettings/MediaSettings.svelte
+#: src/routes/admin/settings/+page.svelte
+#: src/routes/admin/settings/image/+page.svelte
 msgid "Media Settings"
 msgstr "メディア設定"
 
@@ -5121,11 +5018,99 @@ msgid "Configure upload limits, allowed formats and licensing for media"
 msgstr "メディアのアップロード制限、許可する形式、ライセンスを設定"
 
 #: src/feature/Collection/CollectionDeletePopover/CollectionDeletePopover.svelte
-msgid "Delete # image in this collection"
-msgid_plural "Delete all # images in this collection"
-msgstr[0] "このコレクション内の#枚の画像をすべて削除"
+msgid "Delete # item in this collection"
+msgid_plural "Delete all # items in this collection"
+msgstr[0] "このコレクション内の#件のアイテムをすべて削除"
 
-#: src/feature/Image/PostViewer/PostViewerSidebar.svelte
+#: src/feature/Media/Viewer/Sidebar.svelte
 msgid "# view"
 msgid_plural "# views"
 msgstr[0] "#回表示"
+
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
+msgid "Allowed Video Formats"
+msgstr "許可する動画フォーマット"
+
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
+msgid "Choose which video formats users may upload. At least one format is required."
+msgstr "ユーザーがアップロードできる動画フォーマットを選択してください。少なくとも1つのフォーマットが必要です。"
+
+#: src/feature/Settings/MediaSettings/MediaSettings.svelte
+msgid "Allowed video formats"
+msgstr "許可する動画フォーマット"
+
+#: src/feature/Resource/Video/Mark.svelte
+msgid "Video"
+msgstr "動画"
+
+#: src/feature/Storage/StorageUsageWidget/StorageUsageDisplay.svelte
+#: src/feature/Tag/TagDataTable/columns.svelte.ts
+#: src/routes/admin/settings/image/+page.svelte
+msgid "Media"
+msgstr "メディア"
+
+#: src/feature/Video/Player/Notice.svelte
+msgid "This video can't be played in your browser."
+msgstr "この動画はお使いのブラウザで再生できません。"
+
+#: src/feature/Video/Player/Notice.svelte
+msgid "Download original"
+msgstr "元のファイルをダウンロード"
+
+#: src/feature/Video/Player/Play.svelte
+#: src/feature/Video/Player/Start.svelte
+msgid "Play"
+msgstr "再生"
+
+#: src/feature/Video/Player/Play.svelte
+msgid "Pause"
+msgstr "一時停止"
+
+#: src/feature/Video/Player/Seek.svelte
+msgid "Seek"
+msgstr "再生位置"
+
+#: src/feature/Video/Player/Volume.svelte
+msgid "Unmute"
+msgstr "ミュート解除"
+
+#: src/feature/Video/Player/Volume.svelte
+msgid "Mute"
+msgstr "ミュート"
+
+#: src/feature/Video/Player/Volume.svelte
+msgid "Volume"
+msgstr "音量"
+
+#: src/feature/Video/Player/Fullscreen.svelte
+msgid "Exit fullscreen"
+msgstr "全画面表示を終了"
+
+#: src/feature/Video/Player/Fullscreen.svelte
+msgid "Enter fullscreen"
+msgstr "全画面表示"
+
+#: src/feature/Share/MyShares/SharesFilterBar/SharesFilterBar.svelte
+msgid "Videos"
+msgstr "動画"
+
+#: src/feature/Video/Player/Screen.svelte
+#: src/ui/components/picture/picture-image.svelte
+msgid "Preview pending"
+msgstr "プレビュー準備中"
+
+#: src/feature/Upload/Uploader/UploaderIdle.svelte
+msgid "Drop your files here"
+msgstr "ここにファイルをドロップ"
+
+#: src/feature/Upload/Uploader/UploaderIdle.svelte
+msgid "Drop your file here"
+msgstr "ここにファイルをドロップ"
+
+#: src/feature/Video/Player/Notice.svelte
+msgid "This video is no longer available."
+msgstr "この動画は現在ご利用いただけません。"
+
+#: src/ui/components/sonner/toasts/UnsupportedFormatToast.svelte
+msgid "The file you're trying to upload is not supported. Please use one of the supported formats."
+msgstr "アップロードしようとしているファイルはサポートされていません。対応している形式をご利用ください。"

@@ -14,7 +14,7 @@ async function seed(api: ApiClient, count: number) {
   const newest: string[] = [];
   for (let index = 0; index < count; index++) {
     const image = await api.content.uploadImage({ isPublic: false });
-    await api.content.addImageToCollection(id, image);
+    await api.content.addMediaToCollection(id, image);
     newest.unshift(image);
   }
   return { id, newest, path: `/api/feeds/${id}/items` };
@@ -77,7 +77,12 @@ test.describe('Collection items by type', { tag: '@sc-1223' }, () => {
         const response = await route.fetch();
         const body: { data: Row[] } = await response.json();
         const [{ resource }] = body.data;
-        if (resource) resource.type = 'video';
+        if (resource) {
+          Object.assign(resource, {
+            type: 'collection',
+            collection: { name: 'Group', coverUrl: null, itemCount: 0 },
+          });
+        }
         await route.fulfill({ response, json: body });
       },
     );

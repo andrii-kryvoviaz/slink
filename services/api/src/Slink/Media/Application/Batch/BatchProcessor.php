@@ -121,7 +121,7 @@ final readonly class BatchProcessor {
     $reason = Reason::of($cause);
 
     if ($reason === Reason::Failed) {
-      $this->logger->error('Failed to process an image of a batch', ['id' => $id, 'exception' => $cause]);
+      $this->logger->error('Failed to process an item of a batch', ['id' => $id, 'exception' => $cause]);
     }
 
     return new Outcome([], [$id => $reason]);

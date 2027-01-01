@@ -14,6 +14,7 @@ final readonly class GetExternalUploadResponseQuery implements QueryInterface {
     private string $mediaId,
     private string $fileName,
     private string $userId,
+    private ?string $previewName = null,
   ) {}
 
   public function getMediaId(): string {
@@ -22,6 +23,10 @@ final readonly class GetExternalUploadResponseQuery implements QueryInterface {
 
   public function getFileName(): string {
     return $this->fileName;
+  }
+
+  public function getPreviewName(): string {
+    return $this->previewName ?? $this->fileName;
   }
 
   public function getUserId(): string {

@@ -118,6 +118,22 @@ class MediaView extends AbstractView implements CursorAwareInterface, HasResourc
   /**
    * @return string
    */
+  public function previewFileName(): string {
+    return $this->metadata?->getKind()->preview($this->getFileName()) ?? $this->getFileName();
+  }
+
+  /**
+   * @return list<Key>
+   */
+  public function files(): array {
+    $files = $this->metadata?->getKind()->files($this->getFileName()) ?? [$this->getFileName()];
+
+    return \array_map(Key::parse(...), $files);
+  }
+
+  /**
+   * @return string
+   */
   public function getMimeType(): string {
     return $this->metadata?->getMimeType() ?? 'unknown';
   }

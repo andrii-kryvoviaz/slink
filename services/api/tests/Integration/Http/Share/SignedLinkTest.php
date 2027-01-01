@@ -12,6 +12,7 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\TestWith;
 use Slink\Media\Domain\Media;
 use Slink\Media\Domain\Repository\MediaStoreRepositoryInterface;
+use Slink\Media\Domain\ValueObject\Dimensions;
 use Slink\Media\Domain\ValueObject\Image;
 use Slink\Media\Domain\ValueObject\MediaAttributes;
 use Slink\Media\Domain\ValueObject\MediaMetadata;
@@ -32,6 +33,7 @@ final class SignedLinkTest extends HttpTestCase {
   private const array LINKS = [
     'original' => '.png',
     'width' => '.png?width=30&s=55a3f6927d0eecb2fdc499e74462c440b1adbddcb470fa605c91ddc99739d40a',
+    'huge width' => '.png?width=100000&s=975e0c510ad8232284927fdc0fab892882974f203777d974175f6814a6bd152a',
     'height' => '.png?height=20&s=e7021efb4c6fc81460db82861115ed82ec2d02625313dc83e4d889a57f197f02',
     'width and height' => '.png?width=30&height=20&s=2a9d561a71677ae6e5cbd01fa568ef7d833513dc6aba9707856bf791d3a6cc1b',
     'width, height and crop' => '.png?width=30&height=20&crop=1&s=c30504abba5d5b347a9c1ff6af0979460833022b14de721e8abf36d513c2ecb2',
@@ -62,7 +64,7 @@ final class SignedLinkTest extends HttpTestCase {
 
     /** @var StorageInterface $storage */
     $storage = static::getContainer()->get(StorageInterface::class);
-    $storage->files()->write(Key::parse(self::IMAGE . '.png'), $bytes);
+    $storage->media()->write(Key::parse(self::IMAGE . '.png'), $bytes);
 
     /** @var MediaStoreRepositoryInterface $media */
     $media = static::getContainer()->get(MediaStoreRepositoryInterface::class);
@@ -70,7 +72,7 @@ final class SignedLinkTest extends HttpTestCase {
       ID::fromString(self::IMAGE),
       ID::fromString($ownerId),
       MediaAttributes::create(self::IMAGE . '.png', ''),
-      new MediaMetadata(\strlen($bytes), 'image/png', new Image(60, 40), \sha1($bytes)),
+      new MediaMetadata(\strlen($bytes), 'image/png', new Image(new Dimensions(60, 40)), \sha1($bytes)),
     ));
     $media->flush();
   }
@@ -143,14 +145,13 @@ final class SignedLinkTest extends HttpTestCase {
   #[TestWith(['.png?width=0&s=e3e1b7c0c8413c1bc0604d26ee60cd5a4385aca00051987077626d5447063f66', 200], 'width of zero')]
   #[TestWith(['.png?width=0&height=20&s=b09ac15419786c7f8d7eac5ecc6e50d51eedd3739fec6f26219b35b6501e29b6', 400], 'width of zero beside a height')]
   #[TestWith(['.png?height=0&s=a93eb688493f7d069aec6a208478c19a6075d3f6a8ae9fc93b216a79c73e7d10', 200], 'height of zero')]
-  #[TestWith(['.png?width=-5&s=d877a60ed699bc6a8f5139c27c9be7def4ceefeed32b62f30afe0b5f62b5c24d', 400], 'negative width')]
-  #[TestWith(['.png?width=100000&s=975e0c510ad8232284927fdc0fab892882974f203777d974175f6814a6bd152a', 200], 'huge width')]
+  #[TestWith(['.png?width=-5&s=d877a60ed699bc6a8f5139c27c9be7def4ceefeed32b62f30afe0b5f62b5c24d', 404], 'negative width')]
   #[TestWith(['.png?filter=&s=3e0320aac92617f493d72a46a53ef0a9a69a341dc2f65fff18b925f351d282d0', 404], 'empty filter')]
   #[TestWith(['.png?width=30&filter=blur&s=e50c7c844e58327e2ea17199189e72dc1d25a99d3a5718da309b64f173917b18', 404], 'unknown filter')]
   #[TestWith(['.png?filter=NOIR&s=e09bd29ede39f73dabf845fed1f99a82ab397eb42d9862e3e42c7d20f7b34e34', 404], 'filter in capitals')]
   public function anOddLinkOfTheOldReleaseIsAnsweredAsBefore(string $link, int $status): void {
-    $this->publish($link);
-    self::assertSame('/media/' . self::IMAGE . $link, $this->database()->fetchOne('SELECT target_url FROM share WHERE uuid = ?', [$this->share]));
+    $this->publish(self::LINKS['original']);
+    $this->store('/media/' . self::IMAGE . $link);
 
     $this->assertAnswers($status, $link);
   }

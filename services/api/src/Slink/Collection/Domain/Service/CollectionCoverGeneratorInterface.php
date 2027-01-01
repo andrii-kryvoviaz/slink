@@ -6,9 +6,9 @@ namespace Slink\Collection\Domain\Service;
 
 interface CollectionCoverGeneratorInterface {
   /**
-   * @param string[] $imageIds
+   * @param string[] $mediaIds
    */
-  public function getCoverUrl(string $collectionId, array $imageIds): ?string;
+  public function getCoverUrl(string $collectionId, array $mediaIds): ?string;
 
   /**
    * @param list<string> $collectionIds
@@ -17,9 +17,9 @@ interface CollectionCoverGeneratorInterface {
   public function getCoverUrlsByIds(array $collectionIds): array;
 
   /**
-   * @param string[] $imageIds
+   * @param string[] $mediaIds
    */
-  public function getCoverContent(string $collectionId, array $imageIds): ?string;
+  public function getCoverContent(string $collectionId, array $mediaIds): ?string;
 
   public function invalidateCover(string $collectionId): void;
 }

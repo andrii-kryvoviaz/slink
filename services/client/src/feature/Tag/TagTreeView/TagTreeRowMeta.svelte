@@ -26,7 +26,7 @@
   <button
     type="button"
     class={styles.count()}
-    title="View images"
+    title="View media"
     onclick={openInHistory}
   >
     {tag.resourceCount}

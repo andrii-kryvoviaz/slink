@@ -6,8 +6,8 @@
     DropdownSimpleGroup,
     DropdownSimpleItem,
   } from '@slink/ui/components';
+  import { Plain } from '@slink/ui/components/button';
   import * as HoverCard from '@slink/ui/components/hover-card';
-  import { Tooltip } from '@slink/ui/components/tooltip';
 
   import Icon from '@iconify/svelte';
 
@@ -104,17 +104,14 @@
 
       <div class="ml-auto shrink-0 flex items-center gap-1">
         {#if !comment.isDeleted && !isEditing}
-          <Tooltip side="top" size="xs" variant="dark">
-            {#snippet trigger()}
-              <button
-                onclick={onReply}
-                class="p-1 text-on-surface-inverse/40 hover:text-on-surface-inverse/70 rounded transition-colors"
-              >
-                <Icon icon="ph:arrow-bend-up-left" class="w-4 h-4" />
-              </button>
-            {/snippet}
-            Reply
-          </Tooltip>
+          <Plain
+            onclick={onReply}
+            tooltip="Reply"
+            tooltipProps={{ size: 'xs', variant: 'dark' }}
+            class="p-1 text-on-surface-inverse/40 hover:text-on-surface-inverse/70 rounded transition-colors"
+          >
+            <Icon icon="ph:arrow-bend-up-left" class="w-4 h-4" />
+          </Plain>
         {/if}
 
         {#if showDropdown}

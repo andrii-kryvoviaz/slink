@@ -131,6 +131,30 @@ final class UploadValidationTest extends HttpTestCase {
   }
 
   #[Test]
+  public function anImageWhoseSizeCannotBeReadIsRejected(): void {
+    $this->token = $this->actor('owner');
+
+    self::assertSame(422, $this->upload($this->uploadedImage('gif', \substr($this->imageBytes('gif'), 0, 8))));
+    self::assertSame('This image could not be read. It may be damaged or incomplete.', $this->violation());
+  }
+
+  #[Test]
+  #[TestWith(['gif', null, 32, 32], 'a picture whose canvas is empty in its header')]
+  #[TestWith(['svg', '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 30"><path d="M0 0h40v30z"/></svg>', 40, 30], 'a drawing with a view box only')]
+  #[TestWith(['svg', '<svg xmlns="http://www.w3.org/2000/svg"></svg>', 0, 0], 'a drawing without any size')]
+  public function anImageWithoutASizeInItsHeaderIsAccepted(string $format, ?string $bytes, int $width, int $height): void {
+    $this->token = $this->actor('owner');
+    $bytes ??= \substr_replace($this->imageBytes($format), "\0\0\0\0", 6, 4);
+
+    self::assertSame(201, $this->upload($this->uploadedImage($format, $bytes)));
+    self::assertSame(200, $this->apiRequest('GET', '/api/media', $this->token));
+
+    /** @var array{data: list<array{media: array{width: int, height: int}}>} $payload */
+    $payload = $this->responsePayload();
+    self::assertSame([$width, $height], [$payload['data'][0]['media']['width'], $payload['data'][0]['media']['height']]);
+  }
+
+  #[Test]
   public function oversizedImageIsRejected(): void {
     $this->token = $this->actor('owner');
 

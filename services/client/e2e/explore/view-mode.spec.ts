@@ -201,7 +201,7 @@ test.describe('Explore view mode', () => {
         ),
       )
       .toBe(true);
-    await expect(row.getByText('Image unavailable')).toHaveCount(0);
+    await expect(row.getByText('Media unavailable')).toHaveCount(0);
   });
 
   test('a list cookie paints rows without a click and a row opens the viewer', async ({
@@ -242,7 +242,7 @@ test.describe('Explore view mode', () => {
       const { displayName } = (await owner.users.getMe()).data;
       const id = await owner.content.uploadImage({ isPublic: true });
       const description = 'A plain description';
-      await owner.content.updateImage(id, { description });
+      await owner.content.updateMedia(id, { description });
       await layoutControls.setSettingCookie(
         'explore',
         JSON.stringify({ viewMode }),
@@ -278,7 +278,7 @@ test.describe('Explore view mode', () => {
       const card = explorePage.cardFor(imageId);
       const item = openers(card);
       const save = card.getByRole('button', { name: 'Save', exact: true });
-      const { fileName } = await owner.content.getImageDetail(imageId);
+      const { fileName } = await owner.content.getMediaDetail(imageId);
       const path = `/api/media/public/${fileName}`;
       await beforeMount(page, url, async () => {
         await expect(explorePage.mediaFor(imageId)).toBeVisible();

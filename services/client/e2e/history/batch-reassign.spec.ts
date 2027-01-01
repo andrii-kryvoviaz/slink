@@ -53,7 +53,7 @@ test.describe('History batch reassign on a table page', () => {
     await historyPage.goToNextTablePage();
     expect(await historyPage.tableCurrentPageNumber()).toBe(2);
 
-    const idsOnPage = await historyPage.visibleTableImageIds();
+    const idsOnPage = await historyPage.visibleTableIds();
     const selected = idsOnPage.slice(0, 3);
 
     await historyPage.selectTableRows(selected);
@@ -66,7 +66,7 @@ test.describe('History batch reassign on a table page', () => {
 
     expect(await historyPage.tableCurrentPageNumber()).toBe(2);
 
-    const stillVisible = await historyPage.visibleTableImageIds();
+    const stillVisible = await historyPage.visibleTableIds();
     for (const id of selected) {
       expect(stillVisible).toContain(id);
       await expect(
@@ -99,7 +99,7 @@ test.describe('History batch reassign on a table page', () => {
     await historyPage.goToNextTablePage();
     expect(await historyPage.tableCurrentPageNumber()).toBe(2);
 
-    const idsOnPage = await historyPage.visibleTableImageIds();
+    const idsOnPage = await historyPage.visibleTableIds();
     const selected = idsOnPage.slice(0, 3);
 
     await historyPage.selectTableRows(selected);
@@ -112,7 +112,7 @@ test.describe('History batch reassign on a table page', () => {
 
     expect(await historyPage.tableCurrentPageNumber()).toBe(2);
 
-    const stillVisible = await historyPage.visibleTableImageIds();
+    const stillVisible = await historyPage.visibleTableIds();
     for (const id of selected) {
       expect(stillVisible).toContain(id);
       await expect(
@@ -121,7 +121,7 @@ test.describe('History batch reassign on a table page', () => {
     }
 
     for (const id of selected) {
-      expect(await api.content.getImageTagIds(id)).toContain(tagId);
+      expect(await api.content.getMediaTagIds(id)).toContain(tagId);
     }
   });
 });
@@ -138,7 +138,7 @@ test('re-applying a tag to a partially tagged selection keeps a single badge and
   ]);
   const tagName = `rduptag${Date.now()}`;
   const tagId = await api.content.createTag(tagName);
-  await api.content.tagImage(preTaggedId, tagId);
+  await api.content.tagMedia(preTaggedId, tagId);
 
   const page = await signIn(account);
   const pageErrors: Error[] = [];
@@ -148,7 +148,7 @@ test('re-applying a tag to a partially tagged selection keeps a single badge and
   await historyPage.goto();
   await expect(historyPage.gridCards).toHaveCount(3);
 
-  await historyPage.selectImages(3);
+  await historyPage.selectItems(3);
   await expect(historyPage.actionBar).toBeVisible();
 
   const reassign = answer(page, 'tags');
@@ -164,10 +164,10 @@ test('re-applying a tag to a partially tagged selection keeps a single badge and
 
   await expect(historyPage.actionBar).toBeHidden();
 
-  await historyPage.selectImages(1);
+  await historyPage.selectItems(1);
   await expect(historyPage.actionBar).toBeVisible();
 
-  expect(await api.content.getImageTagIds(preTaggedId)).toEqual([tagId]);
+  expect(await api.content.getMediaTagIds(preTaggedId)).toEqual([tagId]);
 });
 
 test('reassigning a collection does not collapse the accumulated list', async ({
@@ -195,9 +195,9 @@ test('reassigning a collection does not collapse the accumulated list', async ({
     .toBeGreaterThan(PAGE_SIZE);
 
   const countBefore = await historyPage.gridCards.count();
-  const selected = (await historyPage.visibleImageIds()).slice(0, 3);
+  const selected = (await historyPage.visibleIds()).slice(0, 3);
 
-  await historyPage.selectImages(3);
+  await historyPage.selectItems(3);
   await expect(historyPage.actionBar).toBeVisible();
 
   const reassign = answer(page, 'collections');
@@ -236,11 +236,11 @@ test('removing a shared tag preserves each image’s other assignments', async (
     api.content.createCollection({ name: `Unchanged ${suffix}` }),
   ]);
   await Promise.all([
-    api.content.tagImage(first, removed),
-    api.content.tagImage(second, removed),
-    api.content.addImageToCollection(collection, second),
+    api.content.tagMedia(first, removed),
+    api.content.tagMedia(second, removed),
+    api.content.addMediaToCollection(collection, second),
   ]);
-  await api.content.tagImage(first, kept);
+  await api.content.tagMedia(first, kept);
 
   await historyPage.useGridView();
   await historyPage.goto();
@@ -248,7 +248,7 @@ test('removing a shared tag preserves each image’s other assignments', async (
   const cards = [historyPage.cardFor(first), historyPage.cardFor(second)];
   for (const card of cards) {
     await card
-      .getByRole('button', { name: 'Select image', exact: true })
+      .getByRole('button', { name: 'Select media', exact: true })
       .click();
   }
   await historyPage.searchTagPicker(shared);
@@ -269,8 +269,8 @@ test('removing a shared tag preserves each image’s other assignments', async (
   await expect(
     historyPage.collectionBadgeIn(cards[1], collection),
   ).toBeVisible();
-  expect(await api.content.getImageTagIds(first)).toEqual([kept]);
-  expect(await api.content.getImageTagIds(second)).toEqual([]);
+  expect(await api.content.getMediaTagIds(first)).toEqual([kept]);
+  expect(await api.content.getMediaTagIds(second)).toEqual([]);
   const items = await api.content.getCollectionItems(collection);
   expect(items.map((item) => item.itemId)).toEqual([second]);
 });
@@ -292,9 +292,9 @@ for (const kind of ['tag', 'collection'] as const) {
       collection: (name: string) => api.content.createCollection({ name }),
     }[kind];
     const attach = {
-      tag: (image: string, id: string) => api.content.tagImage(image, id),
+      tag: (image: string, id: string) => api.content.tagMedia(image, id),
       collection: (image: string, id: string) =>
-        api.content.addImageToCollection(id, image),
+        api.content.addMediaToCollection(id, image),
     }[kind];
     const [first, second] = [
       await api.content.uploadImage(),
@@ -359,10 +359,10 @@ for (const kind of ['tag', 'collection'] as const) {
     }
 
     if (kind === 'tag') {
-      expect((await api.content.getImageTagIds(first)).sort()).toEqual(
+      expect((await api.content.getMediaTagIds(first)).sort()).toEqual(
         [partial, added].sort(),
       );
-      expect(await api.content.getImageTagIds(second)).toEqual([added]);
+      expect(await api.content.getMediaTagIds(second)).toEqual([added]);
       return;
     }
     const members = async (id: string) =>
@@ -438,10 +438,10 @@ test('a batch tag assignment waits for pending row writes and keeps the saved ro
   await expect(historyPage.tagBadgeIn(kept, batch)).toBeVisible();
   await expect(historyPage.tagBadgeIn(other, batch)).toBeVisible();
   await expect(historyPage.tagBadgeIn(other, row)).toBeHidden();
-  expect((await api.content.getImageTagIds(saved)).sort()).toEqual(
+  expect((await api.content.getMediaTagIds(saved)).sort()).toEqual(
     [first, second].sort(),
   );
-  expect(await api.content.getImageTagIds(failed)).toEqual([second]);
+  expect(await api.content.getMediaTagIds(failed)).toEqual([second]);
 });
 
 test.describe('History batch picker drafts', () => {
@@ -463,7 +463,7 @@ test.describe('History batch picker drafts', () => {
     await page.locator('#svelte-announcer').waitFor({ state: 'attached' });
     const card = historyPage.cardFor(image);
     await card
-      .getByRole('button', { name: 'Select image', exact: true })
+      .getByRole('button', { name: 'Select media', exact: true })
       .click();
 
     const tagOption = historyPage.tagPickerItem(name);
@@ -513,7 +513,7 @@ test.describe('History batch picker drafts', () => {
     await expect(historyPage.collectionBadgeIn(card, collection)).toBeVisible();
     const items = await api.content.getCollectionItems(collection);
     expect(items.map((item) => item.itemId)).toEqual([image]);
-    expect(await api.content.getImageTagIds(image)).not.toContain(tag);
+    expect(await api.content.getMediaTagIds(image)).not.toContain(tag);
   });
 
   for (const kind of ['tag', 'collection'] as const) {
@@ -551,9 +551,9 @@ test.describe('History batch picker drafts', () => {
       const card = historyPage.cardFor(image);
       await page.locator('#svelte-announcer').waitFor({ state: 'attached' });
       await card
-        .getByRole('button', { name: 'Select image', exact: true })
+        .getByRole('button', { name: 'Select media', exact: true })
         .click();
-      const selected = card.getByRole('button', { name: 'Deselect image' });
+      const selected = card.getByRole('button', { name: 'Deselect media' });
       await expect(selected).toBeVisible();
       await open();
       const option = {
@@ -580,7 +580,7 @@ test.describe('History batch picker drafts', () => {
       await picker.getByRole('button', { name: 'Apply' }).click();
       expect((await response).ok()).toBe(true);
       if (kind === 'tag') {
-        expect(await api.content.getImageTagIds(image)).toContain(id);
+        expect(await api.content.getMediaTagIds(image)).toContain(id);
       } else {
         const items = await api.content.getCollectionItems(id);
         expect(items.map((item) => item.itemId)).toContain(image);

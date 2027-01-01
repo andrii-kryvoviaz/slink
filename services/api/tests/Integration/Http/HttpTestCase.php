@@ -642,6 +642,17 @@ abstract class HttpTestCase extends WebTestCase {
   }
 
   /**
+   * @param array<string, string> $fields
+   */
+  protected function uploadVideo(string $token, UploadedFile $file, array $fields = []): string {
+    $this->client->request('POST', '/api/media', $fields, ['file' => $file], ['HTTP_AUTHORIZATION' => 'Bearer ' . $token]);
+    $response = $this->client->getResponse();
+    self::assertSame(201, $response->getStatusCode(), (string) $response->getContent());
+
+    return $this->extractId((string) $response->getContent());
+  }
+
+  /**
    * @param array<string, string|array<int, string>> $fields
    */
   protected function uploadImageWithFields(string $token, array $fields, string $endpoint = '/api/media'): int {

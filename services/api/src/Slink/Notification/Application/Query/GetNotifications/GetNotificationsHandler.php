@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Slink\Notification\Application\Query\GetNotifications;
 
+use Slink\Media\Domain\Enum\Rendition;
 use Slink\Media\Domain\Service\PublicUrlBuilderInterface;
 use Slink\Notification\Domain\Repository\NotificationRepositoryInterface;
 use Slink\Notification\Infrastructure\ReadModel\View\NotificationView;
@@ -12,15 +13,12 @@ use Slink\Resource\Domain\ValueObject\Card;
 use Slink\Resource\Infrastructure\ReadModel\View\ResourceView;
 use Slink\Resource\Infrastructure\Service\ResourceAdapterLocator;
 use Slink\Share\Domain\Service\ShareUrlBuilderInterface;
-use Slink\Share\Domain\ValueObject\Variant;
 use Slink\Shared\Application\Http\Collection;
 use Slink\Shared\Application\Http\Item;
 use Slink\Shared\Application\Query\QueryHandlerInterface;
 use Slink\Shared\Domain\ValueObject\ID;
 
 final readonly class GetNotificationsHandler implements QueryHandlerInterface {
-  private const int PREVIEW_SIZE = 80;
-
   public function __construct(
     private NotificationRepositoryInterface $notificationRepository,
     private ResourceAdapterLocator $adapters,
@@ -67,14 +65,14 @@ final readonly class GetNotificationsHandler implements QueryHandlerInterface {
   /**
    * @param array<string, Card> $cards
    * @param list<string> $publicIds
-   * @return array{id: string, type: string, fileName: ?string, title: ?string, link: ?string, previewUrl: ?string}
+   * @return array{id: string, type: string, fileName: ?string, title: ?string, link: ?string, previewUrl: ?string, poster?: string}
    */
   private function reference(NotificationView $notification, array $cards, array $publicIds): array {
     $resource = $notification->getReference();
     $id = $resource->getUuid();
     $card = $cards[$id] ?? null;
 
-    return [
+    $reference = [
       'id' => $id,
       'type' => $resource->getType()->value,
       'fileName' => $card?->title,
@@ -82,6 +80,12 @@ final readonly class GetNotificationsHandler implements QueryHandlerInterface {
       'link' => $card?->link,
       'previewUrl' => $this->previewUrl($resource, $notification->getUserId(), $card?->preview, in_array($id, $publicIds, true)),
     ];
+
+    if ($card?->poster === null) {
+      return $reference;
+    }
+
+    return [...$reference, 'poster' => $card->poster];
   }
 
   private function previewUrl(ResourceView $resource, string $userId, ?string $preview, bool $isPublic): ?string {
@@ -91,7 +95,7 @@ final readonly class GetNotificationsHandler implements QueryHandlerInterface {
 
     if ($resource->isOwnedBy(ID::fromUnknown($userId))) {
       return $this->shareUrlBuilder
-        ->buildTargetPath($resource->getUuid(), $preview, new Variant(self::PREVIEW_SIZE, self::PREVIEW_SIZE, true, extension: 'webp'))
+        ->buildTargetPath($resource->getUuid(), $preview, Rendition::Thumbnail->variant())
         ->toString();
     }
 

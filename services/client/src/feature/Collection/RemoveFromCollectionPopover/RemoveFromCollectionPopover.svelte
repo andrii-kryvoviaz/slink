@@ -24,7 +24,7 @@
         Remove from Collection
       </h3>
       <p class="text-xs text-foreground-muted">
-        Image will remain in your library
+        Media will remain in your library
       </p>
     </div>
   </div>

@@ -13,8 +13,8 @@ use Slink\Settings\Domain\Specification\SignInMethodSpecificationInterface;
 use Slink\Shared\Application\Command\CommandHandlerInterface;
 
 final readonly class SaveSettingsHandler implements CommandHandlerInterface {
-  private const string LOCAL_AUTH_ENABLED_KEY = 'localAuthEnabled';
-  
+  private const array OPTIONAL = ['localAuthEnabled', 'allowedVideoFormats'];
+
   /**
    * @param SettingStoreRepositoryInterface $store
    * @param ConfigurationProviderInterface<SettingsService> $configurationProvider
@@ -25,36 +25,35 @@ final readonly class SaveSettingsHandler implements CommandHandlerInterface {
     private SignInMethodSpecificationInterface $signInMethodSpecification,
   ) {
   }
-  
+
   public function __invoke(SaveSettingsCommand $command): void {
     $settings = $this->store->get();
-    
+
     $category = SettingCategory::from($command->getCategory());
-    
-    $data = $category->createSettingsCategoryRoot($this->withEffectiveLocalAuth($category, $command->getSettings()));
-    
+
+    $data = $category->createSettingsCategoryRoot($this->withEffective($category, $command->getSettings()));
+
     if (!$this->signInMethodSpecification->isSatisfiedBy($data)) {
       throw new SsoProviderRequiredException();
     }
-    
+
     $settings->setSettings($data);
-    
+
     $this->store->store($settings);
   }
-  
+
   /**
    * @param array<string, mixed> $settings
    * @return array<string, mixed>
    */
-  private function withEffectiveLocalAuth(SettingCategory $category, array $settings): array {
-    if ($category !== SettingCategory::User) {
-      return $settings;
-    }
-    
-    $settings[self::LOCAL_AUTH_ENABLED_KEY] ??= $this->configurationProvider->get(
-      $category->getCategoryKey() . '.' . self::LOCAL_AUTH_ENABLED_KEY
+  private function withEffective(SettingCategory $category, array $settings): array {
+    $effective = $this->configurationProvider->all()[$category->getCategoryKey()] ?? [];
+    $sent = array_filter(
+      $settings,
+      static fn (mixed $value, int|string $key): bool => $value !== null || !in_array($key, self::OPTIONAL, true),
+      ARRAY_FILTER_USE_BOTH,
     );
-    
-    return $settings;
+
+    return array_replace_recursive($effective, $sent);
   }
 }

@@ -54,11 +54,11 @@
     {#if totalBytes > 0}
       <div class="flex h-1.5 w-full gap-0.5">
         {#if hasBreakdown}
-          {@const imagesPercent = (data.usedBytes / totalBytes) * 100}
+          {@const usedPercent = (data.usedBytes / totalBytes) * 100}
           {@const cachePercent = (data.cacheBytes / totalBytes) * 100}
           <div
             class="min-w-1.5 rounded-full bg-info-solid transition-all duration-300"
-            style="width: {imagesPercent}%"
+            style="width: {usedPercent}%"
           ></div>
           <div
             class="min-w-1.5 rounded-full bg-decor-violet-strong transition-all duration-300"
@@ -80,7 +80,7 @@
       <div class="flex items-center justify-between gap-x-2 text-xs">
         <div class="flex items-center gap-1.5 min-w-0">
           <div class="w-2 h-2 rounded-full bg-info-solid shrink-0"></div>
-          <span class="text-on-sidebar/60 truncate">Images</span>
+          <span class="text-on-sidebar/60 truncate">Media</span>
           <span class="text-on-sidebar/40 tabular-nums">
             {data.fileCount.toLocaleString()}
           </span>

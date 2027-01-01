@@ -1,5 +1,6 @@
 <script lang="ts" module>
-  import { Button as Primitive } from 'bits-ui';
+  import type { Hinted } from '@slink/ui/components/tooltip';
+  import type { Button as Primitive } from 'bits-ui';
   import type { Snippet } from 'svelte';
   import { type VariantProps, tv } from 'tailwind-variants';
 
@@ -207,28 +208,30 @@
   export type ButtonPadding = VariantProps<typeof buttonVariants>['padding'];
   export type ButtonStatus = VariantProps<typeof buttonVariants>['status'];
 
-  export type ButtonProps = Primitive.RootProps & {
-    variant?: ButtonVariant;
-    size?: ButtonSize;
-    spacing?: ButtonSpacing;
-    rounded?: ButtonRounded;
-    fontWeight?: ButtonFontWeight;
-    motion?: ButtonMotion;
-    padding?: ButtonPadding;
-    status?: ButtonStatus;
-    loading?: boolean;
-    loadingVariant?: 'spinner' | 'dots';
-    justify?: 'between' | 'center';
-    leftIcon?: Snippet<[]>;
-    rightIcon?: Snippet<[]>;
-    loadingIcon?: Snippet<[]>;
-  };
+  export type ButtonProps = Primitive.RootProps &
+    Hinted & {
+      variant?: ButtonVariant;
+      size?: ButtonSize;
+      spacing?: ButtonSpacing;
+      rounded?: ButtonRounded;
+      fontWeight?: ButtonFontWeight;
+      motion?: ButtonMotion;
+      padding?: ButtonPadding;
+      status?: ButtonStatus;
+      loading?: boolean;
+      loadingVariant?: 'spinner' | 'dots';
+      justify?: 'between' | 'center';
+      leftIcon?: Snippet<[]>;
+      rightIcon?: Snippet<[]>;
+      loadingIcon?: Snippet<[]>;
+    };
 </script>
 
 <script lang="ts">
   import { cn } from '@slink/utils/ui';
 
   import ButtonContent from './button-content.svelte';
+  import Plain from './button-plain.svelte';
 
   let {
     class: customClass,
@@ -286,7 +289,7 @@
   );
 </script>
 
-<Primitive.Root
+<Plain
   bind:ref
   data-slot="button"
   class={classes}
@@ -304,4 +307,4 @@
       {children}
     />
   </div>
-</Primitive.Root>
+</Plain>

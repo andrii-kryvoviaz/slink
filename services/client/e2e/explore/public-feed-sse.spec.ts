@@ -74,7 +74,7 @@ async function contiguous(
 
 async function mark(owner: ApiClient, explore: ExplorePage, id: string) {
   const description = 'Published before the next snapshot';
-  await owner.content.updateImage(id, { description });
+  await owner.content.updateMedia(id, { description });
   await expect(explore.rowFor(id)).toContainText(description);
 }
 
@@ -361,7 +361,7 @@ test.describe('Public feed SSE', () => {
       expect(ids).not.toContain(older);
       const requests = captureListingRequests(page);
       const description = 'Updated outside the loaded page';
-      await owner.content.updateImage(older, { description });
+      await owner.content.updateMedia(older, { description });
       const updated = await observer.waitForEvent(
         TOPIC,
         (event) =>
@@ -610,11 +610,11 @@ test.describe('Public feed SSE', () => {
       await sse.subscribe(TOPIC);
 
       const hiddenId = await owner.content.uploadImage({ isPublic: false });
-      await owner.content.updateImage(hiddenId, {
+      await owner.content.updateMedia(hiddenId, {
         description: `Hidden edit ${Date.now()}`,
       });
       const deletedId = await owner.content.uploadImage({ isPublic: false });
-      await owner.content.deleteImage(deletedId);
+      await owner.content.deleteMedia(deletedId);
 
       const markerId = await owner.content.uploadImage({ isPublic: true });
       const added = await sse.waitForEvent(TOPIC, isAdded(markerId));
@@ -674,7 +674,7 @@ test.describe('Public feed SSE', () => {
       expect(removed).toEqual(removal);
       await expect(explorePage.mediaFor(imageId)).toHaveCount(0);
 
-      await owner.content.updateImage(imageId, {
+      await owner.content.updateMedia(imageId, {
         description: `Private edit ${Date.now()}`,
       });
       const markerId = await owner.content.uploadImage({ isPublic: true });
@@ -696,7 +696,7 @@ test.describe('Public feed SSE', () => {
     async ({ page, actor, api, explorePage, layoutControls }) => {
       const owner = await actor('owner');
       const { marker: live } = await seed(owner);
-      await api.content.bookmarkImage(live);
+      await api.content.bookmarkMedia(live);
       const sse = await list(explorePage, layoutControls);
       const row = explorePage.rowFor(live);
       const bookmark = row.locator('button[aria-pressed]');
@@ -737,7 +737,7 @@ test.describe('Public feed SSE', () => {
     async ({ api, page, actor, explorePage, layoutControls }) => {
       const owner = await actor('owner');
       const older = await owner.content.uploadImage({ isPublic: true });
-      await api.content.bookmarkImage(older);
+      await api.content.bookmarkMedia(older);
       await owner.content.setMediaVisibility([older], false);
       const newer = [
         await owner.content.uploadImage({ isPublic: true }),

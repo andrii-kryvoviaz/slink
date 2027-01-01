@@ -7,49 +7,54 @@ namespace Tests\Unit\Slink\Image\Application\Service;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Slink\Image\Application\Service\ImageAnalyzer;
+use Slink\Media\Domain\Exception\UnreadableImageException;
+use Slink\Image\Domain\Service\ImageInspectorInterface;
+use Slink\Media\Domain\Format\ImageFormat;
+use Slink\Media\Domain\ValueObject\Dimensions;
 use Slink\Media\Domain\ValueObject\Image;
-use Slink\Media\Domain\ValueObject\MediaMetadata;
-use Slink\Shared\Domain\FileSystem\Checksum;
 use Symfony\Component\HttpFoundation\File\File;
+use Tests\Support\WiresVipsProcessor;
 use Tests\Traits\FixturePathTrait;
 
 final class ImageAnalyzerTest extends TestCase {
     use FixturePathTrait;
-    private ImageAnalyzer $analyzer;
-
-    protected function setUp(): void {
-        parent::setUp();
-
-        $this->analyzer = new ImageAnalyzer();
-    }
+    use WiresVipsProcessor;
 
     #[Test]
     public function itAnalyzesImageFile(): void {
         $testImagePath = $this->getFixturePath('test.jpg');
         $file = $this->createStub(File::class);
         $file->method('getPathname')->willReturn($testImagePath);
-        $file->method('getMimeType')->willReturn('image/jpeg');
-        $file->method('getSize')->willReturn(1024);
 
-        $result = $this->analyzer->analyze($file, Checksum::ofContent('picture'));
+        $result = new ImageAnalyzer($this->createVipsProcessor())->analyze($file, ImageFormat::JPEG);
 
-        $this->assertEquals(
-            new MediaMetadata(1024, 'image/jpeg', new Image(100, 100), Checksum::ofContent('picture')->toString()),
-            $result,
-        );
+        $this->assertEquals(new Image(new Dimensions(100, 100)), $result);
     }
 
     #[Test]
-    public function itReturnsZeroDimensionsWhenGetImageSizeFails(): void {
+    public function itTakesTheSizeTheInspectorFinds(): void {
+        $this->assertEquals(new Image(new Dimensions(32, 20)), $this->unreadable(ImageFormat::GIF, new Dimensions(32, 20)));
+    }
+
+    #[Test]
+    public function itRefusesAnImageWhoseSizeNobodyCanRead(): void {
+        $this->expectException(UnreadableImageException::class);
+
+        $this->unreadable(ImageFormat::JPEG, null);
+    }
+
+    #[Test]
+    public function itAcceptsAVectorImageWithoutASize(): void {
+        $this->assertEquals(new Image(null), $this->unreadable(ImageFormat::SVG, null));
+    }
+
+    private function unreadable(ImageFormat $format, ?Dimensions $dimensions): Image {
         $file = $this->createStub(File::class);
         $file->method('getPathname')->willReturn('/tmp/invalid.jpg');
-        $file->method('getMimeType')->willReturn('image/jpeg');
-        $file->method('getSize')->willReturn(1024);
 
-        $originalErrorReporting = error_reporting(0);
-        $result = $this->analyzer->analyze($file, Checksum::ofContent('picture'));
-        error_reporting($originalErrorReporting);
+        $inspector = $this->createStub(ImageInspectorInterface::class);
+        $inspector->method('dimensions')->willReturn($dimensions);
 
-        $this->assertEquals(new Image(0, 0), $result->getKind());
+        return new ImageAnalyzer($inspector)->analyze($file, $format);
     }
 }

@@ -1,6 +1,8 @@
 import { type RequestEvent, error } from '@sveltejs/kit';
 
-import { MediaType } from '@slink/lib/enum/MediaType';
+import { mediaTypes } from '@slink/api/Response/Resource/ResourceResponse';
+
+import { relay } from '@slink/lib/server/relay';
 
 export class MediaProxy {
   private static readonly _upstreamPrefix = '/api/media';
@@ -65,7 +67,7 @@ export class MediaProxy {
   private static _isMedia(response: Response): boolean {
     const [type] = (response.headers.get('content-type') ?? '').split('/');
 
-    return Object.values<string>(MediaType).includes(type);
+    return mediaTypes.some((known) => known === type);
   }
 
   private static _withCrossOriginAccess(upstream: Response): Response {
@@ -73,7 +75,7 @@ export class MediaProxy {
     headers.set('Access-Control-Allow-Origin', '*');
     headers.set('Cross-Origin-Resource-Policy', 'cross-origin');
 
-    return new Response(upstream.body, {
+    return new Response(relay(upstream), {
       status: upstream.status,
       statusText: upstream.statusText,
       headers,

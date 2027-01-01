@@ -1,6 +1,7 @@
 import { Tooltip as TooltipPrimitive } from 'bits-ui';
 
 import Content from './tooltip-content.svelte';
+import Hint from './tooltip-hint.svelte';
 import Trigger from './tooltip-trigger.svelte';
 import Tooltip from './tooltip.svelte';
 
@@ -15,6 +16,7 @@ export {
   Provider,
   Portal,
   Tooltip,
+  Hint,
   //
   Root as TooltipRoot,
   Content as TooltipContent,
@@ -23,6 +25,7 @@ export {
   Portal as TooltipPortal,
 };
 
+export type { Hinted, TooltipLook } from './tooltip-hint.svelte';
 export type {
   TooltipVariant,
   TooltipSize,

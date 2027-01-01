@@ -29,7 +29,7 @@ final readonly class DeleteCommentHandler implements CommandHandlerInterface {
     $resource = $this->resourceRepository->findById($resourceId);
 
     if (!$comment->isOwnedBy($viewerId) && !$resource?->isOwnedBy($viewerId)) {
-      throw new ForbiddenException('You can only delete your own comments or comments on your images');
+      throw new ForbiddenException('You can only delete your own comments or comments on your media');
     }
 
     $comment->delete();

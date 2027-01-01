@@ -14,9 +14,9 @@ import { BookmarksPage } from '../pages/BookmarksPage';
 import { CollectionsPage } from '../pages/CollectionsPage';
 import { ExplorePage } from '../pages/ExplorePage';
 import { HistoryPage } from '../pages/HistoryPage';
-import { ImageInfoPage } from '../pages/ImageInfoPage';
 import { LayoutControls } from '../pages/LayoutControls';
 import { LoginPage } from '../pages/LoginPage';
+import { MediaInfoPage } from '../pages/MediaInfoPage';
 import { NotificationsPage } from '../pages/NotificationsPage';
 import { PreferencesPage } from '../pages/PreferencesPage';
 import { SharePage } from '../pages/SharePage';
@@ -69,7 +69,7 @@ type AuthFixtures = {
   uploadPage: UploadPage;
   sharePage: SharePage;
   sharesPage: SharesPage;
-  imageInfoPage: ImageInfoPage;
+  mediaInfoPage: MediaInfoPage;
   explorePage: ExplorePage;
   historyPage: HistoryPage;
   collectionsPage: CollectionsPage;
@@ -119,8 +119,8 @@ export const test = base.extend<AuthFixtures>({
     await use(new SharesPage(page));
   },
 
-  imageInfoPage: async ({ page }, use) => {
-    await use(new ImageInfoPage(page));
+  mediaInfoPage: async ({ page }, use) => {
+    await use(new MediaInfoPage(page));
   },
 
   explorePage: async ({ page }, use) => {

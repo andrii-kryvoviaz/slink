@@ -1,13 +1,15 @@
 import { z } from 'zod';
 
-import { date, id } from '@slink/api/Response/Common/Fields';
+import { date, id, poster } from '@slink/api/Response/Common/Fields';
 import { feed } from '@slink/api/Response/Common/ListingMetadata';
+import type { ResourceType } from '@slink/api/Response/Resource/ResourceResponse';
 import { share } from '@slink/api/Response/Share/ShareResponse';
 
 const shareable = z.object({
   id,
   name: z.string(),
   previewUrl: z.string().nullable(),
+  poster: poster.default('ready'),
   width: z.number().optional(),
   height: z.number().optional(),
   format: z.string().optional(),
@@ -44,5 +46,5 @@ export type ShareListQuery = {
   searchTerm?: string;
   expiry?: ShareExpiryFilter;
   protection?: ShareProtectionFilter;
-  type?: 'all' | 'image' | 'collection';
+  type?: 'all' | ResourceType;
 };

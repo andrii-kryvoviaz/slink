@@ -3,6 +3,7 @@ import { error, redirect } from '@sveltejs/kit';
 import { API_URL } from '$app/env/private';
 
 import { policies } from '@slink/lib/server/access/policies';
+import * as short from '@slink/lib/server/share/short';
 
 import type { PageServerLoad } from './$types';
 
@@ -33,14 +34,6 @@ async function resolveShortCode(
   return { kind: 'unavailable' };
 }
 
-function resolveUrl(origin: string, location: string): string {
-  if (location.startsWith('/')) {
-    return `${origin}${location}`;
-  }
-
-  return location;
-}
-
 async function opens(
   result: ResolveResult,
   origin: string,
@@ -50,7 +43,7 @@ async function opens(
     return false;
   }
 
-  const { pathname } = new URL(resolveUrl(origin, result.location));
+  const { pathname } = new URL(short.absolute(origin, result.location));
   const [, id] = pathname.match(/^\/collection\/([^/]+)$/) ?? [];
   if (!id) {
     return false;
@@ -78,5 +71,7 @@ export const load: PageServerLoad = async ({ params, fetch, url, locals }) => {
     };
   }
 
-  redirect(302, resolveUrl(url.origin, result.location), { external: true });
+  redirect(302, short.absolute(url.origin, result.location), {
+    external: true,
+  });
 };

@@ -17,12 +17,25 @@ final readonly class TargetPath extends AbstractStringValueObject {
   }
 
   public function extension(): string {
-    return pathinfo(explode('?', $this->toString(), 2)[0], PATHINFO_EXTENSION);
+    preg_match('/\.([A-Za-z0-9]+)$/D', explode('?', $this->toString(), 2)[0], $match);
+
+    return $match[1] ?? '';
+  }
+
+  public function variant(): Variant {
+    $parameters = [];
+
+    foreach ($this->query() as $name => $value) {
+      if ($name !== 's' && is_string($value)) {
+        $parameters[(string) $name] = self::typed($value);
+      }
+    }
+
+    return new Variant($this->extension() ?: null, $parameters);
   }
 
   public function signature(): ?string {
-    parse_str(explode('?', $this->toString(), 2)[1] ?? '', $query);
-    $signature = $query['s'] ?? null;
+    $signature = $this->query()['s'] ?? null;
 
     if (!is_string($signature) || $signature === '') {
       return null;
@@ -37,5 +50,22 @@ final readonly class TargetPath extends AbstractStringValueObject {
     if ($value[0] !== '/') {
       throw new InvalidValueObjectException(static::label(), 'must start with "/"');
     }
+  }
+
+  /**
+   * @return array<int|string, mixed>
+   */
+  private function query(): array {
+    parse_str(explode('?', $this->toString(), 2)[1] ?? '', $query);
+
+    return $query;
+  }
+
+  private static function typed(string $value): int|string {
+    if (preg_match('/^-?\d+$/D', $value) !== 1) {
+      return $value;
+    }
+
+    return (int) $value;
   }
 }

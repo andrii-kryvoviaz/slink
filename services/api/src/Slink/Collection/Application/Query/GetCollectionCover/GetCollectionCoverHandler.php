@@ -28,14 +28,14 @@ final readonly class GetCollectionCoverHandler implements QueryHandlerInterface 
       throw new NotFoundException();
     }
 
-    $imageIds = $this->items->getFirstImageIdsByCollectionIds([$query->getId()], 5);
-    $collectionImageIds = $imageIds[$query->getId()] ?? [];
+    $mediaIds = $this->items->getFirstMediaIdsByCollectionIds([$query->getId()], 5);
+    $collectionMediaIds = $mediaIds[$query->getId()] ?? [];
 
-    if (empty($collectionImageIds)) {
+    if (empty($collectionMediaIds)) {
       throw new NotFoundException();
     }
 
-    $content = $this->coverGenerator->getCoverContent($query->getId(), $collectionImageIds);
+    $content = $this->coverGenerator->getCoverContent($query->getId(), $collectionMediaIds);
 
     if ($content === null) {
       throw new NotFoundException();

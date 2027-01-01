@@ -9,8 +9,7 @@
 </script>
 
 <script lang="ts" generics="T">
-  import { Button } from '@slink/ui/components/button';
-  import { Tooltip } from '@slink/ui/components/tooltip';
+  import { Button, Plain } from '@slink/ui/components/button';
   import type { Snippet } from 'svelte';
   import { type VariantProps, tv } from 'tailwind-variants';
 
@@ -129,19 +128,15 @@
             class:opacity-0={!shouldShowResetButton || showConfirm}
             class:pointer-events-none={!shouldShowResetButton || showConfirm}
           >
-            <Tooltip side="top" size="xs">
-              {#snippet trigger()}
-                <button
-                  type="button"
-                  onclick={() => (showConfirm = true)}
-                  class="inline-flex items-center justify-center w-5 h-5 rounded text-foreground-subtle hover:text-foreground-soft hover:bg-hover transition-colors duration-150"
-                  aria-label="Reset to default value"
-                >
-                  <Icon icon="lucide:rotate-ccw" class="w-3 h-3" />
-                </button>
-              {/snippet}
-              Reset to {displayValue}
-            </Tooltip>
+            <Plain
+              onclick={() => (showConfirm = true)}
+              tooltip="Reset to {displayValue}"
+              tooltipProps={{ size: 'xs' }}
+              class="inline-flex items-center justify-center w-5 h-5 rounded text-foreground-subtle hover:text-foreground-soft hover:bg-hover transition-colors duration-150"
+              aria-label="Reset to default value"
+            >
+              <Icon icon="lucide:rotate-ccw" class="w-3 h-3" />
+            </Plain>
           </div>
         </div>
 

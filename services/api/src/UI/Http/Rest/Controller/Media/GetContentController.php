@@ -37,6 +37,7 @@ final readonly class GetContentController {
       $query
         ->withMediaId($id)
         ->withFormat($ext)
+        ->withParameters($request->query->all())
         ->withUserId($user?->getIdentifier()),
     );
 

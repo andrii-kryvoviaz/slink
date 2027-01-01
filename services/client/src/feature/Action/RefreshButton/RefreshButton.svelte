@@ -1,6 +1,6 @@
 <script lang="ts">
   import { Button, type ButtonProps } from '@slink/ui/components/button';
-  import { Tooltip, TooltipProvider } from '@slink/ui/components/tooltip';
+  import { TooltipProvider } from '@slink/ui/components/tooltip';
   import { cva } from 'class-variance-authority';
   import type { Snippet } from 'svelte';
 
@@ -35,30 +35,30 @@
 
 <TooltipProvider delayDuration={300}>
   <div>
-    <Tooltip variant="subtle" size="xs" side="left" withArrow={false}>
-      {#snippet trigger()}
-        <Button variant="default" size="md" class="group" {loading} {...props}>
-          {#snippet rightIcon()}
-            <Icon
-              icon="teenyicons:refresh-solid"
-              class={refreshIconVariants({ size: props.size })}
-            />
-          {/snippet}
-
-          {#snippet loadingIcon()}
-            <Icon
-              icon="teenyicons:refresh-solid"
-              class={refreshIconVariants({ size: props.size })}
-            />
-          {/snippet}
-
-          {@render children?.()}
-        </Button>
+    <Button
+      variant="default"
+      size="md"
+      class="group"
+      tooltip="Refresh"
+      tooltipProps={{ size: 'xs', side: 'left', disabled: loading }}
+      {loading}
+      {...props}
+    >
+      {#snippet rightIcon()}
+        <Icon
+          icon="teenyicons:refresh-solid"
+          class={refreshIconVariants({ size: props.size })}
+        />
       {/snippet}
 
-      {#if !loading}
-        Refresh
-      {/if}
-    </Tooltip>
+      {#snippet loadingIcon()}
+        <Icon
+          icon="teenyicons:refresh-solid"
+          class={refreshIconVariants({ size: props.size })}
+        />
+      {/snippet}
+
+      {@render children?.()}
+    </Button>
   </div>
 </TooltipProvider>

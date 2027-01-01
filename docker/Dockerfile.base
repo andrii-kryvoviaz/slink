@@ -70,6 +70,7 @@ RUN apk add --root /rootfs --no-cache \
         samba-client \
         imagemagick@alpine \
         vips@alpine \
+        ffmpeg@alpine \
         libheif@alpine \
         libheif-aom@alpine \
         libheif-dav1d@alpine \
@@ -127,6 +128,7 @@ COPY --link --from=node /usr/local/bin/node /usr/local/bin/node
 
 RUN mkdir -p /app/etc/runtime && \
     /usr/local/bin/node -v | sed 's/^v//' | tr -d '\n' > /app/etc/runtime/node && \
+    ffmpeg -version | head -n 1 | cut -d ' ' -f 3 | tr -d '\n' > /app/etc/runtime/ffmpeg && \
     (grep '^PRETTY_NAME=' /etc/os-release 2>/dev/null | cut -d'"' -f2 | tr '[:upper:]' '[:lower:]' | tr -d '\n' || true) > /app/etc/runtime/container && \
     chmod 644 /app/etc/runtime/*
 

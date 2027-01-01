@@ -32,19 +32,19 @@ test('deleting images backfills from the cursor until none are left', async ({
       .filter((id) => !deleted.includes(id))
       .concat(queue.splice(0, deleted.length));
     await expect
-      .poll(async () => (await historyPage.visibleImageIds()).toSorted(), {
+      .poll(async () => (await historyPage.visibleIds()).toSorted(), {
         timeout: 15000,
       })
       .toEqual(shown.toSorted());
   };
   const deleteBatch = async () => {
-    const deleted = (await historyPage.visibleImageIds()).slice(0, 3);
-    await historyPage.selectImages(3);
+    const deleted = (await historyPage.visibleIds()).slice(0, 3);
+    await historyPage.selectItems(3);
     await historyPage.batchDelete(3);
     await expectBackfill(deleted);
   };
   const deleteSingle = async () => {
-    const [deleted] = await historyPage.visibleImageIds();
+    const [deleted] = await historyPage.visibleIds();
     await historyPage.deleteSingle(deleted);
     await expectBackfill([deleted]);
   };
@@ -97,7 +97,7 @@ test('deleting from the first page of two refills one image with one request', a
   await expect(historyPage.infoLink(deleted)).toHaveCount(0);
   const expected = order.slice(1, loaded + 1);
   await expect
-    .poll(async () => (await historyPage.visibleImageIds()).toSorted(), {
+    .poll(async () => (await historyPage.visibleIds()).toSorted(), {
       timeout: 15000,
     })
     .toEqual(expected.toSorted());
@@ -117,10 +117,10 @@ test('row delete keeps remaining rows and backfills the next image', async ({
 
   await expect(historyPage.tableRows).toHaveCount(PAGE_SIZE);
   await expect
-    .poll(async () => historyPage.visibleTableImageIds(), { timeout: 15000 })
+    .poll(async () => historyPage.visibleTableIds(), { timeout: 15000 })
     .toEqual(order.slice(0, PAGE_SIZE));
 
-  const visibleBefore = await historyPage.visibleTableImageIds();
+  const visibleBefore = await historyPage.visibleTableIds();
 
   const [deleted] = visibleBefore;
   await historyPage.deleteTableRow(deleted);
@@ -134,6 +134,6 @@ test('row delete keeps remaining rows and backfills the next image', async ({
 
   const expectedRows = visibleBefore.slice(1).concat(order[PAGE_SIZE]);
   await expect
-    .poll(async () => historyPage.visibleTableImageIds(), { timeout: 15000 })
+    .poll(async () => historyPage.visibleTableIds(), { timeout: 15000 })
     .toEqual(expectedRows);
 });

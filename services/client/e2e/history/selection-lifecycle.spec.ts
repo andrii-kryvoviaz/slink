@@ -16,7 +16,7 @@ for (const target of ['same image', 'different image']) {
       await api.content.uploadImage({ isPublic: false });
     await historyPage.useGridView();
     await historyPage.goto();
-    await historyPage.selectImages(1);
+    await historyPage.selectItems(1);
     const pending = Promise.withResolvers<Route>();
     await page.route(`**${endpoint('visibility')}`, pending.resolve, {
       times: 1,
@@ -37,11 +37,11 @@ for (const target of ['same image', 'different image']) {
       .click();
     await historyPage.gridCards
       .nth(index)
-      .getByRole('button', { name: 'Select image', exact: true })
+      .getByRole('button', { name: 'Select media', exact: true })
       .click();
     const active = historyPage.gridCards
       .nth(index)
-      .getByRole('button', { name: 'Deselect image', exact: true });
+      .getByRole('button', { name: 'Deselect media', exact: true });
     await expect(active).toBeVisible();
     await route.fulfill({ response });
     await expect(
@@ -70,7 +70,7 @@ test('returning to History gives a pending batch a fresh selection scope', async
   await historyPage.goto();
   await historyPage
     .cardFor(first)
-    .getByRole('button', { name: 'Select image', exact: true })
+    .getByRole('button', { name: 'Select media', exact: true })
     .click();
 
   const path = `**${endpoint('visibility')}`;
@@ -93,9 +93,9 @@ test('returning to History gives a pending batch a fresh selection scope', async
   await expect(historyPage.actionBar).toBeHidden();
 
   const card = historyPage.cardFor(second);
-  await card.getByRole('button', { name: 'Select image', exact: true }).click();
+  await card.getByRole('button', { name: 'Select media', exact: true }).click();
   const selected = card.getByRole('button', {
-    name: 'Deselect image',
+    name: 'Deselect media',
     exact: true,
   });
   const completed = page.waitForResponse(path);
@@ -103,26 +103,26 @@ test('returning to History gives a pending batch a fresh selection scope', async
   const response = await completed;
   expect(response.ok()).toBe(true);
   await response.finished();
-  await expect.poll(() => api.content.getImageVisibility(first)).toBe(true);
+  await expect.poll(() => api.content.getMediaVisibility(first)).toBe(true);
   await historyPage.cardFor(first).getByRole('status').hover();
   await expect(
-    page.getByText('This image is publicly visible', { exact: true }),
+    page.getByText('This media is publicly visible', { exact: true }),
   ).toBeVisible();
   await expect(selected).toBeVisible();
 
-  const feedback = page.getByText('Successfully updated 1 image', {
+  const feedback = page.getByText('Successfully updated 1 item', {
     exact: true,
   });
   expect(await feedback.count()).toBe(0);
   await historyPage.setVisibility('public');
   await expect(selected).toBeHidden();
   await expect(feedback).toHaveCount(1);
-  await expect.poll(() => api.content.getImageVisibility(second)).toBe(true);
+  await expect.poll(() => api.content.getMediaVisibility(second)).toBe(true);
 });
 
 const failures = {
   visibility: 'Failed to update visibility. Please try again later.',
-  delete: 'Failed to delete images. Please try again later.',
+  delete: 'Failed to delete media. Please try again later.',
 } as const;
 const operations = ['visibility', 'delete'] as const;
 
@@ -139,7 +139,7 @@ for (const operation of operations) {
     const card = historyPage.cardFor(image);
     await page.locator('#svelte-announcer').waitFor({ state: 'attached' });
     await card
-      .getByRole('button', { name: 'Select image', exact: true })
+      .getByRole('button', { name: 'Select media', exact: true })
       .click();
 
     const deleting = operation === 'delete';
@@ -156,7 +156,7 @@ for (const operation of operations) {
         .click();
     }
     const confirm = deleting
-      ? page.getByRole('button', { name: 'Delete Image', exact: true })
+      ? historyPage.confirmDeleteButton(1)
       : page.getByRole('button', { name: 'Make Public', exact: true });
 
     await page.route(
@@ -170,7 +170,7 @@ for (const operation of operations) {
     await expect(confirm).toBeVisible();
     await expect(confirm).toBeEnabled();
     await expect(
-      card.getByRole('button', { name: 'Deselect image', exact: true }),
+      card.getByRole('button', { name: 'Deselect media', exact: true }),
     ).toBeVisible();
     if (deleting) await expect(storage).not.toBeChecked();
 
@@ -181,7 +181,7 @@ for (const operation of operations) {
       await expect(card).toBeHidden();
       expect(await api.content.listHistoryIds()).not.toContain(image);
     } else {
-      expect(await api.content.getImageVisibility(image)).toBe(true);
+      expect(await api.content.getMediaVisibility(image)).toBe(true);
     }
   });
 }
@@ -203,11 +203,7 @@ test('a History delete batch keeps only failed images selected for retry', async
   const path = endpoint('delete');
   const failed = (id: string) => ({ id, reason: 'failed' });
   await historyPage.deleteButton.click();
-  const button = (count: number) =>
-    page.getByRole('button', {
-      name: count === 1 ? 'Delete Image' : 'Delete Images',
-      exact: true,
-    });
+  const button = (count: number) => historyPage.confirmDeleteButton(count);
 
   await page.route(
     `**${path}`,
@@ -246,7 +242,7 @@ test('a History delete batch keeps only failed images selected for retry', async
     historyPage.actionBar.getByText('1 selected', { exact: true }),
   ).toBeVisible();
   await expect(
-    cards[1].getByRole('button', { name: 'Deselect image', exact: true }),
+    cards[1].getByRole('button', { name: 'Deselect media', exact: true }),
   ).toBeVisible();
   await expect(cards[0]).toBeHidden();
 
@@ -277,7 +273,7 @@ for (const operation of operations) {
     await historyPage.goto();
     const select = historyPage
       .cardFor(image)
-      .getByRole('button', { name: 'Select image', exact: true });
+      .getByRole('button', { name: 'Select media', exact: true });
     const run = async () => {
       await select.click();
       if (operation === 'delete') {

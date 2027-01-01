@@ -15,6 +15,7 @@ use Slink\Collection\Infrastructure\ReadModel\View\CollectionView;
 use Slink\Collection\Infrastructure\Service\CollectionResourceAdapter;
 use Slink\Media\Domain\Media;
 use Slink\Media\Domain\Repository\MediaStoreRepositoryInterface;
+use Slink\Media\Domain\ValueObject\Dimensions;
 use Slink\Media\Domain\ValueObject\Image;
 use Slink\Media\Domain\ValueObject\MediaAttributes;
 use Slink\Media\Domain\ValueObject\MediaMetadata;
@@ -374,7 +375,7 @@ final class ListSharesHandlerTest extends TestCase {
       ID::generate(),
       ID::generate(),
       MediaAttributes::create('file.jpg', ''),
-      new MediaMetadata(1024, 'image/jpeg', new Image(8, 6)),
+      new MediaMetadata(1024, 'image/jpeg', new Image(new Dimensions(8, 6))),
     );
   }
 

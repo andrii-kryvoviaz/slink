@@ -40,7 +40,7 @@ final readonly class GetCollectionScopedContentController {
     Request $request,
     #[CurrentUser] ?JwtUser $user = null,
   ): MediaStreamResponse {
-    $item = $this->ask(new GetCollectionContentQuery($collectionId, $itemId));
+    $item = $this->ask(new GetCollectionContentQuery($collectionId, $itemId, $ext));
 
     $response = MediaStreamResponse::fromItem($item, $request);
 

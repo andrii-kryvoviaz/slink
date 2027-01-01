@@ -20,7 +20,7 @@ import {
 import { resource } from '@slink/lib/state/core/resource.svelte';
 
 export interface Input {
-  readonly image: string;
+  readonly mediaId: string;
   readonly owner: string;
   order: SortOrder;
 }
@@ -28,10 +28,10 @@ export interface Input {
 type Draft = { kind: 'reply' | 'edit'; comment: CommentItem };
 
 export class Comments {
-  private readonly imageId: string;
+  private readonly mediaId: string;
   private readonly creation = mutation(
     ({ content, parent }: { content: string; parent?: string }) =>
-      ApiClient.comment.createComment(this.imageId, content, parent),
+      ApiClient.comment.createComment(this.mediaId, content, parent),
   ).pipe(
     success((comment) => {
       this._list.insert(comment);
@@ -40,7 +40,7 @@ export class Comments {
   );
   private readonly update = mutation(
     ({ id, content }: { id: string; content: string }) =>
-      ApiClient.comment.updateComment(this.imageId, id, content),
+      ApiClient.comment.updateComment(this.mediaId, id, content),
   ).pipe(
     key(({ id }) => id),
     success((_value, { id, content }) => {
@@ -49,7 +49,7 @@ export class Comments {
     failure(report),
   );
   private readonly deletion = mutation((id: string) =>
-    ApiClient.comment.deleteComment(this.imageId, id),
+    ApiClient.comment.deleteComment(this.mediaId, id),
   ).pipe(
     key((id) => id),
     ignore(),
@@ -62,7 +62,7 @@ export class Comments {
   private readonly listing = resource(
     () => this.page,
     (_signal: AbortSignal, page) =>
-      ApiClient.comment.getComments(this.imageId, page),
+      ApiClient.comment.getComments(this.mediaId, page),
   );
   get isLoading() {
     return this.listing.pending;
@@ -83,7 +83,7 @@ export class Comments {
   private _loadedPages = 0;
 
   constructor(private readonly input: Input) {
-    this.imageId = input.image;
+    this.mediaId = input.mediaId;
     $effect(() => {
       void this.load();
     });
@@ -215,7 +215,7 @@ export class Comments {
   }
 
   private listen() {
-    return subscribe(`comments/resource/${this.imageId}`, change, (data) =>
+    return subscribe(`comments/resource/${this.mediaId}`, change, (data) =>
       this.receive(data),
     );
   }

@@ -7,6 +7,7 @@ namespace Slink\Shared\Application\Http;
 use DateTimeInterface;
 use Random\RandomException;
 use Slink\Shared\Domain\Contract\CursorAwareInterface;
+use Slink\Shared\Domain\Enum\ViewCount;
 use Slink\Shared\Domain\Exception\Date\DateTimeException;
 use Slink\Shared\Domain\FileSystem\FileStream;
 use Slink\Shared\Domain\ValueObject\Date\DateTime;
@@ -26,6 +27,7 @@ final readonly class Item implements CursorAwareInterface {
     public array               $relationships = [],
     ?CachePolicy               $cachePolicy = null,
     private ?CursorAwareInterface $source = null,
+    public ViewCount          $views = ViewCount::Counted,
   ) {
     $this->cachePolicy = $cachePolicy ?? CachePolicy::revocable();
   }
@@ -57,11 +59,12 @@ final readonly class Item implements CursorAwareInterface {
     );
   }
 
-  public static function fromStream(FileStream $stream, string $mimeType, ?CachePolicy $cachePolicy = null): self {
+  public static function fromStream(FileStream $stream, string $mimeType, ?CachePolicy $cachePolicy = null, ViewCount $views = ViewCount::Counted): self {
     return new self(
       $mimeType,
       $stream,
       cachePolicy: $cachePolicy,
+      views: $views,
     );
   }
 

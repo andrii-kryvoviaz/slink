@@ -15,6 +15,7 @@ use Slink\Image\Domain\ValueObject\ImageTransformationRequest;
 use Slink\Image\Domain\ValueObject\Operation\ImageOperation;
 use Slink\Settings\Application\Service\SettingsService;
 use Slink\Image\Domain\ValueObject\ImageOptions;
+use Slink\Media\Domain\Exception\UnsupportedMediaTypeException;
 use Slink\Media\Domain\Format\ImageFormat;
 use Slink\Shared\Domain\FileSystem\Checksum;
 use SplFileInfo;
@@ -68,11 +69,17 @@ final readonly class ImageTransformer implements ImageTransformerInterface, Imag
     $format = $imageOptions->getFormat();
     $quality = $this->resolveQuality($imageOptions, $format);
 
-    return $this->imageProcessor->process($source, $operations, $format, $quality, false);
+    return $this->imageProcessor->process($source, $operations, $format ?? $this->stored($imageOptions), $quality, false);
   }
 
   public function stripExifMetadata(string $path): Checksum {
     return $this->imageFileProcessor->stripMetadata($path);
+  }
+
+  private function stored(ImageOptions $imageOptions): ImageFormat {
+    $mimeType = $imageOptions->getMimeType();
+
+    return ImageFormat::ofMime($mimeType) ?? throw new UnsupportedMediaTypeException($mimeType);
   }
 
   /**

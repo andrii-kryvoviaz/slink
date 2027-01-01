@@ -8,10 +8,10 @@ use Slink\Shared\Domain\Exception\SpecificationException;
 
 final class SelfBookmarkException extends SpecificationException {
   public function __construct() {
-    parent::__construct('You cannot bookmark your own image');
+    parent::__construct('You cannot bookmark your own media');
   }
 
   public function getProperty(): string {
-    return 'imageId';
+    return 'mediaId';
   }
 }

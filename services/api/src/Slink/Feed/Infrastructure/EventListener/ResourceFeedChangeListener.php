@@ -20,10 +20,13 @@ use Slink\Feed\Domain\Event\CollectionsWereChanged;
 use Slink\Feed\Domain\Item;
 use Slink\Feed\Domain\Repository\ItemRepositoryInterface;
 use Slink\Feed\Infrastructure\Message\ResourceFeedChanged;
+use Slink\Media\Domain\Enum\Poster;
+use Slink\Media\Domain\Event\MediaPosterWasUpdated;
 use Slink\Media\Infrastructure\ReadModel\View\MediaView;
 use Slink\Resource\Domain\Enum\ResourceType;
 use Slink\Resource\Domain\Service\VisibilityInterface;
 use Slink\Shared\Domain\ValueObject\ID;
+use Slink\Shared\Infrastructure\MessageBus\Event\AbstractEventConsumer;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 use Symfony\Component\Messenger\MessageBusInterface;
@@ -35,7 +38,7 @@ use Symfony\Component\Messenger\MessageBusInterface;
 #[AsEntityListener(event: Events::postRemove, method: 'postRemoveBookmark', entity: BookmarkView::class, entityManager: 'read_model')]
 #[AsDoctrineListener(event: Events::onFlush, connection: 'read_model')]
 #[AsDoctrineListener(event: Events::postFlush, connection: 'read_model')]
-final class ResourceFeedChangeListener {
+final class ResourceFeedChangeListener extends AbstractEventConsumer {
   /** @var list<string> */
   private array $changedCollections = [];
 
@@ -62,6 +65,14 @@ final class ResourceFeedChangeListener {
     if ($this->hasRelevantChanges($changeSet)) {
       $this->enqueueForPublicId($media->getUuid(), $media->getResource()->getType(), ResourceFeedEventType::Updated);
     }
+  }
+
+  public function handleMediaPosterWasUpdated(MediaPosterWasUpdated $event): void {
+    if ($event->poster !== Poster::Ready) {
+      return;
+    }
+
+    $this->enqueueForPublicId($event->id->toString(), ResourceType::Video, ResourceFeedEventType::Updated);
   }
 
   public function postUpdateCollection(CollectionView $collection, PostUpdateEventArgs $args): void {

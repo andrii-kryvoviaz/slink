@@ -5,7 +5,7 @@ import { MediaFeedPage } from './MediaFeedPage';
 export class BookmarksPage extends MediaFeedPage {
   static readonly URL = '/bookmarks';
 
-  readonly unavailableText = 'Image no longer available';
+  readonly unavailableText = 'Media no longer available';
 
   constructor(page: Page) {
     super(page);

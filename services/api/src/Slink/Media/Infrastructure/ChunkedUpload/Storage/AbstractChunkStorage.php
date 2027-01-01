@@ -4,19 +4,18 @@ declare(strict_types=1);
 
 namespace Slink\Media\Infrastructure\ChunkedUpload\Storage;
 
+use Slink\Shared\Domain\FileSystem\Storage\Area;
 use Symfony\Component\HttpFoundation\File\File;
 
 abstract class AbstractChunkStorage implements ChunkStorageInterface {
-  protected const string APP_DIRECTORY = 'slink';
-  protected const string CHUNKS_DIRECTORY = 'chunks';
   protected const string COMPLETION_MARKER = '.complete';
 
   protected function prefix(string $uploadId): string {
-    return \implode('/', [self::APP_DIRECTORY, self::CHUNKS_DIRECTORY, $uploadId]);
+    return \implode('/', [$this->chunksRoot(), $uploadId]);
   }
 
   protected function chunksRoot(): string {
-    return \implode('/', [self::APP_DIRECTORY, self::CHUNKS_DIRECTORY]);
+    return Area::Chunks->path();
   }
 
   /**

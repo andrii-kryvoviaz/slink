@@ -1,6 +1,6 @@
 <script lang="ts">
-  import { exploreListRowTheme } from '@slink/feature/Image/Explore/ExploreView.theme';
   import { Skeleton } from '@slink/feature/Layout';
+  import { exploreListRowTheme } from '@slink/feature/Media/Explore/ExploreView.theme';
 
   import type { ViewMode } from '@slink/lib/settings';
   import { getSkeletonHeight } from '@slink/lib/utils/ui/skeletonHeight';

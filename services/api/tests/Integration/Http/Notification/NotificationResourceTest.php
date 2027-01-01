@@ -59,7 +59,7 @@ final class NotificationResourceTest extends HttpTestCase {
 
     $this->comment($this->nonOwnerToken);
 
-    $this->assertNotified($this->ownerToken, 'comment', 'New comment on your image');
+    $this->assertNotified($this->ownerToken, 'comment', 'New comment on your media');
   }
 
   #[Test]
@@ -78,7 +78,7 @@ final class NotificationResourceTest extends HttpTestCase {
 
     self::assertSame(201, $this->sendJson('POST', \sprintf('/api/media/%s/bookmark', $this->imageId), $this->nonOwnerToken));
 
-    $this->assertNotified($this->ownerToken, 'added_to_bookmarks', 'Your image was bookmarked');
+    $this->assertNotified($this->ownerToken, 'added_to_bookmarks', 'Your media was bookmarked');
     self::assertSame(1, $this->countRowsByColumn('notification', 'resource_id', $this->imageId));
   }
 }

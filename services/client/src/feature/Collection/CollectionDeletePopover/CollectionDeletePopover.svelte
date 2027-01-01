@@ -25,7 +25,7 @@
     onDeleteMediaChange,
   }: Props = $props();
 
-  const hasImages = $derived(collection.itemCount > 0);
+  const hasItems = $derived(collection.itemCount > 0);
 </script>
 
 <div class="w-full max-w-sm p-2 space-y-4">
@@ -43,18 +43,18 @@
     </div>
   </div>
 
-  {#if hasImages}
+  {#if hasItems}
     <div class="bg-muted/60 rounded-xl p-4 border border-border/50">
       <label class="flex items-center gap-3 justify-between cursor-pointer">
         <div class="flex items-center gap-3">
           <div>
             <span class="text-sm font-medium text-foreground">
-              Also delete images
+              Also delete media
             </span>
             <p class="text-xs text-foreground-muted">
               {plural(collection.itemCount, [
-                'Delete # image in this collection',
-                'Delete all # images in this collection',
+                'Delete # item in this collection',
+                'Delete all # items in this collection',
               ])}
             </p>
           </div>

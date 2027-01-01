@@ -4,11 +4,12 @@ declare(strict_types=1);
 
 namespace Slink\Image\Domain\ValueObject;
 
+use Slink\Media\Domain\ValueObject\Dimensions;
 use Slink\Shared\Domain\ValueObject\AbstractValueObject;
 
 final readonly class ImageTransformationRequest extends AbstractValueObject {
   public function __construct(
-    private ?ImageDimensions        $targetDimensions = null,
+    private ?Dimensions             $targetDimensions = null,
     private ?PartialImageDimensions $partialDimensions = null,
     private bool                    $crop = false,
     private ?int                    $quality = null,
@@ -22,7 +23,7 @@ final readonly class ImageTransformationRequest extends AbstractValueObject {
     $height = $options->getHeight();
 
     $targetDimensions = ($width !== null && $height !== null)
-      ? new ImageDimensions($width, $height)
+      ? new Dimensions($width, $height)
       : null;
 
     $partialDimensions = ($width !== null || $height !== null)
@@ -54,7 +55,7 @@ final readonly class ImageTransformationRequest extends AbstractValueObject {
     return $this->quality;
   }
 
-  public function getTargetDimensions(): ?ImageDimensions {
+  public function getTargetDimensions(): ?Dimensions {
     return $this->targetDimensions;
   }
 

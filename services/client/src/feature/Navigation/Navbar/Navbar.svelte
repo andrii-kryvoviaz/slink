@@ -70,7 +70,7 @@
               size="sm"
               rounded="full"
               spacing="relaxed"
-              id="uploadImageLink"
+              id="uploadLink"
             >
               <Icon icon="ph:upload-simple" class="h-3 w-3 sm:h-4 sm:w-4" />
               Upload
@@ -90,7 +90,7 @@
           <div class="flex flex-col gap-2">
             <div class="flex items-center gap-2">
               <Icon icon="ph:cloud-arrow-up" class="h-4 w-4 text-info" />
-              <span class="text-sm font-semibold">Upload Image</span>
+              <span class="text-sm font-semibold">Upload</span>
             </div>
             <p class="text-xs text-foreground-muted leading-relaxed">
               Share your media with others by uploading them and organizing them

@@ -10,12 +10,14 @@ use Icewind\SMB\IShare;
 use Slink\Shared\Domain\Exception\NotFoundException as StorageNotFoundException;
 use Slink\Shared\Domain\FileSystem\FileStream;
 use Slink\Shared\Domain\FileSystem\Storage\Key;
+use Slink\Shared\Infrastructure\FileSystem\Smb\Reader;
 use Symfony\Component\HttpFoundation\File\File;
 
 final class SmbStore extends AbstractStore {
   public function __construct(
     private readonly IShare $share,
     string $root,
+    private readonly ?Reader $reader = null,
   ) {
     parent::__construct($root);
   }
@@ -62,9 +64,18 @@ final class SmbStore extends AbstractStore {
     $path = $this->resolve($key);
 
     try {
-      $size = $this->share->stat($path)->getSize();
+      $info = $this->share->stat($path);
+      $size = $info->getSize();
 
-      return new FileStream($this->share->read($path), $size);
+      $version = $this->version($info->getMTime(), $size);
+      $reopen = null;
+      $reader = $this->reader;
+
+      if ($reader !== null) {
+        $reopen = static fn (int $offset, int $length): mixed => $reader->slice($path, $offset, $length);
+      }
+
+      return new FileStream($this->share->read($path), $size, $reopen, version: $version);
     } catch (NotFoundException) {
       throw new StorageNotFoundException();
     }

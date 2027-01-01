@@ -14,6 +14,7 @@ use Slink\Shared\Domain\ValueObject\ID;
 use Symfony\Component\DependencyInjection\Attribute\AsTaggedItem;
 
 #[AsTaggedItem(ResourceType::Image->value)]
+#[AsTaggedItem(ResourceType::Video->value)]
 final readonly class MediaResourceAdapter implements ResourceAdapterInterface {
   public function __construct(
     private MediaStoreRepositoryInterface $mediaStore,
@@ -45,6 +46,7 @@ final readonly class MediaResourceAdapter implements ResourceAdapterInterface {
         format: strtolower($attributes->getExtension()),
         width: $facts['width'] ?? null,
         height: $facts['height'] ?? null,
+        poster: $facts['poster'] ?? null,
       );
     }
 

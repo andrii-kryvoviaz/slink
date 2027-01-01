@@ -1,9 +1,8 @@
 <script lang="ts">
-  import { CommentsSkeleton } from '@slink/feature/Image';
-  import { Button } from '@slink/ui/components/button';
+  import { CommentsSkeleton } from '@slink/feature/Media';
+  import { Button, Plain } from '@slink/ui/components/button';
   import { ScrollArea } from '@slink/ui/components/scroll-area/index.js';
   import { Skeleton } from '@slink/ui/components/skeleton';
-  import { Tooltip } from '@slink/ui/components/tooltip';
 
   import { plural } from '#lib/utils/i18n/index.js';
   import Icon from '@iconify/svelte';
@@ -24,6 +23,11 @@
   let { onClose }: Props = $props();
 
   const state = use(Comments);
+
+  const order = $derived.by(() => {
+    if (state.order === SortOrder.Asc) return 'Oldest first';
+    return 'Newest first';
+  });
 </script>
 
 {#snippet failure(retry: () => void)}
@@ -76,22 +80,19 @@
       <h3 class="text-sm font-medium text-on-surface-inverse/80">Comments</h3>
       <div class="flex items-center gap-1">
         {#if state.count > 0}
-          <Tooltip side="bottom" size="xs" variant="dark">
-            {#snippet trigger()}
-              <button
-                onclick={state.sort}
-                class="flex items-center justify-center w-6 h-6 rounded hover:bg-on-surface-inverse/10 transition-colors"
-              >
-                <Icon
-                  icon={state.order === SortOrder.Asc
-                    ? 'heroicons:bars-arrow-up'
-                    : 'heroicons:bars-arrow-down'}
-                  class="w-4 h-4 text-on-surface-inverse/40 hover:text-on-surface-inverse/60"
-                />
-              </button>
-            {/snippet}
-            {state.order === SortOrder.Asc ? 'Oldest first' : 'Newest first'}
-          </Tooltip>
+          <Plain
+            onclick={state.sort}
+            tooltip={order}
+            tooltipProps={{ side: 'bottom', size: 'xs', variant: 'dark' }}
+            class="flex items-center justify-center w-6 h-6 rounded hover:bg-on-surface-inverse/10 transition-colors"
+          >
+            <Icon
+              icon={state.order === SortOrder.Asc
+                ? 'heroicons:bars-arrow-up'
+                : 'heroicons:bars-arrow-down'}
+              class="w-4 h-4 text-on-surface-inverse/40 hover:text-on-surface-inverse/60"
+            />
+          </Plain>
           <span class="text-xs text-on-surface-inverse/40 leading-6">
             {state.count}
           </span>

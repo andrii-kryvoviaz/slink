@@ -114,8 +114,8 @@ final class GetPublicContentHandlerTest extends TestCase {
   }
 
   #[Test]
-  #[TestWith([Rendition::Preview, new Variant(width: 1920)])]
-  #[TestWith([Rendition::Thumbnail, new Variant(width: 80, height: 80, crop: true, extension: 'webp')])]
+  #[TestWith([Rendition::Preview, new Variant(parameters: ['width' => 1920])])]
+  #[TestWith([Rendition::Thumbnail, new Variant('webp', ['width' => 80, 'height' => 80, 'crop' => true])])]
   public function itDelegatesContentRetrievalToLoaderWithRenditionVariant(Rendition $rendition, Variant $variant): void {
     $mediaId = 'public-media';
     $media = $this->media($mediaId);
@@ -134,5 +134,21 @@ final class GetPublicContentHandlerTest extends TestCase {
     $result = $this->createHandler(loader: $loader)(new GetPublicContentQuery($mediaId, $rendition));
 
     $this->assertSame('delegated-bytes', self::bodyOf($result));
+  }
+
+  #[Test]
+  #[Group('sc-1026')]
+  public function itPassesTheExtensionOfTheAddressOn(): void {
+    $media = $this->media('public-media');
+    $this->repository->method('oneById')->willReturn($media);
+
+    $loader = $this->createMock(MediaContentLoader::class);
+    $loader
+      ->expects($this->once())
+      ->method('load')
+      ->with($media, new Variant(parameters: ['width' => 1920]), CachePolicy::revocable(), 'webp')
+      ->willReturn(Item::fromStream(FileStream::fromString('bytes'), 'image/webp'));
+
+    $this->createHandler(loader: $loader)(new GetPublicContentQuery('public-media', Rendition::Preview, 'webp'));
   }
 }

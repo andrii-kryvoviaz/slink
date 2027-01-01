@@ -140,7 +140,7 @@ final class GetCollectionContentHandlerTest extends TestCase {
     $loader
       ->expects($this->once())
       ->method('load')
-      ->with($image, new Variant(width: 1920))
+      ->with($image, new Variant(parameters: ['width' => 1920]))
       ->willReturn(Item::fromStream(FileStream::fromString('bytes'), 'image/jpeg'));
 
     $handler = new GetCollectionContentHandler(
@@ -150,5 +150,24 @@ final class GetCollectionContentHandlerTest extends TestCase {
     );
 
     $handler(new GetCollectionContentQuery(self::COLLECTION_ID, $itemId));
+  }
+
+  #[Test]
+  #[Group('sc-1026')]
+  public function itPassesTheExtensionOfTheAddressOn(): void {
+    $media = $this->createImageView('item-id');
+    $this->access->method('isGranted')->willReturn(true);
+    $this->repository->method('oneById')->willReturn($media);
+
+    $loader = $this->createMock(MediaContentLoader::class);
+    $loader
+      ->expects($this->once())
+      ->method('load')
+      ->with($media, new Variant(parameters: ['width' => 1920]), CachePolicy::revocable(), 'webp')
+      ->willReturn(Item::fromStream(FileStream::fromString('bytes'), 'image/webp'));
+
+    $handler = new GetCollectionContentHandler($this->repository, $this->access, $loader);
+
+    $handler(new GetCollectionContentQuery(self::COLLECTION_ID, 'item-id', 'webp'));
   }
 }

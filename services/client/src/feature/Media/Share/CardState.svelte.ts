@@ -1,0 +1,277 @@
+import type { ImageFilter, ImageParams } from '@slink/feature/Image';
+import { Share } from '@slink/feature/Share';
+
+import { printErrorsAsToastMessage } from '#lib/utils/ui/printErrorsAsToastMessage.js';
+import { PreviewUrl } from '#lib/utils/url/index.js';
+
+import type { MediaDetailsResponse } from '@slink/api/Response';
+
+import { use } from '@slink/lib/state';
+import { mutation } from '@slink/lib/state/core/mutation.svelte';
+import {
+  debounce,
+  failure,
+  key,
+  success,
+} from '@slink/lib/state/core/operation';
+import { watch } from '@slink/lib/state/core/watch.svelte';
+import { Draft } from '@slink/lib/state/entity/field.svelte';
+import { type Applied, Shares } from '@slink/lib/state/shares.svelte';
+
+export interface ShareCardConfig {
+  getItem: () => MediaDetailsResponse;
+  getFilter: () => ImageFilter;
+  getResizeParams: () => Partial<ImageParams>;
+  onPublished?: (shareId: string) => void | Promise<void>;
+}
+
+const applyFormatToFileName = (fileName: string, format: string): string => {
+  if (format === 'original') {
+    return fileName;
+  }
+
+  const lastDotIndex = fileName.lastIndexOf('.');
+
+  if (lastDotIndex === -1) {
+    return `${fileName}.${format}`;
+  }
+
+  return `${fileName.substring(0, lastDotIndex)}.${format}`;
+};
+
+const timing = { load: 300 } as const;
+
+type Publication = {
+  id: string;
+  url: string;
+  key: string;
+  expires: Date | null;
+  password: string | null;
+};
+
+type Published = { key: string; url: string };
+
+export class ShareCardState {
+  private readonly shares = use(Shares);
+  private readonly written = new Map<string, Applied>();
+  private _config: ShareCardConfig;
+  private readonly publish = mutation(
+    async (value: Publication, { signal }) => {
+      signal.throwIfAborted();
+      const applied = this.written.get(value.id) ?? {
+        expires: false,
+        password: false,
+      };
+      this.written.set(value.id, applied);
+      try {
+        await this.shares.customize(
+          {
+            shareId: value.id,
+            expires: value.expires,
+            password: value.password,
+          },
+          applied,
+        );
+      } finally {
+        if (!applied.expires && !applied.password)
+          this.written.delete(value.id);
+        this._published = null;
+      }
+      return value;
+    },
+  ).pipe(
+    key((value) => value.id),
+    success(async (value) => {
+      if (value.key === this._compositionKey)
+        await this._config.onPublished?.(value.id);
+    }),
+    failure((error) =>
+      printErrorsAsToastMessage(
+        error instanceof Error ? error : new Error(String(error)),
+      ),
+    ),
+  );
+
+  private readonly load = mutation((key: string) => {
+    void this._loadShare(key);
+  }).pipe(
+    key(() => 'share'),
+    debounce(timing.load),
+  );
+
+  private _selectedFormat: string = $state('original');
+  private _published = $state.raw<Published | null>(null);
+
+  private _activeLoad: Promise<boolean> | null = null;
+  private _loadedKey: string | null = null;
+
+  private readonly _expirationIntent = new Draft<Date | null, Date | null>(
+    null,
+    (date) => date,
+  );
+  private readonly _passwordIntent = new Draft<boolean, string | null>(
+    null,
+    (secret) => secret !== null,
+  );
+  private _share: Share;
+
+  readonly originalFormat: string = $derived.by(() => {
+    const { fileName } = this._config.getItem().media;
+    const lastDotIndex = fileName.lastIndexOf('.');
+
+    if (lastDotIndex === -1) {
+      return '';
+    }
+
+    return fileName.substring(lastDotIndex + 1);
+  });
+
+  readonly formattedFileName: string = $derived.by(() =>
+    applyFormatToFileName(
+      this._config.getItem().media.fileName,
+      this._selectedFormat,
+    ),
+  );
+
+  readonly directLink: string = $derived.by(() => {
+    const { width, height, crop } = this._config.getResizeParams();
+    const filter = this._config.getFilter();
+
+    return PreviewUrl.image(
+      this.formattedFileName,
+      {
+        width,
+        height,
+        crop,
+        filter: filter === 'none' ? undefined : filter,
+      },
+      { absolute: true },
+    );
+  });
+
+  private readonly _paramsKey: string = $derived.by(() =>
+    JSON.stringify({
+      id: this._config.getItem().id,
+      filter: this._config.getFilter(),
+      format: this._selectedFormat,
+      resize: this._config.getResizeParams(),
+    }),
+  );
+
+  private readonly _compositionKey: string = $derived.by(() =>
+    JSON.stringify({
+      params: this._paramsKey,
+      expiresAt: this._expirationIntent.value,
+      password: this._passwordIntent.input,
+    }),
+  );
+
+  constructor(config: ShareCardConfig) {
+    this._config = config;
+
+    this._share = new Share({
+      key: () => this._paramsKey,
+      fetchShare: () => {
+        const item = this._config.getItem();
+        const filter = this._config.getFilter();
+        const resizeParams = this._config.getResizeParams();
+
+        return this.shares.issue(
+          { type: 'media', id: item.id },
+          {
+            ...resizeParams,
+            format: this._selectedFormat,
+            filter: filter === 'none' ? undefined : filter,
+          },
+        );
+      },
+      fields: {
+        expiration: this._expirationIntent,
+        password: this._passwordIntent,
+      },
+    });
+
+    watch(
+      () => this._paramsKey,
+      (key) => void this.load(key).catch(() => {}),
+    );
+  }
+
+  get selectedFormat(): string {
+    return this._selectedFormat;
+  }
+
+  get shareUrl(): string | undefined {
+    return this._share.shareUrl ?? undefined;
+  }
+
+  get isLoading(): boolean {
+    return this._share.isLoading;
+  }
+
+  get share(): Share {
+    return this._share;
+  }
+
+  setFormat = (format: string): void => {
+    this._selectedFormat = format;
+  };
+
+  ensurePublished = async (): Promise<string | void> => {
+    const published = this._published;
+
+    if (
+      !this.publish.pending &&
+      published?.key === this._compositionKey &&
+      published.url === this._share.shareUrl
+    ) {
+      return published.url;
+    }
+
+    return this._publishComposition();
+  };
+
+  private _loadShare(key: string): Promise<boolean> {
+    this._loadedKey = null;
+    const pending = this._share.load().then((outcome) => {
+      if (outcome.kind !== 'success' || key !== this._paramsKey) return false;
+      this._loadedKey = key;
+      return true;
+    });
+    const tracked = pending.finally(() => {
+      if (this._activeLoad === tracked) this._activeLoad = null;
+    });
+    this._activeLoad = tracked;
+    return tracked;
+  }
+
+  private async _ensureLoaded(): Promise<boolean> {
+    this.load.cancel();
+    if (this._activeLoad) await this._activeLoad;
+    if (this._loadedKey === this._paramsKey) return true;
+    return this._loadShare(this._paramsKey);
+  }
+
+  private async _publishComposition(): Promise<string | void> {
+    const key = this._compositionKey;
+    if (!(await this._ensureLoaded()) || key !== this._compositionKey) return;
+    const id = this._share.shareId;
+    const url = this._share.shareUrl;
+    if (id === null || url === null) return;
+    const publication: Publication = {
+      id,
+      url,
+      key,
+      expires: this._expirationIntent.input,
+      password: this._passwordIntent.input,
+    };
+    try {
+      await this.publish(publication);
+    } catch {
+      return;
+    }
+    if (key !== this._compositionKey) return;
+    this._published = { key, url };
+    return url;
+  }
+}

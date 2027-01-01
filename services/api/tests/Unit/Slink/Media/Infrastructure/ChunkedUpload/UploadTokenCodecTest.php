@@ -22,7 +22,6 @@ final class UploadTokenCodecTest extends TestCase {
     return UploadToken::create(
       uploadId: 'upload-1',
       ownerId: 'owner-1',
-      isGuest: false,
       fileName: 'sample.png',
       totalSize: 2048,
       mimeType: 'image/png',
@@ -30,7 +29,7 @@ final class UploadTokenCodecTest extends TestCase {
       description: 'a description',
       tagIds: ['tag-1'],
       collectionIds: ['collection-1'],
-      totalChunks: 2,
+      chunkSize: 1024,
       expiresAt: $expiresAt,
     );
   }

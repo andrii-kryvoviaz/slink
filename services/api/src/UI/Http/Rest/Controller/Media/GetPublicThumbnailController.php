@@ -16,7 +16,7 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 use UI\Http\Rest\Response\MediaStreamResponse;
 
 #[AsController]
-#[Route(path: '/media/public/{id}/thumbnail', name: 'get_public_image_thumbnail', methods: ['GET'], requirements: ['id' => Requirement::UUID])]
+#[Route(path: '/media/public/{id}/thumbnail', name: 'get_public_media_thumbnail', methods: ['GET'], requirements: ['id' => Requirement::UUID])]
 #[IsGranted(GuestAccessVoter::GUEST_VIEW_ALLOWED)]
 final readonly class GetPublicThumbnailController {
   use QueryTrait;

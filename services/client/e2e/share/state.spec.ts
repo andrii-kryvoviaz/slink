@@ -9,12 +9,12 @@ for (const attribute of ['expiration', 'password'] as const) {
       hold,
       api,
       page,
-      imageInfoPage,
+      mediaInfoPage,
     }) => {
       const image = await api.content.uploadImage({ isPublic: false });
-      await imageInfoPage.goto(image);
+      await mediaInfoPage.goto(image);
       await expect(page.locator('html')).toHaveAttribute('data-ready', '');
-      await expect(imageInfoPage.copyShareLinkButton).toBeEnabled();
+      await expect(mediaInfoPage.copyShareLinkButton).toBeEnabled();
       if (attribute === 'expiration') {
         await page
           .getByRole('button', { name: 'Expiration', exact: true })
@@ -42,14 +42,14 @@ for (const attribute of ['expiration', 'password'] as const) {
             }),
           { times: 1 },
         );
-        await imageInfoPage.copyShareLinkButton.click();
+        await mediaInfoPage.copyShareLinkButton.click();
         expect((await attempted).status()).toBe(503);
       } else {
         publication = await hold(endpoint, 'PUT', { fetched: true });
-        await imageInfoPage.copyShareLinkButton.click();
+        await mediaInfoPage.copyShareLinkButton.click();
         await publication.started;
       }
-      const partial = await api.shares.createImageShare(image);
+      const partial = await api.shares.createMediaShare(image);
       if (attribute === 'expiration') expect(partial.expiresAt).not.toBeNull();
       else expect(partial.requiresPassword).toBe(true);
       await page
@@ -57,7 +57,7 @@ for (const attribute of ['expiration', 'password'] as const) {
         .click();
       publication?.release();
       await attempted;
-      await expect(imageInfoPage.copyShareLinkButton).toBeEnabled();
+      await expect(mediaInfoPage.copyShareLinkButton).toBeEnabled();
       const published = page.waitForResponse(
         (response) =>
           new URL(response.url()).pathname ===
@@ -65,10 +65,10 @@ for (const attribute of ['expiration', 'password'] as const) {
           response.request().method() === 'PUT' &&
           response.ok(),
       );
-      await imageInfoPage.copyShareLinkButton.click();
+      await mediaInfoPage.copyShareLinkButton.click();
       await published;
-      await expect(imageInfoPage.copiedShareLinkButton).toBeVisible();
-      const removed = await api.shares.createImageShare(image);
+      await expect(mediaInfoPage.copiedShareLinkButton).toBeVisible();
+      const removed = await api.shares.createMediaShare(image);
       expect(removed.shareId).toBe(partial.shareId);
       if (attribute === 'expiration') expect(removed.expiresAt).toBeNull();
       else expect(removed.requiresPassword).toBe(false);
@@ -81,10 +81,10 @@ test.use({ permissions: ['clipboard-read', 'clipboard-write'] });
 test('copying an existing protected share without edits preserves its password and expiration', async ({
   api,
   page,
-  imageInfoPage,
+  mediaInfoPage,
 }) => {
   const image = await api.content.uploadImage({ isPublic: false });
-  const share = await api.shares.publishImageShare(image);
+  const share = await api.shares.publishMediaShare(image);
   await api.shares.setSharePassword(
     share.shareId,
     'Existing protection password',
@@ -93,13 +93,13 @@ test('copying an existing protected share without edits preserves its password a
     (await api.serverTime()) + timing.expires,
   ).toISOString();
   await api.shares.setShareExpiration(share.shareId, expires);
-  const protectedShare = await api.shares.createImageShare(image);
-  await imageInfoPage.goto(image);
+  const protectedShare = await api.shares.createMediaShare(image);
+  await mediaInfoPage.goto(image);
   await expect(page.locator('html')).toHaveAttribute('data-ready', '');
-  await expect(imageInfoPage.copyShareLinkButton).toBeEnabled();
-  await imageInfoPage.copyShareLinkButton.click();
-  await expect(imageInfoPage.copiedShareLinkButton).toBeVisible();
-  const copied = await api.shares.createImageShare(image);
+  await expect(mediaInfoPage.copyShareLinkButton).toBeEnabled();
+  await mediaInfoPage.copyShareLinkButton.click();
+  await expect(mediaInfoPage.copiedShareLinkButton).toBeVisible();
+  const copied = await api.shares.createMediaShare(image);
   expect(copied.shareId).toBe(share.shareId);
   expect(copied.requiresPassword).toBe(true);
   expect(copied.expiresAt).toEqual(protectedShare.expiresAt);
@@ -112,7 +112,7 @@ for (const attribute of ['expiration', 'password'] as const) {
     sharesPage,
   }) => {
     const image = await api.content.uploadImage({ isPublic: false });
-    const share = await api.shares.publishImageShare(image);
+    const share = await api.shares.publishMediaShare(image);
     if (attribute === 'password') {
       await api.shares.setSharePassword(
         share.shareId,
@@ -121,7 +121,7 @@ for (const attribute of ['expiration', 'password'] as const) {
     }
     await sharesPage.goto();
     await expect(page.locator('html')).toHaveAttribute('data-ready', '');
-    const row = sharesPage.rowForImage(image);
+    const row = sharesPage.rowForMedia(image);
     const options = sharesPage.actionsPopover;
     await sharesPage.actionsTriggerFor(row).click();
     const password = attribute === 'password';
@@ -148,7 +148,7 @@ for (const attribute of ['expiration', 'password'] as const) {
     const failed = page.waitForResponse(endpoint);
     await apply.click();
     expect((await failed).status()).toBe(503);
-    const unchanged = await api.shares.createImageShare(image);
+    const unchanged = await api.shares.createMediaShare(image);
     if (password) {
       expect(unchanged.requiresPassword).toBe(true);
     } else {
@@ -172,7 +172,7 @@ for (const attribute of ['expiration', 'password'] as const) {
     await apply.click();
     expect((await retry).ok()).toBe(true);
     await expect(apply).toBeHidden();
-    const saved = await api.shares.createImageShare(image);
+    const saved = await api.shares.createMediaShare(image);
     if (password) {
       expect(saved.requiresPassword).toBe(false);
     } else {
@@ -187,14 +187,14 @@ test('a rejected expiration removal keeps the persisted expiration in its table 
   sharesPage,
 }) => {
   const image = await api.content.uploadImage({ isPublic: false });
-  const share = await api.shares.publishImageShare(image);
+  const share = await api.shares.publishMediaShare(image);
   await api.shares.setShareExpiration(
     share.shareId,
     new Date((await api.serverTime()) + timing.expires).toISOString(),
   );
   await sharesPage.goto();
   await expect(page.locator('html')).toHaveAttribute('data-ready', '');
-  const row = sharesPage.rowForImage(image);
+  const row = sharesPage.rowForMedia(image);
   const expires = await sharesPage.expiresCell(row);
   const label = await expires.innerText();
   await page.route(`**/api/share/${share.shareId}/expiration`, (route) =>
@@ -216,7 +216,7 @@ test('a rejected expiration removal keeps the persisted expiration in its table 
     .getByRole('button', { name: 'Remove', exact: true })
     .click();
   await failed;
-  expect((await api.shares.createImageShare(image)).expiresAt).not.toBeNull();
+  expect((await api.shares.createMediaShare(image)).expiresAt).not.toBeNull();
   await expect(expires).toHaveText(label);
 });
 
@@ -226,14 +226,14 @@ test('removing a published expiration updates its table row without refreshing',
   sharesPage,
 }) => {
   const image = await api.content.uploadImage({ isPublic: false });
-  const share = await api.shares.publishImageShare(image);
+  const share = await api.shares.publishMediaShare(image);
   await api.shares.setShareExpiration(
     share.shareId,
     new Date((await api.serverTime()) + timing.expires).toISOString(),
   );
   await sharesPage.goto();
   await expect(page.locator('html')).toHaveAttribute('data-ready', '');
-  const row = sharesPage.rowForImage(image);
+  const row = sharesPage.rowForMedia(image);
   const expires = await sharesPage.expiresCell(row);
   await expect(expires).not.toHaveText('—');
   const header = await page.locator('header').first().elementHandle();
@@ -252,7 +252,7 @@ test('removing a published expiration updates its table row without refreshing',
     .getByRole('button', { name: 'Remove', exact: true })
     .click();
   await saved;
-  expect((await api.shares.createImageShare(image)).expiresAt).toBeNull();
+  expect((await api.shares.createMediaShare(image)).expiresAt).toBeNull();
   await expect(expires).toHaveText('—');
   expect(await header!.evaluate((element) => element.isConnected)).toBe(true);
 });
@@ -261,12 +261,12 @@ for (const attribute of ['expiration', 'password'] as const) {
   test(`copying an image share persists explicit ${attribute} removal after its first publication`, async ({
     api,
     page,
-    imageInfoPage,
+    mediaInfoPage,
   }) => {
     const image = await api.content.uploadImage({ isPublic: false });
-    await imageInfoPage.goto(image);
+    await mediaInfoPage.goto(image);
     await expect(page.locator('html')).toHaveAttribute('data-ready', '');
-    await expect(imageInfoPage.copyShareLinkButton).toBeEnabled();
+    await expect(mediaInfoPage.copyShareLinkButton).toBeEnabled();
     if (attribute === 'expiration') {
       await page
         .getByRole('button', { name: 'Expiration', exact: true })
@@ -279,16 +279,16 @@ for (const attribute of ['expiration', 'password'] as const) {
         .fill('Explicit removal password');
       await page.getByRole('button', { name: 'Set', exact: true }).click();
     }
-    await imageInfoPage.copyShareLinkButton.click();
-    await expect(imageInfoPage.copiedShareLinkButton).toBeVisible();
-    const published = await api.shares.createImageShare(image);
+    await mediaInfoPage.copyShareLinkButton.click();
+    await expect(mediaInfoPage.copiedShareLinkButton).toBeVisible();
+    const published = await api.shares.createMediaShare(image);
     if (attribute === 'expiration') expect(published.expiresAt).not.toBeNull();
     else expect(published.requiresPassword).toBe(true);
 
     await page
       .getByRole('button', { name: `Remove ${attribute}`, exact: true })
       .click();
-    await expect(imageInfoPage.copyShareLinkButton).toBeEnabled();
+    await expect(mediaInfoPage.copyShareLinkButton).toBeEnabled();
     const saved = page.waitForResponse(
       (response) =>
         new URL(response.url()).pathname ===
@@ -296,10 +296,10 @@ for (const attribute of ['expiration', 'password'] as const) {
         response.request().method() === 'PUT' &&
         response.ok(),
     );
-    await imageInfoPage.copyShareLinkButton.click();
+    await mediaInfoPage.copyShareLinkButton.click();
     await saved;
-    await expect(imageInfoPage.copiedShareLinkButton).toBeVisible();
-    const removed = await api.shares.createImageShare(image);
+    await expect(mediaInfoPage.copiedShareLinkButton).toBeVisible();
+    const removed = await api.shares.createMediaShare(image);
     expect(removed.shareId).toBe(published.shareId);
     if (attribute === 'expiration') expect(removed.expiresAt).toBeNull();
     else expect(removed.requiresPassword).toBe(false);
@@ -314,10 +314,10 @@ for (const attribute of ['expiration', 'password'] as const) {
     sharesPage,
   }) => {
     const image = await api.content.uploadImage({ isPublic: false });
-    const share = await api.shares.publishImageShare(image);
+    const share = await api.shares.publishMediaShare(image);
     await sharesPage.goto();
     await expect(page.locator('html')).toHaveAttribute('data-ready', '');
-    const row = sharesPage.rowForImage(image);
+    const row = sharesPage.rowForMedia(image);
     const options = sharesPage.actionsPopover;
     const password = attribute === 'password';
     const entry = options.getByRole('button', {
@@ -368,7 +368,7 @@ for (const attribute of ['expiration', 'password'] as const) {
     } else {
       await expect(options.getByText('Link expires')).toBeVisible();
     }
-    const persisted = await api.shares.createImageShare(image);
+    const persisted = await api.shares.createMediaShare(image);
     if (password) expect(persisted.requiresPassword).toBe(true);
     else expect(persisted.expiresAt).not.toBeNull();
   });
@@ -382,11 +382,11 @@ test('the expiration status tooltip is translated while a change is saving', asy
   localeHelper,
 }) => {
   const image = await api.content.uploadImage({ isPublic: false });
-  const share = await api.shares.publishImageShare(image);
+  const share = await api.shares.publishMediaShare(image);
   await localeHelper.set('de');
   await sharesPage.goto();
   await expect(page.locator('html')).toHaveAttribute('data-ready', '');
-  const row = sharesPage.rowForImage(image);
+  const row = sharesPage.rowForMedia(image);
   await row
     .getByRole('button', { name: 'Veröffentlichungsaktionen' })
     .first()

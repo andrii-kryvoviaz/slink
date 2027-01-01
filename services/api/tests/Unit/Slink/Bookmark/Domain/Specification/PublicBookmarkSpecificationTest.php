@@ -25,7 +25,7 @@ final class PublicBookmarkSpecificationTest extends TestCase {
     $specification = $this->specification(false);
 
     $this->expectException(PrivateBookmarkException::class);
-    $this->expectExceptionMessage('Cannot bookmark a private image');
+    $this->expectExceptionMessage('Cannot bookmark private media');
 
     $specification->ensureResourceIsPublic(ID::generate());
   }

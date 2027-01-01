@@ -27,7 +27,7 @@ for (const { stored, visible } of [
         page.getByRole('row').filter({ hasText: name }),
       ).toBeVisible();
       await expect(header('Children')).toBeVisible();
-      await expect(header('Images')).toHaveCount(visible ? 1 : 0);
+      await expect(header('Media')).toHaveCount(visible ? 1 : 0);
     },
   );
 }

@@ -13,7 +13,7 @@ test.describe('My shares by type', { tag: '@sc-1218' }, () => {
     const imageId = await api.content.uploadImage({ isPublic: false });
     const name = unique('shared-set').username;
     const collectionId = await api.content.createCollection({ name });
-    const image = await api.shares.publishImageShare(imageId);
+    const image = await api.shares.publishMediaShare(imageId);
     const collection = await api.shares.publishCollectionShare(collectionId);
 
     await using context = await signInContext(browser, owner);
@@ -21,7 +21,7 @@ test.describe('My shares by type', { tag: '@sc-1218' }, () => {
     const shares = new SharesPage(page);
     await shares.goto();
 
-    const imageRow = shares.rowForImage(imageId);
+    const imageRow = shares.rowForMedia(imageId);
     const collectionRow = shares.rowByName(name);
     const rows = page.locator('main tbody tr');
     await expect(rows).toHaveCount(2);

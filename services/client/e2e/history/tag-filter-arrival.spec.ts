@@ -15,9 +15,9 @@ test.describe('History tag filter arrival', () => {
     const second = await api.content.createTag(`Second${Date.now()}`);
     const both = await api.content.uploadImage();
     const single = await api.content.uploadImage();
-    await api.content.tagImage(both, first);
-    await api.content.tagImage(both, second);
-    await api.content.tagImage(single, first);
+    await api.content.tagMedia(both, first);
+    await api.content.tagMedia(both, second);
+    await api.content.tagMedia(single, first);
     await historyPage.useGridView();
     const listings = captureListingRequests(page, '/api/media');
     const main = await initial(
@@ -40,7 +40,7 @@ test.describe('History tag filter arrival', () => {
     const taggedId = await api.content.uploadImage();
     const untaggedId = await api.content.uploadImage();
     const tagId = await api.content.createTag(`arrivaltag${Date.now()}`);
-    await api.content.tagImage(taggedId, tagId);
+    await api.content.tagMedia(taggedId, tagId);
 
     await historyPage.useGridView();
 

@@ -105,7 +105,7 @@ final class DeleteCommentHandlerTest extends TestCase {
   #[Test]
   public function itThrowsForbiddenExceptionWhenUserIsNotOwnerOrImageOwner(): void {
     $this->expectException(ForbiddenException::class);
-    $this->expectExceptionMessage('You can only delete your own comments or comments on your images');
+    $this->expectExceptionMessage('You can only delete your own comments or comments on your media');
 
     $commentId = ID::generate();
     $commentOwnerId = ID::generate();

@@ -37,6 +37,7 @@ export const visible = z.object({
       enableLicensing: true,
       allowedMimeTypes: true,
       allowedFormatLabels: true,
+      formats: true,
     })
     .nullable(),
   access: access.nullable(),

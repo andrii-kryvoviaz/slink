@@ -68,7 +68,7 @@
       <Icon icon="lucide:tag" />
     {/snippet}
     {#snippet title()}Create Tag{/snippet}
-    {#snippet description()}Add a new tag to organize your images{/snippet}
+    {#snippet description()}Add a new tag to organize your media{/snippet}
   </Modal.Header>
 
   <form onsubmit={handleSubmit} class="space-y-6">

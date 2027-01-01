@@ -54,7 +54,7 @@
       <div in:fade={{ duration: 400, delay: 100 }}>
         <PageHeader>
           {#snippet title()}Collections{/snippet}
-          {#snippet subtitle()}Organize your images into albums{/snippet}
+          {#snippet subtitle()}Organize your media into albums{/snippet}
           {#snippet actions()}
             <ViewModeToggle
               value={data.settings.collections.viewMode}
@@ -116,7 +116,7 @@
               <EmptyState
                 kind="first-use"
                 title="No collections yet"
-                description="Group related images and share them as one link."
+                description="Group related media and share it as one link."
               >
                 {#snippet preview()}
                   <GhostFolders />

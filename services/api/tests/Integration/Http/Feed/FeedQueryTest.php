@@ -96,7 +96,7 @@ final class FeedQueryTest extends HttpTestCase {
     $holder = static::getContainer()->get('doctrine.debug_data_holder');
     $holder->reset();
 
-    self::assertEquals($expected, $items->getFirstImageIdsByCollectionIds(\array_keys($expected), 1));
+    self::assertEquals($expected, $items->getFirstMediaIdsByCollectionIds(\array_keys($expected), 1));
 
     /** @var list<array{sql: string, params: array<int, mixed>}> $queries */
     $queries = $holder->getData()['read_model'] ?? [];

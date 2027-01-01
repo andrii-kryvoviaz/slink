@@ -50,6 +50,8 @@ final class ShortUrlPrefixTest extends HttpTestCase {
   #[TestWith(['image', 'c'])]
   #[TestWith(['collection', 'c'])]
   #[TestWith(['collection', 'i'])]
+  #[TestWith(['image', 'v'])]
+  #[TestWith(['collection', 'v'])]
   public function publishedShareRedirectsToItsTargetUnderEitherPrefix(string $type, string $prefix): void {
     $this->bootShare($type, true);
 
@@ -60,6 +62,7 @@ final class ShortUrlPrefixTest extends HttpTestCase {
   #[Test]
   #[TestWith(['image', 'c'])]
   #[TestWith(['collection', 'i'])]
+  #[TestWith(['image', 'v'])]
   public function unpublishedShareIsNotFoundUnderTheOtherPrefix(string $type, string $prefix): void {
     $this->bootShare($type, false);
 

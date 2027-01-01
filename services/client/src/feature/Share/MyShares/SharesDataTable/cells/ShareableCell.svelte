@@ -1,10 +1,14 @@
 <script lang="ts">
+  import { traits } from '@slink/feature/Resource/traits';
   import { ShortLink } from '@slink/feature/Share/ShortLink';
+  import { Posters } from '@slink/feature/Video';
   import { LazyImage } from '@slink/ui/components/lazy-image';
 
   import Icon from '@iconify/svelte';
 
   import type { ShareListItemResponse } from '@slink/api/Response/Share/ShareListItemResponse';
+
+  import { use } from '@slink/lib/state';
 
   import { PreviewUrl, routes } from '@slink/utils/url';
 
@@ -19,12 +23,18 @@
 
   const theme = $derived(shareableCell({ size }));
 
+  const preview = use(Posters).wait(() => ({
+    id: share.shareable.id,
+    src: PreviewUrl.shareable(share, { width: 96, height: 96 }),
+    state: share.shareable.poster,
+  }));
+
   const href = $derived.by<string>(() => {
     if (share.type === 'collection') {
       return routes.collection.detail(share.shareable.id);
     }
 
-    return routes.image.info(share.shareable.id);
+    return routes.media.info(share.shareable.id);
   });
 </script>
 
@@ -32,17 +42,13 @@
   <a {href} class={theme.thumbWrap()} tabindex="-1" aria-hidden="true">
     <div class={theme.thumb()}>
       <LazyImage
-        src={PreviewUrl.shareable(share, { width: 96, height: 96 })}
+        src={preview.src}
         alt={share.shareable.name}
         class="w-full h-full object-cover"
         containerClass="w-full h-full"
       >
         {#snippet placeholder()}
-          {#if share.type === 'collection'}
-            <Icon icon="ph:folder-simple-duotone" class={theme.thumbIcon()} />
-          {:else}
-            <Icon icon="ph:image-duotone" class={theme.thumbIcon()} />
-          {/if}
+          <Icon icon={traits[share.type].icon} class={theme.thumbIcon()} />
         {/snippet}
       </LazyImage>
     </div>

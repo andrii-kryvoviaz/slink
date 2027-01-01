@@ -30,8 +30,8 @@ async function seed(api: ApiClient, isPublic: boolean): Promise<Seed> {
   const alt = `Fishing boats moored at a pier ${suffix}`;
   const description = `Don't <b>miss</b> the harbour ${suffix}`;
 
-  await api.content.updateImage(described, { description });
-  await api.content.updateImage(captioned, {
+  await api.content.updateMedia(described, { description });
+  await api.content.updateMedia(captioned, {
     description: `Overridden description ${suffix}`,
     alt,
   });
@@ -106,7 +106,7 @@ test.describe('Image alt text', () => {
   test('info preview shows saved alt text without a reload', async ({
     api,
     page,
-    imageInfoPage,
+    mediaInfoPage,
   }) => {
     const imageId = await api.content.uploadImage();
     const suffix = stamp();
@@ -115,39 +115,39 @@ test.describe('Image alt text', () => {
     const preview = (name: string) =>
       page.getByRole('img', { name, exact: true });
 
-    await imageInfoPage.goto(imageId);
-    await imageInfoPage.saveDescription(description);
+    await mediaInfoPage.goto(imageId);
+    await mediaInfoPage.saveDescription(description);
     await expect(
       page.getByText(description, { exact: true }).first(),
     ).toBeVisible();
     await expect(preview(description)).toHaveCount(0);
 
-    await imageInfoPage.saveAlt(alt);
+    await mediaInfoPage.saveAlt(alt);
     await expect(preview(alt)).toBeVisible();
   });
 
   test(
     'saving one text field on the info page keeps the other',
     { tag: '@sc-1223' },
-    async ({ api, page, imageInfoPage }) => {
+    async ({ api, page, mediaInfoPage }) => {
       const suffix = stamp();
       const description = `Fog over the harbour ${suffix}`;
       const alt = `Harbour wall in fog ${suffix}`;
       const text = page.getByText(description, { exact: true }).first();
       const preview = page.getByRole('img', { name: alt, exact: true });
 
-      await imageInfoPage.goto(await api.content.uploadImage());
-      await imageInfoPage.saveDescription(description);
+      await mediaInfoPage.goto(await api.content.uploadImage());
+      await mediaInfoPage.saveDescription(description);
       await expect(text).toBeVisible();
-      await imageInfoPage.saveAlt(alt);
+      await mediaInfoPage.saveAlt(alt);
       await expect(preview).toBeVisible();
       await expect(text).toBeVisible();
 
       const captioned = await api.content.uploadImage();
-      await api.content.updateImage(captioned, { alt });
-      await imageInfoPage.goto(captioned);
+      await api.content.updateMedia(captioned, { alt });
+      await mediaInfoPage.goto(captioned);
       await expect(preview).toBeVisible();
-      await imageInfoPage.saveDescription(description);
+      await mediaInfoPage.saveDescription(description);
       await expect(text).toBeVisible();
       await expect(preview).toBeVisible();
     },
@@ -156,14 +156,14 @@ test.describe('Image alt text', () => {
   test(
     'info hero shows the large preview with its dimensions and no new tab link',
     { tag: '@sc-1223' },
-    async ({ api, page, imageInfoPage }) => {
+    async ({ api, page, mediaInfoPage }) => {
       const imageId = await api.content.uploadImage();
-      const { data } = await api.content.getImage(imageId);
+      const { data } = await api.content.getMediaResponse(imageId);
       const { width, height } = (
         data as { media: { width: number; height: number } }
       ).media;
 
-      await imageInfoPage.goto(imageId);
+      await mediaInfoPage.goto(imageId);
       const hero = page.locator('main img[fetchpriority="high"]');
       await expect(hero).toHaveCount(1);
       await expect(hero).toHaveAttribute(
@@ -184,17 +184,17 @@ test.describe('Image alt text', () => {
     test(`markup saved as ${field} is shown as text and never rendered`, async ({
       api,
       page,
-      imageInfoPage,
+      mediaInfoPage,
     }) => {
       const imageId = await api.content.uploadImage();
       const payload =
         '<img src="x" alt="injected" onerror="window.__altInjected = true">';
       const save = {
-        alt: () => imageInfoPage.saveAlt(payload),
-        description: () => imageInfoPage.saveDescription(payload),
+        alt: () => mediaInfoPage.saveAlt(payload),
+        description: () => mediaInfoPage.saveDescription(payload),
       }[field];
 
-      await imageInfoPage.goto(imageId);
+      await mediaInfoPage.goto(imageId);
 
       const patched = page.waitForResponse(
         (response) =>

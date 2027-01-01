@@ -14,7 +14,7 @@ test(
     const publicImage = await owner.content.uploadImage({ isPublic: true });
     const cached = await api.content.uploadImage({ isPublic: false });
     expect(
-      await api.content.getImageContent(cached, 'webp', { width: '64' }),
+      await api.content.getMediaContent(cached, 'webp', { width: '64' }),
     ).toBe(200);
     const page = await signIn(account);
     const release = Promise.withResolvers<void>();
@@ -76,7 +76,7 @@ test(
       const explore = new ExplorePage(page);
       await explore
         .cardFor(publicImage)
-        .getByRole('button', { name: /^View image / })
+        .getByRole('button', { name: /^View media / })
         .click();
       const bookmark = explore.viewer
         .locator(`[data-post-id="${publicImage}"]`)
@@ -126,7 +126,7 @@ test(
   async ({ api, page }) => {
     const image = await api.content.uploadImage({ isPublic: false });
     expect(
-      await api.content.getImageContent(image, 'webp', { width: '64' }),
+      await api.content.getMediaContent(image, 'webp', { width: '64' }),
     ).toBe(200);
     await new LayoutControls(page).setSettingCookie(
       'sidebar',
@@ -167,7 +167,7 @@ test(
   async ({ api, hold, page }) => {
     const image = await api.content.uploadImage({ isPublic: false });
     expect(
-      await api.content.getImageContent(image, 'webp', { width: '64' }),
+      await api.content.getMediaContent(image, 'webp', { width: '64' }),
     ).toBe(200);
     await new LayoutControls(page).setSettingCookie(
       'sidebar',

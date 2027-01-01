@@ -38,7 +38,6 @@ final readonly class LocalStorageUsageProvider implements StorageUsageProviderIn
       );
     }
     
-    $imagesDir = $slinkDir . '/images';
     $cacheDir = $slinkDir . '/cache';
     
     $usedBytes = $this->getDirectorySize($slinkDir);

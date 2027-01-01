@@ -5,19 +5,22 @@ declare(strict_types=1);
 namespace Slink\Media\Domain\Format;
 
 use Slink\Resource\Domain\Enum\ResourceType;
-use Slink\Shared\Domain\Attribute\Marks;
 
 #[Setting('media.allowedFormats')]
 enum ImageFormat: string implements Format {
+  use FormatBehaviour;
+
   #[Reference(1)]
   #[Mime('image/png')]
   #[Resizable, Strippable, Animatable]
+  #[Target('PNG', lossy: false)]
   case PNG = 'png';
 
   #[Reference(2)]
   #[Mime('image/jpeg', 'image/jpg')]
   #[Alias('jpg')]
   #[Resizable, Strippable]
+  #[Target('JPG')]
   case JPEG = 'jpeg';
 
   #[Reference(3)]
@@ -28,16 +31,18 @@ enum ImageFormat: string implements Format {
   #[Reference(4)]
   #[Mime('image/webp')]
   #[Resizable, Strippable, Animatable]
+  #[Target('WebP', animated: true)]
   case WebP = 'webp';
 
   #[Reference(5)]
   #[Mime('image/avif')]
   #[Resizable, Strippable, Animatable]
+  #[Target('AVIF')]
   case AVIF = 'avif';
 
   #[Reference(6)]
   #[Mime('image/svg+xml', 'image/svg')]
-  #[Sanitizable]
+  #[Sanitizable, Scalable]
   case SVG = 'svg';
 
   #[Reference(7)]
@@ -46,7 +51,7 @@ enum ImageFormat: string implements Format {
   case BMP = 'bmp';
 
   #[Reference(8)]
-  #[Mime('image/x-icon', 'image/vnd.microsoft.icon')]
+  #[Mime('image/vnd.microsoft.icon', 'image/x-icon')]
   case ICO = 'ico';
 
   #[Reference(9)]
@@ -64,54 +69,21 @@ enum ImageFormat: string implements Format {
   #[Convertible]
   case TIFF = 'tiff';
 
-  public static function ofMime(?string $mimeType): ?static {
-    return array_find(self::cases(), static fn (self $format): bool => in_array($mimeType, $format->mimeTypes(), true));
-  }
-
-  public static function named(string $name): ?static {
-    return array_find(
-      self::cases(),
-      static fn (self $format): bool => $format->value === $name || $format->alias() === $name,
-    );
-  }
-
-  public static function target(string $extension): self {
-    $format = self::named(strtolower($extension));
+  public static function resizable(string $extension): ?self {
+    $format = Alias::find(self::class, $extension);
 
     if ($format === null || !$format->is(Resizable::class)) {
-      return self::JPEG;
+      return null;
     }
 
     return $format;
   }
 
-  public static function allowedBy(AllowedFormats $setting): array {
-    return array_values(array_filter(self::cases(), $setting->allows(...)));
+  public static function target(string $extension): self {
+    return self::resizable($extension) ?? self::JPEG;
   }
 
   public function type(): ResourceType {
     return ResourceType::Image;
-  }
-
-  public function label(): string {
-    return $this->name;
-  }
-
-  public function mimeTypes(): array {
-    return Marks::of($this)->get(Mime::class)->types;
-  }
-
-  public function is(string $ability): bool {
-    return Marks::of($this)->has($ability);
-  }
-
-  private function alias(): ?string {
-    $marks = Marks::of($this);
-
-    if (!$marks->has(Alias::class)) {
-      return null;
-    }
-
-    return $marks->get(Alias::class)->name;
   }
 }

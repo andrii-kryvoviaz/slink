@@ -1,11 +1,14 @@
 <script lang="ts">
   import { Skeleton } from '@slink/feature/Layout';
   import { NotificationTime } from '@slink/feature/Notification/NotificationTime';
+  import { Posters } from '@slink/feature/Video';
   import { LazyImage } from '@slink/ui/components/lazy-image';
   import type { Snippet } from 'svelte';
 
   import { plural } from '#lib/utils/i18n/index.js';
   import Icon from '@iconify/svelte';
+
+  import { use } from '@slink/lib/state';
 
   import type { NotificationGroup } from '@slink/utils/notification';
 
@@ -21,6 +24,11 @@
   let { group, onOpen, onMarkRead, children }: Props = $props();
 
   const theme = $derived(notificationEntry({ read: group.isRead }));
+  const preview = use(Posters).wait(() => ({
+    id: group.reference.id,
+    src: group.reference.previewUrl,
+    state: group.reference.poster,
+  }));
   const shown = $derived(group.actors.slice(0, 2));
   const remaining = $derived(group.actorTotal - shown.length);
   const remainingAreVisitors = $derived(
@@ -43,9 +51,9 @@
     bind:this={target}
     onclick={() => onOpen(group)}
   >
-    {#if group.reference.previewUrl}
+    {#if preview.pending || preview.src}
       <LazyImage
-        src={group.reference.previewUrl}
+        src={preview.src}
         alt=""
         containerClass={theme.thumb()}
         class={theme.image()}

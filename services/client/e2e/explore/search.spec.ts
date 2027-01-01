@@ -62,7 +62,7 @@ async function arrival(page: Page, explorePage: ExplorePage) {
   const opened = page.waitForResponse((reply) => stream(new URL(reply.url())));
   const main = await initial(page, `/explore?search=${term}&searchBy=user`);
   expect((await opened).status()).toBe(200);
-  expect(main).toContain('No images found');
+  expect(main).toContain('No media found');
   await expect(explorePage.searchInput).toHaveValue(term);
   await expect(explorePage.emptyState('no-results')).toBeVisible();
   expect(listings).toEqual([]);
@@ -171,7 +171,7 @@ test.describe('Explore search', () => {
 
     const listings = captureFeedLoads(page);
     const main = await initial(page, '/explore?search=zzznonexistentqueryzzz');
-    expect(main).toContain('No images found');
+    expect(main).toContain('No media found');
     await expect(explorePage.emptyState('no-results')).toBeVisible();
     await expect
       .poll(() => new URL(page.url()).searchParams.get('searchBy'))

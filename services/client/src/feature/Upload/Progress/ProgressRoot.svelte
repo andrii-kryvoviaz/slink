@@ -2,13 +2,13 @@
   import * as Card from '@slink/ui/components/card';
   import type { Snippet } from 'svelte';
 
-  import type { UploadItem } from '@slink/lib/services/ChunkedUpload';
   import { use } from '@slink/lib/state';
+  import type { Item } from '@slink/lib/state/upload/Item.svelte';
 
   import { Progress } from './context.svelte';
 
   interface Props {
-    items: UploadItem[];
+    items: Item[];
     class?: string;
     children: Snippet;
   }

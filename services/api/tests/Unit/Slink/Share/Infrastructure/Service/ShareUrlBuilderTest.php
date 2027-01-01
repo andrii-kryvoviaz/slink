@@ -35,7 +35,7 @@ final class ShareUrlBuilderTest extends TestCase {
       ->willReturn('test_signature');
 
     $builder = new ShareUrlBuilder($signatureService);
-    $result = $builder->buildTargetPath($imageId, $fileName, new Variant($width, $height, $crop))->toString();
+    $result = $builder->buildTargetPath($imageId, $fileName, new Variant(parameters: ['width' => $width, 'height' => $height, 'crop' => $crop]))->toString();
 
     $this->assertStringContainsString('/media/test.jpg', $result);
     $this->assertStringContainsString('width=800', $result);
@@ -58,7 +58,7 @@ final class ShareUrlBuilderTest extends TestCase {
       ->willReturn('test_signature');
 
     $builder = new ShareUrlBuilder($signatureService);
-    $result = $builder->buildTargetPath($imageId, $fileName, new Variant(width: $width))->toString();
+    $result = $builder->buildTargetPath($imageId, $fileName, new Variant(parameters: ['width' => $width]))->toString();
 
     $this->assertStringContainsString('width=800', $result);
     $this->assertStringNotContainsString('height=', $result);
@@ -79,7 +79,7 @@ final class ShareUrlBuilderTest extends TestCase {
       ->willReturn('test_signature');
 
     $builder = new ShareUrlBuilder($signatureService);
-    $result = $builder->buildTargetPath($imageId, $fileName, new Variant(height: $height))->toString();
+    $result = $builder->buildTargetPath($imageId, $fileName, new Variant(parameters: ['height' => $height]))->toString();
 
     $this->assertStringContainsString('height=600', $result);
     $this->assertStringNotContainsString('width=', $result);
@@ -112,7 +112,7 @@ final class ShareUrlBuilderTest extends TestCase {
       ->method('sign');
 
     $builder = new ShareUrlBuilder($signatureService);
-    $result = $builder->buildTargetPath($imageId, $fileName, new Variant(extension: 'webp'))->toString();
+    $result = $builder->buildTargetPath($imageId, $fileName, new Variant('webp'))->toString();
 
     $this->assertEquals('/media/test.webp', $result);
   }
@@ -132,7 +132,7 @@ final class ShareUrlBuilderTest extends TestCase {
       ->willReturn('test_signature');
 
     $builder = new ShareUrlBuilder($signatureService);
-    $result = $builder->buildTargetPath($imageId, $fileName, new Variant($width, $height, extension: 'avif'))->toString();
+    $result = $builder->buildTargetPath($imageId, $fileName, new Variant('avif', ['width' => $width, 'height' => $height]))->toString();
 
     $this->assertStringContainsString('/media/test.avif', $result);
     $this->assertStringContainsString('width=800', $result);
@@ -145,7 +145,7 @@ final class ShareUrlBuilderTest extends TestCase {
     $imageId = '12345678-1234-1234-1234-123456789abc';
     $fileName = 'test.png';
 
-    $result = $this->builder->buildTargetPath($imageId, $fileName, new Variant(extension: 'original'))->toString();
+    $result = $this->builder->buildTargetPath($imageId, $fileName, new Variant('original'))->toString();
 
     $this->assertEquals('/media/test.png', $result);
   }
@@ -163,7 +163,7 @@ final class ShareUrlBuilderTest extends TestCase {
       ->willReturn('test_signature');
 
     $builder = new ShareUrlBuilder($signatureService);
-    $result = $builder->buildTargetPath($imageId, $fileName, new Variant(filter: 'sepia'))->toString();
+    $result = $builder->buildTargetPath($imageId, $fileName, new Variant(parameters: ['filter' => 'sepia']))->toString();
 
     $this->assertStringContainsString('filter=sepia', $result);
     $this->assertStringContainsString('s=test_signature', $result);
@@ -183,7 +183,7 @@ final class ShareUrlBuilderTest extends TestCase {
       ->willReturn('test_signature');
 
     $builder = new ShareUrlBuilder($signatureService);
-    $result = $builder->buildTargetPath($imageId, $fileName, new Variant(width: $width, filter: 'noir'))->toString();
+    $result = $builder->buildTargetPath($imageId, $fileName, new Variant(parameters: ['width' => $width, 'filter' => 'noir']))->toString();
 
     $this->assertStringContainsString('width=800', $result);
     $this->assertStringContainsString('filter=noir', $result);

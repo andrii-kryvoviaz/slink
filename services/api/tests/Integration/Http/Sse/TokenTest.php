@@ -7,14 +7,28 @@ namespace Tests\Integration\Http\Sse;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\TestWith;
 use Slink\Shared\Domain\ValueObject\ID;
 use Tests\Integration\Http\HttpTestCase;
 
 #[Group('sc-1222')]
 #[Group('sc-1713')]
 final class TokenTest extends HttpTestCase {
-  private function requestToken(string $topic, ?string $token = null): int {
+  private const array CLOSED = [
+    'allowUnauthenticatedAccess' => false,
+    'requireAuthForMediaShares' => true,
+    'requireAuthForCollectionShares' => true,
+  ];
+
+  /**
+   * @param string|array<mixed> $topic
+   */
+  private function requestToken(string|array $topic, ?string $token = null): int {
     return $this->apiRequest('GET', '/api/sse/token?' . \http_build_query(['topic' => $topic]), $token);
+  }
+
+  private function posterTopic(): string {
+    return \sprintf('posters/%s', ID::generate());
   }
 
   private function commentTopic(string $imageId): string {
@@ -220,6 +234,9 @@ final class TokenTest extends HttpTestCase {
     yield 'feed topic of a collection' => ['feeds/0b6e4f0a-1a6f-4f3c-9d5e-2f4f1c9c1e11'];
     yield 'feed topic without a feed' => ['feeds/'];
     yield 'retired explore topic' => ['public-feed'];
+    yield 'poster topic without a video' => ['posters/'];
+    yield 'poster topic with malformed video id' => ['posters/not-an-id'];
+    yield 'poster topic with suffix' => ['posters/0b6e4f0a-1a6f-4f3c-9d5e-2f4f1c9c1e11/extra'];
   }
 
   #[Test]
@@ -229,6 +246,72 @@ final class TokenTest extends HttpTestCase {
     $token = $this->signIn('viewer');
 
     self::assertSame(403, $this->requestToken($topic, $token));
+  }
+
+  /**
+   * @param array<string, bool> $open
+   */
+  #[Test]
+  #[TestWith([['allowUnauthenticatedAccess' => true]])]
+  #[TestWith([['requireAuthForMediaShares' => false]])]
+  #[TestWith([['requireAuthForCollectionShares' => false]])]
+  public function aGuestGetsAPosterTokenWhenOneWayToSeeAVideoIsOpen(array $open): void {
+    $this->setAccessSettings([...self::CLOSED, ...$open]);
+    $topic = $this->posterTopic();
+
+    self::assertSame(200, $this->requestToken($topic));
+    self::assertSame([$topic], $this->subscribedTopics());
+  }
+
+  #[Test]
+  public function onlyASignedInViewerGetsAPosterTokenWhenGuestsSeeNothing(): void {
+    $this->setAccessSettings(self::CLOSED);
+    $token = $this->signIn('viewer');
+    $topic = $this->posterTopic();
+
+    self::assertSame(401, $this->requestToken($topic));
+    self::assertSame(200, $this->requestToken($topic, $token));
+    self::assertSame([$topic], $this->subscribedTopics());
+  }
+
+  #[Test]
+  public function oneTokenGrantsTopicsOfDifferentKinds(): void {
+    $this->setAccessSettings([]);
+    $ownerToken = $this->signIn('owneruser');
+    $topics = [$this->posterTopic(), 'feeds/explore', $this->commentTopic($this->uploadImage($ownerToken, false)), $this->posterTopic()];
+
+    self::assertSame(200, $this->requestToken($topics, $ownerToken));
+    self::assertSame($topics, $this->subscribedTopics());
+    self::assertCount(1, (array) ($this->claims()['authorization_details'] ?? []));
+  }
+
+  #[Test]
+  public function oneRefusedTopicRefusesTheRequest(): void {
+    $this->setAccessSettings([]);
+    $ownerToken = $this->signIn('owneruser');
+    $nonOwnerToken = $this->signIn('nonowneruser');
+    $private = $this->commentTopic($this->uploadImage($ownerToken, false));
+
+    self::assertSame(403, $this->requestToken([$this->posterTopic(), $private], $nonOwnerToken));
+    self::assertSame(403, $this->requestToken([$this->posterTopic(), 'posters/not-an-id'], $nonOwnerToken));
+    self::assertSame(403, $this->requestToken([], $nonOwnerToken));
+  }
+
+  #[Test]
+  public function aTokenGrantsAtMostAHundredTopics(): void {
+    $this->setAccessSettings([]);
+    $topics = \array_map(fn (): string => $this->posterTopic(), \range(1, 100));
+
+    self::assertSame(200, $this->requestToken($topics));
+    self::assertSame($topics, $this->subscribedTopics());
+    self::assertSame(400, $this->requestToken([...$topics, $this->posterTopic()]));
+  }
+
+  #[Test]
+  public function aTopicThatIsNoTextIsABadRequest(): void {
+    $this->setAccessSettings([]);
+
+    self::assertSame(400, $this->requestToken([['nested' => $this->posterTopic()]]));
   }
 
   #[Test]

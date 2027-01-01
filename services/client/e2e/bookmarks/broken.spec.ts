@@ -13,9 +13,9 @@ test('a bookmark with a broken image reports an error instead of a missing image
   const account = unique('broken');
   const reader = await provisionUser(account);
   const broken = await owner.content.uploadImage({ isPublic: true });
-  await reader.content.bookmarkImage(broken);
+  await reader.content.bookmarkMedia(broken);
   for (let index = 0; index < limits.page; index++) {
-    await reader.content.bookmarkImage(
+    await reader.content.bookmarkMedia(
       await owner.content.uploadImage({ isPublic: true }),
     );
   }

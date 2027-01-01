@@ -26,16 +26,16 @@ test.describe('Upload deduplication', () => {
 
     const duplicateToast = page
       .locator('[data-sonner-toast]')
-      .filter({ hasText: 'Image Already Exists' });
+      .filter({ hasText: 'Already uploaded' });
     await expect(duplicateToast).toBeVisible();
 
     const rawErrorToast = page
       .locator('[data-sonner-toast]')
-      .filter({ hasText: /Image already exists:\s*[0-9a-f-]{8,}/i });
+      .filter({ hasText: /Media already exists:\s*[0-9a-f-]{8,}/i });
     await expect(rawErrorToast).toHaveCount(0);
 
     const viewButton = duplicateToast.getByRole('button', {
-      name: /view image/i,
+      name: /view media/i,
     });
     await expect(viewButton).toBeVisible();
     await viewButton.click();

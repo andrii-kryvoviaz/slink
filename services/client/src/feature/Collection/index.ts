@@ -1,3 +1,4 @@
+export { default as CollectionChips } from './Chips/Chips.svelte';
 export { default as CollectionActionsDropdown } from './CollectionActionsDropdown/CollectionActionsDropdown.svelte';
 export { default as CollectionBadge } from './CollectionBadge/CollectionBadge.svelte';
 export { default as CollectionDeletePopover } from './CollectionDeletePopover/CollectionDeletePopover.svelte';
@@ -10,5 +11,4 @@ export * from './CollectionViews/CollectionDataTable/columns.svelte';
 export { default as CollectionGridView } from './CollectionViews/CollectionGridView.svelte';
 export { default as CreateCollectionDialog } from './CreateCollectionDialog.svelte';
 export { default as CreateCollectionForm } from './CreateCollectionForm.svelte';
-export { default as ImageCollectionList } from './ImageCollectionList/ImageCollectionList.svelte';
 export { default as RemoveFromCollectionPopover } from './RemoveFromCollectionPopover/RemoveFromCollectionPopover.svelte';

@@ -61,7 +61,7 @@ test('concurrent server renders keep bookmark data and date locales separate', a
       const api = await provisionUser(account);
       const page = await signIn(account);
       await new Locale(page, api).set(locale);
-      await api.content.bookmarkImage(images[index]);
+      await api.content.bookmarkMedia(images[index]);
       return {
         page,
         locale,

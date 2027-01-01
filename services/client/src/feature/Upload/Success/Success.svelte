@@ -31,7 +31,7 @@
     <h2 class="text-2xl font-bold text-foreground mb-2">Upload Successful!</h2>
 
     <p class="text-lg text-foreground-muted mb-4">
-      Your image has been successfully uploaded to Slink.
+      Your file has been successfully uploaded to Slink.
     </p>
 
     {#if isGuestUser && canSignUp}
@@ -45,7 +45,7 @@
               Guest Upload Notice
             </h3>
             <p class="text-info-text">
-              To manage your images and access additional features, consider
+              To manage your uploads and access additional features, consider
               creating an account.
             </p>
           </div>
@@ -62,7 +62,7 @@
       class="inline-flex items-center justify-center"
     >
       <Icon icon="ph:upload-simple" class="h-4 w-4 mr-2" />
-      Upload Another Image
+      Upload Another File
     </Button>
 
     {#if isGuestUser}

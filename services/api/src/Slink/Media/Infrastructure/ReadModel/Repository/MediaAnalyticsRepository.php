@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace Slink\Media\Infrastructure\ReadModel\Repository;
 
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Exception;
 use Doctrine\ORM\NonUniqueResultException;
 use Slink\Media\Domain\Repository\MediaAnalyticsRepositoryInterface;
 use Slink\Media\Infrastructure\ReadModel\View\MediaView;
 use Slink\Resource\Domain\Enum\ResourceType;
+use Slink\Resource\Domain\Enum\Segment;
 use Slink\Shared\Domain\ValueObject\Date\DateTime;
 use Slink\Shared\Domain\ValueObject\Date\DateRange;
 use Slink\Shared\Infrastructure\Persistence\Doctrine\Mapping\AnalyticsCountable;
@@ -27,18 +29,18 @@ final class MediaAnalyticsRepository extends AbstractRepository implements Media
    * @throws NonUniqueResultException
    */
   public function origin(): ?DateTime {
-    $image = $this->createQueryBuilder('i')
+    $first = $this->createQueryBuilder('i')
       ->join('i.resource', 'r')
       ->orderBy('r.createdAt', 'ASC')
       ->setMaxResults(1)
       ->getQuery()
       ->getOneOrNullResult();
     
-    if (!$image instanceof MediaView) {
+    if (!$first instanceof MediaView) {
       return null;
     }
     
-    return $image->getResource()->getCreatedAt();
+    return $first->getResource()->getCreatedAt();
   }
   
   /**
@@ -76,7 +78,7 @@ final class MediaAnalyticsRepository extends AbstractRepository implements Media
           COUNT(i.created_at) AS image_count
         FROM all_intervals ai
         LEFT JOIN resource i
-          ON i.type = :type
+          ON i.type IN (:types)
           AND i.created_at >= ai.interval_start
           AND i.created_at < ai.interval_end
         GROUP BY ai.interval_start, ai.interval_end
@@ -88,13 +90,12 @@ final class MediaAnalyticsRepository extends AbstractRepository implements Media
       FROM analytics_data;
     SQL;
     
-    $query = $this->getEntityManager()->getConnection()->prepare($sql);
-    $query->bindValue('start_date', $dateStart->format('Y-m-d H:i:s'));
-    $query->bindValue('end_date', $dateEnd->format('Y-m-d H:i:s'));
-    $query->bindValue('interval', $interval);
-    $query->bindValue('type', ResourceType::Image->value);
-
-    $result = $query->executeQuery()->fetchAllAssociative();
+    $result = $this->getEntityManager()->getConnection()->executeQuery($sql, [
+      'start_date' => $dateStart->format('Y-m-d H:i:s'),
+      'end_date' => $dateEnd->format('Y-m-d H:i:s'),
+      'interval' => $interval,
+      'types' => array_column(ResourceType::under(Segment::Media), 'value'),
+    ], ['types' => ArrayParameterType::STRING])->fetchAllAssociative();
     
     return array_map(function(array $row) use ($format) {
       $analytics = AnalyticsCountable::fromPayload($row);
