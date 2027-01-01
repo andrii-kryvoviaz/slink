@@ -21,7 +21,7 @@ import {
   CollectionResource,
   CommentResource,
   FeedResource,
-  ImageResource,
+  MediaResource,
   NotificationResource,
   SettingResource,
   ShareResource,
@@ -41,7 +41,7 @@ import type { RequestOptions } from '@slink/api/Type/RequestOptions';
 import { refresh } from '@slink/lib/routing/refresh';
 
 const RESOURCES = {
-  image: ImageResource,
+  media: MediaResource,
   auth: AuthResource,
   user: UserResource,
   analytics: AnalyticsResource,

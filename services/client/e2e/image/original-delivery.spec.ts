@@ -65,7 +65,7 @@ function rewrite(fileName: string, size: number): string {
 
 async function upload(api: ApiClient, isPublic = false) {
   const id = await api.content.uploadImage({ isPublic });
-  const { fileName } = await api.content.getImageDetail(id);
+  const { fileName } = await api.content.getMediaDetail(id);
 
   return { id, fileName };
 }
@@ -95,7 +95,7 @@ test.describe('Original delivery', { tag: '@sc-1690' }, () => {
     const collectionId = await api.content.createCollection({
       name: `Delivery ${Date.now()}`,
     });
-    await api.content.addImageToCollection(collectionId, capped.id);
+    await api.content.addMediaToCollection(collectionId, capped.id);
 
     const routes = [
       { path: original.fileName, cache: caching.original, stored },
@@ -222,11 +222,11 @@ test.describe('Original delivery', { tag: '@sc-1690' }, () => {
   }) => {
     const { id, fileName } = await upload(api);
     rewrite(fileName, sizes.small);
-    await api.shares.createImageShare(id);
+    await api.shares.createMediaShare(id);
     const collectionId = await api.content.createCollection({
       name: `Closed ${Date.now()}`,
     });
-    await api.content.addImageToCollection(collectionId, id);
+    await api.content.addMediaToCollection(collectionId, id);
     const nonOwner = await actor('delivery');
 
     const owned = await ask(`/api/media/${fileName}`, { token: api.token });

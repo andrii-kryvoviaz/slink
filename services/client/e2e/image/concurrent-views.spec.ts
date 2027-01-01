@@ -23,7 +23,7 @@ test.describe('Concurrent image views', () => {
 
       expect(statuses).toEqual(Array(PARALLEL_LOADS).fill(200));
 
-      const { data } = await api.content.getImage(imageId);
+      const { data } = await api.content.getMediaResponse(imageId);
       const detail = data as { views?: number; data?: { views?: number } };
 
       expect(detail.data?.views ?? detail.views).toBe(PARALLEL_LOADS);

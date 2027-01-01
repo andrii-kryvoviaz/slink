@@ -26,7 +26,7 @@ test.describe('Explore bookmark', () => {
         before: `Before pending save ${imageId}`,
         after: `Updated while saving ${imageId}`,
       } as const;
-      await owner.content.updateImage(imageId, {
+      await owner.content.updateMedia(imageId, {
         description: description.before,
       });
       const { displayName } = (await owner.users.getMe()).data;
@@ -40,7 +40,7 @@ test.describe('Explore bookmark', () => {
 
       await bookmark.click();
       await save.started;
-      await owner.content.updateImage(imageId, {
+      await owner.content.updateMedia(imageId, {
         description: description.after,
       });
       await explorePage.closeViewer();
@@ -156,7 +156,7 @@ test.describe('Explore bookmark', () => {
     await explorePage.toggleBookmark(bookmark, 'true');
     await explorePage.toggleBookmark(bookmark, 'false');
     await explorePage.closeViewer();
-    await api.content.bookmarkImage(imageId);
+    await api.content.bookmarkMedia(imageId);
 
     await page.getByRole('link', { name: 'History', exact: true }).click();
     await page.waitForURL('**/history');

@@ -1,6 +1,6 @@
 <script lang="ts">
-  import HistoryDataTableSkeleton from '@slink/feature/Image/History/HistoryDataTable/HistoryDataTableSkeleton.svelte';
   import { Skeleton } from '@slink/feature/Layout';
+  import HistoryDataTableSkeleton from '@slink/feature/Media/History/HistoryDataTable/HistoryDataTableSkeleton.svelte';
 
   import type { ViewMode } from '@slink/lib/settings';
   import { getSkeletonHeight } from '@slink/lib/utils/ui/skeletonHeight';

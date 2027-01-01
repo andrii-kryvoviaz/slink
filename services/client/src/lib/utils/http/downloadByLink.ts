@@ -2,16 +2,9 @@ import { throttle } from '#lib/utils/time/throttle.js';
 
 const timing = { download: 500 } as const;
 
-export function guard(before?: () => void) {
+export function guard(): () => boolean {
   const allow = throttle(() => true, timing.download);
-
-  return (event?: MouseEvent): boolean => {
-    event?.stopPropagation();
-    before?.();
-    if (allow()) return true;
-    event?.preventDefault();
-    return false;
-  };
+  return () => Boolean(allow());
 }
 
 export function downloadByLink(link: string, filename: string) {

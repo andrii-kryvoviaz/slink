@@ -20,7 +20,7 @@ type Protection = {
   expiration?: Date | null;
   password?: string | null;
 };
-type Publish = ({ imageId: string } | { share: ShareResponse }) & Protection;
+type Publish = { share: ShareResponse } & Protection;
 
 export type Applied = { expires: boolean; password: boolean };
 type Publication = {
@@ -106,17 +106,12 @@ export class Shares {
     return value;
   };
 
-  readonly publish = async (input: Publish): Promise<string> => {
-    const protection = {
-      expiration: input.expiration,
-      password: input.password,
-    };
-    let value;
-    if ('imageId' in input)
-      value = await this.issue({ type: 'media', id: input.imageId });
-    else value = input.share;
-    await this.complete(value.shareId, protection);
-    return routes.share.fromResponse(value);
+  readonly publish = async ({
+    share,
+    ...protection
+  }: Publish): Promise<string> => {
+    await this.complete(share.shareId, protection);
+    return routes.share.fromResponse(share);
   };
 
   readonly unpublish = (id: string): Promise<void> =>

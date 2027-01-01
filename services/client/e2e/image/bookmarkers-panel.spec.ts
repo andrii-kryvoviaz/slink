@@ -8,13 +8,13 @@ test.describe('Image bookmarkers panel', () => {
     api,
     actor,
     page,
-    imageInfoPage,
+    mediaInfoPage,
   }) => {
     const imageId = await api.content.uploadImage({ isPublic: true });
     const names: string[] = [];
     for (let index = 0; index <= limits.page; index++) {
       const person = await actor('bookmarker');
-      await person.content.bookmarkImage(imageId);
+      await person.content.bookmarkMedia(imageId);
       names.push((await person.users.getMe()).data.displayName);
     }
     const path = `/api/media/${imageId}/bookmarkers`;
@@ -23,7 +23,7 @@ test.describe('Image bookmarkers panel', () => {
       'GET',
     );
 
-    await imageInfoPage.goto(imageId);
+    await mediaInfoPage.goto(imageId);
     await page.locator('#svelte-announcer').waitFor({ state: 'attached' });
     const summary = page.getByRole('button', {
       name: new RegExp(`^Bookmarked By ${names.length} people`, 'i'),

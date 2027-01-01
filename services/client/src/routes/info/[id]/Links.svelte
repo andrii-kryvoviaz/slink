@@ -1,25 +1,25 @@
 <script lang="ts">
-  import { Card, ImageSharesPanel } from '@slink/feature/Image';
+  import { Card, SharesPanel } from '@slink/feature/Media';
   import * as Feed from '@slink/feeds/core';
 
   import * as listings from '@slink/lib/state/feed/listings';
 
-  import type { ImageInfoPageState } from './ImageInfoPageState.svelte';
+  import type { InfoState } from './InfoState.svelte';
 
-  let { state }: { state: ImageInfoPageState } = $props();
+  let { state }: { state: InfoState } = $props();
 
   const { feed } = listings.links.open(
     { listing: null },
-    { filter: () => state.image.id },
+    { filter: () => state.item.id },
   );
 </script>
 
 <Feed.Root {feed}>
   <Card
-    image={state.image}
+    item={state.item}
     filter={state.selectedFilter}
     previewUrl={state.thumbnailPreview}
-    onFilterChange={state.image.supportsResize
+    onFilterChange={state.item.supportsResize
       ? state.handleFilterChange
       : undefined}
     resizeParams={state.unsignedParams}
@@ -28,6 +28,6 @@
 
   <Feed.Content>
     {#snippet more()}{/snippet}
-    <ImageSharesPanel items={feed.items} />
+    <SharesPanel items={feed.items} />
   </Feed.Content>
 </Feed.Root>

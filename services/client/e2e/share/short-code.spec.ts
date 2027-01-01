@@ -6,7 +6,7 @@ test.describe('Short code resolution', { tag: '@anonymous' }, () => {
     api,
   }) => {
     const imageId = await api.content.uploadImage({ isPublic: true });
-    const share = await api.shares.publishImageShare(imageId);
+    const share = await api.shares.publishMediaShare(imageId);
     const code = api.shares.getShortCode(share);
     expect(code).not.toBeNull();
 
@@ -25,7 +25,7 @@ test.describe('Short code resolution', { tag: '@anonymous' }, () => {
       name: collectionName,
     });
     const imageId = await api.content.uploadImage({ isPublic: true });
-    await api.content.addImageToCollection(collectionId, imageId);
+    await api.content.addMediaToCollection(collectionId, imageId);
 
     const share = await api.shares.publishCollectionShare(collectionId);
     const code = api.shares.getShortCode(share);
@@ -55,7 +55,7 @@ test.describe('Short code resolution', { tag: '@anonymous' }, () => {
     request,
   }) => {
     const imageId = await api.content.uploadImage({ isPublic: true });
-    const share = await api.shares.publishImageShare(imageId);
+    const share = await api.shares.publishMediaShare(imageId);
     const code = api.shares.getShortCode(share);
     expect(code).not.toBeNull();
 

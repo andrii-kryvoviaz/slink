@@ -49,9 +49,9 @@ export const load: PageServerLoad = async ({
   }
 
   const { description, media } = video.parse(await found.response.json());
-  let image: string | null = null;
+  let poster: string | null = null;
   if (stages[media.poster].shown) {
-    image = `${url.origin}${routes.image.poster(target.id)}`;
+    poster = `${url.origin}${routes.media.poster(target.id)}`;
   }
 
   return {
@@ -61,7 +61,7 @@ export const load: PageServerLoad = async ({
       media: { ...media, url: `/media/${target.file}${target.search}` },
       page: short.absolute(url.origin, shareRoutes.video(params.code)),
       original: `${url.origin}/media/${target.file}`,
-      image,
+      poster,
     },
   };
 };

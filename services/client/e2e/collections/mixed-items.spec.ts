@@ -14,7 +14,7 @@ async function seed(api: ApiClient, count: number) {
   const newest: string[] = [];
   for (let index = 0; index < count; index++) {
     const image = await api.content.uploadImage({ isPublic: false });
-    await api.content.addImageToCollection(id, image);
+    await api.content.addMediaToCollection(id, image);
     newest.unshift(image);
   }
   return { id, newest, path: `/api/feeds/${id}/items` };

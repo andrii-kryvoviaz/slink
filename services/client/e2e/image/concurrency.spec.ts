@@ -99,7 +99,7 @@ test.describe(
             variants.map(async (variant) => ({
               request: `${imageId}.${variant.format} ${JSON.stringify(params(variant, round))}`,
               status: await owner.content
-                .getImageContent(
+                .getMediaContent(
                   imageId,
                   variant.format,
                   params(variant, round),

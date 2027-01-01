@@ -53,7 +53,7 @@ test.describe('Upload to share to manipulation', () => {
       const imageId = await imageIdFromCompletion(completion);
       expect(imageId).toBeTruthy();
 
-      const detail = await api.content.getImageDetail(imageId);
+      const detail = await api.content.getMediaDetail(imageId);
       expect(detail.mimeType).toContain(stored);
       expect(detail.fileName).toMatch(extension);
 

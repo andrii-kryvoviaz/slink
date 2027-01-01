@@ -68,7 +68,7 @@ export class HistoryPage extends BasePage {
     );
   }
 
-  async selectImages(count: number) {
+  async selectItems(count: number) {
     await this.gridCards.first().waitFor({ state: 'visible' });
     for (let index = 0; index < count; index++) {
       const card = this.gridCards.nth(index);
@@ -120,7 +120,7 @@ export class HistoryPage extends BasePage {
     await confirm.click();
   }
 
-  async visibleImageIds(): Promise<string[]> {
+  async visibleIds(): Promise<string[]> {
     const hrefs = await this.gridCards
       .locator('a[href^="/info/"]')
       .evaluateAll((links) =>
@@ -224,7 +224,7 @@ export class HistoryPage extends BasePage {
 
   tableCopyLinkButton(id: string) {
     return this.tableRowFor(id)
-      .getByLabel('Copy link', { exact: true })
+      .getByRole('button', { name: /^(Copy link|Copied)$/ })
       .filter({ visible: true });
   }
 
@@ -245,7 +245,7 @@ export class HistoryPage extends BasePage {
     });
   }
 
-  async visibleTableImageIds(): Promise<string[]> {
+  async visibleTableIds(): Promise<string[]> {
     const hrefs = await this.tableRows.evaluateAll((rows) =>
       rows.map(
         (row) =>
@@ -314,10 +314,10 @@ export class HistoryPage extends BasePage {
   }
 
   private async turnTablePage(button: Locator) {
-    const [firstBefore] = await this.visibleTableImageIds();
+    const [firstBefore] = await this.visibleTableIds();
     await button.click();
     await expect
-      .poll(async () => (await this.visibleTableImageIds())[0], {
+      .poll(async () => (await this.visibleTableIds())[0], {
         timeout: 15000,
       })
       .not.toBe(firstBefore);

@@ -23,7 +23,7 @@ test.describe('History batch visibility', { tag: '@sc-1720' }, () => {
     );
 
   const published = (ids: string[]) =>
-    Promise.all(ids.map((id) => api.content.getImageVisibility(id)));
+    Promise.all(ids.map((id) => api.content.getMediaVisibility(id)));
 
   test.beforeEach(async ({ browser }) => {
     const account = unique('vis');
@@ -42,7 +42,7 @@ test.describe('History batch visibility', { tag: '@sc-1720' }, () => {
     await upload(...Array.from({ length: limits.images }, () => false));
     await historyPage.goto();
     await expect(historyPage.gridCards).toHaveCount(limits.images);
-    const before = await historyPage.visibleImageIds();
+    const before = await historyPage.visibleIds();
     const selected = before.slice(0, limits.selected);
     const sent = capture(page, 'visibility');
 
@@ -53,7 +53,7 @@ test.describe('History batch visibility', { tag: '@sc-1720' }, () => {
 
     await expect(historyPage.actionBar).toBeHidden();
     await expect(historyPage.gridCards).toHaveCount(limits.images);
-    expect((await historyPage.visibleImageIds()).toSorted()).toEqual(
+    expect((await historyPage.visibleIds()).toSorted()).toEqual(
       before.toSorted(),
     );
     await expect
@@ -151,7 +151,7 @@ test.describe('History batch visibility', { tag: '@sc-1720' }, () => {
     const [kept, gone] = await upload(false, false);
     await historyPage.goto();
     await historyPage.selectCards(kept, gone);
-    await api.content.deleteImage(gone);
+    await api.content.deleteMedia(gone);
 
     await historyPage.setVisibility('public');
 
@@ -174,7 +174,7 @@ test.describe('History batch visibility', { tag: '@sc-1720' }, () => {
     const [kept, gone] = await upload(true, true);
     await historyPage.goto();
     await historyPage.selectCards(gone);
-    await api.content.deleteImage(gone);
+    await api.content.deleteMedia(gone);
 
     await historyPage.setVisibility('private');
 

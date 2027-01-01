@@ -7,7 +7,7 @@ const fixture = 'sample.webm';
 
 async function publish(api: ApiClient, variant: Record<string, string>) {
   const id = await api.content.uploadVideo(fixture);
-  const share = await api.shares.createImageShare(id, variant);
+  const share = await api.shares.createMediaShare(id, variant);
   await api.shares.publishShare(share.shareId);
   const code = api.shares.getShortCode(share);
   expect(share.shareUrl).toContain(`/v/${code}`);

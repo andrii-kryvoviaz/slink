@@ -6,8 +6,8 @@ import type { ApiClient } from '../helpers/api';
 import { provisionUser } from '../helpers/provisioning';
 import { signInContext } from '../helpers/session';
 import { HistoryPage } from '../pages/HistoryPage';
-import { ImageInfoPage } from '../pages/ImageInfoPage';
 import { ImageSettingsPage } from '../pages/ImageSettingsPage';
+import { MediaInfoPage } from '../pages/MediaInfoPage';
 
 test.describe(
   'Publishing while only public images are allowed',
@@ -34,7 +34,7 @@ test.describe(
     }) => {
       const image = await api.content.uploadImage({ isPublic: false });
       await settingsApi.set('media', { allowOnlyPublicMedia: true });
-      const info = new ImageInfoPage(page);
+      const info = new MediaInfoPage(page);
 
       await info.goto(image);
       await expect(info.visibilityButton).toHaveAttribute(
@@ -49,11 +49,11 @@ test.describe(
         'aria-label',
         'Make public',
       );
-      expect(await api.content.getImageVisibility(image)).toBe(false);
+      expect(await api.content.getMediaVisibility(image)).toBe(false);
 
       await info.visibilityButton.click();
       await expect(info.visibilityButton).toHaveCount(0);
-      expect(await api.content.getImageVisibility(image)).toBe(true);
+      expect(await api.content.getMediaVisibility(image)).toBe(true);
 
       await page.reload();
       await expect(info.deleteTrigger).toBeVisible();
@@ -83,9 +83,9 @@ test.describe(
       await publish.click();
       await expect(overlay).toBeHidden();
       await expect
-        .poll(() => api.content.getImageVisibility(hidden))
+        .poll(() => api.content.getMediaVisibility(hidden))
         .toBe(true);
-      expect(await api.content.getImageVisibility(visible)).toBe(true);
+      expect(await api.content.getMediaVisibility(visible)).toBe(true);
     });
   },
 );

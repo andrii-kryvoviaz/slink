@@ -14,7 +14,7 @@ async function seedCollection(api: ApiClient, imageCount: number) {
   const imageIds: string[] = [];
   for (let index = 0; index < imageCount; index++) {
     const imageId = await api.content.uploadImage();
-    await api.content.addImageToCollection(collectionId, imageId);
+    await api.content.addMediaToCollection(collectionId, imageId);
     imageIds.push(imageId);
   }
 
@@ -30,7 +30,7 @@ async function collectionStatus(
 }
 
 async function imageStatus(api: ApiClient, imageId: string): Promise<number> {
-  const { status } = await api.content.getImage(imageId);
+  const { status } = await api.content.getMediaResponse(imageId);
   return status;
 }
 

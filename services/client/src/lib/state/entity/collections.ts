@@ -35,7 +35,7 @@ export class Collections extends Scoped<CollectionItem> {
         (isPublic: boolean) => ({ isPublic }),
         report,
       ),
-      remove: bind(this.erase, (images: boolean) => ({ images })),
+      remove: bind(this.erase, (deleteMedia: boolean) => ({ deleteMedia })),
       rename: (fields: Parameters<typeof ApiClient.collection.update>[1]) =>
         this.update(id(), fields),
     };
@@ -96,8 +96,8 @@ export class Collections extends Scoped<CollectionItem> {
     },
   );
   readonly erase = this.commands.command(
-    async ({ id, images }: { id: string; images: boolean }) => {
-      await ApiClient.collection.remove(id, images);
+    async ({ id, deleteMedia }: { id: string; deleteMedia: boolean }) => {
+      await ApiClient.collection.remove(id, deleteMedia);
       return { value: undefined, changes: [{ kind: 'remove' as const, id }] };
     },
     { min: timing.minimum },

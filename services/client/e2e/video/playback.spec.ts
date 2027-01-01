@@ -2,7 +2,7 @@ import { expect, test } from '@e2e/fixtures/auth.fixture';
 import { unique } from '@e2e/helpers/accounts';
 import { provisionUser } from '@e2e/helpers/provisioning';
 import { live } from '@e2e/helpers/ssr';
-import { ImageInfoPage } from '@e2e/pages/ImageInfoPage';
+import { MediaInfoPage } from '@e2e/pages/MediaInfoPage';
 import { VideoPlayer } from '@e2e/pages/VideoPlayer';
 import type { Browser } from '@playwright/test';
 
@@ -21,7 +21,7 @@ type Clip = keyof typeof clips;
 async function visit(browser: Browser, clip: Clip) {
   const owner = await provisionUser(unique('visited'));
   const id = await owner.content.uploadSample(clips[clip]);
-  const { shareUrl } = await owner.shares.publishImageShare(id);
+  const { shareUrl } = await owner.shares.publishMediaShare(id);
   const context = await browser.newContext({ storageState: undefined });
   const page = await context.newPage();
   const counts = { GET: 0, HEAD: 0 };
@@ -351,7 +351,7 @@ test.describe('Video playback on the media page', { tag: '@sc-1693' }, () => {
     const account = unique('framed');
     const owner = await provisionUser(account);
     const id = await owner.content.uploadSample(clips.webm);
-    const share = await owner.shares.publishImageShare(id);
+    const share = await owner.shares.publishMediaShare(id);
     const page = await signIn(account);
     const errors: Error[] = [];
     page.on('pageerror', (error) => errors.push(error));
@@ -399,7 +399,7 @@ test.describe('Video playback on the media page', { tag: '@sc-1693' }, () => {
     const id = await owner.content.uploadSample(clips.webm);
     const page = await signIn(account);
     const player = new VideoPlayer(page, id);
-    const info = new ImageInfoPage(page);
+    const info = new MediaInfoPage(page);
     const description = `Described ${Date.now()}`;
     const errors: Error[] = [];
     page.on('pageerror', (error) => errors.push(error));

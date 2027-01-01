@@ -16,7 +16,7 @@ for (const target of ['same image', 'different image']) {
       await api.content.uploadImage({ isPublic: false });
     await historyPage.useGridView();
     await historyPage.goto();
-    await historyPage.selectImages(1);
+    await historyPage.selectItems(1);
     const pending = Promise.withResolvers<Route>();
     await page.route(`**${endpoint('visibility')}`, pending.resolve, {
       times: 1,
@@ -103,7 +103,7 @@ test('returning to History gives a pending batch a fresh selection scope', async
   const response = await completed;
   expect(response.ok()).toBe(true);
   await response.finished();
-  await expect.poll(() => api.content.getImageVisibility(first)).toBe(true);
+  await expect.poll(() => api.content.getMediaVisibility(first)).toBe(true);
   await historyPage.cardFor(first).getByRole('status').hover();
   await expect(
     page.getByText('This media is publicly visible', { exact: true }),
@@ -117,7 +117,7 @@ test('returning to History gives a pending batch a fresh selection scope', async
   await historyPage.setVisibility('public');
   await expect(selected).toBeHidden();
   await expect(feedback).toHaveCount(1);
-  await expect.poll(() => api.content.getImageVisibility(second)).toBe(true);
+  await expect.poll(() => api.content.getMediaVisibility(second)).toBe(true);
 });
 
 const failures = {
@@ -181,7 +181,7 @@ for (const operation of operations) {
       await expect(card).toBeHidden();
       expect(await api.content.listHistoryIds()).not.toContain(image);
     } else {
-      expect(await api.content.getImageVisibility(image)).toBe(true);
+      expect(await api.content.getMediaVisibility(image)).toBe(true);
     }
   });
 }

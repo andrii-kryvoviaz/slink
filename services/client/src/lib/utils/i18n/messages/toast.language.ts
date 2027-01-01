@@ -50,14 +50,14 @@ export const messages = {
     get signInToAdd() {
       return localize('Sign in to add media to collections');
     },
-    get onlyOwnImages() {
+    get onlyOwnMedia() {
       return localize('You can only add your own media to collections');
     },
-    get failedToAddImages() {
+    get failedToAddMedia() {
       return localize('Some media could not be added to the collection');
     },
   },
-  image: {
+  media: {
     get failedToUpdateVisibility() {
       return localize('Failed to update visibility. Please try again later.');
     },
@@ -65,9 +65,6 @@ export const messages = {
       return localize('Failed to generate share link. Please try again later.');
     },
     get failedToDelete() {
-      return localize('Failed to delete media. Please try again later.');
-    },
-    get failedToDeleteBatch() {
       return localize('Failed to delete media. Please try again later.');
     },
     deletedFromHistory: (count: string) =>
@@ -84,9 +81,6 @@ export const messages = {
     },
     get signInRequired() {
       return localize('Sign in to bookmark media');
-    },
-    get cantBookmarkOwn() {
-      return localize("You can't bookmark your own media");
     },
   },
   apiKey: {

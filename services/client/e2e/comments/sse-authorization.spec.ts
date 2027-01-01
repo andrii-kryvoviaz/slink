@@ -95,7 +95,7 @@ test.describe('Comment SSE authorization', () => {
       const collectionId = await owner.content.createCollection({
         name: `Shared collection ${Date.now()}`,
       });
-      await owner.content.addImageToCollection(collectionId, imageId);
+      await owner.content.addMediaToCollection(collectionId, imageId);
       await owner.shares.publishCollectionShare(collectionId);
 
       await page.goto('/explore');

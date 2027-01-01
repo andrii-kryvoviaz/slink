@@ -14,7 +14,7 @@ test.describe('Collection card copy link', () => {
     const collectionId = await api.content.createCollection({
       name: `E2E Copy ${Date.now()}`,
     });
-    await api.content.addImageToCollection(collectionId, imageId);
+    await api.content.addMediaToCollection(collectionId, imageId);
 
     const card = page.locator('main [data-slot="media-card"]').filter({
       has: page.locator(`img[src*="${imageId}"]`),
@@ -23,7 +23,7 @@ test.describe('Collection card copy link', () => {
       name: 'Copy link',
       exact: true,
     });
-    const format = card.getByRole('button', { name: 'Copy link format' });
+    const format = card.getByRole('button', { name: 'Copy link options' });
     const menu = card.getByRole('button', { name: 'Collection item actions' });
     await beforeMount(page, `/collection/${collectionId}`, async () => {
       await expect(card).toBeVisible();
@@ -65,7 +65,7 @@ test.describe('Collection card copy link', () => {
       const collectionId = await api.content.createCollection({
         name: `E2E Share ${Date.now()}`,
       });
-      await api.content.addImageToCollection(collectionId, imageId);
+      await api.content.addMediaToCollection(collectionId, imageId);
       const share = page.getByTitle('Share this collection');
       await page.goto(`/collection/${collectionId}`);
       await live(page, share);

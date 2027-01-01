@@ -36,7 +36,7 @@ test.describe(
         name: 'Before the rename',
       });
       const image = await api.content.uploadImage({ isPublic: false });
-      await api.content.addImageToCollection(id, image);
+      await api.content.addMediaToCollection(id, image);
 
       try {
         await api.content.setMediaVisibility([id], true);

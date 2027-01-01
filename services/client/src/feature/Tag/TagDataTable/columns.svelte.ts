@@ -35,7 +35,7 @@ export function createTagColumns(): ColumnDef<DataTableFeatures, Tag>[] {
         const tag = row.original;
         return renderComponent(TagCountCell, {
           count: tag.resourceCount,
-          type: 'images',
+          type: 'items',
           tag,
         });
       },

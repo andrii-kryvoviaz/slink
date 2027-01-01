@@ -15,7 +15,7 @@ test.describe('Bookmark status', () => {
     const owner = await actor('owner');
     const nonOwner = await actor('nonowner');
     const imageId = await owner.content.uploadImage({ isPublic: true });
-    await nonOwner.content.bookmarkImage(imageId);
+    await nonOwner.content.bookmarkMedia(imageId);
 
     const visible = await statusOf(nonOwner, imageId);
     expect(visible.status).toBe(200);

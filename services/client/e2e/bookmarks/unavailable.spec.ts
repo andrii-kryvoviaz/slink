@@ -34,9 +34,9 @@ test.describe('Bookmarks saved date', () => {
     const api = await provisionUser(viewer);
     const owner = await actor('owner');
     const imageId = await owner.content.uploadImage({ isPublic: true });
-    await api.content.bookmarkImage(imageId);
+    await api.content.bookmarkMedia(imageId);
     for (let i = 0; i < limits.page; i++) {
-      await api.content.bookmarkImage(
+      await api.content.bookmarkMedia(
         await owner.content.uploadImage({ isPublic: true }),
       );
     }
@@ -107,8 +107,8 @@ test.describe('Bookmarks unavailable placeholder', () => {
     const owner = await actor('owner');
     const unavailableId = await owner.content.uploadImage({ isPublic: true });
     const availableId = await owner.content.uploadImage({ isPublic: true });
-    await api.content.bookmarkImage(unavailableId);
-    await api.content.bookmarkImage(availableId);
+    await api.content.bookmarkMedia(unavailableId);
+    await api.content.bookmarkMedia(availableId);
     await owner.content.setMediaVisibility([unavailableId], false);
 
     const pageErrors: string[] = [];
@@ -160,8 +160,8 @@ test.describe('Bookmarks unavailable placeholder', () => {
     const owner = await actor('owner');
     const unavailableId = await owner.content.uploadImage({ isPublic: true });
     const availableId = await owner.content.uploadImage({ isPublic: true });
-    await api.content.bookmarkImage(unavailableId);
-    await api.content.bookmarkImage(availableId);
+    await api.content.bookmarkMedia(unavailableId);
+    await api.content.bookmarkMedia(availableId);
     await owner.content.setMediaVisibility([unavailableId], false);
 
     await layoutControls.setSettingCookie(
@@ -207,7 +207,7 @@ test.describe('Bookmarks unavailable placeholder', () => {
     const reader = await provisionUser(account);
     const bookmark = async () => {
       const id = await owner.content.uploadImage({ isPublic: true });
-      await reader.content.bookmarkImage(id);
+      await reader.content.bookmarkMedia(id);
       return id;
     };
     const last = await bookmark();
@@ -242,7 +242,7 @@ test.describe('Bookmarks unavailable placeholder', () => {
     const unavailableId = await owner.content.uploadImage({ isPublic: true });
 
     for (const id of [firstId, secondId, unavailableId]) {
-      await api.content.bookmarkImage(id);
+      await api.content.bookmarkMedia(id);
     }
     await owner.content.setMediaVisibility([unavailableId], false);
 

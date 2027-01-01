@@ -54,11 +54,11 @@
     {#if totalBytes > 0}
       <div class="flex h-1.5 w-full gap-0.5">
         {#if hasBreakdown}
-          {@const imagesPercent = (data.usedBytes / totalBytes) * 100}
+          {@const usedPercent = (data.usedBytes / totalBytes) * 100}
           {@const cachePercent = (data.cacheBytes / totalBytes) * 100}
           <div
             class="min-w-1.5 rounded-full bg-info-solid transition-all duration-300"
-            style="width: {imagesPercent}%"
+            style="width: {usedPercent}%"
           ></div>
           <div
             class="min-w-1.5 rounded-full bg-decor-violet-strong transition-all duration-300"

@@ -24,13 +24,13 @@ test(
       comment: `${payload} comment ${suffix}`,
     };
     const image = await owner.content.uploadImage({ isPublic: true });
-    await owner.content.updateImage(image, { description: texts.image });
+    await owner.content.updateMedia(image, { description: texts.image });
     await api.content.createComment(image, texts.comment);
     const collection = await owner.content.createCollection({
       name: texts.name,
       description: texts.collection,
     });
-    await owner.content.addImageToCollection(collection, image);
+    await owner.content.addMediaToCollection(collection, image);
     await owner.content.setMediaVisibility([collection], true);
     const { displayName } = (await owner.users.getMe()).data;
 

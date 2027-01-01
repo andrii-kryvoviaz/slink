@@ -5,11 +5,11 @@ const limits = { comments: 20 } as const;
 
 export class CommentResource extends AbstractResource {
   public getComments(
-    imageId: string,
+    mediaId: string,
     page: number = 1,
     limit: number = limits.comments,
   ) {
-    return this.get(`/media/${imageId}/comments`, {
+    return this.get(`/media/${mediaId}/comments`, {
       query: { page, limit },
       response: listing,
       invalid: 'Invalid comment listing',
@@ -17,11 +17,11 @@ export class CommentResource extends AbstractResource {
   }
 
   public createComment(
-    imageId: string,
+    mediaId: string,
     content: string,
     referencedCommentId?: string,
   ) {
-    return this.post(`/media/${imageId}/comments`, {
+    return this.post(`/media/${mediaId}/comments`, {
       json: {
         content,
         ...(referencedCommentId && { referencedCommentId }),
@@ -32,19 +32,19 @@ export class CommentResource extends AbstractResource {
   }
 
   public async updateComment(
-    imageId: string,
+    mediaId: string,
     commentId: string,
     content: string,
   ): Promise<void> {
-    await this.patch(`/media/${imageId}/comments/${commentId}`, {
+    await this.patch(`/media/${mediaId}/comments/${commentId}`, {
       json: { content },
     });
   }
 
   public async deleteComment(
-    imageId: string,
+    mediaId: string,
     commentId: string,
   ): Promise<void> {
-    await this.delete(`/media/${imageId}/comments/${commentId}`);
+    await this.delete(`/media/${mediaId}/comments/${commentId}`);
   }
 }

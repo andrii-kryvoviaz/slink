@@ -3,7 +3,7 @@ import { redirect } from '@sveltejs/kit';
 import { crawlerDetect } from '#lib/utils/http/CrawlerDetect.js';
 import { API_URL } from '$app/env/private';
 
-import { preview } from '@slink/api/Response/Image/Preview';
+import { preview } from '@slink/api/Response/Media/Preview';
 
 import { shareRoutes } from '@slink/lib/routes/share';
 import { policies } from '@slink/lib/server/access/policies';

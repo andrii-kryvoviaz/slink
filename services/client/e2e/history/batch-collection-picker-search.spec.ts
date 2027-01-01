@@ -53,9 +53,9 @@ test.describe('History collection picker search', { tag: '@sc-1000' }, () => {
     await historyPage.useGridView();
     await historyPage.goto();
     await expect
-      .poll(async () => (await historyPage.visibleImageIds())[0])
+      .poll(async () => (await historyPage.visibleIds())[0])
       .toBe(imageId);
-    await historyPage.selectImages(1);
+    await historyPage.selectItems(1);
     await expect(historyPage.actionBar).toBeVisible();
     await historyPage.openCollectionPicker();
     return scene;
@@ -79,9 +79,9 @@ test.describe('History collection picker search', { tag: '@sc-1000' }, () => {
     await historyPage.useGridView();
     await historyPage.goto();
     await expect
-      .poll(async () => (await historyPage.visibleImageIds())[0])
+      .poll(async () => (await historyPage.visibleIds())[0])
       .toBe(imageId);
-    await historyPage.selectImages(1);
+    await historyPage.selectItems(1);
     await historyPage.openCollectionPicker();
     await expect(historyPage.collectionPicker.getByRole('alert')).toHaveText(
       'Failed to load collections',
@@ -191,7 +191,7 @@ test.describe('History collection picker search', { tag: '@sc-1000' }, () => {
     signIn,
   }) => {
     const { page, historyPage, imageId } = await openScene(signIn);
-    await api.content.addImageToCollection(olderId, imageId);
+    await api.content.addMediaToCollection(olderId, imageId);
 
     await historyPage.useTableView();
     const tableRow = historyPage.tableRowFor(imageId);
@@ -234,7 +234,7 @@ test.describe('History collection picker search', { tag: '@sc-1000' }, () => {
     await historyPage.goto();
     await expect(historyPage.cardFor(other)).toBeVisible();
     await expect(historyPage.cardFor(imageId)).toBeVisible();
-    await historyPage.selectImages(2);
+    await historyPage.selectItems(2);
     await historyPage.searchCollectionPicker(TARGET_COLLECTION);
     const row = historyPage.collectionPickerItem(TARGET_COLLECTION);
     await row.click();
@@ -245,7 +245,7 @@ test.describe('History collection picker search', { tag: '@sc-1000' }, () => {
         return;
       }
       failed = true;
-      await api.content.addImageToCollection(targetId, imageId);
+      await api.content.addMediaToCollection(targetId, imageId);
       await route.fulfill({
         json: {
           processed: [imageId],

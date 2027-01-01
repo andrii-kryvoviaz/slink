@@ -3,7 +3,7 @@ import { unique } from '@e2e/helpers/accounts';
 import { gate } from '@e2e/helpers/gate';
 import { provisionUser } from '@e2e/helpers/provisioning';
 import { live } from '@e2e/helpers/ssr';
-import type { ImageInfoPage } from '@e2e/pages/ImageInfoPage';
+import type { MediaInfoPage } from '@e2e/pages/MediaInfoPage';
 import { SharePage } from '@e2e/pages/SharePage';
 import { SharesPage } from '@e2e/pages/SharesPage';
 import { VideoPlayer } from '@e2e/pages/VideoPlayer';
@@ -31,7 +31,7 @@ function panelFormat(page: Page) {
   return page.getByRole('button', { name: /^(Link|MD|BB|HTML|Image)$/ });
 }
 
-async function copyFromPanel(page: Page, info: ImageInfoPage, format: string) {
+async function copyFromPanel(page: Page, info: MediaInfoPage, format: string) {
   await panelFormat(page).click();
   await page.getByRole('menuitem', { name: format }).click();
   await info.copyShareLinkButton.click();
@@ -108,16 +108,16 @@ test.describe('Video share', { tag: '@sc-1696' }, () => {
     api,
     page,
     browser,
-    imageInfoPage,
+    mediaInfoPage,
   }) => {
     const videoId = await api.content.uploadVideo(sample);
 
-    await imageInfoPage.goto(videoId);
+    await mediaInfoPage.goto(videoId);
     await live(page);
-    await expect(imageInfoPage.shareLinkInput).toHaveValue(shortLink(page));
-    const link = await imageInfoPage.shareLinkInput.inputValue();
-    await imageInfoPage.copyShareLinkButton.click();
-    await expect(imageInfoPage.copiedShareLinkButton).toBeVisible();
+    await expect(mediaInfoPage.shareLinkInput).toHaveValue(shortLink(page));
+    const link = await mediaInfoPage.shareLinkInput.inputValue();
+    await mediaInfoPage.copyShareLinkButton.click();
+    await expect(mediaInfoPage.copiedShareLinkButton).toBeVisible();
     expect(await clipboard(page)).toBe(link);
 
     await using context = await browser.newContext({ storageState: undefined });
@@ -134,15 +134,15 @@ test.describe('Video share', { tag: '@sc-1696' }, () => {
     api,
     page,
     browser,
-    imageInfoPage,
+    mediaInfoPage,
   }) => {
     const videoId = await api.content.uploadVideo(sample);
     const password = 'Video share password';
 
-    await imageInfoPage.goto(videoId);
+    await mediaInfoPage.goto(videoId);
     await live(page);
-    await expect(imageInfoPage.shareLinkInput).toHaveValue(shortLink(page));
-    const link = await imageInfoPage.shareLinkInput.inputValue();
+    await expect(mediaInfoPage.shareLinkInput).toHaveValue(shortLink(page));
+    const link = await mediaInfoPage.shareLinkInput.inputValue();
     await page.getByRole('button', { name: 'Expiration', exact: true }).click();
     await page.getByRole('button', { name: '7 days', exact: true }).click();
     await expect(
@@ -154,10 +154,10 @@ test.describe('Video share', { tag: '@sc-1696' }, () => {
     await expect(
       page.getByRole('button', { name: 'Remove password', exact: true }),
     ).toBeVisible();
-    await imageInfoPage.copyShareLinkButton.click();
-    await expect(imageInfoPage.copiedShareLinkButton).toBeVisible();
+    await mediaInfoPage.copyShareLinkButton.click();
+    await expect(mediaInfoPage.copiedShareLinkButton).toBeVisible();
 
-    const share = await api.shares.createImageShare(videoId);
+    const share = await api.shares.createMediaShare(videoId);
     expect(share.requiresPassword).toBe(true);
     expect(share.expiresAt).not.toBeNull();
 
@@ -194,10 +194,10 @@ test.describe('Video share', { tag: '@sc-1696' }, () => {
     const videoId = await api.content.uploadVideo(sample);
     const name = unique('video-set').username;
     const collectionId = await api.content.createCollection({ name });
-    await api.shares.publishImageShare(imageId);
-    await api.shares.publishImageShare(videoId);
+    await api.shares.publishMediaShare(imageId);
+    await api.shares.publishMediaShare(videoId);
     await api.shares.publishCollectionShare(collectionId);
-    const { fileName } = await api.content.getImageDetail(videoId);
+    const { fileName } = await api.content.getMediaDetail(videoId);
 
     const page = await signIn(owner);
     const shares = new SharesPage(page);
@@ -205,8 +205,8 @@ test.describe('Video share', { tag: '@sc-1696' }, () => {
     await live(page);
 
     const rows = page.locator('main tbody tr');
-    const imageRow = shares.rowForImage(imageId);
-    const videoRow = shares.rowForImage(videoId);
+    const imageRow = shares.rowForMedia(imageId);
+    const videoRow = shares.rowForMedia(videoId);
     const collectionRow = shares.rowByName(name);
     await expect(rows).toHaveCount(3);
     await expect(videoRow).toContainText(fileName);
@@ -256,8 +256,8 @@ test.describe('Video share', { tag: '@sc-1696' }, () => {
   }) => {
     const imageId = await api.content.uploadImage({ isPublic: false });
     const videoId = await api.content.uploadVideo(sample);
-    const { fileName } = await api.content.getImageDetail(videoId);
-    const { shareUrl } = await api.shares.createImageShare(videoId);
+    const { fileName } = await api.content.getMediaDetail(videoId);
+    const { shareUrl } = await api.shares.createMediaShare(videoId);
 
     await historyPage.useListView();
     await historyPage.goto();
@@ -292,17 +292,17 @@ test.describe('Video share', { tag: '@sc-1696' }, () => {
     api,
     page,
     browser,
-    imageInfoPage,
+    mediaInfoPage,
   }) => {
     const videoId = await api.content.uploadVideo(sample);
-    const { fileName } = await api.content.getImageDetail(videoId);
+    const { fileName } = await api.content.getMediaDetail(videoId);
 
-    await imageInfoPage.goto(videoId);
+    await mediaInfoPage.goto(videoId);
     await live(page);
-    await expect(imageInfoPage.shareLinkInput).toHaveValue(shortLink(page));
-    const link = await imageInfoPage.shareLinkInput.inputValue();
+    await expect(mediaInfoPage.shareLinkInput).toHaveValue(shortLink(page));
+    const link = await mediaInfoPage.shareLinkInput.inputValue();
 
-    await copyFromPanel(page, imageInfoPage, 'HTML');
+    await copyFromPanel(page, mediaInfoPage, 'HTML');
     await expectPlayableElement(page, browser, videoId);
 
     for (const { format, text } of [
@@ -310,7 +310,7 @@ test.describe('Video share', { tag: '@sc-1696' }, () => {
       { format: 'BBCode', text: `[url]${link}[/url]` },
       { format: 'Direct Link', text: link },
     ]) {
-      await copyFromPanel(page, imageInfoPage, format);
+      await copyFromPanel(page, mediaInfoPage, format);
       await expect.poll(() => clipboard(page), { message: format }).toBe(text);
     }
   });
@@ -320,11 +320,11 @@ test.describe('Video share', { tag: '@sc-1696' }, () => {
     page,
     browser,
     historyPage,
-    imageInfoPage,
+    mediaInfoPage,
   }) => {
     const videoId = await api.content.uploadVideo(sample);
-    const { fileName } = await api.content.getImageDetail(videoId);
-    const { shareId, shareUrl } = await api.shares.createImageShare(videoId);
+    const { fileName } = await api.content.getMediaDetail(videoId);
+    const { shareId, shareUrl } = await api.shares.createMediaShare(videoId);
     await historyPage.useListView();
 
     for (const { name, open, copy } of [
@@ -335,8 +335,8 @@ test.describe('Video share', { tag: '@sc-1696' }, () => {
       },
       {
         name: 'share panel',
-        open: () => imageInfoPage.goto(videoId),
-        copy: () => copyFromPanel(page, imageInfoPage, 'HTML'),
+        open: () => mediaInfoPage.goto(videoId),
+        copy: () => copyFromPanel(page, mediaInfoPage, 'HTML'),
       },
     ]) {
       await test.step(name, async () => {
@@ -391,7 +391,7 @@ test.describe('Video share', { tag: '@sc-1696' }, () => {
     page,
     explorePage,
     historyPage,
-    imageInfoPage,
+    mediaInfoPage,
   }) => {
     const imageId = await api.content.uploadImage();
     const videoId = await api.content.uploadVideo(sample, { isPublic: true });
@@ -399,13 +399,13 @@ test.describe('Video share', { tag: '@sc-1696' }, () => {
       name: 'Image format selection',
     });
 
-    await imageInfoPage.goto(imageId);
+    await mediaInfoPage.goto(imageId);
     await live(page);
     await expect(conversions.getByRole('radio')).toHaveText([...offered.png]);
 
-    await imageInfoPage.goto(videoId);
+    await mediaInfoPage.goto(videoId);
     await live(page);
-    await expect(imageInfoPage.shareLinkInput).toHaveValue(shortLink(page));
+    await expect(mediaInfoPage.shareLinkInput).toHaveValue(shortLink(page));
     await expect(conversions).toHaveCount(0);
     await panelFormat(page).click();
     await expectVideoMenu(page);
@@ -418,7 +418,7 @@ test.describe('Video share', { tag: '@sc-1696' }, () => {
     await explorePage.clickUntil(
       explorePage
         .cardFor(videoId)
-        .getByRole('button', { name: 'Copy link format' }),
+        .getByRole('button', { name: 'Copy link options' }),
       page.getByRole('menuitem', { name: 'HTML' }),
     );
     await expectVideoMenu(page);

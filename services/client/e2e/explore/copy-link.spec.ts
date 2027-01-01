@@ -10,39 +10,39 @@ test.describe('Image share link copy', () => {
   test('owner copies the share link, which stays copied until the 1500ms reset', async ({
     api,
     page,
-    imageInfoPage,
+    mediaInfoPage,
   }) => {
     const imageId = await api.content.uploadImage({ isPublic: false });
 
-    await imageInfoPage.gotoWithPausedClock(async () => {
-      await imageInfoPage.goto(imageId);
-      await expect(imageInfoPage.shareLinkInput).toHaveValue(
+    await mediaInfoPage.gotoWithPausedClock(async () => {
+      await mediaInfoPage.goto(imageId);
+      await expect(mediaInfoPage.shareLinkInput).toHaveValue(
         SHARE_LINK_PATTERN,
       );
-      await imageInfoPage.copyShareLinkButton.click();
-      await expect(imageInfoPage.copiedShareLinkButton).toBeVisible();
-      await expect(imageInfoPage.copyShareLinkButton).toBeEnabled();
+      await mediaInfoPage.copyShareLinkButton.click();
+      await expect(mediaInfoPage.copiedShareLinkButton).toBeVisible();
+      await expect(mediaInfoPage.copyShareLinkButton).toBeEnabled();
       await page.evaluate(() => navigator.clipboard.writeText(''));
     });
 
-    await imageInfoPage.copyShareLinkButton.click();
-    await expect(imageInfoPage.copiedShareLinkButton).toBeDisabled();
+    await mediaInfoPage.copyShareLinkButton.click();
+    await expect(mediaInfoPage.copiedShareLinkButton).toBeDisabled();
 
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
-      await imageInfoPage.shareLinkInput.inputValue(),
+      await mediaInfoPage.shareLinkInput.inputValue(),
     );
 
     await page.clock.runFor(1499);
-    await expect(imageInfoPage.copiedShareLinkButton).toBeDisabled();
+    await expect(mediaInfoPage.copiedShareLinkButton).toBeDisabled();
 
     await page.clock.runFor(1);
-    await expect(imageInfoPage.copyShareLinkButton).toBeEnabled();
+    await expect(mediaInfoPage.copyShareLinkButton).toBeEnabled();
   });
 
   test('owner sees an error toast and no copied state when the clipboard write fails', async ({
     api,
     page,
-    imageInfoPage,
+    mediaInfoPage,
   }) => {
     await page.addInitScript(() => {
       Clipboard.prototype.writeText = () =>
@@ -51,15 +51,15 @@ test.describe('Image share link copy', () => {
 
     const imageId = await api.content.uploadImage({ isPublic: false });
 
-    await imageInfoPage.goto(imageId);
-    await expect(imageInfoPage.shareLinkInput).toHaveValue(SHARE_LINK_PATTERN);
+    await mediaInfoPage.goto(imageId);
+    await expect(mediaInfoPage.shareLinkInput).toHaveValue(SHARE_LINK_PATTERN);
 
-    await imageInfoPage.copyShareLinkButton.click();
+    await mediaInfoPage.copyShareLinkButton.click();
 
-    await expect(await imageInfoPage.waitForToast()).toContainText(
+    await expect(await mediaInfoPage.waitForToast()).toContainText(
       'Something went wrong',
     );
-    await expect(imageInfoPage.copiedShareLinkButton).toHaveCount(0);
-    await expect(imageInfoPage.copyShareLinkButton).toBeEnabled();
+    await expect(mediaInfoPage.copiedShareLinkButton).toHaveCount(0);
+    await expect(mediaInfoPage.copyShareLinkButton).toBeEnabled();
   });
 });

@@ -27,7 +27,7 @@ async function upload(
   { isPublic = false, description = '' }: Options = {},
 ) {
   const id = await api.content.uploadVideo(fixture, { isPublic });
-  if (description) await api.content.updateImage(id, { description });
+  if (description) await api.content.updateMedia(id, { description });
 
   return {
     id,
@@ -39,7 +39,7 @@ async function upload(
 }
 
 async function link(api: ApiClient, id: string) {
-  const share = await api.shares.publishImageShare(id);
+  const share = await api.shares.publishMediaShare(id);
   const code = api.shares.getShortCode(share);
   expect(code, share.shareUrl).not.toBeNull();
 

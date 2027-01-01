@@ -24,7 +24,7 @@
 
   let {
     feed,
-    read = (id) => ApiClient.image.getMedia(id),
+    read = (id) => ApiClient.media.getMedia(id),
     unavailable,
     children,
   }: Props = $props();

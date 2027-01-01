@@ -41,7 +41,7 @@ test(
     const {
       data: { id },
     }: { data: { id: string } } = await completion.json();
-    const { status, data } = await api.content.getImage(id);
+    const { status, data } = await api.content.getMediaResponse(id);
     expect(status).toBe(200);
     expect(data).toMatchObject({
       id,

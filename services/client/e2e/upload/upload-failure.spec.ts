@@ -76,7 +76,7 @@ test.describe('Upload failure feedback', () => {
     const id = payload.id ?? payload.data?.id;
     if (typeof id !== 'string') throw new Error('Expected completed image ID');
     await expect.poll(() => api.content.listHistoryIds()).toContain(id);
-    expect((await api.content.getImage(id)).status).toBe(200);
+    expect((await api.content.getMediaResponse(id)).status).toBe(200);
     await expect(page).toHaveURL(/\/history$/);
     await expect(
       page.getByRole('heading', { name: 'Upload History', exact: true }),

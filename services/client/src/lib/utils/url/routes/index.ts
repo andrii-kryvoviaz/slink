@@ -2,7 +2,7 @@ import { authRoutes } from './auth';
 import { bookmarkRoutes } from './bookmark';
 import { collectionRoutes } from './collection';
 import { generalRoutes } from './general';
-import { imageRoutes } from './image';
+import { mediaRoutes } from './media';
 import { shareRoutes } from './share';
 import { ssoRoutes } from './sso';
 
@@ -10,7 +10,7 @@ export { authRoutes } from './auth';
 export { bookmarkRoutes } from './bookmark';
 export { collectionRoutes } from './collection';
 export { generalRoutes } from './general';
-export { imageRoutes } from './image';
+export { mediaRoutes } from './media';
 export { shareRoutes } from './share';
 export { ssoRoutes } from './sso';
 
@@ -19,7 +19,7 @@ export const routes = {
   bookmark: bookmarkRoutes,
   collection: collectionRoutes,
   general: generalRoutes,
-  image: imageRoutes,
+  media: mediaRoutes,
   share: shareRoutes,
   sso: ssoRoutes,
 };

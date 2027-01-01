@@ -10,7 +10,7 @@ import { toast } from '@slink/utils/ui/toast-sonner.svelte';
 
 import { mutation } from './core/mutation.svelte';
 import { failure, ignore, key, report, success } from './core/operation';
-import { Images } from './entity';
+import { Library } from './entity';
 
 type Status = BookmarkStatusResponse;
 
@@ -23,7 +23,7 @@ type Command = {
 export class Bookmarks {
   private readonly listeners = new Set<() => Promise<unknown>>();
 
-  private readonly images = use(Images).store;
+  private readonly store = use(Library).store;
   private readonly send = mutation(async (command: Command) => {
     const { id, value, base } = command;
     const status = this.view(id, base);
@@ -34,7 +34,7 @@ export class Bookmarks {
         status.bookmarkCount + Number(value) - Number(status.isBookmarked),
       );
     }
-    const change = this.images.begin(id, changes);
+    const change = this.store.begin(id, changes);
     if (!change) return;
     try {
       let response: Status | undefined;
@@ -70,12 +70,12 @@ export class Bookmarks {
   }
 
   view(id: string, base: Partial<Status> = {}) {
-    const facts = this.images.edit(id);
+    const facts = this.store.edit(id);
     return {
       isBookmarked:
         account.signed && (facts?.isBookmarked ?? base.isBookmarked ?? false),
       bookmarkCount: facts?.bookmarkCount ?? base.bookmarkCount,
-      pending: this.send.has(id) || this.images.pending(id),
+      pending: this.send.has(id) || this.store.pending(id),
     };
   }
 

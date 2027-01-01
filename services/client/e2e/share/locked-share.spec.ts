@@ -9,7 +9,7 @@ test.describe('Password protected share', { tag: '@anonymous' }, () => {
     api,
   }) => {
     const imageId = await api.content.uploadImage({ isPublic: false });
-    const share = await api.shares.createImageShare(imageId);
+    const share = await api.shares.createMediaShare(imageId);
     await api.shares.setSharePassword(share.shareId, password);
     await api.shares.publishShare(share.shareId);
 
@@ -48,7 +48,7 @@ test.describe('Password protected share', { tag: '@anonymous' }, () => {
     api,
   }) => {
     const imageId = await api.content.uploadImage({ isPublic: false });
-    const share = await api.shares.createImageShare(imageId, {
+    const share = await api.shares.createMediaShare(imageId, {
       width: '1',
       format: 'webp',
     });
@@ -107,7 +107,7 @@ test.describe('Password protected share', { tag: '@anonymous' }, () => {
       api,
     }) => {
       const imageId = await api.content.uploadImage({ isPublic: false });
-      const { shareId } = await api.shares.createImageShare(imageId);
+      const { shareId } = await api.shares.createMediaShare(imageId);
       await api.shares.setSharePassword(shareId, password);
       await api.shares.publishShare(shareId);
       const endpoint = `**/api/share/${shareId}/unlock`;

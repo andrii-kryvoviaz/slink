@@ -35,9 +35,9 @@ async function seedTimeline(): Promise<Timeline> {
   const thirdReaderApi = await provisionUser(thirdReader);
 
   const imageId = await ownerApi.content.uploadImage({ isPublic: true });
-  await firstReaderApi.content.bookmarkImage(imageId);
-  await secondReaderApi.content.bookmarkImage(imageId);
-  await thirdReaderApi.content.bookmarkImage(imageId);
+  await firstReaderApi.content.bookmarkMedia(imageId);
+  await secondReaderApi.content.bookmarkMedia(imageId);
+  await thirdReaderApi.content.bookmarkMedia(imageId);
 
   const ownerCommentId = await ownerApi.content.createComment(
     imageId,
@@ -298,7 +298,7 @@ test.describe('Notifications timeline', () => {
     const readerApi = await provisionUser(reader);
 
     const imageId = await ownerApi.content.uploadImage({ isPublic: true });
-    await readerApi.content.bookmarkImage(imageId);
+    await readerApi.content.bookmarkMedia(imageId);
 
     await withTimelinePage(signIn, owner, async (notificationsPage) => {
       const bookmarkEntry = notificationsPage.entryByText(/bookmarked/);

@@ -332,7 +332,7 @@ test.describe('Video player on the media page', { tag: '@sc-1693' }, () => {
     {
       place: 'its public page',
       visit: async (api: ApiClient, id: string) =>
-        new URL((await api.shares.publishImageShare(id)).shareUrl).pathname,
+        new URL((await api.shares.publishMediaShare(id)).shareUrl).pathname,
     },
   ]) {
     test(`says that a video deleted after ${place} was opened is no longer available`, async ({
@@ -344,7 +344,7 @@ test.describe('Video player on the media page', { tag: '@sc-1693' }, () => {
       await live(page);
       await expect(player.play).toBeVisible();
 
-      await api.content.deleteImage(id);
+      await api.content.deleteMedia(id);
       await player.play.click();
 
       await expect(player.gone).toBeVisible();
@@ -378,7 +378,7 @@ test.describe('Video player on the media page', { tag: '@sc-1693' }, () => {
     const { id, player } = await open(page, api, 'webm');
 
     await start(player);
-    await api.content.deleteImage(id);
+    await api.content.deleteMedia(id);
     await player.seek.press('End');
     resolve();
     await player.play.click();

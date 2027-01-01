@@ -20,7 +20,7 @@ test.describe('Link-first shares table', () => {
     sharesPage,
   }) => {
     const imageId = await api.content.uploadImage({ isPublic: true });
-    const share = await api.shares.publishImageShare(imageId);
+    const share = await api.shares.publishMediaShare(imageId);
     await api.shares.setShareExpiration(
       share.shareId,
       new Date(Date.now() + timing.far).toISOString(),
@@ -29,7 +29,7 @@ test.describe('Link-first shares table', () => {
     await sharesPage.goto();
     await expect(sharesPage.heading).toBeVisible();
 
-    const row = sharesPage.rowForImage(imageId);
+    const row = sharesPage.rowForMedia(imageId);
     await expect(row).toHaveCount(1);
 
     await expect(sharesPage.shortLinkFor(row)).toHaveText(
@@ -53,7 +53,7 @@ test.describe('Link-first shares table', () => {
 
   test('labels sub-day expiry in hours', async ({ api, sharesPage }) => {
     const imageId = await api.content.uploadImage({ isPublic: true });
-    const share = await api.shares.publishImageShare(imageId);
+    const share = await api.shares.publishMediaShare(imageId);
     await api.shares.setShareExpiration(
       share.shareId,
       new Date(Date.now() + timing.soon).toISOString(),
@@ -62,7 +62,7 @@ test.describe('Link-first shares table', () => {
     await sharesPage.goto();
     await expect(sharesPage.heading).toBeVisible();
 
-    const row = sharesPage.rowForImage(imageId);
+    const row = sharesPage.rowForMedia(imageId);
     await expect(row).toHaveCount(1);
 
     await expect(await sharesPage.expiresCell(row)).toHaveText(/^\s*\d+h\s*$/);
@@ -74,7 +74,7 @@ test.describe('Link-first shares table', () => {
     sharesPage,
   }) => {
     const imageId = await api.content.uploadImage({ isPublic: true });
-    const share = await api.shares.publishImageShare(imageId);
+    const share = await api.shares.publishMediaShare(imageId);
     await api.shares.setShareExpiration(
       share.shareId,
       new Date(Date.now() + timing.near).toISOString(),
@@ -84,7 +84,7 @@ test.describe('Link-first shares table', () => {
     await sharesPage.goto();
     await expect(sharesPage.heading).toBeVisible();
 
-    const row = sharesPage.rowForImage(imageId);
+    const row = sharesPage.rowForMedia(imageId);
     await expect(row).toHaveCount(1);
     await expect(await sharesPage.expiresCell(row)).toHaveText('Expired');
     await expect(row.locator('td').first().locator('> *').first()).toHaveCSS(
@@ -98,12 +98,12 @@ test.describe('Link-first shares table', () => {
     sharesPage,
   }) => {
     const imageId = await api.content.uploadImage({ isPublic: true });
-    await api.shares.publishImageShare(imageId);
+    await api.shares.publishMediaShare(imageId);
 
     await sharesPage.goto();
     await expect(sharesPage.heading).toBeVisible();
 
-    const row = sharesPage.rowForImage(imageId);
+    const row = sharesPage.rowForMedia(imageId);
     await expect(row).toHaveCount(1);
 
     await expect(await sharesPage.expiresCell(row)).toHaveText('—');

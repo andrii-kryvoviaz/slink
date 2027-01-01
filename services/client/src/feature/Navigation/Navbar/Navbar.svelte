@@ -70,7 +70,7 @@
               size="sm"
               rounded="full"
               spacing="relaxed"
-              id="uploadImageLink"
+              id="uploadLink"
             >
               <Icon icon="ph:upload-simple" class="h-3 w-3 sm:h-4 sm:w-4" />
               Upload

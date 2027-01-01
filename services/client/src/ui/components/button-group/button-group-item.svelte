@@ -13,7 +13,6 @@
     variant?: ButtonGroupItemVariant;
     size?: ButtonGroupSize;
     active?: boolean;
-    disableTooltip?: boolean;
   };
 
   let {
@@ -21,7 +20,6 @@
     variant = 'default',
     size = 'md',
     active = false,
-    disableTooltip,
     tooltipProps,
     ref = $bindable(null),
     ...restProps
@@ -33,7 +31,6 @@
   const look = $derived({
     side: 'bottom' as const,
     sideOffset: 8,
-    disabled: disableTooltip,
     ...tooltipProps,
   });
 </script>

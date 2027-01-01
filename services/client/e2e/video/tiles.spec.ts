@@ -43,14 +43,14 @@ test.describe('Video tiles', { tag: '@sc-1689' }, () => {
     const shared = await owner.content.uploadVideo(videos.short.file, {
       isPublic: true,
     });
-    await user.content.bookmarkImage(shared);
+    await user.content.bookmarkMedia(shared);
     const own = await user.content.uploadVideo(videos.short.file);
     const alt = `Teal test card ${Date.now()}`;
-    await user.content.updateImage(own, { alt });
+    await user.content.updateMedia(own, { alt });
     const collection = await user.content.createCollection({
       name: `Videos ${Date.now()}`,
     });
-    await user.content.addImageToCollection(collection, own);
+    await user.content.addMediaToCollection(collection, own);
 
     const page = await signIn(account);
     const requested = originals(page, shared, own);
@@ -230,7 +230,7 @@ test.describe('Video tiles', { tag: '@sc-1689' }, () => {
     const video = await api.content.uploadVideo(videos.short.file);
     const newer = await api.content.uploadImage();
     for (const id of [older, video, newer]) {
-      await api.content.addImageToCollection(collection, id);
+      await api.content.addMediaToCollection(collection, id);
     }
     const requested = originals(page, video);
     const media = new MediaFeedPage(page);

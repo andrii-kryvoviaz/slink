@@ -9,7 +9,7 @@ test.describe('Share publish roundtrip', () => {
     api,
     page,
     browser,
-    imageInfoPage,
+    mediaInfoPage,
   }) => {
     const imageId = await api.content.uploadImage({ isPublic: false });
 
@@ -20,22 +20,22 @@ test.describe('Share publish roundtrip', () => {
         response.ok(),
     );
 
-    await imageInfoPage.goto(imageId);
+    await mediaInfoPage.goto(imageId);
     await shareLoaded;
 
     const shareLinkPattern = /\/i\/[^/?#]+/;
 
-    await expect(imageInfoPage.shareLinkInput).toHaveValue(shareLinkPattern);
+    await expect(mediaInfoPage.shareLinkInput).toHaveValue(shareLinkPattern);
 
-    await expect(imageInfoPage.copyShareLinkButton).toBeVisible();
-    await expect(imageInfoPage.copyShareLinkButton).toBeEnabled();
+    await expect(mediaInfoPage.copyShareLinkButton).toBeVisible();
+    await expect(mediaInfoPage.copyShareLinkButton).toBeEnabled();
 
-    await imageInfoPage.clickUntil(
-      imageInfoPage.copyShareLinkButton,
+    await mediaInfoPage.clickUntil(
+      mediaInfoPage.copyShareLinkButton,
       page.getByRole('button', { name: 'Copied' }),
     );
 
-    await expect(imageInfoPage.shareLinkInput).toHaveValue(shareLinkPattern);
+    await expect(mediaInfoPage.shareLinkInput).toHaveValue(shareLinkPattern);
 
     const clipboardUrl = await page.evaluate(() =>
       navigator.clipboard.readText(),

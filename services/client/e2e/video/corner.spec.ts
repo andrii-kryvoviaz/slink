@@ -179,7 +179,7 @@ test.describe('Video tile corner', { tag: ['@serial', '@sc-1689'] }, () => {
       await expect(notice).toBeVisible();
       await card.hover();
 
-      for (const name of ['Download', 'Copy link', 'Copy link format']) {
+      for (const name of ['Download', 'Copy link', 'Copy link options']) {
         const action = card.getByLabel(name, { exact: true });
         await expect(action).toBeVisible();
         await expect.poll(() => overlap(notice, action)).toBe(false);
@@ -246,8 +246,8 @@ test.describe('Video tile corner', { tag: ['@serial', '@sc-1689'] }, () => {
     const id = await owner.content.uploadVideo(video, { isPublic: true });
     const account = unique('saver');
     const viewer = await provisionUser(account);
-    await viewer.content.bookmarkImage(id);
-    await viewer.content.getImageContent(id, 'webm', {});
+    await viewer.content.bookmarkMedia(id);
+    await viewer.content.getMediaContent(id, 'webm', {});
     const page = await signIn(account);
     await page.setViewportSize({ width: 1024, height: 768 });
     await new LayoutControls(page).setSettingCookie(

@@ -25,7 +25,7 @@
     onDeleteMediaChange,
   }: Props = $props();
 
-  const hasImages = $derived(collection.itemCount > 0);
+  const hasItems = $derived(collection.itemCount > 0);
 </script>
 
 <div class="w-full max-w-sm p-2 space-y-4">
@@ -43,7 +43,7 @@
     </div>
   </div>
 
-  {#if hasImages}
+  {#if hasItems}
     <div class="bg-muted/60 rounded-xl p-4 border border-border/50">
       <label class="flex items-center gap-3 justify-between cursor-pointer">
         <div class="flex items-center gap-3">

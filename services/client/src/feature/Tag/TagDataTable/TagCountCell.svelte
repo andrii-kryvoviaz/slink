@@ -10,13 +10,13 @@
 
   interface Props {
     count: number;
-    type: 'images' | 'children';
+    type: 'items' | 'children';
     tag?: Tag;
   }
 
   let { count, type, tag }: Props = $props();
 
-  const isClickable = $derived(type === 'images' && count > 0 && tag);
+  const isClickable = $derived(type === 'items' && count > 0 && tag);
 
   const handleClick = () => {
     if (!isClickable || !tag) {

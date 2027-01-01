@@ -15,7 +15,7 @@ test(
     const account = unique('next');
     const reader = await provisionUser(account);
     for (let index = 0; index <= limits.page; index++) {
-      await reader.content.bookmarkImage(
+      await reader.content.bookmarkMedia(
         await owner.content.uploadImage({ isPublic: true }),
       );
     }

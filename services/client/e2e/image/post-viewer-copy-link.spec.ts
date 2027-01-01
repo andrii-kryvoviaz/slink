@@ -30,14 +30,14 @@ test.describe('Post viewer copy link', () => {
       layoutControls,
     }) => {
       const imageId = await api.content.uploadImage({ isPublic: true });
-      const { fileName } = await api.content.getImageDetail(imageId);
-      const { shareUrl } = await api.shares.createImageShare(imageId);
+      const { fileName } = await api.content.getMediaDetail(imageId);
+      const { shareUrl } = await api.shares.createMediaShare(imageId);
 
       await page.goto(`/explore?post=${imageId}`);
       await expect(explorePage.viewer).toBeVisible();
 
       const item = explorePage.viewer.locator(`[data-post-id="${imageId}"]`);
-      await item.getByRole('button', { name: 'Copy link format' }).click();
+      await item.getByRole('button', { name: 'Copy link options' }).click();
       await page.getByRole('menuitem', { name: menu }).click();
       await expect(item.getByRole('button', { name: 'Copied' })).toBeVisible();
 
@@ -55,7 +55,7 @@ test.describe('Post viewer copy link', () => {
     explorePage,
   }) => {
     const imageId = await api.content.uploadImage({ isPublic: true });
-    const share = await api.shares.publishImageShare(imageId);
+    const share = await api.shares.publishMediaShare(imageId);
 
     const item = explorePage.viewer.locator(`[data-post-id="${imageId}"]`);
     const copyButton = item.getByRole('button', {

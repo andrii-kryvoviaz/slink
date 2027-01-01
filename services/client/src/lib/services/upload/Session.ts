@@ -37,7 +37,7 @@ export class Session {
     { formats: known, tagIds, collectionIds }: Options,
     signal: AbortSignal,
   ): Promise<Session> {
-    const ticket = await ApiClient.image.initUpload(
+    const ticket = await ApiClient.media.initUpload(
       {
         fileName: file.name,
         totalSize: file.size,
@@ -59,7 +59,7 @@ export class Session {
     let received: number[] = [];
 
     if (this.used) {
-      const status = await ApiClient.image.getUploadStatus(
+      const status = await ApiClient.media.getUploadStatus(
         uploadId,
         token,
         signal,
@@ -79,7 +79,7 @@ export class Session {
 
       const response = await deadline(
         (limited) =>
-          ApiClient.image.putChunk(
+          ApiClient.media.putChunk(
             uploadId,
             index,
             chunk,
@@ -101,7 +101,7 @@ export class Session {
 
   async abort(): Promise<void> {
     const { uploadId, token } = this.ticket;
-    await ApiClient.image.abortUpload(uploadId, token).catch(() => {});
+    await ApiClient.media.abortUpload(uploadId, token).catch(() => {});
   }
 
   private missing(received: number[]): number[] {

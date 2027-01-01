@@ -13,7 +13,7 @@ test.describe('Type filter of My Shares', { tag: '@sc-1696' }, () => {
     localeHelper,
   }) => {
     const imageId = await api.content.uploadImage({ isPublic: false });
-    await api.shares.publishImageShare(imageId);
+    await api.shares.publishMediaShare(imageId);
     await localeHelper.set('uk');
 
     const shares = new SharesPage(page);

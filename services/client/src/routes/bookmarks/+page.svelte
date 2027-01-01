@@ -1,11 +1,5 @@
 <script lang="ts">
   import {
-    ExploreGridView,
-    ExploreListView,
-    PostViewer,
-    SavedDateBadge,
-  } from '@slink/feature/Image';
-  import {
     Card,
     EmptyState,
     ExploreSkeleton,
@@ -15,6 +9,12 @@
     ViewModeToggle,
     hintIconVariants,
   } from '@slink/feature/Layout';
+  import {
+    ExploreGridView,
+    ExploreListView,
+    MediaViewer,
+    SavedDateBadge,
+  } from '@slink/feature/Media';
   import * as Feed from '@slink/feeds/core';
   import { Button } from '@slink/ui/components/button';
 
@@ -43,14 +43,14 @@
 
 <Title name="Bookmarks" />
 
-{#snippet savedBadge(image: MediaItem)}
-  {@const savedAt = feed.get(image.id)?.createdAt.timestamp}
+{#snippet savedBadge(item: MediaItem)}
+  {@const savedAt = feed.get(item.id)?.createdAt.timestamp}
   {#if savedAt}
     <SavedDateBadge date={savedAt} variant="overlay" />
   {/if}
 {/snippet}
 
-{#snippet unavailableCard(image: Pick<ResourceItem, 'id'>)}
+{#snippet unavailableCard(item: Pick<ResourceItem, 'id'>)}
   <Card class="break-inside-avoid p-8 text-center">
     <Icon icon="ph:image-broken" class="w-12 h-12 mx-auto text-ring mb-3" />
     <p class="text-foreground-muted text-sm">Media no longer available</p>
@@ -59,7 +59,7 @@
       size="sm"
       rounded="lg"
       class="mt-4"
-      onclick={() => remove(image.id)}
+      onclick={() => remove(item.id)}
     >
       Remove bookmark
     </Button>
@@ -145,5 +145,5 @@
     </div>
   </main>
 
-  <PostViewer />
+  <MediaViewer />
 </Feed.Viewer>

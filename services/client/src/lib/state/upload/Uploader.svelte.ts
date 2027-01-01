@@ -5,7 +5,7 @@ import type { Format } from '@slink/lib/settings/Type/MediaFormat';
 import { use } from '@slink/lib/state';
 import { mutation } from '@slink/lib/state/core/mutation.svelte';
 import { failure, key, success } from '@slink/lib/state/core/operation';
-import { Collections, Images } from '@slink/lib/state/entity';
+import { Collections, Library } from '@slink/lib/state/entity';
 import type { Batch } from '@slink/lib/state/upload/Batch.svelte';
 import { Queue } from '@slink/lib/state/upload/Queue.svelte';
 import { messages } from '@slink/lib/utils/i18n/messages/toast.language';
@@ -35,7 +35,7 @@ interface Collection {
 
 export class Uploader {
   private readonly queue = use(Queue);
-  private readonly images = use(Images);
+  private readonly library = use(Library);
   private readonly catalog = use(Collections);
   private batch: Batch | null = $state.raw(null);
   private created: Collection | null = $state(null);
@@ -197,14 +197,14 @@ export class Uploader {
   private async assign(collection: Collection, ids: string[], batch: Batch) {
     if (!ids.length) return;
     try {
-      const result = await this.images.collections(
+      const result = await this.library.collections(
         ids.map((id) => ({ id })),
         { added: [collection], removed: [] },
       );
       if (this.batch === batch && result.failed.length)
-        toast.error(messages.collection.failedToAddImages);
+        toast.error(messages.collection.failedToAddMedia);
     } catch (error) {
-      if (this.images.active && this.batch === batch) this.report(error);
+      if (this.library.active && this.batch === batch) this.report(error);
     }
   }
 
@@ -220,7 +220,7 @@ export class Uploader {
       if (id) await navigateToUrl(routes.collection.detail(id));
     } else {
       const id = batch.ids[0];
-      if (id) await navigateToUrl(routes.image.info(id));
+      if (id) await navigateToUrl(routes.media.info(id));
     }
   }
 

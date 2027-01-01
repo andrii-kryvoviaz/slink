@@ -344,7 +344,7 @@ test.describe('Explore viewer under live churn', { tag: '@serial' }, () => {
     for (let index = 0; index < limits.churn; index++) {
       const id = await owner.content.uploadImage({ isPublic: true });
       await sse.until(TOPIC, isAdded(id), 1);
-      await owner.content.deleteImage(id);
+      await owner.content.deleteMedia(id);
       await sse.until(TOPIC, isRemoved(id), 1);
       churned.push(id);
       await expect(explorePage.viewer).toBeVisible();

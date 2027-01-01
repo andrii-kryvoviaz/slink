@@ -7,7 +7,7 @@ import path from 'path';
 
 const timing = { poster: 30_000 } as const;
 
-export interface ImageDetail {
+export interface MediaDetail {
   id: string;
   fileName: string;
   mimeType: string;
@@ -124,29 +124,31 @@ export class ContentApi {
     return listing.data.map((item) => item.id);
   }
 
-  async getImage(imageId: string): Promise<{ status: number; data: unknown }> {
-    return this.http.requestRaw('GET', `/api/media/${imageId}`);
+  async getMediaResponse(
+    mediaId: string,
+  ): Promise<{ status: number; data: unknown }> {
+    return this.http.requestRaw('GET', `/api/media/${mediaId}`);
   }
 
-  async getImageContent(
-    imageId: string,
+  async getMediaContent(
+    mediaId: string,
     format: string,
     params: Record<string, string>,
   ): Promise<number> {
     const query = new URLSearchParams(params);
     const { status } = await this.http.requestRaw(
       'GET',
-      `/api/media/${imageId}.${format}?${query}`,
+      `/api/media/${mediaId}.${format}?${query}`,
     );
 
     return status;
   }
 
-  async getImageDetail(imageId: string): Promise<ImageDetail> {
+  async getMediaDetail(mediaId: string): Promise<MediaDetail> {
     const detail: {
       id: string;
       media: { fileName: string; mimeType: string };
-    } = await this.http.request('GET', `/api/media/${imageId}`);
+    } = await this.http.request('GET', `/api/media/${mediaId}`);
 
     return {
       id: detail.id,
@@ -155,17 +157,17 @@ export class ContentApi {
     };
   }
 
-  async getImageVisibility(imageId: string): Promise<boolean> {
-    const detail = await this.http.request('GET', `/api/media/${imageId}`);
+  async getMediaVisibility(mediaId: string): Promise<boolean> {
+    const detail = await this.http.request('GET', `/api/media/${mediaId}`);
 
     return Boolean(detail.isPublic);
   }
 
   async setMediaVisibility(
-    imageIds: string[],
+    mediaIds: string[],
     isPublic: boolean,
   ): Promise<void> {
-    await this.place(isPublic ? 'POST' : 'DELETE', 'explore', imageIds);
+    await this.place(isPublic ? 'POST' : 'DELETE', 'explore', mediaIds);
   }
 
   private async place(
@@ -182,21 +184,21 @@ export class ContentApi {
     }
   }
 
-  async updateImage(
-    imageId: string,
+  async updateMedia(
+    mediaId: string,
     changes: { description?: string; alt?: string },
   ): Promise<void> {
-    await this.http.request('PATCH', `/api/media/${imageId}`, changes);
+    await this.http.request('PATCH', `/api/media/${mediaId}`, changes);
   }
 
-  async deleteImage(imageId: string): Promise<void> {
-    await this.http.request('DELETE', `/api/media/${imageId}`, {
+  async deleteMedia(mediaId: string): Promise<void> {
+    await this.http.request('DELETE', `/api/media/${mediaId}`, {
       preserveOnDisk: false,
     });
   }
 
-  async getImageTagIds(imageId: string): Promise<string[]> {
-    const data = await this.http.request('GET', `/api/media/${imageId}/tags`);
+  async getMediaTagIds(mediaId: string): Promise<string[]> {
+    const data = await this.http.request('GET', `/api/media/${mediaId}/tags`);
     const items = (data?.data ?? data ?? []) as Array<{ id: unknown }>;
 
     return items.map((item) => String(item.id));
@@ -268,7 +270,7 @@ export class ContentApi {
     await expect
       .poll(
         async () => {
-          const { data } = await this.getImage(videoId);
+          const { data } = await this.getMediaResponse(videoId);
           return (data as { media: { poster?: string } }).media.poster;
         },
         { timeout: timing.poster },
@@ -325,69 +327,69 @@ export class ContentApi {
     return (data?.data ?? data ?? []) as TagNode[];
   }
 
-  async tagImage(imageId: string, tagId: string): Promise<void> {
-    await this.http.request('POST', `/api/media/${imageId}/tags/${tagId}`);
+  async tagMedia(mediaId: string, tagId: string): Promise<void> {
+    await this.http.request('POST', `/api/media/${mediaId}/tags/${tagId}`);
   }
 
-  async untagImage(imageId: string, tagId: string): Promise<void> {
-    await this.http.request('DELETE', `/api/media/${imageId}/tags/${tagId}`);
+  async untagMedia(mediaId: string, tagId: string): Promise<void> {
+    await this.http.request('DELETE', `/api/media/${mediaId}/tags/${tagId}`);
   }
 
-  async createComment(imageId: string, content: string): Promise<string> {
-    return this.postComment(imageId, { content });
+  async createComment(mediaId: string, content: string): Promise<string> {
+    return this.postComment(mediaId, { content });
   }
 
   async createReply(
-    imageId: string,
+    mediaId: string,
     parentCommentId: string,
     content: string,
   ): Promise<string> {
-    return this.postComment(imageId, {
+    return this.postComment(mediaId, {
       content,
       referencedCommentId: parentCommentId,
     });
   }
 
   async editComment(
-    imageId: string,
+    mediaId: string,
     commentId: string,
     content: string,
   ): Promise<void> {
     await this.http.request(
       'PATCH',
-      `/api/media/${imageId}/comments/${commentId}`,
+      `/api/media/${mediaId}/comments/${commentId}`,
       { content },
     );
   }
 
-  async deleteComment(imageId: string, commentId: string): Promise<void> {
+  async deleteComment(mediaId: string, commentId: string): Promise<void> {
     await this.http.request(
       'DELETE',
-      `/api/media/${imageId}/comments/${commentId}`,
+      `/api/media/${mediaId}/comments/${commentId}`,
     );
   }
 
-  async bookmarkImage(imageId: string): Promise<void> {
-    await this.http.request('POST', `/api/media/${imageId}/bookmark`);
+  async bookmarkMedia(mediaId: string): Promise<void> {
+    await this.http.request('POST', `/api/media/${mediaId}/bookmark`);
   }
 
   private async postComment(
-    imageId: string,
+    mediaId: string,
     body: { content: string; referencedCommentId?: string },
   ): Promise<string> {
     const data = await this.http.request(
       'POST',
-      `/api/media/${imageId}/comments`,
+      `/api/media/${mediaId}/comments`,
       body,
     );
 
     return data?.id ?? data?.data?.id ?? data;
   }
 
-  async addImageToCollection(
+  async addMediaToCollection(
     collectionId: string,
-    imageId: string,
+    mediaId: string,
   ): Promise<void> {
-    await this.place('POST', collectionId, [imageId]);
+    await this.place('POST', collectionId, [mediaId]);
   }
 }

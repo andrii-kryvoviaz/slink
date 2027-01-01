@@ -9,7 +9,7 @@ test.describe('Unavailable share', { tag: '@anonymous' }, () => {
     api,
   }) => {
     const imageId = await api.content.uploadImage({ isPublic: false });
-    const share = await api.shares.createImageShare(imageId);
+    const share = await api.shares.createMediaShare(imageId);
     await api.shares.publishShare(share.shareId);
 
     const expiresAt = new Date((await api.serverTime()) + SHORT_EXPIRY_MS);
@@ -27,7 +27,7 @@ test.describe('Unavailable share', { tag: '@anonymous' }, () => {
     api,
   }) => {
     const imageId = await api.content.uploadImage({ isPublic: false });
-    const share = await api.shares.createImageShare(imageId);
+    const share = await api.shares.createMediaShare(imageId);
     await api.shares.publishShare(share.shareId);
     await api.shares.unpublishShare(share.shareId);
 

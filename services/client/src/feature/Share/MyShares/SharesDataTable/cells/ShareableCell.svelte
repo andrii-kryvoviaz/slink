@@ -34,7 +34,7 @@
       return routes.collection.detail(share.shareable.id);
     }
 
-    return routes.image.info(share.shareable.id);
+    return routes.media.info(share.shareable.id);
   });
 </script>
 

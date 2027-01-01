@@ -11,7 +11,7 @@ test.describe('Links to a video without a poster', { tag: '@sc-2348' }, () => {
   }) => {
     const owner = await provisionUser(unique('crawled'));
     const id = await owner.content.uploadSample('frameless.mp4');
-    const share = await owner.shares.publishImageShare(id);
+    const share = await owner.shares.publishMediaShare(id);
     const guest = await playwright.request.newContext({
       baseURL,
       storageState: { cookies: [], origins: [] },
@@ -38,8 +38,8 @@ test.describe('Links to a video without a poster', { tag: '@sc-2348' }, () => {
     const collection = await owner.content.createCollection({
       name: `Neighbours ${Date.now()}`,
     });
-    await owner.content.addImageToCollection(collection, video);
-    await owner.content.addImageToCollection(collection, image);
+    await owner.content.addMediaToCollection(collection, video);
+    await owner.content.addMediaToCollection(collection, image);
     const page = await signIn(account);
     const feed = new MediaFeedPage(page);
 

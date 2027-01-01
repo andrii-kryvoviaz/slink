@@ -1,7 +1,7 @@
 <script lang="ts">
   import {
-    ImageAnalytics,
     LatestUsers,
+    Uploads,
     UserAnalytics,
   } from '@slink/feature/Analytics';
   import { Title as PageTitle } from '@slink/feature/Layout';
@@ -21,7 +21,7 @@
 
     <div class="grid h-full grid-cols-1 md:grid-cols-5 content-start gap-4">
       <div class="col-span-1 md:col-span-3 h-96 xl:h-[40rem]">
-        <ImageAnalytics />
+        <Uploads />
       </div>
       <div class="col-span-1 md:col-span-2 h-96 xl:h-[40rem]">
         <UserAnalytics />

@@ -40,9 +40,9 @@ export class SharesPage extends BasePage {
     return this.page.getByRole('row').filter({ hasText: name });
   }
 
-  rowForImage(imageId: string) {
+  rowForMedia(mediaId: string) {
     return this.page.getByRole('row').filter({
-      has: this.page.locator(`a[href="/info/${imageId}"]`),
+      has: this.page.locator(`a[href="/info/${mediaId}"]`),
     });
   }
 

@@ -15,7 +15,7 @@ async function seed(api: ApiClient, label: string, count: number) {
   const images = [];
   for (let index = 0; index < count; index++) {
     const image = await api.content.uploadImage({ isPublic: false });
-    await api.content.addImageToCollection(id, image);
+    await api.content.addMediaToCollection(id, image);
     images.push(image);
   }
   return { id, name, images };
@@ -562,7 +562,7 @@ test.describe('Collection paginated loading', () => {
       }
       const added = [2, 0, 4, 1, 3].map((index) => uploaded[index]);
       for (const image of added) {
-        await api.content.addImageToCollection(id, image);
+        await api.content.addMediaToCollection(id, image);
       }
       const newest = added.toReversed();
       const shows = async (count: number) => {

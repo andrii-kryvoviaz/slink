@@ -7,7 +7,7 @@ test.describe('Player probe', { tag: '@sc-1690' }, () => {
     api,
   }) => {
     const imageId = await api.content.uploadImage({ isPublic: true });
-    const { fileName } = await api.content.getImageDetail(imageId);
+    const { fileName } = await api.content.getMediaDetail(imageId);
     const url = `${API_URL}/api/media/public/${fileName}`;
     const ask = async (range: string) => {
       const response = await fetch(url, { headers: { Range: range } });

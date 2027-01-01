@@ -70,13 +70,13 @@ test.describe(
 
       await paused(async () => {
         const shared = await upload(true);
-        await user.content.bookmarkImage(shared);
+        await user.content.bookmarkMedia(shared);
         const own = await upload(false, user);
         const collection = await user.content.createCollection({
           name: `Posterless ${Date.now()}`,
         });
-        await user.content.addImageToCollection(collection, own);
-        const share = await user.shares.publishImageShare(own);
+        await user.content.addMediaToCollection(collection, own);
+        const share = await user.shares.publishMediaShare(own);
 
         const page = await signIn(userAccount);
         const asked = posters(page, [shared, own]);
@@ -164,7 +164,7 @@ test.describe(
           isPublic: true,
           pending: true,
         });
-        const { data } = await owner.content.getImage(id);
+        const { data } = await owner.content.getMediaResponse(id);
         expect(data).toMatchObject({ media: { poster: 'pending' } });
 
         await page.goto(
@@ -194,7 +194,7 @@ test.describe(
       await expect(waiting(main)).toHaveCount(0);
       expect(loads).toEqual([]);
 
-      const share = await owner.shares.publishImageShare(id);
+      const share = await owner.shares.publishMediaShare(id);
 
       await page.goto(`/info/${id}`);
       await expect(new VideoPlayer(page, id).poster).toBeVisible();

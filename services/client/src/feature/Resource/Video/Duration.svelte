@@ -2,7 +2,7 @@
   import {
     overlayBadgeContainerTheme,
     overlayBadgeValueTheme,
-  } from '@slink/feature/Image/OverlayBadge.theme';
+  } from '@slink/feature/Media/OverlayBadge.theme';
 
   import { formatDuration } from '@slink/utils/time/duration';
   import { cn } from '@slink/utils/ui';

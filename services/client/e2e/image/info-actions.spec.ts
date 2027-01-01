@@ -21,7 +21,7 @@ test.describe('Image info page actions', () => {
   test('copy retries the current format after cancelled loads and a failed replacement', async ({
     api,
     page,
-    imageInfoPage,
+    mediaInfoPage,
   }) => {
     await page
       .context()
@@ -77,9 +77,9 @@ test.describe('Image info page actions', () => {
         new URL(response.url()).pathname === `/api/media/${imageId}/shares` &&
         response.ok(),
     );
-    await imageInfoPage.goto(imageId);
+    await mediaInfoPage.goto(imageId);
     await (await initial).finished();
-    await expect(imageInfoPage.copyShareLinkButton).toBeEnabled();
+    await expect(mediaInfoPage.copyShareLinkButton).toBeEnabled();
     const formats = page.getByLabel('Image format selection');
     try {
       await formats.getByText('JPG', { exact: true }).click();
@@ -95,8 +95,8 @@ test.describe('Image info page actions', () => {
       await formats.getByText('JPG', { exact: true }).click();
       await failed;
       release.resolve();
-      await expect(imageInfoPage.copyShareLinkButton).toBeEnabled();
-      await imageInfoPage.copyShareLinkButton.click();
+      await expect(mediaInfoPage.copyShareLinkButton).toBeEnabled();
+      await mediaInfoPage.copyShareLinkButton.click();
       await expect
         .poll(() => jpgs, {
           message:
@@ -106,8 +106,8 @@ test.describe('Image info page actions', () => {
       await expect.poll(() => publications.length).toBe(1);
       const id = publications[0].split('/')[3];
       expect(created.get(id)).toBe('jpg');
-      await expect(imageInfoPage.copiedShareLinkButton).toBeVisible();
-      const expected = await imageInfoPage.shareLinkInput.inputValue();
+      await expect(mediaInfoPage.copiedShareLinkButton).toBeVisible();
+      const expected = await mediaInfoPage.shareLinkInput.inputValue();
       await expect
         .poll(() => page.evaluate(() => navigator.clipboard.readText()))
         .toBe(expected);
@@ -146,7 +146,7 @@ test.describe('Image info page actions', () => {
     update.release();
     expect((await completed).ok()).toBe(true);
     await expect
-      .poll(() => api.content.getImageVisibility(imageId))
+      .poll(() => api.content.getMediaVisibility(imageId))
       .toBe(false);
     await card.getByRole('status').hover();
     await expect(
@@ -159,14 +159,14 @@ test.describe('Image info page actions', () => {
     api,
     actor,
     page,
-    imageInfoPage,
+    mediaInfoPage,
   }) => {
     const first = await api.content.uploadImage({ isPublic: true });
     const next = await api.content.uploadImage({ isPublic: true });
     const previous = await actor('saved');
     const current = [await actor('later'), await actor('extra')];
-    await previous.content.bookmarkImage(first);
-    for (const person of current) await person.content.bookmarkImage(next);
+    await previous.content.bookmarkMedia(first);
+    for (const person of current) await person.content.bookmarkMedia(next);
     const name = (await previous.users.getMe()).data.displayName;
     const names = await Promise.all(
       current.map(
@@ -174,7 +174,7 @@ test.describe('Image info page actions', () => {
       ),
     );
 
-    await imageInfoPage.goto(first);
+    await mediaInfoPage.goto(first);
     await page.locator('#svelte-announcer').waitFor({ state: 'attached' });
     const old = page.getByRole('button', { name: /^Bookmarked By 1 person/i });
     await old.click();
@@ -214,14 +214,14 @@ test.describe('Image info page actions', () => {
   test('published links and retries follow the current image during navigation', async ({
     api,
     page,
-    imageInfoPage,
+    mediaInfoPage,
   }) => {
     const first = await api.content.uploadImage({ isPublic: false });
     const next = await api.content.uploadImage({ isPublic: false });
-    await api.shares.publishImageShare(first);
-    await api.shares.publishImageShare(next);
+    await api.shares.publishMediaShare(first);
+    await api.shares.publishMediaShare(next);
     const links = page.getByRole('heading', { name: 'Published Links' });
-    await imageInfoPage.goto(first);
+    await mediaInfoPage.goto(first);
     await expect(links).toBeVisible();
 
     let refused = false;
@@ -264,33 +264,33 @@ test.describe('Image info page actions', () => {
   test('makes an image private that was made private elsewhere', async ({
     api,
     page,
-    imageInfoPage,
+    mediaInfoPage,
   }) => {
     const imageId = await api.content.uploadImage({ isPublic: true });
-    await imageInfoPage.goto(imageId);
-    const button = imageInfoPage.visibilityButton;
+    await mediaInfoPage.goto(imageId);
+    const button = mediaInfoPage.visibilityButton;
     await expect(button).toHaveAttribute('aria-label', 'Make private');
     await api.content.setMediaVisibility([imageId], false);
 
-    await imageInfoPage.toggleVisibility(imageId);
+    await mediaInfoPage.toggleVisibility(imageId);
 
     await expect(button).toHaveAttribute('aria-label', 'Make public');
     await expect(button).toHaveAttribute('aria-pressed', 'false');
     await expect(page.getByText(/^Failed to update visibility/)).toHaveCount(0);
-    expect(await api.content.getImageVisibility(imageId)).toBe(false);
+    expect(await api.content.getMediaVisibility(imageId)).toBe(false);
   });
 
   test('keeps the visibility of an image that was deleted elsewhere', async ({
     api,
     page,
-    imageInfoPage,
+    mediaInfoPage,
   }) => {
     const imageId = await api.content.uploadImage({ isPublic: true });
-    await imageInfoPage.goto(imageId);
-    const button = imageInfoPage.visibilityButton;
+    await mediaInfoPage.goto(imageId);
+    const button = mediaInfoPage.visibilityButton;
     await expect(button).toHaveAttribute('aria-label', 'Make private');
     await live(page, button);
-    await api.content.deleteImage(imageId);
+    await api.content.deleteMedia(imageId);
 
     await button.click();
 
@@ -305,13 +305,13 @@ test.describe('Image info page actions', () => {
   test('toggles visibility from private to public', async ({
     api,
     page,
-    imageInfoPage,
+    mediaInfoPage,
   }) => {
     const imageId = await api.content.uploadImage({ isPublic: false });
 
-    await imageInfoPage.goto(imageId);
+    await mediaInfoPage.goto(imageId);
 
-    const button = imageInfoPage.visibilityButton;
+    const button = mediaInfoPage.visibilityButton;
     await expect(button).toBeVisible();
     await expect(button).toHaveAttribute('aria-label', 'Make public');
     await expect(button).toHaveAttribute('aria-pressed', 'false');
@@ -320,7 +320,7 @@ test.describe('Image info page actions', () => {
       changes(response.request(), 'POST'),
     );
 
-    await imageInfoPage.toggleVisibility(imageId);
+    await mediaInfoPage.toggleVisibility(imageId);
 
     const response = await published;
     expect(response.ok()).toBe(true);
@@ -336,21 +336,21 @@ test.describe('Image info page actions', () => {
   test('refreshes fresh server fields without remounting the same image', async ({
     api,
     page,
-    imageInfoPage,
+    mediaInfoPage,
   }) => {
     const imageId = await api.content.uploadImage();
-    await api.content.updateImage(imageId, {
+    await api.content.updateMedia(imageId, {
       description: 'Original info description',
     });
-    await imageInfoPage.goto(imageId);
+    await mediaInfoPage.goto(imageId);
     await expect(
       page.getByText('Original info description', { exact: true }),
     ).toBeVisible();
-    await api.content.updateImage(imageId, {
+    await api.content.updateMedia(imageId, {
       description: 'Fresh info description',
     });
     await refresh(page);
-    await imageInfoPage.toggleVisibility(imageId);
+    await mediaInfoPage.toggleVisibility(imageId);
     await expect(
       page.getByText('Fresh info description', { exact: true }),
     ).toBeVisible();
@@ -363,7 +363,7 @@ test.describe('Image info page actions', () => {
     test(`direct info ${kind} picker preserves preassigned siblings`, async ({
       api,
       page,
-      imageInfoPage,
+      mediaInfoPage,
     }) => {
       const image = await api.content.uploadImage();
       const prefix = `Members ${kind} ${Date.now()}`;
@@ -379,12 +379,12 @@ test.describe('Image info page actions', () => {
         name: names.collection,
       });
       const added = await api.content.createCollection({ name: names.added });
-      await api.content.tagImage(image, tag);
-      await api.content.addImageToCollection(collection, image);
+      await api.content.tagMedia(image, tag);
+      await api.content.addMediaToCollection(collection, image);
 
-      await imageInfoPage.goto(image);
-      await expect(imageInfoPage.tagLink(names.tag)).toBeVisible();
-      await expect(imageInfoPage.collectionLink(collection)).toBeVisible();
+      await mediaInfoPage.goto(image);
+      await expect(mediaInfoPage.tagLink(names.tag)).toBeVisible();
+      await expect(mediaInfoPage.collectionLink(collection)).toBeVisible();
       const origin = await page.evaluate(() => performance.timeOrigin);
       const path =
         kind === 'tags'
@@ -397,34 +397,34 @@ test.describe('Image info page actions', () => {
             response.request().method() === method,
         );
         if (kind === 'tags') {
-          await imageInfoPage.searchTags(names.extra);
-          await imageInfoPage.tagPickerItem(names.extra).click();
+          await mediaInfoPage.searchTags(names.extra);
+          await mediaInfoPage.tagPickerItem(names.extra).click();
         } else {
-          await imageInfoPage.searchCollections(names.added);
-          await imageInfoPage.collectionPickerItem(names.added).click();
+          await mediaInfoPage.searchCollections(names.added);
+          await mediaInfoPage.collectionPickerItem(names.added).click();
         }
         expect((await response).ok()).toBe(true);
         await page.keyboard.press('Escape');
         if (kind === 'tags') {
-          await expect(imageInfoPage.tagPicker).toHaveCount(0);
+          await expect(mediaInfoPage.tagPicker).toHaveCount(0);
         } else {
-          await expect(imageInfoPage.collectionPicker).toHaveCount(0);
+          await expect(mediaInfoPage.collectionPicker).toHaveCount(0);
         }
       };
 
       await choose('POST');
-      await expect(imageInfoPage.tagLink(names.tag)).toBeVisible();
-      await expect(imageInfoPage.collectionLink(collection)).toBeVisible();
+      await expect(mediaInfoPage.tagLink(names.tag)).toBeVisible();
+      await expect(mediaInfoPage.collectionLink(collection)).toBeVisible();
       if (kind === 'tags')
-        await expect(imageInfoPage.tagLink(names.extra)).toBeVisible();
-      else await expect(imageInfoPage.collectionLink(added)).toBeVisible();
+        await expect(mediaInfoPage.tagLink(names.extra)).toBeVisible();
+      else await expect(mediaInfoPage.collectionLink(added)).toBeVisible();
 
       await choose('DELETE');
-      await expect(imageInfoPage.tagLink(names.tag)).toBeVisible();
-      await expect(imageInfoPage.collectionLink(collection)).toBeVisible();
+      await expect(mediaInfoPage.tagLink(names.tag)).toBeVisible();
+      await expect(mediaInfoPage.collectionLink(collection)).toBeVisible();
       if (kind === 'tags')
-        await expect(imageInfoPage.tagLink(names.extra)).toHaveCount(0);
-      else await expect(imageInfoPage.collectionLink(added)).toHaveCount(0);
+        await expect(mediaInfoPage.tagLink(names.extra)).toHaveCount(0);
+      else await expect(mediaInfoPage.collectionLink(added)).toHaveCount(0);
       expect(await page.evaluate(() => performance.timeOrigin)).toBe(origin);
     });
   }
@@ -432,30 +432,30 @@ test.describe('Image info page actions', () => {
   test('picker membership after external untag matches the refetched image', async ({
     api,
     page,
-    imageInfoPage,
+    mediaInfoPage,
   }) => {
     const imageId = await api.content.uploadImage();
     const name = `Refresh tag ${Date.now()}`;
     const tagId = await api.content.createTag(name);
-    await imageInfoPage.goto(imageId);
-    await imageInfoPage.searchTags(name);
-    await imageInfoPage.tagPickerItem(name).click();
+    await mediaInfoPage.goto(imageId);
+    await mediaInfoPage.searchTags(name);
+    await mediaInfoPage.tagPickerItem(name).click();
     await expect
-      .poll(() => api.content.getImageTagIds(imageId))
+      .poll(() => api.content.getMediaTagIds(imageId))
       .toContain(tagId);
     await page.keyboard.press('Escape');
-    await expect(imageInfoPage.tagLink(name)).toBeVisible();
+    await expect(mediaInfoPage.tagLink(name)).toBeVisible();
 
-    await api.content.untagImage(imageId, tagId);
+    await api.content.untagMedia(imageId, tagId);
     await refresh(page);
-    await imageInfoPage.toggleVisibility(imageId);
+    await mediaInfoPage.toggleVisibility(imageId);
 
-    await expect(imageInfoPage.tagLink(name)).toHaveCount(0);
+    await expect(mediaInfoPage.tagLink(name)).toHaveCount(0);
     await expect
-      .poll(() => api.content.getImageTagIds(imageId))
+      .poll(() => api.content.getMediaTagIds(imageId))
       .not.toContain(tagId);
-    await imageInfoPage.searchTags(name);
-    await expect(imageInfoPage.tagPickerItem(name)).toHaveAttribute(
+    await mediaInfoPage.searchTags(name);
+    await expect(mediaInfoPage.tagPickerItem(name)).toHaveAttribute(
       'aria-pressed',
       'false',
     );
@@ -467,13 +467,13 @@ test.describe('Image info page actions', () => {
       {
         tag: setting === 'license' ? '@serial' : [],
       },
-      async ({ hold, api, page, imageInfoPage, settingsApi }) => {
+      async ({ hold, api, page, mediaInfoPage, settingsApi }) => {
         if (setting === 'license')
           await settingsApi.set('media', { enableLicensing: true });
         const imageId = await api.content.uploadImage({
           isPublic: setting === 'license',
         });
-        await imageInfoPage.goto(imageId);
+        await mediaInfoPage.goto(imageId);
         const origin = await page.evaluate(() => performance.timeOrigin);
         const [method, path] =
           setting === 'visibility'
@@ -481,10 +481,10 @@ test.describe('Image info page actions', () => {
             : ['PATCH', `/api/media/${imageId}`];
         const update = await hold(`**${path}`, method, { every: true });
         if (setting === 'visibility') {
-          await live(page, imageInfoPage.visibilityButton);
-          await imageInfoPage.visibilityButton.click();
+          await live(page, mediaInfoPage.visibilityButton);
+          await mediaInfoPage.visibilityButton.click();
         } else {
-          await imageInfoPage.selectLicense('CC BY-SA');
+          await mediaInfoPage.selectLicense('CC BY-SA');
         }
         await update.started;
         await page.getByRole('link', { name: 'History', exact: true }).click();
@@ -517,12 +517,12 @@ test.describe('Image info page actions', () => {
   test('saves a description and persists it across reload', async ({
     api,
     page,
-    imageInfoPage,
+    mediaInfoPage,
   }) => {
     const imageId = await api.content.uploadImage({ isPublic: true });
     const description = `Info description ${Date.now()}`;
 
-    await imageInfoPage.goto(imageId);
+    await mediaInfoPage.goto(imageId);
 
     const patchResponse = page.waitForResponse(
       (response) =>
@@ -530,13 +530,13 @@ test.describe('Image info page actions', () => {
         response.request().method() === 'PATCH',
     );
 
-    await imageInfoPage.saveDescription(description);
+    await mediaInfoPage.saveDescription(description);
     expect((await patchResponse).ok()).toBe(true);
 
     await page.reload();
 
     await expect(page.getByText(description)).toBeVisible();
-    await expect(imageInfoPage.visibilityButton).toHaveAttribute(
+    await expect(mediaInfoPage.visibilityButton).toHaveAttribute(
       'aria-pressed',
       'true',
     );
@@ -545,11 +545,11 @@ test.describe('Image info page actions', () => {
   test('rejects an over-long description with a toast', async ({
     api,
     page,
-    imageInfoPage,
+    mediaInfoPage,
   }) => {
     const imageId = await api.content.uploadImage({ isPublic: false });
 
-    await imageInfoPage.goto(imageId);
+    await mediaInfoPage.goto(imageId);
 
     const patchResponse = page.waitForResponse(
       (response) =>
@@ -557,28 +557,28 @@ test.describe('Image info page actions', () => {
         response.request().method() === 'PATCH',
     );
 
-    await imageInfoPage.saveDescription('d'.repeat(256));
+    await mediaInfoPage.saveDescription('d'.repeat(256));
     expect((await patchResponse).ok()).toBe(false);
 
-    await expect(imageInfoPage.toastMessages()).toHaveText([
+    await expect(mediaInfoPage.toastMessages()).toHaveText([
       'This value is too long. It should have 255 characters or less.',
     ]);
 
     await page.reload();
 
-    await expect(imageInfoPage.descriptionEditTrigger).toBeVisible();
+    await expect(mediaInfoPage.descriptionEditTrigger).toBeVisible();
   });
 
   test('adds the image to a collection', async ({
     api,
     page,
-    imageInfoPage,
+    mediaInfoPage,
   }) => {
     const collectionName = `Info Collection ${Date.now()}`;
     await api.content.createCollection({ name: collectionName });
     const imageId = await api.content.uploadImage({ isPublic: false });
 
-    await imageInfoPage.goto(imageId);
+    await mediaInfoPage.goto(imageId);
 
     const addResponse = page.waitForResponse(
       (response) =>
@@ -586,7 +586,7 @@ test.describe('Image info page actions', () => {
         response.request().method() === 'POST',
     );
 
-    await imageInfoPage.addToCollection(collectionName);
+    await mediaInfoPage.addToCollection(collectionName);
     expect((await addResponse).request().postDataJSON()).toEqual({
       resourceIds: [imageId],
     });
@@ -600,14 +600,14 @@ test.describe('Image info page actions', () => {
   test('deletes the image and redirects away from the info page', async ({
     api,
     page,
-    imageInfoPage,
+    mediaInfoPage,
   }) => {
     const imageId = await api.content.uploadImage({ isPublic: false });
 
-    await imageInfoPage.goto(imageId);
+    await mediaInfoPage.goto(imageId);
     await expect(page).toHaveURL(new RegExp(`/info/${imageId}`));
 
-    await imageInfoPage.deleteImage();
+    await mediaInfoPage.delete();
 
     await expect(page).not.toHaveURL(/\/info\//);
     await expect(page).toHaveURL(/\/history/);
@@ -618,17 +618,17 @@ test.describe('Image info page license', { tag: '@serial' }, () => {
   test('saves a license alone and keeps the description and visibility', async ({
     api,
     page,
-    imageInfoPage,
+    mediaInfoPage,
     settingsApi,
   }) => {
     await settingsApi.set('media', { enableLicensing: true });
 
     const imageId = await api.content.uploadImage({ isPublic: true });
     const description = `Licensed description ${Date.now()}`;
-    await api.content.updateImage(imageId, { description });
+    await api.content.updateMedia(imageId, { description });
 
-    await imageInfoPage.goto(imageId);
-    await expect(imageInfoPage.licenseTrigger).toBeVisible();
+    await mediaInfoPage.goto(imageId);
+    await expect(mediaInfoPage.licenseTrigger).toBeVisible();
 
     const patchResponse = page.waitForResponse(
       (response) =>
@@ -636,15 +636,15 @@ test.describe('Image info page license', { tag: '@serial' }, () => {
         response.request().method() === 'PATCH',
     );
 
-    await imageInfoPage.selectLicense('CC BY-SA');
+    await mediaInfoPage.selectLicense('CC BY-SA');
     const response = await patchResponse;
     expect(response.ok()).toBe(true);
 
     await page.reload();
 
-    await expect(imageInfoPage.licenseTrigger).toHaveText('CC BY-SA');
+    await expect(mediaInfoPage.licenseTrigger).toHaveText('CC BY-SA');
     await expect(page.getByText(description)).toBeVisible();
-    await expect(imageInfoPage.visibilityButton).toHaveAttribute(
+    await expect(mediaInfoPage.visibilityButton).toHaveAttribute(
       'aria-pressed',
       'true',
     );
@@ -654,7 +654,7 @@ test.describe('Image info page license', { tag: '@serial' }, () => {
     hold,
     api,
     page,
-    imageInfoPage,
+    mediaInfoPage,
     settingsApi,
   }) => {
     await settingsApi.set('media', { enableLicensing: true });
@@ -663,8 +663,8 @@ test.describe('Image info page license', { tag: '@serial' }, () => {
     const description = `Held description ${Date.now()}`;
     const path = `/api/media/${imageId}`;
 
-    await imageInfoPage.goto(imageId);
-    await expect(imageInfoPage.licenseTrigger).toBeVisible();
+    await mediaInfoPage.goto(imageId);
+    await expect(mediaInfoPage.licenseTrigger).toBeVisible();
 
     const update = await hold(`**${path}`, 'PATCH');
 
@@ -673,11 +673,11 @@ test.describe('Image info page license', { tag: '@serial' }, () => {
         new URL(response.url()).pathname === path &&
         response.request().method() === 'PATCH',
     );
-    await imageInfoPage.saveDescription(description);
+    await mediaInfoPage.saveDescription(description);
     await update.started;
 
-    await expect(imageInfoPage.visibilityButton).toBeEnabled();
-    await expect(imageInfoPage.deleteTrigger).toBeEnabled();
+    await expect(mediaInfoPage.visibilityButton).toBeEnabled();
+    await expect(mediaInfoPage.deleteTrigger).toBeEnabled();
     await expect(page.getByText('Saving...')).toBeHidden();
 
     update.release();

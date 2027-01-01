@@ -31,7 +31,7 @@ test(
     const requests = captureListingRequests(page, '/api/media');
     const sizes = () =>
       requests.map((url) => new URL(url).searchParams.get('limit'));
-    const [deleted] = await history.visibleImageIds();
+    const [deleted] = await history.visibleIds();
     await history.deleteSingle(deleted);
     await expect(history.infoLink(deleted)).toHaveCount(0);
     await expect.poll(sizes).toEqual(['1']);

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { CommentsSkeleton } from '@slink/feature/Image';
+  import { CommentsSkeleton } from '@slink/feature/Media';
   import { Button, Plain } from '@slink/ui/components/button';
   import { ScrollArea } from '@slink/ui/components/scroll-area/index.js';
   import { Skeleton } from '@slink/ui/components/skeleton';

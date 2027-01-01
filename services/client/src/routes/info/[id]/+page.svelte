@@ -1,25 +1,17 @@
 <script lang="ts">
-  import { ImageCollectionList } from '@slink/feature/Collection';
+  import { CollectionChips } from '@slink/feature/Collection';
+  import { ImageSizePicker, getCssFilter } from '@slink/feature/Image';
+  import { Title } from '@slink/feature/Layout';
   import {
+    Actions,
     BookmarkersPanel,
-    DownloadZoneAction,
-    ImageActions,
-    ImageAltText,
-    ImageCollectionAction,
-    ImageDeleteAction,
-    ImageDescription,
-    ImageSizePicker,
-    ImageTagAction,
-    ImageVisibilityAction,
-    ShareCapsule,
+    Details,
     ViewCountBadge,
     VisibilityBadge,
-  } from '@slink/feature/Image';
-  import { getCssFilter } from '@slink/feature/Image';
-  import { LicenseCard } from '@slink/feature/Image';
-  import { Title } from '@slink/feature/Layout';
+  } from '@slink/feature/Media';
   import { view } from '@slink/feature/Resource';
-  import { ImageTagList } from '@slink/feature/Tag';
+  import { TagChips } from '@slink/feature/Tag';
+  import * as Control from '@slink/ui/components/control';
 
   import { goto } from '$app/navigation';
   import { fly } from 'svelte/transition';
@@ -30,16 +22,16 @@
   import { cn } from '@slink/utils/ui';
 
   import type { PageProps } from './$types';
-  import { ImageInfoPageState } from './ImageInfoPageState.svelte';
+  import { InfoState } from './InfoState.svelte';
   import Links from './Links.svelte';
 
   let { data }: PageProps = $props();
 
-  const state = use(ImageInfoPageState, {
+  const state = use(InfoState, {
     getData: () => data,
   });
 
-  const { Hero } = $derived(view(state.image));
+  const { Hero } = $derived(view(state.item));
 
   watch(
     () => state.removed,
@@ -63,7 +55,7 @@
         state.maxWidthClass,
       )}
     >
-      <Hero item={state.image}>
+      <Hero item={state.item}>
         {#snippet frame(content)}
           <div
             class="relative transition-[filter] duration-300"
@@ -74,49 +66,45 @@
               class="absolute top-4 left-4 flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity duration-200"
             >
               <VisibilityBadge
-                isPublic={state.image.isPublic}
+                isPublic={state.item.isPublic}
                 variant="overlay"
               />
-              <ViewCountBadge count={state.image.views} variant="overlay" />
+              <ViewCountBadge count={state.item.views} variant="overlay" />
             </div>
           </div>
         {/snippet}
       </Hero>
       <div class="mt-4">
-        <ImageActions image={state.image} layout="hero">
-          <div
-            class="flex items-center gap-3"
-            role="toolbar"
-            aria-label="Media actions"
-          >
-            <ShareCapsule>
-              <DownloadZoneAction />
-            </ShareCapsule>
+        <Actions.Root item={state.item}>
+          <Control.Hero label="Media actions">
+            <Control.Group>
+              <Actions.Download />
+            </Control.Group>
             <div class="flex items-center gap-1">
-              <ImageCollectionAction />
-              <ImageTagAction />
-              <ImageVisibilityAction />
+              <Actions.Collection />
+              <Actions.Tag />
+              <Actions.Visibility />
               <div class="w-px h-[18px] bg-border mx-0.5"></div>
-              <ImageDeleteAction />
+              <Actions.Delete />
             </div>
-          </div>
-        </ImageActions>
+          </Control.Hero>
+        </Actions.Root>
       </div>
-      {#if state.image.tags?.length || state.image.collections?.length}
+      {#if state.item.tags?.length || state.item.collections?.length}
         <div class="mt-4 flex flex-col gap-2">
-          {#if state.image.tags?.length}
-            <ImageTagList
+          {#if state.item.tags?.length}
+            <TagChips
               variant="neon"
-              showImageCount={false}
+              showCount={false}
               removable={false}
-              tags={state.image.tags}
+              tags={state.item.tags}
               maxVisible={4}
               disableHover={true}
             />
           {/if}
-          {#if state.image.collections?.length}
-            <ImageCollectionList
-              collections={state.image.collections}
+          {#if state.item.collections?.length}
+            <CollectionChips
+              collections={state.item.collections}
               maxVisible={4}
             />
           {/if}
@@ -125,34 +113,22 @@
     </div>
 
     <div class="grow lg:basis-md lg:shrink-0 max-w-md min-w-0 space-y-8">
-      {#if state.image.bookmarkCount > 0}
-        {#key state.image.id}
+      {#if state.item.bookmarkCount > 0}
+        {#key state.item.id}
           <BookmarkersPanel
-            imageId={state.image.id}
-            count={state.image.bookmarkCount}
+            id={state.item.id}
+            count={state.item.bookmarkCount}
           />
         {/key}
       {/if}
 
-      <ImageDescription
-        description={state.image.description ?? ''}
-        isLoading={state.descriptionIsLoading}
-        on={{ change: state.handleSaveDescription }}
-      />
+      <Details.Description item={state.item} />
 
-      <ImageAltText
-        alt={state.image.media.alt}
-        isLoading={state.altIsLoading}
-        on={{ change: state.handleSaveAlt }}
-      />
+      <Details.AltText item={state.item} />
 
-      <LicenseCard
-        imageId={state.image.id}
-        license={state.image.media.license?.id}
-        licenses={data.licenses ?? []}
-      />
+      <Details.License item={state.item} licenses={data.licenses ?? []} />
 
-      {#if state.image.supportsResize}
+      {#if state.item.supportsResize}
         <div>
           <div class="flex items-center gap-2 mb-4">
             <h2 class="text-lg font-semibold text-foreground">Resize</h2>
@@ -161,14 +137,14 @@
             Adjust dimensions for the shared link
           </p>
           <ImageSizePicker
-            width={state.image.media.width}
-            height={state.image.media.height}
-            on={{ change: state.handleImageSizeChange }}
+            width={state.item.media.width}
+            height={state.item.media.height}
+            on={{ change: state.resize }}
           />
         </div>
       {/if}
 
-      {#key state.image.id}
+      {#key state.item.id}
         <Links {state} />
       {/key}
     </div>

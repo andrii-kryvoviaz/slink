@@ -11,17 +11,17 @@ export const load: PageServerLoad = async ({ params, locals, parent }) => {
     parentData.globalSettings?.media?.enableLicensing ?? false;
 
   try {
-    const imageTags = await locals.api.tag.getImageTags(params.id);
+    const tags = await locals.api.tag.getMediaTags(params.id);
 
-    const [image, licenses] = await Promise.all([
-      locals.api.image.getDetails(params.id),
+    const [item, licenses] = await Promise.all([
+      locals.api.media.getDetails(params.id),
       licensingEnabled
-        ? locals.api.image.getLicenses()
+        ? locals.api.media.getLicenses()
         : Promise.resolve({ licenses: [] }),
     ]);
 
     return {
-      image: { ...image, tags: imageTags.data },
+      item: { ...item, tags: tags.data },
       licenses: licenses.licenses,
     };
   } catch (e: unknown) {

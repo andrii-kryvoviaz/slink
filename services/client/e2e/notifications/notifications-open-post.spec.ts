@@ -24,7 +24,7 @@ async function seedBookmarkedImage(
   const ownerApi = await provisionUser(owner);
 
   const imageId = await ownerApi.content.uploadImage({ isPublic: true });
-  await readerApi.content.bookmarkImage(imageId);
+  await readerApi.content.bookmarkMedia(imageId);
 
   return { owner, ownerApi, imageId };
 }
@@ -212,7 +212,7 @@ test.describe('Notifications open post', () => {
     const collectionId = await owner.content.createCollection({
       name: `Shared ${Date.now()}`,
     });
-    await owner.content.addImageToCollection(collectionId, imageId);
+    await owner.content.addMediaToCollection(collectionId, imageId);
     await owner.shares.publishCollectionShare(collectionId);
     const commentId = await readerApi.content.createComment(imageId, 'Nice');
     await owner.content.createReply(imageId, commentId, 'Thank you');

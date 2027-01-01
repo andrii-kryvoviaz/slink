@@ -24,7 +24,7 @@ export const load: PageServerLoad = async ({ locals, parent }) => {
 
   if (licensingEnabled) {
     try {
-      const licensesResponse = await locals.api.image.getLicenses();
+      const licensesResponse = await locals.api.media.getLicenses();
       licenses = licensesResponse.licenses ?? [];
     } catch (e) {
       console.error('Failed to load licenses:', e);

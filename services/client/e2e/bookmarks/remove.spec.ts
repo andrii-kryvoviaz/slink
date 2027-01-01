@@ -9,7 +9,7 @@ test.describe('Bookmark removal', () => {
   }) => {
     const owner = await actor('owner');
     const imageId = await owner.content.uploadImage({ isPublic: true });
-    await api.content.bookmarkImage(imageId);
+    await api.content.bookmarkMedia(imageId);
 
     await bookmarksPage.goto();
     await bookmarksPage.clickUntil(

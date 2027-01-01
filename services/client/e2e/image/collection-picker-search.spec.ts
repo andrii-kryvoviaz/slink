@@ -9,7 +9,7 @@ import {
 import { provisionUser } from '../helpers/provisioning';
 import { CollectionsPage } from '../pages/CollectionsPage';
 import { HistoryPage } from '../pages/HistoryPage';
-import { ImageInfoPage } from '../pages/ImageInfoPage';
+import { MediaInfoPage } from '../pages/MediaInfoPage';
 
 const TARGET_COLLECTION = 'Harbor Archive';
 
@@ -33,40 +33,40 @@ test.describe(
 
     const openAssignedScene = async (signIn: SignIn, includeTarget = false) => {
       const imageId = await api.content.uploadImage();
-      await api.content.addImageToCollection(olderId, imageId);
+      await api.content.addMediaToCollection(olderId, imageId);
 
       if (includeTarget) {
-        await api.content.addImageToCollection(targetId, imageId);
+        await api.content.addMediaToCollection(targetId, imageId);
       }
 
-      const imageInfoPage = new ImageInfoPage(await signIn(account));
-      await imageInfoPage.goto(imageId);
+      const mediaInfoPage = new MediaInfoPage(await signIn(account));
+      await mediaInfoPage.goto(imageId);
 
-      return { imageId, imageInfoPage };
+      return { imageId, mediaInfoPage };
     };
 
     test('returns to the image picker with the new collection ready to select', async ({
       signIn,
     }) => {
-      const { imageInfoPage } = await openAssignedScene(signIn);
-      await imageInfoPage.openCollectionPicker();
+      const { mediaInfoPage } = await openAssignedScene(signIn);
+      await mediaInfoPage.openCollectionPicker();
       const name = `Image ${Date.now()}`;
-      const id = await new CollectionsPage(imageInfoPage.page).createIn(
-        imageInfoPage.collectionPicker,
+      const id = await new CollectionsPage(mediaInfoPage.page).createIn(
+        mediaInfoPage.collectionPicker,
         name,
       );
-      const row = imageInfoPage.collectionPickerItem(name);
+      const row = mediaInfoPage.collectionPickerItem(name);
       await expect(row).toHaveAttribute('aria-pressed', 'false');
       await row.click();
-      await expect(imageInfoPage.collectionLink(id)).toBeVisible();
-      await expect(imageInfoPage.collectionLink(olderId)).toBeVisible();
+      await expect(mediaInfoPage.collectionLink(id)).toBeVisible();
+      await expect(mediaInfoPage.collectionLink(olderId)).toBeVisible();
     });
 
     test('reconciles omitted history collection memberships after assigning', async ({
       signIn,
     }) => {
       const imageId = await api.content.uploadImage();
-      await api.content.addImageToCollection(olderId, imageId);
+      await api.content.addMediaToCollection(olderId, imageId);
       const page = await signIn(account);
       const history = new HistoryPage(page);
       await history.useTableView();
@@ -116,21 +116,21 @@ test.describe(
       'keeps a never-fetched collection listed when adding a searched collection and after reload',
       { tag: '@sc-1002' },
       async ({ signIn }) => {
-        const { imageId, imageInfoPage } = await openAssignedScene(signIn);
-        await expect(imageInfoPage.collectionLink(olderId)).toBeVisible();
-        await expect(imageInfoPage.collectionLinks).toHaveCount(1);
+        const { imageId, mediaInfoPage } = await openAssignedScene(signIn);
+        await expect(mediaInfoPage.collectionLink(olderId)).toBeVisible();
+        await expect(mediaInfoPage.collectionLinks).toHaveCount(1);
 
-        await imageInfoPage.openCollectionPicker();
+        await mediaInfoPage.openCollectionPicker();
         await expect(
-          imageInfoPage.collectionPicker
+          mediaInfoPage.collectionPicker
             .getByRole('button', { name: FILLER_PATTERN })
             .first(),
         ).toBeVisible();
         await expect(
-          imageInfoPage.collectionPickerItem(OLDER_COLLECTION),
+          mediaInfoPage.collectionPickerItem(OLDER_COLLECTION),
         ).toHaveCount(0);
-        await imageInfoPage.searchCollections(TARGET_COLLECTION);
-        const row = imageInfoPage.collectionPickerItem(TARGET_COLLECTION);
+        await mediaInfoPage.searchCollections(TARGET_COLLECTION);
+        const row = mediaInfoPage.collectionPickerItem(TARGET_COLLECTION);
         await expect(row).toHaveAttribute('aria-pressed', 'false');
         await row.click();
 
@@ -143,14 +143,14 @@ test.describe(
             { timeout: 15000 },
           )
           .toContain(imageId);
-        await expect(imageInfoPage.collectionLink(targetId)).toBeVisible();
-        await expect(imageInfoPage.collectionLink(olderId)).toBeVisible();
-        await expect(imageInfoPage.collectionLinks).toHaveCount(2);
+        await expect(mediaInfoPage.collectionLink(targetId)).toBeVisible();
+        await expect(mediaInfoPage.collectionLink(olderId)).toBeVisible();
+        await expect(mediaInfoPage.collectionLinks).toHaveCount(2);
 
-        await imageInfoPage.page.reload();
-        await expect(imageInfoPage.collectionLink(targetId)).toBeVisible();
-        await expect(imageInfoPage.collectionLink(olderId)).toBeVisible();
-        await expect(imageInfoPage.collectionLinks).toHaveCount(2);
+        await mediaInfoPage.page.reload();
+        await expect(mediaInfoPage.collectionLink(targetId)).toBeVisible();
+        await expect(mediaInfoPage.collectionLink(olderId)).toBeVisible();
+        await expect(mediaInfoPage.collectionLinks).toHaveCount(2);
       },
     );
 
@@ -158,25 +158,25 @@ test.describe(
       'removes only the searched collection while keeping a never-fetched collection and after reload',
       { tag: '@sc-1002' },
       async ({ signIn }) => {
-        const { imageId, imageInfoPage } = await openAssignedScene(
+        const { imageId, mediaInfoPage } = await openAssignedScene(
           signIn,
           true,
         );
-        await expect(imageInfoPage.collectionLink(olderId)).toBeVisible();
-        await expect(imageInfoPage.collectionLink(targetId)).toBeVisible();
-        await expect(imageInfoPage.collectionLinks).toHaveCount(2);
+        await expect(mediaInfoPage.collectionLink(olderId)).toBeVisible();
+        await expect(mediaInfoPage.collectionLink(targetId)).toBeVisible();
+        await expect(mediaInfoPage.collectionLinks).toHaveCount(2);
 
-        await imageInfoPage.openCollectionPicker();
+        await mediaInfoPage.openCollectionPicker();
         await expect(
-          imageInfoPage.collectionPicker
+          mediaInfoPage.collectionPicker
             .getByRole('button', { name: FILLER_PATTERN })
             .first(),
         ).toBeVisible();
         await expect(
-          imageInfoPage.collectionPickerItem(OLDER_COLLECTION),
+          mediaInfoPage.collectionPickerItem(OLDER_COLLECTION),
         ).toHaveCount(0);
-        await imageInfoPage.searchCollections(TARGET_COLLECTION);
-        const row = imageInfoPage.collectionPickerItem(TARGET_COLLECTION);
+        await mediaInfoPage.searchCollections(TARGET_COLLECTION);
+        const row = mediaInfoPage.collectionPickerItem(TARGET_COLLECTION);
         await expect(row).toHaveAttribute('aria-pressed', 'true');
         await row.click();
 
@@ -189,14 +189,14 @@ test.describe(
             { timeout: 15000 },
           )
           .not.toContain(imageId);
-        await expect(imageInfoPage.collectionLink(targetId)).toHaveCount(0);
-        await expect(imageInfoPage.collectionLink(olderId)).toBeVisible();
-        await expect(imageInfoPage.collectionLinks).toHaveCount(1);
+        await expect(mediaInfoPage.collectionLink(targetId)).toHaveCount(0);
+        await expect(mediaInfoPage.collectionLink(olderId)).toBeVisible();
+        await expect(mediaInfoPage.collectionLinks).toHaveCount(1);
 
-        await imageInfoPage.page.reload();
-        await expect(imageInfoPage.collectionLink(targetId)).toHaveCount(0);
-        await expect(imageInfoPage.collectionLink(olderId)).toBeVisible();
-        await expect(imageInfoPage.collectionLinks).toHaveCount(1);
+        await mediaInfoPage.page.reload();
+        await expect(mediaInfoPage.collectionLink(targetId)).toHaveCount(0);
+        await expect(mediaInfoPage.collectionLink(olderId)).toBeVisible();
+        await expect(mediaInfoPage.collectionLinks).toHaveCount(1);
       },
     );
   },

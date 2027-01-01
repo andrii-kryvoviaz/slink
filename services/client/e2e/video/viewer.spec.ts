@@ -67,7 +67,7 @@ const feeds = {
     setting: 'bookmarks',
     seed: async (actors: Actors): Promise<Seed> => {
       const seeded = await published(actors);
-      await actors.api.content.bookmarkImage(seeded.id);
+      await actors.api.content.bookmarkMedia(seeded.id);
       return { ...seeded, url: '/bookmarks' };
     },
   },
@@ -79,7 +79,7 @@ const feeds = {
       const collection = await content.createCollection({
         name: `Viewer ${Date.now()}`,
       });
-      await content.addImageToCollection(collection, seeded.id);
+      await content.addMediaToCollection(collection, seeded.id);
       await content.setMediaVisibility([collection], true);
       return { ...seeded, url: `/collection/${collection}` };
     },
@@ -360,27 +360,27 @@ test.describe('Video in the post viewer', { tag: '@sc-1695' }, () => {
   test('keeps the details of a video on its media page and its comments in the viewer', async ({
     actor,
     api,
-    imageInfoPage,
+    mediaInfoPage,
     page,
   }) => {
     const id = await api.content.uploadVideo(file, { isPublic: true });
     const tag = `video-${Date.now()}`;
-    await api.content.tagImage(id, await api.content.createTag(tag));
+    await api.content.tagMedia(id, await api.content.createTag(tag));
     const collection = await api.content.createCollection({
       name: `Details ${Date.now()}`,
     });
-    await api.content.addImageToCollection(collection, id);
+    await api.content.addMediaToCollection(collection, id);
     const other = await actor('bookmarker');
-    await other.content.bookmarkImage(id);
+    await other.content.bookmarkMedia(id);
     const comment = `Seen it ${Date.now()}`;
     await other.content.createComment(id, comment);
 
-    await imageInfoPage.goto(id);
+    await mediaInfoPage.goto(id);
     await live(page);
 
     await expect(new VideoPlayer(page, id).play).toBeVisible();
-    await expect(imageInfoPage.tagLink(tag)).toBeVisible();
-    await expect(imageInfoPage.collectionLink(collection)).toBeVisible();
+    await expect(mediaInfoPage.tagLink(tag)).toBeVisible();
+    await expect(mediaInfoPage.collectionLink(collection)).toBeVisible();
     await expect(
       page.getByRole('button', { name: /^Bookmarked By 1 person/i }),
     ).toBeVisible();
@@ -395,14 +395,14 @@ test.describe('Video in the post viewer', { tag: '@sc-1695' }, () => {
 
   test('shows the dimensions, format and size of a video on its media page', async ({
     api,
-    imageInfoPage,
+    mediaInfoPage,
     page,
   }) => {
     const id = await api.content.uploadVideo(file);
     const { media } = await api.content.getMedia(id);
     const content = page.locator('main').first();
 
-    await imageInfoPage.goto(id);
+    await mediaInfoPage.goto(id);
     await live(page);
 
     const player = new VideoPlayer(page, id);
@@ -452,7 +452,7 @@ test.describe('Video in the post viewer', { tag: '@sc-1695' }, () => {
   test(
     'keeps the license of a video and offers no size, format or filter control',
     { tag: '@serial' },
-    async ({ api, explorePage, imageInfoPage, page, settingsApi }) => {
+    async ({ api, explorePage, mediaInfoPage, page, settingsApi }) => {
       await settingsApi.set('media', { enableLicensing: true });
       const picture = await api.content.uploadImage({ isPublic: true });
       const id = await api.content.uploadVideo(file, { isPublic: true });
@@ -465,16 +465,16 @@ test.describe('Video in the post viewer', { tag: '@sc-1695' }, () => {
         page.getByRole('button', { name: 'Filter', exact: true }),
       ];
 
-      await imageInfoPage.goto(picture);
+      await mediaInfoPage.goto(picture);
       await live(page);
       for (const control of controls) {
         await expect(control).toBeVisible();
       }
 
-      await imageInfoPage.goto(id);
+      await mediaInfoPage.goto(id);
       await live(page);
       await expect(player.play).toBeVisible();
-      await expect(imageInfoPage.licenseTrigger).toBeVisible();
+      await expect(mediaInfoPage.licenseTrigger).toBeVisible();
       for (const control of controls) {
         await expect(control).toHaveCount(0);
       }
@@ -484,7 +484,7 @@ test.describe('Video in the post viewer', { tag: '@sc-1695' }, () => {
           response.request().method() === 'PATCH' &&
           new URL(response.url()).pathname === `/api/media/${id}`,
       );
-      await imageInfoPage.selectLicense('CC BY-SA');
+      await mediaInfoPage.selectLicense('CC BY-SA');
       expect((await saved).ok()).toBe(true);
 
       await page.goto(`/explore?post=${id}`);

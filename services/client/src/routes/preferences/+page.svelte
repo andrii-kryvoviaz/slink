@@ -1,11 +1,11 @@
 <script lang="ts">
-  import { getLicenseLabels } from '@slink/feature/Image';
   import {
     Loader,
     Title as PageTitle,
     ThemePicker,
     ThemePreview,
   } from '@slink/feature/Layout';
+  import { getLicenseLabels } from '@slink/feature/Media';
   import { SettingItem, SettingsSection } from '@slink/feature/Settings';
   import { Notice, Subtitle, Title } from '@slink/feature/Text';
   import { Select } from '@slink/ui/components';

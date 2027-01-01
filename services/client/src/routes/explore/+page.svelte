@@ -1,16 +1,16 @@
 <script lang="ts">
   import {
-    ExploreGridView,
-    ExploreListView,
-    PostViewer,
-  } from '@slink/feature/Image';
-  import {
     EmptyState,
     ExploreSkeleton,
     GhostPreview,
     Title,
     ViewModeToggle,
   } from '@slink/feature/Layout';
+  import {
+    ExploreGridView,
+    ExploreListView,
+    MediaViewer,
+  } from '@slink/feature/Media';
   import { SearchBar } from '@slink/feature/Search';
   import * as Feed from '@slink/feeds/core';
   import { Button } from '@slink/ui/components/button';
@@ -130,5 +130,5 @@
     </div>
   </main>
 
-  <PostViewer />
+  <MediaViewer />
 </Feed.Viewer>

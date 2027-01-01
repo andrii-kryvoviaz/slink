@@ -10,7 +10,7 @@ import {
   all,
   resource,
 } from '@slink/lib/state/core/resource.svelte';
-import { Collections, Images } from '@slink/lib/state/entity';
+import { Collections, Library } from '@slink/lib/state/entity';
 import { Query } from '@slink/lib/state/entity/query';
 
 import { printErrorsAsToastMessage } from '@slink/utils/ui/printErrorsAsToastMessage';
@@ -28,7 +28,7 @@ export class Collection {
   private readonly details: Read<CollectionItem>;
 
   private readonly shared = use(Collections);
-  private readonly images = use(Images);
+  private readonly library = use(Library);
   private readonly signal = signal();
   private readonly pending = $state<Record<Field, number>>({
     name: 0,
@@ -37,7 +37,7 @@ export class Collection {
   private readonly query: Query<CollectionItem>;
   private readonly drop = mutation(
     ({ id, collection }: { id: string; collection: CollectionItem }) =>
-      this.images.collection(id, collection, false),
+      this.library.collection(id, collection, false),
   ).pipe(
     key(({ id }) => id),
     success((_, { id }) => this.feed.remove([id])),

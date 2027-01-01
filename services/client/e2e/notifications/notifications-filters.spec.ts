@@ -23,7 +23,7 @@ async function seedMixed(): Promise<Account> {
   });
   const repliedImage = await ownerApi.content.uploadImage({ isPublic: true });
 
-  await firstReaderApi.content.bookmarkImage(bookmarkedImage);
+  await firstReaderApi.content.bookmarkMedia(bookmarkedImage);
   await secondReaderApi.content.createComment(
     commentedImage,
     'a plain comment',
@@ -401,7 +401,7 @@ test.describe('Notification filters', () => {
     const ownerApi = await provisionUser(owner);
     const readerApi = await provisionUser(unique('filter-reader'));
     const imageId = await ownerApi.content.uploadImage({ isPublic: true });
-    await readerApi.content.bookmarkImage(imageId);
+    await readerApi.content.bookmarkMedia(imageId);
 
     await withFiltersPage(signIn, owner, async (notificationsPage) => {
       const { bookmark } = entries(notificationsPage);
@@ -448,7 +448,7 @@ test.describe('Notification filters', () => {
     const limits = { page: 50, comments: 52 } as const;
     for (let index = 1; index <= limits.comments; index++) {
       if (index === limits.comments - limits.page + 1) {
-        await readerApi.content.bookmarkImage(bookmarkedImage);
+        await readerApi.content.bookmarkMedia(bookmarkedImage);
       }
       await commenterApi.content.createComment(
         commentedImage,

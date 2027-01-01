@@ -15,7 +15,7 @@ async function seed(owner: ApiClient) {
   const name = `Members collection ${Date.now()}`;
   const id = await owner.content.createCollection({ name });
   const image = await owner.content.uploadImage({ isPublic: false });
-  await owner.content.addImageToCollection(id, image);
+  await owner.content.addMediaToCollection(id, image);
   const share = await owner.shares.publishCollectionShare(id);
 
   return {

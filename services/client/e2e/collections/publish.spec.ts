@@ -47,7 +47,7 @@ test.describe(
       images = [];
       for (let index = 0; index < limits.images; index++) {
         const image = await owner.content.uploadImage({ isPublic: false });
-        await owner.content.addImageToCollection(id, image);
+        await owner.content.addMediaToCollection(id, image);
         images.push(image);
       }
       context = await signInContext(browser, account);

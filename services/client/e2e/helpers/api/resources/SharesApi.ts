@@ -17,13 +17,13 @@ export interface ShareInfo {
 export class SharesApi {
   constructor(private http: HttpClient) {}
 
-  async createImageShare(
-    imageId: string,
+  async createMediaShare(
+    mediaId: string,
     variant: Record<string, string> = {},
   ): Promise<ShareInfo> {
     const data = await this.http.request(
       'POST',
-      `/api/media/${imageId}/shares?${new URLSearchParams(variant)}`,
+      `/api/media/${mediaId}/shares?${new URLSearchParams(variant)}`,
     );
     return this.toShareInfo(data);
   }
@@ -59,10 +59,10 @@ export class SharesApi {
     });
   }
 
-  async publishImageShare(imageId: string): Promise<ShareInfo> {
-    const share = await this.createImageShare(imageId);
+  async publishMediaShare(mediaId: string): Promise<ShareInfo> {
+    const share = await this.createMediaShare(mediaId);
     await this.publishShare(share.shareId);
-    return this.createImageShare(imageId);
+    return this.createMediaShare(mediaId);
   }
 
   async publishCollectionShare(collectionId: string): Promise<ShareInfo> {

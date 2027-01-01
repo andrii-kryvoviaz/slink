@@ -18,7 +18,7 @@ for (const viewport of viewports) {
         name: `Header ${Date.now()}`,
       });
       const image = await api.content.uploadImage({ isPublic: false });
-      await api.content.addImageToCollection(id, image);
+      await api.content.addMediaToCollection(id, image);
       const collection = new CollectionPage(page);
       await collection.goto(id);
 

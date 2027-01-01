@@ -117,7 +117,7 @@ test.describe('Explore admin image actions', { tag: '@sc-1720' }, () => {
     await confirm.click();
     expect((await failed).status()).toBe(503);
     await expect(row).toBeVisible();
-    expect((await owner.content.getImage(image)).status).toBe(200);
+    expect((await owner.content.getMediaResponse(image)).status).toBe(200);
     await expect(confirm).toBeEnabled();
 
     const retry = page.waitForResponse(endpoint);
@@ -166,7 +166,7 @@ test.describe('Explore admin image actions', { tag: '@sc-1720' }, () => {
     await expect(erase).toHaveAttribute('aria-checked', 'false');
 
     const description = `Changed elsewhere ${Date.now()}`;
-    await owner.content.updateImage(image, { description });
+    await owner.content.updateMedia(image, { description });
     await expect(row).toContainText(description);
 
     await expect(confirm).toBeVisible();
@@ -245,7 +245,7 @@ test.describe('Explore admin image actions', { tag: '@sc-1720' }, () => {
     await expect(row).toHaveCount(0);
     expect(await offered(page)).toEqual(['Make Private', 'Delete']);
 
-    const { data } = await owner.content.getImage(imageId);
+    const { data } = await owner.content.getMediaResponse(imageId);
     expect(data).toMatchObject({ isPublic: false });
   });
 });

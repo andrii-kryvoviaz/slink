@@ -19,10 +19,10 @@ async function embed({
     return anchor.outerHTML;
   }
 
-  const original = routes.image.view(item.media.fileName, { absolute: true });
+  const original = routes.media.view(item.media.fileName, { absolute: true });
   const attributes = [`src="${original}"`];
   if (stages[item.media.poster].linked) {
-    const poster = routes.image.poster(item.id, { absolute: true });
+    const poster = routes.media.poster(item.id, { absolute: true });
     attributes.push(`poster="${poster}"`);
   }
 

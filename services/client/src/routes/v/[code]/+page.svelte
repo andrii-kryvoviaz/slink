@@ -17,8 +17,8 @@
     <meta property="og:url" content={data.video.page} />
     <meta property="og:title" content={data.video.media.fileName} />
     <meta property="og:description" content={data.video.description} />
-    {#if data.video.image}
-      <meta property="og:image" content={data.video.image} />
+    {#if data.video.poster}
+      <meta property="og:image" content={data.video.poster} />
       <meta property="og:image:type" content="image/webp" />
       <meta
         property="og:image:width"
@@ -65,7 +65,7 @@
     {/if}
     <VideoPlayer
       {...source}
-      poster={{ ...source.poster, src: routes.image.poster(data.video.id) }}
+      poster={{ ...source.poster, src: routes.media.poster(data.video.id) }}
     />
     <div
       class="flex gap-4 text-sm tabular-nums text-foreground-muted"

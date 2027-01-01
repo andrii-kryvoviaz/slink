@@ -96,7 +96,7 @@ function frameless(api: ApiClient, isPublic = false) {
 }
 
 async function shared(api: ApiClient, id: string) {
-  const share = await api.shares.publishImageShare(id);
+  const share = await api.shares.publishMediaShare(id);
 
   return new URL(share.shareUrl).pathname;
 }
@@ -104,7 +104,7 @@ async function shared(api: ApiClient, id: string) {
 function thumbnails(page: Page, id: string) {
   const shares = new SharesPage(page);
   const notifications = new NotificationsPage(page);
-  const row = shares.rowForImage(id);
+  const row = shares.rowForMedia(id);
   const entry = notifications.entryByText(/commented/);
 
   return [
@@ -700,7 +700,7 @@ test.describe(
           page.on('load', () => loads.push(page.url()));
         }
 
-        const { data } = await owner.content.getImage(id);
+        const { data } = await owner.content.getMediaResponse(id);
         expect(data).toMatchObject({ media: { poster: 'pending' } });
 
         return { id, asked };
@@ -726,7 +726,7 @@ test.describe(
 
       await expectSettled();
       expect(loads).toEqual([]);
-      const { data } = await owner.content.getImage(id);
+      const { data } = await owner.content.getMediaResponse(id);
       expect(data).toMatchObject({ media: { poster: 'none' } });
 
       for (const page of pages) {

@@ -18,7 +18,7 @@ test.describe('Short code OG meta', { tag: '@serial' }, () => {
     });
 
     const imageId = await api.content.uploadImage({ isPublic: true });
-    const share = await api.shares.publishImageShare(imageId);
+    const share = await api.shares.publishMediaShare(imageId);
     const code = api.shares.getShortCode(share);
     expect(code).not.toBeNull();
 
@@ -43,8 +43,8 @@ test.describe('Short code OG meta', { tag: '@serial' }, () => {
           requireAuthForMediaShares: false,
         });
         const imageId = await api.content.uploadImage({ isPublic: true });
-        const { fileName } = await api.content.getImageDetail(imageId);
-        const share = await api.shares.publishImageShare(imageId);
+        const { fileName } = await api.content.getMediaDetail(imageId);
+        const share = await api.shares.publishMediaShare(imageId);
         slink(
           'dbal:run-sql',
           `UPDATE share SET target_url = '/${target}/${fileName}' WHERE uuid = '${share.shareId}'`,

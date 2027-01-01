@@ -18,7 +18,7 @@ import * as paging from '@slink/lib/state/core/feed/paging';
 import { searchFilter } from '@slink/lib/state/core/url/search';
 import { tagFilter } from '@slink/lib/state/core/url/tag';
 import * as stores from '@slink/lib/state/entity';
-import { adapters } from '@slink/lib/state/entity/image';
+import { adapters } from '@slink/lib/state/entity/adapters';
 import { listing } from '@slink/lib/state/feed/listing';
 import type { Scope } from '@slink/lib/state/feed/shares.svelte';
 import type { Filter as TagFilter } from '@slink/lib/state/feed/tags.svelte';
@@ -34,16 +34,16 @@ const limits = { links: 100, bookmarkers: 12 } as const;
 const timing = { inbox: 30 } as const;
 
 export const history = listing({
-  key: (image: MediaItem) => image.id,
+  key: (item: MediaItem) => item.id,
   paging: paging.link,
   table: 'history',
   url: tagFilter,
   shared: {
-    store: () => use(stores.Images).store,
+    store: () => use(stores.Library).store,
     ...adapters.history,
   },
   load: ({ limit, next }, filter, api) =>
-    api.image.getHistory({ limit, next, ...filter }),
+    api.media.getHistory({ limit, next, ...filter }),
 });
 
 export const explore = listing({
@@ -51,7 +51,7 @@ export const explore = listing({
   paging: paging.link,
   url: searchFilter,
   shared: {
-    store: () => use(stores.Images).store,
+    store: () => use(stores.Library).store,
     ...adapters.explore,
     extensions: [stream],
   },
@@ -63,7 +63,7 @@ export const bookmarks = listing({
   key: (bookmark: BookmarkItem) => bookmark.resource.id,
   paging: paging.link,
   shared: {
-    store: () => use(stores.Images).store,
+    store: () => use(stores.Library).store,
     ...adapters.bookmarks,
   },
   extensions: () => {
@@ -78,8 +78,8 @@ export const bookmarkers = listing({
   key: (bookmarker: BookmarkerItem) => bookmarker.id,
   paging: paging.link,
   size: () => limits.bookmarkers,
-  load: ({ limit, next }, image: string, api) =>
-    api.bookmark.getImageBookmarkers(image, { limit, next }),
+  load: ({ limit, next }, id: string, api) =>
+    api.bookmark.getMediaBookmarkers(id, { limit, next }),
 });
 
 export const collections = listing({
@@ -96,7 +96,7 @@ export const collection = listing({
   paging: paging.link,
   size: (settings) => settings.collections.pageSize,
   shared: {
-    store: () => use(stores.Images).store,
+    store: () => use(stores.Library).store,
     ...adapters.collection,
   },
   load: ({ limit, next }, id: string, api) =>

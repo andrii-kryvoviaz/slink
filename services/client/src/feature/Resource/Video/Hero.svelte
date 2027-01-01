@@ -1,5 +1,5 @@
 <script lang="ts">
-  import ImageMetadata from '@slink/feature/Image/ImageMetadata/ImageMetadata.svelte';
+  import Summary from '@slink/feature/Media/Summary/Summary.svelte';
   import { VideoPlayer, clip } from '@slink/feature/Video';
 
   import type { VideoItem } from '@slink/api/Response';
@@ -17,5 +17,5 @@
 
 {@render frame(content)}
 <div class="mt-3">
-  <ImageMetadata {item} gap="md" showBookmarkCount={false} showDate={false} />
+  <Summary {item} gap="md" showBookmarkCount={false} showDate={false} />
 </div>

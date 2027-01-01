@@ -12,7 +12,7 @@ test(
 
     for (let index = 0; index < 2; index++) {
       const id = await api.content.uploadVideo(clip);
-      await api.content.addImageToCollection(collection, id);
+      await api.content.addMediaToCollection(collection, id);
     }
 
     const cover = await page.request.get(
