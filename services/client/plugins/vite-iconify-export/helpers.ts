@@ -2,7 +2,7 @@ const RegexPatterns = {
   VARIABLE_DECLARATION: /.*(?=\s=\s\[)/,
   ICON_LINE: /'([^']+)'/g,
   ICON_TAG:
-    /(?:Icon[.\n\s]*)?(?:icon|\s:)[=:\s]+.*?["'](?<icon>[a-z0-9-]+:[a-z0-9-]+)["']/g,
+    /(?:Icon[.\n\s]*)?(?:icon|Icon\s+name|\s:)[=:\s]+.*?["'](?<icon>[a-z0-9-]+:[a-z0-9-]+)["']/g,
 };
 
 type RegexPattern = keyof typeof RegexPatterns;

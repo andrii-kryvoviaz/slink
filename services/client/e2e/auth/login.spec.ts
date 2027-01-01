@@ -1,4 +1,5 @@
 import { expect, test } from '../fixtures/auth.fixture';
+import { content, nested } from '../helpers/nesting';
 import { live } from '../helpers/ssr';
 
 test.describe('Login', { tag: '@anonymous' }, () => {
@@ -30,6 +31,29 @@ test.describe('Login', { tag: '@anonymous' }, () => {
 
     await live(page);
     await loginPage.expectRejected(response);
+  });
+
+  test('the password toggle is a single named button', async ({
+    loginPage,
+    page,
+  }) => {
+    await loginPage.goto();
+    await live(page);
+    const show = page.getByRole('button', { name: 'Show password' });
+    const hide = page.getByRole('button', { name: 'Hide password' });
+
+    await expect(nested(content(page))).toHaveCount(0);
+
+    await loginPage.passwordInput.focus();
+    await page.keyboard.press('Tab');
+    await expect(show).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(loginPage.submitButton).toBeFocused();
+
+    await show.click();
+    await expect(hide).toBeVisible();
+    await expect(show).toHaveCount(0);
+    await expect(loginPage.passwordInput).toHaveAttribute('type', 'text');
   });
 
   test('shows validation errors for empty fields', async ({ loginPage }) => {

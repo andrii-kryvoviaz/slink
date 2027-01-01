@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { Toolbar as Primitive } from 'bits-ui';
+  import { Hint, type Hinted } from '@slink/ui/components/tooltip';
+  import { Toolbar as Primitive, mergeProps } from 'bits-ui';
 
   import { use } from '@slink/lib/state';
 
@@ -13,18 +14,21 @@
 
   type Link = Omit<Primitive.LinkProps, 'child' | 'ref'> & { href: string };
   type Button = Primitive.ButtonProps & { href?: never };
-  type Props = (Link | Button) & {
-    shape?: ToolbarButtonShape;
-    active?: boolean;
-    loading?: boolean;
-  };
+  type Props = (Link | Button) &
+    Hinted & {
+      shape?: ToolbarButtonShape;
+      active?: boolean;
+      loading?: boolean;
+    };
 
   let {
     shape,
     active = false,
     loading = false,
+    tooltip,
+    tooltipProps,
     class: className,
-    children,
+    children: content,
     ...restProps
   }: Props = $props();
 
@@ -46,24 +50,32 @@
   });
 </script>
 
-{#if restProps.href !== undefined}
-  {#if toolbar.withinRoot}
-    <Primitive.Link {...restProps} {...style} type={undefined} {children} />
-  {:else}
-    <a {...restProps} {...style} type={undefined}>
-      {@render children?.()}
-    </a>
-  {/if}
-{:else}
-  {@const { child, ...button } = restProps}
-  {@const props = { ...button, ...style }}
-  {#if toolbar.withinRoot}
-    <Primitive.Button {...props} {child} {children} />
-  {:else if child}
-    {@render child({ props })}
-  {:else}
-    <button type="button" {...props}>
-      {@render children?.()}
-    </button>
-  {/if}
-{/if}
+<Hint text={tooltip} look={tooltipProps} id={restProps.id}>
+  {#snippet children(props)}
+    {#if restProps.href !== undefined}
+      {const link = $derived({ ...mergeProps(props, restProps), ...style })}
+      {#if toolbar.withinRoot}
+        <Primitive.Link {...link} type={undefined} children={content} />
+      {:else}
+        <a {...link} type={undefined}>
+          {@render content?.()}
+        </a>
+      {/if}
+    {:else}
+      {const { child, ...button } = $derived(restProps)}
+      {const attributes = $derived({
+        ...mergeProps(props, button),
+        ...style,
+      })}
+      {#if toolbar.withinRoot}
+        <Primitive.Button {...attributes} {child} children={content} />
+      {:else if child}
+        {@render child({ props: attributes })}
+      {:else}
+        <button type="button" {...attributes}>
+          {@render content?.()}
+        </button>
+      {/if}
+    {/if}
+  {/snippet}
+</Hint>

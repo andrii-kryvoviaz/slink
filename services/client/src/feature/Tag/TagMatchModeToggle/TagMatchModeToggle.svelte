@@ -1,5 +1,6 @@
 <script lang="ts">
   import { Tooltip } from '@slink/ui/components/tooltip';
+  import { mergeProps } from 'bits-ui';
 
   import Icon from '@iconify/svelte';
 
@@ -33,13 +34,12 @@
   size="md"
   rounded="lg"
   withArrow
-  triggerProps={{ class: 'inline-flex items-center' }}
 >
-  {#snippet trigger()}
+  {#snippet triggerChild({ props })}
     <button
+      {...mergeProps(props, { onclick: toggle })}
       type="button"
       class={activeFilterToggleButtonVariants({ matchMode, disabled })}
-      onclick={toggle}
       {disabled}
       aria-label="Toggle between matching all or any selected tags"
     >

@@ -1,6 +1,5 @@
 <script lang="ts">
-  import { Tooltip } from '@slink/ui/components/tooltip';
-  import { Button as Primitive, mergeProps } from 'bits-ui';
+  import { Plain, type PlainProps } from '@slink/ui/components/button';
 
   import { cn } from '@slink/utils/ui';
 
@@ -10,11 +9,10 @@
     buttonGroupItemVariants,
   } from './button-group.svelte';
 
-  type Props = Primitive.RootProps & {
+  type Props = PlainProps & {
     variant?: ButtonGroupItemVariant;
     size?: ButtonGroupSize;
     active?: boolean;
-    tooltip?: string;
     disableTooltip?: boolean;
   };
 
@@ -23,43 +21,21 @@
     variant = 'default',
     size = 'md',
     active = false,
-    disabled,
-    tooltip,
     disableTooltip,
+    tooltipProps,
     ref = $bindable(null),
-    children,
     ...restProps
   }: Props = $props();
 
   const classes = $derived(
     cn(buttonGroupItemVariants({ variant, size, active }), customClass),
   );
+  const look = $derived({
+    side: 'bottom' as const,
+    sideOffset: 8,
+    disabled: disableTooltip,
+    ...tooltipProps,
+  });
 </script>
 
-{#snippet item(props: Record<string, unknown>)}
-  <Primitive.Root
-    bind:ref
-    type="button"
-    {...mergeProps(props, restProps)}
-    class={classes}
-    {disabled}
-  >
-    {@render children?.()}
-  </Primitive.Root>
-{/snippet}
-
-{#if tooltip}
-  <Tooltip
-    side="bottom"
-    sideOffset={8}
-    withArrow={false}
-    triggerProps={{ id: restProps.id, disabled: disableTooltip }}
-  >
-    {#snippet triggerChild({ props })}
-      {@render item(props)}
-    {/snippet}
-    {tooltip}
-  </Tooltip>
-{:else}
-  {@render item({})}
-{/if}
+<Plain bind:ref {...restProps} class={classes} tooltipProps={look} />

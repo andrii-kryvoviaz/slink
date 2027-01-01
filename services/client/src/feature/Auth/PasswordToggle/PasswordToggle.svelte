@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Tooltip } from '@slink/ui/components/tooltip';
+  import { Plain } from '@slink/ui/components/button';
   import type { VariantProps } from 'class-variance-authority';
 
   import Icon from '@iconify/svelte';
@@ -26,40 +26,26 @@
     inline = false,
     class: className,
   }: Props = $props();
+
+  const label = $derived.by(() => {
+    if (visible) return 'Hide password';
+    return 'Show password';
+  });
 </script>
 
 {#snippet toggle()}
-  <Tooltip
-    variant="subtle"
-    size="xs"
-    side="top"
-    sideOffset={8}
-    withArrow={false}
-    triggerProps={{}}
+  <Plain
+    {onclick}
+    tooltip={label}
+    tooltipProps={{ size: 'xs', sideOffset: 8 }}
+    class="{passwordToggleVariants({ inline })} {className}"
   >
-    {#snippet trigger()}
-      <button
-        type="button"
-        {onclick}
-        class="{passwordToggleVariants({ inline })} {className}"
-      >
-        {#if visible}
-          <Icon
-            icon="ph:eye-slash"
-            class={passwordToggleIconVariants({ size })}
-          />
-        {:else}
-          <Icon icon="ph:eye" class={passwordToggleIconVariants({ size })} />
-        {/if}
-      </button>
-    {/snippet}
-
     {#if visible}
-      Hide password
+      <Icon icon="ph:eye-slash" class={passwordToggleIconVariants({ size })} />
     {:else}
-      Show password
+      <Icon icon="ph:eye" class={passwordToggleIconVariants({ size })} />
     {/if}
-  </Tooltip>
+  </Plain>
 {/snippet}
 
 {#if inline}

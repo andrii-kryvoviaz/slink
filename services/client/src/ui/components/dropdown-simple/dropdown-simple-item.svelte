@@ -3,6 +3,8 @@
   import { DropdownMenu } from 'bits-ui';
   import type { Snippet } from 'svelte';
 
+  import type { HTMLAnchorAttributes } from 'svelte/elements';
+
   import {
     type DropdownSimpleItemVariant,
     dropdownSimpleItemIconTheme,
@@ -11,6 +13,8 @@
   } from './dropdown-simple-item.theme';
 
   type Props = DropdownMenu.ItemProps & {
+    href?: HTMLAnchorAttributes['href'];
+    download?: HTMLAnchorAttributes['download'];
     variant?: DropdownSimpleItemVariant;
     danger?: boolean;
     disabled?: boolean;
@@ -27,6 +31,8 @@
     danger = false,
     disabled = false,
     loading = false,
+    href,
+    download,
     icon,
     children,
     on,
@@ -42,7 +48,7 @@
   }
 </script>
 
-<DropdownMenu.Item {...props} onSelect={handleClick}>
+{#snippet row()}
   <span
     class={dropdownSimpleItemTheme({
       variant,
@@ -62,4 +68,18 @@
       {@render children?.()}
     </span>
   </span>
-</DropdownMenu.Item>
+{/snippet}
+
+{#if href}
+  <DropdownMenu.Item {...props} onSelect={handleClick}>
+    {#snippet child({ props })}
+      <a {...props} {href} {download} class={['block', props.class]}>
+        {@render row()}
+      </a>
+    {/snippet}
+  </DropdownMenu.Item>
+{:else}
+  <DropdownMenu.Item {...props} onSelect={handleClick}>
+    {@render row()}
+  </DropdownMenu.Item>
+{/if}

@@ -2,6 +2,7 @@
   import ReleaseModal from '@slink/feature/Settings/Version/ReleaseModal.svelte';
   import { Badge } from '@slink/feature/Text';
   import { Tooltip, TooltipProvider } from '@slink/ui/components/tooltip';
+  import { mergeProps } from 'bits-ui';
 
   import { formatVersion, getVersionInfo } from '#lib/utils/version/index.js';
   import { page } from '$app/state';
@@ -39,10 +40,11 @@
 
 <TooltipProvider delayDuration={500}>
   <Tooltip variant="default" size="sm" side="top" sideOffset={4}>
-    {#snippet trigger()}
+    {#snippet triggerChild({ props })}
       <button
+        {...mergeProps(props, { onclick: handleVersionClick })}
+        type="button"
         class={`flex items-center gap-3 ${className} text-left p-1 -m-1 rounded-md hover:bg-muted/30 transition-colors cursor-pointer disabled:cursor-default disabled:hover:bg-transparent`}
-        onclick={handleVersionClick}
         disabled={!isClickable}
       >
         <div class="flex items-center gap-2 min-w-0 flex-1">
