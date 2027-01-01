@@ -151,8 +151,8 @@ final class PosterServingTest extends HttpTestCase {
     $id = $this->readyVideo('red.mp4', $route === 'public');
     $path = $this->address($route, $id);
     $token = $this->viewer($route);
-    self::assertTrue($this->files()->files()->has(Key::parse($id . '.webp')));
-    $this->files()->files()->delete(Key::parse($id . '.webp'));
+    self::assertTrue($this->stores()->media()->has(Key::parse($id . '.webp')));
+    $this->stores()->media()->delete(Key::parse($id . '.webp'));
 
     foreach ($pictures as $picture) {
       self::assertSame(404, $this->fetch($path . $picture, $token)[0], $picture);

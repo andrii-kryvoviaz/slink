@@ -36,7 +36,7 @@ final class ImageRetrievalServiceTest extends TestCase {
     $this->images = $this->createMock(StoreInterface::class);
     $this->cache = $this->createMock(StoreInterface::class);
     $this->storage = $this->createMock(StorageInterface::class);
-    $this->storage->method('files')->willReturn($this->images);
+    $this->storage->method('media')->willReturn($this->images);
     $this->storage->method('cache')->willReturn($this->cache);
     $this->transformer = $this->createMock(ImageTransformerInterface::class);
 

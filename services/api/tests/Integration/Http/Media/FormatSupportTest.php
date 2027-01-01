@@ -88,7 +88,7 @@ final class FormatSupportTest extends HttpTestCase {
     $resource = $this->responsePayload();
     $media = $resource['media'];
     $expected = $this->storedAs($format);
-    $bytes = (string) $this->files()->files()->read(Key::parse($media['fileName']));
+    $bytes = (string) $this->stores()->media()->read(Key::parse($media['fileName']));
 
     self::assertSame($expected->type()->value, $resource['type']);
     self::assertContains($media['mimeType'], $expected->mimeTypes());

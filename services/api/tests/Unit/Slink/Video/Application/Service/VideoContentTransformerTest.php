@@ -142,7 +142,7 @@ final class VideoContentTransformerTest extends TestCase {
     $files = $this->createStub(StoreInterface::class);
     $files->method('has')->willReturnCallback(static fn (Key $key): bool => $stored && $key == Key::parse(self::POSTER));
     $storage = $this->createStub(StorageInterface::class);
-    $storage->method('files')->willReturn($files);
+    $storage->method('media')->willReturn($files);
 
     return new VideoContentTransformer($retrieval, $storage);
   }

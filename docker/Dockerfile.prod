@@ -56,12 +56,14 @@ ENV APP_ENV=prod \
     MERCURE_HUB_URL=http://localhost:8080/.well-known/mercure \
     MERCURE_PUBLIC_URL=/sse
 
-RUN mkdir -p /data/redis /data/caddy /app/var/data/keys /app/slink/images && \
+RUN mkdir -p /data/redis /data/caddy /app/var/data/keys /app/slink/media && \
     chown -R slink:slink /services /app /data && \
     chown slink:slink /run && \
     chmod -R 770 /app /data && \
     chmod -R g+s /app /services /data && \
-    chmod 750 /app/var/data/keys
+    chmod 750 /app/var/data/keys && \
+    ln -s media /app/slink/images && \
+    chown -h slink:slink /app/slink/images
 
 COPY --from=vendor --chown=slink:slink /dependencies/vendor ./api/vendor
 COPY --from=source --chown=slink:slink /source/services/api ./api

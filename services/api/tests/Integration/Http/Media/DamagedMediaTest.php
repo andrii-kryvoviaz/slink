@@ -42,7 +42,7 @@ final class DamagedMediaTest extends HttpTestCase {
     $id = $this->uploadImage($token, false);
     /** @var StorageInterface $storage */
     $storage = static::getContainer()->get(StorageInterface::class);
-    $storage->files()->write(Key::parse($id . '.png'), '');
+    $storage->media()->write(Key::parse($id . '.png'), '');
 
     self::assertSame(200, $this->apiRequest('GET', '/api/media/' . $id, $token), (string) $this->client->getResponse()->getContent());
     self::assertFalse($this->responsePayload()['isAnimated'] ?? null);

@@ -227,7 +227,7 @@ final class PosterRequestedHandlerTest extends TestCase {
     $store = $this->createStub(MediaStoreRepositoryInterface::class);
     $store->method('get')->willReturnCallback(static fn (): Media => $media ?? throw new NotFoundException());
     $storage = $this->createStub(StorageInterface::class);
-    $storage->method('files')->willReturn($files ?? $this->files);
+    $storage->method('media')->willReturn($files ?? $this->files);
     $frames = $this->createStub(FrameExtractorInterface::class);
     $frames->method('extract')->willReturnCallback(function (File $file, string $target, ?float $moment = null) use ($frame): bool {
       $this->workspaces[] = $file->getPath();

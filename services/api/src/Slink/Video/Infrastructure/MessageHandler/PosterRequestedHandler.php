@@ -89,7 +89,7 @@ final readonly class PosterRequestedHandler {
       throw new UnrecoverableMessageHandlingException('The video has no usable frame.');
     }
 
-    $this->storage->files()->write($poster, $image);
+    $this->storage->media()->write($poster, $image);
 
     try {
       $this->transaction->run(fn () => $this->update($media, Poster::Ready));
@@ -124,7 +124,7 @@ final readonly class PosterRequestedHandler {
   }
 
   private function discard(Key $poster): void {
-    $this->storage->files()->delete($poster);
+    $this->storage->media()->delete($poster);
     $this->storage->cache()->purge($poster);
   }
 }

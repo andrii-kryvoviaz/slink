@@ -24,14 +24,15 @@ final class OwnershipPlanTest extends TestCase {
       ['path' => '/data', 'owner' => 'slink', 'group' => 'slink', 'mode' => null, 'fileMode' => null, 'recursive' => false, 'optional' => false, 'glob' => false],
       ['path' => '/data/caddy', 'owner' => 'www-data', 'group' => 'slink', 'mode' => null, 'fileMode' => null, 'recursive' => true, 'optional' => false, 'glob' => false],
       ['path' => '/data/redis', 'owner' => 'redis', 'group' => 'slink', 'mode' => null, 'fileMode' => null, 'recursive' => true, 'optional' => false, 'glob' => false],
-      ['path' => '/app/slink/images', 'owner' => 'www-data', 'group' => 'slink', 'mode' => null, 'fileMode' => null, 'recursive' => true, 'optional' => false, 'glob' => false],
+      ['path' => '/app/slink/media', 'owner' => 'www-data', 'group' => 'slink', 'mode' => null, 'fileMode' => null, 'recursive' => true, 'optional' => false, 'glob' => false],
       ['path' => '/app/slink/cache', 'owner' => 'www-data', 'group' => 'slink', 'mode' => null, 'fileMode' => null, 'recursive' => true, 'optional' => true, 'glob' => false],
       ['path' => '/app/slink/chunks', 'owner' => 'www-data', 'group' => 'slink', 'mode' => null, 'fileMode' => null, 'recursive' => true, 'optional' => true, 'glob' => false],
       ['path' => '/data', 'owner' => null, 'group' => null, 'mode' => 0o2771, 'fileMode' => null, 'recursive' => false, 'optional' => false, 'glob' => false],
       ['path' => '/data/caddy', 'owner' => null, 'group' => null, 'mode' => 0o2770, 'fileMode' => 0o660, 'recursive' => true, 'optional' => false, 'glob' => false],
       ['path' => '/data/redis', 'owner' => null, 'group' => null, 'mode' => 0o2770, 'fileMode' => 0o660, 'recursive' => true, 'optional' => false, 'glob' => false],
       ['path' => '/app/var/data', 'owner' => null, 'group' => null, 'mode' => 0o770, 'fileMode' => null, 'recursive' => false, 'optional' => false, 'glob' => false],
-      ['path' => '/app/slink/images', 'owner' => null, 'group' => null, 'mode' => 0o2770, 'fileMode' => 0o660, 'recursive' => true, 'optional' => false, 'glob' => false],
+      ['path' => '/app/slink', 'owner' => null, 'group' => null, 'mode' => 0o2770, 'fileMode' => null, 'recursive' => false, 'optional' => false, 'glob' => false],
+      ['path' => '/app/slink/media', 'owner' => null, 'group' => null, 'mode' => 0o2770, 'fileMode' => 0o660, 'recursive' => true, 'optional' => false, 'glob' => false],
       ['path' => '/app/slink/cache', 'owner' => null, 'group' => null, 'mode' => 0o2770, 'fileMode' => 0o660, 'recursive' => true, 'optional' => true, 'glob' => false],
       ['path' => '/app/slink/chunks', 'owner' => null, 'group' => null, 'mode' => 0o2770, 'fileMode' => 0o660, 'recursive' => true, 'optional' => true, 'glob' => false],
       ['path' => '/services/api/var/cache/prod', 'owner' => null, 'group' => null, 'mode' => 0o2770, 'fileMode' => null, 'recursive' => false, 'optional' => true, 'glob' => false],
@@ -41,7 +42,7 @@ final class OwnershipPlanTest extends TestCase {
       ['path' => '/run', 'owner' => 'root', 'group' => 'root', 'mode' => null, 'fileMode' => null, 'recursive' => false, 'optional' => false, 'glob' => false],
     ];
 
-    self::assertCount(22, $plan->getEntries());
+    self::assertCount(23, $plan->getEntries());
     self::assertSame($expected, $actual);
   }
 
@@ -83,10 +84,10 @@ final class OwnershipPlanTest extends TestCase {
   }
 
   #[Test]
-  public function imagesCacheAndChunksAreWwwDataOwnedRecursivelyWithSetgid(): void {
+  public function mediaCacheAndChunksAreWwwDataOwnedRecursivelyWithSetgid(): void {
     $plan = OwnershipPlan::fromStoragePaths('/app', '/services/api/var', '/data', '/run');
 
-    foreach (['/app/slink/images', '/app/slink/cache', '/app/slink/chunks'] as $leaf) {
+    foreach (['/app/slink/media', '/app/slink/cache', '/app/slink/chunks'] as $leaf) {
       $ownership = $this->ownershipEntryFor($plan, $leaf);
       $mode = $this->modeEntryFor($plan, $leaf);
 

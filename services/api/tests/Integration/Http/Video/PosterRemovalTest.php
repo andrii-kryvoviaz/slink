@@ -25,8 +25,8 @@ final class PosterRemovalTest extends HttpTestCase {
     $id = $this->storedVideo('clip.mp4', $this->ownerToken);
     $this->makePosters();
     $this->succeed('POST', \sprintf('/api/feeds/%s/items', $this->collectionId), $this->ownerToken, ['resourceIds' => [$id]]);
-    $this->files()->cache()->write(Key::parse($id . '-pinned.mp4'), 'variant');
-    $this->files()->cache()->write(Key::parse($id . '-pinned.webp'), 'variant');
+    $this->stores()->cache()->write(Key::parse($id . '-pinned.mp4'), 'variant');
+    $this->stores()->cache()->write(Key::parse($id . '-pinned.webp'), 'variant');
     self::assertSame(
       [$id . '-pinned.mp4', $id . '-pinned.webp', $id . '.mp4', $id . '.webp'],
       $this->filesNamedAfter($id),
@@ -51,7 +51,7 @@ final class PosterRemovalTest extends HttpTestCase {
     $id = $this->storedVideo('clip.mp4', $this->ownerToken);
     $this->makePosters();
     self::assertSame([$id . '.mp4', $id . '.webp'], $this->filesNamedAfter($id));
-    $this->files()->files()->delete(Key::parse($id . '.' . $gone));
+    $this->stores()->media()->delete(Key::parse($id . '.' . $gone));
     self::assertSame([$id . '.' . $left], $this->filesNamedAfter($id));
 
     $this->remove('owner', $id);

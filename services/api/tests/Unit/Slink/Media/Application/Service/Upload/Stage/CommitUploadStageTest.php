@@ -44,7 +44,7 @@ class CommitUploadStageTest extends TestCase {
 
   private function storage(StoreInterface $images): StorageInterface {
     $storage = $this->createStub(StorageInterface::class);
-    $storage->method('files')->willReturn($images);
+    $storage->method('media')->willReturn($images);
 
     return $storage;
   }

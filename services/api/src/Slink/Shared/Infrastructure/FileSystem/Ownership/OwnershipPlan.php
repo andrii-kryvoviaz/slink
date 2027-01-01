@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Slink\Shared\Infrastructure\FileSystem\Ownership;
 
+use Slink\Shared\Domain\FileSystem\Storage\Area;
+
 final readonly class OwnershipPlan {
   /**
    * @param list<OwnershipEntry> $entries
@@ -14,6 +16,8 @@ final readonly class OwnershipPlan {
   }
 
   public static function fromStoragePaths(string $appDir, string $apiVarDir, string $dataDir, string $runDir): self {
+    $media = $appDir . '/' . Area::Media->path();
+
     return new self([
       new OwnershipEntry(path: $appDir, owner: 'slink', group: 'slink', recursive: true),
       new OwnershipEntry(path: $appDir . '/var/data', owner: 'www-data', group: 'slink'),
@@ -22,14 +26,15 @@ final readonly class OwnershipPlan {
       new OwnershipEntry(path: $dataDir, owner: 'slink', group: 'slink'),
       new OwnershipEntry(path: $dataDir . '/caddy', owner: 'www-data', group: 'slink', recursive: true),
       new OwnershipEntry(path: $dataDir . '/redis', owner: 'redis', group: 'slink', recursive: true),
-      new OwnershipEntry(path: $appDir . '/slink/images', owner: 'www-data', group: 'slink', recursive: true),
+      new OwnershipEntry(path: $media, owner: 'www-data', group: 'slink', recursive: true),
       new OwnershipEntry(path: $appDir . '/slink/cache', owner: 'www-data', group: 'slink', recursive: true, optional: true),
       new OwnershipEntry(path: $appDir . '/slink/chunks', owner: 'www-data', group: 'slink', recursive: true, optional: true),
       new OwnershipEntry(path: $dataDir, mode: 0o2771),
       new OwnershipEntry(path: $dataDir . '/caddy', mode: 0o2770, fileMode: 0o660, recursive: true),
       new OwnershipEntry(path: $dataDir . '/redis', mode: 0o2770, fileMode: 0o660, recursive: true),
       new OwnershipEntry(path: $appDir . '/var/data', mode: 0o770),
-      new OwnershipEntry(path: $appDir . '/slink/images', mode: 0o2770, fileMode: 0o660, recursive: true),
+      new OwnershipEntry(path: $appDir . '/slink', mode: 0o2770),
+      new OwnershipEntry(path: $media, mode: 0o2770, fileMode: 0o660, recursive: true),
       new OwnershipEntry(path: $appDir . '/slink/cache', mode: 0o2770, fileMode: 0o660, recursive: true, optional: true),
       new OwnershipEntry(path: $appDir . '/slink/chunks', mode: 0o2770, fileMode: 0o660, recursive: true, optional: true),
       new OwnershipEntry(path: $apiVarDir . '/cache/prod', mode: 0o2770, optional: true),

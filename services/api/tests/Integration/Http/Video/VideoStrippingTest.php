@@ -259,7 +259,7 @@ final class VideoStrippingTest extends HttpTestCase {
     $name = $this->connection()->fetchOne('SELECT file_name FROM media WHERE uuid = ?', [$id]);
     self::assertIsString($name);
 
-    $bytes = $this->files()->files()->read(Key::parse($name));
+    $bytes = $this->stores()->media()->read(Key::parse($name));
     self::assertIsString($bytes);
 
     return $bytes;

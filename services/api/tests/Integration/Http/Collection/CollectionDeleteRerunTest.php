@@ -64,7 +64,7 @@ final class CollectionDeleteRerunTest extends HttpTestCase {
     $fileNames = [];
     foreach ($imageIds as $imageId) {
       $fileNames[$imageId] = (string) $connection->fetchOne('SELECT file_name FROM media WHERE uuid = ?', [$imageId]);
-      self::assertNotNull($this->storage()->files()->read(Key::parse($fileNames[$imageId])), 'Precondition: the image file exists.');
+      self::assertNotNull($this->storage()->media()->read(Key::parse($fileNames[$imageId])), 'Precondition: the image file exists.');
     }
 
     $connection->executeStatement(
@@ -99,7 +99,7 @@ final class CollectionDeleteRerunTest extends HttpTestCase {
 
     foreach ($imageIds as $imageId) {
       self::assertSame(0, $this->countWhere('media', 'uuid', $imageId), 'Image row must be gone.');
-      self::assertNull($this->storage()->files()->read(Key::parse($fileNames[$imageId])), 'Image file must be gone.');
+      self::assertNull($this->storage()->media()->read(Key::parse($fileNames[$imageId])), 'Image file must be gone.');
     }
   }
 }

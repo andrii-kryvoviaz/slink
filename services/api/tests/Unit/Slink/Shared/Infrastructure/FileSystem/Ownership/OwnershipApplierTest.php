@@ -232,7 +232,7 @@ final class OwnershipApplierTest extends TestCase {
     );
 
     foreach ($iterator as $item) {
-      $this->removeNode($item->getPathname(), $item->isDir());
+      $this->removeNode($item->getPathname(), $item->isDir() && !$item->isLink());
     }
 
     \rmdir($path);

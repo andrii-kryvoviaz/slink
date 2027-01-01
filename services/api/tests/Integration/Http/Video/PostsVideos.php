@@ -111,7 +111,7 @@ trait PostsVideos {
     ];
   }
 
-  private function files(): StorageInterface {
+  private function stores(): StorageInterface {
     $storage = static::getContainer()->get(StorageInterface::class);
     self::assertInstanceOf(StorageInterface::class, $storage);
 

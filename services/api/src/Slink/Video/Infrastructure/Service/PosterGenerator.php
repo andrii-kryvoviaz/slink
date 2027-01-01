@@ -42,7 +42,7 @@ final readonly class PosterGenerator {
   }
 
   private function fetch(Key $original, string $workspace): File {
-    $stream = $this->storage->files()->stream($original);
+    $stream = $this->storage->media()->stream($original);
     $path = $stream->path();
 
     if ($path === null) {

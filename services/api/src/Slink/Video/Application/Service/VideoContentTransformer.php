@@ -64,7 +64,7 @@ final readonly class VideoContentTransformer implements MediaContentTransformerI
 
     $poster = $media->previewFileName();
 
-    if (!$this->storage->files()->has(Key::parse($poster))) {
+    if (!$this->storage->media()->has(Key::parse($poster))) {
       throw new NotFoundException();
     }
 

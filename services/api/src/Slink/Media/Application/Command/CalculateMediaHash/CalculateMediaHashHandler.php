@@ -22,7 +22,7 @@ final readonly class CalculateMediaHashHandler implements CommandHandlerInterfac
     $mediaView = $this->mediaRepository->oneById($command->getMediaId()->toString());
 
     $key = $mediaView->key();
-    $content = $this->storage->files()->read($key);
+    $content = $this->storage->media()->read($key);
 
     if ($content === null) {
       throw new \RuntimeException(sprintf('Could not read media content for %s', $key->toString()));

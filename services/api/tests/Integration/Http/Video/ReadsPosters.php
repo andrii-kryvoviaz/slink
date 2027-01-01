@@ -67,7 +67,7 @@ trait ReadsPosters {
   }
 
   private function stored(string $id, string $extension): string {
-    $content = $this->files()->files()->read(Key::parse($id . '.' . $extension));
+    $content = $this->stores()->media()->read(Key::parse($id . '.' . $extension));
     self::assertIsString($content);
 
     return $content;

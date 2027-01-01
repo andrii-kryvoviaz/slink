@@ -10,14 +10,14 @@ final class PermissionScenario {
   private const int SLINK_GID = 1000;
 
   private readonly string $_app;
-  private readonly string $_images;
+  private readonly string $_media;
   private readonly string $_cache;
 
   private function __construct(
     private readonly string $_testRoot,
   ) {
     $this->_app = $this->_testRoot . '/app';
-    $this->_images = $this->_app . '/slink/images';
+    $this->_media = $this->_app . '/slink/media';
     $this->_cache = $this->_app . '/slink/cache';
   }
 
@@ -37,8 +37,8 @@ final class PermissionScenario {
     return $this->_testRoot;
   }
 
-  public function imagesDir(): string {
-    return $this->_images;
+  public function mediaDir(): string {
+    return $this->_media;
   }
 
   public function cacheDir(): string {
@@ -60,7 +60,7 @@ final class PermissionScenario {
 
   public function buildImageState(): void {
     $directories = [
-      $this->_images,
+      $this->_media,
       $this->_cache,
       $this->_app . '/var/data/keys',
       $this->_testRoot . '/services/api/var',
@@ -72,7 +72,7 @@ final class PermissionScenario {
       @mkdir($directory, 0o770, true);
     }
 
-    file_put_contents($this->_images . '/old.jpg', "FAKE IMAGE DATA\n");
+    file_put_contents($this->_media . '/old.jpg', "FAKE IMAGE DATA\n");
     file_put_contents($this->_cache . '/old_variant.jpg', "FAKE CACHE DATA\n");
 
     PermissionProcess::run(['chmod', '755', $this->_testRoot]);
@@ -84,15 +84,22 @@ final class PermissionScenario {
     PermissionProcess::run(['chown', '-R', '1000:1000', $this->_testRoot . '/data/redis']);
   }
 
+  public function applyFormerLayout(): void {
+    $slink = dirname($this->_media);
+
+    PermissionProcess::run(['mv', $this->_media, $slink . '/images']);
+    PermissionProcess::run(['chmod', '755', $slink]);
+  }
+
   public function applyNasLeafModel(): void {
-    PermissionProcess::run(['chgrp', (string) self::NASGRP_GID, $this->_images]);
+    PermissionProcess::run(['chgrp', (string) self::NASGRP_GID, $this->_media]);
     PermissionProcess::run(['chgrp', (string) self::NASGRP_GID, $this->_cache]);
-    PermissionProcess::run(['chgrp', (string) self::NASGRP_GID, $this->_images . '/old.jpg']);
+    PermissionProcess::run(['chgrp', (string) self::NASGRP_GID, $this->_media . '/old.jpg']);
     PermissionProcess::run(['chgrp', (string) self::NASGRP_GID, $this->_cache . '/old_variant.jpg']);
   }
 
   public function applyLeafOwnerFix(): void {
-    PermissionProcess::run(['chown', '-R', 'www-data:slink', $this->_images]);
+    PermissionProcess::run(['chown', '-R', 'www-data:slink', $this->_media]);
     PermissionProcess::run(['chown', '-R', 'www-data:slink', $this->_cache]);
   }
 
@@ -133,21 +140,27 @@ final class PermissionScenario {
   }
 
   public function probeUpload(callable $runner): bool {
-    $target = $this->_images . '/new_upload_' . getmypid() . '.jpg';
+    $target = $this->_media . '/new_upload_' . getmypid() . '.jpg';
 
     return $runner("touch '{$target}'")->isSuccessful();
   }
 
   public function probeReadExisting(callable $runner): bool {
-    $target = $this->_images . '/old.jpg';
+    $target = $this->_media . '/old.jpg';
 
     return $runner("cat '{$target}' > /dev/null")->isSuccessful();
   }
 
   public function probeDelete(callable $runner): bool {
-    $target = $this->_images . '/old.jpg';
+    $target = $this->_media . '/old.jpg';
 
     return $runner("rm -f '{$target}'")->isSuccessful();
+  }
+
+  public function probeRename(callable $runner): bool {
+    $former = dirname($this->_media) . '/images';
+
+    return $runner("mv '{$former}' '{$this->_media}'")->isSuccessful();
   }
 
   public function probeCacheWrite(callable $runner): bool {
@@ -157,7 +170,7 @@ final class PermissionScenario {
   }
 
   public function probeGroupInherit(callable $runner): bool {
-    $target = $this->_images . '/inherit_test_' . getmypid() . '.jpg';
+    $target = $this->_media . '/inherit_test_' . getmypid() . '.jpg';
 
     $created = $runner("touch '{$target}'");
     if (!$created->isSuccessful()) {

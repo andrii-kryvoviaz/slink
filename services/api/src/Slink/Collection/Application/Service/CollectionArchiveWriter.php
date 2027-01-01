@@ -46,7 +46,7 @@ final readonly class CollectionArchiveWriter implements CollectionArchiveWriterI
       $package = $this->packer->open($outputStream);
 
       foreach ($entries as $entry) {
-        $file = $this->storage->files()->stream(Key::parse($entry->getStorageFileName()));
+        $file = $this->storage->media()->stream(Key::parse($entry->getStorageFileName()));
         $package->add($entry->getFile(), $file->resource());
         unset($file);
       }

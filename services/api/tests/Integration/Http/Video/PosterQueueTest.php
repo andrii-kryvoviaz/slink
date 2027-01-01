@@ -177,8 +177,8 @@ final class PosterQueueTest extends HttpTestCase {
       $media->delete();
       $store->store($media);
       $store->flush();
-      $this->files()->files()->delete(Key::parse($id . '.mp4'));
-      $this->files()->files()->delete(Key::parse($id . '.webp'));
+      $this->stores()->media()->delete(Key::parse($id . '.mp4'));
+      $this->stores()->media()->delete(Key::parse($id . '.webp'));
       $this->queues()->executeStatement("DELETE FROM message_queue WHERE queue_name = 'files'");
       $deleted = true;
     };

@@ -25,7 +25,7 @@ final class CoverStrippingTest extends HttpTestCase {
 
     $name = $this->connection()->fetchOne('SELECT file_name FROM media WHERE uuid = ?', [$id]);
     self::assertIsString($name);
-    $stored = $this->files()->files()->read(Key::parse($name));
+    $stored = $this->stores()->media()->read(Key::parse($name));
     self::assertIsString($stored);
 
     self::assertStringNotContainsString(self::MARK, $stored);

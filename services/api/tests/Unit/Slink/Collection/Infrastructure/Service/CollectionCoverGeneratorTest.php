@@ -373,7 +373,7 @@ final class CollectionCoverGeneratorTest extends TestCase {
 
   private function storage(StoreInterface $images, StoreInterface $cache): StorageInterface {
     $storage = $this->createStub(StorageInterface::class);
-    $storage->method('files')->willReturn($images);
+    $storage->method('media')->willReturn($images);
     $storage->method('cache')->willReturn($cache);
 
     return $storage;

@@ -63,9 +63,9 @@ final class DirectoryOwnershipAccessTest extends PermissionTestCase {
 
     $scenario = $this->bootDacScenario();
     $scenario->applyNasLeafModel();
-    PermissionProcess::run(['setfacl', '-m', 'u::rwx', $scenario->imagesDir()]);
-    PermissionProcess::run(['setfacl', '-m', 'g:slink:rwx', $scenario->imagesDir()]);
-    PermissionProcess::run(['setfacl', '-m', 'm::r-x', $scenario->imagesDir()]);
+    PermissionProcess::run(['setfacl', '-m', 'u::rwx', $scenario->mediaDir()]);
+    PermissionProcess::run(['setfacl', '-m', 'g:slink:rwx', $scenario->mediaDir()]);
+    PermissionProcess::run(['setfacl', '-m', 'm::r-x', $scenario->mediaDir()]);
 
     $granted = $scenario->probeUpload(static fn (string $c): PermissionProcess => $scenario->asWww($c));
 
@@ -92,5 +92,22 @@ final class DirectoryOwnershipAccessTest extends PermissionTestCase {
     $granted = $scenario->probeUpload(static fn (string $c): PermissionProcess => $scenario->asWwwNoGroup($c));
 
     self::assertFalse($granted, 'leaf-only fix must not rescue whole-tree group loss');
+  }
+
+  #[Test]
+  #[TestDox('When the whole slink folder is mounted with mode 755, www-data can rename the images folder only after the ownership fix, and can then read and upload in it')]
+  public function renamingInsideAMountedSlinkFolderRequiresTheOwnershipFix(): void {
+    $scenario = $this->bootBareScenario();
+    $scenario->buildImageState();
+    $scenario->applyFormerLayout();
+    $www = static fn (string $c): PermissionProcess => $scenario->asWww($c);
+
+    self::assertFalse($scenario->probeRename($www), 'a 755 folder must refuse the rename before the ownership fix');
+
+    $scenario->runOwnershipFix();
+
+    self::assertTrue($scenario->probeRename($www), 'the ownership fix must let the slink group rename inside the slink folder');
+    self::assertTrue($scenario->probeReadExisting($www));
+    self::assertTrue($scenario->probeUpload($www));
   }
 }

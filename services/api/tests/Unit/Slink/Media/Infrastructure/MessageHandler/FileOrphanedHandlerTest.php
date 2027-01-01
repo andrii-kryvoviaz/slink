@@ -56,7 +56,7 @@ final class FileOrphanedHandlerTest extends TestCase {
 
   private function handler(StoreInterface $images, StoreInterface $cache): FileOrphanedHandler {
     $storage = $this->createStub(StorageInterface::class);
-    $storage->method('files')->willReturn($images);
+    $storage->method('media')->willReturn($images);
     $storage->method('cache')->willReturn($cache);
 
     return new FileOrphanedHandler($storage);

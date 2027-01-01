@@ -15,8 +15,8 @@ final class FaultyStorage implements StorageInterface {
   public function __construct(private readonly StorageInterface $inner) {
   }
 
-  public function files(): StoreInterface {
-    return new FaultyStore($this->inner->files());
+  public function media(): StoreInterface {
+    return new FaultyStore($this->inner->media());
   }
 
   public function cache(): StoreInterface {

@@ -6,7 +6,7 @@ import type { ApiClient } from '../helpers/api';
 import { container } from '../helpers/container';
 
 const API_URL = process.env.E2E_API_URL ?? 'http://localhost:8180';
-const ORIGINALS = '/app/slink/images';
+const ORIGINALS = '/app/slink/media';
 const UNKNOWN = '11111111-2222-4333-8444-555555555555';
 const STRONG = /^"[^"]+"$/;
 
@@ -268,7 +268,7 @@ test.describe('Original delivery', { tag: '@sc-1690' }, () => {
     }
 
     for (const token of [api.token, undefined]) {
-      for (const path of [internal, `/slink/images/${fileName}`]) {
+      for (const path of [internal, `/slink/media/${fileName}`]) {
         for (const headers of [{}, redirect] as Record<string, string>[]) {
           const answer = await ask(path, { token, headers });
 

@@ -22,7 +22,7 @@ final class BrandingLogoTest extends HttpTestCase {
     /** @var StorageInterface $storage */
     $storage = static::getContainer()->get(StorageInterface::class);
     foreach (BrandingLogoFormat::cases() as $format) {
-      $storage->files()->delete($format->key());
+      $storage->media()->delete($format->key());
     }
   }
 

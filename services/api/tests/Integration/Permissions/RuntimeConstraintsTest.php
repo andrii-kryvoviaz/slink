@@ -22,7 +22,7 @@ final class RuntimeConstraintsTest extends PermissionTestCase {
     file_put_contents($outside, "outside\n");
     self::assertSame(0, $scenario->fileOwnerUid($outside), 'the outside file must start root-owned');
 
-    symlink($outside, $scenario->imagesDir() . '/evil_link');
+    symlink($outside, $scenario->mediaDir() . '/evil_link');
 
     $scenario->runOwnershipFix();
 
@@ -46,7 +46,7 @@ final class RuntimeConstraintsTest extends PermissionTestCase {
     file_put_contents($outsideFile, "outside\n");
     self::assertSame(0, $scenario->fileOwnerUid($outsideFile), 'the file inside the outside dir must start root-owned');
 
-    symlink($outsideDir, $scenario->imagesDir() . '/evil_dir');
+    symlink($outsideDir, $scenario->mediaDir() . '/evil_dir');
 
     $scenario->runOwnershipFix();
 

@@ -137,7 +137,7 @@ final class CollectionCoverGenerator implements CollectionCoverGeneratorInterfac
 
   private function readFile(Media $media): ?string {
     try {
-      return $this->storage->files()->read(Key::parse($media->previewFile()));
+      return $this->storage->media()->read(Key::parse($media->previewFile()));
     } catch (Throwable) {
       return null;
     }

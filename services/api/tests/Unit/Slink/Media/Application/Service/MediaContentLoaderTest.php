@@ -44,7 +44,7 @@ final class MediaContentLoaderTest extends TestCase {
 
     $this->images = $this->createStub(StoreInterface::class);
     $this->storage = $this->createStub(StorageInterface::class);
-    $this->storage->method('files')->willReturn($this->images);
+    $this->storage->method('media')->willReturn($this->images);
   }
 
   private function imageView(string $fileName, string $mimeType, ResourceType $type = ResourceType::Image): MediaView&Stub {

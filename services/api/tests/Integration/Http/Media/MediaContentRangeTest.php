@@ -153,7 +153,7 @@ final class MediaContentRangeTest extends HttpTestCase {
     $imageId = $this->uploadWide();
 
     self::assertSame(
-      $this->storage()->files()->read($this->key($imageId)),
+      $this->storage()->media()->read($this->key($imageId)),
       $this->fetch('GET', \sprintf('/api/media/%s.png', $imageId), token: $this->ownerToken)[2],
     );
   }
@@ -163,7 +163,7 @@ final class MediaContentRangeTest extends HttpTestCase {
   public function onlyAStoredOriginalResumesAndOnlyWhileItIsUnchanged(): void {
     $imageId = $this->uploadWide(true);
     $path = \sprintf('/api/media/%s.png', $imageId);
-    $file = \sprintf('%s/slink/images/%s', self::$storage, $this->key($imageId)->toString());
+    $file = \sprintf('%s/slink/media/%s', self::$storage, $this->key($imageId)->toString());
 
     [, $headers, $body] = $this->fetch('GET', $path, token: $this->ownerToken);
     $first = (string) $headers->get('ETag');
@@ -294,7 +294,7 @@ final class MediaContentRangeTest extends HttpTestCase {
   #[Test]
   public function anOriginalMissingFromTheStorageIsNotFound(): void {
     $imageId = $this->uploadWide();
-    $this->storage()->files()->delete($this->key($imageId));
+    $this->storage()->media()->delete($this->key($imageId));
 
     foreach (['GET', 'HEAD'] as $method) {
       self::assertSame(404, $this->fetch($method, \sprintf('/api/media/%s.png', $imageId), token: $this->ownerToken)[0]);
@@ -306,7 +306,7 @@ final class MediaContentRangeTest extends HttpTestCase {
     $imageId = $this->uploadWide();
     $path = $this->largeFile();
     $expected = \hash_file('xxh128', $path);
-    $this->storage()->files()->put($this->key($imageId), new File($path));
+    $this->storage()->media()->put($this->key($imageId), new File($path));
 
     $request = Request::create(
       \sprintf('/api/media/%s.png', $imageId),
@@ -334,7 +334,7 @@ final class MediaContentRangeTest extends HttpTestCase {
     }
 
     $growth = \memory_get_peak_usage() - $baseline;
-    $this->storage()->files()->delete($this->key($imageId));
+    $this->storage()->media()->delete($this->key($imageId));
 
     self::assertSame(200, $response->getStatusCode());
     self::assertSame(self::LARGE_SIZE, $size);
@@ -404,7 +404,7 @@ final class MediaContentRangeTest extends HttpTestCase {
   }
 
   private function replaceStored(string $imageId, string $bytes): void {
-    $this->storage()->files()->write($this->key($imageId), $bytes);
+    $this->storage()->media()->write($this->key($imageId), $bytes);
   }
 
   private function largeFile(): string {
